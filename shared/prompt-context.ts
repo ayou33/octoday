@@ -5,6 +5,11 @@ export const promptContextLabels = {
 } as const
 
 export type PromptContextStatus = keyof typeof promptContextLabels
-export type PromptContextItem = { id: string; label: string; status: PromptContextStatus; detail?: string; link?: true }
+export type PromptContextItem = { id: string; label: string; status: PromptContextStatus; detail?: string; link?: true; critical?: true; conflict?: true }
 export type PromptContextManifest = { mode: 'fresh' | 'resume' | 'custom'; items: PromptContextItem[] }
 export type PromptContextComparison = { preview?: PromptContextManifest; submitted: PromptContextManifest }
+
+export type DraftPreview = {
+  executor: string; api: boolean; text: string; focusHint?: string
+  items: (PromptContextItem & { source?: string; reason?: string; evidence?: string[]; excerpt?: string; chars?: number })[]
+}

@@ -1,3 +1,5 @@
+import { factStatuses, factLabels, factConflicts, factNote, retired } from '../../shared/facts.ts'
+import { indexLine, resourceIndex } from '../../shared/resource-index.ts'
 import { ProjectActions } from './ProjectActions.tsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronUp, Folder, FolderOpen, Inbox, KeyRound, Link2, Milestone, Pencil, Plus, Terminal, Trash2 } from 'lucide-react'
@@ -153,6 +155,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
     elementsPanel.current?.scrollIntoView({ block: 'start' })
   }, [focusElements, elementsScope])
   const resources = catalog.resources.filter(resource => resource.projectId === project?.id && resource.iterationId === iteration?.id)
+  const factWarnings = factConflicts(project ? taskElements(catalog.resources, project.id, iteration?.id) : [])
   const customCategories = [...new Set(catalog.resources.map(resource => resource.category))]
     .filter(category => !builtInCategories.has(category) && !combinedCategories.has(category))
   const recent = runs.flatMap(({ source, runs: [latest], forkCount, planStatus }) => {
@@ -388,6 +391,9 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
                     <div className="element-card-tooltip" role="tooltip" id={`${elementsContentId}-note-${item.id}`} tabIndex={0}>{item.prompt}</div>
                   </div>}
                 </div>
+                {(item.factStatus || item.critical) && <small className={factWarnings.has(item.id) ? 'scope-conflict' : 'caption'}>
+                  {[item.critical && !retired(item) && '关键资料', factNote(item, factWarnings)].filter(Boolean).join(' · ')}
+                </small>}
                 <div className="element-card-value muted">{item.kind === 'url' ? <ExternalLink href={item.value}>{item.value}</ExternalLink> : item.value}</div>
                 <div className="element-card-footer">
                   <span className="caption">{item.category} · {resourceKinds[item.kind]}{item.fetch && item.kind === 'url' ? ' · 读取内容' : ''}</span>
@@ -496,7 +502,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
         {customCategories.length > 0 && <optgroup label="已添加的类型">{customCategories.map(value => <option key={value} value={value}>{value}</option>)}</optgroup>}
         <option value="">自定义类型</option>
       </select></Field>
-        <Field label="来源类型"><select value={resourceEdit.kind} onChange={event => setResourceEdit({ ...resourceEdit, kind: event.target.value as Resource['kind'], fetch: false, accountId: '', value: '' })}>
+        <Field label="来源类型"><select value={resourceEdit.kind} onChange={event => setResourceEdit({ ...resourceEdit, kind: event.target.value as Resource['kind'], factStatus: undefined, fetch: false, accountId: '', value: '' })}>
           {Object.entries(resourceKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></Field></div>
       {customCategory && <Field label="自定义要素类型"><input required maxLength={150} value={resourceEdit.category} onChange={event => setResourceEdit({ ...resourceEdit, category: event.target.value })} /></Field>}
@@ -507,6 +513,11 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
         {resourceEdit.kind === 'text' ? <textarea required rows={4} value={resourceEdit.value} onChange={event => setResourceEdit({ ...resourceEdit, value: event.target.value })} /> :
           <input required className="mono" type="url" placeholder="https://…" value={resourceEdit.value} onChange={event => setResourceEdit({ ...resourceEdit, value: event.target.value })} />}
       </Field>}
+      {resourceEdit.kind === 'text' && resourceEdit.value.trim() && <details className="optional-fields">
+        <summary>原文索引（自动提取）</summary>
+        <p className="caption">按标题和规则关键词提取，最多显示前 12 条。请以原文为准。</p>
+        {resourceIndex(resourceEdit.value).slice(0, 12).map(entry => <p key={entry.line}>{indexLine(entry)}</p>)}
+      </details>}
       {resourceEdit.kind === 'url' && <Check checked={resourceEdit.fetch} onChange={fetch => setResourceEdit({ ...resourceEdit, fetch })}
         detail="默认提供链接。勾选后，OctoDay 会在准备任务资料时尝试读取网页文本。使用厂商 API 时，还会遵循下方的传送方式。">任务开始时读取内容</Check>}
       {resourceEdit.fetch && <>
@@ -516,7 +527,16 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
         <button type="button" className="button" disabled={!httpOrigin(resourceEdit.value)} onClick={() => setResourceAccount({ ...blankAccount,
           origin: httpOrigin(resourceEdit.value), type: 'basic', credentialSource: 'saved' })}><KeyRound size={16} />为此要素保存账号密码</button>
       </>}
-      <Field label="说明" detail="可选，说明 Agent 应关注什么。"><textarea rows={3} value={resourceEdit.prompt} onChange={event => setResourceEdit({ ...resourceEdit, prompt: event.target.value })} /></Field>
+      {!retired(resourceEdit) && <Check checked={!!resourceEdit.critical} onChange={value => setResourceEdit({ ...resourceEdit, critical: value || undefined })}
+        detail="执行后可核对是否有正文读取记录。">关键资料</Check>}
+      {resourceEdit.kind === 'text' && <Field label="需求事实状态" detail="按同名事项比对项目与迭代。正文写结论，说明中注明来源、时间和适用范围。">
+        <select value={resourceEdit.factStatus ?? ''} onChange={event => setResourceEdit({ ...resourceEdit,
+          factStatus: (event.target.value || undefined) as Resource['factStatus'] })}>
+          <option value="">普通要素</option>
+          {factStatuses.map(status => <option key={status} value={status}>{factLabels[status]}</option>)}
+        </select>
+      </Field>}
+      <Field label={resourceEdit.factStatus ? '依据与适用范围' : '说明'} detail="可选，说明 Agent 应关注什么。"><textarea rows={3} value={resourceEdit.prompt} onChange={event => setResourceEdit({ ...resourceEdit, prompt: event.target.value })} /></Field>
       <Field label="厂商 API 传送方式" detail="文件要素按需读取。此设置仅影响厂商 API。">
         <select value={resourceEdit.apiShare ?? 'auto'} onChange={event => setResourceEdit({ ...resourceEdit,
           apiShare: event.target.value as Resource['apiShare'] })}>

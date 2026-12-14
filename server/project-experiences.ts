@@ -1,3 +1,4 @@
+import { taskFocus } from './run/task-focus.ts'
 import { promptInstructions, promptTemplateDetail } from './prompts/templates.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import { open } from 'node:fs/promises'
@@ -481,7 +482,7 @@ function proposeSharedExperience(store: Store, projectId: string, rule: Experien
   return writeDraft(store, '', rule, [...sources, ...parse<StoredExperience>(other).sources].slice(0, 12), '多个项目记录了相同规则。共享前请检查是否含项目专用信息。')
 }
 
-export function matchingExperiences(store: Store, run: Run): AppliedExperience[] {
+export function matchingExperiences(store: Store, run: Run, focus = taskFocus(run)): AppliedExperience[] {
   const project = store.getConfig('projects', run.project.id)
   if (!project || project.archivedAt) return []
   const iteration = run.iteration && store.getConfig('iterations', run.iteration.id)
@@ -489,7 +490,7 @@ export function matchingExperiences(store: Store, run: Run): AppliedExperience[]
     AND (iteration_id IS NULL OR iteration_id = ?) AND json_extract(json, '$.status') = 'active'
     AND (json_extract(json, '$.taskType') IS NULL OR json_extract(json, '$.taskType') = ?)
     ORDER BY updated_at DESC, id`)
-    .all(project.id, iteration && !iteration.archivedAt ? iteration.id : null, run.taskType ?? null)
+    .all(project.id, iteration && !iteration.archivedAt ? iteration.id : null, focus.type ?? null)
     .map(parse<StoredExperience>)
   if (!candidates.length) return []
   const votes = store.db.prepare(`WITH votes AS (
@@ -505,7 +506,7 @@ export function matchingExperiences(store: Store, run: Run): AppliedExperience[]
   for (const vote of votes) {
     const id = String(vote.experience_id)
     const weight = weights.get(id) ?? { local: 0, elsewhere: 0, rejected: 0 }
-    if (vote.project_id === project.id && (vote.task_type ?? null) === (run.taskType ?? null)) {
+    if (vote.project_id === project.id && ((vote.task_type || null) === (run.taskType || null) || vote.task_type === focus.type)) {
       weight.local += Number(vote.count) * (vote.value === 'helpful' ? 1 : -2)
       if (vote.value === 'inapplicable') weight.rejected += Number(vote.count)
     } else if (vote.value === 'helpful') weight.elsewhere += Number(vote.count) * 0.2
@@ -513,7 +514,7 @@ export function matchingExperiences(store: Store, run: Run): AppliedExperience[]
   }
   function score(item: StoredExperience) {
     const weight = weights.get(item.id)
-    return (item.iterationId ? 2 : item.projectId ? 1 : 0) + (item.taskType ? 1 : 0)
+    return Math.min(4, focus.hits(item.text)) + (item.iterationId ? 2 : item.projectId ? 1 : 0) + (item.taskType ? 1 : 0)
       + Math.max(-6, Math.min(6, weight?.local ?? 0)) + Math.min(1, weight?.elsewhere ?? 0)
   }
   const selected: AppliedExperience[] = []

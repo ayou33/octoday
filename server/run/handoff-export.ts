@@ -1,3 +1,4 @@
+import { factConflicts, factNote } from '../../shared/facts.ts'
 import { execFile } from 'node:child_process'
 import { isAbsolute } from 'node:path'
 import { promisify } from 'node:util'
@@ -120,17 +121,19 @@ export async function buildHandoffExport(run: Run, context: ContextSnapshot, sou
   ].filter(Boolean).join('\n\n')
   const contextText = projectEntries(snapshot).filter(entry => entry.id !== 'project:name' && entry.id !== 'iteration:name')
     .map(entry => section(`### ${entry.label}`, entry.value)).join('\n\n')
+  const conflicts = factConflicts(entries.flatMap(item => includeSensitive || !item.sensitive ? [item.resource] : []))
   const index = entries.map(({ resource, number, sensitive }) => {
     const hidden = sensitive && !includeSensitive
     return [
       `### ${number}. ${label(resource.name)}`,
       `${resource.iterationId ? '迭代要素' : '项目要素'} · ${label(resource.category)} · ${kindLabels[resource.kind]}${related.has(resource.id) ? ' · 阶段已关联' : ''}${sensitive ? ' · 敏感' : ''}`,
+      !hidden && factNote(resource, conflicts),
       hidden ? '请从原资料所在环境访问。' : reference(resource),
       !hidden && resource.prompt?.trim() && `解析说明\n\n${literal(resource.prompt)}`,
     ].filter(Boolean).join('\n\n')
   }).join('\n\n')
   const texts = entries.flatMap(({ resource, number, sensitive }) => (includeSensitive || !sensitive) && resource.kind === 'text'
-    ? [`### ${number}. ${label(resource.name)}\n\n${literal(resource.value)}`] : []).join('\n\n')
+    ? [`### ${number}. ${label(resource.name)}\n\n${factNote(resource, conflicts)}\n\n${literal(resource.value)}`] : []).join('\n\n')
   const filename = run.title.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').slice(0, 60).replace(/[. ]+$/, '') || '任务'
   const privateExecution = hasLocalExperienceContext(run)
   return {

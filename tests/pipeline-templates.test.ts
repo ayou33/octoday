@@ -113,6 +113,13 @@ test('纯图片使用任务类型和通用说明，图文与续改保留原始�
   const project = store.saveConfig('projects', { name: '示例', directory: process.cwd(), description: '', testCommand: null })
   const input = { requestId: randomUUID(), projectId: project.id, engineId: 'codex-default', brief: '' }
   const image = { id: randomUUID(), offset: 0 }
+  const preview = await workflow.previewNewTask({ ...input, goalImages: [image] }, 0)
+  assert.match(preview.text, /任务类型 · 自动判断/)
+  assert.match(preview.text, /先确认意图/)
+  assert.match(preview.text, /交付方案后等待确认/)
+  assert.match(preview.text, /未提交改动/)
+  assert.match(preview.text, /未验证项、原因和剩余风险/)
+  assert.ok(preview.text.endsWith('## 任务目标\n[图片 1]'))
   const run = await workflow.dispatch({ ...input, goal: '评估现状', start: false })
   const text = (await workflow.previewPrompt(run.id, 0)).text
   assert.doesNotMatch(text, /图片任务说明/)

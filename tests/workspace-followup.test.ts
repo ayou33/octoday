@@ -3,9 +3,12 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { setTimeout as wait } from 'node:timers/promises'
 import { Store } from '../server/storage/index.ts'
+import { Workflow } from '../server/run/workflow.ts'
 import { projectStorage } from '../server/storage/maintenance.ts'
+import { defaultPreferences } from '../shared/preferences.ts'
 import type { Run } from '../shared/contracts.ts'
 import { projectActions } from '../src/catalog/project-actions.ts'
+import { draftPreviewSchema } from '../shared/schemas.ts'
 
 const project = { name: '示例', description: '项目背景正文', directory: process.cwd(), testCommand: null }
 const dates = { startDate: '2026-01-01', endDate: '2026-01-02', status: 'in-progress' as const }
@@ -24,6 +27,36 @@ test('变更通知合并同批写入，仅包含类别，退订后停止', async
   store.saveConfig('projects', project)
   await wait(340)
   assert.equal(messages.length, 1)
+})
+
+test('草稿预览使用本机经验，API 遵守排除范围，预览不持久化任务或请求在线正文', async t => {
+  const store = new Store(':memory:')
+  const workflow = new Workflow(store, () => defaultPreferences, () => 'http://localhost')
+  t.after(async () => { await workflow.close(); store.close() })
+  const owner = store.saveConfig('projects', project)
+  const element = { projectId: owner.id, name: '文本要素', category: '需求', value: '敏感正文样例',
+    kind: 'text' as const, prompt: '', accountId: '', fetch: false }
+  const resource = store.saveConfig('resources', element)
+  store.saveConfig('resources', { ...element, name: '在线要素', kind: 'url', value: 'https://example.invalid/doc', fetch: true })
+  store.db.prepare('INSERT INTO project_experiences VALUES (?, ?, NULL, ?, ?, ?)').run('e', owner.id, 'key', dates.endDate,
+    JSON.stringify({ id: 'e', text: '仅本机匹配经验', revision: 1, status: 'active', projectId: owner.id }))
+  const network = t.mock.method(globalThis, 'fetch', () => { throw new Error('不能访问网络') })
+  const { stage, ...input } = draftPreviewSchema.parse({ stage: 0, projectId: owner.id, requestId: randomUUID(),
+    goal: '准备验收', engineId: 'codex-default' })
+  const preview = await workflow.previewNewTask(input, stage)
+  assert.match(preview.text, /准备验收/)
+  assert.match(preview.focusHint!, /测试验收/)
+  assert.ok(preview.text.includes(preview.focusHint!))
+  assert.match(preview.text, /项目背景正文/)
+  assert.match(preview.text, /仅本机匹配经验/)
+  assert.ok(preview.items.some(item => item.status === 'pending'))
+  const engine = store.saveModelApi({ provider: 'openai', model: 'example' }, 'test-key')
+  const api = await workflow.previewNewTask({ ...input, engineId: engine.id, apiExcluded: [resource.id] }, 0)
+  assert.ok(api.api)
+  assert.doesNotMatch(JSON.stringify(api), /仅本机匹配经验|敏感正文样例/)
+  assert.ok(api.items.some(item => item.status === 'excluded' && item.id === 'resource:' + resource.id))
+  assert.equal(network.mock.callCount(), 0)
+  assert.deepEqual(store.listRuns(), [])
 })
 
 test('项目待办遵循归属、逾期与归档规则，直达交互', () => {

@@ -3,6 +3,7 @@ import { realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import type { Account, Resource } from '../../shared/contracts.ts'
 import { HttpError, errorMessage } from '../errors.ts'
+import { indexedResource } from './knowledge.ts'
 import { extractHtmlDocument, paginateUrlDocument, urlDocumentPage } from './url-document.ts'
 
 const maxBytes = 1_000_000
@@ -49,11 +50,32 @@ function authHeaders(url: URL, account: Account | undefined, readPassword: ReadP
   return { headers: { Authorization: `Bearer ${secret}` }, redact: [secret] }
 }
 
-async function fetchText(url: URL, account: Account | undefined, signal: AbortSignal, readPassword: ReadPassword) {
+type CachedBody = { etag: string; text: string }
+const transient = new WeakSet<object>()
+export function cacheOwner(owner: object, resolved: object) {
+  return transient.has(resolved) ? undefined : owner
+}
+
+const validators = new WeakMap<object, Map<string, CachedBody>>()
+
+async function fetchText(url: URL, account: Account | undefined, signal: AbortSignal, readPassword: ReadPassword,
+  owner?: object, resource?: Resource) {
   const { headers, redact } = authHeaders(url, account, readPassword)
+  // Revalidate even on hits. Never use a previous body on error or after a credential change.
+  const cache = owner && (validators.get(owner) ?? new Map<string, CachedBody>())
+  if (owner && cache) validators.set(owner, cache)
+  const key = createHash('sha256').update(JSON.stringify([resource?.projectId, resource?.iterationId, resource?.id,
+    resource?.accountId, url.href, headers])).digest('hex')
+  const previous = cache?.get(key)
   const response = await fetch(url, {
-    headers, redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+    headers: previous ? { ...headers, 'If-None-Match': previous.etag } : headers, redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
   })
+  const noStore = /no-store/i.test(response.headers.get('cache-control') ?? '') || response.headers.get('vary') === '*'
+  if (response.status === 304 && previous) {
+    if (noStore) cache?.delete(key)
+    return { content: previous.text, noStore }
+  }
+  cache?.delete(key)
   if (!response.ok) {
     await response.body?.cancel()
     throw new Error(`HTTP ${response.status}`)
@@ -85,7 +107,12 @@ async function fetchText(url: URL, account: Account | undefined, signal: AbortSi
     if (!text) throw new UnavailableUrlBody('网页响应中没有可读取的正文，请使用文档的正文地址或导出文件')
     for (const secret of secrets) text = text.replaceAll(secret, '[REDACTED]')
   }
-  return text
+  const etag = response.headers.get('etag')
+  if (cache && etag && !noStore) {
+    cache.set(key, { etag, text })
+    if (cache.size > 12) cache.delete(cache.keys().next().value!)
+  }
+  return { content: text, noStore }
 }
 
 export function withinDirectory(root: string, file: string) {
@@ -103,9 +130,10 @@ export async function localPath(value: string, directory: string) {
   return { path: withinDirectory(directory, target) ? relative(directory, target) : target, folder: !!stats?.isDirectory() }
 }
 
-export async function resolveResource(resource: Resource, accounts: Account[], directory: string, signal: AbortSignal, readPassword: ReadPassword) {
+export async function resolveResource(resource: Resource, accounts: Account[], directory: string, signal: AbortSignal, readPassword: ReadPassword, owner?: object) {
   try {
     signal.throwIfAborted()
+    let noStore = false
     let content = resource.value
     let source = '文本'
     let accountUsage = ''
@@ -124,7 +152,9 @@ export async function resolveResource(resource: Resource, accounts: Account[], d
         const account = accounts.find(candidate => candidate.id === resource.accountId)
         if (resource.accountId && !account) throw new Error('所选 HTTP 账户已删除')
         try {
-          content = await fetchText(url, account, signal, readPassword)
+          const fetched = await fetchText(url, account, signal, readPassword, owner, resource)
+          content = fetched.content
+          noStore = fetched.noStore
           accountUsage = account?.usage?.trim() ?? ''
           source = `从 ${url.origin}${url.pathname} 读取的原始资料`
         } catch (error) {
@@ -133,8 +163,10 @@ export async function resolveResource(resource: Resource, accounts: Account[], d
         }
       }
     }
-    return { name: resource.name, category: resource.category, source, content, prompt: resource.prompt,
+    const result = { name: resource.name, category: resource.category, source, content, prompt: resource.prompt,
       ...(accountUsage ? { accountUsage } : {}), ...(readError ? { readError } : {}) }
+    if (noStore) transient.add(result)
+    return result
   } catch (error) {
     throw new Error(`资源「${resource.name}」读取失败 · ${errorMessage(error)}`)
   }
@@ -149,7 +181,7 @@ const pageSnapshots = new WeakMap<object, Map<string, PageSnapshot>>()
 
 export async function resolveResourcePage(owner: object, scope: string, resource: Resource, accounts: Account[],
   directory: string, signal: AbortSignal, readPassword: ReadPassword, page = 1) {
-  if (resource.kind !== 'url' || !resource.fetch) return resolveResource(resource, accounts, directory, signal, readPassword)
+  if (resource.kind !== 'url' || !resource.fetch) return resolveResource(resource, accounts, directory, signal, readPassword, owner)
   signal.throwIfAborted()
   const account = accounts.find(item => item.id === resource.accountId)
   // Recheck credential access on every page. Only a digest is used as part of the cache key.
@@ -159,7 +191,7 @@ export async function resolveResourcePage(owner: object, scope: string, resource
     const { headers } = authHeaders(webUrl(resource.value), account, readPassword)
     key = createHash('sha256').update(JSON.stringify([scope, directory, resource, account, headers])).digest('hex')
   } catch {
-    return resolveResource(resource, accounts, directory, signal, readPassword)
+    return resolveResource(resource, accounts, directory, signal, readPassword, owner)
   }
   const cache = pageSnapshots.get(owner) ?? new Map<string, PageSnapshot>()
   pageSnapshots.set(owner, cache)
@@ -168,9 +200,10 @@ export async function resolveResourcePage(owner: object, scope: string, resource
   let snapshot = page > 1 ? cache.get(key) : undefined
   if (!snapshot) {
     cache.delete(key)
-    const resolved = await resolveResource(resource, accounts, directory, signal, readPassword)
+    const resolved = await resolveResource(resource, accounts, directory, signal, readPassword, owner)
     if (resolved.readError) return resolved
-    snapshot = { resource: resolved, pagination: paginateUrlDocument(resolved.content), expires: Date.now() + 30_000 }
+    if (!cacheOwner(owner, resolved)) return { ...resolved, ...urlDocumentPage(resolved.content, page) }
+    snapshot = { resource: resolved, pagination: indexedResource(owner, resource, resolved.content).pagination!, expires: Date.now() + 30_000 }
     cache.set(key, snapshot)
     while (cache.size > 16) cache.delete(cache.keys().next().value!)
   }

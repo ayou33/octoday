@@ -1,0 +1,41 @@
+import { defaultTaskTitle } from '../../shared/context.ts'
+import { isApiExecutor } from '../../shared/contracts.ts'
+import type { Dispatch, Iteration, Project, Run, Template } from '../../shared/contracts.ts'
+import type { Preferences } from '../../shared/preferences.ts'
+import type { DraftPreview } from '../../shared/prompt-context.ts'
+import { HttpError } from '../errors.ts'
+import type { Store } from '../storage/index.ts'
+import { preparePrompts } from './workflow-context.ts'
+import { planRun } from './workflow-plan.ts'
+
+export async function previewDraft(store: Store, preferences: Preferences, origin: () => string, input: Dispatch,
+  { project, iteration, template }: { project: Project; iteration?: Iteration; template?: Template }, stageIndex: number): Promise<DraftPreview> {
+  const { catalog, resources, taskType, stages } = await planRun(store, preferences, { ...input, iterationId: iteration?.id }, project, template)
+  const stage = stages[stageIndex]
+  if (!stage?.engine) throw new HttpError(400, '请选择需要 Agent 执行或分析的阶段')
+  const now = new Date().toISOString()
+  const run: Run = {
+    id: input.requestId, title: input.title || defaultTaskTitle(input.goal), hasCustomTitle: !!input.title,
+    goal: input.goal, goalImages: input.goalImages, brief: input.brief, details: input.details, reviewItems: input.reviewItems, approvalMode: input.approvalMode,
+    apiFiles: input.apiFiles, apiExcluded: input.apiExcluded, extraResourceIds: input.extraResourceIds,
+    taskType, project, iteration, templateName: template?.name ?? '', templateId: template?.id, stages, stageIndex, resources,
+    accounts: catalog.accounts.filter(account => resources.some(resource => resource.accountId === account.id)),
+    status: 'saved', pending: [], attempts: stages.map(() => []), createdAt: now, updatedAt: now,
+  }
+  const { freshAssembly, entries, focusHint, sourceEvidence } = await preparePrompts(store, origin, run, stage, AbortSignal.timeout(15_000),
+    stage.kind === 'test' ? '测试执行后提供结果。' : undefined, 'draft')
+  const { text, context } = freshAssembly()
+  const values = new Map(entries.map(entry => [entry.id, entry.value]))
+  const elements = new Map(resources.map(item => ['resource:' + item.id, item]))
+  const items = context.items.map(item => {
+    const element = elements.get(item.id)
+    const source = element ? (element.iterationId ? '迭代要素' : '项目要素') + ' · ' + element.category
+      : item.id.startsWith('experience:') ? '本机经验' : item.id.startsWith('iteration:') ? '迭代' : item.id.startsWith('project:') ? '项目' : undefined
+    const value = item.status === 'excluded' || item.status === 'unavailable' ? undefined : element?.value ?? values.get(item.id)
+    const reason = element ? input.extraResourceIds?.includes(element.id) ? '本次任务追加'
+      : stage.allResources ? '阶段默认使用关联要素' : '模板为本阶段选定'
+      : item.id.startsWith('experience:') ? '匹配当前项目、迭代或通用经验，仅供本机执行使用' : undefined
+    return { ...item, source, reason, evidence: sourceEvidence.get(item.id), excerpt: value?.slice(0, 600), chars: value?.length }
+  })
+  return { executor: stage.engine.name, api: isApiExecutor(stage.engine), text, items, focusHint }
+}

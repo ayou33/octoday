@@ -1,3 +1,4 @@
+import { factStatuses } from './facts.ts'
 import { z } from 'zod'
 import { goalImageTypes, maxGoalImageBytes, maxGoalImages } from './goal-images.ts'
 
@@ -77,10 +78,11 @@ export const configSchemas = {
     testCommand: testCommand.nullable().default(null), archivedAt: z.iso.datetime().optional(), agentGuide }),
   iterations: iterationWriteSchema.extend({ active: z.boolean().optional(), archivedAt: z.iso.datetime().optional() }),
   resources: z.object({
+    factStatus: z.enum(factStatuses).optional(), critical: z.literal(true).optional(),
     projectId: id, iterationId: id.optional(), name, category: name, kind: z.enum(['url', 'text', 'file']),
     value: notes.refine(value => value.trim().length > 0, '请输入资源内容'), prompt: notes,
     fetch: z.boolean(), accountId: z.string(), apiShare: z.enum(['auto', 'on-demand', 'excluded']).optional(),
-  }),
+  }).refine(item => !item.factStatus || item.kind === 'text', '需求事实仅支持文本要素'),
   accounts: z.object({
     name, origin: z.url(), type: z.enum(['bearer', 'basic', 'header']),
     credentialSource: z.enum(['environment', 'saved']).optional(), secretEnv: z.string().max(100).default(''),
@@ -138,6 +140,9 @@ export const draftSettingsSchema = dispatchFields.pick({
   brief: true, details: true, engineId: true, templateId: true, approvalMode: true, acceptance: true,
   apiFiles: true, apiExcluded: true, extraResourceIds: true, dueDate: true, planStartDate: true,
 }).extend({ title: z.string().optional() })
+export const draftPreviewSchema = dispatchFields.omit({ continuation: true, goalImages: true, firstReadOnly: true, start: true })
+  .extend({ stage: z.number().int().min(0).max(24),
+    goalImages: z.array(z.object({ id: z.uuid(), offset: z.number().int().min(0).max(100_000) })).max(maxGoalImages).optional() })
 export const dispatchSchema = dispatchFields.refine(input => input.goal || input.title || input.goalImages?.length, { message: '请输入任务目标' })
 export const launchCheckSchema = dispatchFields.pick({ requestId: true, projectId: true, iterationId: true, workspaceDirectory: true,
   taskType: true, templateId: true, engineId: true, approvalMode: true, apiFiles: true, apiExcluded: true, extraResourceIds: true, acceptance: true, firstReadOnly: true })

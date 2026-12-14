@@ -1,4 +1,5 @@
 import { reviewSuggestions } from '../../shared/review-suggestions.ts'
+import { DraftContextPreview } from './DraftContextPreview.tsx'
 import { draftPrefix, restoreText } from './task-draft.ts'
 import { useTaskDraft } from './useTaskDraft.tsx'
 import { useEffect, useState } from 'react'
@@ -19,7 +20,7 @@ import { DeliveryShortcuts } from '../plans/DeliveryShortcuts.tsx'
 import { ContextScope } from './ContextScope.tsx'
 import { LaunchCheck, LaunchSettingsLinks } from './LaunchCheck.tsx'
 import { RichTextInput } from '../rich-text/RichTextInput.tsx'
-import { taskGoalPayload, taskGoalValue } from './task-goal.ts'
+import { taskGoalPayload, taskGoalPreview, taskGoalValue } from './task-goal.ts'
 import { ApprovalOptions, Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, hasExecutor, message, TaskTypeOptions } from '../components/ui.tsx'
 import { localPlanDate, planDateError, taskPlanDates } from '../../shared/plans.ts'
 
@@ -340,6 +341,9 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
         <ContextScope project={project} iteration={iteration} resources={resources} stages={stages} task={form}
         edit={value => setForm(current => ({ ...current, ...value }))} />}
       <p className="caption">{contextNote}</p>
+      {!run && <DraftContextPreview key={form.templateId ?? ''} template={template} hasImages={!!goal.images.length}
+        input={{ ...launchInput, title: form.title?.trim() || undefined, ...taskGoalPreview(goal), brief: form.brief,
+          details: form.details, reviewItems: reviewItems.filter(item => item.text.trim()) }} />}
       {!run && <LaunchCheck key={JSON.stringify(launchInput)} path="/runs/launch-check" input={launchInput} />}
       {showLaunchSettings && <LaunchSettingsLinks projectId={project.id} templateId={template?.id} />}
     </EditForm>

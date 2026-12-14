@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { read } from '../api.ts'
+import type { TaskTrail } from '../../shared/task-trail.ts'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, CircleCheck, FileDiff, FlaskConical } from 'lucide-react'
 import type { Acceptance, Run, TestResult } from '../../shared/contracts.ts'
 import { splitHandoff } from '../../shared/continuations.ts'
@@ -182,6 +184,31 @@ function DeliverySummary({ run, rows, onInspect }: { run: Run; rows: StageEviden
   </article>
 }
 
+function BranchHistory({ run }: { run: Run }) {
+  const [open, setOpen] = useState(false)
+  const [trail, setTrail] = useState<TaskTrail>()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const controller = new AbortController()
+    setFailed(false)
+    read<TaskTrail>('/runs/' + encodeURIComponent(run.id) + '/task-trail', controller.signal)
+      .then(value => { if (!controller.signal.aborted) setTrail(value) })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true) })
+    return () => controller.abort()
+  }, [open, run.id, run.revision])
+  return <details className="event-item" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>当前分支的任务状态与决定</summary>
+    <p className="caption">按任务从新到旧整理，旧要求以最新确认为准。Agent 自报与人工验收分开记录。</p>
+    {failed ? <p role="alert">无法读取，收起后重新展开可重试。</p> : !trail ? <p>正在整理…</p> : <>
+      {trail.items.map(({ runId, label, text }, index) => <p key={index}>
+        <a href={'#/runs/' + encodeURIComponent(runId)}>{label}</a> · {text}
+      </p>)}
+      {trail.truncated && <p className="caption">仅展示可追溯的近期记录。</p>}
+    </>}
+  </details>
+}
+
 export function RunOverview({ run, onInspect, focus }: { run: Run; onInspect: Inspect; focus?: boolean }) {
   const rows = runEvidence(run)
   const region = useRef<HTMLElement>(null)
@@ -194,6 +221,7 @@ export function RunOverview({ run, onInspect, focus }: { run: Run; onInspect: In
     <div className="run-overview-section-head">
       <h3>变更与验证</h3>
     </div>
+    <BranchHistory key={run.id} run={run} />
     <DeliverySummary run={run} rows={rows} onInspect={onInspect} />
     <div className="run-evidence-summary">
       <FileSummaryCard run={run} rows={rows} onInspect={onInspect} />

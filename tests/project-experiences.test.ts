@@ -1,3 +1,4 @@
+import { taskTrail, trailPrompt } from '../server/run/task-trail.ts'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
@@ -557,4 +558,52 @@ test('弹窗与启用经验总结使用厂商 API 的标准健康检查', async 
   const settings = { ...experienceSettings(store), enabled: true, executorId: model.id, projects: [{ projectId: project.id, allowApi: true }] }
   await saveExperienceSettings(store, settings, process.cwd())
   assert.deepEqual(inputs, ['Ping', 'Ping'])
+})
+
+test('自动判断命中专项经验并按目标相关性排序，手选类型优先，未变化的经验在原会话继承', async t => {
+  const { store, project, origin, completed } = fixture(t)
+  const run = await completed('对照 Figma 还原抽奖余额', { taskType: '' })
+  for (const [id, text, taskType] of [['a', '对齐头像', 'design'], ['b', '核对抽奖余额', 'design'], ['c', '复测抽奖余额', 'bugfix']]) {
+    store.db.prepare('INSERT INTO project_experiences VALUES (?, ?, NULL, ?, ?, ?)').run(id, project.id, id, run.createdAt,
+      JSON.stringify({ id, text, taskType, revision: 1, status: 'active', projectId: project.id }))
+  }
+  assert.deepEqual(matchingExperiences(store, run).map(item => item.id), ['b', 'a'])
+  assert.deepEqual(matchingExperiences(store, { ...run, taskType: 'bugfix' }).map(item => item.id), ['c'])
+  const first = await preparePrompts(store, origin, run, run.stages[0], AbortSignal.timeout(2000))
+  run.attempts[0][0].contextStamps = first.entries.map(stamp)
+  store.saveRun(run)
+  const next = await completed('继续剩下的', { taskType: '', continuation: { parentId: run.id, mode: 'resume' } })
+  const resumed = await preparePrompts(store, origin, next, next.stages[0], AbortSignal.timeout(2000))
+  assert.match(resumed.resumePrompt!, /结合上轮目标推测为设计还原/)
+  assert.doesNotMatch(resumed.resumePrompt!, /核对抽奖余额/)
+  assert.equal(resumed.resumeContext.items.find(item => item.id === 'experience:b')?.status, 'inherited')
+  assert.match(resumed.freshPrompt(), /核对抽奖余额/)
+})
+
+test('分支状态仅继承分叉点可见的决定，手写、桌面与 API 不追加本机记录', async t => {
+  const { store, origin, completed, iteration } = fixture(t)
+  const root = await completed('处理结算流程')
+  const start = store.append(root, 'turn', 'started', { text: root.goal })
+  store.append(root, 'turn', 'supplement', { turn: start.seq, text: '保留原有扣款逻辑' })
+  store.append(root, 'turn', 'finished', { turn: start.seq, status: 'succeeded', text: '第一版\n未验证弱网' })
+  const later = store.append(root, 'turn', 'started', { text: '之后的要求' })
+  store.append(root, 'turn', 'finished', { turn: later.seq, status: 'succeeded', text: '之后的总结' })
+  root.attempts[0][0].handoff = { changes: '之后的总结', files: '', constraints: '之后的决定', verification: '' }
+  store.saveRun(root)
+  const next = await completed('继续处理', { continuation: { parentId: root.id, mode: 'resume' } })
+  const branch = { ...next, continuation: { ...next.continuation!, mode: 'fork' as const, turn: start.seq } }
+  const summary = trailPrompt(taskTrail(store, branch))
+  assert.match(summary, /保留原有扣款逻辑/)
+  assert.match(summary, /未验证弱网/)
+  assert.doesNotMatch(summary, /之后的/)
+  const prepare = (stage: typeof next.stages[number], desktop = false) =>
+    preparePrompts(store, origin, next, stage, AbortSignal.timeout(2000), undefined, false, desktop)
+  const stage = next.stages[0]
+  assert.match((await prepare(stage)).resumePrompt!, /之后的决定/)
+  assert.equal((await prepare({ ...stage, promptOverride: '只用手写' })).freshPrompt(), '只用手写')
+  assert.doesNotMatch((await prepare(stage, true)).freshPrompt(), /当前分支历史/)
+  const apiRun = { ...next, continuation: { ...next.continuation!, mode: 'handoff' as const } }
+  const api = await preparePrompts(store, origin, apiRun, { ...stage, engine: { kind: 'api', mode: 'ask' } as ApiExecutor }, AbortSignal.timeout(2000))
+  assert.doesNotMatch(api.freshPrompt(api.parent, api.shareHandoff), /当前分支历史/)
+  assert.doesNotMatch(trailPrompt(taskTrail(store, { ...next, iteration: { ...iteration, id: 'other' } })), /之后的决定/)
 })

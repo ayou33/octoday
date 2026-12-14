@@ -1,3 +1,4 @@
+import { factLabels } from '../../shared/facts.ts'
 import { isAbsolute, resolve } from 'node:path'
 import type { Resource } from '../../shared/contracts.ts'
 import { agentGuides, resourceUse, sharedGuideScope } from '../../shared/agent-guides.ts'
@@ -20,6 +21,7 @@ function elementIndex(resource: Resource, scope: GuideScope) {
   return {
     id: resource.id, name: resource.name, category: resource.category, kind: resource.kind,
     scope: resource.iterationId ? 'iteration' : 'project',
+    ...(resource.factStatus && resource.apiShare !== 'excluded' && { factStatus: factLabels[resource.factStatus] }),
     sensitive: resource.apiShare === 'excluded', requiresAccess: resource.kind === 'url' && !!resource.accountId,
     defaultUse: resource.apiShare === 'excluded' ? 'restricted' : resourceUse(resource, scope, { allResources: true, resourceIds: [] }, {}),
   }

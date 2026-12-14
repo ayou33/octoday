@@ -1,3 +1,4 @@
+import { taskTrail } from '../run/task-trail.ts'
 import { isDeepStrictEqual } from 'node:util'
 import { promptTemplateError, promptTemplateLimit } from '../../shared/prompt-templates.ts'
 import { promptTemplates } from '../prompts/catalog.ts'
@@ -8,7 +9,7 @@ import { isAbsolute } from 'node:path'
 import { z } from 'zod'
 import { isApiExecutor, statusLabels } from '../../shared/contracts.ts'
 import type { Config, ConfigKind, WorkspaceStatus } from '../../shared/contracts.ts'
-import { accountWriteSchema, agentGuideWriteSchema, agentPromptWriteSchema, configSchemas, dispatchSchema, iterationActionSchema, iterationWriteSchema, launchCheckSchema, planDatePatchSchema, planDateSchema, planDatesSchema, planReportSchema, projectActionSchema, runFollowupSchema, runTitleSchema } from '../../shared/schemas.ts'
+import { accountWriteSchema, agentGuideWriteSchema, agentPromptWriteSchema, configSchemas, dispatchSchema, draftPreviewSchema, iterationActionSchema, iterationWriteSchema, launchCheckSchema, planDatePatchSchema, planDateSchema, planDatesSchema, planReportSchema, projectActionSchema, runFollowupSchema, runTitleSchema } from '../../shared/schemas.ts'
 import { planScheduleChangeSchema, planScheduleCreateSchema, planTaskCandidatesSchema } from '../../shared/schemas.ts'
 import { taskScheduleChangeSchema, taskScheduleCreateSchema, taskScheduleSnapshotSchema } from '../../shared/schemas.ts'
 import { approvalModes } from '../../shared/engines.ts'
@@ -548,6 +549,10 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       }
     }
     if (req.method === 'GET' && !id) return send(res, workflow.store.summaries())
+    if (req.method === 'POST' && id === 'context-preview' && !action) {
+      const { stage, ...input } = draftPreviewSchema.parse(await json(req))
+      return send(res, await workflow.previewNewTask(input, stage))
+    }
     if (req.method === 'POST' && id === 'launch-check' && !action) {
       return send(res, await workflow.checkNewLaunch({ ...launchCheckSchema.parse(await json(req)), brief: '' }))
     }
@@ -587,6 +592,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     if (id && req.method === 'GET' && action === 'related') {
       return send(res, store.relatedRuns(id))
     }
+    if (id && req.method === 'GET' && action === 'task-trail') return send(res, taskTrail(store, workflow.requireUnarchivedRun(id)))
     if (id && req.method === 'GET' && action === 'delivery') {
       workflow.requireUnarchivedRun(id)
       return send(res, store.taskDelivery(id) ?? null)

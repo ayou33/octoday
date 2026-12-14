@@ -1,3 +1,4 @@
+import { retired } from './facts.ts'
 import type { Dispatch, Iteration, Project, Resource, Stage } from './contracts.ts'
 
 export const agentGuideModes = ['with-elements', 'guide-first'] as const
@@ -20,8 +21,10 @@ export function agentGuides(scope: GuideScope) {
 }
 
 export function resourceUse(resource: Resource, scope: GuideScope, stage: GuideStage, task: GuideTask) {
-  if (task.extraResourceIds?.includes(resource.id)) return 'included'
-  if (!stage.allResources) return stage.resourceIds.includes(resource.id) ? 'included' : 'unselected'
+  const extra = task.extraResourceIds?.includes(resource.id)
+  if (!extra && !stage.allResources && !stage.resourceIds.includes(resource.id)) return 'unselected'
+  if (retired(resource)) return 'on-demand'
+  if (extra || !stage.allResources) return 'included'
   const guide = (resource.iterationId ? scope.iteration : scope.project)?.agentGuide
   return guide?.mode === 'guide-first' ? 'on-demand' : 'included'
 }

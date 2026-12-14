@@ -1,3 +1,4 @@
+import { factConflicts, factNote, retired } from '../../shared/facts.ts'
 import { agentGuideModeLabels, agentGuides, apiGuideSourceRestricted, resourceUse, sharedGuideScope } from '../../shared/agent-guides.ts'
 import type { Dispatch, Iteration, Project, Resource, Stage } from '../../shared/contracts.ts'
 import { resourceConflicts, sharing, usesProjectFiles } from '../../shared/task-context.ts'
@@ -11,7 +12,8 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
   project: Project; iteration?: Iteration; resources: Resource[]; stages: ScopeStage[]; task: ScopeTask; edit?: (value: ScopeTask) => void
 }) {
   const cloud = stages.some(stage => stage.api)
-  const conflicts = resourceConflicts(resources)
+  const conflicts = resourceConflicts(resources.filter(item => !item.factStatus))
+  const facts = factConflicts(resources)
   const scope = { project, iteration }
   const apiScope = cloud ? sharedGuideScope(scope, resources, resource => apiGuideSourceRestricted(resource, task)) : scope
   const guides = agentGuides(scope)
@@ -52,6 +54,8 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
               const extra = !!task.extraResourceIds?.includes(resource.id)
               return <tr key={resource.id}><td><strong>{resource.name}</strong>
                 <small>{resource.category}</small>
+                {resource.critical && !retired(resource) && <small>关键资料</small>}
+                {resource.factStatus && <small className={facts.has(resource.id) ? 'scope-conflict' : ''}>{factNote(resource, facts)}</small>}
                 {conflicts.has(resource.id) && <small className="scope-conflict">同名要素内容不同，请核对适用范围</small>}
               </td><td>{included.map((stage, index) => {
                 const onDemand = use(stage) === 'on-demand'

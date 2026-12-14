@@ -8,6 +8,7 @@ import { promptTemplateError, renderPromptTemplate } from '../shared/prompt-temp
 import { dispatchSchema } from '../shared/schemas.ts'
 import { promptTemplates } from '../server/prompts/catalog.ts'
 import { apiAgentInstructions, promptTemplateDetail, savePromptTemplate } from '../server/prompts/templates.ts'
+import { preparePrompts } from '../server/run/workflow-context.ts'
 import { Workflow } from '../server/run/workflow.ts'
 import { Store } from '../server/storage/index.ts'
 
@@ -173,4 +174,24 @@ test('系统协议只列出当前权限允许的工具', () => {
       ...(files && !readOnly ? ['patch_file', 'write_file'] : [])])
     assert.doesNotMatch(text, /{{protocol}}/)
   }
+})
+
+test('在线长文在执行时定位后段命中章节并保留原页码', async t => {
+  const store = new Store(':memory:')
+  const workflow = new Workflow(store, () => defaultPreferences, () => 'http://localhost')
+  t.after(async () => { await workflow.close(); store.close() })
+  const project = store.saveConfig('projects', { name: '示例', directory: process.cwd(), description: '', testCommand: null })
+  store.saveConfig('resources', { projectId: project.id, name: '文档', category: '需求', kind: 'url',
+    value: 'https://example.invalid/spec', prompt: '', fetch: true, accountId: '' })
+  const run = await workflow.dispatch(dispatchSchema.parse({
+    requestId: randomUUID(), projectId: project.id, engineId: 'codex-default', goal: '修复抽奖余额刷新', start: false,
+  }))
+  const body = Array.from({ length: 12 }, (_, i) => '# 入口' + i + '\n' + '说明'.repeat(650)).join('\n')
+    + '\n# 抽奖余额\n必须在结算后刷新余额'
+  const network = t.mock.method(globalThis, 'fetch', async () => new Response(body, { headers: { 'Content-Type': 'text/plain' } }))
+  const prepared = await preparePrompts(store, () => 'http://localhost', run, run.stages[0], AbortSignal.timeout(2000))
+  const text = prepared.freshPrompt()
+  assert.match(text, /必须在结算后刷新余额/)
+  assert.match(text, /"title": "抽奖余额",\s+"page": [2-9]/)
+  assert.equal(network.mock.callCount(), 1)
 })

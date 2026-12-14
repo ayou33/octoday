@@ -1,3 +1,4 @@
+import { previewDraft } from './draft-preview.ts'
 import { randomUUID } from 'node:crypto'
 import { apiAgentInstructions, requirePromptTemplate, runPromptTemplates } from '../prompts/templates.ts'
 import { promptTemplateError } from '../../shared/prompt-templates.ts'
@@ -191,6 +192,11 @@ export class Workflow {
     const iterationId = input.iterationId === undefined && selectedWorkspace && !parent
       ? workspaceIteration(this.store, project.id, project.directory) : input.iterationId ?? undefined
     return { project, template, selectedWorkspace, iteration: this.taskIteration(project.id, iterationId), iterationId }
+  }
+
+  async previewNewTask(input: Dispatch, stageIndex: number) {
+    const target = await this.dispatchTarget(input)
+    return previewDraft(this.store, this.preferences(), this.origin, input, target, stageIndex)
   }
 
   async checkNewLaunch(input: Dispatch) {

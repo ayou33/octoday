@@ -1,3 +1,5 @@
+import { preparePrompts } from '../server/run/workflow-context.ts'
+import { stamp } from '../server/run/continuation-context.ts'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -158,4 +160,61 @@ test('文件指引传递工作区相对路径，API 按需读新版，文件缺�
   const fallback = (await f.workflow.previewPrompt(run.id, 0)).text
   assert.match(fallback, /文件当前不可读取/)
   assert.match(fallback, /审核流程原稿全文/)
+})
+
+test('按需正文、解析要求、网址及本地文件变化更新摘要，续改始终附本轮索引', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'octoday-focus-'))
+  const f = fixture(directory)
+  t.after(async () => { await f.close(); await rm(directory, { recursive: true, force: true }) })
+  const file = join(directory, 'rules.txt')
+  await writeFile(file, 'before')
+  const { id, ...base } = f.iterationElement
+  const local = f.store.saveConfig('resources', { ...base, name: '本地规则', kind: 'file', value: 'rules.txt' })
+  const web = f.store.saveConfig('resources', { ...base, name: '在线资料', kind: 'url', fetch: true, value: 'https://example.invalid/first' })
+  const network = t.mock.method(globalThis, 'fetch', () => { throw new Error('不得访问网络') })
+  const run = await f.dispatch()
+  const prepare = (task: typeof run) => preparePrompts(f.store, () => 'http://localhost', task, task.stages[0], AbortSignal.timeout(3000))
+  const first = await prepare(run)
+  assert.match(first.freshPrompt(), /正文版本未知/)
+  assert.doesNotMatch(first.freshPrompt(), /审核流程原稿全文|example.invalid/)
+  run.status = 'succeeded'
+  run.started = true
+  run.attempts = [[{ number: 1, status: 'succeeded', sessionId: randomUUID(), startedAt: run.createdAt,
+    output: '已检查', contextStamps: first.entries.map(stamp) }]]
+  f.store.saveRun(run)
+  const next = await f.dispatch({ goal: '继续', continuation: { mode: 'resume', parentId: run.id } })
+  const unchanged = await prepare(next)
+  assert.ok(unchanged.useResume)
+  assert.ok(unchanged.resumePrompt?.includes(next.id + '/context?stage=0'))
+  assert.doesNotMatch(unchanged.resumePrompt!, /新增或更新的上下文/)
+  const element = next.resources.find(item => item.id === id)!
+  element.prompt = '新的解析说明'
+  assert.match((await prepare(next)).resumePrompt!, /新增或更新的上下文[\s\S]+迭代原稿/)
+  element.prompt = base.prompt
+  element.value = '新版本审核原文'
+  next.resources.find(item => item.id === web.id)!.value = 'https://example.invalid/new'
+  await writeFile(file, 'after changes')
+  const changed = await prepare(next)
+  for (const resource of [element, local, web]) {
+    assert.equal(changed.resumeContext.items.find(item => item.id === 'resource:' + resource.id)?.status, 'on-demand')
+  }
+  assert.doesNotMatch(changed.resumePrompt!, /新版本审核原文|after changes|example.invalid/)
+  assert.equal(network.mock.callCount(), 0)
+})
+
+test('执行前索引只解析允许直接使用的文本，长文保留规则出处', async t => {
+  const f = fixture()
+  t.after(f.close)
+  const { id, ...base } = f.projectElement
+  f.store.saveConfig('resources', { ...base, value: '# 报名\n' + '背景'.repeat(3000) + '\n必须核对报名状态' }, id)
+  const { id: hidden, ...onDemand } = f.iterationElement
+  f.store.saveConfig('resources', { ...onDemand, value: '禁止自动发送的审核细节' }, hidden)
+  const preview = await f.workflow.previewNewTask(dispatchSchema.parse({
+    requestId: randomUUID(), projectId: f.project.id, iterationId: f.iteration.id, engineId: 'codex-default',
+    goal: '检查报名状态', start: false,
+  }), 0)
+  assert.ok(preview.items.find(item => item.id === 'resource:' + id)?.evidence?.some(line => line.includes('第 3 行')))
+  assert.equal(preview.items.find(item => item.id === 'resource:' + hidden)?.evidence, undefined)
+  assert.match(preview.text, /原文索引（供核对）/)
+  assert.doesNotMatch(preview.text, /禁止自动发送的审核细节/)
 })
