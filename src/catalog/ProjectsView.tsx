@@ -4,7 +4,7 @@ import { effectiveFacts, factStatuses, factLabels, factDescriptions, factConflic
 import { indexLine, resourceIndex } from '../../shared/resource-index.ts'
 import { ProjectActions } from './ProjectActions.tsx'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronUp, Folder, FolderOpen, Inbox, KeyRound, Link2, Milestone, Pencil, Plus, Terminal, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Folder, FolderOpen, Inbox, KeyRound, Link2, Milestone, Pencil, Plus, Terminal, Trash2 } from 'lucide-react'
 import { elementTypeGroups, elementTypeHints, projectFields, taskElements, taskTypeLabel } from '../../shared/context.ts'
 import type { Account, Iteration, IterationAction, Project, ProjectAction, RecentProjectTasks, Resource, RunGroup } from '../../shared/contracts.ts'
 import { localPlanDate, planPostponementNoteMax, planStatuses, planStatusLabels } from '../../shared/plans.ts'
@@ -259,10 +259,12 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
             return <li key={project.id} className="project-overview-row">
               <div className="project-overview-header">
                 <div className="project-overview-name">
-                  <Folder size={18} aria-hidden="true" />
-                  <div>
+                  <Folder size={17} aria-hidden="true" />
+                  <div className="project-overview-path">
                     <a className="project-overview-project" href={pageHash('projects', project.id)}>{project.name}</a>
-                    {iteration && <> <span aria-hidden="true">/</span> <a href={pageHash('projects', project.id, iteration.id)}>{iteration.name}</a></>}
+                    {iteration && <a className="project-overview-iteration" href={pageHash('projects', project.id, iteration.id)}>
+                      <ChevronRight size={14} aria-hidden="true" />{iteration.name}
+                    </a>}
                   </div>
                 </div>
                 {schedule ? <ScheduleDeadline schedule={schedule} today={today} /> : <span className="caption">暂无排期</span>}
@@ -271,13 +273,16 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
                     aria-label={`${project.name}待我处理${pending ? `，${pending} 项` : ''}`}>
                     <Inbox size={15} aria-hidden="true" />待我处理{pending > 0 && <span className="chip">{pending}</span>}
                   </a>
-                  <NewTaskActions create={() => startTask(project)} readOnly={() => startTask(project, undefined, true)} />
+                  <NewTaskActions primary create={() => startTask(project)} readOnly={() => startTask(project, undefined, true)} />
                 </div>
               </div>
-              {!!tasks?.length && <ul className="project-overview-activity" aria-label={`${project.name}的最近任务`}>{tasks.map(task =>
-                <li key={task.runId}>
-                  <a className="button compact" href={pageHash('runs', task.runId)} title={task.title}><span className="ellipsis">{task.title}</span></a>
-                </li>)}</ul>}
+              {!!tasks?.length && <div className="project-overview-activity">
+                <span aria-hidden="true">最近任务</span>
+                <ul aria-label={`${project.name}的最近任务`}>{tasks.map(task =>
+                  <li key={task.runId}>
+                    <a className="ellipsis" href={pageHash('runs', task.runId)} title={task.title}>{task.title}</a>
+                  </li>)}</ul>
+              </div>}
             </li>
           })}</ul>
         </section> : <section className="panel project-welcome"><Empty icon={Folder} title={projectLanding ? '暂无未归档项目' : '找不到此项目'}
