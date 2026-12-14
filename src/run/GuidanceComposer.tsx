@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ListEnd, MessageSquarePlus, Play, Send } from 'lucide-react'
+import { FileOutput, ListEnd, MessageSquarePlus, Play, Send } from 'lucide-react'
 import { runFollowupMaxLength } from '../../shared/contracts.ts'
 import type { QueuedRunFollowup, RunFollowupDelivery } from '../../shared/contracts.ts'
 import { continuationLabels } from '../../shared/continuations.ts'
@@ -87,10 +87,10 @@ export function GuidanceComposer({ mode, disabled, submitting }: {
         detail: mode.unavailable ?? 'Ctrl+Enter 把内容追加到任务目标并开始', shortcut: 'Control+Enter' }]
       : mode.kind === 'continue'
         ? [
-          ...(mode.canResume ? [{ value: 'handoff', label: continuationLabels.handoff, Icon: ListEnd, enabled: canSendHandoff,
+          ...(mode.canResume ? [{ value: 'handoff', label: continuationLabels.handoff, Icon: FileOutput, enabled: canSendHandoff,
             detail: mode.unavailable ?? 'Ctrl+Shift+Enter 用交接摘要开启新会话', shortcut: 'Control+Shift+Enter' }] : []),
-          { value: 'primary', label: mode.canResume ? continuationLabels.resume : continuationLabels.handoff, Icon: MessageSquarePlus,
-            enabled: canSendPrimary,
+          { value: 'primary', label: mode.canResume ? continuationLabels.resume : continuationLabels.handoff,
+            Icon: mode.canResume ? MessageSquarePlus : FileOutput, enabled: canSendPrimary,
             detail: mode.unavailable ?? (mode.canResume ? 'Ctrl+Enter 继续当前会话' : 'Ctrl+Enter 用交接摘要开启新会话'),
             shortcut: 'Control+Enter' },
         ]
