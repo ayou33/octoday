@@ -1,6 +1,7 @@
 import { read } from '../api.ts'
-import type { TaskTrail } from '../../shared/task-trail.ts'
-import { useEffect, useRef, useState } from 'react'
+import { DisclosureSummary } from '../components/ui.tsx'
+import type { TaskTrail, TrailItem } from '../../shared/task-trail.ts'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { ArrowRight, CircleCheck, FileDiff, FlaskConical } from 'lucide-react'
 import type { Acceptance, Run, TestResult } from '../../shared/contracts.ts'
 import { splitHandoff } from '../../shared/continuations.ts'
@@ -184,6 +185,42 @@ function DeliverySummary({ run, rows, onInspect }: { run: Run; rows: StageEviden
   </article>
 }
 
+function TrailContent({ label, text }: TrailItem) {
+  if (label === '关联文件') {
+    return <ul className="trail-files">{text.split(/[、\n]+/).map(path => path.trim()).filter(Boolean)
+      .map((path, index) => <li key={index}><code>{path.split(/(?<=[/\\])/).map((part, i) =>
+        <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)}</code></li>)}</ul>
+  }
+  return <span>{text}</span>
+}
+
+function TrailGroups({ trail, currentId }: { trail: TaskTrail; currentId: string }) {
+  const groups = new Map<string, TrailItem[]>()
+  for (const item of trail.items) {
+    const rows = groups.get(item.runId) ?? []
+    rows.push(item)
+    groups.set(item.runId, rows)
+  }
+  if (!groups.size) return <p className="caption">暂无可追溯的记录</p>
+  return <>{Array.from(groups, ([runId, rows]) => {
+    const current = runId === currentId
+    const goal = rows.find(row => row.label === '任务目标')
+    const records = rows.filter(row => row !== goal)
+    return <section className="trail-group" key={runId}>
+      <div className="trail-heading">
+        <strong>{current ? '当前任务' : '历史任务'}</strong>
+        {!current && <a href={'#/runs/' + encodeURIComponent(runId)}>查看任务<ArrowRight size={13} /></a>}
+      </div>
+      {goal && <p className="trail-goal">{goal.text}</p>}
+      {!!records.length && <dl>{records.map((item, index) =>
+        <div key={index} data-kind={item.label}>
+          <dt>{item.label}</dt>
+          <dd><TrailContent {...item} /></dd>
+        </div>)}</dl>}
+    </section>
+  })}</>
+}
+
 function BranchHistory({ run }: { run: Run }) {
   const [open, setOpen] = useState(false)
   const [trail, setTrail] = useState<TaskTrail>()
@@ -197,15 +234,15 @@ function BranchHistory({ run }: { run: Run }) {
       .catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => controller.abort()
   }, [open, run.id, run.revision])
-  return <details className="event-item" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>当前分支的任务状态与决定</summary>
-    <p className="caption">按任务从新到旧整理，旧要求以最新确认为准。Agent 自报与人工验收分开记录。</p>
-    {failed ? <p role="alert">无法读取，收起后重新展开可重试。</p> : !trail ? <p>正在整理…</p> : <>
-      {trail.items.map(({ runId, label, text }, index) => <p key={index}>
-        <a href={'#/runs/' + encodeURIComponent(runId)}>{label}</a> · {text}
-      </p>)}
-      {trail.truncated && <p className="caption">仅展示可追溯的近期记录。</p>}
-    </>}
+  return <details className="branch-history" onToggle={event => setOpen(event.currentTarget.open)}>
+    <DisclosureSummary>当前分支的任务状态与决定</DisclosureSummary>
+    <div className="trail-body">
+      <p className="caption">按任务从新到旧排列，要求以最新确认为准。Agent 自报与人工验收分开记录。</p>
+      {failed ? <p role="alert">无法读取，收起后重新展开可重试。</p> : !trail ? <p role="status">正在整理…</p> : <>
+        <TrailGroups trail={trail} currentId={run.id} />
+        {trail.truncated && <p className="caption">仅展示可追溯的近期记录。</p>}
+      </>}
+    </div>
   </details>
 }
 
