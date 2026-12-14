@@ -181,7 +181,9 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
         : image.url.startsWith('data:image/png;base64,iVBORw0KGgo'))) throw new Error('Expected a pasted PNG')
     }
     current = { request: id, prompt, id: `turn-${process.pid}-${++turn}` }
-    if (!acp && prompt.includes('HOLD_FOR_CANCEL')) {
+    // A resumed prompt can quote the previous goal in its task history.
+    const holdForCancel = /^HOLD_FOR_CANCEL$/m.test(prompt)
+    if (!acp && holdForCancel) {
       const turnId = current.id
       setTimeout(() => result(id, { turn: { id: turnId, status: 'inProgress' } }), 400)
       return
@@ -193,7 +195,7 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
       setTimeout(() => send({ method: '$/cancel_request', params: { requestId: 'approval' } }), 1000)
       return
     }
-    if (prompt.includes('HOLD_FOR_CANCEL')) return
+    if (holdForCancel) return
     if (!acp && prompt.includes('FIXTURE_TEXT_CONFIRMATION')) {
       send({ id: 'details', method: 'item/tool/requestUserInput', params: { title: '确认处理范围',
         questions: [{ id: 'details', question: '怎样安排页面处理顺序？', isOther: true, options: [{ label: '处理全部页面' }] }] } })

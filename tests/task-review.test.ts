@@ -47,7 +47,7 @@ test('用户验收贯穿草稿、提示词、证据和指定项续改，待办�
   rejected()
   assert.throws(rejected, /任务已变更/)
   const reviewed = workflow.requireRun(completed.id)
-  assert.deepEqual(reviewed.reviewItems?.[0]?.review, { status: 'failed', note: '操作按钮右移',
+  assert.deepEqual(reviewed.reviewItems?.[0]?.review, { first: 'failed', status: 'failed', note: '操作按钮右移',
     evidence: { kind: 'test', stage: 0, attempt: 1 }, screenshot: true })
   assert.equal(store.goalImage(completed.id, reviewImageId(layout.id)).mimeType, 'image/png')
   const state = store.history(completed.id, 0).findLast(event => event.kind === 'state')?.data as RunState
