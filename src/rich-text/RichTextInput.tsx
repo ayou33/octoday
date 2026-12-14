@@ -20,8 +20,7 @@ const schema = new Schema({ nodes: {
   image: { inline: true, group: 'inline', atom: true, draggable: false,
     attrs: { id: {}, src: {}, file: { default: null } },
     toDOM: node => ['span', { class: 'rich-image', contenteditable: 'false' },
-      ['img', { src: node.attrs.src, alt: '任务图片', draggable: 'false', title: '点击预览' }],
-      ['button', { type: 'button', 'aria-label': '移除图片', title: '移除图片', tabindex: '-1' }, '×']] },
+      ['img', { src: node.attrs.src, alt: '任务图片', draggable: 'false', title: '点击预览' }]] },
 } })
 
 function documentFrom(value: RichTextValue) {
@@ -58,14 +57,16 @@ const linkPlugin = new Plugin({
   } },
 })
 
-export function RichTextInput({ label, placeholder, value, onChange, autoFocus = false, maxLength = 100_000 }: {
+export function RichTextInput({ label, placeholder, value, onChange, autoFocus = false, maxLength = 100_000, compact = false,
+  hideHint = false, onModEnter, onModShiftEnter }: {
   label: string; placeholder: string; value: RichTextValue; onChange: (value: RichTextValue) => void; autoFocus?: boolean; maxLength?: number
+  compact?: boolean; hideHint?: boolean; onModEnter?: () => void; onModShiftEnter?: () => void
 }) {
   const id = useId()
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
-  const latest = useRef({ value, onChange, maxLength })
-  latest.current = { value, onChange, maxLength }
+  const latest = useRef({ value, onChange, maxLength, onModEnter, onModShiftEnter })
+  latest.current = { value, onChange, maxLength, onModEnter, onModShiftEnter }
   const [error, setError] = useState('')
   const [preview, setPreview] = useState<string | null>(null)
   useLayoutEffect(() => {
@@ -78,12 +79,19 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
       dispatch?.(state.tr.setSelection(TextSelection.create(state.doc, end ? state.doc.content.size : 0)).scrollIntoView())
       return true
     }
+    const shortcut = (key: 'onModEnter' | 'onModShiftEnter') => () => {
+      const action = latest.current[key]
+      if (!action) return false
+      action()
+      return true
+    }
     const view: EditorView = new EditorView(host.current!, {
       state: EditorState.create({ doc: documentFrom(latest.current.value), plugins: [history(), linkPlugin,
-        keymap({ Enter: newline, 'Shift-Enter': newline, 'Mod-z': undo, 'Shift-Mod-z': redo, 'Mod-y': redo,
-          'Mod-Home': boundary(false), 'Mod-End': boundary(true) }), keymap(baseKeymap)] }),
-      attributes: { ...(autoFocus && { autofocus: '' }), role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': id, 'aria-describedby': id + '-hint',
-        'data-placeholder': placeholder, 'aria-placeholder': placeholder, class: 'rich-input' },
+        keymap({ Enter: newline, 'Shift-Enter': newline, 'Mod-Enter': shortcut('onModEnter'), 'Mod-Shift-Enter': shortcut('onModShiftEnter'),
+          'Mod-z': undo, 'Shift-Mod-z': redo, 'Mod-y': redo, 'Mod-Home': boundary(false), 'Mod-End': boundary(true) }), keymap(baseKeymap)] }),
+      attributes: { ...(autoFocus && { autofocus: '' }), role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': id,
+        ...(hideHint ? {} : { 'aria-describedby': id + '-hint' }),
+        'data-placeholder': placeholder, 'aria-placeholder': placeholder, class: `rich-input${compact ? ' rich-input--compact' : ''}` },
       dispatchTransaction(tr) {
         const next = view.state.apply(tr)
         if (tr.docChanged) {
@@ -120,15 +128,10 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
         if (nodes.length) view.dispatch(state.tr.replaceSelection(new Slice(Fragment.fromArray(nodes), 0, 0)).scrollIntoView())
         return true
       },
-      handleClickOn(view, _pos, node, nodePos, event) {
+      handleClickOn(_view, _pos, node) {
         if (node.type.name !== 'image') return false
-        if (!(event.target as Element).closest('button')) {
-          setPreview(node.attrs.src)
-          return false
-        }
-        view.dispatch(view.state.tr.delete(nodePos, nodePos + node.nodeSize))
-        view.focus()
-        return true
+        setPreview(node.attrs.src)
+        return false
       },
       handleClick(_view, _pos, event) {
         const link = (event.target as Element).closest('a.rich-link')
@@ -141,7 +144,7 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
     editor.current = view
     if (autoFocus) view.focus()
     return () => { editor.current = null; view.destroy(); blobUrls.forEach(url => URL.revokeObjectURL(url)) }
-  }, [autoFocus, id, placeholder])
+  }, [autoFocus, compact, hideHint, id, placeholder])
 
   useLayoutEffect(() => {
     const view = editor.current
@@ -150,9 +153,11 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
     if (!view.state.doc.eq(doc)) view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, doc.content))
   }, [value])
 
-  return <div className="field"><span id={id} onClick={() => editor.current?.focus()}>{label}</span>
+  return <div className={`field${compact ? ' field--compact-rich' : ''}`}>
+    <span id={id} className={compact ? 'visually-hidden' : undefined} onClick={() => editor.current?.focus()}>{label}</span>
     <div ref={host} className={value.text || value.images.length ? '' : 'rich-empty'} />
-    <small id={id + '-hint'}>可粘贴图片，点击图片可预览；按住 Ctrl 或 ⌘ 点击链接可打开。</small><ErrorLine text={error} />
+    {!hideHint && <small id={id + '-hint'}>可粘贴图片，点击图片可预览，也可用退格或 Delete 删除；按住 Ctrl 或 ⌘ 点击链接可打开。</small>}
+    <ErrorLine text={error} />
     <RichImagePreview src={preview} onClose={() => { setPreview(null); editor.current?.focus() }} />
   </div>
 }

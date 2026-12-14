@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, Archive, ArchiveRestore, ArrowLeft, ArrowRight, CircleCheck, CircleDashed, FlaskConical, Hourglass, MessageSquare, Pencil, Play, Plus, RotateCcw, Square, Terminal } from 'lucide-react'
-import { canArchiveTask, canEditTask, executionStatusLabels, inheritedArchiveLabels, isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
-import { taskTypeLabel } from '../../shared/context.ts'
-import type { Catalog, ContextDifference, Conversation, Run, RunRecord } from '../../shared/contracts.ts'
+import { Activity, Archive, ArchiveRestore, ArrowLeft, ArrowRight, CircleCheck, CircleDashed, FlaskConical, Hourglass, MessageSquare, MessageSquarePlus, Pencil, Play, Plus, RotateCcw, Square, Terminal, Trash2 } from 'lucide-react'
+import { canArchiveTask, canDeleteUnstartedTask, canEditTask, executionStatusLabels, inheritedArchiveLabels, isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
+import { continuationLabels, continuationSession, handoffRetrySource, splitHandoff } from '../../shared/continuations.ts'
+import { explicitTaskTitle, taskTypeLabel } from '../../shared/context.ts'
+import type { Catalog, ContextDifference, Conversation, Dispatch, Run, RunRecord } from '../../shared/contracts.ts'
 import { taskPlanSnapshot } from '../../shared/plans.ts'
 import type { PlanDates, TaskPlanSnapshot } from '../../shared/plans.ts'
 import type { PromptOptimizerSettings } from '../../shared/prompt-optimizer.ts'
 import { createTaskSchedule, read, removeTaskSchedule, request, runAction, updateTaskSchedule } from '../api.ts'
 import { pollVisible } from '../poll-visible.ts'
 import { pageHash } from '../routes.ts'
+import type { RichTextValue } from '../rich-text/RichTextContent.tsx'
+import { mergeGoalAppend, taskGoalPayload } from '../tasks/task-goal.ts'
 import { approvalLabels, engineCapabilities } from '../../shared/engines.ts'
 import { ApprovalOptions, Check, dateTime, Dialog, EditForm, Empty, ErrorLine, Field, formatDuration, message, Status } from '../components/ui.tsx'
 import { CopyButton } from '../components/CopyButton.tsx'
@@ -17,6 +20,7 @@ import { InteractionCard } from './InteractionCard.tsx'
 import { FileChanges } from './FileChanges.tsx'
 import { branchPath, ExecutionRecords } from './Conversation.tsx'
 import { GuidanceComposer } from './GuidanceComposer.tsx'
+import type { GuidanceMode } from './GuidanceComposer.tsx'
 import { DesktopHandoff } from './DesktopHandoff.tsx'
 import { HandoffExportButton } from './HandoffExport.tsx'
 import { OutputReader } from './OutputReader.tsx'
@@ -34,7 +38,6 @@ import { TaskScheduleDialog } from './TaskScheduleDialog.tsx'
 import { LaunchCheck, LaunchSettingsLinks } from '../tasks/LaunchCheck.tsx'
 import { ToolLogs } from './ToolLogs.tsx'
 import { Transcript } from './Transcript.tsx'
-import { continuationLabels, handoffRetrySource, splitHandoff } from '../../shared/continuations.ts'
 import { useElapsed } from './useElapsed.ts'
 import { runAlert } from './run-alert.ts'
 import { details, textOf, transcriptMessages } from './run-text.ts'
@@ -43,6 +46,33 @@ import { useExecutionLog, useRun } from './useRun.ts'
 import { rawLogEvents, stageLogKey, turnLogKey } from './run-log.ts'
 
 const emptyFrames: Frame[] = []
+
+function dispatchFromSavedRun(run: Run, goal: string, goalImages?: Dispatch['goalImages']): Dispatch {
+  const engine = run.stages.find(stage => stage.engine)?.engine
+  return {
+    requestId: run.id,
+    projectId: run.project.id,
+    iterationId: run.iteration?.id,
+    workspaceDirectory: run.workspaceDirectory,
+    brief: run.brief ?? '',
+    goal: goal || undefined,
+    goalImages,
+    title: explicitTaskTitle(run),
+    taskType: run.taskType,
+    details: run.details,
+    approvalMode: run.approvalMode,
+    engineId: engine?.id,
+    templateId: run.templateId,
+    apiFiles: run.apiFiles,
+    apiExcluded: run.apiExcluded,
+    extraResourceIds: run.extraResourceIds,
+    acceptance: run.stages[0]?.acceptance,
+    dueDate: run.dueDate,
+    planStartDate: run.taskPlan?.startDate ?? run.dueDate,
+    reviewItems: run.reviewItems?.map(({ id, text, resourceId }) => ({ id, text, resourceId })),
+    start: false,
+  }
+}
 
 function RawLog({ chunk }: { chunk: Parameters<typeof rawLogEvents>[0] }) {
   return <RawEvents events={useMemo(() => rawLogEvents(chunk), [chunk])} />
@@ -283,13 +313,19 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
   const activity = status === 'running' && liveAttempt?.status === 'running' && stageIndex === run.stageIndex
     && attempt === liveAttempt.number && (!focusTurn || (latestTurn && !latestTurn.end && selectedTurnSeq === latestTurn.seq))
     ? (connected && stageLog?.activity) || 'executing' : undefined
-  const guidanceTarget = liveAttempt?.sessionId && (!focusTurn || scopedTurn?.seq === latestTurn?.seq)
-    && stageIndex === run.stageIndex && attempt === liveAttempt.number
-    ? { stageIndex, attempt } : undefined
+  const viewingLiveAttempt = (!focusTurn || scopedTurn?.seq === latestTurn?.seq)
+    && stageIndex === run.stageIndex && !!liveAttempt && attempt === liveAttempt.number
+  const guidanceTarget = liveAttempt?.sessionId && viewingLiveAttempt ? { stageIndex, attempt } : undefined
   const activeTurn = guidanceTarget && actionable && latestTurn && !latestTurn.end ? latestTurn.seq : undefined
-  const nextGuidanceAvailable = actionable && (status === 'waiting_stage' || activeTurn !== undefined)
-  const currentGuidanceUnavailable = !activeTurn ? '当前没有执行中的轮次。'
+  const nextGuidanceAvailable = !!guidanceTarget && actionable && (status === 'waiting_stage' || activeTurn !== undefined)
+  const currentGuidanceUnavailable = !guidanceTarget ? '请切回当前执行轮次后再追加。'
+    : !activeTurn ? '当前没有执行中的轮次。'
     : !liveStage.engine || isApiExecutor(liveStage.engine) || !engineCapabilities(liveStage.engine.provider).steer ? '当前执行器不支持追加到本轮，可使用「下一轮处理」。' : undefined
+  const continueSource = continuationSession(run)
+  const canQuickResume = !!continueSource && !isApiExecutor(continueSource.engine)
+  const continueBlocked = projectArchived || iterationArchived ? '请先恢复归档的项目或迭代。'
+    : !atBranchTip ? '请先打开本分支最新任务。'
+    : undefined
   const executionState = acceptanceFailed ? 'failed' : status
   const pending = run.pending.find(item => item.id === pendingId) ?? run.pending[0]
   const hasInteractions = status === 'waiting_stage' || !!pending
@@ -391,6 +427,152 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
     setTab('timeline')
   }
 
+  async function deleteUnstarted() {
+    const current = run!
+    if (!window.confirm(`永久删除任务「${current.title}」？此操作无法撤销。`)) return
+    if (actionInFlight.current) return
+    actionInFlight.current = true
+    setBusyAction('delete')
+    setActionError('')
+    try {
+      await request(`/runs/${encodeURIComponent(current.id)}`, 'DELETE', { revision: current.revision ?? 0 })
+      back(current.project.id, current.iteration?.id)
+    } catch (error) { setActionError(message(error)) }
+    finally {
+      actionInFlight.current = false
+      setBusyAction('')
+    }
+  }
+
+  async function appendGoalAndStart(goal: RichTextValue, onError: (error: string) => void) {
+    const currentRun = run!
+    if (actionInFlight.current) return false
+    actionInFlight.current = true
+    setBusyAction('start')
+    setActionError('')
+    setStartError('')
+    try {
+      const merged = mergeGoalAppend(currentRun, goal)
+      if (!merged.text.trim() && !merged.images.length) {
+        onError('请输入要追加的任务目标')
+        return false
+      }
+      const payload = await taskGoalPayload(merged)
+      const updated = await request<Run>(`/runs/${encodeURIComponent(currentRun.id)}`, 'PUT',
+        dispatchFromSavedRun(currentRun, payload.goal ?? '', payload.goalImages))
+      accept(updated)
+      try {
+        const started = await runAction(currentRun.id, 'start', { revision: updated.revision })
+        accept(started)
+        setStageOverride(null)
+        setAttemptOverride(null)
+        setTab('timeline')
+        return true
+      } catch (error) {
+        setStartError(message(error))
+        return '目标已更新，请按开始任务继续'
+      }
+    } catch (error) {
+      const detail = message(error)
+      onError(detail)
+      setStartError(detail)
+      return false
+    } finally {
+      actionInFlight.current = false
+      setBusyAction('')
+    }
+  }
+
+  async function quickContinue(goal: RichTextValue, mode: 'resume' | 'handoff', onError: (error: string) => void) {
+    const currentRun = run!
+    if (actionInFlight.current) return false
+    actionInFlight.current = true
+    setBusyAction('continue')
+    setActionError('')
+    try {
+      if (!goal.text.trim() && !goal.images.length) {
+        onError('请输入任务目标')
+        return false
+      }
+      const result = await request<Run>('/runs', 'POST', {
+        requestId: crypto.randomUUID(),
+        projectId: currentRun.project.id,
+        iterationId: currentRun.iteration?.id,
+        ...await taskGoalPayload(goal),
+        brief: '',
+        taskType: currentRun.taskType ?? '',
+        approvalMode: status === 'interrupted' ? 'manual' : currentRun.approvalMode,
+        continuation: { parentId: currentRun.id, mode },
+      } satisfies Dispatch)
+      window.location.hash = pageHash('runs', result.id)
+      return true
+    } catch (error) {
+      onError(message(error))
+      return false
+    } finally {
+      actionInFlight.current = false
+      setBusyAction('')
+    }
+  }
+
+  const guidanceMode: GuidanceMode = (() => {
+    if (projectArchived || iterationArchived) {
+      return { kind: 'idle', reason: '恢复项目或迭代后可在此追加消息。' }
+    }
+    if (saved) {
+      return {
+        kind: 'start',
+        unavailable: busy ? '请等待当前操作完成。' : undefined,
+        onSend: appendGoalAndStart,
+      }
+    }
+    if (actionable || status === 'stopping') {
+      return {
+        kind: 'followup',
+        currentUnavailable: status === 'stopping' ? '正在停止任务。' : currentGuidanceUnavailable,
+        nextAvailable: status !== 'stopping' && nextGuidanceAvailable,
+        waitingForGate: status === 'waiting_stage',
+        running: status === 'running',
+        queuedFollowups: run.queuedFollowups,
+        onRevoke: async (id, onError) => !!await action('revoke-followup', { id }, onError),
+        onSend: async (text, delivery, onError) => {
+          if (!guidanceTarget) {
+            onError('请切回当前执行轮次后再追加')
+            return false
+          }
+          const from = window.location.hash
+          const updated = await action('followup', {
+            text, delivery, target: { ...guidanceTarget, turn: delivery === 'current' ? activeTurn : undefined },
+          }, onError)
+          if (!updated) return false
+          if (delivery === 'next') {
+            setStageOverride(null)
+            setAttemptOverride(null)
+            setTab('timeline')
+            if (focusTurn && window.location.hash === from) {
+              const [path, query] = from.split('?')
+              const params = new URLSearchParams(query)
+              params.delete('turn')
+              params.set('execution', 'timeline')
+              window.location.hash = `${path}?${params}`
+            }
+          }
+          return true
+        },
+      }
+    }
+    if (terminalStatuses.has(status)) {
+      if (continueBlocked) return { kind: 'idle', reason: continueBlocked }
+      return {
+        kind: 'continue',
+        canResume: canQuickResume,
+        unavailable: busy ? '请等待当前操作完成。' : undefined,
+        onSend: quickContinue,
+      }
+    }
+    return { kind: 'idle', reason: '当前状态暂不可追加消息。' }
+  })()
+
   return <div className={`run-detail${hasInteractions && !needsReply ? ' has-docked-interactions' : ''}`}>
     <div className="run-heading">
       <div className="run-title-row">
@@ -418,11 +600,13 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
           pendingCard.current?.focus({ preventScroll: true })
         }}><MessageSquare size={15} aria-hidden="true" />{needsReply ? '去回复' : '查看待处理请求'}</button>}
         {canContinue && status !== 'interrupted' && <button className={`button compact${retry ? '' : ' primary'}`} type="button" disabled={busy}
-          onClick={() => continueRun()}><RotateCcw size={15} />继续修改</button>}
+          onClick={() => continueRun()}><MessageSquarePlus size={15} />继续修改</button>}
         {!atBranchTip && <a className={`button compact run-branch-latest${actionable || retry ? '' : ' primary'}`} href={`#/runs/${encodeURIComponent(branch!.latestRunId)}`}>
           查看本分支最新任务<ArrowRight size={15} aria-hidden="true" />
         </a>}
         {editable && <button className="button compact" disabled={busy} onClick={() => onEdit(run)}><Pencil size={15} />编辑任务</button>}
+        {canDeleteUnstartedTask(run) && <button type="button" className="button compact danger" disabled={busy}
+          onClick={() => void deleteUnstarted()}><Trash2 size={15} />{busyAction === 'delete' ? '正在删除…' : '删除任务'}</button>}
         {actionable && <button className="button compact danger" disabled={busy} onClick={() => { if (window.confirm(`停止任务「${run.title}」？`)) void action('stop') }}><Square size={14} />停止</button>}
         {retry && <button className={`button compact${status === 'interrupted' && canContinue ? '' : ' primary'}`} disabled={busy}
           onClick={() => setRetryOpen(true)}><RotateCcw size={15} />{retryLabel}</button>}
@@ -504,11 +688,11 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
           {metaParts.length > 0 && <span className="run-exec-meta" title={`${metaParts.join(' · ')}\n${timeTooltip}`}>{metaParts.join(' · ')}</span>}
           <RunAlertBanner alert={alert} />
         </div><div className="action-row">
+          {canChangeApproval && <label className="run-approval-mode"><span>授权模式</span>
+            <select disabled={busy} value={run.approvalMode ?? ''} title={`当前模式：${approvalLabels[run.approvalMode ?? liveStage?.engine?.approvalMode ?? 'manual']}`}
+              onChange={event => void action('approval', { mode: event.target.value || undefined })}><ApprovalOptions inherit /></select>
+          </label>}
           <RunMoreActions>
-            {canChangeApproval && <label className="run-approval-mode"><span>授权模式</span>
-              <select disabled={busy} value={run.approvalMode ?? ''} title={`当前模式：${approvalLabels[run.approvalMode ?? liveStage?.engine?.approvalMode ?? 'manual']}`}
-                onChange={event => void action('approval', { mode: event.target.value || undefined })}><ApprovalOptions inherit /></select>
-            </label>}
             <DesktopHandoff key={contextStage} run={run} stageIndex={contextStage} attempt={desktopAttempt} />
             <HandoffExportButton runId={run.id} />
             {canExtractExperience && <ExtractExperience key={run.id} run={run} catalog={catalog} focusTurn={selectedTurn?.id} />}
@@ -579,30 +763,8 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
             {activeTab === 'native' && (history?.ready || selectedLog?.raw ? <RawLog chunk={selectedLog?.raw} /> : <p role="status">{logMessage}</p>)}
           </OutputReader>
         </section>
-        {guidanceTarget && <GuidanceComposer key={`${stageIndex}:${attempt}`} currentUnavailable={currentGuidanceUnavailable}
-            nextAvailable={nextGuidanceAvailable} waitingForGate={status === 'waiting_stage'} available={actionable} disabled={busy || !actionable}
-            running={status === 'running'} submitting={busyAction === 'followup'} queuedFollowups={run.queuedFollowups}
-            onRevoke={async (id, onError) => !!await action('revoke-followup', { id }, onError)}
-            onSend={async (text, delivery, onError) => {
-              const from = window.location.hash
-              const updated = await action('followup', {
-                text, delivery, target: { ...guidanceTarget, turn: delivery === 'current' ? activeTurn : undefined },
-              }, onError)
-              if (!updated) return false
-              if (delivery === 'next') {
-                setStageOverride(null)
-                setAttemptOverride(null)
-                setTab('timeline')
-                if (focusTurn && window.location.hash === from) {
-                  const [path, query] = from.split('?')
-                  const params = new URLSearchParams(query)
-                  params.delete('turn')
-                  params.set('execution', 'timeline')
-                  window.location.hash = `${path}?${params}`
-                }
-              }
-              return true
-            }} />}
+        <GuidanceComposer key={`${run.id}:${guidanceMode.kind}`} mode={guidanceMode} disabled={busy}
+          submitting={busyAction === 'followup' || busyAction === 'start' || busyAction === 'continue'} />
       </div>
     </div>
   </div>

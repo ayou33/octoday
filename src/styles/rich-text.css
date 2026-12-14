@@ -31,6 +31,28 @@
 }
 .rich-input:focus { outline: none; border-color: var(--brand-500); box-shadow: 0 0 0 3px var(--ring); }
 .rich-empty .rich-input::before { content: attr(data-placeholder); position: absolute; color: var(--muted-2); pointer-events: none; }
+.rich-input--compact {
+  min-height: 36px;
+  max-height: 132px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  background: transparent;
+}
+.rich-input--compact:focus { border: 0; box-shadow: none; background: var(--surface-inset); }
+.field--compact-rich { gap: 0; min-width: 0; }
+.field--compact-rich .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 .rich-link {
   padding: 1px 5px;
@@ -67,20 +89,8 @@
   cursor: zoom-in;
 }
 .rich-content .rich-image { cursor: zoom-in; text-decoration: none; }
-.rich-content .rich-image:hover { border-color: var(--brand-500); }
-.rich-image button {
-  flex: 0 0 16px;
-  width: 16px;
-  padding: 0;
-  border: 0;
-  border-left: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1;
-  cursor: pointer;
-}
-.rich-image button:hover { color: var(--danger); background: var(--danger-soft); }
+.rich-content .rich-image:hover,
+.rich-input .rich-image:hover { border-color: var(--brand-500); }
 .rich-image.ProseMirror-selectednode { outline: 2px solid var(--brand-500); outline-offset: 1px; }
 
 .rich-image-preview {

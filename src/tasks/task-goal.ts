@@ -1,10 +1,27 @@
 import type { Run } from '../../shared/contracts.ts'
-import { goalImageUrl } from '../../shared/goal-images.ts'
+import { goalImageUrl, maxGoalImages } from '../../shared/goal-images.ts'
 import type { GoalImageContent } from '../../shared/goal-images.ts'
 import type { RichTextValue } from '../rich-text/RichTextContent.tsx'
 
 export function taskGoalValue(run?: Pick<Run, 'id' | 'goal' | 'goalImages'>): RichTextValue {
   return { text: run?.goal ?? '', images: run?.goalImages?.map(image => ({ ...image, src: goalImageUrl(run.id, image.id) })) ?? [] }
+}
+
+/** Append a quick-composer goal onto a saved task goal, keeping existing image refs. */
+export function mergeGoalAppend(run: Pick<Run, 'id' | 'goal' | 'goalImages'>, addition: RichTextValue): RichTextValue {
+  const base = taskGoalPreview(taskGoalValue(run))
+  const next = taskGoalPreview(addition)
+  const prefix = base.goal ?? ''
+  const suffix = next.goal ?? ''
+  const joiner = prefix && suffix ? '\n\n' : ''
+  const text = `${prefix}${joiner}${suffix}`
+  const shift = prefix.length + joiner.length
+  const images = [
+    ...taskGoalValue(run).images.map((image, index) => ({ ...image, offset: base.goalImages[index]?.offset ?? image.offset })),
+    ...addition.images.map((image, index) => ({ ...image, offset: shift + (next.goalImages[index]?.offset ?? 0) })),
+  ]
+  if (images.length > maxGoalImages) throw new Error(`最多可添加 ${maxGoalImages} 张图片`)
+  return { text, images }
 }
 
 export async function readImageContent(file: File): Promise<GoalImageContent> {

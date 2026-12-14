@@ -139,6 +139,26 @@ test('旧版记录缺少开始标记时仍可按已完成、失败或中断状�
   assert.equal(canArchiveTask({ status: 'stopped', started: true }), true)
 })
 
+test('尚未开始的任务可按修订号删除，已发起执行的任务不可直接删除', async t => {
+  const h = await harness()
+  const app = await serve(h.dir)
+  t.after(async () => { await app.stop(); await h.cleanup() })
+  const engine = await app.api<Engine>('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '删除项目', directory: h.project })
+  const iteration = await app.api<Iteration>('/config/iterations', 'POST', { name: '删除迭代', projectId: project.id })
+  const defaults = { projectId: project.id, iterationId: iteration.id, engineId: engine.id }
+  const draft = await app.api<Run>('/runs', 'POST', { ...defaults, requestId: randomUUID(), goal: '可直接删除', start: false })
+  await assert.rejects(() => app.api(`/runs/${draft.id}`, 'DELETE', { revision: (draft.revision ?? 0) + 1 }), /任务已变更/)
+  assert.equal((await app.api<{ ok: true }>(`/runs/${draft.id}`, 'DELETE', { revision: draft.revision ?? 0 })).ok, true)
+  await assert.rejects(() => app.api(`/runs/${draft.id}`), /找不到这条运行记录/)
+  const started = await app.api<Run>('/runs', 'POST', { ...defaults, requestId: randomUUID(), goal: 'HOLD_FOR_CANCEL' })
+  await waitForRun(app.api, started.id, 'running', current => !!current.attempts[0]?.[0]?.sessionId)
+  await assert.rejects(() => app.api(`/runs/${started.id}`, 'DELETE', { revision: started.revision ?? 0 }), /只能删除尚未开始/)
+  await app.api(`/runs/${started.id}/stop`, 'POST', {})
+  await waitForRun(app.api, started.id, 'stopped')
+  await assert.rejects(() => app.api(`/runs/${started.id}`, 'DELETE', { revision: started.revision ?? 0 }), /只能删除尚未开始/)
+})
+
 test('发起过且已不活动的任务可归档，归档后需恢复才能操作', async t => {
   const h = await harness()
   let app = await serve(h.dir)
