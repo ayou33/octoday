@@ -1,3 +1,6 @@
+import { reviewSuggestions } from '../../shared/review-suggestions.ts'
+import { draftPrefix, restoreText } from './task-draft.ts'
+import { useTaskDraft } from './useTaskDraft.tsx'
 import { useEffect, useState } from 'react'
 import { Folder, Plus, Sparkles, TriangleAlert, X } from 'lucide-react'
 import { explicitTaskTitle, projectFields, taskElements, taskFields, taskTypeDefinition } from '../../shared/context.ts'
@@ -20,8 +23,8 @@ import { taskGoalPayload, taskGoalValue } from './task-goal.ts'
 import { ApprovalOptions, Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, hasExecutor, message, TaskTypeOptions } from '../components/ui.tsx'
 import { localPlanDate, planDateError, taskPlanDates } from '../../shared/plans.ts'
 
-export function ContinueTaskDialog({ parent, reviewItem, handoffOnly, close, onStart }: {
-  parent: Run; reviewItem?: ReviewItem; handoffOnly?: boolean; close: () => void; onStart: (run: Run) => void
+export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffOnly, close, onStart }: {
+  dataDirectory: string; parent: Run; reviewItem?: ReviewItem; handoffOnly?: boolean; close: () => void; onStart: (run: Run) => void
 }) {
   const [goal, setGoal] = useState(() => {
     if (!reviewItem) return taskGoalValue()
@@ -42,13 +45,20 @@ export function ContinueTaskDialog({ parent, reviewItem, handoffOnly, close, onS
   const canResume = !handoffOnly && !write && !!source && !isApiExecutor(source.engine)
   const empty = !goal.text.trim() && !goal.images.length
 
+  const draft = useTaskDraft(draftPrefix(dataDirectory, parent.project.id, parent.iteration?.id,
+    parent.workspaceDirectory, undefined, parent.id, reviewItem?.id), { text: goal.text }, (saved, initial) => {
+    setGoal(current => ({ ...current, text: restoreText(initial.text, current.text, saved.text) }))
+  })
+
   async function start(mode: 'resume' | 'handoff') {
-    onStart(await request<Run>('/runs', 'POST', {
+    const result = await request<Run>('/runs', 'POST', {
       requestId: requestIds[write ? 'write' : mode], projectId: parent.project.id, iterationId: parent.iteration?.id, ...await taskGoalPayload(goal), brief: '',
       taskType: parent.taskType ?? '', approvalMode: recovering ? 'manual' : parent.approvalMode,
       continuation: { parentId: parent.id, mode, write: write || undefined, reviewItemId: reviewItem?.id,
         includeReviewScreenshot: includeScreenshot || undefined },
-    } satisfies Dispatch))
+    } satisfies Dispatch)
+    draft.finish()
+    onStart(result)
   }
 
   const shortcutHint = write ? 'Esc 取消' : canResume
@@ -60,6 +70,7 @@ export function ContinueTaskDialog({ parent, reviewItem, handoffOnly, close, onS
       shortcuts={write ? {} : canResume ? { submit: 'Control+Enter', save: 'Control+Shift+Enter' } : { submit: 'Control+Shift+Enter' }}
       onSubmit={() => start(canResume ? 'resume' : 'handoff')}
       onSave={canResume ? () => start('handoff') : undefined} saveLabel={continuationLabels.handoff} saveDisabled={empty}>
+      {draft.notice}
       <RichTextInput autoFocus label="任务目标" value={goal} placeholder="说明这次要修改什么" onChange={setGoal} />
       {reviewItem && <a href={`#/runs/${encodeURIComponent(parent.id)}?review=1`} target="_blank" rel="noreferrer">查看原验收记录</a>}
       {reviewItem?.review?.screenshot && <div>
@@ -139,6 +150,7 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
     apiFiles: run?.apiFiles, apiExcluded: run?.apiExcluded, extraResourceIds: run?.extraResourceIds, acceptance: run?.stages[0]?.acceptance,
     templateId: run?.templateId ?? catalog.templates.find(template => template.name === run?.templateName)?.id }))
   const [type, setType] = useState<string>(run ? knownType || (run.taskType ? 'custom' : '') : preferences.defaultTaskType)
+  const suggestions = run?.continuation?.reviewItemId ? [] : reviewSuggestions(goal.text, form.details, reviewItems)
   const [customType, setCustomType] = useState(run?.taskType && !knownType ? run.taskType : '')
   const [optimizing, setOptimizing] = useState(false)
   const [optimization, setOptimization] = useState<{ original: string; goal: string } | null>(null)
@@ -168,6 +180,30 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
   const scheduleError = showSchedule && (form.dueDate
     ? planDateError(taskPlanDates(form.planStartDate, form.dueDate))
     : form.planStartDate ? '请填写交付日期' : '')
+
+  const { requestId, projectId, iterationId, workspaceDirectory: directory, ...settings } = form
+  const draft = useTaskDraft(draftPrefix(preferences.dataDirectory, projectId, iterationId, directory, run?.id),
+    { text: goal.text, settings, reviewItems, type, customType }, (saved, initial) => {
+      setGoal(current => ({ ...current, text: restoreText(initial.text, current.text, saved.text) }))
+      if (saved.settings) {
+        const restored = { ...saved.settings }
+        if (restored.engineId && !hasExecutor(catalog, restored.engineId)) restored.engineId = form.engineId
+        if (restored.templateId && !catalog.templates.some(item => item.id === restored.templateId)) restored.templateId = form.templateId
+        const details = { ...restored.details }
+        for (const { key } of taskFields) {
+          if (form.details?.[key] !== initial.settings?.details?.[key]) details[key] = form.details?.[key]
+        }
+        const initialSettings = initial.settings
+        const edited = Object.entries(settings).filter(([key, value]) =>
+          JSON.stringify(value) !== JSON.stringify(initialSettings?.[key as keyof NonNullable<typeof initialSettings>]))
+        setForm({ ...restored, ...Object.fromEntries(edited), details, projectId, iterationId, workspaceDirectory: directory, requestId })
+      }
+      if (type === initial.type && saved.type !== undefined) setType(saved.type)
+      if (customType === initial.customType && saved.customType !== undefined) setCustomType(saved.customType)
+      if (!run?.continuation?.reviewItemId && saved.reviewItems && JSON.stringify(reviewItems) === JSON.stringify(initial.reviewItems)) {
+        setReviewItems(saved.reviewItems)
+      }
+    })
 
   async function optimize() {
     const original = goal.text
@@ -200,9 +236,11 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
         extraResourceIds: form.extraResourceIds?.filter(id => resourceIds.has(id)),
       }) }
     try {
-      onStart(run
+      const result = run
         ? await request<Run>(`/runs/${run.id}`, 'PUT', { ...task, requestId: run.id, start: false })
-        : await request<Run>('/runs', 'POST', { ...task, start }))
+        : await request<Run>('/runs', 'POST', { ...task, start })
+      draft.finish()
+      onStart(result)
     } catch (error) {
       if (start) setShowLaunchSettings(true)
       throw error
@@ -211,6 +249,7 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
 
   return <Dialog title={run ? '编辑任务' : '新建任务'} onClose={close}>
     <EditForm onClose={close} submitLabel={run ? '保存修改' : '开始任务'} onSave={run ? undefined : () => submit(false)} onSubmit={() => submit(!run)}>
+      {draft.notice}
       <div className="task-project">
         <div className="list-icon"><Folder size={18} /></div>
         <div><strong>{[project.name, iteration?.name].filter(Boolean).join(' / ')}</strong><p className="mono path">{workspaceDirectory ?? project.directory}</p></div>
@@ -264,6 +303,15 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
             {!run?.continuation?.reviewItemId && <button type="button" className="icon-button" aria-label={`移除验收项 ${index + 1}`}
               onClick={() => setReviewItems(items => items.filter(entry => entry.id !== item.id))}><X size={16} /></button>}
           </div>)}
+          {!!suggestions.length && reviewItems.length < maxReviewItems && <details className="event-item">
+            <summary>验收草稿 · {suggestions.length} 条可选</summary>
+            <p className="caption">从目标和补充信息提取原文，另列建议检查项。只有点「采纳」才加入清单，加入后可编辑。</p>
+            {suggestions.map(({ source, text }) => <div className="action-row" key={text}>
+              <span className="caption">{source} · {text}</span>
+              <button type="button" className="button compact" aria-label={'采纳验收项 ' + text}
+                onClick={() => setReviewItems(items => [...items, { id: crypto.randomUUID(), text }])}>采纳</button>
+            </div>)}
+          </details>}
           {!run?.continuation?.reviewItemId && <div className="action-row"><button type="button" className="button compact" disabled={reviewItems.length >= maxReviewItems}
             onClick={() => setReviewItems(items => [...items, { id: crypto.randomUUID(), text: '' }])}><Plus size={15} />添加验收项</button></div>}
         </div>

@@ -198,7 +198,7 @@ export function App() {
       </main>
     </div>
     {taskProject && (!taskTarget?.iterationId || taskIteration) && <Suspense fallback={null}>{taskTarget?.parent
-      ? <ContinueTaskDialog parent={taskTarget.parent} reviewItem={taskTarget.reviewItem} handoffOnly={taskTarget.handoffOnly} close={() => setTaskTarget(null)} onStart={taskReady} />
+      ? <ContinueTaskDialog dataDirectory={preferences.dataDirectory} parent={taskTarget.parent} reviewItem={taskTarget.reviewItem} handoffOnly={taskTarget.handoffOnly} close={() => setTaskTarget(null)} onStart={taskReady} />
       : taskTarget?.firstReadOnly ? <FirstReadOnlyTask project={taskProject} iteration={taskIteration} directory={taskTarget.workspaceDirectory}
         engines={catalog.engines} close={() => setTaskTarget(null)} onStart={taskReady} />
       : <TaskDialog project={taskProject} iteration={taskIteration} workspaceDirectory={taskTarget?.workspaceDirectory} chooseProjectScope={taskTarget?.chooseProjectScope} run={taskTarget?.edit} catalog={catalog}

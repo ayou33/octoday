@@ -134,6 +134,10 @@ const dispatchFields = z.object({
     .refine(value => !value.includeReviewScreenshot || !!value.reviewItemId, { message: '请选择截图所属的验收项' }).optional(),
   start: z.boolean().optional(),
 })
+export const draftSettingsSchema = dispatchFields.pick({
+  brief: true, details: true, engineId: true, templateId: true, approvalMode: true, acceptance: true,
+  apiFiles: true, apiExcluded: true, extraResourceIds: true, dueDate: true, planStartDate: true,
+}).extend({ title: z.string().optional() })
 export const dispatchSchema = dispatchFields.refine(input => input.goal || input.title || input.goalImages?.length, { message: '请输入任务目标' })
 export const launchCheckSchema = dispatchFields.pick({ requestId: true, projectId: true, iterationId: true, workspaceDirectory: true,
   taskType: true, templateId: true, engineId: true, approvalMode: true, apiFiles: true, apiExcluded: true, extraResourceIds: true, acceptance: true, firstReadOnly: true })

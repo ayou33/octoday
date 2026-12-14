@@ -9,6 +9,7 @@ import type { Run } from '../shared/contracts.ts'
 import { Store } from '../server/storage/index.ts'
 import { initializeSearch } from '../server/storage/history-search.ts'
 import { mergeConfig } from '../src/config-merge.ts'
+import { draftPrefix, readDrafts, restoreText } from '../src/tasks/task-draft.ts'
 
 function fixture(store: Store): Run {
   const project = store.saveConfig('projects', { name: '示例项目', description: '', directory: process.cwd(), testCommand: null })
@@ -85,6 +86,17 @@ test('三方合并保留互不冲突的字段并报告双方修改和删除', ()
   assert.deepEqual(conflicts.map(item => item.key), ['name', 'schedule'])
   assert.equal(conflicts[1].mine, undefined)
   assert.equal(mergeConfig(base, mine, mine).conflicts.length, 0)
+})
+
+test('草稿隔离作用域，忽略损坏项和不应恢复的请求字段，保留现有输入', () => {
+  const prefix = draftPrefix('dir', 'project', 'iteration', 'workspace', 'edit')
+  const other = draftPrefix('dir', 'project', 'iteration', 'workspace', undefined, 'edit')
+  const entries = new Map([[prefix + 'a', JSON.stringify({ text: '已写目标', settings: { brief: '说明', requestId: 'invalid' } })],
+    [prefix + 'bad', '{'], [other + 'a', '{"text":"续改"}']])
+  const storage = { length: entries.size, key: (i: number) => [...entries.keys()][i], getItem: (key: string) => entries.get(key) } as Storage
+  assert.deepEqual(readDrafts(storage, prefix).map(item => item.value), [{ text: '已写目标', settings: { brief: '说明' } }])
+  assert.equal(restoreText('', '本次输入', '原有内容'), '本次输入\n\n原有内容')
+  assert.equal(restoreText('原目标', '原目标', '修改后'), '修改后')
 })
 
 test('配置写入核对旧快照，冲突不覆盖，合并后的重试使用新快照', async t => {
