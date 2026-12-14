@@ -21,9 +21,9 @@ export const engineTransports = {
   cursor: 'acp', codex: 'codex-app-server', claude: 'acp', copilot: 'acp', opencode: 'acp', antigravity: 'acp',
 } as const
 export type EngineTransport = typeof engineTransports[Provider]
-export const transportCapabilities: Record<EngineTransport, { fork: boolean; steer: boolean; desktopHandoff: boolean }> = {
-  acp: { fork: false, steer: false, desktopHandoff: false },
-  'codex-app-server': { fork: true, steer: true, desktopHandoff: true },
+export const transportCapabilities: Record<EngineTransport, { fork: boolean; steer: boolean; desktopHandoff: boolean; readOnlySandbox: boolean }> = {
+  acp: { fork: false, steer: false, desktopHandoff: false, readOnlySandbox: false },
+  'codex-app-server': { fork: true, steer: true, desktopHandoff: true, readOnlySandbox: true },
 }
 export const engineCapabilities = (provider: Provider) => transportCapabilities[engineTransports[provider]]
 

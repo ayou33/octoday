@@ -24,6 +24,60 @@ function session(emit: EngineHooks['emit'], readContext: ConstructorParameters<t
   { files: true, excluded: [] })
 }
 
+test('厂商 API 只读任务在本机预检，能读工作区，拒绝写入、补丁、提权和测试', async t => {
+  const store = new Store(':memory:')
+  const workflow = new Workflow(store, () => defaultPreferences, () => '')
+  t.after(async () => { await workflow.close(); store.close() })
+  const project = store.saveConfig('projects', { name: '只读项目', directory: process.cwd(), description: '', testCommand: null })
+  const api = store.saveModelApi({ provider: 'deepseek', model: 'fixture', purpose: 'execution' }, 'test-key')
+  const input = dispatchSchema.parse({ requestId: randomUUID(), projectId: project.id, engineId: api.id,
+    goal: '检查项目', firstReadOnly: true, start: true, approvalMode: 'auto-approve' })
+  const replies = [
+    { tool: 'read_file', path: 'package.json' },
+    { tool: 'write_file', path: 'readonly-test.txt', content: 'test' },
+    { tool: 'patch_file', path: 'readonly-test.txt', content: 'test', startLine: 1, deleteCount: 0, expectedHash: '0'.repeat(64) },
+  ]
+  const results: { error?: string; content?: string }[] = []
+  const send = t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    const { messages } = JSON.parse(init.body as string)
+    if (replies.length < 3) results.push(JSON.parse(messages[1].content).history.at(-1).result)
+    return streamResponse(replies.length ? JSON.stringify(replies.shift()) : '检查完成')
+  })
+  const check = await workflow.checkNewLaunch(input)
+  assert.deepEqual(check.firstReadOnlyApi, { id: api.id, model: api.model })
+  assert.equal(check.firstReadOnlyHealth, undefined)
+  assert.equal(send.mock.callCount(), 0)
+  await assert.rejects(workflow.dispatch({ ...input, acceptance: 'test' }), /直接启动/)
+  await assert.rejects(workflow.dispatch({ ...input, apiFiles: false }), /工作区/)
+  const run = await workflow.dispatch(input)
+  assert.equal(run.approvalMode, 'auto-deny')
+  assert.equal(run.stages[0].engine?.mode, 'ask')
+  assert.equal(run.stages[0].testCommand, null)
+  assert.equal(run.stages[0].allResources, false)
+  assert.throws(() => workflow.updateApproval(run.id, 'auto-approve'), /禁止提升权限/)
+  await workflow.waitForCleanup()
+  const done = workflow.requireRun(run.id)
+  assert.equal(done.status, 'succeeded', done.error)
+  assert.match(results[0].content ?? '', /"name"/)
+  assert.deepEqual(results.slice(1).map(item => item.error), ['当前任务为只读运行模式', '当前任务为只读运行模式'])
+})
+
+test('只读预检与直接启动均拒绝受限项目、仅优化 API 及不能保证只读的本机执行器', async t => {
+  const store = new Store(':memory:')
+  const workflow = new Workflow(store, () => defaultPreferences, () => '')
+  t.after(async () => { await workflow.close(); store.close() })
+  const project = store.saveConfig('projects', { name: '受限项目', directory: process.cwd(), description: '', apiFiles: false, testCommand: null })
+  const api = store.saveModelApi({ provider: 'deepseek', model: 'test' }, 'test-key')
+  const optimizer = store.saveModelApi({ provider: 'deepseek', model: 'test', purpose: 'optimization' }, 'test-key', 'api:other')
+  const engine = store.saveConfig('engines', { name: 'Cursor', provider: 'cursor', executable: '', model: '', mode: 'ask' })
+  for (const [config, error] of [[api, /工作区/], [optimizer, /只读执行器/], [engine, /只读沙箱/]] as const) {
+    const input = dispatchSchema.parse({ requestId: randomUUID(), projectId: project.id, engineId: config.id,
+      goal: '检查项目', firstReadOnly: true, apiFiles: true })
+    await assert.rejects(workflow.checkNewLaunch(input), error)
+    await assert.rejects(workflow.dispatch(input), error)
+  }
+})
+
 test('DeepSeek 返回缺少开头包装的多个 DSML 调用时，按顺序执行并继续下一轮', async t => {
   const calls: string[] = []
   const agent = session((kind, name, data) => {

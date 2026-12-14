@@ -2,7 +2,10 @@ import { z } from 'zod'
 import { experienceTextLimit } from './project-experiences.ts'
 
 const id = z.string().min(1).max(100)
+const condition = z.string().trim().min(1).max(150).optional()
 export const experienceRuleSchema = z.object({
+  knowledge: z.enum(['practice', 'fact', 'preference']).optional(),
+  module: condition, stageName: condition, trigger: condition, exclude: condition,
   text: z.string().trim().min(1, '请输入经验正文').max(experienceTextLimit),
   iterationId: id.optional(),
   taskType: z.string().trim().min(1).max(100).optional(),
@@ -12,6 +15,14 @@ export const experienceFeedbackSchema = z.enum(['helpful', 'inapplicable'])
 export const experienceUpdateSchema = experienceRuleSchema.extend({
   status: experienceStatusSchema, revision: z.number().int().positive().safe(), global: z.boolean().optional(),
   projectId: id.optional(),
+})
+export const mergeSchema = z.object({
+  revision: experienceUpdateSchema.shape.revision, otherId: id, otherRevision: experienceUpdateSchema.shape.revision,
+  text: experienceRuleSchema.shape.text,
+})
+export const factDraftSchema = z.object({
+  revision: experienceUpdateSchema.shape.revision, name: z.string().trim().min(1).max(150),
+  factKey: condition, text: experienceRuleSchema.shape.text,
 })
 export const experienceSourceSchema = z.object({ runId: id, seq: z.number().int().positive().safe().optional() })
 

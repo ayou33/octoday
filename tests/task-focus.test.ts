@@ -46,3 +46,41 @@ test('长文定位末尾相关规则，保留开头并控制节选长度', () =>
   }
   assert.equal(focusedExcerpt('abc'.repeat(500), 240, focus), 'abc'.repeat(80).slice(0, 239) + '…')
 })
+
+test('否定动作、组合目标和显式类型', () => {
+  const check = taskFocus({ title: '', brief: '', goal: '只验证接口返回，不要修复' })
+  assert.equal(check.type, 'verification')
+  assert.deepEqual(check.secondary, ['integration'])
+  assert.match(check.hint, /只读/)
+  const task = { title: '', brief: '', goal: '根据设计稿实现登录并对接接口，先分析，等我确认后修改' }
+  const mixed = taskFocus(task)
+  assert.equal(mixed.type, 'development')
+  assert.deepEqual(mixed.secondary, ['design', 'integration'])
+  assert.match(mixed.hint, /确认要求/)
+  assert.deepEqual(taskFocus({ ...task, taskType: 'verification' }).secondary, [])
+})
+
+test('长目标尾部、业务别名和同分关键资料预算', () => {
+  const focus = taskFocus({ title: '', brief: '', goal: Array.from({ length: 80 }, (_, i) => 'word' + i).join(' ') + ' 领取奖励后金币没有更新' })
+  const base = { name: '钱包余额刷新', category: '', content: 'x'.repeat(4000), prompt: '', reference: false }
+  const rows = rankSources(Array.from({ length: 40 }, (_, i) => ({ ...base, id: String(i) })), focus, new Set(['0']))
+  assert.ok(rows[1].score > 0)
+  assert.ok(focus.hits('领取奖励'))
+  const limits = sourceBudgets(rows)
+  assert.equal(limits.get('0'), 3200)
+  assert.ok([...limits.values()].reduce((sum, size) => sum + size, 0) <= 8000)
+})
+
+test('阶段相关分类参与排序，短关键资料退回未用额度，受限资料只匹配名称', () => {
+  const focus = taskFocus({ title: '', brief: '', goal: '先分析现有实现' }, undefined, '测试阶段')
+  assert.equal(focus.type, undefined)
+  const base = { name: '文档', category: '', content: 'x'.repeat(4000), prompt: '', reference: false }
+  const rows = rankSources([{ ...base, id: 'other' }, { ...base, id: 'test', category: '测试' },
+    { ...base, id: 'key', content: '短' }, { ...base, id: 'ref', reference: true, content: '先分析现有实现' }],
+  focus, new Set(['key']))
+  assert.equal(rows[1].source.id, 'test')
+  assert.equal(rows.find(row => row.source.id === 'ref')?.score, 0)
+  const limits = sourceBudgets(rows)
+  assert.equal(limits.get('key'), 1)
+  assert.equal(limits.get('test'), 3200)
+})

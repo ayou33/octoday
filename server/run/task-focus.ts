@@ -32,43 +32,109 @@ function keywords(input: string) {
   return [...words]
 }
 
-export function taskFocus(run: Pick<Run, 'taskType' | 'goal' | 'title' | 'hasCustomTitle' | 'details' | 'brief'>, priorGoal?: string) {
+const aliases = [
+  ['余额', '金币', '资产', '钱包'], ['领取奖励', '领奖', '奖励结算'],
+  ['弹窗', '对话框', 'dialog', 'modal'], ['登录', '登陆', 'login'],
+  ['动效', '动画', 'animation'], ['接口', 'api'],
+]
+
+function balancedTerms(input: string) {
+  const middle = Math.floor(input.length / 2)
+  return [...new Set([...keywords(input).slice(0, 32),
+    ...keywords(input.slice(Math.max(0, middle - 12))).slice(0, 16), ...keywords(input.slice(-24))])]
+}
+
+const visualPattern = /间距|尺寸|对齐|动画|动效|字号|字体|颜色|样式|布局|圆角|透明度|宽度|高度|层级|回弹|淡出|淡入|像素|\bpx\b/i
+// v1 baseline for the offline goal-only comparison.
+export function legacyNameScore(goal: string) {
+  const terms = keywords(goal)
+  return (name: string) => {
+    const lower = name.toLowerCase()
+    return Math.min(3, terms.filter(term => lower.includes(term)).length) * 3
+  }
+}
+
+export function legacyType(goal: string) {
+  return signals.find(([, pattern]) => pattern.test(goal))?.[0] ?? (visualPattern.test(goal) ? 'design' : undefined)
+}
+
+function intents(goal: string) {
+  const positive = goal.replace(/(?:不要|不用|无需|不必|禁止|不允许|暂不|不做|别|不再|不)(?:再|做|进行|去)?(?:修复|排查|验证|验收|复测|实现|新增|重构|联调|对接接口|迁移|优化性能|还原界面)/g, ' ')
+  const actions = positive.replace(/(?:现有|当前|已有|分析|检查|查看)实现|实现(?:方式|方案|原理|细节|逻辑|代码|情况)/g, ' ')
+  const types = signals.filter(([, pattern]) => pattern.test(actions)).map(([type]) => type)
+  const visual = visualPattern.test(positive)
+  if (visual && !types.includes('design')) types.push('design')
+  const first = /^(?:请|先|只需|仅需|只|仅|帮我|\s)*(?:验证|复测|验收|回归测试)/.test(positive) ? 'verification'
+    : types.includes('development') && !/如何实现/.test(positive)
+      && !types.some(type => ['requirements', 'feasibility', 'bugfix', 'migration', 'refactor'].includes(type)) ? 'development'
+    : types[0]
+  return { first, types, visual }
+}
+
+export function shortFollow(goal: string) {
+  return goal.length <= 40 && /^(继续|落实|按刚才|剩下的|还是|仍然|其他保持|再调整|开始实施)/.test(goal)
+}
+
+export function taskFocus(run: Pick<Run, 'taskType' | 'goal' | 'title' | 'hasCustomTitle' | 'details' | 'brief'>, priorGoal?: string, stageName = '') {
   const goal = run.goal?.trim() || (run.hasCustomTitle ? run.title : '')
-  const follow = /^(继续|落实|按刚才|剩下的|还是|仍然|其他保持|再调整)/.test(goal)
-  const previous = follow && goal.length <= 40 ? priorGoal : undefined
-  const visual = /间距|尺寸|对齐|动画|动效|字号|字体|颜色|样式|布局|圆角|透明度|宽度|高度|层级|回弹|淡出|淡入|像素|\bpx\b/i.test(goal)
-  const current = signals.find(([, pattern]) => pattern.test(goal))?.[0]
-  const type = run.taskType || current || (visual ? 'design' : undefined)
-    || (previous ? signals.find(([, pattern]) => pattern.test(previous))?.[0] : undefined)
-  const terms = keywords([goal, run.hasCustomTitle && run.title, run.details?.scope, run.details?.requirements,
-    run.brief, previous].filter(Boolean).join(' ').slice(0, 4000))
+  const follow = shortFollow(goal)
+  const previous = follow ? priorGoal : undefined
+  const current = intents(goal)
+  const inherited = !current.first && previous ? intents(previous) : undefined
+  const active = inherited ?? current
+  const type = run.taskType || active.first
+  const secondary = run.taskType ? [] : active.types.filter(item => item !== type)
+  const input = [goal, run.hasCustomTitle && run.title, run.details?.scope, run.details?.requirements,
+    run.brief, previous].filter(Boolean).join(' ').toLowerCase()
+  // Interleave to keep the goal and supporting context in a bounded scan.
+  const primary = balancedTerms(goal)
+  const context = balancedTerms(input)
+  const terms = [...new Set(Array.from({ length: Math.max(primary.length, context.length) },
+    (_, index) => [primary[index], context[index]]).flat().filter(Boolean))].slice(0, 64)
+  const related = aliases.filter(group => group.some(word => input.includes(word))).flat()
   function hits(text: string) {
     const lower = text.toLowerCase()
-    return terms.filter(term => lower.includes(term)).length
+    let count = 0
+    for (const term of terms) if (lower.includes(term)) count++
+    return count
   }
-  const boundary = /先.{0,8}(确认|方案|报告)|只(看|读|分析|评估)|不要(改|修改)|不改代码/.test(goal)
+  function aliasHit(text: string) {
+    if (!related.length) return false
+    const lower = text.toLowerCase()
+    return related.some(word => lower.includes(word))
+  }
+  const boundary = /先.{0,8}(确认|方案|报告|分析)|等.{0,6}确认|只(看|读|分析|评估|验证|复测)|仅(验证|分析)|不要(改|修改|修复)|不改代码/.test(goal)
     ? '先核对只读或确认要求，未经允许不实施'
     : follow ? '核对前文指代、已确认决定和未完成项，保留无关行为'
     : /^(分析|看下|看看|解释|评估)|如何|有什么建议/.test(goal) ? '核对是否仅需分析或建议' : ''
-  const visualHint = visual && !run.taskType && '涉及视觉或动效，核对目标状态与实际渲染，未实测时注明'
-  const hint = [!run.taskType && type && (!visual || current) &&
-    (!current && previous ? '结合上轮目标推测为' : '推测为') + taskTypeLabel(type), visualHint, boundary]
-    .filter(Boolean).join('。')
-  const relevant = type && Object.hasOwn(categories, type) ? categories[type as TaskType] ?? [] : []
-  return { type, hits, hint, categories: visualHint ? [...relevant, '设计'] : relevant }
+  const visualHint = active.visual && !run.taskType && '涉及视觉或动效，核对目标状态与实际渲染，未实测时注明'
+  const hint = [!run.taskType && type && (inherited ? '结合上轮目标推测为' : '推测为') + taskTypeLabel(type),
+    secondary.length && '同时涉及' + secondary.map(taskTypeLabel).join('、'), visualHint, boundary].filter(Boolean).join('。')
+  const relevant = [type, ...secondary].flatMap(item => item && Object.hasOwn(categories, item) ? categories[item as TaskType] ?? [] : [])
+  const stageCategories = intents(stageName).types.flatMap(item => categories[item] ?? [])
+  if (/测试|验收/.test(stageName)) stageCategories.push('测试', '验收')
+  if (/设计/.test(stageName)) stageCategories.push('设计')
+  if (/接口/.test(stageName)) stageCategories.push('接口')
+  return { type, secondary, hits, aliasHit, hint, categories: [...new Set(relevant)], stageCategories,
+    phrase: (name: string) => name.trim().length >= 3 && input.includes(name.trim().toLowerCase()) }
 }
 
 export type TaskFocus = ReturnType<typeof taskFocus>
 type Source = { id: string; name: string; category: string; content: string; prompt: string; reference: boolean }
 
-export function rankSources<T extends Source>(sources: T[], focus: TaskFocus, selected: Set<string>) {
+export function rankSources<T extends Source>(sources: T[], focus: TaskFocus, selected: Set<string>, matches?: Map<string, import('./resource-selection.ts').Match>) {
   return sources.map(source => {
     const pinned = selected.has(source.id)
     const name = focus.hits(source.name)
     const body = source.reference ? 0 : focus.hits(source.content) + focus.hits(source.prompt)
     const category = focus.categories.includes(source.category) || focus.hits(source.category) > 0
-    const score = (pinned ? 20 : 0) + Math.min(name, 3) * 3 + Math.min(body, 4) + (category ? 2 : 0)
-    const reason = name ? '名称与任务关键词匹配' : body ? '正文或解析要求与任务关键词匹配' : category ? '分类与任务相关' : ''
+    const phrase = focus.phrase(source.name)
+    const alias = focus.aliasHit(source.name) || (!source.reference && !body && focus.aliasHit(source.content))
+    const stage = focus.stageCategories.includes(source.category)
+    const match = matches?.get(source.id)
+    const score = (match?.score ?? 0) + (pinned ? 32 : 0) + (phrase ? 5 : 0) + (stage ? 3 : 0) + (alias ? 1 : 0) + Math.min(name, 3) * 3 + Math.min(body, 4) + (category ? 2 : 0)
+    const reason = match ? match.reason : phrase ? '名称与任务词组一致' : name ? '名称与任务关键词匹配' : body ? '正文或解析要求与任务关键词匹配'
+      : stage ? '分类与当前阶段相关' : category ? '分类与任务相关' : alias ? '关联业务词匹配' : ''
     return { source, score, reason, pinned }
   }).sort((a, b) => b.score - a.score)
 }
@@ -77,18 +143,27 @@ export function rankSources<T extends Source>(sources: T[], focus: TaskFocus, se
 export function sourceBudgets(rows: ReturnType<typeof rankSources>, budget = 8000) {
   let pending = rows.filter(row => !row.source.reference)
   const limits = new Map<string, number>()
+  // Give explicit and critical documents a shared floor. Unused space goes back to the pool.
+  const priority = pending.filter(row => row.pinned)
+  const floor = Math.floor(budget * 0.4 / Math.max(1, priority.length))
+  for (const { source } of priority) {
+    const reserved = Math.min(3200, source.content.length, floor)
+    limits.set(source.id, reserved)
+    budget -= reserved
+  }
   while (pending.length) {
-    const weights = pending.map(row => 1 + Math.min(3, row.score))
+    const weights = pending.map(row => row.pinned ? 6 : 1 + Math.min(4, row.score))
     const unit = budget / weights.reduce((a, b) => a + b, 0)
     const next = pending.filter(({ source, score }, index) => {
       const cap = Math.min(source.content.length, score ? 3200 : 1800)
-      if (cap > weights[index] * unit) return true
+      const rest = cap - (limits.get(source.id) ?? 0)
+      if (rest > weights[index] * unit) return true
       limits.set(source.id, cap)
-      budget -= cap
+      budget -= rest
       return false
     })
     if (next.length === pending.length) {
-      pending.forEach(({ source }, index) => limits.set(source.id, Math.floor(weights[index] * unit)))
+      pending.forEach(({ source }, index) => limits.set(source.id, (limits.get(source.id) ?? 0) + Math.floor(weights[index] * unit)))
       break
     }
     pending = next

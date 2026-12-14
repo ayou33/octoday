@@ -1,3 +1,4 @@
+import { changeStrategy } from '../run/strategy.ts'
 import { taskQuality } from '../run/quality.ts'
 import { taskTrail } from '../run/task-trail.ts'
 import { isDeepStrictEqual } from 'node:util'
@@ -16,19 +17,20 @@ import { taskScheduleChangeSchema, taskScheduleCreateSchema, taskScheduleSnapsho
 import { approvalModes } from '../../shared/engines.ts'
 import { modelApiId } from '../../shared/prompt-optimizer.ts'
 import { storageApi } from './storage.ts'
-import { experienceFeedbackSchema, experienceOriginSchema, experienceRuleSchema, experienceSettingsSchema, experienceUpdateSchema } from '../../shared/project-experience-schemas.ts'
+import { factDraftSchema, mergeSchema, experienceFeedbackSchema, experienceOriginSchema, experienceRuleSchema, experienceSettingsSchema, experienceUpdateSchema } from '../../shared/project-experience-schemas.ts'
 import { browseDirectories, findDroppedPath } from '../directories.ts'
 import { inspectEngine, localEngines } from '../executors/local/connections.ts'
 import { HttpError } from '../errors.ts'
 import { normalizeGuideFile } from '../resources/guide-files.ts'
 import { generateLocalText } from '../prompts/local.ts'
 import { buildPlanReport } from '../plan-report.ts'
-import { deleteExperience, draftFromSource, experienceProject, experienceSources, experienceTurns, feedbackForRun, listProjectExperiences, pendingExperienceCount, saveExperienceFeedback, scanProjectExperiences, submitExperiences, suggestExperience, updateExperience } from '../project-experiences.ts'
+import { createFactDraft, mergeExperiences, deleteExperience, draftFromSource, experienceProject, experienceSources, experienceTurns, feedbackForRun, listProjectExperiences, pendingExperienceCount, saveExperienceFeedback, scanProjectExperiences, submitExperiences, suggestExperience, updateExperience } from '../project-experiences.ts'
 import { checkExperienceExecutor, experienceGenerator, experienceSettings, saveExperienceSettings } from '../experience-learning.ts'
 import type { ExperienceLearning } from '../experience-learning.ts'
 import { agentPromptOptimizerSchema, generateModelText, generateOptimization, inspectModelApi, modelApiProviderSchema, modelApiSettingsSchema, optimizeAgentPrompt, optimizePrompt, optimizerInputSchema, optimizerSettingsSchema } from '../executors/api/model.ts'
 import type { TextGenerator } from '../executors/api/model.ts'
-import { accountOrigin, localPath, projectDirectory, webUrl } from '../resources/index.ts'
+import { linkError } from '../../shared/facts.ts'
+import { accountOrigin, localPath, projectDirectory, resolveResource, webUrl } from '../resources/index.ts'
 import { object } from '../rpc.ts'
 import type { Store } from '../storage/index.ts'
 import type { Preferences } from '../../shared/preferences.ts'
@@ -81,6 +83,27 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
   const workflow = deps.workflow()
   const { automaticMcp, taskNotifications, eventStreams } = deps
   const [, section, id, action, requestId] = parts
+  if (section === 'resource-health' && id && parts.length === 3 && req.method === 'POST') {
+    const item = store.getConfig('resources', id)
+    const project = item && store.getConfig('projects', item.projectId)
+    const iteration = item?.iterationId && store.getConfig('iterations', item.iterationId)
+    if (!item || !project || project.archivedAt || (item.iterationId && (!iteration || iteration.archivedAt || iteration.projectId !== project.id))) {
+      throw new HttpError(404, '要素不存在或已归档')
+    }
+    if (item.kind !== 'file' && !(item.kind === 'url' && item.fetch)) throw new HttpError(400, '该要素未启用正文读取')
+    try {
+      const result = await resolveResource(item, store.listConfig('accounts'), project.directory, AbortSignal.timeout(12000),
+        account => store.readAccountPassword(account), store)
+      return send(res, { available: !result.readError })
+    } catch {
+      return send(res, { available: false })
+    }
+  }
+  if (section === 'task-quality' && id === 'strategy' && parts.length === 3 && req.method === 'PUT') {
+    const input = z.object({ projectId: z.string().min(1).max(100), mode: z.enum(['baseline', 'adaptive']),
+      revision: z.number().int().nonnegative().safe() }).parse(await json(req, 512))
+    return send(res, changeStrategy(store, input.projectId, input))
+  }
   if (section === 'task-quality' && req.method === 'GET' && parts.length === 2) {
     const query = z.object({ projectId: z.string().min(1), iterationId: z.string().min(1).optional() }).parse(Object.fromEntries(url.searchParams))
     const project = store.getConfig('projects', query.projectId)
@@ -287,6 +310,10 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     }
     if (action && req.method === 'PUT') return send(res, updateExperience(store, id, action, experienceUpdateSchema.parse(await json(req))))
   }
+  if (section === 'experiences' && id && parts.length === 4 && req.method === 'POST') {
+    if (action === 'merge') return send(res, mergeExperiences(store, z.uuid().parse(id), mergeSchema.parse(await json(req))))
+    if (action === 'fact') return send(res, createFactDraft(store, z.uuid().parse(id), factDraftSchema.parse(await json(req))))
+  }
   if (section === 'experiences' && !action) {
     if (!id && req.method === 'GET') return send(res, listProjectExperiences(store))
     if (id === 'check-executor' && req.method === 'POST') {
@@ -459,6 +486,8 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
             }
           }
         }
+        const error = linkError({ ...resource, id: action ?? '' }, store.listConfig('resources'))
+        if (error) throw new HttpError(400, error)
       }
       if (changed()) return
       const previous = kind === 'projects' && action ? store.getConfig('projects', action) : undefined
@@ -652,10 +681,15 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       return send(res, compact ? { record, cursor: store.eventCursor(id) } : record)
     }
     if (req.method === 'DELETE' && !action && parts.length <= 3) {
+      const body = await json(req, 2048)
+      if (id && parts.length === 3 && Object.hasOwn(body as object, 'revision') && !Object.hasOwn(body as object, 'archivedAt')) {
+        workflow.deleteUnstartedRun(id, z.object({ revision: z.number().int().nonnegative().safe() }).parse(body).revision)
+        return send(res, { ok: true })
+      }
       const confirmation = z.object({ archivedAt: z.iso.datetime() })
       const selection = id
-        ? [{ id, ...confirmation.parse(await json(req, 2048)) }]
-        : z.object({ runs: z.array(confirmation.extend({ id: z.string().min(1).max(100) })).min(1) }).parse(await json(req)).runs
+        ? [{ id, ...confirmation.parse(body) }]
+        : z.object({ runs: z.array(confirmation.extend({ id: z.string().min(1).max(100) })).min(1) }).parse(body).runs
       workflow.deleteArchivedConversations(selection)
       return send(res, { ok: true })
     }

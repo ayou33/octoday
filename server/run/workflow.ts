@@ -6,14 +6,15 @@ import { promptTemplateError } from '../../shared/prompt-templates.ts'
 import type { PromptTemplateSnapshot, PromptTemplateTrial } from '../../shared/prompt-templates.ts'
 import { realpath } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { canArchiveTask, canEditTask, isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
-import type { ArchivedRun, Attempt, ContextDifference, ContextSnapshot, Dispatch, FileChange, FileChangePreview, QueuedRunFollowup, Run, RunFollowupDelivery, RunStatus, StageSnapshot } from '../../shared/contracts.ts'
+import { canArchiveTask, canDeleteUnstartedTask, canEditTask, isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
+import type { ArchivedRun, Attempt, ContextDifference, ContextSnapshot, Dispatch, FileChange, FileChangePreview, LaunchCheckResult, QueuedRunFollowup, Run, RunFollowupDelivery, RunStatus, StageSnapshot } from '../../shared/contracts.ts'
 import { reviewImageId } from '../../shared/task-review.ts'
 import { maxGoalImages } from '../../shared/goal-images.ts'
 import type { TaskReviewWrite } from '../../shared/schemas.ts'
 import { defaultTaskTitle } from '../../shared/context.ts'
 import { handoffRetrySource } from '../../shared/continuations.ts'
 import { sharing, usesProjectFiles } from '../../shared/task-context.ts'
+import { readOnlyBlocker } from '../../shared/read-only.ts'
 import { approvalLabels } from '../../shared/engines.ts'
 import type { ApprovalMode } from '../../shared/engines.ts'
 import type { Preferences } from '../../shared/preferences.ts'
@@ -43,7 +44,7 @@ import { requireActiveProject, workspaceIteration } from '../workspace/sharing.t
 
 import { contextDifference as storeContextDifference, contextSnapshot, latestContext, planRun, requireActiveRun as storeActiveRun, requireEditableRun as storeEditableRun, requireRun as storeRun, requireUnarchivedRun as storeUnarchivedRun, taskIteration as storeTaskIteration } from './workflow-plan.ts'
 import { effectiveApiRun, preparePrompts, readRunContext } from './workflow-context.ts'
-import { hasLocalExperienceContext } from '../project-experiences.ts'
+import { hasLocalExperienceContext, saveCorrection } from '../project-experiences.ts'
 
 type Followup = QueuedRunFollowup | { text: string; seq: number; delivered: Promise<boolean> }
 type Control = {
@@ -200,17 +201,20 @@ export class Workflow {
     return previewDraft(this.store, this.preferences(), this.origin, input, target, stageIndex)
   }
 
-  async checkNewLaunch(input: Dispatch) {
+  async checkNewLaunch(input: Dispatch): Promise<LaunchCheckResult> {
     const { project, template, iteration, iterationId } = await this.dispatchTarget(input)
-    const { catalog, resources, stages } = await planRun(this.store, this.preferences(), { ...input, iterationId }, project, template)
+    const { catalog, resources, stages, taskType } = await planRun(this.store, this.preferences(), { ...input, iterationId }, project, template)
     if (input.firstReadOnly) {
       const engine = stages[0].engine
-      if (!engine || isApiExecutor(engine)) throw new HttpError(400, '请选择本机 Codex')
-      const firstReadOnlyHealth = await checkEngine(engine, project.directory, catalog.accounts.map(account => account.secretEnv), false, project.id)
-      return { directory: project.directory, firstReadOnlyHealth, checked: [], skipped: 0, warnings: [],
+      if (!engine) throw new HttpError(400, '请选择只读执行器')
+      const api = isApiExecutor(engine)
+      if (api) this.store.modelApiKey(engine.id)
+      const status = api ? { firstReadOnlyApi: { id: engine.id, model: engine.model } }
+        : { firstReadOnlyHealth: await checkEngine(engine, project.directory, catalog.accounts.map(account => account.secretEnv), false, project.id) }
+      return { directory: project.directory, ...status, checked: [], skipped: 0, warnings: [],
         stages: [{ name: stages[0].name, executor: engine.name, mode: engine.mode, approval: engine.approvalMode, acceptance: '查看输出' }] }
     }
-    return checkLaunch(this.store, { ...input, project, iteration, stages, resources, accounts: catalog.accounts })
+    return checkLaunch(this.store, { ...input, taskType, project, iteration, stages, resources, accounts: catalog.accounts })
   }
 
   private async savedLaunchTarget(run: Run) {
@@ -263,7 +267,7 @@ export class Workflow {
     if (reviewItemId) {
       if (!currentParent) throw new HttpError(400, '请选择验收项来源任务')
       const item = this.requireFailedReview(currentParent, reviewItemId)
-      reviewItems = [{ id: item.id, text: item.text }]
+      reviewItems = [{ id: item.id, text: item.text, resourceId: item.resourceId }]
       if (input.continuation?.includeReviewScreenshot) {
         if (!item.review.screenshot) throw new HttpError(409, '该验收项的截图已变更')
         if ((goalImages?.length ?? 0) >= maxGoalImages) throw new HttpError(400, '本次任务图片已达到上限')
@@ -367,8 +371,14 @@ export class Workflow {
     }
     const screenshot = input.screenshot === null ? undefined : input.screenshot ? true : item.review?.screenshot
     const first = item.review?.first ?? ((!item.review || item.review.status === 'pending') && input.status !== 'pending' ? input.status : undefined)
-    item.review = { ...(first && { first }), status: input.status, note: input.note, evidence, screenshot }
-    this.store.saveReview(run, itemId, input.screenshot)
+    if (input.correction && (input.status !== 'failed' || !input.cause || input.cause === 'addition')) {
+      throw new HttpError(400, '纠正经验需要未通过的验收和明确原因，新增需求不计入纠正')
+    }
+    const cause = input.status === 'failed' ? input.cause : item.review?.cause
+    item.review = { ...(first && { first }), ...(cause && { cause }), status: input.status, note: input.note, evidence, screenshot }
+    const correction = input.correction
+    this.store.saveReview(run, itemId, input.screenshot,
+      correction ? () => saveCorrection(this.store, run, itemId, correction) : undefined)
   }
 
   requirePromptStage(id: string, stageIndex: number) {
@@ -752,6 +762,12 @@ export class Workflow {
       },
     }
     const apiRun = isApiExecutor(engine) ? effectiveApiRun(this.store, run) : run
+    if (run.firstReadOnly) {
+      const reason = readOnlyBlocker(engine, apiRun.project, apiRun)
+      if (reason || engine.mode !== 'ask' || engine.approvalMode !== 'auto-deny') {
+        throw new HttpError(409, reason ?? '只读任务的执行设置已变更，请重新创建任务')
+      }
+    }
     const excludedPaths = isApiExecutor(engine) ? await Promise.all(apiRun.resources
       .filter(resource => resource.kind === 'file' && sharing(resource, apiRun, stage) === 'excluded')
       .map(async resource => {
@@ -789,6 +805,7 @@ export class Workflow {
     attempt.contextMode = parent ? resumed ? fork ? 'fork' : 'resume' : 'handoff' : undefined
     if (!isApiExecutor(engine)) {
       if (experiences.length) attempt.projectExperiences = experiences
+      if (Object.keys(prepared.experienceSkips).length) attempt.experienceSkips = prepared.experienceSkips
       if (experiences.length || hasLocalExperienceContext(run) || (parent && hasLocalExperienceContext(parent))) attempt.localExperienceContext = true
     }
     const resumeText = !stage.promptOverride && resumed && resumePrompt
@@ -801,6 +818,7 @@ export class Workflow {
       throw new HttpError(409, '本次尝试的会话或执行器已变化，试用模板无法应用')
     }
     attempt.promptTemplates = Object.fromEntries(applied.map(id => [id, templates[id]]))
+    if (!stage.promptOverride) attempt.focus = prepared.focusSnapshot
     attempt.preparation = { ms: Math.max(0, Date.now() - Date.parse(attempt.startedAt)), promptChars: prompt.length }
     attempt.materialAccess = []
     attempt.promptContext = { preview: estimate, submitted: submitted.context }
@@ -1065,7 +1083,7 @@ export class Workflow {
     run.started = true
     run.status = 'queued'
     run.durationMs = undefined
-    if (run.reviewItems) run.reviewItems = run.reviewItems.map(({ id, text }) => ({ id, text }))
+    if (run.reviewItems) run.reviewItems = run.reviewItems.map(({ id, text, resourceId }) => ({ id, text, resourceId }))
     this.store.saveRun(run, refreshContext)
     this.pump()
   }
@@ -1073,7 +1091,7 @@ export class Workflow {
   updateApproval(id: string, mode: ApprovalMode | undefined) {
     const control = this.active.get(id)
     const run = control?.run ?? this.requireRun(id)
-    if (run.firstReadOnly) throw new HttpError(409, '首个只读任务禁止提升权限')
+    if (run.firstReadOnly) throw new HttpError(409, '只读任务禁止提升权限')
     if (this.closing || terminalStatuses.has(run.status) || run.status === 'stopping') throw new HttpError(409, '当前任务无法更新授权模式')
     run.approvalMode = mode
     const applied = mode ?? run.stages[run.stageIndex]?.engine?.approvalMode ?? 'manual'
@@ -1100,6 +1118,13 @@ export class Workflow {
       throw new HttpError(409, '会话还有执行在收尾，请稍后再删除')
     }
     this.store.deleteArchivedConversations(selection)
+  }
+
+  deleteUnstartedRun(id: string, revision: number) {
+    const run = this.requireRun(id)
+    if (!canDeleteUnstartedTask(run)) throw new HttpError(409, '只能删除尚未开始的任务')
+    if (this.active.has(id)) throw new HttpError(409, '任务还有执行在收尾，请稍后再删除')
+    this.store.deleteUnstartedRun(id, revision)
   }
 
   async close() {

@@ -18,19 +18,19 @@ export function verificationBlockers(run: Pick<Run, 'id' | 'stages' | 'attempts'
   })
 }
 
+type ReviewRun = Pick<Run, 'id' | 'continuation' | 'reviewItems' | 'status' | 'archivedAt'>
+
 // Runs are supplied newest first. Only a continuation linked to the same checklist item may replace its result.
-export function taskChainDelivery(root: Run, runs: Run[], selected?: Run): TaskDelivery {
-  const continuations = new Map<string, Map<string, Run>>()
+export function linkedReviews<T extends ReviewRun>(runs: T[]) {
+  const continuations = new Map<string, Map<string, T>>()
   for (const run of runs) {
     const link = run.continuation
     if (!link?.reviewItemId || !isActiveContinuation(run)) continue
-    const children = continuations.get(link.parentId) ?? new Map<string, Run>()
+    const children = continuations.get(link.parentId) ?? new Map<string, T>()
     if (!children.has(link.reviewItemId)) children.set(link.reviewItemId, run)
     continuations.set(link.parentId, children)
   }
-  const evidenceRuns = new Set([root])
-  if (selected?.status === 'succeeded' && !selected.continuation?.reviewItemId) evidenceRuns.add(selected)
-  const items: DeliveryItem[] = (root.reviewItems ?? []).map(item => {
+  return (root: T, item: NonNullable<Run['reviewItems']>[number]) => {
     let run = root
     let current = item
     const seen = new Set([root.id])
@@ -43,8 +43,19 @@ export function taskChainDelivery(root: Run, runs: Run[], selected?: Run): TaskD
       run = child
       current = review
     }
+    return { run, current }
+  }
+}
+
+export function taskChainDelivery(root: Run, runs: Run[], selected?: Run): TaskDelivery {
+  const latest = linkedReviews(runs)
+  const evidenceRuns = new Set([root])
+  if (selected?.status === 'succeeded' && !selected.continuation?.reviewItemId) evidenceRuns.add(selected)
+  const items: DeliveryItem[] = (root.reviewItems ?? []).map(item => {
+    const { run, current } = latest(root, item)
     evidenceRuns.add(run)
     return { id: item.id, text: item.text, runId: run.id, runStatus: run.status,
+      ...(current.resourceId && { resourceId: current.resourceId }),
       review: run.status === 'succeeded' ? current.review : undefined }
   })
   return { rootId: root.id, items, blockers: [...evidenceRuns].flatMap(verificationBlockers) }

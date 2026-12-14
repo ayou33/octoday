@@ -1,23 +1,26 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import type { Catalog } from '../../shared/contracts.ts'
 import { usesCloudInference } from '../../shared/contracts.ts'
 import { taskTypeDefinition, taskTypeLabel } from '../../shared/context.ts'
-import { experienceStatusLabels, experienceTextLimit } from '../../shared/project-experiences.ts'
+import { FactDialog, KnowledgeReview } from './KnowledgeReview.tsx'
+import { experienceStatusLabels, experienceTextLimit, knowledgeLabels } from '../../shared/project-experiences.ts'
 import type { ExperienceScanResult, ExperienceScanState, ExperienceSettings, ExperienceStatus, ProjectExperience } from '../../shared/project-experiences.ts'
 import { read, request } from '../api.ts'
 import { Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, SectionHeading, TaskTypeOptions, dateTime, hasExecutor, message } from '../components/ui.tsx'
 import { pollVisible } from '../poll-visible.ts'
+import { deliveryPath } from '../../shared/task-review.ts'
 import { pageHash } from '../routes.ts'
 
 const settingsPath = '/experiences/settings'
 type SettingsResponse = { settings: ExperienceSettings; scan: ExperienceScanState }
 const verificationLabels = { test: '测试通过', acceptance: '阶段验收通过', reported: 'Agent 自报验证' }
 
-export function ExperiencesView({ catalog, taskRunning }: { catalog: Catalog; taskRunning: boolean }) {
+export function ExperiencesView({ catalog, taskRunning, refresh }: { catalog: Catalog; taskRunning: boolean; refresh: () => Promise<unknown> }) {
   const [items, setItems] = useState<ProjectExperience[]>()
   const [state, setState] = useState<SettingsResponse>()
   const [error, setError] = useState('')
   const [config, setConfig] = useState<ExperienceSettings>()
+  const [fact, setFact] = useState<ProjectExperience>()
   const [editing, setEditing] = useState<ProjectExperience>()
   const [busy, setBusy] = useState(false)
   const [scanning, setScanning] = useState(false)
@@ -32,10 +35,17 @@ export function ExperiencesView({ catalog, taskRunning }: { catalog: Catalog; ta
     } catch (error) { if (!signal.aborted) setError(message(error)) }
   }, 0, 5000, ['experiences', 'catalog', 'runs']), [])
 
+  async function reload() {
+    const [updated] = await Promise.all([read<ProjectExperience[]>('/experiences'), refresh()])
+    setItems(updated)
+  }
+
   async function update(item: ProjectExperience, status: ExperienceStatus) {
     setBusy(true)
     try {
       await request(`/experiences/${item.id}`, 'PUT', { ...item, global: !item.projectId, projectId: item.projectId || undefined,
+        module: item.module?.trim() || undefined, stageName: item.stageName?.trim() || undefined,
+        trigger: item.trigger?.trim() || undefined, exclude: item.exclude?.trim() || undefined,
         taskType: item.taskType?.trim() || undefined, status })
       setItems(await read<ProjectExperience[]>('/experiences'))
       setEditing(undefined)
@@ -73,9 +83,9 @@ export function ExperiencesView({ catalog, taskRunning }: { catalog: Catalog; ta
     finally { setScanning(false) }
   }
 
-  const scoped = items?.filter(item => scope === 'all' || item.projectId === scope) ?? []
+  const scoped = useMemo(() => items?.filter(item => scope === 'all' || item.projectId === scope) ?? [], [items, scope])
   const visible = scoped.filter(item => item.status === filter)
-  const editInvalid = busy || !editing?.text.trim() || editing.taskType?.trim() === ''
+  const editInvalid = busy || !editing?.text.trim() || (!editing.projectId && !!editing.knowledge && editing.knowledge !== 'practice') || editing.taskType?.trim() === ''
   const scanDisabled = !state || !canScan(catalog, state.settings) || taskRunning || scanning || state.scan.running
   return <>
     <SectionHeading title="经验与学习" description="管理任务中积累的规则及其适用范围。" />
@@ -113,6 +123,7 @@ export function ExperiencesView({ catalog, taskRunning }: { catalog: Catalog; ta
           <div className="action-row" aria-label="按经验状态筛选">{Object.entries(experienceStatusLabels).map(([status, label]) =>
             <button className={`button compact${filter === status ? ' primary' : ''}`} key={status} type="button" aria-pressed={filter === status}
               onClick={() => setFilter(status as ExperienceStatus)}>{label}{items && ` · ${scoped.filter(item => item.status === status).length}`}</button>)}</div>
+          <KnowledgeReview scope={scope} items={scoped} catalog={catalog} edit={setEditing} reload={reload} />
           <ErrorLine text={error} />
           {!visible.length && !error && <p className="caption">{items ? `暂无${experienceStatusLabels[filter]}经验。` : '正在加载经验…'}</p>}
           {visible.map(item => <article className="event-item" key={item.id}><div className="scope-body">
@@ -120,16 +131,21 @@ export function ExperiencesView({ catalog, taskRunning }: { catalog: Catalog; ta
               <span className="chip">{item.projectId ? catalog.projects.find(project => project.id === item.projectId)?.name ?? '项目' : '跨项目'}</span>
               {item.iterationId && <span className="chip">{catalog.iterations.find(iteration => iteration.id === item.iterationId)?.name ?? '迭代'}</span>}
               <span className="chip">{item.taskType ? taskTypeLabel(item.taskType) : '所有任务类型'}</span>
+              <span className="chip">{knowledgeLabels[item.knowledge ?? 'practice']}</span>
               <span className="caption">{item.feedback.helpful} 次有帮助 · {item.feedback.inapplicable} 次不适用</span>
             </div>
             <div className="experience-text">{item.text}</div>
+            {(item.module || item.stageName || item.trigger || item.exclude) && <p className="caption">
+              {[item.module && '模块 ' + item.module, item.stageName && '阶段 ' + item.stageName,
+                item.trigger && '触发 ' + item.trigger, item.exclude && '排除 ' + item.exclude].filter(Boolean).join(' · ')}
+            </p>}
             {item.guideNote && <p className="caption">{item.guideNote}</p>}
             <details className="resource-detail"><DisclosureSummary>查看来源 · {item.sources.length} 条</DisclosureSummary>
               {item.sources.map(source => {
                 const turnId = source.turnId ?? (source.turn ? `${source.runId}-${source.turn}` : undefined)
                 return <div className="scope-body" key={`${source.runId}:${source.seq ?? turnId ?? 'goal'}`}>
                   <div className="action-row">
-                    <a href={`${pageHash('runs', source.runId)}${turnId ? `?turn=${encodeURIComponent(turnId)}` : '?records'}`}>{source.title}</a>
+                    <a href={source.reviewItemId ? deliveryPath(source.runId, source.reviewItemId) : `${pageHash('runs', source.runId)}${turnId ? `?turn=${encodeURIComponent(turnId)}` : '?records'}`}>{source.title}</a>
                     {source.verification && <span className="caption">{verificationLabels[source.verification]}</span>}
                   </div>
                   <blockquote className="experience-text">{source.text}</blockquote>
@@ -137,7 +153,11 @@ export function ExperiencesView({ catalog, taskRunning }: { catalog: Catalog; ta
               })}
             </details>
             <div className="action-row">
-              <button className="button compact" disabled={busy} onClick={() => setEditing(item)}>{item.status === 'pending' ? '审核' : '编辑'}</button>
+              {item.factResourceId && <a href={pageHash('projects', item.projectId, item.iterationId) + '?section=elements'}>已转为要素 · 查看要素</a>}
+              {item.mergedInto && <span className="caption">已并入其他经验</span>}
+              {item.knowledge === 'fact' && item.status === 'pending' &&
+                <button className="button compact primary" disabled={busy} onClick={() => setFact(item)}>转为待确认要素</button>}
+              {!item.mergedInto && !item.factResourceId && <button className="button compact" disabled={busy} onClick={() => setEditing(item)}>{item.status === 'pending' ? '审核' : '编辑'}</button>}
               {item.status === 'active' && <button className="button compact" disabled={busy}
                 onClick={() => void update(item, 'disabled').catch(error => setError(message(error)))}>停用</button>}
               {item.status === 'pending' && <button className="button compact" disabled={busy}
@@ -154,15 +174,22 @@ export function ExperiencesView({ catalog, taskRunning }: { catalog: Catalog; ta
       setState({ settings, scan: { running: false } })
       setConfig(undefined)
     }} />}
+    {fact && <FactDialog item={fact} close={() => setFact(undefined)} reload={reload} />}
     {editing && <Dialog title="编辑经验" onClose={closeEditor}>
       <EditForm onClose={closeEditor} submitDisabled={editInvalid} saveDisabled={editInvalid}
-        submitLabel={editing.status === 'active' ? '保存经验' : '确认并启用'} onSubmit={() => update(editing, 'active')}
-        onSave={editing.status === 'active' ? undefined : () => update(editing, editing.status)}>
+        submitLabel={editing.knowledge === 'fact' ? '保存到待确认' : editing.status === 'active' ? '保存经验' : '确认并启用'}
+        onSubmit={() => update(editing, editing.knowledge === 'fact' ? 'pending' : 'active')}
+        onSave={editing.status === 'active' || editing.knowledge === 'fact' ? undefined : () => update(editing, editing.status)}>
+        <Field label="知识类型" detail={editing.knowledge === 'fact' ? '保存后可在待确认列表转为文本要素，不会作为经验自动使用。' : '用户偏好仅在指定项目或迭代使用。'}>
+          <select value={editing.knowledge ?? 'practice'} onChange={e => setEditing({ ...editing, knowledge: e.target.value as ProjectExperience['knowledge'] })}>
+            {Object.entries(knowledgeLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </Field>
         <Field label="经验正文"><textarea required rows={5} maxLength={experienceTextLimit} value={editing.text}
           onChange={event => setEditing({ ...editing, text: event.target.value })} /></Field>
         <Field label="适用项目" detail="共享时请保留通用规则，移除项目专用信息。">
           <select value={editing.projectId} onChange={event => setEditing({ ...editing, projectId: event.target.value, iterationId: undefined })}>
-            <option value="">跨项目</option>{catalog.projects.filter(item => !item.archivedAt || item.id === editing.projectId)
+            <option value="" disabled={!!editing.knowledge && editing.knowledge !== 'practice'}>跨项目</option>{catalog.projects.filter(item => !item.archivedAt || item.id === editing.projectId)
               .map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
           </select>
         </Field>
@@ -172,6 +199,18 @@ export function ExperiencesView({ catalog, taskRunning }: { catalog: Catalog; ta
           {catalog.iterations.filter(item => item.projectId === editing.projectId && (!item.archivedAt || item.id === editing.iterationId))
             .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></Field>}
+        <details className="optional-fields"><DisclosureSummary>适用条件（可选）</DisclosureSummary>
+          <div className="optional-body">
+            <Field label="业务模块" detail="匹配目标中的模块名或本阶段相关要素的模块。"><input maxLength={150}
+              value={editing.module ?? ''} onChange={event => setEditing({ ...editing, module: event.target.value })} /></Field>
+            <Field label="阶段名称" detail="填写完整阶段名，留空适用所有阶段。"><input maxLength={150}
+              value={editing.stageName ?? ''} onChange={event => setEditing({ ...editing, stageName: event.target.value })} /></Field>
+            <Field label="触发词" detail="命中任一词即可，多个词用逗号分隔。"><input maxLength={150}
+              value={editing.trigger ?? ''} onChange={event => setEditing({ ...editing, trigger: event.target.value })} /></Field>
+            <Field label="排除词" detail="命中任一词就跳过本条经验，优先于触发词。"><input maxLength={150}
+              value={editing.exclude ?? ''} onChange={event => setEditing({ ...editing, exclude: event.target.value })} /></Field>
+          </div>
+        </details>
         <ExperienceTaskType value={editing.taskType} change={taskType => setEditing({ ...editing, taskType })} />
         {editing.guideNote && <p className="caption">{editing.guideNote}</p>}
       </EditForm>

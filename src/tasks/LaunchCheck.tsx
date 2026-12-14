@@ -42,6 +42,11 @@ export function LaunchCheck({ path, input }: { path: string; input?: object }) {
       <ErrorLine text={error} />
       {result && <div className="launch-check-result" aria-live="polite">
         <p className="mono path">{result.directory}</p>
+        {!!result.guidance?.length && <div className="knowledge-item">
+          <strong>同类任务建议</strong>
+          {result.guidance.map(note => <p key={note}>{note}</p>)}
+          <small>仅供核对，不会自动更改配置或发送给执行器。</small>
+        </div>}
         <ul>{result.stages.map((stage, index) => <li key={index}>
           <strong>{stage.name}</strong>
           <p>{[stage.executor, stage.mode !== undefined && modes[stage.mode], stage.approval && approvalLabels[stage.approval], stage.acceptance].filter(Boolean).join(' · ')}</p>

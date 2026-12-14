@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { readOnlyBlocker } from '../../shared/read-only.ts'
 import { canEditTask } from '../../shared/contracts.ts'
 import type { ContextDifference, ContextSnapshot, Dispatch, Engine, Project, Run, Stage, StageSnapshot, Template } from '../../shared/contracts.ts'
 import { taskElements, taskTypeLabel } from '../../shared/context.ts'
@@ -66,13 +67,21 @@ export async function defaultEngine(engines: Engine[], cwd: string, excludeEnv: 
 export async function planRun(store: Store, preferences: Preferences, input: Dispatch, project: Project, template: Template | undefined, parent?: Run) {
   const catalog = store.catalog()
   const resources = taskElements(catalog.resources, project.id, input.iterationId ?? undefined)
+  if (!input.continuation?.reviewItemId && input.reviewItems?.some(item =>
+    item.resourceId && !resources.some(resource => resource.id === item.resourceId))) {
+    throw new HttpError(400, '验收依据不属于当前项目和迭代')
+  }
   const taskType = input.taskType ?? preferences.defaultTaskType
   const previousExecutor = parent && (continuationSession(parent)?.engine ?? parent.stages[parent.stageIndex]?.engine)
   const reuseMode = input.continuation?.mode === 'resume' || input.continuation?.mode === 'fork'
   const configured = store.getExecutor(input.engineId || previousExecutor?.id || preferences.defaultEngineId)
-  if (input.firstReadOnly && (!input.engineId || configured?.provider !== 'codex' || configured.id !== input.engineId
-    || template || input.continuation || input.acceptance || input.start === false || input.extraResourceIds?.length)) {
-    throw new HttpError(400, '首个只读任务需要选择本机 Codex，并直接启动只读检查')
+  if (input.firstReadOnly) {
+    if (!configured || configured.id !== input.engineId) throw new HttpError(400, '请选择可执行任务的只读执行器')
+    if (template || input.continuation || input.acceptance || input.start === false || input.extraResourceIds?.length) {
+      throw new HttpError(400, '只读任务须直接启动，不支持流水线、续改、自动验收或额外要素')
+    }
+    const reason = readOnlyBlocker(configured, project, input)
+    if (reason) throw new HttpError(400, reason)
   }
   const defaultMode = taskType === 'requirements' || taskType === 'feasibility' ? 'ask' : ''
   const resumeMode = parent?.status === 'interrupted' && parent.stages[parent.stageIndex]?.kind === 'test'

@@ -40,7 +40,46 @@ export function accessReport(attempt: Pick<Attempt, 'promptContext' | 'materialA
   })
 }
 
+export type StrategyReplay = {
+  oldInferred: number; oldMatched: number; changed: number; gained: number; lost: number
+  rankings: number; readItems: number; oldTop: number; newTop: number
+}
+
+export type OutcomeGroup = { tasks: number; first: number; passed: number; retries: number }
+
+export type LearningReport = {
+  rules: { id: string; revision: number; label: string; tasks: number; chains: number; first: number; passed: number; repeated: number; cause?: import('./task-review.ts').ReviewCause }[]
+  pairs: { left: string; right: string; chains: number }[]
+  materials: { id: string; reads: number; passed: number; missed: number; outdated?: number; label?: string }[]
+  outcomes: Partial<Record<import('./task-review.ts').ReviewCause, { failed: number; corrected: number; followups: number }>>
+}
+
+export type StrategyMode = 'baseline' | 'adaptive'
+export type StrategySetting = { mode: StrategyMode; revision: number }
+export type RankingSnapshot = { baseline: string[]; adaptive: string[] }
+export type StrategyRow = OutcomeGroup & { dimension: 'engine' | 'prompt' | 'mode'; label: string; type?: string; chains: number }
+export type TrendWindow = {
+  chains: number; first: number; passed: number; repeated: number; classified: number
+}
+export type StrategyReport = {
+  setting: StrategySetting
+  groups: StrategyRow[]
+  trend: [TrendWindow, TrendWindow]
+  comparisons: { id: string; title: string; expected?: string; oldType?: string; newType?: string }[]
+  paired: { attempts: number; changed: number; reads: number; baseline: number; adaptive: number; gained: number; lost: number }
+}
+
 export type QualityReport = {
+  strategy: StrategyReport
+  learning: LearningReport
+  outcomes: {
+    versions: Record<2 | 3, OutcomeGroup>
+    causes: Partial<Record<import('./task-review.ts').ReviewCause, number>>
+    linked: number; delivered: number; evidence: number
+    helpful: number; inapplicable: number
+  }
+  replay: StrategyReplay
+  observed: string[]
   tasks: number; chains: number; tracked: number; firstReviewed: number; firstPassed: number
   reviews: number; reviewed: number; passed: number; followups: number; retries: number
   critical: number; read: number; sent: number; failed: number; tests: number; passedTests: number

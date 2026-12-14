@@ -85,6 +85,7 @@ export function initializeStorage(store: Store) {
       run_id TEXT NOT NULL REFERENCES runs(id), revision INTEGER NOT NULL, value TEXT NOT NULL,
       PRIMARY KEY(experience_id, run_id, revision)
     );
+    CREATE INDEX IF NOT EXISTS experience_feedback_by_run ON project_experience_feedback(run_id, value);
   `)
   if (store.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'task_attention_resolutions'").get()) {
     store.transaction(() => store.db.exec(`

@@ -21,6 +21,7 @@ export type ContextSource = {
   conflict?: boolean
   critical?: boolean
   fact?: string
+  delayed?: boolean
   onlineUnknown?: boolean
   readError?: string
   disposition?: 'reference' | 'on-demand' | 'pending'
@@ -42,12 +43,14 @@ export function originalContext(run: Run, stage: StageSnapshot) {
 }
 
 /** Builds the fresh prompt plus the optional resume/continuation prompt for one agent turn. */
-export function buildPrompts({ run, stage, parent, source, previous, sources, entries, missing, scopeItems = [], outputs, testLogs, trail, focus = taskFocus(run),
+export function buildPrompts({ run, stage, parent, source, previous, sources, entries, missing, matches, baseline, scopeItems = [], outputs, testLogs, trail, focus = taskFocus(run),
   restrictDerived, origin, compareContext, original, preview, desktop, templates }: {
   run: Run; stage: StageSnapshot; parent?: Run; source?: { stage: StageSnapshot; attempt: Attempt }
   previous?: Attempt; sources: ContextSource[]; entries: ContextEntry[]; missing: string[]; testLogs?: string
   outputs?: ContextEntry[]
   trail?: string
+  baseline?: Map<string, import('./resource-selection.ts').Match>
+  matches?: Map<string, import('./resource-selection.ts').Match>
   focus?: ReturnType<typeof taskFocus>
   scopeItems?: PromptContextItem[]
   restrictDerived?: boolean
@@ -100,11 +103,19 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
   const entryLink = (id: string) => apiExecutor ? `使用 read_context 读取 ${id}` : `${contextUrl}/${encodeURIComponent(id)}?stage=${run.stageIndex}`
   const selected = new Set((stage.allResources ? run.extraResourceIds ?? [] : stageResourceIds(stage, run)).map(id => 'resource:' + id))
   for (const source of sources) if (source.critical) selected.add(source.id)
+  const bases = new Set(run.reviewItems?.flatMap(item => item.resourceId ? ['resource:' + item.resourceId] : []))
+  for (const item of sources) if (bases.has(item.id) && item.disposition !== 'on-demand') selected.add(item.id)
   const inactive = new Set(run.resources.filter(retired).map(item => 'resource:' + item.id))
-  const ranked = rankSources(sources, focus, selected)
+  const ranked = rankSources(sources, focus, selected, matches)
+  const eligible = (rows: typeof ranked) => rows.filter(({ source }) => !inactive.has(source.id) && source.disposition !== 'on-demand')
+    .map(({ source }) => source.id)
+  const candidates = baseline && eligible(ranked)
+  const ranking = baseline && candidates && candidates.length > 5 ? {
+    baseline: eligible(rankSources(sources, focus, selected, baseline)).slice(0, 5), adaptive: candidates.slice(0, 5),
+  } : undefined
   const limits = sourceBudgets(ranked)
-  const details = new Map(ranked.map(({ source, reason }) => [source.id, [source.critical && '关键资料', source.fact, reason,
-    source.onlineUnknown && '在线正文版本未核实'].filter(Boolean).join(' · ')]))
+  const details = new Map(ranked.map(({ source, reason }) => [source.id, [source.critical && '关键资料', bases.has(source.id) && '验收依据', source.fact, reason,
+    source.delayed && '未匹配目标，保留按需入口', source.onlineUnknown && '在线正文版本未核实'].filter(Boolean).join(' · ')]))
   const sourceById = new Map(sources.map(source => [source.id, source]))
   const guides = new Map(agentGuides(run).map(guide => [guide.id, guide]))
   const renderGuide = ({ id, label, mode, text, path }: ReturnType<typeof agentGuides>[number]) => {
@@ -155,7 +166,7 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
     const renderedSources = compact
       ? compactEntries(scopedSources.map(source => ({ id: source.id, text: entryLine({ id: source.id, label: source.name, value: '' }),
         status: sourceDisposition(source, 240) })), run.iteration ? 1050 : 2100, facts)
-      : JSON.stringify(scopedSources.map(({ id, reference, disposition, onlineUnknown, evidence, ...source }) => {
+      : JSON.stringify(scopedSources.map(({ id, reference, disposition, delayed, onlineUnknown, evidence, ...source }) => {
         const sourceTextLimit = limits.get(id) ?? 0
         facts.set(id, sourceDisposition({ id, reference, disposition, ...source }, sourceTextLimit))
         if (reference || source.content.length <= sourceTextLimit) return apiExecutor ? { ...source, contextId: id } : source
@@ -178,8 +189,13 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
   }
   const title = explicitTaskTitle(run)
   const titleSection = title && `## 任务名称\n${title}`
+  const reviewLine = (item: NonNullable<Run['reviewItems']>[number], index: number) => {
+    const id = 'resource:' + item.resourceId
+    const basis = item.resourceId && !stage.promptOverride && !inactive.has(id) && sourceById.get(id)
+    return (index + 1) + '. ' + item.text + (basis ? '（验收依据 ' + JSON.stringify(basis.name) + ' · ' + id + '）' : '')
+  }
   const reviewSection = run.reviewItems?.length
-    ? `## 验收清单\n${run.reviewItems.map((item, index) => `${index + 1}. ${item.text}`).join('\n')}` : ''
+    ? `## 验收清单\n${run.reviewItems.map(reviewLine).join('\n')}` : ''
   const goalSection = [`## 任务目标\n${goal}`, reviewSection].filter(Boolean).join('\n\n')
   const guideSection = guides.size && [
     '## Agent 指引',
@@ -227,6 +243,7 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
       const link = !id.startsWith('experience:')
       rows.set(id, { id, label, ...(source?.conflict && { conflict: true }), ...(source?.critical && { critical: true }), ...(link && { link: true }),
         status: source?.readError ? 'unavailable' : facts.get(id) ?? (index && link ? 'on-demand' : 'omitted'),
+        ...(details.get(id) && { detail: details.get(id) }),
         ...(source?.readError && { detail: '正文未读到，可查看原资料入口' }) })
     }
     return { mode, items: [...rows.values(), ...additions] }
@@ -317,6 +334,6 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
     !scopeItems.some(row => row.id === item.id)).map(({ id, label }) => ({ id, label, status: 'removed' })) : []
   if (reviewSection && resumeUsed.has('goal')) resumeAdditions.push({ id: 'review', label: '验收清单', status: 'included' })
   const resumeContext = manifest('resume', resumeFacts, !!indexGuide && resumeUsed.has('index'), resumeAdditions)
-  return { sourceEvidence: new Map(sources.map(source => [source.id, source.evidence])), freshPrompt: (from?: Run, shareHandoff?: boolean) => freshAssembly(from, shareHandoff).text,
+  return { ranking, sourceEvidence: new Map(sources.map(source => [source.id, source.evidence])), freshPrompt: (from?: Run, shareHandoff?: boolean) => freshAssembly(from, shareHandoff).text,
     freshAssembly, resumePrompt, resumeContext, useResume }
 }

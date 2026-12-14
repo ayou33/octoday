@@ -1,4 +1,7 @@
-import { factConflicts, factNote, retired } from '../../shared/facts.ts'
+import { projectStrategy } from './strategy.ts'
+import { learningReport } from './learning.ts'
+import { selectResources } from './resource-selection.ts'
+import { effectiveFacts, factConflicts, factNote, retired } from '../../shared/facts.ts'
 import { taskTrail, trailPrompt } from './task-trail.ts'
 import { createHash } from 'node:crypto'
 import { runPromptTemplates } from '../prompts/templates.ts'
@@ -23,7 +26,7 @@ import { compatibleSession, projectEntries, readOnlyOutputs, resumeHistoryLimit 
 import { forkSource } from './conversation-branches.ts'
 import { agentGuideEntries, buildPrompts, originalContext } from './prompt.ts'
 import type { ContextSource } from './prompt.ts'
-import { taskFocus } from './task-focus.ts'
+import { shortFollow, taskFocus } from './task-focus.ts'
 import { latestContext, requireRun } from './workflow-plan.ts'
 
 export function effectiveApiRun<T extends Pick<Run, 'project' | 'iteration' | 'resources' | 'apiExcluded' | 'apiFiles'>>(store: Store, run: T): T {
@@ -61,8 +64,9 @@ export async function readRunContext(store: Store, saved: Run, stageIndex: numbe
     api ? effective.resources.filter(resource => sharing(resource, effective, stage) === 'excluded') : [])
   const background = [...agentGuideEntries(run), ...projectEntries(run)]
   const ids = new Set(stageResourceIds(stage, run))
-  const resources = run.resources.filter(resource => ids.has(resource.id)
-    && (!stage.engine || !isApiExecutor(stage.engine) || sharing(resource, run, stage) !== 'excluded'))
+  const resources = effectiveFacts(run.resources.filter(resource => ids.has(resource.id)
+    && (!stage.engine || !isApiExecutor(stage.engine) || sharing(resource, run, stage) !== 'excluded')),
+    item => resourceUse(item, run, stage, run) === 'included' && (!api || sharing(item, run, stage) === 'auto'))
   const parent = run.continuation && store.getRun(run.continuation.parentId)
   const outputs = (!entryId || entryId.startsWith('output:')) && parent && !hasHiddenGuides(snapshot, run)
     ? continuationOutputs(store, run, stage, parent) : []
@@ -85,6 +89,20 @@ export async function readRunContext(store: Store, saved: Run, stageIndex: numbe
     return resource.factStatus ? { ...resolved, fact: factNote(resource, conflicts) } : resolved
   }
   catch (error) { throw error instanceof HttpError ? error : new HttpError(502, errorMessage(error)) }
+}
+
+// Follow only confirmed local session resumes, never cross a handoff or fork.
+function previousGoal(store: Store, run: Run, parent?: Run) {
+  if (!shortFollow(run.goal?.trim() || (run.hasCustomTitle ? run.title : ''))) return
+  let cursor = parent
+  for (let depth = 0; cursor && depth < 8; depth++) {
+    if (cursor.archivedAt || cursor.project.id !== run.project.id || cursor.iteration?.id !== run.iteration?.id ||
+      cursor.project.directory !== run.project.directory) return
+    const goal = cursor.goal?.trim() || (cursor.hasCustomTitle ? cursor.title : '')
+    if (!shortFollow(goal) || taskFocus(cursor).type) return goal
+    if (!cursor.continuation || cursor.attempts[0]?.at(-1)?.contextMode !== 'resume') return
+    cursor = store.getRun(cursor.continuation.parentId)
+  }
 }
 
 export async function preparePrompts(store: Store, getOrigin: () => string, run: Run, stage: StageSnapshot, signal: AbortSignal, testLogs?: string, preview: boolean | 'draft' = false, desktop = false, templates?: PromptTemplateSnapshot) {
@@ -111,16 +129,42 @@ export async function preparePrompts(store: Store, getOrigin: () => string, run:
   missing.push(...guideFiles.warnings)
   if (!preview) for (const warning of guideFiles.warnings) store.append(run, 'system', '资料暂不可用', { text: warning })
   const entries = [...agentGuideEntries(run, guideFiles.versions), ...projectEntries(run)]
-  const focus = taskFocus(run, !apiExecutor && compareContext && !fork ? parent?.goal : undefined)
-  const experiences = !apiExecutor && (!preview || preview === 'draft') && !desktop && stage.engine && !stage.promptOverride ? matchingExperiences(store, run, focus) : []
-  entries.push(...experiences.map(({ id, text }) => ({ id: `experience:${id}`, label: `项目经验 · ${text.slice(0, 40)}`, value: text })))
+  const focus = taskFocus(run, !apiExecutor && !desktop && compareContext && !fork ? previousGoal(store, run, parent) : undefined, stage.name)
   const hiddenGuides = apiExecutor && hasHiddenGuides(snapshot, run)
   const restricted = apiExecutor && (hiddenGuides || hasLocalExperienceContext(run) || run.resources.some(resource => sharing(resource, run) === 'excluded'))
   const parentHasPrivateContext = apiExecutor && parent && (hasLocalExperienceContext(parent) || hasHiddenGuides(parent, effectiveApiRun(store, parent)))
   const resources = new Map(run.resources.map(resource => [resource.id, resource]))
-  const ordered = stageResourceIds(stage, run).flatMap(id => resources.get(id) ?? [])
-  const conflicts = factConflicts(ordered.filter(item => resourceUse(item, run, stage, run) === 'included' &&
-    (!apiExecutor || sharing(item, run, stage) === 'auto')))
+  const included = (item: Run['resources'][number]) => resourceUse(item, run, stage, run) === 'included' &&
+    (!apiExecutor || sharing(item, run, stage) === 'auto')
+  const ordered = effectiveFacts(stageResourceIds(stage, run).flatMap(id => resources.get(id) ?? []), included)
+  const direct = ordered.filter(included)
+  const conflicts = factConflicts(direct)
+  const priority = new Set(run.extraResourceIds)
+  for (const item of run.reviewItems ?? []) if (item.resourceId) priority.add(item.resourceId)
+  const local = !apiExecutor && !desktop && !!stage.engine && !stage.promptOverride
+  const mode = local ? projectStrategy(store, run.project.id).mode : undefined
+  const learning = mode === 'adaptive' && focus.type && (preview !== true || direct.length)
+    ? learningReport(store, run.project.id, run.iteration?.id, {
+      type: focus.type, excludeRoot: store.runRootId(parent?.id ?? run.id) ?? parent?.id ?? run.id,
+    }) : undefined
+  const selection = selectResources(direct, focus, priority,
+    !!stage.allResources && !!run.goal?.trim() && !stage.promptOverride && !desktop)
+  // Only adjust prompt order after determining fetch eligibility and stage permissions.
+  const baseline = learning && !preview && direct.length > 5 ? new Map(selection.matches) : undefined
+  const eligibleIds = new Set(direct.filter(item => !retired(item)).map(item => 'resource:' + item.id))
+  for (const item of learning?.materials ?? []) {
+    if (item.reads < 2 && item.missed < 2) continue
+    if (!eligibleIds.has(item.id)) continue
+    const match = selection.matches.get(item.id)
+    const reason = item.missed >= 2 ? '同类任务多次漏核对' : '同类任务多次读取'
+    selection.matches.set(item.id, { score: (match?.score ?? 0) + (item.passed >= 2 || item.missed >= 2 ? 2 : 1),
+      reason: [match?.reason, reason].filter(Boolean).join('、') })
+  }
+  const orderedById = new Map(ordered.map(item => [item.id, item]))
+  run = { ...run, resources: run.resources.map(item => orderedById.get(item.id) ?? item) }
+  const experienceSkips: Record<string, number> = {}
+  const experiences = local && preview !== true ? matchingExperiences(store, run, focus, experienceSkips, learning) : []
+  entries.push(...experiences.map(({ id, text }) => ({ id: `experience:${id}`, label: `项目经验 · ${text.slice(0, 40)}`, value: text })))
   const resolvedGuides = new Set(agentGuides(run).map(guide => guide.id))
   const scopeItems: PromptContextItem[] = [
     ...agentGuides(snapshot).filter(guide => !resolvedGuides.has(guide.id)).map(({ id, label }): PromptContextItem => ({
@@ -147,14 +191,15 @@ export async function preparePrompts(store: Store, getOrigin: () => string, run:
       const share = apiExecutor ? sharing(resource, run, stage) : 'auto'
       if (share === 'excluded') return
       const note = factNote(resource, conflicts)
+      const delayed = selection.deferred.has(resource.id)
       // Only the digest of this version is persisted. Never put on-demand contents into entry.value.
       const config = createHash('sha256').update(JSON.stringify([resource.kind, resource.category, resource.iterationId, resource.value,
-        resource.prompt, resource.fetch, resource.accountId, resource.apiShare, use, share, ...(note || resource.critical ? [note, resource.critical] : [])])).digest('hex')
-      if (share === 'on-demand' || use === 'on-demand') {
+        resource.prompt, resource.fetch, resource.accountId, resource.apiShare, use, share, ...(delayed ? ['delayed'] : []), ...(note || resource.critical ? [note, resource.critical] : [])])).digest('hex')
+      if (delayed || share === 'on-demand' || use === 'on-demand') {
         const apiTool = apiExecutor && !desktop
         sources.push({ id: entryId, level, reference: true, fact: note || undefined, critical: retired(resource) ? undefined : resource.critical, name: resource.name, category: resource.category,
           source: apiTool ? '通过资料工具按需读取' : '通过任务资料索引按需读取', content: apiTool ? '' : detailUrl, prompt: '',
-          disposition: 'on-demand', onlineUnknown: resource.kind === 'url' })
+          disposition: 'on-demand', delayed, onlineUnknown: resource.kind === 'url' })
         let version = config
         if (resource.kind === 'file') {
           const local = await localPath(resource.value, run.project.directory).catch(() => undefined)
@@ -204,7 +249,7 @@ export async function preparePrompts(store: Store, getOrigin: () => string, run:
     const batch = ordered.slice(offset, offset + 4)
     const fetched = await Promise.allSettled(batch.map(resource => {
       const share = apiExecutor ? sharing(resource, run, stage) : 'auto'
-      if (!deferUrl && resource.kind === 'url' && resource.fetch && share === 'auto' &&
+      if (!deferUrl && !selection.deferred.has(resource.id) && resource.kind === 'url' && resource.fetch && share === 'auto' &&
         resourceUse(resource, run, stage, run) !== 'on-demand') return readResource(resource)
     }))
     for (const [index, resource] of batch.entries()) {
@@ -219,12 +264,13 @@ export async function preparePrompts(store: Store, getOrigin: () => string, run:
     ? trailPrompt(taskTrail(store, parent, run.continuation?.turn), compareContext ? 800 : 1800) : undefined
   const prompts = buildPrompts({
     trail,
-    run, stage, parent, source, previous, sources, entries, missing, scopeItems, focus,
+    run, stage, parent, source, previous, sources, entries, missing, scopeItems, focus, matches: selection.matches, baseline,
     outputs: parent && !hiddenGuides ? continuationOutputs(store, run, stage, parent) : undefined,
     testLogs: outgoingLogs, restrictDerived: restricted,
     origin, compareContext, preview: !!preview, desktop,
     templates: templates ?? run.promptTemplates ?? runPromptTemplates(store, run.project.id, run.taskType),
     original: source?.attempt.contextStamps ?? (parent && source ? originalContext(parent, source.stage) : []),
   })
-  return { ...prompts, focusHint: focus.hint || undefined, parent, source, fork, history, entries, experiences, shareHandoff: !restricted && !parentHasPrivateContext }
+  return { ...prompts, focusSnapshot: { version: 3 as const, mode, ranking: prompts.ranking, type: focus.type, secondary: focus.secondary,
+    stage: stage.name, specified: !!run.taskType }, focusHint: focus.hint || undefined, parent, source, fork, history, entries, experiences, experienceSkips, shareHandoff: !restricted && !parentHasPrivateContext }
 }

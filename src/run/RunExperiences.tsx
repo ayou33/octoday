@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { BookmarkPlus } from 'lucide-react'
 import type { Catalog, Run } from '../../shared/contracts.ts'
 import { usesCloudInference } from '../../shared/contracts.ts'
-import { experienceTextLimit } from '../../shared/project-experiences.ts'
+import { experienceTextLimit, recordedTaskType } from '../../shared/project-experiences.ts'
 import type { AppliedExperience, ExperienceFeedback, ExperienceOrigin } from '../../shared/project-experiences.ts'
 import { read, request } from '../api.ts'
 import { Check, Dialog, EditForm, ErrorLine, ExecutorOptions, Field, hasExecutor, message } from '../components/ui.tsx'
@@ -29,7 +29,7 @@ function ExperienceSourceDialog({ run, catalog, focusTurn, close, done }: {
   const [turns, setTurns] = useState<{ id: string; label: string }[]>()
   const [turn, setTurn] = useState(focusTurn ?? '')
   const [scope, setScope] = useState<ExperienceOrigin['scope']>(run.iteration ? 'iteration' : 'project')
-  const [taskType, setTaskType] = useState(run.taskType || undefined)
+  const [taskType, setTaskType] = useState(recordedTaskType(run))
   const [texts, setTexts] = useState([''])
   const [executorId, setExecutorId] = useState('')
   const [mode, setMode] = useState<'manual' | 'executor'>('manual')
@@ -136,6 +136,7 @@ export function AppliedExperiences({ runId, entries, allowFeedback }: { runId: s
     <div className="scope-body">
       {entries.map(item => <div key={item.id} className="stack">
         <div className="experience-text">{item.text}</div>
+        {item.reason && <small className="caption">版本 {item.revision} · {item.reason}</small>}
         {allowFeedback && <div className="action-row" role="group" aria-label="经验反馈">
           {(['helpful', 'inapplicable'] as const).map(value => {
             const selected = values?.[`${item.id}:${item.revision}`] === value

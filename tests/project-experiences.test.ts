@@ -1,10 +1,12 @@
+import { materialAdvice, ruleRelation, ruleSignature, sameScope } from '../shared/knowledge.ts'
+import { taskQuality } from '../server/run/quality.ts'
 import { taskTrail, trailPrompt } from '../server/run/task-trail.ts'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { ApiExecutor, Run } from '../shared/contracts.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
-import { deleteExperience, draftFromSource, experienceSources, experienceTurns, feedbackForRun, listProjectExperiences, matchingExperiences,
+import { createFactDraft, mergeExperiences, deleteExperience, draftFromSource, experienceSources, experienceTurns, feedbackForRun, listProjectExperiences, matchingExperiences,
   pendingExperienceCount, saveExperienceFeedback, scanProjectExperiences, submitExperiences, suggestExperience, updateExperience } from '../server/project-experiences.ts'
 import { ExperienceLearning, checkExperienceExecutor, experienceGenerator, experienceSettings, saveExperienceSettings } from '../server/experience-learning.ts'
 import { continuationOutputs, preparePrompts } from '../server/run/workflow-context.ts'
@@ -110,6 +112,9 @@ test('扫描要求来自独立续改链的真实引用并去重', async t => {
   const [item] = listProjectExperiences(store, project.id)
   assert.equal(item.status, 'pending')
   assert.equal(new Set(item.sources.map(source => source.rootId)).size, 2)
+  updateExperience(store, project.id, item.id, { ...item, status: 'active', trigger: '入口' })
+  assert.equal((await scanProjectExperiences(store, project.id, generate)).created, 0)
+  assert.equal(listProjectExperiences(store, project.id).length, 1)
 })
 
 test('Agent 总结可生成候选，独立验收印证后启用，扫描过滤鉴权材料', async t => {
@@ -606,4 +611,261 @@ test('分支状态仅继承分叉点可见的决定，手写、桌面与 API 不
   const api = await preparePrompts(store, origin, apiRun, { ...stage, engine: { kind: 'api', mode: 'ask' } as ApiExecutor }, AbortSignal.timeout(2000))
   assert.doesNotMatch(api.freshPrompt(api.parent, api.shareHandoff), /当前分支历史/)
   assert.doesNotMatch(trailPrompt(taskTrail(store, { ...next, iteration: { ...iteration, id: 'other' } })), /之后的决定/)
+})
+
+test('自动类型的负反馈仅抑制同类任务，连续短句沿已恢复的本机会话回溯', async t => {
+  const { store, origin, project, completed } = fixture(t)
+  const root = await completed('按设计稿还原弹窗', { taskType: '' })
+  store.db.prepare('INSERT INTO project_experiences VALUES (?, ?, NULL, ?, ?, ?)').run('x', project.id, 'x', root.createdAt,
+    JSON.stringify({ id: 'x', text: '核对弹窗间距', revision: 1, status: 'active', projectId: project.id }))
+  for (const goal of ['修复余额异常', '排查支付报错']) {
+    const run = await completed(goal, { taskType: '' })
+    const prepared = await preparePrompts(store, origin, run, run.stages[0], AbortSignal.timeout(2000))
+    assert.equal(prepared.focusSnapshot.type, 'bugfix')
+    const [item] = prepared.experiences
+    Object.assign(run.attempts[0][0], { focus: prepared.focusSnapshot, projectExperiences: [item] })
+    store.saveRun(run)
+    saveExperienceFeedback(store, run, item.id, item.revision, 'inapplicable')
+  }
+  assert.equal(matchingExperiences(store, root).length, 1)
+  assert.equal(matchingExperiences(store, { ...root, goal: '修复闪退' }).length, 0)
+  const second = await completed('继续第二批', { taskType: '', continuation: { parentId: root.id, mode: 'resume' } })
+  second.attempts[0][0].contextMode = 'resume'
+  store.saveRun(second)
+  const third = await completed('继续第三批', { taskType: '', continuation: { parentId: second.id, mode: 'resume' } })
+  const prepare = () => preparePrompts(store, origin, third, third.stages[0], AbortSignal.timeout(2000))
+  assert.equal((await prepare()).focusSnapshot.type, 'design')
+  second.attempts[0][0].contextMode = 'handoff'
+  store.saveRun(second)
+  assert.equal((await prepare()).focusSnapshot.type, undefined)
+})
+
+test('未通过原因、待确认纠正经验与适用条件贯通，新增需求及敏感内容不进入经验库', async t => {
+  const { store, workflow, project, completed } = fixture(t)
+  const id = randomUUID()
+  const run = await completed('支付模块领取奖励', { reviewItems: [{ id, text: '到账后刷新余额' }] })
+  const revision = () => store.getRun(run.id)!.revision!
+  const failed = { status: 'failed' as const, correction: '到账时核对余额变化', revision: revision() }
+  assert.throws(() => workflow.review(run.id, id, { ...failed, cause: 'addition' }), /新增需求/)
+  assert.throws(() => workflow.review(run.id, id, { ...failed, cause: 'missing', correction: 'password=example' }), /凭据/)
+  assert.equal(store.getRun(run.id)?.reviewItems?.[0].review, undefined)
+  workflow.review(run.id, id, { ...failed, cause: 'missing' })
+  const [draft] = listProjectExperiences(store, project.id)
+  assert.equal(draft.status, 'pending')
+  assert.equal(draft.sources[0].reviewItemId, id)
+  assert.deepEqual(matchingExperiences(store, run), [])
+  const rule = { ...draft, status: 'active' as const, module: '支付', stageName: run.stages[0].name,
+    trigger: '领取,结算', exclude: '纯视觉，排版' }
+  updateExperience(store, project.id, draft.id, rule)
+  const [applied] = matchingExperiences(store, run)
+  assert.equal(applied.text, failed.correction)
+  for (const goal of ['领取奖励', '支付模块重构', '支付模块结算纯视觉']) {
+    assert.deepEqual(matchingExperiences(store, { ...run, goal }), [])
+  }
+  assert.deepEqual(matchingExperiences(store, { ...run, stages: [{ ...run.stages[0], name: '其他' }] }), [])
+  const [active] = listProjectExperiences(store, project.id)
+  updateExperience(store, project.id, active.id, { ...active, trigger: '领取' })
+  assert.notEqual(matchingExperiences(store, run)[0].revision, applied.revision)
+  workflow.review(run.id, id, { status: 'passed', revision: revision() })
+  assert.equal(store.getRun(run.id)?.reviewItems?.[0].review?.cause, 'missing')
+})
+
+test('按执行时类型和经验版本统计独立任务链，续改通过可回溯，新增需求不参与降权', async t => {
+  const { store, origin, project, completed, correction } = fixture(t)
+  const addRule = (id: string, type: string) => store.db.prepare('INSERT INTO project_experiences VALUES (?, ?, NULL, ?, ?, ?)')
+    .run(id, project.id, id, '2026-01-01', JSON.stringify({ id, revision: 1, text: '核对说明' + id, taskType: type, status: 'active', projectId: project.id }))
+  addRule('a', 'design')
+  addRule('b', 'design')
+  addRule('c', 'bugfix')
+  async function sample(cause: 'missing' | 'addition') {
+    const run = await completed('还原页面', { taskType: '' })
+    const attempt = run.attempts[0][0]
+    attempt.focus = { type: 'design', version: 3, specified: false, secondary: [], stage: '设计' }
+    attempt.projectExperiences = [{ id: 'a', revision: 1, text: '核对说明a' }]
+    run.reviewItems = [{ id: randomUUID(), text: '验收', review: { first: 'failed', status: 'failed', cause } }]
+    store.saveRun(run)
+    return run
+  }
+  const root = await sample('missing')
+  correction(root, '核对用户信息')
+  assert.equal(experienceSources(store, root.id).sources[0].taskType, 'design')
+  const item = root.reviewItems![0]
+  const followup = await completed('补充遗漏', { taskType: 'design',
+    continuation: { parentId: root.id, mode: 'handoff', reviewItemId: item.id } })
+  followup.reviewItems = [{ ...item, review: { first: 'passed', status: 'passed' } }]
+  followup.attempts[0][0].projectExperiences = root.attempts[0][0].projectExperiences
+  store.saveRun(followup)
+  await sample('addition')
+  const next = await completed('检查页面', { taskType: 'design' })
+  const prepare = () => preparePrompts(store, origin, next, next.stages[0], AbortSignal.timeout(2000))
+  const before = await prepare()
+  assert.equal(before.experiences[0].id, 'a')
+  assert.equal(before.experienceSkips['任务类型不同'], 1)
+  const second = await sample('missing')
+  const after = await prepare()
+  assert.deepEqual(after.experiences.map(item => item.id), ['b', 'a'])
+  assert.match(after.experiences[1].reason!, /降低优先级/)
+  const report = taskQuality(store, project.id)
+  assert.equal(report.firstReviewed, 2)
+  assert.deepEqual(report.learning.outcomes, { missing: { failed: 2, corrected: 1, followups: 1 } })
+  assert.deepEqual(report.learning.rules[0], { id: 'a', revision: 1, label: '核对说明a', tasks: 4, chains: 3, first: 2, passed: 0, repeated: 2, cause: 'missing' })
+  second.attempts[0][0].projectExperiences![0].revision = 2
+  store.saveRun(second)
+  assert.equal((await prepare()).experiences[0].id, 'a')
+  assert.equal(taskQuality(store, project.id).learning.rules.length, 2)
+})
+
+test('要素学习只给同类独立任务链多次读取的允许使用资料加权', async t => {
+  const { store, project, completed, origin } = fixture(t)
+  const resource = store.saveConfig('resources', { projectId: project.id, name: '核对资料', category: '需求',
+    kind: 'text', value: '设计标准', prompt: '', fetch: false, accountId: '' })
+  const id = 'resource:' + resource.id
+  const sample = async () => {
+    const run = await completed('使用资料')
+    run.attempts[0][0].materialAccess = [{ id, channel: 'http', body: 4, reference: 0, failed: 0, pages: [1] }]
+    run.reviewItems = [{ id: randomUUID(), resourceId: resource.id, text: '验收', review: { status: 'passed', first: 'passed' } }]
+    store.saveRun(run)
+    return run
+  }
+  const first = await sample()
+  const next = await completed('继续处理')
+  async function preview(run: Run) {
+    const result = await preparePrompts(store, origin, run, run.stages[0], AbortSignal.timeout(2000))
+    return result.freshAssembly(undefined, false).context.items.find(item => item.id === id)?.detail ?? ''
+  }
+  assert.doesNotMatch(await preview(next), /同类任务多次读取/)
+  await sample()
+  assert.match(await preview(next), /同类任务多次读取/)
+  assert.doesNotMatch(await preview(first), /同类任务多次读取/)
+  assert.doesNotMatch(await preview({ ...next, taskType: 'bugfix' }), /同类任务多次读取/)
+  assert.deepEqual(taskQuality(store, project.id).learning.materials, [{ id, label: resource.name, reads: 2, passed: 2, missed: 0 }])
+  next.stages[0].allResources = false
+  next.stages[0].resourceIds = []
+  assert.equal(await preview(next), '')
+})
+
+test('新增需求的指定续改目标不作为自动纠错证据，仍可手动查看', async t => {
+  const { store, project, completed } = fixture(t)
+  for (const cause of ['addition', 'scope'] as const) {
+    const parent = await completed('验收')
+    const id = randomUUID()
+    parent.reviewItems = [{ id, text: '检查', review: { status: 'failed', first: 'failed', cause } }]
+    store.saveRun(parent)
+    const child = await completed('处理' + cause, { continuation: { parentId: parent.id, mode: 'handoff', reviewItemId: id } })
+    assert.equal(experienceSources(store, child.id).sources[0].text, '处理' + cause)
+  }
+  const result = await scanProjectExperiences(store, project.id, async () => assert.fail('只有一条独立纠正，不应调用模型'))
+  assert.equal(result.enoughEvidence, false)
+})
+
+test('同链重复遗漏只计一次，复验读取和通过可同时保留，已归档记录退出统计', async t => {
+  const { store, completed, project } = fixture(t)
+  const item = { id: randomUUID(), text: '核对来源', resourceId: randomUUID() }
+  const root = await completed('核对来源')
+  root.reviewItems = [{ ...item, review: { first: 'failed', status: 'failed', cause: 'unread' } }]
+  store.saveRun(root)
+  const report = () => taskQuality(store, project.id).learning
+  assert.equal(report().materials[0].missed, 1)
+  const retry = await completed('核对依据', { continuation: { parentId: root.id, mode: 'handoff', reviewItemId: item.id } })
+  retry.reviewItems = [{ ...item, review: { first: 'failed', status: 'passed', cause: 'unread' } }]
+  retry.attempts[0][0].materialAccess = [{ id: 'resource:' + item.resourceId, channel: 'http', body: 1, reference: 0, failed: 0, pages: [1] }]
+  store.saveRun(retry)
+  assert.equal(report().materials[0].passed, 1)
+  assert.equal(report().materials[0].missed, 1)
+  assert.equal(report().outcomes.unread?.corrected, 1)
+  retry.archivedAt = new Date().toISOString()
+  store.saveRun(retry)
+  assert.equal(report().outcomes.unread?.corrected, 0)
+  assert.equal(report().materials[0].reads, 0)
+})
+
+test('自动扫描保留条件，业务事实和用户偏好不自动启用，转要素需要修订号且不覆盖旧要求', async t => {
+  const { store, project, completed, correction } = fixture(t)
+  const first = await completed('处理支付结果')
+  const next = await completed('处理支付回调')
+  for (const run of [first, next]) correction(run, '支付后必须刷新余额，提交前请列出变更')
+  const generate = async () => JSON.stringify([
+    { knowledge: 'practice', module: '支付', trigger: '余额', exclude: '静态', text: '支付后刷新余额', evidence: [0, 1], assessment: 'reusable' },
+    { knowledge: 'preference', text: '提交前列出变更', evidence: [0, 1], assessment: 'reusable' },
+    { knowledge: 'fact', module: '支付', text: '超时时间为 15 分钟', evidence: [0, 1], assessment: 'reusable' },
+    { knowledge: 'practice', text: '禁止支付后刷新余额', module: '支付', trigger: '余额', exclude: '静态', evidence: [0, 1], assessment: 'reusable' },
+    { knowledge: 'practice', trigger: 'password=secret', text: '避免注入敏感条件', evidence: [0, 1] },
+  ])
+  await scanProjectExperiences(store, project.id, generate, { automatic: true })
+  const items = listProjectExperiences(store, project.id)
+  assert.equal(items.length, 4)
+  assert.ok(items.every(item => item.status === 'pending'))
+  const practice = items.find(item => item.text === '支付后刷新余额')!
+  updateExperience(store, project.id, practice.id, { ...practice, status: 'active' })
+  assert.equal(matchingExperiences(store, { ...first, goal: '支付余额' }).length, 1)
+  assert.equal(matchingExperiences(store, { ...first, goal: '静态支付余额' }).length, 0)
+  const preference = items.find(item => item.knowledge === 'preference')!
+  assert.throws(() => updateExperience(store, project.id, preference.id, { ...preference, status: 'active', global: true }), /限定在项目/)
+  const fact = items.find(item => item.knowledge === 'fact')!
+  assert.throws(() => updateExperience(store, project.id, fact.id, { ...fact, status: 'active' }), /待确认要素/)
+  const input = { name: '支付超时', factKey: 'payment.timeout', text: fact.text, revision: fact.revision }
+  const created = createFactDraft(store, fact.id, input)
+  const resource = store.getConfig('resources', created.id)!
+  assert.equal(resource.factStatus, 'pending')
+  assert.equal(resource.apiShare, 'excluded')
+  assert.equal(resource.module, '支付')
+  assert.equal(resource.projectId, project.id)
+  assert.throws(() => createFactDraft(store, fact.id, input), /已处理/)
+  assert.equal(store.listConfig('resources').length, 1)
+  assert.equal(listProjectExperiences(store).find(item => item.id === fact.id)?.factResourceId, created.id)
+})
+
+test('合并要求同范围和双版本一致，保留双方来源，停用旧条目，冲突规则不得合并', async t => {
+  const { store, project, completed, correction } = fixture(t)
+  const create = async (text: string) => {
+    const run = await completed(text)
+    const { seq } = correction(run, text)
+    await draftFromSource(store, { runId: run.id, seq }, text)
+    return listProjectExperiences(store).find(item => item.text === text)!
+  }
+  const first = await create('支付完成后刷新余额')
+  const other = await create('支付完成后刷新账户余额')
+  const conflict = await create('支付完成后禁止刷新余额')
+  const input = { revision: first.revision, otherId: other.id, otherRevision: other.revision, text: '支付完成后刷新余额并复核显示' }
+  assert.throws(() => mergeExperiences(store, first.id, { ...input, otherRevision: 999 }), /已处理/)
+  assert.throws(() => mergeExperiences(store, first.id, { ...input, otherId: conflict.id }), /明显冲突/)
+  mergeExperiences(store, first.id, input)
+  const merged = listProjectExperiences(store, project.id).find(item => item.id === first.id)!
+  assert.equal(merged.status, 'pending')
+  assert.equal(merged.sources.length, 2)
+  assert.equal(merged.contentRevision, first.revision + 1)
+  assert.equal(merged.text, input.text)
+  const inactive = listProjectExperiences(store).find(item => item.id === other.id)!
+  assert.equal(inactive.status, 'disabled')
+  assert.equal(inactive.mergedInto, first.id)
+  assert.throws(() => updateExperience(store, project.id, other.id, { ...inactive, status: 'active' }), /已处理/)
+  assert.equal(ruleRelation(ruleSignature('付款超时时间为30分钟'), ruleSignature('付款超时时间为15分钟')), 'conflict')
+  assert.equal(sameScope({ text: 'a', trigger: '支付' }, { text: 'a', trigger: '领奖' }), false)
+})
+
+test('要素关联按独立任务链去重，过期依据优先核对，不建议跨迭代关联', async t => {
+  const { store, project, completed } = fixture(t)
+  const make = (name: string) => store.saveConfig('resources', { projectId: project.id, name, category: '需求',
+    kind: 'text', value: name, prompt: '', fetch: false, accountId: '' })
+  const a = make('支付规则')
+  const b = make('刷新规则')
+  async function sample(parentId?: string) {
+    const run = await completed('支付', parentId ? { continuation: { parentId, mode: 'handoff' } } : {})
+    run.attempts[0][0].materialAccess = [a, b].map(item => ({ id: 'resource:' + item.id, channel: 'http', body: 2, reference: 0, failed: 0, pages: [1] }))
+    run.reviewItems = [a, b].map(item => ({ id: randomUUID(), text: '核对', resourceId: item.id,
+      review: { first: 'failed', status: 'failed', cause: item === a ? 'unread' : 'outdated' } }))
+    store.saveRun(run)
+    return run
+  }
+  const first = await sample()
+  await sample(first.id)
+  assert.equal(taskQuality(store, project.id).learning.pairs.length, 0)
+  await sample()
+  const report = taskQuality(store, project.id).learning
+  assert.equal(report.pairs[0].chains, 2)
+  const rows = materialAdvice([a, b], report)
+  assert.equal(rows.filter(row => row.change?.critical).length, 1)
+  assert.ok(rows.some(row => row.item.id === b.id && row.title.includes('过期')))
+  assert.equal(rows.filter(row => row.change?.relatedIds).length, 1)
+  assert.equal(materialAdvice([{ ...a, iterationId: 'a' }, { ...b, iterationId: 'b' }], report).filter(row => row.change?.relatedIds).length, 0)
 })

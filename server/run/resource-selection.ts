@@ -1,0 +1,47 @@
+import type { Resource } from '../../shared/contracts.ts'
+import type { TaskFocus } from './task-focus.ts'
+
+export type Match = { score: number; reason: string }
+
+// Callers pass only materials allowed for direct use. Relationships never add a resource to the stage.
+export function selectResources(items: Resource[], focus: TaskFocus, pinned: Set<string>, selective: boolean) {
+  const matches = new Map<string, Match>()
+  const anchors = new Set<string>()
+  const modules = new Set<string>()
+  const links = new Set<string>()
+  const online: { item: Resource; score: number }[] = []
+  for (const item of items) {
+    const module = item.module && (focus.phrase(item.module) || focus.hits(item.module))
+    const tagged = item.tags?.some(tag => focus.phrase(tag) || focus.hits(tag))
+    const name = focus.hits(item.name)
+    const bodyMatch = item.kind === 'text' && !!item.relatedIds?.length && focus.hits(item.value) >= 2
+    const direct = bodyMatch || item.critical || pinned.has(item.id) || module || tagged || name || focus.phrase(item.name)
+    if (module || tagged) matches.set('resource:' + item.id, { score: 6, reason: module ? '业务模块匹配' : '业务标签匹配' })
+    if (direct) {
+      anchors.add(item.id)
+      if (item.module) modules.add(item.module)
+      for (const id of item.relatedIds ?? []) links.add(id)
+    }
+  }
+  for (const item of items) {
+    const linked = links.has(item.id) || item.relatedIds?.some(id => anchors.has(id))
+    const sameModule = item.module && modules.has(item.module)
+    const key = 'resource:' + item.id
+    if (!matches.has(key) && (linked || sameModule)) {
+      matches.set(key, linked ? { score: 5, reason: '与优先要素直接关联' } : { score: 2, reason: '同一业务模块' })
+    }
+    if (item.kind !== 'url' || !item.fetch || item.critical || pinned.has(item.id) || linked) continue
+    const score = (matches.get(key)?.score ?? 0) + focus.hits(item.name) * 3 + focus.hits(item.prompt)
+      + Number(focus.aliasHit(item.name)) + Number(focus.categories.includes(item.category))
+      + Number(focus.stageCategories.includes(item.category))
+    online.push({ item, score })
+  }
+  const deferred = new Set<string>()
+  if (selective && online.length > 4) {
+    online.sort((a, b) => b.score - a.score)
+    for (const { item, score } of online.slice(4)) {
+      if (!score) deferred.add(item.id)
+    }
+  }
+  return { matches, deferred }
+}

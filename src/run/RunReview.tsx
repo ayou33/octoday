@@ -2,11 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ClipboardCheck, Pencil } from 'lucide-react'
 import type { Run } from '../../shared/contracts.ts'
 import { goalImageTypes, goalImageUrl, maxGoalImageBytes } from '../../shared/goal-images.ts'
-import { deliveryLabel, deliveryPath, maxReviewNote, reviewImageId, reviewLabels, reviewStatuses } from '../../shared/task-review.ts'
-import type { ReviewEvidence, ReviewItem, ReviewStatus, TaskDelivery } from '../../shared/task-review.ts'
+import { causeLabels, reviewCauses, deliveryLabel, deliveryPath, maxReviewNote, reviewImageId, reviewLabels, reviewStatuses } from '../../shared/task-review.ts'
+import type { ReviewCause, ReviewEvidence, ReviewItem, ReviewStatus, TaskDelivery } from '../../shared/task-review.ts'
 import { request } from '../api.ts'
 import { Dialog, EditForm, Field } from '../components/ui.tsx'
 import { readImageContent } from '../tasks/task-goal.ts'
+
+const correctionHints: Partial<Record<ReviewCause, string>> = {
+  missing: '实施前逐项核对需求和验收清单，交付时列出未覆盖项。',
+  intent: '开始前确认目标和本轮边界，对不明确的要求先提问。',
+  outdated: '核对依据的版本和替代关系，遇到冲突先确认当前适用的要求。',
+  unread: '先查阅关联的关键资料原文，无法读取时明确说明缺口。',
+  scope: '只修改本轮确认的范围，保留无关行为和已有改动。',
+  verification: '交付前按验收条件逐项验证，记录证据和未验证的原因。',
+}
 
 function screenshotUrl(run: Run, item: ReviewItem) {
   return `${goalImageUrl(run.id, reviewImageId(item.id))}?revision=${run.revision ?? 0}`
@@ -15,6 +24,9 @@ function screenshotUrl(run: Run, item: ReviewItem) {
 function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewItem; close: () => void; onSaved: (run: Run) => void }) {
   const [revision] = useState(run.revision ?? 0)
   const [status, setStatus] = useState<ReviewStatus>(item.review?.status ?? 'pending')
+  const [cause, setCause] = useState(item.review?.cause)
+  const [correction, setCorrection] = useState('')
+  const canLearn = status === 'failed' && cause && cause !== 'addition'
   const [note, setNote] = useState(item.review?.note ?? '')
   const [screenshot, setScreenshot] = useState<File | null>()
   const [position, setPosition] = useState(item.review?.evidence ? `${item.review.evidence.stage}:${item.review.evidence.attempt}` : '')
@@ -35,7 +47,8 @@ function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewIte
       ? { stage: selected.stage, attempt: selected.attempt.number, ...(choice === 'test' ? { kind: 'test' } : { kind: 'files', path: choice.slice(5) }) }
       : undefined
     const next = await request<Run>(`/runs/${encodeURIComponent(run.id)}/review/${encodeURIComponent(item.id)}`, 'POST', {
-      revision, status, note, evidence, screenshot: screenshot ? await readImageContent(screenshot) : screenshot,
+      revision, status, cause: status === 'failed' ? cause : undefined,
+      correction: canLearn && correction.trim() ? correction.trim() : undefined, note, evidence, screenshot: screenshot ? await readImageContent(screenshot) : screenshot,
     })
     onSaved(next)
     close()
@@ -46,6 +59,18 @@ function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewIte
       <Field label="验收结论"><select autoFocus value={status} onChange={event => setStatus(event.target.value as ReviewStatus)}>
         {reviewStatuses.map(status => <option key={status} value={status}>{reviewLabels[status]}</option>)}
       </select></Field>
+      {status === 'failed' && <Field label="未通过原因（可选）">
+        <select value={cause ?? ''} onChange={event => setCause(reviewCauses.find(key => key === event.target.value))}>
+          <option value="">尚未确定</option>
+          {reviewCauses.map(key => <option key={key} value={key}>{causeLabels[key]}</option>)}
+        </select>
+      </Field>}
+      {canLearn && !correction && cause && correctionHints[cause] && <button className="button compact" type="button"
+        onClick={() => setCorrection(correctionHints[cause] ?? '')}>按原因填入经验草稿</button>}
+      {canLearn && <Field label="纠正经验（可选）" detail="填写后保存到经验库待确认。同范围相同规则会去重，留空只记录验收。">
+        <textarea rows={2} maxLength={600} value={correction} onChange={event => setCorrection(event.target.value)}
+          placeholder="例如，领取奖励后先核对到账结果，再刷新余额。"/>
+      </Field>}
       <Field label="验收备注（可选）"><textarea rows={3} maxLength={maxReviewNote} value={note} onChange={event => setNote(event.target.value)} /></Field>
       {attempts.length > 0 && <Field label="执行证据（可选）"><select value={position} onChange={event => { setPosition(event.target.value); setChoice('') }}>
         <option value="">选择阶段和尝试</option>
@@ -70,6 +95,17 @@ function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewIte
       </div>
     </EditForm>
   </Dialog>
+}
+
+function ReviewBasis({ run, id }: { run: Run; id: string }) {
+  const resource = run.resources.find(row => row.id === id)
+  const key = 'resource:' + id
+  const attempts = run.attempts.flat()
+  const statuses = attempts.map(attempt => attempt.promptContext?.submitted.items.find(row => row.id === key)?.status)
+  const summary = attempts.some(attempt => attempt.materialAccess?.some(row => row.id === key && row.body))
+    ? '详情返回正文' : statuses.includes('included') ? '已发送正文' : statuses.includes('excerpt') ? '已发送节选'
+    : statuses.includes('inherited') ? '沿用会话资料' : '未记录正文送达'
+  return <p className="caption">依据 · {resource?.name ?? '已移出本轮范围'} · {summary}</p>
 }
 
 export function DeliverySummary({ delivery, runId }: { delivery: TaskDelivery; runId: string }) {
@@ -132,6 +168,8 @@ export function RunReview({ run, focus, reviewItemId, editable, followups, onSav
           <div className="delivery-acceptance-heading">
             <strong>{item.text}</strong><span className={`review-status review-status--${status}`}>{reviewLabels[status]}</span>
           </div>
+          {item.resourceId && <ReviewBasis run={run} id={item.resourceId} />}
+          {item.review?.cause && <p className="caption">未通过原因 · {causeLabels[item.review.cause]}</p>}
           {item.review?.note && <p className="run-evidence-detail delivery-summary-output">{item.review.note}</p>}
           <div className="action-row">
             {evidence && <button type="button" className="run-evidence-action" onClick={() => onInspect(evidence)}>

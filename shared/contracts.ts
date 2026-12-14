@@ -79,6 +79,7 @@ export type ApiMetrics = { rounds: number; elapsedMs: number; inputTokens?: numb
   executionLimits?: ModelApiExecutionLimits }
 export type TestResult = { code: number | null; signal: string | null; ms: number; error?: string }
 export type Attempt = {
+  focus?: { mode?: import('./task-quality.ts').StrategyMode; ranking?: import('./task-quality.ts').RankingSnapshot; version: 2 | 3; type?: string; secondary: string[]; stage: string; specified: boolean }
   preparation?: { ms: number; promptChars: number }
   materialAccess?: import('./task-quality.ts').MaterialAccess[]
   promptContext?: import('./prompt-context.ts').PromptContextComparison
@@ -87,6 +88,7 @@ export type Attempt = {
   sessionId?: string; error?: string; test?: TestResult; analysisError?: string
   handoff?: Handoff; contextStamps?: ContextStamp[]; historyChars?: number; contextMode?: 'resume' | 'handoff' | 'fork'
   acceptance?: Acceptance; apiMetrics?: ApiMetrics; fileChanges?: AttemptFileChanges
+  experienceSkips?: Record<string, number>
   projectExperiences?: import('./project-experiences.ts').AppliedExperience[]
   localExperienceContext?: true
 }
@@ -115,7 +117,9 @@ export type RunRecovery = {
 }
 export type LaunchCheckResult = {
   directory: string
+  guidance?: string[]
   firstReadOnlyHealth?: EngineHealth
+  firstReadOnlyApi?: { id: string; model: string }
   stages: {
     name: string; executor?: string; mode?: Executor['mode']; approval?: ApprovalMode; acceptance: string; test?: string
     apiScope?: { automatic: number; onDemand: number; excluded: number }
@@ -165,6 +169,7 @@ export function archivedRun(run: Run, archivedAt: string): ArchivedRun {
 }
 
 export type RunSummary = Pick<Run, 'id' | 'title' | 'taskType' | 'status' | 'stageIndex' | 'started' | 'createdAt' | 'updatedAt' | 'archivedAt' | 'durationMs'> & {
+  effectiveTaskType?: string
   projectId: string; projectName: string; iterationId?: string; iterationName?: string; templateName: string; stageName: string; stageCount: number
   continuation?: Run['continuation']; contextMode?: Attempt['contextMode']
   openReviewIds?: string[]; stageNeedsReview?: true
@@ -215,8 +220,13 @@ export function canEditTask(run: Pick<Run, 'status' | 'archivedAt' | 'started'>)
   return !run.archivedAt && run.status === 'saved' && run.started !== true
 }
 
+/** Never-started saved tasks can be permanently deleted from the detail page. */
+export function canDeleteUnstartedTask(run: Pick<Run, 'status' | 'archivedAt' | 'started'>) {
+  return canEditTask(run)
+}
+
 export const statusLabels: Record<RunStatus, string> = {
-  saved: '待开始', queued: '排队中', running: '运行中', waiting_input: '等待回复', waiting_approval: '等待审批',
+  saved: '待开始', queued: '排队中', running: '执行中', waiting_input: '等待回复', waiting_approval: '等待审批',
   waiting_stage: '等待放行', stopping: '正在停止', succeeded: '已完成', failed: '失败',
   stopped: '已停止', interrupted: '已中断',
 }

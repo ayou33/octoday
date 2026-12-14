@@ -1,3 +1,4 @@
+import { invalidateEvidence } from '../run/learning.ts'
 import { ScheduledTasks, taskPlanOverlap, taskPlanStart } from './scheduled-tasks.ts'
 import { WorkspaceChanges } from './workspace-changes.ts'
 import { historyMatch, indexRun, searchCondition } from './history-search.ts'
@@ -11,7 +12,7 @@ import type { GoalImageContent } from '../../shared/goal-images.ts'
 import { maxGoalImageBytes } from '../../shared/goal-images.ts'
 import { reviewAttentionId, reviewImageId } from '../../shared/task-review.ts'
 import type { ArchivedRun, Attempt, Dispatch, FileChangePreview, PlanCalendarData, PlanDayMarks, PlanTaskCandidatePage, RecentProjectTasks } from '../../shared/contracts.ts'
-import { canArchiveTask, terminalStatuses } from '../../shared/contracts.ts'
+import { canArchiveTask, canDeleteUnstartedTask, terminalStatuses } from '../../shared/contracts.ts'
 import type { Account, Catalog, Config, ConfigKind, Entity, EventKind, Executor, InheritedArchive, Iteration, IterationAction, ProjectAction, Run, RunEvent, RunGroup, RunPage, RunState, RunStatus, RunSummary } from '../../shared/contracts.ts'
 import { byPlanOrder, planDatesOverlap, scheduledPlanStatus } from '../../shared/plans.ts'
 import type { PlanDates, PlanStatus } from '../../shared/plans.ts'
@@ -406,8 +407,11 @@ export class Store {
 
   saveSummary({ id, title, taskType, status, stageIndex, started, createdAt, updatedAt, durationMs, archivedAt,
     project, iteration, templateName, stages, continuation, attempts, reviewItems }: Run, rootId?: string) {
+    invalidateEvidence(this, id)
     const root = rootId ?? (continuation && this.db.prepare('SELECT root_id FROM run_summaries WHERE id = ?').get(continuation.parentId)?.root_id) ?? id
+    const effectiveTaskType = attempts.flat().findLast(item => item.projectExperiences?.length && item.focus)?.focus?.type
     const summary: RunSummary = {
+      ...(effectiveTaskType && { effectiveTaskType }),
       id, title, taskType, status, stageIndex, started, createdAt, updatedAt, durationMs, archivedAt, projectId: project.id, projectName: project.name, templateName,
       iterationId: iteration?.id, iterationName: iteration?.name,
       stageName: stages[stageIndex]?.name ?? '', stageCount: stages.length,
@@ -810,9 +814,9 @@ export class Store {
     this.db.prepare('INSERT OR REPLACE INTO goal_images (run_id, id, mime, bytes) VALUES (?, ?, ?, ?)').run(runId, id, content.mimeType, bytes)
   }
 
-  saveReview(run: Run, itemId: string, screenshot?: GoalImageContent | null) {
+  saveReview(run: Run, itemId: string, screenshot?: GoalImageContent | null, saveCorrection?: () => void) {
     run.updatedAt = new Date().toISOString()
-    this.persistRun(run, false, false, undefined, { itemId, content: screenshot })
+    this.persistRun(run, false, false, undefined, { itemId, content: screenshot, saveCorrection })
   }
 
   saveRun(run: Run, contextChanged = false, taskChanged = false, images?: Dispatch['goalImages']) {
@@ -843,12 +847,13 @@ export class Store {
   }
 
   private persistRun(run: Run, contextChanged: boolean, taskChanged: boolean, images?: Dispatch['goalImages'],
-    reviewImage?: { itemId: string; content?: GoalImageContent | null }) {
+    reviewImage?: { itemId: string; content?: GoalImageContent | null; saveCorrection?: () => void }) {
     this.flushOutput()
     const attempt = run.attempts[run.stageIndex]?.at(-1)
     const previews = attempt && this.pendingFilePreviews.get(attempt)
     const { event, changed, created } = this.transaction(() => {
       if (reviewImage) {
+        reviewImage.saveCorrection?.()
         const { itemId } = reviewImage
         const previous = this.getRun(run.id)?.reviewItems?.find(item => item.id === itemId)?.review?.status ?? 'pending'
         const next = run.reviewItems?.find(item => item.id === itemId)?.review?.status ?? 'pending'
@@ -910,6 +915,21 @@ export class Store {
       deleteRunData(this.db, ids)
       removeRunExperienceSources(this.db, ids)
       removePlanOrderItems(this.db, new Set([...roots].map(id => `task:${id}`)))
+    })
+    this.events.emit(taskNoticeEvent, [])
+  }
+
+  deleteUnstartedRun(id: string, revision: number) {
+    this.flushOutput()
+    this.transaction(() => {
+      const run = this.getRun(id)
+      if (!run) throw new HttpError(404, '找不到任务')
+      if (!canDeleteUnstartedTask(run)) throw new HttpError(409, '只能删除尚未开始的任务')
+      if (run.continuation) throw new HttpError(409, '请在任务记录中删除整个会话')
+      if ((run.revision ?? 0) !== revision) throw new HttpError(409, '任务已变更，请重新打开')
+      deleteRunData(this.db, [id])
+      removeRunExperienceSources(this.db, [id])
+      removePlanOrderItems(this.db, new Set([`task:${id}`]))
     })
     this.events.emit(taskNoticeEvent, [])
   }

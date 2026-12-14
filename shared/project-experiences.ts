@@ -1,3 +1,4 @@
+import type { Run } from './contracts.ts'
 import type { z } from 'zod'
 import type { experienceFeedbackSchema, experienceRuleSchema, experienceSourceSchema, experienceStatusSchema } from './project-experience-schemas.ts'
 
@@ -10,11 +11,17 @@ export type ExperienceStatus = z.infer<typeof experienceStatusSchema>
 export type ExperienceFeedback = z.infer<typeof experienceFeedbackSchema>
 export type ExperienceSource = z.infer<typeof experienceSourceSchema> & {
   title: string; text: string; rootId: string; iterationId?: string; taskType?: string; turn?: number; turnId?: string
+  reviewItemId?: string
   verification?: 'test' | 'acceptance' | 'reported'
 }
-export type AppliedExperience = Pick<ExperienceRule, 'text'> & { id: string; revision: number }
+export function recordedTaskType(run: Pick<Run, 'taskType' | 'attempts'>) {
+  return run.taskType || run.attempts.flat().findLast(attempt => attempt.focus?.type)?.focus?.type || undefined
+}
+
+export type AppliedExperience = Pick<ExperienceRule, 'text'> & { id: string; revision: number; reason?: string }
 export type ProjectExperience = ExperienceRule & AppliedExperience & {
   projectId: string; sources: ExperienceSource[]; status: ExperienceStatus
+  mergedInto?: string; factResourceId?: string
   guideNote?: string
   contentRevision?: number
   feedback: Record<ExperienceFeedback, number>
@@ -30,6 +37,8 @@ export type ExperienceScanState = {
 export type ExperienceScanResult = { runs: number; created: number; more: boolean }
 export type ExperiencePendingCount = { pending: number }
 export type ExperienceOrigin = { turn?: string; scope: 'iteration' | 'project' | 'global'; taskType?: string }
+
+export const knowledgeLabels = { practice: '执行经验', fact: '业务事实', preference: '用户偏好' }
 
 export const experienceStatusLabels: Record<ExperienceStatus, string> = {
   pending: '待确认', active: '已启用', dismissed: '已忽略', disabled: '已停用',

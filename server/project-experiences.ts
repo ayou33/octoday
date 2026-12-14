@@ -1,3 +1,8 @@
+import { ruleSignature, ruleRelation, sameScope } from '../shared/knowledge.ts'
+import { configSchemas } from '../shared/schemas.ts'
+import type { factDraftSchema, mergeSchema } from '../shared/project-experience-schemas.ts'
+import { causeLabels } from '../shared/task-review.ts'
+import type { LearningReport } from '../shared/task-quality.ts'
 import { taskFocus } from './run/task-focus.ts'
 import { promptInstructions, promptTemplateDetail } from './prompts/templates.ts'
 import { createHash, randomUUID } from 'node:crypto'
@@ -5,11 +10,11 @@ import { open } from 'node:fs/promises'
 import { z } from 'zod'
 import { canArchiveTask } from '../shared/contracts.ts'
 import type { ConversationTurn, Project, Run } from '../shared/contracts.ts'
-import { apiGuideSourceRestricted, canShareGuide } from '../shared/agent-guides.ts'
+import { apiGuideSourceRestricted, canShareGuide, resourceUse } from '../shared/agent-guides.ts'
 import { usesProjectFiles } from '../shared/task-context.ts'
 import { experienceRuleSchema } from '../shared/project-experience-schemas.ts'
 import type { experienceSourceSchema, experienceUpdateSchema } from '../shared/project-experience-schemas.ts'
-import { experiencePromptBudget, experiencePromptLimit } from '../shared/project-experiences.ts'
+import { experiencePromptBudget, experiencePromptLimit, recordedTaskType } from '../shared/project-experiences.ts'
 import type { AppliedExperience, ExperienceFeedback, ExperienceOrigin, ExperienceRule, ExperienceSource, ProjectExperience } from '../shared/project-experiences.ts'
 import { HttpError } from './errors.ts'
 import { object, string } from './rpc.ts'
@@ -58,9 +63,15 @@ export function listProjectExperiences(store: Store, projectId?: string): Projec
   return storedExperiences(store, projectId).map(item => ({ ...item, feedback: feedback.get(item.id) ?? { helpful: 0, inapplicable: 0 } }))
 }
 
-function fingerprint({ text, iterationId, taskType }: ExperienceRule) {
+function conditions(rule: ExperienceRule) {
+  return [rule.module, rule.stageName, rule.trigger, rule.exclude].map(value => value?.normalize('NFKC').toLowerCase().trim() || '')
+}
+
+function fingerprint(rule: ExperienceRule) {
+  const { text, iterationId, taskType } = rule
+  const filters = conditions(rule)
   const normalized = text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').replace(/[。.!！]+$/, '').trim()
-  return createHash('sha256').update(JSON.stringify([iterationId ?? '', taskType ?? '', normalized])).digest('hex')
+  return createHash('sha256').update(JSON.stringify([iterationId ?? '', taskType ?? '', normalized, ...(filters.some(Boolean) ? filters : []), ...(rule.knowledge && rule.knowledge !== 'practice' ? [rule.knowledge] : [])])).digest('hex')
 }
 
 function writeDraft(store: Store, projectId: string, rule: ExperienceRule, sources: ExperienceSource[], guideNote?: string,
@@ -70,6 +81,16 @@ function writeDraft(store: Store, projectId: string, rule: ExperienceRule, sourc
     ON CONFLICT(project_id, fingerprint) DO NOTHING`)
     .run(draft.id, projectId, draft.iterationId ?? null, fingerprint(draft), new Date().toISOString(), JSON.stringify(draft))
   return Number(result.changes)
+}
+
+export function saveCorrection(store: Store, run: Run, itemId: string, text: string) {
+  const rule = experienceRuleSchema.parse({ text, iterationId: run.iteration?.id,
+    taskType: recordedTaskType(run) })
+  if (containsSensitiveText(rule.text)) throw new HttpError(400, '请移除纠正经验中的疑似凭据信息')
+  writableIteration(store, run.project.id, rule.iterationId)
+  const source = { runId: run.id, rootId: store.runRootId(run.id) ?? run.id, title: run.title,
+    text: rule.text, iterationId: rule.iterationId, taskType: rule.taskType, reviewItemId: itemId }
+  writeDraft(store, run.project.id, rule, [source])
 }
 
 function writableIteration(store: Store, projectId: string, iterationId?: string) {
@@ -84,8 +105,13 @@ export function updateExperience(store: Store, projectId: string | undefined, id
   if (!row) throw new HttpError(404, '找不到项目经验')
   const current = parse<StoredExperience>(row)
   if (input.revision !== current.revision) throw new HttpError(409, '经验已变更，请刷新后重试')
+  if (current.mergedInto || current.factResourceId) throw new HttpError(409, '此建议已处理，不能重新启用')
+  const knowledge = input.knowledge ?? current.knowledge
+  if (knowledge === 'fact' && input.status === 'active') throw new HttpError(409, '业务事实须先转为待确认要素')
   const target = input.global ? '' : input.projectId ?? current.projectId
+  if (!target && (knowledge === 'preference' || knowledge === 'fact')) throw new HttpError(409, '业务事实和用户偏好须限定在项目内')
   if (!target && input.status === 'active' && containsSensitiveText(input.text)) throw new HttpError(409, '请先移除经验中的疑似凭据信息')
+  if (conditions(input).some(containsSensitiveText)) throw new HttpError(400, '请移除适用条件中的疑似凭据信息')
   const iterationId = target ? input.iterationId : undefined
   if (target && (input.status === 'active' || target !== current.projectId || iterationId !== current.iterationId)) {
     experienceProject(store, target, true)
@@ -93,8 +119,9 @@ export function updateExperience(store: Store, projectId: string | undefined, id
   }
   const revision = current.revision + 1
   const preserveVersion = current.status !== 'pending' && input.text === current.text && current.projectId === target
-    && current.iterationId === iterationId && current.taskType === input.taskType
-  const updated: StoredExperience = { ...current, text: input.text, status: input.status, projectId: target, iterationId, awaitingEvidence: undefined,
+    && current.iterationId === iterationId && current.taskType === input.taskType && fingerprint(current) === fingerprint({ ...input, knowledge })
+  const updated: StoredExperience = { ...current, knowledge, text: input.text, status: input.status, projectId: target, iterationId, awaitingEvidence: undefined,
+    module: input.module, stageName: input.stageName, trigger: input.trigger, exclude: input.exclude,
     taskType: input.taskType, revision, contentRevision: preserveVersion ? current.contentRevision ?? current.revision : revision }
   const key = fingerprint(updated)
   if (store.db.prepare('SELECT 1 FROM project_experiences WHERE project_id = ? AND fingerprint = ? AND id <> ?').get(target, key, id)) {
@@ -103,6 +130,60 @@ export function updateExperience(store: Store, projectId: string | undefined, id
   store.db.prepare('UPDATE project_experiences SET project_id = ?, iteration_id = ?, fingerprint = ?, updated_at = ?, json = ? WHERE id = ?')
     .run(target, iterationId ?? null, key, new Date().toISOString(), JSON.stringify(updated), id)
   return { ok: true }
+}
+
+function reviewRecord(store: Store, id: string, revision: number) {
+  const row = store.db.prepare('SELECT json FROM project_experiences WHERE id = ?').get(id)
+  if (!row) throw new HttpError(404, '找不到经验')
+  const item = parse<StoredExperience>(row)
+  if (item.revision !== revision || item.mergedInto || item.factResourceId || !['active', 'pending'].includes(item.status)) {
+    throw new HttpError(409, '建议已处理或内容已变更，请刷新后重试')
+  }
+  if (item.projectId) {
+    experienceProject(store, item.projectId, true)
+    writableIteration(store, item.projectId, item.iterationId)
+  }
+  return item
+}
+
+function persistReview(store: Store, item: StoredExperience) {
+  store.db.prepare('UPDATE project_experiences SET json = ?, updated_at = ?, fingerprint = ? WHERE id = ?')
+    .run(JSON.stringify(item), new Date().toISOString(), fingerprint(item), item.id)
+}
+
+export function mergeExperiences(store: Store, id: string, input: z.infer<typeof mergeSchema>) {
+  return store.transaction(() => {
+    const keep = reviewRecord(store, id, input.revision)
+    const other = reviewRecord(store, input.otherId, input.otherRevision)
+    if (id === other.id || keep.projectId !== other.projectId || !sameScope(keep, other) || keep.knowledge === 'fact'
+      || ruleRelation(ruleSignature(keep.text), ruleSignature(other.text)) !== 'similar') {
+      throw new HttpError(409, '只能合并同范围、同条件且没有明显冲突的相似经验')
+    }
+    if (containsSensitiveText(input.text)) throw new HttpError(400, '请移除疑似凭据')
+    const merged = { ...keep, text: input.text, revision: keep.revision + 1, contentRevision: keep.revision + 1,
+      awaitingEvidence: undefined, guideNote: [keep.guideNote, other.guideNote].filter(Boolean).join('；') || undefined,
+      sources: [...new Map([...keep.sources, ...other.sources].map(source =>
+        [JSON.stringify([source.runId, source.seq, source.turnId, source.reviewItemId, source.text]), source])).values()] }
+    if (store.db.prepare('SELECT 1 FROM project_experiences WHERE project_id = ? AND fingerprint = ? AND id <> ?')
+      .get(keep.projectId, fingerprint(merged), id)) throw new HttpError(409, '合并正文与其他经验重复，请调整正文')
+    persistReview(store, merged)
+    persistReview(store, { ...other, mergedInto: id, revision: other.revision + 1, status: 'disabled', awaitingEvidence: undefined })
+    return { ok: true }
+  })
+}
+
+export function createFactDraft(store: Store, id: string, input: z.infer<typeof factDraftSchema>) {
+  return store.transaction(() => {
+    const item = reviewRecord(store, id, input.revision)
+    if (!item.projectId || item.knowledge !== 'fact' || item.status !== 'pending') throw new HttpError(409, '请选择待确认的项目业务事实')
+    if ([input.text, input.name, input.factKey ?? ''].some(containsSensitiveText)) throw new HttpError(400, '请移除疑似凭据')
+    const draft = configSchemas.resources.parse({ name: input.name, projectId: item.projectId, iterationId: item.iterationId,
+      module: item.module, category: '需求', kind: 'text', value: input.text, prompt: '', fetch: false, accountId: '',
+      factStatus: 'pending', factKey: input.factKey, apiShare: 'excluded' })
+    const resource = store.saveConfig('resources', draft)
+    persistReview(store, { ...item, factResourceId: resource.id, status: 'dismissed', revision: item.revision + 1, awaitingEvidence: undefined })
+    return { id: resource.id }
+  })
 }
 
 export function deleteExperience(store: Store, id: string, revision: number) {
@@ -118,7 +199,7 @@ export function deleteExperience(store: Store, id: string, revision: number) {
 
 function runSources(store: Store, run: Run): ExperienceSource[] {
   const rootId = store.runRootId(run.id) ?? run.id
-  const base = { runId: run.id, rootId, title: run.title, iterationId: run.iteration?.id, taskType: run.taskType || undefined }
+  const base = { runId: run.id, rootId, title: run.title, iterationId: run.iteration?.id, taskType: recordedTaskType(run) }
   const events = store.db.prepare(`SELECT seq, COALESCE(json_extract(json, '$.data.turn'), seq) AS turn,
     json_extract(json, '$.data.text') AS text FROM run_events WHERE run_id = ?
     AND json_extract(json, '$.kind') = 'turn' AND (json_extract(json, '$.name') = 'supplement'
@@ -211,7 +292,7 @@ function agentSources(store: Store, run: Run, external = false, turn?: Conversat
       .filter(Boolean).join('\n')
     const evidenceTurn = turn ?? turns.findLast(item => item.stage === stageIndex && item.attempt === attempt.number && item.status === 'succeeded')
     const source = { runId: run.id, rootId: store.runRootId(run.id) ?? run.id, title: run.title, text, verification,
-      turnId: evidenceTurn?.id, turn: evidenceTurn?.seq, iterationId: run.iteration?.id, taskType: run.taskType || undefined } satisfies ExperienceSource
+      turnId: evidenceTurn?.id, turn: evidenceTurn?.seq, iterationId: run.iteration?.id, taskType: run.taskType || attempt.focus?.type || recordedTaskType(run) } satisfies ExperienceSource
     return [{ ...source, agentProgress: includeProgress && evidenceTurn ? agentProgress(store, evidenceTurn) : undefined }]
   })
 }
@@ -253,7 +334,7 @@ function extractionSource(store: Store, runId: string, turnId?: string) {
   const goal = (run.goal ?? run.title).slice(0, 1600).toWellFormed()
   const source: ExperienceSource = { runId: sourceRun.id, rootId: store.runRootId(sourceRun.id) ?? sourceRun.id, title: sourceRun.title,
     text: (selectedTurn?.input ?? goal).slice(0, 1600).toWellFormed(), seq: selectedTurn?.seq,
-    turn: selectedTurn?.seq, turnId: selectedTurn?.id, iterationId: sourceRun.iteration?.id, taskType: sourceRun.taskType || undefined }
+    turn: selectedTurn?.seq, turnId: selectedTurn?.id, iterationId: sourceRun.iteration?.id, taskType: recordedTaskType(sourceRun) }
   return { run, source, sourceRun, selectedTurn, goal }
 }
 
@@ -324,8 +405,7 @@ async function guideText(project: Pick<Project, 'agentGuide'>, directory: string
 }
 
 const evidenceIndex = z.union([z.number(), z.string().trim().regex(/^\d+$/).transform(Number)]).pipe(z.number().int().nonnegative().safe())
-const scanSuggestion = z.object({
-  text: experienceRuleSchema.shape.text,
+const scanSuggestion = experienceRuleSchema.omit({ taskType: true, iterationId: true }).extend({
   evidence: z.array(evidenceIndex).transform(items => [...new Set(items)]).pipe(z.array(z.number()).min(1).max(6)),
   guideNote: z.string().trim().max(300).nullish(),
   assessment: z.enum(['reusable', 'uncertain', 'conflict', 'covered']).catch('uncertain'),
@@ -388,7 +468,10 @@ export async function scanProjectExperiences(store: Store, projectId: string, ge
       const rootId = store.runRootId(run.id) ?? run.id
       const count = evidenceCounts.get(rootId) ?? 0
       if (count >= 6) return []
-      const corrections = runSources(store, run).filter(source => !containsSensitiveText(source.text))
+      const link = run.continuation
+      const addition = link?.reviewItemId && store.getRun(link.parentId)?.reviewItems
+        ?.some(item => item.id === link.reviewItemId && item.review?.cause === 'addition')
+      const corrections = runSources(store, run).filter(source => (!addition || source.seq !== undefined) && !containsSensitiveText(source.text))
         .map(source => ({ ...source, agentProgress: undefined }))
       const summaries = agentSources(store, run, options.external, undefined, true)
       const sources = [...corrections.slice(0, 3), ...summaries, ...corrections.slice(3)].slice(0, Math.min(4, 6 - count))
@@ -417,8 +500,10 @@ export async function scanProjectExperiences(store: Store, projectId: string, ge
   const guideUnavailable = guideOwners.some((owner, index) => owner.agentGuide && (!guides[index] || guides[index].length > 2200 || containsSensitiveText(guides[index])))
     || evidence.some(item => item.iterationId && !iterations.includes(item.iterationId) && iterationById.get(item.iterationId)?.agentGuide)
   const visibleGuides = guides.map((text, index) => !containsSensitiveText(text) && (!options.external || guideOwners[index].agentGuide?.share === 'shared') ? text.slice(0, 2200) : '')
-  const existing = options.external ? [] : storedExperiences(store, projectId).filter(item => !containsSensitiveText(item.text))
-    .slice(0, 30).map(({ text, iterationId, taskType, status, awaitingEvidence }) => ({ text, iterationId, taskType, status, awaitingEvidence }))
+  const existing = options.external ? [] : storedExperiences(store, projectId).filter(item =>
+    !containsSensitiveText(item.text) && !conditions(item).some(containsSensitiveText))
+    .slice(0, 30).map(({ text, iterationId, taskType, status, awaitingEvidence, knowledge, module, stageName, trigger, exclude }) =>
+      ({ text, iterationId, taskType, status, awaitingEvidence, knowledge, module, stageName, trigger, exclude }))
   if (options.current && !options.current()) return { created: 0, enoughEvidence: true }
   const input = JSON.stringify({ guides: [{ text: visibleGuides[0] }, ...iterations.map((id, index) => ({ iterationId: id, text: visibleGuides[index + 1] }))],
     existing, evidence: evidence.map(({ rootId, iterationId, taskType, text, tests, verification, agentProgress }, index) =>
@@ -435,10 +520,22 @@ export async function scanProjectExperiences(store: Store, projectId: string, ge
     if (options.current && !options.current()) return { created: 0, enoughEvidence: true }
     experienceProject(store, projectId, true)
     let created = 0
-    for (const suggestion of result) {
-      if (containsSensitiveText(suggestion.text)) continue
+    const stored = storedExperiences(store, projectId)
+    const known: ExperienceRule[] = stored.filter(item => item.status === 'pending' || item.status === 'active')
+    const restrictedRules = new Set(stored.filter(item => conditions(item).some(Boolean))
+      .map(item => fingerprint({ text: item.text, taskType: item.taskType, iterationId: item.iterationId })))
+    // Compare the whole batch before activating anything, including later contradictory suggestions.
+    const batch = result.map(suggestion => {
       const cited = suggestion.evidence.map(index => evidence[index])
-      const independent = [...new Map(cited.map(item => [item.rootId, item])).values()]
+      const iterationId = new Set(cited.map(item => item.iterationId)).size === 1 ? cited[0].iterationId : undefined
+      const { text, knowledge, module, stageName, trigger, exclude } = suggestion
+      const rule: ExperienceRule = { text, taskType: cited[0].taskType, iterationId, knowledge, module, stageName, trigger, exclude }
+      return { suggestion, rule, cited }
+    })
+    for (const { suggestion, rule, cited } of batch) {
+      if ([suggestion.text, suggestion.guideNote ?? '', ...conditions(suggestion)].some(containsSensitiveText)) continue
+      const relevant = suggestion.knowledge === 'preference' ? cited.filter(item => !item.verification) : cited
+      const independent = [...new Map(relevant.map(item => [item.rootId, item])).values()]
       if ((independent.length < 2 && !cited.some(item => item.verification)) || new Set(cited.map(item => item.taskType)).size !== 1) continue
       if (options.newRuns && !cited.some(item => newIds.has(item.runId))) continue
       if (cited.some(item => {
@@ -446,16 +543,26 @@ export async function scanProjectExperiences(store: Store, projectId: string, ge
         const iteration = item.iterationId ? store.getConfig('iterations', item.iterationId) : undefined
         return !run || run.archivedAt || !canArchiveTask(run) || (item.iterationId && (!iteration || iteration.archivedAt))
       })) continue
-      const iterationId = new Set(cited.map(item => item.iterationId)).size === 1 ? cited[0].iterationId : undefined
+      const { iterationId, knowledge } = rule
       writableIteration(store, projectId, iterationId)
       const sources = independent.map(({ tests: _tests, agentProgress: _progress, ...source }) => source)
-      const rule = { text: suggestion.text, taskType: cited[0].taskType, iterationId }
+      if (knowledge === 'preference' && independent.length < 2) continue
+      // A later scan must not reintroduce an unrestricted copy of a rule narrowed by a reviewer.
+      if (restrictedRules.has(fingerprint(rule))) continue
       const covered = guides.some(text => text.includes(rule.text))
-      const guideNote = covered ? '现有 Agent 指引包含相同正文。' : suggestion.guideNote ?? undefined
+      const guideNote = covered ? '现有 Agent 指引包含相同正文。' : suggestion.guideNote ||
+        (suggestion.assessment === 'conflict' ? '来源或指引可能存在冲突，请核对后再决定。'
+          : suggestion.assessment === 'covered' ? '已有规则可能覆盖这条建议。' : undefined)
       const corroborated = new Set(cited.filter(item => item.verification !== 'reported').map(item => item.rootId)).size >= 2
-      const active = options.automatic && corroborated && suggestion.assessment === 'reusable' && !guideNote && !guideUnavailable
+      const signature = ruleSignature(rule.text)
+      const contradictory = batch.some(({ rule: other }) => other !== rule && sameScope(other, rule)
+        && ruleRelation(signature, ruleSignature(other.text)) === 'conflict')
+      const related = contradictory || known.some(item => sameScope(item, rule) && ruleRelation(signature, ruleSignature(item.text))
+        && fingerprint(item) !== fingerprint(rule))
+      const active = (!knowledge || knowledge === 'practice') && !related && options.automatic && corroborated && suggestion.assessment === 'reusable' && !guideNote && !guideUnavailable
       const awaiting = !corroborated && !covered && !suggestion.guideNote && ['reusable', 'uncertain'].includes(suggestion.assessment)
       const added = writeDraft(store, projectId, rule, sources, guideNote, active ? 'active' : 'pending', awaiting ? true : undefined)
+      if (added) known.push(rule)
       created += added
       const enabled = active && (added || activateCorroboratedExperience(store, projectId, rule, sources))
       if (enabled && !iterationId) created += proposeSharedExperience(store, projectId, rule, sources)
@@ -482,19 +589,19 @@ function proposeSharedExperience(store: Store, projectId: string, rule: Experien
   return writeDraft(store, '', rule, [...sources, ...parse<StoredExperience>(other).sources].slice(0, 12), '多个项目记录了相同规则。共享前请检查是否含项目专用信息。')
 }
 
-export function matchingExperiences(store: Store, run: Run, focus = taskFocus(run)): AppliedExperience[] {
+export function matchingExperiences(store: Store, run: Run, focus = taskFocus(run),
+  skipped: Record<string, number> = {}, learning?: LearningReport): AppliedExperience[] {
   const project = store.getConfig('projects', run.project.id)
   if (!project || project.archivedAt) return []
   const iteration = run.iteration && store.getConfig('iterations', run.iteration.id)
   const candidates = store.db.prepare(`SELECT json FROM project_experiences WHERE project_id IN ('', ?)
     AND (iteration_id IS NULL OR iteration_id = ?) AND json_extract(json, '$.status') = 'active'
-    AND (json_extract(json, '$.taskType') IS NULL OR json_extract(json, '$.taskType') = ?)
     ORDER BY updated_at DESC, id`)
-    .all(project.id, iteration && !iteration.archivedAt ? iteration.id : null, focus.type ?? null)
+    .all(project.id, iteration && !iteration.archivedAt ? iteration.id : null)
     .map(parse<StoredExperience>)
   if (!candidates.length) return []
   const votes = store.db.prepare(`WITH votes AS (
-    SELECT f.experience_id, f.value, r.project_id, json_extract(r.json, '$.taskType') AS task_type,
+    SELECT f.experience_id, f.value, r.project_id, COALESCE(json_extract(r.json, '$.effectiveTaskType'), NULLIF(json_extract(r.json, '$.taskType'), '')) AS task_type,
       ROW_NUMBER() OVER (PARTITION BY f.experience_id, r.root_id ORDER BY r.updated_at DESC, r.id) AS position
     FROM project_experience_feedback f JOIN run_summaries r ON r.id = f.run_id
     JOIN project_experiences e ON e.id = f.experience_id
@@ -506,10 +613,10 @@ export function matchingExperiences(store: Store, run: Run, focus = taskFocus(ru
   for (const vote of votes) {
     const id = String(vote.experience_id)
     const weight = weights.get(id) ?? { local: 0, elsewhere: 0, rejected: 0 }
-    if (vote.project_id === project.id && ((vote.task_type || null) === (run.taskType || null) || vote.task_type === focus.type)) {
+    if (vote.project_id === project.id && vote.task_type === (focus.type || null)) {
       weight.local += Number(vote.count) * (vote.value === 'helpful' ? 1 : -2)
       if (vote.value === 'inapplicable') weight.rejected += Number(vote.count)
-    } else if (vote.value === 'helpful') weight.elsewhere += Number(vote.count) * 0.2
+    } else if (vote.task_type && vote.task_type === focus.type && vote.value === 'helpful') weight.elsewhere += Number(vote.count) * 0.2
     weights.set(id, weight)
   }
   function score(item: StoredExperience) {
@@ -517,17 +624,51 @@ export function matchingExperiences(store: Store, run: Run, focus = taskFocus(ru
     return Math.min(4, focus.hits(item.text)) + (item.iterationId ? 2 : item.projectId ? 1 : 0) + (item.taskType ? 1 : 0)
       + Math.max(-6, Math.min(6, weight?.local ?? 0)) + Math.min(1, weight?.elsewhere ?? 0)
   }
+  const normalize = (value: string) => value.normalize('NFKC').trim().toLowerCase()
+  const stage = run.stages[run.stageIndex]
+  const target = normalize([run.goal, run.hasCustomTitle && run.title, run.brief, run.details?.scope,
+    run.details?.requirements].filter(Boolean).join('\n'))
+  const modules = new Set(run.resources.filter(item => item.module && stage &&
+    resourceUse(item, run, stage, run) === 'included' &&
+    (focus.phrase(item.name) || item.tags?.some(tag => target.includes(normalize(tag))) ||
+      run.extraResourceIds?.includes(item.id) || !stage.allResources)).map(item => normalize(item.module!)))
+  const containsAny = (words: string) => words.split(/[,，、]/).some(word => word.trim() && target.includes(word.trim()))
+  const repeated = new Map(learning?.rules.map(rule => [rule.id + ':' + rule.revision, rule]) ?? [])
+  const skip = (reason: string) => { skipped[reason] = (skipped[reason] ?? 0) + 1 }
+  const ranked = candidates.flatMap(item => {
+    const [module, stageName, trigger, exclude] = conditions(item)
+    const mismatch = item.taskType && item.taskType !== focus.type ? '任务类型不同'
+      : exclude && containsAny(exclude) ? '命中排除词'
+      : trigger && !containsAny(trigger) ? '触发词未命中'
+      : stageName && stageName !== normalize(stage?.name ?? '') ? '阶段不同'
+      : module && !modules.has(module) && !target.includes(module) ? '业务模块不同' : ''
+    if (mismatch) { skip(mismatch); return [] }
+    const revision = item.contentRevision ?? item.revision
+    const history = repeated.get(item.id + ':' + revision)
+    const weight = weights.get(item.id)
+    if (weight && weight.rejected >= 2 && weight.local <= -3) { skip('多次反馈不适用'); return [] }
+    const penalty = history && history.repeated >= 2 && history.passed * 2 <= history.first ? 1 : 0
+    const relevant = focus.hits(item.text) || focus.aliasHit(item.text)
+    const fallback = !item.taskType && !trigger && !module && !stageName && !relevant && !(weight && weight.local > 0)
+    const reason = [item.iterationId ? '本迭代' : item.projectId ? '本项目' : '跨项目',
+      item.taskType && '任务类型匹配', module && '业务模块匹配', stageName && '阶段匹配', trigger && '触发词命中',
+      relevant && '目标相关', fallback && '通用补充', weight && weight.local > 0 && '反馈加权',
+      weight && weight.local < 0 && '反馈降权', penalty && history?.cause && '同类任务多次出现「' + causeLabels[history.cause] + '」，降低优先级'].filter(Boolean).join(' · ')
+    return [{ item, revision, fallback, reason, score: score(item) + (trigger || module || stageName ? 3 : 0) - penalty }]
+  })
   const selected: AppliedExperience[] = []
   const seen = new Set<string>()
   let remaining = experiencePromptBudget
-  for (const item of candidates.sort((a, b) => score(b) - score(a))) {
-    const key = fingerprint({ text: item.text })
-    const weight = weights.get(item.id)
-    if ((weight && weight.rejected >= 2 && weight.local <= -3) || seen.has(key) || item.text.length > remaining) continue
-    selected.push({ id: item.id, revision: item.contentRevision ?? item.revision, text: item.text })
+  let general = false
+  for (const { item, revision, fallback, reason } of ranked.sort((a, b) => b.score - a.score)) {
+    const key = normalize(item.text).replace(/[\s，,。！!]+/g, '')
+    if (seen.has(key)) { skip('正文重复'); continue }
+    if (fallback && general) { skip('已选通用经验'); continue }
+    if (item.text.length > remaining || selected.length >= experiencePromptLimit) { skip('超出经验预算'); continue }
+    if (fallback) general = true
+    selected.push({ id: item.id, revision, text: item.text, reason })
     seen.add(key)
     remaining -= item.text.length
-    if (selected.length === experiencePromptLimit) break
   }
   return selected
 }

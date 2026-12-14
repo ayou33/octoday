@@ -3,7 +3,7 @@ import { draftSettingsSchema as settings } from '../../shared/schemas.ts'
 
 export const draftSchema = z.object({
   text: z.string(), settings: settings.optional(), type: z.string().optional(), customType: z.string().optional(),
-  reviewItems: z.array(z.object({ id: z.uuid(), text: z.string() })).optional(),
+  reviewItems: z.array(z.object({ id: z.uuid(), resourceId: z.string().min(1).max(100).optional(), text: z.string() })).optional(),
 })
 export type TaskDraft = z.infer<typeof draftSchema>
 export type StoredDraft = { key: string; value: TaskDraft }

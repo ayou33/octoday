@@ -50,8 +50,8 @@ export function deleteProjectData(db: DatabaseSync, projectId: string) {
   removeRunExperienceSources(db, ids, true)
 
   db.prepare("DELETE FROM configs WHERE kind IN ('iterations', 'resources') AND json_extract(json, '$.projectId') = ?").run(projectId)
-  db.prepare('DELETE FROM settings WHERE key = ? OR instr(key, ?) = 1 OR instr(key, ?) = 1')
-    .run(`workspace-sharing:${projectId}`, `prompt-template:${projectId}:`, `experience-cursor:${projectId}:`)
+  db.prepare('DELETE FROM settings WHERE key = ? OR key = ? OR instr(key, ?) = 1 OR instr(key, ?) = 1')
+    .run(`workspace-sharing:${projectId}`, `learning-strategy:${projectId}`, `prompt-template:${projectId}:`, `experience-cursor:${projectId}:`)
 
   const scan = db.prepare("SELECT value AS json FROM settings WHERE key = 'experience-learning'").get()
   if (scan) {
