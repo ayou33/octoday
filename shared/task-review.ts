@@ -1,3 +1,10 @@
+export const reviewCauses = ['missing', 'intent', 'outdated', 'unread', 'scope', 'verification', 'addition', 'other'] as const
+export type ReviewCause = typeof reviewCauses[number]
+export const causeLabels: Record<ReviewCause, string> = {
+  missing: '遗漏需求', intent: '理解有误', outdated: '依据过期', unread: '未核对关键资料',
+  scope: '修改范围过大', verification: '验证不足', addition: '新增需求', other: '其他原因',
+}
+
 export const reviewStatuses = ['pending', 'passed', 'failed'] as const
 export type ReviewStatus = typeof reviewStatuses[number]
 export const reviewLabels: Record<ReviewStatus, string> = { pending: '待确认', passed: '通过', failed: '未通过' }
@@ -9,7 +16,8 @@ export type ReviewEvidence = { stage: number; attempt: number } & ({ kind: 'file
 export type ReviewItem = {
   id: string
   text: string
-  review?: { first?: 'passed' | 'failed'; status: ReviewStatus; note?: string; evidence?: ReviewEvidence; screenshot?: true }
+  resourceId?: string
+  review?: { cause?: ReviewCause; first?: 'passed' | 'failed'; status: ReviewStatus; note?: string; evidence?: ReviewEvidence; screenshot?: true }
 }
 
 export function reviewImageId(itemId: string) { return `review-${itemId}` }

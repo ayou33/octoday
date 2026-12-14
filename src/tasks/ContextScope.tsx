@@ -1,4 +1,4 @@
-import { factConflicts, factNote, retired } from '../../shared/facts.ts'
+import { effectiveFacts, factConflicts, factNote, retired } from '../../shared/facts.ts'
 import { agentGuideModeLabels, agentGuides, apiGuideSourceRestricted, resourceUse, sharedGuideScope } from '../../shared/agent-guides.ts'
 import type { Dispatch, Iteration, Project, Resource, Stage } from '../../shared/contracts.ts'
 import { resourceConflicts, sharing, usesProjectFiles } from '../../shared/task-context.ts'
@@ -13,9 +13,12 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
 }) {
   const cloud = stages.some(stage => stage.api)
   const conflicts = resourceConflicts(resources.filter(item => !item.factStatus))
-  const facts = factConflicts(resources)
+  const facts = factConflicts(effectiveFacts(resources))
   const scope = { project, iteration }
   const apiScope = cloud ? sharedGuideScope(scope, resources, resource => apiGuideSourceRestricted(resource, task)) : scope
+  const perStage = new Map(stages.map(stage => [stage, new Map(effectiveFacts(resources, item =>
+    resourceUse(item, stage.api ? apiScope : scope, stage, task) === 'included' &&
+      (!stage.api || sharing(item, task, stage) === 'auto')).map(item => [item.id, item]))]))
   const guides = agentGuides(scope)
   const groups = [
     { level: 'project', title: iteration ? '继承自项目' : '项目要素', resources: resources.filter(resource => !resource.iterationId) },
@@ -49,7 +52,7 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
           {!!elements.length && <div className="table-scroll"><table className="scope-table">
             <thead><tr><th scope="col">要素</th><th scope="col">用于阶段</th>{cloud && <th scope="col">API 发送方式</th>}</tr></thead>
             <tbody>{elements.map(resource => {
-              const use = (stage: ScopeStage) => resourceUse(resource, stage.api ? apiScope : scope, stage, task)
+              const use = (stage: ScopeStage) => resourceUse(perStage.get(stage)?.get(resource.id) ?? resource, stage.api ? apiScope : scope, stage, task)
               const included = stages.filter(stage => use(stage) !== 'unselected')
               const extra = !!task.extraResourceIds?.includes(resource.id)
               return <tr key={resource.id}><td><strong>{resource.name}</strong>
@@ -61,7 +64,8 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
                 const onDemand = use(stage) === 'on-demand'
                 return <small className="scope-stage" key={index}>{stage.name}{' '}
                   <span className={`chip ${onDemand ? 'scope-use-on-demand' : 'scope-use-included'}`}>
-                    {onDemand ? '按需读取' : stage.allResources && !extra ? '默认使用' : '已选用'}
+                    {onDemand && !retired(resource) && perStage.get(stage)?.get(resource.id)?.factStatus === 'superseded'
+                      ? '本阶段已被替代' : onDemand ? '按需读取' : stage.allResources && !extra ? '默认使用' : '已选用'}
                   </span>
                 </small>
               })}
@@ -75,7 +79,8 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
                 {cloud && <td>{stages.filter(stage => stage.api).map((stage, index) => {
                   const share = sharing(resource, task, stage)
                   const mode = share === 'auto' && (stage.promptOverride || use(stage) === 'on-demand') ? 'on-demand' : share
-                  return <small key={index}>{stage.name} · {labels[mode]}{resource.kind === 'url' && !resource.fetch && mode === 'auto' ? '链接' : ''}</small>
+                  return <small key={index}>{stage.name} · {mode === 'auto' && resource.kind === 'url' && resource.fetch && stage.allResources && !extra && !resource.critical
+                    ? '按相关性预读或按需读取' : labels[mode]}{resource.kind === 'url' && !resource.fetch && mode === 'auto' ? '链接' : ''}</small>
                 })}
                   {edit && resource.apiShare !== 'excluded' && included.some(stage => stage.api) && <Check
                     checked={!task.apiExcluded?.includes(resource.id)} onChange={checked => edit({ ...task, apiExcluded: checked

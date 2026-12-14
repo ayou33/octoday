@@ -1,4 +1,4 @@
-import { factLabels } from '../../shared/facts.ts'
+import { effectiveFacts, factLabels } from '../../shared/facts.ts'
 import { isAbsolute, resolve } from 'node:path'
 import type { Resource } from '../../shared/contracts.ts'
 import { agentGuides, resourceUse, sharedGuideScope } from '../../shared/agent-guides.ts'
@@ -35,7 +35,7 @@ export async function workspaceContext(store: Store, projectId: string, requeste
   const iterations = projectIterations(store, projectId)
   const option = workspaceOption(store.workspaceSettings(projectId), directory, iterations)
   const iteration = iterations.find(item => item.id === option.iterationId)
-  const resources = taskElements(store.listConfig('resources'), projectId, iteration?.id)
+  const resources = effectiveFacts(taskElements(store.listConfig('resources'), projectId, iteration?.id), item => item.apiShare !== 'excluded')
   const guides = await resolveGuideScope(workspaceGuideScope({ project, iteration }, resources), directory,
     resources.filter(item => item.apiShare === 'excluded'))
   const guideScope = guides.scope

@@ -8,7 +8,7 @@ import { maxPlanWorkbookBytes, planMarkLabelMax, planMarkStyles, planPostponemen
 import { runFollowupMaxLength } from './contracts.ts'
 import { agentGuideModes, agentGuideTextLimit } from './agent-guides.ts'
 import { maxOptimizationInput } from './prompt-optimizer.ts'
-import { maxReviewItems, maxReviewNote, maxReviewRequirement, reviewStatuses } from './task-review.ts'
+import { maxReviewItems, maxReviewNote, maxReviewRequirement, reviewCauses, reviewStatuses } from './task-review.ts'
 const modes = ['agent', 'plan', 'ask'] as const
 const name = z.string().trim().min(1, '请输入名称').max(150)
 export const runTitleSchema = z.object({ title: name })
@@ -78,11 +78,15 @@ export const configSchemas = {
     testCommand: testCommand.nullable().default(null), archivedAt: z.iso.datetime().optional(), agentGuide }),
   iterations: iterationWriteSchema.extend({ active: z.boolean().optional(), archivedAt: z.iso.datetime().optional() }),
   resources: z.object({
+    module: name.optional(), tags: z.array(name).max(20).optional(), relatedIds: z.array(id).max(30).optional(),
+    factKey: name.optional(), replacesId: id.optional(),
     factStatus: z.enum(factStatuses).optional(), critical: z.literal(true).optional(),
     projectId: id, iterationId: id.optional(), name, category: name, kind: z.enum(['url', 'text', 'file']),
     value: notes.refine(value => value.trim().length > 0, '请输入资源内容'), prompt: notes,
     fetch: z.boolean(), accountId: z.string(), apiShare: z.enum(['auto', 'on-demand', 'excluded']).optional(),
-  }).refine(item => !item.factStatus || item.kind === 'text', '需求事实仅支持文本要素'),
+  }).refine(item => !item.factStatus || item.kind === 'text', '需求事实仅支持文本要素')
+    .refine(item => !item.factKey || !!item.factStatus, '事实标识仅用于需求事实')
+    .refine(item => !item.replacesId || item.factStatus === 'confirmed', '仅已确认事实可替代其他事实'),
   accounts: z.object({
     name, origin: z.url(), type: z.enum(['bearer', 'basic', 'header']),
     credentialSource: z.enum(['environment', 'saved']).optional(), secretEnv: z.string().max(100).default(''),
@@ -107,6 +111,7 @@ const goalImageContentSchema = z.object({ mimeType: z.enum(goalImageTypes),
   data: z.string().min(4).max(4 * Math.ceil(maxGoalImageBytes / 3)).base64() })
 const evidencePosition = { stage: z.number().int().nonnegative(), attempt: z.number().int().positive() }
 export const taskReviewSchema = z.object({
+  cause: z.enum(reviewCauses).optional(), correction: z.string().trim().min(1).max(600).optional(),
   revision: z.number().int().nonnegative(), status: z.enum(reviewStatuses), note: z.string().trim().max(maxReviewNote).optional(),
   evidence: z.discriminatedUnion('kind', [
     z.object({ ...evidencePosition, kind: z.literal('files'), path: z.string().min(1).max(32767) }),
@@ -122,7 +127,7 @@ const dispatchFields = z.object({
   dueDate: planDateSchema.nullish(), planStartDate: planDateSchema.nullish(),
   goalImages: z.array(z.object({ id: z.uuid(), offset: z.number().int().min(0).max(100_000), content: goalImageContentSchema.optional() }))
     .max(maxGoalImages).refine(images => new Set(images.map(image => image.id)).size === images.length, '图片重复').optional(),
-  reviewItems: z.array(z.object({ id: z.uuid(), text: z.string().trim().min(1).max(maxReviewRequirement) })).max(maxReviewItems)
+  reviewItems: z.array(z.object({ id: z.uuid(), resourceId: id.optional(), text: z.string().trim().min(1).max(maxReviewRequirement) })).max(maxReviewItems)
     .refine(items => new Set(items.map(item => item.id)).size === items.length, '验收项重复').optional(),
   taskType: z.string().trim().max(100).optional(), details: taskContext.optional(), brief: notes.default(''),
   templateId: id.optional(), engineId: z.string().optional(), approvalMode: z.enum(approvalModes).optional(),
@@ -144,5 +149,5 @@ export const draftPreviewSchema = dispatchFields.omit({ continuation: true, goal
   .extend({ stage: z.number().int().min(0).max(24),
     goalImages: z.array(z.object({ id: z.uuid(), offset: z.number().int().min(0).max(100_000) })).max(maxGoalImages).optional() })
 export const dispatchSchema = dispatchFields.refine(input => input.goal || input.title || input.goalImages?.length, { message: '请输入任务目标' })
-export const launchCheckSchema = dispatchFields.pick({ requestId: true, projectId: true, iterationId: true, workspaceDirectory: true,
+export const launchCheckSchema = dispatchFields.pick({ goal: true, requestId: true, projectId: true, iterationId: true, workspaceDirectory: true,
   taskType: true, templateId: true, engineId: true, approvalMode: true, apiFiles: true, apiExcluded: true, extraResourceIds: true, acceptance: true, firstReadOnly: true })

@@ -1,4 +1,4 @@
-import { factConflicts, factNote } from '../../shared/facts.ts'
+import { effectiveFacts, factConflicts, factNote } from '../../shared/facts.ts'
 import { execFile } from 'node:child_process'
 import { isAbsolute } from 'node:path'
 import { promisify } from 'node:util'
@@ -12,7 +12,7 @@ import { hasLocalExperienceContext } from '../project-experiences.ts'
 import { webUrl } from '../resources/index.ts'
 
 const git = promisify(execFile)
-const attemptLabels = { running: '运行中', succeeded: '已完成', failed: '失败', stopped: '已停止', interrupted: '已中断' }
+const attemptLabels = { running: '执行中', succeeded: '已完成', failed: '失败', stopped: '已停止', interrupted: '已中断' }
 const acceptanceLabels = { passed: '通过', failed: '未通过', blocked: '受阻', unchecked: '未自动验收' }
 const changeLabels = { added: '新增', modified: '修改', deleted: '删除' }
 const kindLabels = { text: '文本', url: '在线资料', file: '本地文件或文件夹' }
@@ -121,19 +121,21 @@ export async function buildHandoffExport(run: Run, context: ContextSnapshot, sou
   ].filter(Boolean).join('\n\n')
   const contextText = projectEntries(snapshot).filter(entry => entry.id !== 'project:name' && entry.id !== 'iteration:name')
     .map(entry => section(`### ${entry.label}`, entry.value)).join('\n\n')
-  const conflicts = factConflicts(entries.flatMap(item => includeSensitive || !item.sensitive ? [item.resource] : []))
+  const visible = effectiveFacts(entries.flatMap(item => includeSensitive || !item.sensitive ? [item.resource] : []))
+  const conflicts = factConflicts(visible)
+  const notes = new Map(visible.map(item => [item.id, factNote(item, conflicts)]))
   const index = entries.map(({ resource, number, sensitive }) => {
     const hidden = sensitive && !includeSensitive
     return [
       `### ${number}. ${label(resource.name)}`,
       `${resource.iterationId ? '迭代要素' : '项目要素'} · ${label(resource.category)} · ${kindLabels[resource.kind]}${related.has(resource.id) ? ' · 阶段已关联' : ''}${sensitive ? ' · 敏感' : ''}`,
-      !hidden && factNote(resource, conflicts),
+      !hidden && notes.get(resource.id),
       hidden ? '请从原资料所在环境访问。' : reference(resource),
       !hidden && resource.prompt?.trim() && `解析说明\n\n${literal(resource.prompt)}`,
     ].filter(Boolean).join('\n\n')
   }).join('\n\n')
   const texts = entries.flatMap(({ resource, number, sensitive }) => (includeSensitive || !sensitive) && resource.kind === 'text'
-    ? [`### ${number}. ${label(resource.name)}\n\n${factNote(resource, conflicts)}\n\n${literal(resource.value)}`] : []).join('\n\n')
+    ? [`### ${number}. ${label(resource.name)}\n\n${notes.get(resource.id)}\n\n${literal(resource.value)}`] : []).join('\n\n')
   const filename = run.title.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').slice(0, 60).replace(/[. ]+$/, '') || '任务'
   const privateExecution = hasLocalExperienceContext(run)
   return {
