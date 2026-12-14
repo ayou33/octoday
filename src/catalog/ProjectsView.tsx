@@ -199,7 +199,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
     return <button type="button" className="list-row iteration-row" key={item.id} aria-label={item.name}
       aria-description={status || undefined} onClick={() => select(item.projectId, item.id)}>
       <div className="list-icon">{item.archivedAt || projectArchived ? <Archive size={17} /> : <Milestone size={17} />}</div>
-      <div className="list-description"><strong>{item.name}{status && <span className="chip">{status}</span>}</strong>
+      <div className="list-description"><strong>{item.name}{status && <span className={item === activeIteration && !projectArchived ? 'chip ok' : 'chip'}>{status}</span>}</strong>
         {item.description.trim() && <div className="ellipsis muted">{item.description}</div>}</div><ArrowRight size={16} />
     </button>
   }
@@ -414,8 +414,10 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
           </section>
           {iteration && <ContextScope project={project} iteration={iteration} resources={taskElements(catalog.resources, project.id, iteration.id)}
             stages={[{ name: '迭代任务', api: false, allResources: true, resourceIds: [] }]} task={{}} />}
-          {!iteration && (!projectArchived || iterations.length > 0) && <section className="panel"><div className="panel-header"><h2>迭代管理</h2>
+          {!iteration && (!projectArchived || iterations.length > 0) && <section className="panel"><div className="panel-header">
+            <h2 className="elements-heading"><span>迭代管理</span><span className="chip">{iterations.length}</span></h2>
             {!projectArchived && <button className="button" onClick={() => createIteration(project.id)}><Plus size={16} />新建迭代</button>}</div>
+            {!projectArchived && openIterations.map(iterationRow)}
             {!!archivedIterations.length && <details className="project-disclosure archived-iterations">
               <DisclosureSummary>已归档迭代 · {archivedIterations.length}</DisclosureSummary>
               {archivedIterations.map(iterationRow)}
