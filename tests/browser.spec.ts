@@ -658,7 +658,7 @@ test('在项目和迭代中配置资料、启动任务并使用流水线', { tim
   assert.ok(approvalBox && approvalBox.y >= 0 && approvalBox.y + approvalBox.height <= page.viewportSize()!.height)
   assert.equal(await page.locator('.interaction details[open]').count(), 0)
   await page.setViewportSize({ width: 390, height: 580 })
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await page.getByRole('main').evaluate(element => element.scrollTo(0, element.scrollHeight))
   const mobileApproval = await approve.boundingBox()
   assert.ok(mobileApproval && mobileApproval.y >= 0 && mobileApproval.y + mobileApproval.height <= page.viewportSize()!.height)
   await page.setViewportSize({ width: 1280, height: 900 })
@@ -1133,6 +1133,13 @@ test('保存和编辑任务提示词后启动，并在浏览器批准 API 写入
   await helpInput.fill('已归档的任务可以在任务记录里永久删除')
   await page.locator('.help-faq details[open]').filter({ hasText: '归档和删除有什么区别' }).waitFor()
   assert.equal(await page.evaluate(() => CSS.highlights.get('help-current')?.size), 1)
+  assert.ok(await page.getByRole('main').evaluate(main => {
+    const bar = document.querySelector('.topbar')!.getBoundingClientRect()
+    const search = document.querySelector('.help-search')!.getBoundingClientRect()
+    const match = document.querySelector('.help-faq details[open] p')!.getBoundingClientRect()
+    return main.scrollTop > 0 && window.scrollY === 0 && bar.right === window.innerWidth
+      && search.top >= bar.bottom && match.bottom > search.bottom && match.top < window.innerHeight
+  }))
   await helpInput.fill('[没有这条帮助.*')
   assert.equal(await helpCount.textContent(), '无匹配')
   await helpInput.press('Escape')

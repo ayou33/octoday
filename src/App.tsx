@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, Inbox, LoaderCircle, Settings2 } from 'lucide-react'
 import type { Iteration, Project, Run } from '../shared/contracts.ts'
 import type { ReviewItem } from '../shared/task-review.ts'
@@ -39,6 +39,10 @@ export function App() {
     if (configurationPages.includes(route.page)) setConfigurationOpen(true)
   }, [route.page])
   const { historyScope } = route
+  const viewport = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    viewport.current?.scrollTo(0, 0)
+  }, [route.page, route.id, route.iterationId])
   const { catalog, preferences, running, pendingExperiences, service, serviceError, briefing, taskPlanBrief,
     catalogError, preferencesError, experienceError, activityError, planError, refresh, refreshStatus, acceptPreferences, markRunning } = useWorkspaceData()
   const attention = useTaskAttention(preferences.dataDirectory, service === 'ready')
@@ -154,47 +158,49 @@ export function App() {
         </a>
         {preferences.dataDirectory && <TaskNotifications key={preferences.dataDirectory} dataDirectory={preferences.dataDirectory} />}
       </div></header>
-      <main className={`main-content${route.page === 'runs' && route.id ? ' run-main' : ''}${route.page === 'preferences' ? ' preferences-main' : ''}`}>
-        <ErrorLine text={error || serviceError} />
-        {usesCatalog && catalogError && <ErrorLine text={`读取项目与配置失败。${catalogError}`} />}
-        {route.page === 'plans' && planError && <ErrorLine text={`刷新排期摘要失败。${planError}`} />}
-        {route.page === 'experiences' && experienceError && <ErrorLine text={`刷新待确认经验数失败。${experienceError}`} />}
-        {route.page === 'runs' && activityError && <ErrorLine text={`刷新工作台执行状态失败。${activityError}`} />}
-        {route.page === 'preferences' && preferencesError && <ErrorLine text={`读取偏好失败。${preferencesError}`} />}
-        {service === 'loading' ? <div className="loading" role="status">正在连接工作台…</div>
-          : usesCatalog && catalogError === undefined && service === 'ready' && route.page !== 'runs'
-            ? <div className="loading" role="status">正在读取项目与配置…</div>
-            : <PageBoundary key={route.page} label={pages[route.page].label}>
-          {route.page === 'projects' && <ProjectsView catalog={catalog} refresh={refresh} projectId={projectId} projectLanding={!route.id} iterationId={route.iterationId}
-            taskPlanBrief={taskPlanBrief} overviewTasks={overviewTasks} attention={attention.items} focusElements={route.focusElements} select={(id, iterationId) => go('projects', id, iterationId)}
-            startTask={(project, iteration, firstReadOnly) => void newTask(project, iteration, firstReadOnly)} runs={runs} openRun={openRun} />}
-          {route.page === 'plans' && <PlansView key={preferences.dataDirectory} catalog={catalog} openRun={openRun}
-            onChange={iterationChanged => {
-              void refreshStatus()
-              if (iterationChanged) void refresh().catch(() => {})
-            }} />}
-          {route.page === 'experiences' && <ExperiencesView key={preferences.dataDirectory} catalog={catalog} refresh={refresh} taskRunning={running} />}
-          {route.page === 'runs' && <>
-            {route.id && route.attention && <a className="button compact attention-return" href={attentionHash(route.attention)}>返回待我处理</a>}
-            {route.id && <RunView key={`${route.id}-${runVersion}`} id={route.id} followOutput={preferences.followOutput} setArchived={setArchived} onContinue={continueTask} onEdit={editTask} optimizer={catalog.promptOptimizer} catalog={catalog}
-              onScheduleSaved={refreshStatus}
-              focusTurn={route.turn} executionFocus={route.executionFocus} focusOverview={route.focusOverview} focusInteraction={route.interaction}
-              focusReview={route.focusReview} reviewItemId={route.reviewItemId} evidence={route.evidence} focusRecovery={route.focusRecovery}
-              back={(projectId, iterationId) => go('projects', projectId,
-              catalog.iterations.some(item => item.id === iterationId && item.projectId === projectId) ? iterationId : undefined)} />}
-            <TaskHistory key={`${preferences.dataDirectory}:${historyScope?.projectId ?? ''}:${historyScope?.iterationId ?? ''}:${historyScope?.archived ?? ''}`}
-              dataDirectory={preferences.dataDirectory} visible={!route.id} catalog={catalog} initialScope={historyScope}
-              attentionFilters={route.attention} attentionState={attention}
-              projects={() => go('projects')} open={historyScope ? id => { window.location.hash = taskHistoryHash(historyScope, id) } : openRun}
-              setArchived={setArchived} />
-          </>}
-          {route.page === 'templates' && <TemplatesView key={route.id} catalog={catalog} refresh={refresh} editId={route.id} />}
-          {route.page === 'settings' && <EnginesView catalog={catalog} refresh={refresh} />}
-          {route.page === 'accounts' && <AccountsView key={preferences.dataDirectory} catalog={catalog} refresh={refresh} />}
-          {route.page === 'preferences' && <PreferencesView preferences={preferences} catalog={catalog} refresh={refresh}
-            onSave={acceptPreferences} taskRunning={running} />}
-          {route.page === 'help' && <HelpView />}
-        </PageBoundary>}
+      <main ref={viewport} className="workspace-scroll">
+        <div className={`main-content${route.page === 'runs' && route.id ? ' run-main' : ''}${route.page === 'preferences' ? ' preferences-main' : ''}`}>
+          <ErrorLine text={error || serviceError} />
+          {usesCatalog && catalogError && <ErrorLine text={`读取项目与配置失败。${catalogError}`} />}
+          {route.page === 'plans' && planError && <ErrorLine text={`刷新排期摘要失败。${planError}`} />}
+          {route.page === 'experiences' && experienceError && <ErrorLine text={`刷新待确认经验数失败。${experienceError}`} />}
+          {route.page === 'runs' && activityError && <ErrorLine text={`刷新工作台执行状态失败。${activityError}`} />}
+          {route.page === 'preferences' && preferencesError && <ErrorLine text={`读取偏好失败。${preferencesError}`} />}
+          {service === 'loading' ? <div className="loading" role="status">正在连接工作台…</div>
+            : usesCatalog && catalogError === undefined && service === 'ready' && route.page !== 'runs'
+              ? <div className="loading" role="status">正在读取项目与配置…</div>
+              : <PageBoundary key={route.page} label={pages[route.page].label}>
+            {route.page === 'projects' && <ProjectsView catalog={catalog} refresh={refresh} projectId={projectId} projectLanding={!route.id} iterationId={route.iterationId}
+              taskPlanBrief={taskPlanBrief} overviewTasks={overviewTasks} attention={attention.items} focusElements={route.focusElements} select={(id, iterationId) => go('projects', id, iterationId)}
+              startTask={(project, iteration, firstReadOnly) => void newTask(project, iteration, firstReadOnly)} runs={runs} openRun={openRun} />}
+            {route.page === 'plans' && <PlansView key={preferences.dataDirectory} catalog={catalog} openRun={openRun}
+              onChange={iterationChanged => {
+                void refreshStatus()
+                if (iterationChanged) void refresh().catch(() => {})
+              }} />}
+            {route.page === 'experiences' && <ExperiencesView key={preferences.dataDirectory} catalog={catalog} refresh={refresh} taskRunning={running} />}
+            {route.page === 'runs' && <>
+              {route.id && route.attention && <a className="button compact attention-return" href={attentionHash(route.attention)}>返回待我处理</a>}
+              {route.id && <RunView key={`${route.id}-${runVersion}`} id={route.id} followOutput={preferences.followOutput} setArchived={setArchived} onContinue={continueTask} onEdit={editTask} optimizer={catalog.promptOptimizer} catalog={catalog}
+                onScheduleSaved={refreshStatus}
+                focusTurn={route.turn} executionFocus={route.executionFocus} focusOverview={route.focusOverview} focusInteraction={route.interaction}
+                focusReview={route.focusReview} reviewItemId={route.reviewItemId} evidence={route.evidence} focusRecovery={route.focusRecovery}
+                back={(projectId, iterationId) => go('projects', projectId,
+                catalog.iterations.some(item => item.id === iterationId && item.projectId === projectId) ? iterationId : undefined)} />}
+              <TaskHistory key={`${preferences.dataDirectory}:${historyScope?.projectId ?? ''}:${historyScope?.iterationId ?? ''}:${historyScope?.archived ?? ''}`}
+                dataDirectory={preferences.dataDirectory} visible={!route.id} catalog={catalog} initialScope={historyScope}
+                attentionFilters={route.attention} attentionState={attention}
+                projects={() => go('projects')} open={historyScope ? id => { window.location.hash = taskHistoryHash(historyScope, id) } : openRun}
+                setArchived={setArchived} />
+            </>}
+            {route.page === 'templates' && <TemplatesView key={route.id} catalog={catalog} refresh={refresh} editId={route.id} />}
+            {route.page === 'settings' && <EnginesView catalog={catalog} refresh={refresh} />}
+            {route.page === 'accounts' && <AccountsView key={preferences.dataDirectory} catalog={catalog} refresh={refresh} />}
+            {route.page === 'preferences' && <PreferencesView preferences={preferences} catalog={catalog} refresh={refresh}
+              onSave={acceptPreferences} taskRunning={running} />}
+            {route.page === 'help' && <HelpView />}
+          </PageBoundary>}
+        </div>
       </main>
     </div>
     {taskProject && (!taskTarget?.iterationId || taskIteration) && <Suspense fallback={null}>{taskTarget?.parent

@@ -35,13 +35,14 @@
 }
 
 @media (max-width: 760px) {
-  .app { --rail-w: 0px; display: block; background-image: none; }
+  .app {
+    --rail-w: 0px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    background-image: none;
+  }
   .sidebar {
-    position: sticky;
-    top: 0;
     z-index: 20;
-    height: auto;
-    min-height: 0;
     padding: 10px 12px;
     background-image: linear-gradient(180deg, var(--surface), var(--surface-2));
     border-right: 0;
@@ -73,7 +74,6 @@
   .project-disclosure { --panel-inset: 14px; }
   .list-row { padding-block: 11px; }
   .health-details { padding-inline: 14px; }
-  .elements-panel { scroll-margin-top: 112px; }
   .search input:not([type=checkbox]) { width: 108px; }
   .project-facts { padding-inline: 14px; }
   .project-summary { padding: 16px 14px; }
@@ -92,10 +92,8 @@
   .run-detail.has-docked-interactions { padding-bottom: min(270px, 42dvh); }
   .run-interactions .interaction-body { max-height: none; }
   .run-interactions--reply .interaction-body { overflow: visible; }
-  .run-interactions--reply .pending-card, .run-interactions--reply :is(textarea, input, button) { scroll-margin-top: 104px; }
   .run-interactions--reply :is(textarea, input[type=password]) { font-size: 16px; }
   .reply-shortcut { display: none; }
-  .conversation-turn { scroll-margin-top: 124px; }
 }
 
 @media (max-width: 560px) {

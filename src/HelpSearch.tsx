@@ -33,8 +33,11 @@ function reveal(match: Range) {
   const question = target.closest('details')
   if (question) question.open = true
   target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
-  const rect = match.getBoundingClientRect()
-  window.scrollBy({ top: rect.top - window.innerHeight / 2, behavior: 'instant' })
+  const viewport = target.closest('main')
+  if (viewport) {
+    const center = viewport.getBoundingClientRect().top + viewport.clientHeight / 2
+    viewport.scrollBy({ top: match.getBoundingClientRect().top - center, behavior: 'instant' })
+  }
 }
 
 export function HelpSearch() {

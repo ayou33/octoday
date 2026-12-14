@@ -21,8 +21,6 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-#root { min-height: 100vh; }
-
 h1, h2, h3, p { margin: 0; }
 h1 {
   font-size: 30px;
@@ -69,7 +67,8 @@ button:disabled { cursor: default; opacity: .5; }
 .app {
   display: grid;
   grid-template-columns: var(--rail-w) minmax(0, 1fr);
-  min-height: 100vh;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100dvh;
   background-color: var(--canvas);
   background-image:
     linear-gradient(90deg,
@@ -85,11 +84,22 @@ button:disabled { cursor: default; opacity: .5; }
     radial-gradient(760px 420px at 8% 108%, var(--canvas-tint), transparent 68%);
 }
 
-.workspace { min-width: 0; }
+.workspace {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.workspace-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
 
 .topbar {
-  position: sticky;
-  top: 0;
+  flex: none;
   z-index: 6;
   display: flex;
   align-items: center;
@@ -192,13 +202,9 @@ button:disabled { cursor: default; opacity: .5; }
    ========================================================================== */
 
 .sidebar {
-  position: sticky;
-  top: 0;
-  align-self: start;
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  min-height: 100vh;
+  min-height: 0;
   padding: 26px 16px 18px;
   background-image: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
   border-right: 1px solid var(--line);

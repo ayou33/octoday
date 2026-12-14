@@ -613,6 +613,7 @@
 html:has(:is(dialog:modal, [role="dialog"], .plan-context-menu, :popover-open, .task-notifications > details[open], .new-task-options[open])) {
   overflow: hidden;
   overscroll-behavior: none;
+  & .workspace-scroll { overflow: hidden; overscroll-behavior: none; }
 }
 :is(.dialog, [role="dialog"], .plan-context-menu, :popover-open, .task-notice-list, .new-task-options-panel) {
   overscroll-behavior: contain;

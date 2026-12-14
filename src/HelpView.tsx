@@ -57,6 +57,7 @@ export function HelpView() {
                 <li>本机需要 Node.js 24 或更高版本及 pnpm。首次使用时在 OctoDay 仓库根目录运行 <code>pnpm install</code> 安装依赖。运行 <code>pnpm octoday dev</code> 启动开发服务，或 <code>pnpm build</code> 后用 <code>pnpm octoday start</code> 运行构建结果。</li>
                 <li>在交互式启动终端按 <kbd>Ctrl+C</kbd> 停止服务。若还有任务在执行、等待处理或排队，终端会提示确认。按 <kbd>Y</kbd> 中断任务并退出，按 <kbd>N</kbd> 或等待 10 秒可取消退出。没有待处理任务时会直接退出。</li>
                 <li>工作台默认运行在 <code>http://127.0.0.1:4317</code>，只接受本机访问；需要换端口时设置环境变量 <code>OCTODAY_PORT</code>。</li>
+                <li>主内容区独立滚动，顶栏和导航保持可见。切换页面、项目或迭代时，正文从顶部开始显示。打开弹窗时，背景正文暂停滚动。</li>
                 <li>菜单顶部的 OctoDay 标志和浏览器标签页都使用亮蓝色日历「8」图标。点击菜单顶部的标志可回到「项目与迭代」。</li>
                 <li>升级后会继续读取已有的本地数据库、偏好与 MCP 连接。新安装默认使用 <code>.octoday/</code> 和 <code>.octoday.preferences.json</code>。旧版启动脚本和 <code>FRONT_DAY_*</code> 环境变量仍可使用。</li>
                 <li>只读任务默认使用本机 Codex。也可以在「引擎与 API」配置可执行任务的厂商 API，再手动选择。其他本机引擎目前无法确认只读沙箱，选项会置灰并说明原因。</li>
