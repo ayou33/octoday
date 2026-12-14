@@ -37,6 +37,9 @@ The UI calls the local server via same-origin `/api`. Common routes are listed b
 | `GET /api/ping`, `GET /api/catalog` | Check server health, or fetch projects, iterations, resources, executors, and templates |
 | `GET /api/directories?path=&files=1` | Browse directories, optionally including files |
 | `POST /api/config/:kind`, `PUT/DELETE /api/config/:kind/:id` | Create, update, or delete projects, iterations, resources, accounts, engines, templates, etc. |
+| `POST /api/resource-health/:id` | Check a saved local path or fetch an enabled online document. Returns only `available`. Archived and link-only resources cannot be checked |
+| `PUT /api/task-quality/strategy` | Set project-wide ranking with `projectId`, `mode` (`adaptive` or `baseline`) and current `revision`. Stale revisions return 409 |
+| `GET /api/task-quality?projectId=…&iterationId=…` | Quality and offline replay for up to 100 completed records. `strategy` includes settings, trends, groups and paired ranking results. Iteration ID is optional. `observed` lists resource IDs sent, inherited or successfully accessed |
 | `PATCH /api/config/projects/:id`, `PATCH /api/config/iterations/:id` | Update project or iteration status such as archiving |
 | `DELETE /api/config/projects/:id` | Permanently delete an archived project and its associated data. The JSON body confirms the exact `name` and current `archivedAt` |
 | `GET /api/config/plan-items`, `GET /api/config/plan-day-marks` | Read plan items and day marks |
@@ -45,8 +48,13 @@ The UI calls the local server via same-origin `/api`. Common routes are listed b
 | `GET/POST /api/model-apis`, `PUT/DELETE /api/model-apis/:id` | Manage provider API profiles |
 | `POST /api/model-apis/:id/health` | Check provider API key and model |
 | `GET/PUT /api/preferences`, `GET/PUT/POST /api/prompt-optimizer` | Read or update preferences, manage prompt optimization, and generate optimized drafts |
+| `POST /api/runs/:id/review/:itemId` | Save a review. Items can reference an in-scope `resourceId` at creation. A failed review with a `cause` other than added scope can include a `correction` for approval |
+| `PUT /api/experiences/:id` | Review or edit a rule by revision with optional `module`, `stageName`, `trigger` and `exclude` filters |
+| `POST /api/experiences/:id/merge` | Send `revision`, `otherId`, `otherRevision` and `text` to merge similar rules in the same scope, preserve sources and disable the second rule |
+| `POST /api/experiences/:id/fact` | Send `revision`, `name`, `text` and optional `factKey` to create a pending fact in the original scope, excluded from model API sharing by default |
 | `GET /api/experiences`, `GET /api/experiences/pending-count` | Read the experience library, or the pending-experience count used by the sidebar badge |
 | `GET/POST /api/runs`, `GET/PUT /api/runs/:id` | List, create, or save runs; archived runs return summary fields needed for restoration |
+| `DELETE /api/runs/:id` | Delete a never-started run (JSON `revision`), or an archived conversation (JSON `archivedAt`; batch via `DELETE /api/runs` with a `runs` array) |
 | `GET /api/runs/page`, `GET /api/runs/:id/related` | Paginate task history and fetch the current follow-up chain |
 | `GET /api/runs/recent-groups?projectId=…&iterationId=…&limit=…` | List recent task groups for a project or iteration. Each group includes the source, the latest matching task, and the fork count. The iteration is optional and the default limit is five groups |
 | `GET /api/runs/recent-groups?scope=overview&limit=3` | Fetch recent tasks for all unarchived projects in one request, grouped by project ID. Entries contain the title and latest run ID. The default is three per project, with a maximum of five |

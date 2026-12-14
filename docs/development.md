@@ -70,6 +70,9 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `GET /api/ping`、`GET /api/catalog` | 检查服务，或读取项目、迭代、要素、执行器与模板等目录数据 |
 | `GET /api/directories?path=&files=1` | 浏览目录，可包含文件 |
 | `POST /api/config/:kind`、`PUT/DELETE /api/config/:kind/:id` | 新建、编辑或删除项目、迭代、要素、账户、引擎、模板等配置 |
+| `POST /api/resource-health/:id` | 按已保存配置检查本地路径或试读启用正文读取的网页，只返回 `available`。归档和仅链接资料不可试读 |
+| `PUT /api/task-quality/strategy` | 传入 `projectId`、`mode`（`adaptive` 或 `baseline`）和当前 `revision`，切换整个项目的学习排序。修订号冲突返回 409 |
+| `GET /api/task-quality?projectId=…&iterationId=…` | 最近 100 条已结束记录的质量与离线回放统计。`strategy` 包含项目设置、趋势、分组和实际排序对比。可省略迭代 ID，`observed` 为有发送、继承或成功查阅记录的要素 ID |
 | `PATCH /api/config/projects/:id`、`PATCH /api/config/iterations/:id` | 更新项目或迭代的归档等状态 |
 | `DELETE /api/config/projects/:id` | 永久删除已归档项目及其关联数据。JSON 请求传入准确的 `name` 和当前 `archivedAt` 用于确认 |
 | `GET /api/config/plan-items`、`GET /api/config/plan-day-marks` | 读取计划项和日期标记 |
@@ -78,8 +81,13 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `GET/POST /api/model-apis`、`PUT/DELETE /api/model-apis/:id` | 管理厂商 API 配置 |
 | `POST /api/model-apis/:id/health` | 检查厂商 API Key 和模型 |
 | `GET/PUT /api/preferences`、`GET/PUT/POST /api/prompt-optimizer` | 读取或更新偏好，管理提示词优化和生成优化稿 |
+| `POST /api/runs/:id/review/:itemId` | 保存逐项验收。验收项可在创建时用 `resourceId` 关联同范围要素。未通过时可传 `cause`，除新增需求外可附带 `correction` 写入待确认经验 |
+| `PUT /api/experiences/:id` | 按修订号审核或编辑经验，支持可选的 `module`、`stageName`、`trigger` 和 `exclude` 条件 |
+| `POST /api/experiences/:id/merge` | 传入 `revision`、`otherId`、`otherRevision` 和 `text`，合并同范围相似经验，保留来源并停用第二条 |
+| `POST /api/experiences/:id/fact` | 传入 `revision`、`name`、`text` 和可选的 `factKey`，将待确认业务事实转为同范围待确认要素，默认排除厂商 API |
 | `GET /api/experiences`、`GET /api/experiences/pending-count` | 读取经验库，或读取待确认经验数量，用于侧栏菜单标识 |
 | `GET/POST /api/runs`、`GET/PUT /api/runs/:id` | 列出、新建或保存任务，读取详情时已归档任务返回恢复所需概要 |
+| `DELETE /api/runs/:id` | 删除尚未开始的任务（JSON 传当前 `revision`），或删除已归档会话（JSON 传 `archivedAt`；批量时用 `DELETE /api/runs` 与 `runs` 数组） |
 | `GET /api/runs/page`、`GET /api/runs/:id/related` | 分页读取任务记录和当前续改链 |
 | `GET /api/runs/recent-groups?projectId=…&iterationId=…&limit=…` | 按会话读取项目或迭代的最近任务。每组返回会话来源、范围内的最近任务和分支数。迭代可省略，默认返回 5 组 |
 | `GET /api/runs/recent-groups?scope=overview&limit=3` | 一次读取所有未归档项目的近期任务，按项目 ID 分组，返回任务标题和最新一轮 ID。每个项目默认 3 条，最多 5 条 |
