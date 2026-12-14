@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { promptTemplateError, promptTemplateLimit } from '../../shared/prompt-templates.ts'
 import { promptTemplates } from '../prompts/catalog.ts'
 import { promptInstructions, promptTemplateDetail, requirePromptTemplate, savePromptTemplate } from '../prompts/templates.ts'
@@ -135,9 +136,17 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       return send(res, publicRun(workflow.updateTaskPlan(action, schedule, undefined, expectedSchedule)))
     }
     if (id === 'iterations') {
-      const patch = planScheduleChangeSchema.parse(await json(req))
+      const { expectedSchedule, ...patch } = planScheduleChangeSchema.extend({
+        expectedSchedule: planScheduleChangeSchema.optional(),
+      }).parse(await json(req))
       const iteration = store.getConfig('iterations', action)
       if (!iteration?.schedule) throw new HttpError(404, '找不到迭代排期')
+      if (expectedSchedule) {
+        const current = { ...iteration.schedule, name: iteration.name, notes: iteration.schedule.notes ?? '' }
+        for (const key of Object.keys(patch) as (keyof typeof patch)[]) {
+          if (expectedSchedule[key] !== current[key] && patch[key] !== current[key]) throw new HttpError(409, '迭代排期已变更，请核对最新内容后重试')
+        }
+      }
       const { name, ...fields } = patch
       const schedule = { ...iteration.schedule, ...fields }
       planDatesSchema.parse(schedule)
@@ -312,11 +321,18 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
   }
   if (section === 'config' && (id === 'projects' || id === 'iterations') && action && requestId === 'agent-guide'
     && parts.length === 5 && req.method === 'PUT') {
-    const guide = agentGuideWriteSchema.parse(await json(req))
+    const input = await json(req)
+    const snapshot = object(input)
+    const guide = agentGuideWriteSchema.parse('expectedGuide' in snapshot ? snapshot.guide : input)
     const owner = id === 'iterations' ? store.getConfig('iterations', action)?.projectId : action
     const project = owner && store.getConfig('projects', owner)
     if (!project) throw new HttpError(404, '找不到指引所属的项目')
-    return send(res, store.saveAgentGuide(id, action, (await normalizeGuideFile(guide, project.directory)) ?? null))
+    const normalized = await normalizeGuideFile(guide, project.directory)
+    if ('expectedGuide' in snapshot && (!isDeepStrictEqual(snapshot.expectedGuide, store.getConfig(id, action)?.agentGuide ?? null)
+      || snapshot.expectedDirectory !== store.getConfig('projects', project.id)?.directory)) {
+      throw new HttpError(409, '指引或项目目录已变更，请保留输入并核对最新配置')
+    }
+    return send(res, store.saveAgentGuide(id, action, normalized ?? null))
   }
   if (section === 'config' && id && Object.hasOwn(configSchemas, id) && parts.length <= 4) {
     const kind = id as ConfigKind
@@ -363,12 +379,23 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       return send(res, { ok: true })
     }
     if ((req.method === 'POST' && !action) || (req.method === 'PUT' && action)) {
-      const body = await json(req)
-      if (action && !store.getConfig(kind, action)) throw new HttpError(404, '配置已删除')
+      const body = await json(req, action && kind !== 'accounts' ? 4_000_000 : 2_000_000)
+      const expected = object(body).expectedConfig
+      // Check again after asynchronous path validation, immediately before the synchronous write.
+      const changed = () => {
+        if (!action) return false
+        const current = store.getConfig(kind, action)
+        if (!current) throw new HttpError(404, '配置已删除')
+        if (expected === undefined || kind === 'accounts' || isDeepStrictEqual(expected, current)) return false
+        send(res, { error: '内容已在别处修改', currentConfig: current }, 409)
+        return true
+      }
+      if (changed()) return
       if (kind === 'iterations') {
         const iteration = iterationWriteSchema.parse(body)
         const project = store.getConfig('projects', iteration.projectId)
         if (project && iteration.agentGuide?.path) iteration.agentGuide = await normalizeGuideFile(iteration.agentGuide, project.directory)
+        if (changed()) return
         return send(res, store.saveIteration(iteration, action), action ? 200 : 201)
       }
       if (kind === 'accounts') {
@@ -422,6 +449,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
           }
         }
       }
+      if (changed()) return
       const previous = kind === 'projects' && action ? store.getConfig('projects', action) : undefined
       const autoMcp = kind === 'projects' && !action ? z.object({ autoMcp: z.boolean().optional() }).parse(body).autoMcp : undefined
       const saved = autoMcp === undefined ? store.saveConfig(kind, config, action) : store.transaction(() => {

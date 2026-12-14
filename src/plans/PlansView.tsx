@@ -1,3 +1,4 @@
+import { useConfigSave } from '../components/ConfigConflict.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { CalendarRange, ChevronLeft, ChevronRight, Download, Plus, Settings2 } from 'lucide-react'
@@ -152,11 +153,19 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
     onChange?.(iterationChanged)
   }
 
+  const { save, dialog } = useConfigSave()
   async function updatePlan(item: CalendarPlan, changes: PlanScheduleChange) {
     if (!Object.keys(changes).length) return
     if (item.taskId) await updateTaskSchedule(item.taskId, changes, item.taskSchedule)
-    else if (item.iterationId) await request('/plans/iterations/' + encodeURIComponent(item.iterationId), 'PATCH', changes)
-    else await saveConfig('plan-items', { ...item, ...changes })
+    else if (item.iterationId) {
+      const { startDate, endDate, status, notes, postponementNote, linkedName } = item
+      await request('/plans/iterations/' + encodeURIComponent(item.iterationId), 'PATCH', {
+        ...changes, expectedSchedule: { startDate, endDate, status, notes, postponementNote, name: linkedName },
+      })
+    } else {
+      const { calendarOrder, ...original } = item
+      await save('plan-items', { ...original, ...changes }, original)
+    }
     changed(!!item.iterationId)
   }
 
@@ -221,11 +230,7 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
     setMovingId(item.id)
     setError('')
     try {
-      if (isDerivedPlan(item)) await updatePlan(item, patch)
-      else {
-        await request(`/config/plan-items/${encodeURIComponent(item.id)}`, 'PATCH', patch)
-        changed()
-      }
+      await updatePlan(item, patch)
     }
     catch (error) { setError('调整计划日期失败。' + message(error)) }
     finally { setMovingId('') }
@@ -257,6 +262,7 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
   }
 
   return <>
+    {dialog}
     <SectionHeading title="任务排期">
       <button className="button" type="button" onClick={() => setReport({})}><Download size={17} />导出任务总结</button>
       <button className="button primary" type="button" disabled={!calendar || !!movingId}

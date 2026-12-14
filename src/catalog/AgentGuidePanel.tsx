@@ -15,10 +15,10 @@ export function AgentGuidePanel({ project, iteration, frozen, refresh }: {
   const owner = iteration ?? project
   const guide = owner.agentGuide
   const title = iteration ? '迭代 Agent 指引' : '项目 Agent 指引'
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState<{ guide: typeof guide; directory: string }>()
   return <section className="panel">
     <div className="panel-header"><div><h2>{title}</h2><p>{iteration ? '说明本期范围、例外和验收。' : '说明项目的长期约定、执行边界和验证方式。'}</p></div>
-      {!frozen && <button className="button" onClick={() => setEditing(true)}>
+      {!frozen && <button className="button" onClick={() => setEditing({ guide, directory: project.directory })}>
         <Pencil size={15} />{guide ? '编辑指引' : '添加指引'}
       </button>}
     </div>
@@ -26,10 +26,10 @@ export function AgentGuidePanel({ project, iteration, frozen, refresh }: {
       <p className="caption">{agentGuideModeLabels[guide.mode]} · {guide.share === 'local' ? '仅工作台本机执行器' : '允许用于厂商 API 和共享工作区'}</p>
       <details className="event-item"><summary>{guide.path ? '查看指引文件路径' : '查看指引正文'}</summary><pre>{guide.path ?? guide.text}</pre></details>
     </div> : <div className="panel-note">暂无指引，任务沿用当前的要素设置。</div>}
-    {editing && <AgentGuideEditor guide={guide} directory={project.directory} title={title} close={() => setEditing(false)} save={async draft => {
-      await request(`/config/${iteration ? 'iterations' : 'projects'}/${encodeURIComponent(owner.id)}/agent-guide`, 'PUT', draft)
+    {editing && <AgentGuideEditor guide={editing.guide} directory={editing.directory} title={title} close={() => setEditing(undefined)} save={async draft => {
+      await request(`/config/${iteration ? 'iterations' : 'projects'}/${encodeURIComponent(owner.id)}/agent-guide`, 'PUT', { guide: draft, expectedGuide: editing.guide ?? null, expectedDirectory: editing.directory })
       await refresh()
-      setEditing(false)
+      setEditing(undefined)
     }} />}
   </section>
 }

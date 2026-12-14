@@ -1,11 +1,20 @@
 import type { ConfigKind, Entity, Run, RunRecord } from '../shared/contracts.ts'
 import type { PlanDates, PlanScheduleChange, TaskPlanSnapshot } from '../shared/plans.ts'
 
+export class ConfigChanged extends Error {
+  current: Record<string, unknown>
+  constructor(current: Record<string, unknown>) {
+    super('内容已在别处修改')
+    this.current = current
+  }
+}
+
 export async function request<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`/api${path}`, {
     method, signal, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   })
   const result = await response.json()
+  if (response.status === 409 && result.currentConfig) throw new ConfigChanged(result.currentConfig)
   if (!response.ok) throw new Error(result.error || `请求失败（${response.status}）`)
   return result as T
 }
@@ -15,8 +24,8 @@ export function read<T>(path: string, signal?: AbortSignal) {
   return request<T>(path, 'GET', undefined, signal ? AbortSignal.any([signal, timeout]) : timeout)
 }
 
-export function saveConfig<K extends ConfigKind>(kind: K, value: Entity<K>) {
-  return request<Entity<K>>(`/config/${kind}${value.id ? `/${encodeURIComponent(value.id)}` : ''}`, value.id ? 'PUT' : 'POST', value)
+export function saveConfig<K extends ConfigKind>(kind: K, value: Entity<K>, expectedConfig?: Entity<K>) {
+  return request<Entity<K>>(`/config/${kind}${value.id ? `/${encodeURIComponent(value.id)}` : ''}`, value.id ? 'PUT' : 'POST', { ...value, expectedConfig })
 }
 
 export function runAction(id: string, action: string, body: unknown = {}) {

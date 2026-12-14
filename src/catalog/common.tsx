@@ -2,7 +2,8 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 import type { Catalog, ConfigKind, Engine, Entity, Project, Stage, TestCommand } from '../../shared/contracts.ts'
-import { request, saveConfig } from '../api.ts'
+import { useConfigSave } from '../components/ConfigConflict.tsx'
+import { request } from '../api.ts'
 import { Dialog, EditForm, ErrorLine, message } from '../components/ui.tsx'
 
 export type Props = { catalog: Catalog; refresh: () => Promise<void> }
@@ -39,9 +40,11 @@ export function commandOrNull(command: TestCommand | null) {
 export function Editor<K extends ConfigKind>({ kind, value, close, refresh, title, children, prepare, wide, onSaved }: {
   kind: K; value: Entity<K>; close: () => void; refresh: () => Promise<void>; title: string; children: ReactNode; prepare?: () => Entity<K>; wide?: boolean; onSaved?: (item: Entity<K>) => void
 }) {
-  return <Dialog title={title} onClose={close} wide={wide}>
-    <EditForm onClose={close} onSubmit={async () => { const result = await saveConfig(kind, prepare?.() ?? value); await refresh(); onSaved?.(result); close() }}>{children}</EditForm>
-  </Dialog>
+  const [original] = useState(value)
+  const { save, dialog } = useConfigSave()
+  return <><Dialog title={title} onClose={close} wide={wide}>
+    <EditForm onClose={close} onSubmit={async () => { const result = await save(kind, prepare?.() ?? value, original); await refresh(); onSaved?.(result); close() }}>{children}</EditForm>
+  </Dialog>{dialog}</>
 }
 
 export function ItemActions({ onEdit, onDelete, name, deletePrompt, children }: {

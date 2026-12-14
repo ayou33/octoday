@@ -1,9 +1,14 @@
+import { Readable } from 'node:stream'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { api } from '../server/http/api.ts'
+import type { ApiDeps } from '../server/http/api.ts'
 import { deleteRunData } from '../server/storage/project-cleanup.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Run } from '../shared/contracts.ts'
 import { Store } from '../server/storage/index.ts'
 import { initializeSearch } from '../server/storage/history-search.ts'
+import { mergeConfig } from '../src/config-merge.ts'
 
 function fixture(store: Store): Run {
   const project = store.saveConfig('projects', { name: '示例项目', description: '', directory: process.cwd(), testCommand: null })
@@ -69,4 +74,39 @@ test('排期摘要缓存随验收、续改、归档和手动排期变化失效',
   assert.equal(store.scheduledTaskBrief().length, 1)
   store.saveRun({ ...run, taskPlan: { status: 'done' } })
   assert.deepEqual(store.scheduledTaskBrief(), [])
+})
+
+test('三方合并保留互不冲突的字段并报告双方修改和删除', () => {
+  const base = { name: '甲', description: '原始', schedule: { status: 'done' } }
+  const mine = { name: '乙', description: '原始' }
+  const current = { name: '丙', description: '最新', schedule: { status: 'pending' } }
+  const { merged, conflicts } = mergeConfig(base, mine, current)
+  assert.equal(merged.description, '最新')
+  assert.deepEqual(conflicts.map(item => item.key), ['name', 'schedule'])
+  assert.equal(conflicts[1].mine, undefined)
+  assert.equal(mergeConfig(base, mine, mine).conflicts.length, 0)
+})
+
+test('配置写入核对旧快照，冲突不覆盖，合并后的重试使用新快照', async t => {
+  const store = new Store(':memory:')
+  t.after(() => store.close())
+  const base = store.saveConfig('projects', { name: '原名', description: '', directory: process.cwd(), testCommand: null })
+  const changed = store.saveConfig('projects', { ...base, description: '新的背景' }, base.id)
+  const mine = { ...base, name: '新名称' }
+  const deps = { store: () => store, workflow: () => undefined } as unknown as ApiDeps
+  async function put(body: object) {
+    const url = new URL('/api/config/projects/' + base.id, 'http://localhost')
+    const req = Object.assign(Readable.from([Buffer.from(JSON.stringify(body))]),
+      { method: 'PUT', headers: { 'content-type': 'application/json' } }) as unknown as IncomingMessage
+    let status = 0
+    const res = { writeHead(code: number) { status = code }, end() {} } as unknown as ServerResponse
+    await api(deps, req, res, url, url.pathname.slice(1).split('/'))
+    return status
+  }
+  assert.equal(await put({ ...mine, expectedConfig: base }), 409)
+  assert.deepEqual(store.getConfig('projects', base.id), changed)
+  const { merged, conflicts } = mergeConfig(base, mine, changed)
+  assert.deepEqual(conflicts, [])
+  assert.equal(await put({ ...merged, expectedConfig: changed }), 200)
+  assert.deepEqual(store.getConfig('projects', base.id), { ...changed, name: '新名称' })
 })
