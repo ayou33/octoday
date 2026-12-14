@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { storageCleanupKinds } from '../../shared/storage-management.ts'
-import type { StorageBackupResult, StorageCleanupKind, StorageCleanupResult, StorageCompactResult, StorageUsage } from '../../shared/storage-management.ts'
+import type { ProjectStorageReport, StorageBackupResult, StorageCleanupKind, StorageCleanupResult, StorageCompactResult, StorageUsage } from '../../shared/storage-management.ts'
 import { read, request } from '../api.ts'
 import { Check, ErrorLine, message } from '../components/ui.tsx'
 import { DirectoryPicker } from '../components/DirectoryPicker.tsx'
@@ -127,6 +127,7 @@ export function StorageManagement({ disabled, taskRunning }: { disabled: boolean
           <div><dt>写入日志（WAL）</dt><dd>{formatBytes(usage.walBytes)}</dd></div>
           <div><dt>数据库内可复用空间</dt><dd>{formatBytes(usage.reusableBytes)}</dd></div>
         </dl>
+        <ProjectUsage key={revision + ':' + result} directory={usage.dataDirectory} disabled={unavailable} />
         <fieldset className="storage-cleanup-options" aria-label="可清理的数据" disabled={unavailable}>
           {storageCleanupKinds.map(kind => {
             const { label, detail } = cleanupOptions[kind]
@@ -137,6 +138,7 @@ export function StorageManagement({ disabled, taskRunning }: { disabled: boolean
             </Check>
           })}
         </fieldset>
+        {kinds.length > 0 && <p role="status">已选数据约 {formatBytes(kinds.reduce((sum, kind) => sum + usage.cleanup[kind].bytes, 0))}，清理范围为全部项目。</p>}
         <p className="caption">任务正文、结果和配置会保留。清理项显示的是数据大小，实际回收空间以整理后的占用为准。</p>
         {taskRunning && <p className="caption">任务结束后可以回收磁盘空间。</p>}
       </>}
@@ -156,4 +158,37 @@ export function StorageManagement({ disabled, taskRunning }: { disabled: boolean
     </div>
     {usage && <BackupActions key={usage.dataDirectory} dataDirectory={usage.dataDirectory} disabled={unavailable} />}
   </section>
+}
+
+function ProjectUsage({ directory, disabled }: { directory: string; disabled: boolean }) {
+  const [report, setReport] = useState<ProjectStorageReport>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function analyze() {
+    setBusy(true)
+    setError('')
+    try {
+      const data = await request<ProjectStorageReport>('/storage/projects')
+      if (data.dataDirectory !== directory) throw new Error('数据目录已切换，请刷新占用')
+      setReport(data)
+    } catch (error) { setError(message(error)) }
+    finally { setBusy(false) }
+  }
+  const projects = report?.dataDirectory === directory ? report.projects : undefined
+  const columns = ['records', 'logs', 'images', 'previews', 'total'] as const
+  return <div>
+    <button type="button" className="button compact" disabled={busy || disabled} onClick={() => void analyze()}>
+      {busy ? '正在统计…' : projects ? '重新分析项目占用' : '分析项目占用'}
+    </button>
+    <ErrorLine text={error} />
+    {projects && (projects.length ? <>
+      <p className="caption">包含归档任务，按保存的内容大小估算，不含配置、检索索引和数据库空闲页。图片包括任务图片和验收截图。</p>
+      <div className="storage-projects"><table aria-label="各项目任务数据占用">
+        <thead><tr><th>项目</th><th>任务记录</th><th>执行日志</th><th>图片</th><th>差异预览</th><th>合计</th></tr></thead>
+        <tbody>{projects.map(row => <tr key={row.id}><th scope="row">{row.name} · {row.tasks} 项</th>
+          {columns.map(key => <td key={key}>{formatBytes(row[key])}</td>)}</tr>)}</tbody>
+        <tfoot><tr><th scope="row">全部项目</th>{columns.map(key => <td key={key}>{formatBytes(projects.reduce((sum, row) => sum + row[key], 0))}</td>)}</tr></tfoot>
+      </table></div>
+    </> : <p className="caption">暂无任务数据。</p>)}
+  </div>
 }

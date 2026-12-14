@@ -16,3 +16,8 @@ export type StorageBackupResult = {
   preferencesFile: string
   counts: { projects: number; runs: number; templates: number; credentials: number }
 }
+
+export type ProjectStorage = {
+  id: string; name: string; tasks: number; records: number; logs: number; images: number; previews: number; total: number
+}
+export type ProjectStorageReport = { dataDirectory: string; projects: ProjectStorage[] }

@@ -2,7 +2,7 @@ import { statSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { terminalStatuses } from '../../shared/contracts.ts'
-import type { StorageCleanupKind, StorageUsage } from '../../shared/storage-management.ts'
+import type { ProjectStorage, StorageCleanupKind, StorageUsage } from '../../shared/storage-management.ts'
 import { disposableNativeEventFilter } from './event-blocks.ts'
 
 const finishedRuns = 'SELECT id FROM run_summaries WHERE status IN (SELECT value FROM json_each(?))'
@@ -49,4 +49,25 @@ export function deleteOptionalStorage(db: DatabaseSync, kinds: StorageCleanupKin
     }
   }
   return deleted
+}
+
+// Aggregate each source independently: joining multiple event and image rows would multiply sizes.
+export function projectStorage(db: DatabaseSync): ProjectStorage[] {
+  const rows = db.prepare(`WITH sizes(run_id, records, logs, images, previews) AS (
+    SELECT id, length(CAST(json AS BLOB)), 0, 0, 0 FROM runs
+    UNION ALL SELECT run_id, 0, sum(length(CAST(json AS BLOB))), 0, 0 FROM run_events GROUP BY run_id
+    UNION ALL SELECT run_id, 0, sum(length(payload)), 0, 0 FROM run_native_event_blocks GROUP BY run_id
+    UNION ALL SELECT run_id, 0, sum(length(payload)), 0, 0 FROM run_display_event_blocks GROUP BY run_id
+    UNION ALL SELECT run_id, 0, 0, sum(length(bytes)), 0 FROM goal_images GROUP BY run_id
+    UNION ALL SELECT run_id, 0, 0, 0, sum(length(CAST(json AS BLOB))) FROM run_file_previews GROUP BY run_id
+  )
+  SELECT s.project_id AS id, coalesce(json_extract(c.json, '$.name'), max(s.project_name)) AS name,
+    count(DISTINCT s.root_id) AS tasks, sum(records) AS records, sum(logs) AS logs, sum(images) AS images, sum(previews) AS previews
+  FROM sizes JOIN run_summaries s ON sizes.run_id = s.id
+  LEFT JOIN configs c ON c.kind = 'projects' AND c.id = s.project_id GROUP BY s.project_id`).all()
+  return rows.map(row => {
+    const records = Number(row.records), logs = Number(row.logs), images = Number(row.images), previews = Number(row.previews)
+    return { id: String(row.id), name: String(row.name), tasks: Number(row.tasks), records, logs, images, previews,
+      total: records + logs + images + previews }
+  }).sort((a, b) => b.total - a.total)
 }
