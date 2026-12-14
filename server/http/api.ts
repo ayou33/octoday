@@ -89,7 +89,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
           projects.has(projectId) && !archivedAt && schedule ? [schedule] : [])
         return {
           items: [...store.listConfig('plan-items'), ...iterations].map(({ endDate, status }) => ({ endDate, status })),
-          tasks: store.scheduledTaskBrief(),
+          tasks: store.scheduledTaskBrief(true),
         }
       }),
     }
@@ -153,7 +153,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
   }
   if (req.method === 'GET' && section === 'ping' && parts.length === 2) return send(res, { ready: true })
   if (section === 'task-notifications' && parts.length === 3) {
-    if (req.method === 'GET' && id === 'events') return taskNoticeEvents(res, z.uuid().parse(url.searchParams.get('client')), taskNotifications, eventStreams)
+    if (req.method === 'GET' && id === 'events') return taskNoticeEvents(res, z.uuid().parse(url.searchParams.get('client')), taskNotifications, eventStreams, store)
     if (req.method === 'POST') {
       const client = z.uuid().parse(id)
       const { revision, active, delivered } = z.object({ revision: z.number().int().positive().safe(), active: z.boolean(),

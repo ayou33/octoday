@@ -1,3 +1,4 @@
+import { workspaceChanged, workspaceConnection } from '../poll-visible.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Bell, CircleAlert, CircleCheck, Clock, X } from 'lucide-react'
 import { taskNotificationPath } from '../../shared/task-notifications.ts'
@@ -47,7 +48,9 @@ export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) 
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision: ++revision, active, delivered }) })
     const presence = () => { if (stream.readyState === EventSource.OPEN) void report(foreground()).catch(() => {}) }
     const leave = () => navigator.sendBeacon(url, new Blob([JSON.stringify({ revision: ++revision, active: false })], { type: 'application/json' }))
-    stream.addEventListener('open', presence)
+    stream.addEventListener('open', () => { workspaceConnection(true); presence() })
+    stream.addEventListener('error', () => workspaceConnection(false))
+    stream.addEventListener('workspace', event => workspaceChanged(JSON.parse(event.data)))
     stream.addEventListener('notices', event => {
       const next = JSON.parse(event.data) as TaskNotification[]
       available = new Set(next.map(item => item.id))
@@ -71,6 +74,7 @@ export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) 
     return () => {
       disposed = true
       stream.close()
+      workspaceConnection(false)
       window.clearInterval(timer)
       window.removeEventListener('focus', presence)
       window.removeEventListener('blur', presence)

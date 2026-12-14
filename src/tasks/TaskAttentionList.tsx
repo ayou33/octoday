@@ -22,7 +22,7 @@ export function useTaskAttention(dataDirectory: string, enabled: boolean, resolv
         if (!signal.aborted) setState(previous => ({ directory: dataDirectory,
           items: previous?.directory === dataDirectory ? previous.items : undefined, error: message(error) }))
       }
-    })
+    }, 0, 5000, ['attention', 'runs', 'catalog'])
   }, [dataDirectory, enabled, resolved, version])
   return { ...(state?.directory === dataDirectory ? state : undefined), refresh: () => refresh(value => value + 1) }
 }

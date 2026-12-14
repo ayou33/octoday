@@ -1,3 +1,5 @@
+import { ScheduledTasks, taskPlanOverlap, taskPlanStart } from './scheduled-tasks.ts'
+import { WorkspaceChanges } from './workspace-changes.ts'
 import { historyMatch, indexRun, searchCondition } from './history-search.ts'
 import type { SearchScope } from './history-search.ts'
 import { randomUUID } from 'node:crypto'
@@ -10,7 +12,7 @@ import { maxGoalImageBytes } from '../../shared/goal-images.ts'
 import { reviewAttentionId, reviewImageId } from '../../shared/task-review.ts'
 import type { ArchivedRun, Attempt, Dispatch, FileChangePreview, PlanCalendarData, PlanDayMarks, PlanTaskCandidatePage, RecentProjectTasks } from '../../shared/contracts.ts'
 import { canArchiveTask, terminalStatuses } from '../../shared/contracts.ts'
-import type { Account, Catalog, Config, ConfigKind, Entity, EventKind, Executor, InheritedArchive, Iteration, IterationAction, ProjectAction, Run, RunEvent, RunGroup, RunPage, RunState, RunStatus, RunSummary, ScheduledTask } from '../../shared/contracts.ts'
+import type { Account, Catalog, Config, ConfigKind, Entity, EventKind, Executor, InheritedArchive, Iteration, IterationAction, ProjectAction, Run, RunEvent, RunGroup, RunPage, RunState, RunStatus, RunSummary } from '../../shared/contracts.ts'
 import { byPlanOrder, planDatesOverlap, scheduledPlanStatus } from '../../shared/plans.ts'
 import type { PlanDates, PlanStatus } from '../../shared/plans.ts'
 import { taskTypeLabel } from '../../shared/context.ts'
@@ -51,8 +53,6 @@ function recentHistoryScope(filters: HistoryFilters) {
   return { ...scope, sql: `${scope.sql} AND NOT ${archivedRunParentSql('run_summaries', filters.iterationId === undefined)}` }
 }
 const taskNoticeEvent = Symbol('task-notifications')
-const taskPlanStart = "COALESCE(json_extract(root.json, '$.taskPlan.startDate'), json_extract(root.json, '$.dueDate'))"
-const taskPlanOverlap = `json_extract(root.json, '$.dueDate') >= ? AND ${taskPlanStart} <= ?`
 
 function lockDatabase(file: string) {
   const lock = new DatabaseSync(`${file}.lock`)
@@ -65,6 +65,7 @@ function lockDatabase(file: string) {
 }
 
 export class Store {
+  readonly changes = new WorkspaceChanges()
   readonly db: DatabaseSync
   private runnerLock?: DatabaseSync
   private secrets: AccountSecrets
@@ -90,6 +91,7 @@ export class Store {
         Number(typeof path === 'string' && isAbsolute(path) && relative(String(directory), path) === ''))
       this.db.function('fold_task_title', { deterministic: true }, value => String(value ?? '').toLowerCase())
       initializeStorage(this)
+      this.changes.watch(this.db)
     }
     catch (error) { this.close(); throw error }
   }
@@ -492,42 +494,14 @@ export class Store {
     if (root) return taskChainDelivery(root, runs, runs.find(run => run.id === id))
   }
 
-  private scheduledTaskRows({ startDate, endDate }: PlanDates, brief: boolean) {
-    return this.db.prepare(`SELECT summary.id AS root_id, summary.project_id, latest.id AS run_id, latest.status,
-        json_extract(root.json, '$.title') AS title, json_extract(root.json, '$.dueDate') AS due_date, ${taskPlanStart} AS start_date,
-        ${brief ? "json_extract(root.json, '$.taskPlan.status') AS plan_status" : "json_extract(root.json, '$.taskPlan') AS plan, latest_run.json"}
-      FROM runs AS root JOIN run_summaries AS summary ON summary.id = root.id
-      JOIN run_summaries AS latest ON latest.id = (SELECT recent.id FROM run_summaries AS recent
-        WHERE recent.root_id = summary.id AND recent.archived = 0 ORDER BY recent.created_at DESC, recent.rowid DESC LIMIT 1)
-      ${brief ? '' : 'JOIN runs AS latest_run ON latest_run.id = latest.id'}
-      WHERE summary.id = summary.root_id AND summary.archived = 0 AND summary.iteration_id = ''
-        AND ${taskPlanOverlap}
-      ORDER BY due_date, title`).all(startDate, endDate)
+  private schedules = new ScheduledTasks(this)
+
+  scheduledTaskBrief(includeLinks = false) {
+    return this.schedules.scheduledTaskBrief(includeLinks)
   }
 
-  scheduledTaskBrief() {
-    const projects = new Set(this.listConfig('projects').filter(project => !project.archivedAt).map(project => project.id))
-    return this.scheduledTaskRows({ startDate: '0001-01-01', endDate: '9999-12-31' }, true).flatMap(row => {
-      if (!projects.has(String(row.project_id))) return []
-      const status = String(row.status)
-      const override = row.plan_status as PlanStatus | null
-      const delivery = !override && status === 'succeeded' ? this.taskDelivery(String(row.run_id)) : undefined
-      const counts = delivery && deliveryCounts(delivery)
-      const planStatus = override ?? scheduledPlanStatus({ status, complete: !!counts && !counts.remaining && !counts.blockedStages })
-      return planStatus === 'done' ? [] : [{ projectId: String(row.project_id), endDate: String(row.due_date), status: planStatus }]
-    })
-  }
-
-  scheduledTasks(dates: PlanDates): ScheduledTask[] {
-    return this.scheduledTaskRows(dates, false).map(row => {
-      const run = parse<Run>(row)
-      const rootId = String(row.root_id)
-      const delivery = this.taskDelivery(run.id) ?? taskChainDelivery(run, [run])
-      const { remaining, blockedStages } = deliveryCounts(delivery)
-      return { rootId, runId: run.id, projectId: String(row.project_id), title: String(row.title),
-        dueDate: String(row.due_date), status: run.status, ...(typeof row.plan === 'string' && { plan: JSON.parse(row.plan) as Run['taskPlan'] }),
-        delivery: deliveryLabel(delivery), complete: run.status === 'succeeded' && !remaining && !blockedStages }
-    })
+  scheduledTasks(dates: PlanDates) {
+    return this.schedules.scheduledTasks(dates)
   }
 
   unscheduledProjectTasks({ projectId, query, cursor }: { projectId: string; query?: string; cursor?: string }): PlanTaskCandidatePage {
@@ -589,7 +563,7 @@ export class Store {
     const manual = this.listConfig('plan-items').filter(item => item.startDate === date)
     const candidates = [...manual, ...iterations.flatMap(({ id, name, projectId, schedule }) => schedule?.startDate === date
       ? [{ id: `iteration:${id}`, name: `${projects.get(projectId)} / ${name}`, endDate: schedule.endDate }] : []),
-    ...this.scheduledTaskRows({ startDate: date, endDate: date }, true).flatMap(row => row.start_date === date && projects.has(String(row.project_id))
+    ...this.schedules.scheduledTaskRows({ startDate: date, endDate: date }, true).flatMap(row => row.start_date === date && projects.has(String(row.project_id))
       ? [{ id: `task:${row.root_id}`, name: `${projects.get(String(row.project_id))} / ${row.title}`, endDate: String(row.due_date) }] : [])]
     const valid = new Set(candidates.map(item => item.id))
     const changed = new Set(ids)
@@ -1097,6 +1071,7 @@ export class Store {
   }
 
   close() {
+    this.changes.close()
     if (this.db.isOpen) { this.flushOutput(); this.db.close() }
     if (this.runnerLock?.isOpen) this.runnerLock.close()
   }

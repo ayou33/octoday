@@ -1,3 +1,4 @@
+import { ProjectActions } from './ProjectActions.tsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronUp, Folder, FolderOpen, Inbox, KeyRound, Link2, Milestone, Pencil, Plus, Terminal, Trash2 } from 'lucide-react'
 import { elementTypeGroups, elementTypeHints, projectFields, taskElements, taskTypeLabel } from '../../shared/context.ts'
@@ -330,6 +331,8 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
             </div>
           </section>}
           {iterationError && iterationError.id === iteration?.id && <ErrorLine text={iterationError.text} />}
+          {!frozen && <ProjectActions editIteration={setIterationEdit} projectId={project.id} iterationId={iteration?.id} iterations={openIterations}
+            attention={attention ?? []} tasks={taskPlanBrief} />}
           <section className="panel"><div className="panel-header"><h2>{frozen ? '历史任务' : '最近任务'}</h2>
             <div className="action-row">
               {!frozen && <a className="button compact" href={attentionHash({ projectId: project.id, iterationId: iteration?.id,

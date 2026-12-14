@@ -30,7 +30,7 @@ export function ExperiencesView({ catalog, taskRunning }: { catalog: Catalog; ta
       const [settings, experiences] = await Promise.all([read<SettingsResponse>(settingsPath, signal), read<ProjectExperience[]>('/experiences', signal)])
       if (!signal.aborted) { setState(settings); setItems(experiences); setError('') }
     } catch (error) { if (!signal.aborted) setError(message(error)) }
-  }), [])
+  }, 0, 5000, ['experiences', 'catalog', 'runs']), [])
 
   async function update(item: ProjectExperience, status: ExperienceStatus) {
     setBusy(true)

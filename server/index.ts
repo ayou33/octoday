@@ -88,6 +88,7 @@ async function updatePreferences(next: Preferences) {
   if (!relative(preferences.dataDirectory, next.dataDirectory)) {
     const updated = { ...next, dataDirectory: preferences.dataDirectory }
     savePreferences(preferencesFile, updated)
+    store.changes.notify('preferences')
     return preferences = updated
   }
 
@@ -102,6 +103,7 @@ async function updatePreferences(next: Preferences) {
     const updated = { ...next, dataDirectory: directory }
     if (!relative(preferences.dataDirectory, directory)) {
       savePreferences(preferencesFile, updated)
+      store.changes.notify('preferences')
       return preferences = updated
     }
     const previous = store

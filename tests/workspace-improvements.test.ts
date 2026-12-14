@@ -46,3 +46,27 @@ test('历史搜索保留归并范围，匹配短词、引号、文件和续改�
   assert.equal(store.db.prepare("SELECT count(*) AS n FROM history_fts WHERE history_fts MATCH '调整布局'").get()?.n, 0)
   assert.equal(search('调整布局').length, 0)
 })
+
+test('排期摘要缓存随验收、续改、归档和手动排期变化失效', t => {
+  const store = new Store(':memory:')
+  t.after(() => store.close())
+  const run = fixture(store)
+  store.saveRun(run)
+  assert.deepEqual(store.scheduledTaskBrief(), [])
+  const before = store.scheduledTaskBrief()
+  assert.equal(store.scheduledTaskBrief(), before)
+  run.reviewItems = [{ id: 'one', text: '复查' }]
+  store.saveRun(run)
+  assert.equal(store.scheduledTaskBrief().length, 1)
+  const child = { ...run, id: 'child', createdAt: '2026-01-03T00:00:00.000Z',
+    continuation: { parentId: run.id, parentTitle: run.title, mode: 'handoff' as const, reviewItemId: 'one' },
+    reviewItems: [{ id: 'one', text: '复查', review: { status: 'passed' as const, note: '', updatedAt: run.createdAt } }] }
+  store.saveRun(child)
+  assert.deepEqual(store.scheduledTaskBrief(), [])
+  assert.equal(store.scheduledTasks({ startDate: '2026-01-01', endDate: '2026-01-31' })[0].complete, true)
+  child.archivedAt = run.createdAt
+  store.saveRun(child)
+  assert.equal(store.scheduledTaskBrief().length, 1)
+  store.saveRun({ ...run, taskPlan: { status: 'done' } })
+  assert.deepEqual(store.scheduledTaskBrief(), [])
+})

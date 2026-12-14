@@ -202,7 +202,7 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
       } catch (error) {
         if (!signal.aborted) setDifference({ changes: [], unavailable: message(error) })
       }
-    })
+    }, 0, 5000, ['catalog', 'experiences', 'runs'])
   }, [editable, id, revision])
   const stageIndex = stageOverride ?? run?.stageIndex ?? 0
   const attempt = attemptOverride ?? (run?.status === 'queued' && stageIndex === run.stageIndex ? 0 : run?.attempts[stageIndex]?.length ?? 0)

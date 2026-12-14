@@ -7,7 +7,7 @@ export const planPostponementNoteMax = 2000
 
 export type PlanDates = { startDate: string; endDate: string }
 export type PlanSchedule = PlanDates & { status: PlanStatus; notes?: string; postponementNote?: string }
-export type ScheduledTaskBrief = Pick<PlanSchedule, 'endDate' | 'status'> & { projectId: string }
+export type ScheduledTaskBrief = Pick<PlanSchedule, 'endDate' | 'status'> & { projectId: string; runId?: string; title?: string }
 export type PlanScheduleChange = Partial<PlanSchedule & { name: string }>
 export type TaskPlanSnapshot = PlanDates & Partial<Omit<PlanSchedule, keyof PlanDates>>
 

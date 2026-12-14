@@ -91,7 +91,7 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
       } catch (error) {
         if (!signal.aborted) setCalendarFailure({ month, text: message(error) })
       }
-    })
+    }, 0, 5000, ['catalog', 'plans', 'runs'])
   }, [firstVisibleDate, lastVisibleDate, month, version])
 
   useEffect(() => {

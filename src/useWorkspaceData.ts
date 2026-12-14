@@ -98,16 +98,18 @@ export function useWorkspaceData() {
     setRunning(true)
   }, [])
 
-  useEffect(() => pollVisible(refreshStatus), [refreshStatus])
+  useEffect(() => pollVisible(refreshStatus, 0, 5000, ['catalog', 'runs', 'plans', 'experiences']), [refreshStatus])
+
+  useEffect(() => pollVisible(signal => refresh(signal).catch(() => {}), 0, 30_000, ['catalog']), [refresh])
 
   useEffect(() => pollVisible(async signal => {
     const revision = preferencesRevision.current
-    await Promise.allSettled([refresh(signal), read<Preferences>('/preferences', signal).then(value => {
+    await read<Preferences>('/preferences', signal).then(value => {
       if (!signal.aborted && revision === preferencesRevision.current) applyPreferences(value)
     }).catch(error => {
       if (!signal.aborted && revision === preferencesRevision.current) setPreferencesError(message(error))
-    })])
-  }, 0, 30_000), [applyPreferences, refresh])
+    })
+  }, 0, 30_000, ['preferences']), [applyPreferences])
 
   useEffect(() => {
     const theme = preferences.theme ?? 'auto'

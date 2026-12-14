@@ -63,18 +63,20 @@ function streamPayload(event: RunEvent, scope: string | null) {
   return event
 }
 
-export function taskNoticeEvents(res: ServerResponse, client: string, taskNotifications: TaskNotificationDelivery, eventStreams: Set<ServerResponse>) {
+export function taskNoticeEvents(res: ServerResponse, client: string, taskNotifications: TaskNotificationDelivery, eventStreams: Set<ServerResponse>, store: Store) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive' })
   res.flushHeaders()
-  const disconnect = taskNotifications.connect(client, (event, data) => {
+  const publish = (event: string, data: unknown) => {
     if (res.writableEnded || res.destroyed) return false
     if (res.writableLength > 1024 * 1024) { res.end(); return false }
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
     return true
-  })
+  }
+  const disconnect = taskNotifications.connect(client, publish)
+  const unsubscribe = store.changes.subscribe(topics => publish('workspace', topics))
   const timer = setInterval(() => { if (!res.writableEnded) res.write(': heartbeat\n\n') }, 15_000)
   eventStreams.add(res)
-  res.once('close', () => { disconnect(); clearInterval(timer); eventStreams.delete(res) })
+  res.once('close', () => { unsubscribe(); disconnect(); clearInterval(timer); eventStreams.delete(res) })
 }
 
 export function events(req: IncomingMessage, res: ServerResponse, id: string, url: URL,
