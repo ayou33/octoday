@@ -26,6 +26,14 @@ function fixture(t: test.TestContext) {
   return { store, workflow, project, resource, input }
 }
 
+test('指定业务调整后，任务预览包含新旧规则对照和边界验证指引', async t => {
+  const { workflow, input } = fixture(t)
+  const preview = await workflow.previewNewTask({ ...input, taskType: 'business-change' }, 0)
+  assert.match(preview.text, /任务类型 · 业务调整/)
+  assert.match(preview.text, /原规则、新规则/)
+  assert.match(preview.text, /生效边界/)
+})
+
 test('事实按任务授权和层级比对，不自动采纳冲突或历史结论', async t => {
   const { store, workflow, project, resource, input } = fixture(t)
   const iteration = store.saveIteration({ projectId: project.id, name: '本期', description: '' })

@@ -2,6 +2,13 @@ import { taskTypeLabel } from '../../shared/context.ts'
 import type { TaskType } from '../../shared/context.ts'
 import type { Run } from '../../shared/contracts.ts'
 
+const businessSubject = /业务逻辑|业务流程|规则|领取条件|触发条件|结算方式|计算方式|发放方式|领取次数|领取上限/
+const businessChange = new RegExp([
+  '业务调整|业务(?:规则|逻辑|流程)?变更',
+  `(?:调整|修改|变更|更改)[^，。；、不\\n]{0,12}(?:${businessSubject.source})`,
+  `(?:${businessSubject.source})(?:调整|改为|改成|变更为|从.{1,12}改)`,
+].join('|'))
+
 const signals: [TaskType, RegExp][] = [
   ['requirements', /需求整理|梳理需求|整理需求|编写需求文档|撰写需求/],
   ['feasibility', /可行性|是否可行|方案对比|比较方案/],
@@ -10,11 +17,13 @@ const signals: [TaskType, RegExp][] = [
   ['integration', /联调|对接接口|接口对接|接入接口|接口字段|接口返回/],
   ['migration', /移植|迁移|参考工程/],
   ['refactor', /重构|性能优化|优化性能|降低耗时/],
+  ['business-change', businessChange],
   ['verification', /验收|回归测试|验证|复测/],
   ['development', /新增|实现|开发功能|添加功能/],
 ]
 const categories: Partial<Record<TaskType, string[]>> = {
   requirements: ['需求', '验收'], design: ['设计'], integration: ['接口'], migration: ['参考'],
+  'business-change': ['需求', '验收', '开发约定'],
   verification: ['验收', '测试'], development: ['需求', '开发约定'], refactor: ['规范', '开发约定'],
 }
 const noise = new Set('一下 看下 这个 任务 当前 继续 之前 需要 相关 进行 问题 还有 剩下 下的 其他 保持 不变 修复 优化 实现 根据'.split(' '))
@@ -55,18 +64,18 @@ export function legacyNameScore(goal: string) {
 }
 
 export function legacyType(goal: string) {
-  return signals.find(([, pattern]) => pattern.test(goal))?.[0] ?? (visualPattern.test(goal) ? 'design' : undefined)
+  return signals.find(([type, pattern]) => type !== 'business-change' && pattern.test(goal))?.[0] ?? (visualPattern.test(goal) ? 'design' : undefined)
 }
 
 function intents(goal: string) {
-  const positive = goal.replace(/(?:不要|不用|无需|不必|禁止|不允许|暂不|不做|别|不再|不)(?:再|做|进行|去)?(?:修复|排查|验证|验收|复测|实现|新增|重构|联调|对接接口|迁移|优化性能|还原界面)/g, ' ')
+  const positive = goal.replace(/(?:不要|不用|无需|不必|禁止|不允许|暂不|不做|别|不再|不)(?:再|做|进行|去)?(?:修复|排查|验证|验收|复测|实现|新增|重构|联调|对接接口|迁移|优化性能|还原界面|业务调整|调整|修改|变更|更改)/g, ' ')
   const actions = positive.replace(/(?:现有|当前|已有|分析|检查|查看)实现|实现(?:方式|方案|原理|细节|逻辑|代码|情况)/g, ' ')
   const types = signals.filter(([, pattern]) => pattern.test(actions)).map(([type]) => type)
   const visual = visualPattern.test(positive)
   if (visual && !types.includes('design')) types.push('design')
   const first = /^(?:请|先|只需|仅需|只|仅|帮我|\s)*(?:验证|复测|验收|回归测试)/.test(positive) ? 'verification'
     : types.includes('development') && !/如何实现/.test(positive)
-      && !types.some(type => ['requirements', 'feasibility', 'bugfix', 'migration', 'refactor'].includes(type)) ? 'development'
+      && !types.some(type => ['requirements', 'feasibility', 'bugfix', 'migration', 'refactor', 'business-change'].includes(type)) ? 'development'
     : types[0]
   return { first, types, visual }
 }

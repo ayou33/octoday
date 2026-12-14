@@ -513,6 +513,7 @@ test('在项目和迭代中配置资料、启动任务并使用流水线', { tim
   const taskType = page.getByLabel('任务类型（可选）', { exact: true })
   assert.equal(await taskType.inputValue(), 'integration')
   assert.equal(await taskType.locator('option[value="design"]').count(), 1)
+  assert.equal(await taskType.locator('option[value="business-change"]').textContent(), '业务调整')
   assert.equal(await taskType.locator('option[value="verification"]').count(), 1)
   await page.getByText('执行设置（可选）', { exact: true }).click()
   const selectedExecutor = page.getByLabel('执行器', { exact: true })

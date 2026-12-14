@@ -60,6 +60,7 @@ export const taskTypes = {
     hint: '评估目标是否可行，比较备选方案并给出建议。',
   },
   development: { label: '功能开发', hint: '实现页面或业务功能。' },
+  'business-change': { label: '业务调整', hint: '修改已有业务规则、触发条件或处理流程，保留未涉及的行为。' },
   design: { label: '设计还原', hint: '对照设计稿实现或校正界面。' },
   integration: { label: '接口联调', hint: '接入接口并核对数据和交互状态。' },
   migration: { label: '移植', hint: '将参考工程的功能适配到当前项目。' },
@@ -71,7 +72,7 @@ export const taskTypes = {
 export type TaskType = keyof typeof taskTypes
 
 export const taskTypeGroups = [
-  { label: '梳理与实现', types: ['requirements', 'feasibility', 'development', 'design', 'integration', 'migration'] },
+  { label: '梳理与实现', types: ['requirements', 'feasibility', 'development', 'business-change', 'design', 'integration', 'migration'] },
   { label: '维护与验证', types: ['bugfix', 'refactor', 'verification'] },
 ] satisfies { label: string; types: TaskType[] }[]
 

@@ -1,6 +1,32 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { focusedExcerpt, rankSources, sourceBudgets, taskFocus } from '../server/run/task-focus.ts'
+import { focusedExcerpt, legacyType, rankSources, sourceBudgets, taskFocus } from '../server/run/task-focus.ts'
+import { taskTypeGroups, taskTypeLabel } from '../shared/context.ts'
+import { preferencesSchema } from '../server/preferences.ts'
+
+test('业务调整可选为默认类型，关联专用指引、需求和验收资料', () => {
+  const type = 'business-change'
+  assert.equal(taskTypeLabel(type), '业务调整')
+  assert.equal(taskTypeGroups.flatMap(group => group.types).filter(item => item === type).length, 1)
+  assert.equal(preferencesSchema.shape.defaultTaskType.parse(type), type)
+  const task = { title: '', brief: '', goal: '调整奖励领取条件，新增等级限制' }
+  const focus = taskFocus(task)
+  assert.equal(focus.type, type)
+  assert.deepEqual(focus.categories, ['需求', '验收', '开发约定'])
+  assert.equal(legacyType(task.goal), 'development')
+  assert.equal(taskFocus({ ...task, taskType: 'development' }).type, 'development')
+  assert.equal(taskFocus({ ...task, goal: '继续落实' }, task.goal).type, type)
+})
+
+test('业务调整区分修复、验证、视觉和否定要求', () => {
+  const infer = (goal: string) => taskFocus({ title: '', brief: '', goal }).type
+  assert.equal(infer('业务调整'), 'business-change')
+  assert.equal(infer('奖励结算方式改为按周结算'), 'business-change')
+  assert.equal(infer('只验证业务规则调整后的结果'), 'verification')
+  assert.equal(infer('修复业务调整后余额不对的问题'), 'bugfix')
+  assert.equal(infer('调整按钮间距，不修改业务逻辑'), 'design')
+  assert.equal(infer('不要调整领取条件'), undefined)
+})
 
 test('目标推断优先保留用户指定类型，短句可参考上轮，缺乏线索时不强行分类', () => {
   const task = { title: '', brief: '', goal: '对照 Figma 还原奖励弹窗，先给方案' }
