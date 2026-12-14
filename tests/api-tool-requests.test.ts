@@ -62,15 +62,14 @@ test('厂商 API 只读任务在本机预检，能读工作区，拒绝写入、
   assert.deepEqual(results.slice(1).map(item => item.error), ['当前任务为只读运行模式', '当前任务为只读运行模式'])
 })
 
-test('只读预检与直接启动均拒绝受限项目、仅优化 API 及不能保证只读的本机执行器', async t => {
+test('只读预检与直接启动均拒绝受限项目和仅优化 API', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close() })
   const project = store.saveConfig('projects', { name: '受限项目', directory: process.cwd(), description: '', apiFiles: false, testCommand: null })
   const api = store.saveModelApi({ provider: 'deepseek', model: 'test' }, 'test-key')
   const optimizer = store.saveModelApi({ provider: 'deepseek', model: 'test', purpose: 'optimization' }, 'test-key', 'api:other')
-  const engine = store.saveConfig('engines', { name: 'Cursor', provider: 'cursor', executable: '', model: '', mode: 'ask' })
-  for (const [config, error] of [[api, /工作区/], [optimizer, /只读执行器/], [engine, /只读沙箱/]] as const) {
+  for (const [config, error] of [[api, /工作区/], [optimizer, /只读执行器/]] as const) {
     const input = dispatchSchema.parse({ requestId: randomUUID(), projectId: project.id, engineId: config.id,
       goal: '检查项目', firstReadOnly: true, apiFiles: true })
     await assert.rejects(workflow.checkNewLaunch(input), error)

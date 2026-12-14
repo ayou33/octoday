@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { isApiExecutor } from '../../shared/contracts.ts'
 import type { Attempt, Executor, Run, RunEvent, StageSnapshot } from '../../shared/contracts.ts'
+import { parallelFileWarning } from '../../shared/task-review.ts'
 import { continuationSession, sessionFrom, splitHandoff } from '../../shared/continuations.ts'
 import type { ContextStamp, Handoff } from '../../shared/continuations.ts'
 import { legacyIterationElements, projectFields } from '../../shared/context.ts'
@@ -48,6 +49,7 @@ export function handoffText(parent: Run) {
       `原目标：${excerpt(parent.goal || parent.title, 600)}`,
       `中断阶段：${stage?.name ?? '任务执行'}。请先检查当前工作区，再继续未完成的工作。`,
       latestOutput && `已保存的输出：${excerpt(latestOutput, 650)}`,
+      parallelFileWarning(attempt),
       files && files.coverage !== 'unavailable'
         ? `已记录文件改动：${files.total} 项。${excerpt(files.files.slice(0, 8).map(file => file.path).join('、'), 380)}`
         : '该阶段的文件改动尚未核对。',

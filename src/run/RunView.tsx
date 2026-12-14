@@ -42,6 +42,8 @@ import { useElapsed } from './useElapsed.ts'
 import { runAlert } from './run-alert.ts'
 import { details, textOf, transcriptMessages } from './run-text.ts'
 import type { Frame, RecordData } from './run-text.ts'
+import { retryableVerification } from '../../shared/task-review.ts'
+import { ExecutionBadge, RunNow } from '../tasks/RunNow.tsx'
 import { useExecutionLog, useRun } from './useRun.ts'
 import { rawLogEvents, stageLogKey, turnLogKey } from './run-log.ts'
 
@@ -60,6 +62,7 @@ function dispatchFromSavedRun(run: Run, goal: string, goalImages?: Dispatch['goa
     title: explicitTaskTitle(run),
     taskType: run.taskType,
     details: run.details,
+    readOnly: run.readOnly,
     approvalMode: run.approvalMode,
     engineId: engine?.id,
     templateId: run.templateId,
@@ -286,8 +289,7 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
   const saved = status === 'saved'
   const actionable = !terminalStatuses.has(status) && status !== 'stopping' && !saved
   const sessionWait = actionable ? run.sessionWait : null
-  const lastAcceptance = run.attempts[run.stageIndex]?.at(-1)?.acceptance
-  const acceptanceFailed = status === 'succeeded' && (lastAcceptance?.status === 'failed' || lastAcceptance?.status === 'blocked')
+  const acceptanceFailed = status === 'succeeded' && retryableVerification(run.attempts[run.stageIndex]?.at(-1), run.stages[run.stageIndex])
   const retry = !iterationArchived && !projectArchived && (['failed', 'stopped', 'interrupted'].includes(status)
     || acceptanceFailed)
   const retryWithHandoff = retry && !!handoffRetrySource(run)
@@ -333,7 +335,7 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
   const canExtractExperience = (run.started || run.attempts.some(attempts => attempts.length > 0)) && canArchiveTask(run)
     && catalog.projects.some(project => project.id === run.project.id && !project.archivedAt)
     && (!run.iteration || catalog.iterations.some(iteration => iteration.id === run.iteration?.id && !iteration.archivedAt))
-  const canChangeApproval = actionable && !run.firstReadOnly && run.stages.slice(run.stageIndex).some(item => item.engine)
+  const canChangeApproval = actionable && !run.readOnly && run.stages.slice(run.stageIndex).some(item => item.engine)
   const historical = stageIndex < run.stageIndex || (attempt > 0 && (status === 'queued' || attempt !== run.attempts[stageIndex]?.length))
   const sentPrompt = textOf(details(stageLog?.firstInput?.data).text)
   const logMessage = history?.failed ? '执行记录连接中断，正在重连…' : '正在加载此范围的执行记录…'
@@ -587,6 +589,7 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
           : <button className="run-title-button" type="button" title="点击修改任务名称" disabled={busy} onClick={() => setTitleDraft(title)}>
             {title}
           </button> : title}</h1>
+        <ExecutionBadge run={run} />
         <span className="run-scope">
           <a href={`#/projects/${run.project.id}`}>{run.project.name}</a>
           {run.iteration && <><span className="run-scope-sep">/</span><a href={`#/projects/${run.project.id}/iterations/${run.iteration.id}`}>{run.iteration.name}</a></>}
@@ -607,6 +610,7 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
         {editable && <button className="button compact" disabled={busy} onClick={() => onEdit(run)}><Pencil size={15} />编辑任务</button>}
         {canDeleteUnstartedTask(run) && <button type="button" className="button compact danger" disabled={busy}
           onClick={() => void deleteUnstarted()}><Trash2 size={15} />{busyAction === 'delete' ? '正在删除…' : '删除任务'}</button>}
+        {status === 'queued' && <RunNow key={run.id} run={run} disabled={busy} onStart={accept} onError={setActionError} />}
         {actionable && <button className="button compact danger" disabled={busy} onClick={() => { if (window.confirm(`停止任务「${run.title}」？`)) void action('stop') }}><Square size={14} />停止</button>}
         {retry && <button className={`button compact${status === 'interrupted' && canContinue ? '' : ' primary'}`} disabled={busy}
           onClick={() => setRetryOpen(true)}><RotateCcw size={15} />{retryLabel}</button>}

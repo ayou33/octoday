@@ -1,3 +1,4 @@
+import { preferredReadOnlyEngine, readOnlyBlocker, readOnlyOptions, readOnlyWarning } from '../../shared/read-only.ts'
 import { reviewSuggestions } from '../../shared/review-suggestions.ts'
 import { DraftContextPreview } from './DraftContextPreview.tsx'
 import { draftPrefix, restoreText } from './task-draft.ts'
@@ -37,13 +38,16 @@ export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffO
     return { ...taskGoalValue(), text }
   })
   const [includeScreenshot, setIncludeScreenshot] = useState(false)
+  const [inspect, setInspect] = useState(false)
   const [write, setWrite] = useState(false)
-  const [requestIds] = useState(() => ({ resume: crypto.randomUUID(), handoff: crypto.randomUUID(), write: crypto.randomUUID() }))
+  const [requestIds] = useState(() => ({ resume: crypto.randomUUID(), handoff: crypto.randomUUID(), write: crypto.randomUUID(), inspect: crypto.randomUUID() }))
   const recovering = parent.status === 'interrupted'
   const source = continuationSession(parent)
   const sourceEngine = source?.engine ?? parent.stages[parent.stageIndex]?.engine
   const readOnly = (recovering && parent.stages[parent.stageIndex]?.kind === 'test') || (!!sourceEngine && sourceEngine.mode !== 'agent')
-  const canResume = !handoffOnly && !write && !!source && !isApiExecutor(source.engine)
+  const inspectReason = sourceEngine && readOnlyBlocker(sourceEngine, parent.project, parent)
+  const warning = (inspect || (!write && parent.readOnly)) && readOnlyWarning(sourceEngine)
+  const canResume = !handoffOnly && !write && !inspect && !!source && !isApiExecutor(source.engine)
   const empty = !goal.text.trim() && !goal.images.length
 
   const draft = useTaskDraft(draftPrefix(dataDirectory, parent.project.id, parent.iteration?.id,
@@ -53,8 +57,9 @@ export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffO
 
   async function start(mode: 'resume' | 'handoff') {
     const result = await request<Run>('/runs', 'POST', {
-      requestId: requestIds[write ? 'write' : mode], projectId: parent.project.id, iterationId: parent.iteration?.id, ...await taskGoalPayload(goal), brief: '',
-      taskType: parent.taskType ?? '', approvalMode: recovering ? 'manual' : parent.approvalMode,
+      requestId: requestIds[inspect ? 'inspect' : write ? 'write' : mode], projectId: parent.project.id, iterationId: parent.iteration?.id, ...await taskGoalPayload(goal), brief: '',
+      taskType: parent.taskType ?? '', readOnly: inspect || undefined,
+      approvalMode: recovering || write ? 'manual' : parent.approvalMode,
       continuation: { parentId: parent.id, mode, write: write || undefined, reviewItemId: reviewItem?.id,
         includeReviewScreenshot: includeScreenshot || undefined },
     } satisfies Dispatch)
@@ -78,7 +83,7 @@ export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffO
         <Check checked={includeScreenshot} onChange={setIncludeScreenshot}>随任务发送验收截图给执行器</Check>
         <a href={goalImageUrl(parent.id, reviewImageId(reviewItem.id))} target="_blank" rel="noreferrer">查看原验收截图</a>
       </div>}
-      {recovering && <p className="caption">先核对工作区已有改动，再填写接下来要做什么。本次恢复使用手动授权。</p>}
+      {recovering && <p className="caption">先核对工作区已有改动，再填写接下来要做什么。{parent.readOnly && !write ? '只读续接会拒绝额外授权。' : '写入时使用手动授权。'}</p>}
       {recovering && !!parent.recovery?.followups.length && <details className="optional-fields">
         <DisclosureSummary>未发送的补充消息</DisclosureSummary>
         <div className="optional-body">{parent.recovery.followups.map(item => <div key={item.id} className="recovery-draft">
@@ -88,7 +93,10 @@ export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffO
           }))}>加入任务目标</button>
         </div>)}</div>
       </details>}
-      {readOnly && <Check checked={write} onChange={setWrite} detail="使用已保存的只读产出，在新会话中按本次目标写入工作区。">允许写入工作区</Check>}
+      {!readOnly && sourceEngine && <Check checked={inspect} onChange={setInspect} disabled={!!inspectReason}
+        detail={inspectReason ?? '通过交接开启只读会话，可与其他任务并行。'}>只读任务</Check>}
+      {readOnly && <Check checked={write} onChange={setWrite} detail="使用已保存的只读产出，开启手动授权的写入会话。">允许写入工作区</Check>}
+      {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
       {canResume && !recovering && <SessionContext key={parent.id} runId={parent.id} />}
       {!write && !canResume && <p className="caption">将使用交接摘要和最新项目资料开启新会话。</p>}
     </EditForm>
@@ -147,7 +155,7 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
   const [form, setForm] = useState<Dispatch>(() => ({ requestId: run?.id ?? crypto.randomUUID(), projectId: project.id,
     iterationId: defaultIteration?.id ?? (chooseProjectScope ? null : undefined), brief: run?.brief ?? '',
     workspaceDirectory, title: run && explicitTaskTitle(run), dueDate: run?.dueDate, planStartDate: run?.taskPlan?.startDate ?? run?.dueDate,
-    details: run?.details, approvalMode: run?.approvalMode, engineId: hasExecutor(catalog, preferredEngine) ? preferredEngine : '',
+    details: run?.details, readOnly: run?.readOnly, approvalMode: run?.readOnly ? undefined : run?.approvalMode, engineId: hasExecutor(catalog, preferredEngine) ? preferredEngine : '',
     apiFiles: run?.apiFiles, apiExcluded: run?.apiExcluded, extraResourceIds: run?.extraResourceIds, acceptance: run?.stages[0]?.acceptance,
     templateId: run?.templateId ?? catalog.templates.find(template => template.name === run?.templateName)?.id }))
   const [type, setType] = useState<string>(run ? knownType || (run.taskType ? 'custom' : '') : preferences.defaultTaskType)
@@ -161,21 +169,38 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
   const resources = taskElements(catalog.resources, project.id, iteration?.id)
   const basisOptions = resources.slice().sort((a, b) => Number(!!(b.critical || b.factStatus)) - Number(!!(a.critical || a.factStatus)))
   const elements = resources.length
-  const template = catalog.templates.find(item => item.id === form.templateId)
-  const defaultId = form.engineId || preferredEngine
+  const readOnly = run?.continuation?.write ? false : !!(form.readOnly || (run?.continuation && run.readOnly))
+  const choices = readOnlyOptions([...catalog.engines, ...(catalog.modelApis ?? [])], project, form)
+  const [regularEngine, setRegularEngine] = useState<string>()
+  const selected = choices.find(({ engine, reason }) => !reason && engine.id === form.engineId)?.engine
+  const readEngine = readOnly ? selected : undefined
+  const warning = readOnlyWarning(readEngine)
+  function toggleReadOnly(value: boolean) {
+    if (value) setRegularEngine(form.engineId)
+    const preferred = preferredReadOnlyEngine(catalog.engines, selected)
+    setForm({ ...form, readOnly: value,
+      approvalMode: !value && run?.readOnly ? 'manual' : form.approvalMode,
+      engineId: value ? preferred?.id ?? '' : regularEngine ?? form.engineId })
+  }
+  const execution = readOnly ? {
+    readOnly: true, engineId: readEngine?.id ?? '', templateId: undefined, acceptance: undefined,
+    approvalMode: 'auto-deny' as const, extraResourceIds: undefined,
+  } : { readOnly: false, engineId: form.engineId, templateId: form.templateId, acceptance: form.acceptance,
+    approvalMode: form.approvalMode, extraResourceIds: form.extraResourceIds }
+  const template = catalog.templates.find(item => item.id === execution.templateId)
+  const defaultId = execution.engineId || (readOnly ? '' : preferredEngine)
   const stages = template ? template.stages.filter(stage => stage.kind === 'agent' || stage.analyzeTest)
     .map(stage => ({ ...stage, api: (stage.engineId || defaultId).startsWith('api:') }))
-    : [{ name: '任务执行', allResources: true, resourceIds: [], api: defaultId.startsWith('api:') }]
+    : [{ name: '任务执行', allResources: !readOnly, resourceIds: [], api: defaultId.startsWith('api:') }]
   const hasProjectNotes = !!project.description.trim() || projectFields.some(({ key }) => project.context?.[key]?.trim())
   const scope = iteration ? '项目和迭代' : '项目'
   const hasGuide = !!(project.agentGuide || iteration?.agentGuide)
-  const contextNote = hasProjectNotes || iteration?.description || hasGuide || elements
+  const contextNote = readOnly ? '只读任务使用项目背景和适用指引，不自动读取登记的在线要素。' : hasProjectNotes || iteration?.description || hasGuide || elements
     ? `自动使用${scope}上下文。${form.templateId ? '要素由模板各阶段选择。' : `已关联 ${elements} 个要素。`}`
     : 'Agent 会从工作目录探索相关背景。'
   const launchInput = { requestId: form.requestId, projectId: form.projectId, iterationId: form.iterationId, workspaceDirectory,
-    engineId: form.engineId, templateId: form.templateId, taskType: type === 'custom' ? customType : type,
-    approvalMode: form.approvalMode, acceptance: form.acceptance, apiFiles: form.apiFiles, apiExcluded: form.apiExcluded,
-    extraResourceIds: form.extraResourceIds }
+    ...execution, taskType: type === 'custom' ? customType : type,
+    apiFiles: form.apiFiles, apiExcluded: form.apiExcluded }
   const showSchedule = !form.iterationId && !run?.continuation
   const previousDates = run?.dueDate ? taskPlanDates(run.taskPlan?.startDate, run.dueDate) : undefined
   const today = localPlanDate()
@@ -231,14 +256,15 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
     if (!run?.continuation?.reviewItemId && reviewItems.some(item => item.text.trim() && item.resourceId && !resourceIds.has(item.resourceId))) {
       throw new Error('验收依据已不在当前范围，请在验收清单重新选择或解除关联')
     }
-    const task = { ...form,
+    if (readOnly && !readEngine) throw new Error('请选择可执行任务的只读执行器')
+    const task = { ...form, ...execution,
       dueDate: showSchedule && form.dueDate !== run?.dueDate ? form.dueDate : undefined,
       planStartDate: showSchedule && form.planStartDate !== previousDates?.startDate ? form.planStartDate : undefined,
       title: form.title?.trim() || undefined, taskType, ...await taskGoalPayload(goal),
       reviewItems: reviewItems.map(item => ({ ...item, text: item.text.trim() })).filter(item => item.text),
       ...(form.iterationId === null && {
         apiExcluded: form.apiExcluded?.filter(id => resourceIds.has(id)),
-        extraResourceIds: form.extraResourceIds?.filter(id => resourceIds.has(id)),
+        extraResourceIds: execution.extraResourceIds?.filter(id => resourceIds.has(id)),
       }) }
     try {
       const result = run
@@ -340,26 +366,35 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
               onChange={event => setForm({ ...form, details: { ...form.details, [key]: event.target.value } })} /></Field>)}
             <Field label="其他补充"><textarea rows={2} value={form.brief} onChange={event => setForm({ ...form, brief: event.target.value })} /></Field>
           </div></details>
-          <details className="optional-fields"><DisclosureSummary>执行设置（可选）</DisclosureSummary><div className="optional-body">
-            <Field label="执行器"><select value={form.engineId} onChange={event => setForm({ ...form, engineId: event.target.value })}>
-              <option value="">自动选择执行器</option><ExecutorOptions catalog={catalog} />
+          <Check checked={readOnly} onChange={toggleReadOnly}
+            disabled={!!run?.continuation && !!(run.readOnly || run.continuation.write)}
+            detail={readOnly ? '可与其他任务并行。拒绝额外授权，不运行流水线或自动验收。' : undefined}>只读任务</Check>
+          {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
+          <details className="optional-fields" open={readOnly || undefined}><DisclosureSummary>执行设置（可选）</DisclosureSummary><div className="optional-body">
+            <Field label="执行器"><select value={execution.engineId} onChange={event => setForm({ ...form, engineId: event.target.value })}>
+              {readOnly ? <>
+                <option value="" disabled>请选择只读执行器</option>
+                {choices.map(({ engine, reason, warning }) => <option key={engine.id} value={engine.id} disabled={!!reason}>
+                  {engine.name}{reason ? ' · ' + reason : warning && ' · 无法保证只读'}
+                </option>)}
+              </> : <><option value="">自动选择执行器</option><ExecutorOptions catalog={catalog} /></>}
             </select></Field>
-            <Field label="授权模式"><select value={form.approvalMode ?? ''} onChange={event => setForm({ ...form, approvalMode: (event.target.value || undefined) as ApprovalMode | undefined })}>
+            <Field label="授权模式"><select disabled={readOnly} value={execution.approvalMode ?? ''} onChange={event => setForm({ ...form, approvalMode: (event.target.value || undefined) as ApprovalMode | undefined })}>
               <ApprovalOptions inherit />
             </select></Field>
-            <Field label="流水线模板"><select value={form.templateId ?? ''} onChange={event => setForm({ ...form, templateId: event.target.value || undefined })}>
+            <Field label="流水线模板"><select disabled={readOnly} value={execution.templateId ?? ''} onChange={event => setForm({ ...form, templateId: event.target.value || undefined })}>
               <option value="">由 Agent 直接执行</option>{catalog.templates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}
             </select></Field>
-            {!template && <Field label="目标验收" detail="可核对实际改动，或执行项目配置中的测试命令。"><select value={form.acceptance ?? ''}
+            {!template && <Field label="目标验收" detail={readOnly ? undefined : "可核对实际改动，或执行项目配置中的测试命令。"}><select disabled={readOnly} value={execution.acceptance ?? ''}
               onChange={event => setForm({ ...form, acceptance: (event.target.value || undefined) as Dispatch['acceptance'] })}>
               <option value="">手动验收</option><option value="changes">验证文件改动</option><option value="test">运行项目测试</option>
             </select></Field>}
           </div></details>
           {(hasGuide || stages.some(stage => stage.api) || (!!template && !!resources.length)) &&
-            <ContextScope project={project} iteration={iteration} resources={resources} stages={stages} task={form}
+            <ContextScope project={project} iteration={iteration} resources={resources} stages={stages} task={{ ...form, ...execution }}
             edit={value => setForm(current => ({ ...current, ...value }))} />}
           <p className="caption">{contextNote}</p>
-          {!run && <DraftContextPreview key={form.templateId ?? ''} template={template} hasImages={!!goal.images.length}
+          {!run && <DraftContextPreview key={execution.templateId ?? ''} template={template} hasImages={!!goal.images.length}
             input={{ ...launchInput, title: form.title?.trim() || undefined, ...taskGoalPreview(goal), brief: form.brief,
               details: form.details, reviewItems: reviewItems.filter(item => item.text.trim()) }} />}
           {!run && <LaunchCheck key={JSON.stringify([launchInput, goal.text.slice(0, 4000)])} path="/runs/launch-check" input={{ ...launchInput, goal: goal.text.trim().slice(0, 4000) || undefined }} />}

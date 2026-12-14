@@ -700,6 +700,10 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     if (id && req.method === 'POST' && action) {
       const body = object(await json(req))
       if (action === 'archive') workflow.requireUnarchivedRun(id)
+      if (action === 'run-now' && parts.length === 4) {
+        const check = workflow.runNow(id, z.string().length(64).optional().parse(body.confirmation))
+        return send(res, check.confirmation ? check : { ...check, run: publicRun(workflow.requireRun(id), true) })
+      }
       if (action === 'advance') workflow.advance(id)
       else if (action === 'start') await workflow.start(id, z.number().int().nonnegative().optional().parse(body.revision))
       else if (action === 'stop') workflow.stop(id)

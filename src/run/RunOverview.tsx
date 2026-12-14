@@ -1,3 +1,4 @@
+import { parallelFileWarning } from '../../shared/task-review.ts'
 import { read } from '../api.ts'
 import { DisclosureSummary } from '../components/ui.tsx'
 import type { TaskTrail, TrailItem } from '../../shared/task-trail.ts'
@@ -37,7 +38,7 @@ function FileSummaryCard({ run, rows, onInspect }: { run: Run; rows: StageEviden
             <button type="button" className="run-evidence-row" aria-label={`查看${row.stage.name}的文件变更`}
               onClick={() => onInspect(row.index, 'files')}>
               <span className="run-evidence-row-stage">{row.stage.name}</span>
-              <span className="run-evidence-row-value">{files.total} 个文件</span>
+              <span className="run-evidence-row-value">{files.total} 个文件{parallelFileWarning(row.attempt) && ' · 归属待核对'}</span>
               <ArrowRight size={13} />
             </button>
           </li>
@@ -86,6 +87,7 @@ function FileSummaryCard({ run, rows, onInspect }: { run: Run; rows: StageEviden
     ].filter(Boolean).join(' · ')
     return <article className="run-evidence-card">
       <header><h4><FileDiff size={15} />文件变更</h4><span className="run-evidence-value">{files.total} 个文件</span></header>
+      {parallelFileWarning(row.attempt) && <p className="task-execution-warning">{parallelFileWarning(row.attempt)}</p>}
       <p className="run-evidence-detail">{breakdown || '已记录文件变更'}</p>
       <p className="run-evidence-meta">{[coverageLabels[files.coverage], run.templateName && row.stage.name,
         files.total > files.files.length && `仅统计列出的 ${files.files.length} 个`].filter(Boolean).join(' · ')}</p>

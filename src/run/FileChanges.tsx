@@ -1,3 +1,4 @@
+import { parallelFileWarning } from '../../shared/task-review.ts'
 import { File, FileDiff, ChevronRight } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { Attempt, FileChangePreview } from '../../shared/contracts.ts'
@@ -44,11 +45,12 @@ export function FileChanges({ attempt, runId, stage, initialPath }: { attempt: A
   const [previewPath, setPreviewPath] = useState(initialPath)
   const previewId = useId()
   const changes = attempt.fileChanges
+  const warning = parallelFileWarning(attempt)
   const legacy = attempt.acceptance?.files?.map(path => ({ path, kind: 'unknown' as const }))
   const files = changes?.files ?? legacy ?? []
   if (!files.length) {
     if (changes?.coverage === 'workspace' || changes?.coverage === 'api') {
-      return <Empty icon={FileDiff} title="本次尝试暂无文件变更" />
+      return <Empty icon={FileDiff} title="本次尝试暂无文件变更">{warning}</Empty>
     }
     if (changes?.coverage === 'unavailable') {
       return <Empty icon={FileDiff} title="未能核对工作区">{fileCheckIssue(changes.issue) ?? '工作目录可能超出扫描范围，或部分文件无法读取。'}</Empty>
@@ -58,6 +60,7 @@ export function FileChanges({ attempt, runId, stage, initialPath }: { attempt: A
   const total = changes?.total ?? files.length
   const counts = changes && total === files.length ? fileBreakdown(files) : undefined
   return <section className="run-file-changes" aria-label="本次尝试的文件变更">
+    {warning && <p className="task-execution-warning">{warning}</p>}
     <header className="file-change-summary">
       <div className="file-change-heading">
         <h3><FileDiff size={17} aria-hidden="true" />{total} 个变更文件</h3>

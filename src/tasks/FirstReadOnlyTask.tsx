@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Folder } from 'lucide-react'
 import type { Engine, Iteration, LaunchCheckResult, Project, Run } from '../../shared/contracts.ts'
 import type { ModelApiProfile } from '../../shared/prompt-optimizer.ts'
-import { readOnlyBlocker } from '../../shared/read-only.ts'
+import { preferredReadOnlyEngine, readOnlyOptions, readOnlyWarning } from '../../shared/read-only.ts'
 import { engineGuides } from '../../shared/engines.ts'
 import { request } from '../api.ts'
 import { EngineCommand } from '../catalog/EnginesView.tsx'
@@ -18,8 +18,8 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, mode
 }) {
   const [requestId] = useState(() => crypto.randomUUID())
   const [goal, setGoal] = useState<RichTextValue>({ text: example, images: [] })
-  const options = [...engines, ...modelApis].map(engine => ({ engine, reason: readOnlyBlocker(engine, project) }))
-  const [selection, setSelection] = useState(() => engines.find(engine => engine.provider === 'codex')?.id ?? '')
+  const options = readOnlyOptions([...engines, ...modelApis], project)
+  const [selection, setSelection] = useState(() => preferredReadOnlyEngine(engines)?.id ?? '')
   const selected = options.find(option => option.engine.id === selection && !option.reason)?.engine
   const engineId = selected?.id ?? ''
   const api = selected && 'hasApiKey' in selected ? selected : undefined
@@ -30,18 +30,19 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, mode
   const key = JSON.stringify([selected, projectId, iterationId, directory, checkVersion])
   const result = check?.key === key ? check.result : undefined
   const health = result?.firstReadOnlyHealth
+  const warning = readOnlyWarning(selected)
   const ready = api ? result?.firstReadOnlyApi?.id === api.id && result.firstReadOnlyApi.model === api.model
-    : !!health?.connected && health.auth === 'ready' && !!health.sessionReady
+    : !!health?.connected && (health.auth === 'ready' || (!!warning && health.auth === 'unknown')) && !!health.sessionReady
   const checking = !!engineId && check?.key !== key
-  const guide = engineGuides.codex
+  const guide = selected && 'provider' in selected && !('hasApiKey' in selected) ? engineGuides[selected.provider] : undefined
 
   function statusText() {
     if (!selected) return options.some(option => !option.reason) ? '请选择执行器' : '暂无可用的只读执行器，请检查配置'
-    if (checking) return api ? '正在检查 API 配置…' : '正在检查 Codex 连接…'
+    if (checking) return api ? '正在检查 API 配置…' : '正在检查 ' + selected.name + ' 连接…'
     if (api) return ready ? 'API 只读配置已就绪，尚未请求模型' : 'API 配置检查未通过'
-    if (ready) return 'Codex 只读会话已就绪'
-    if (health?.auth === 'required') return 'Codex 需要登录'
-    return health && !health.installed ? '未找到 Codex CLI' : '只读连接尚未就绪'
+    if (ready) return selected.name + (warning ? ' 已建立会话' : ' 只读会话已就绪') + (health?.auth === 'unknown' ? '，登录状态待确认' : '')
+    if (health?.auth === 'required') return selected.name + ' 需要登录'
+    return health && !health.installed ? '未找到 ' + selected.name + ' CLI' : '只读连接尚未就绪'
   }
 
   useEffect(() => {
@@ -76,21 +77,22 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, mode
       <Field label="执行器">
         <select value={engineId} onChange={event => setSelection(event.target.value)}>
           {!engineId && <option value="" disabled>请选择只读执行器</option>}
-          {options.map(({ engine, reason }) => <option key={engine.id} value={engine.id} disabled={!!reason}>
-            {'hasApiKey' in engine ? '厂商 API' : '本机'} · {engine.name}{reason && '（' + reason + '）'}
+          {options.map(({ engine, reason, warning }) => <option key={engine.id} value={engine.id} disabled={!!reason}>
+            {'hasApiKey' in engine ? '厂商 API' : '本机'} · {engine.name}{reason ? '（' + reason + '）' : warning && ' · 无法保证只读'}
           </option>)}
         </select>
       </Field>
+      {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
       <p className="caption">{api
         ? '开始后会向厂商 API（' + api.model + '）发送任务内容、项目上下文及按需读取的文件内容。仅开放读取工具，不能写入文件。'
-        : selected ? '使用本机只读沙箱。任务内容及读取的代码可能会发送给所连接的模型服务。' : ''}
+        : selected ? (warning ? '' : '使用本机只读沙箱。') + '任务内容及读取的代码可能会发送给所连接的模型服务。' : ''}
         只读任务拒绝额外授权，不运行项目测试命令，不自动读取登记的在线要素。</p>
       <div className="event-item scope-body">
         <strong role="status">{statusText()}</strong>
         <ErrorLine text={check?.key === key ? check.error ?? (api && !ready ? '请刷新页面并核对最新的 API 配置。' : !ready ? health?.message : undefined) ?? '' : ''} />
-        {health?.auth === 'required' && <EngineCommand label="在终端登录" command={guide.login} executable={health.executable} codexHome={health.codexHome} />}
+        {guide && health?.auth === 'required' && <EngineCommand label="在终端登录" command={guide.login} executable={guide.authExecutable ? undefined : health.executable} codexHome={health.codexHome} />}
         {!ready && !checking && <div className="action-row">
-          {selected && !api && !health?.installed && <ExternalLink href={guide.docs}>Codex 安装说明</ExternalLink>}
+          {guide && !health?.installed && <ExternalLink href={guide.docs}>{guide.name} 安装说明</ExternalLink>}
           <a href="#/settings" target="_blank" rel="noreferrer">打开引擎与 API</a>
         </div>}
         {selected && <div className="action-row"><button type="button" className="button compact" disabled={checking}

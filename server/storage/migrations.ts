@@ -114,6 +114,7 @@ export function initializeStorage(store: Store) {
   migrateFolderResources(store)
   migrateRunStart(store)
   migrateRunSummaries(store)
+  migrateReadOnlyRuns(store)
   initializeSearch(store)
   migrateCursorExecutionErrors(store)
   const statuses = JSON.stringify([...terminalStatuses])
@@ -166,6 +167,21 @@ function migrateCursorExecutionErrors(store: Store) {
       store.writeRun(run)
       store.insertEvent(run, 'system', '执行说明', { text: error })
     }
+    store.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(version, 'true')
+  })
+}
+
+function migrateReadOnlyRuns(store: Store) {
+  const version = 'run-read-only-v1'
+  if (store.db.prepare('SELECT 1 FROM settings WHERE key = ?').get(version)) return
+  store.transaction(() => {
+    // Only touch legacy shortcut tasks, without replaying events or changing revisions.
+    store.db.exec(`
+      UPDATE run_summaries SET json = json_set(json, '$.readOnly', json('true'))
+        WHERE id IN (SELECT id FROM runs WHERE json_extract(json, '$.firstReadOnly') = 1);
+      UPDATE runs SET json = json_remove(json_set(json, '$.readOnly', json('true')), '$.firstReadOnly')
+        WHERE json_extract(json, '$.firstReadOnly') = 1;
+    `)
     store.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(version, 'true')
   })
 }

@@ -1,3 +1,4 @@
+import { parallelFileWarning } from '../../shared/task-review.ts'
 import { effectiveFacts, factConflicts, factNote } from '../../shared/facts.ts'
 import { execFile } from 'node:child_process'
 import { isAbsolute } from 'node:path'
@@ -76,6 +77,7 @@ function execution(run: Run, privateOutput: boolean) {
         stage.testCommand && `- **测试命令** ${label([stage.testCommand.program, ...stage.testCommand.args.map(arg => JSON.stringify(arg))].join(' '))}`,
         attempt.test && `- **测试退出码** ${attempt.test.code ?? '未知'}${attempt.test.signal ? `（${label(attempt.test.signal)}）` : ''}`,
         attempt.error && `- **执行异常** ${label(attempt.error)}`,
+        parallelFileWarning(attempt) && '- **归属提醒** ' + parallelFileWarning(attempt),
         workspace?.coverage === 'unavailable' ? '- **文件变更** 无法核对'
           : workspace && `- **文件变更** 共记录 ${workspace.total} 项${workspace.coverage === 'api' ? '（API 操作）' : ''}`,
         ...(workspace?.files ?? []).map(file => `  - ${changeLabels[file.kind]} · ${label(file.path)}`),

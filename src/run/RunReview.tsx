@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ClipboardCheck, Pencil } from 'lucide-react'
 import type { Run } from '../../shared/contracts.ts'
 import { goalImageTypes, goalImageUrl, maxGoalImageBytes } from '../../shared/goal-images.ts'
-import { causeLabels, reviewCauses, deliveryLabel, deliveryPath, maxReviewNote, reviewImageId, reviewLabels, reviewStatuses } from '../../shared/task-review.ts'
+import { parallelFileWarning, causeLabels, reviewCauses, deliveryLabel, deliveryPath, maxReviewNote, reviewImageId, reviewLabels, reviewStatuses } from '../../shared/task-review.ts'
 import type { ReviewCause, ReviewEvidence, ReviewItem, ReviewStatus, TaskDelivery } from '../../shared/task-review.ts'
 import { request } from '../api.ts'
 import { Dialog, EditForm, Field } from '../components/ui.tsx'
@@ -76,7 +76,7 @@ function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewIte
         <option value="">选择阶段和尝试</option>
         {attempts.map(item => <option key={item.key} value={item.key}>{item.name} · 第 {item.attempt.number} 次</option>)}
       </select></Field>}
-      {selected && <Field label="文件或测试结果"><select value={choice} onChange={event => setChoice(event.target.value)}>
+      {selected && <Field label="文件或测试结果" detail={parallelFileWarning(selected.attempt)}><select value={choice} onChange={event => setChoice(event.target.value)}>
         <option value="">请选择证据</option>
         {selected.attempt.test && <option value="test">测试结果 · 退出码 {selected.attempt.test.code ?? '未知'}</option>}
         {selected.paths.map(path => <option key={path} value={`file:${path}`}>{path}</option>)}

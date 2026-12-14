@@ -133,6 +133,7 @@ const dispatchFields = z.object({
   templateId: id.optional(), engineId: z.string().optional(), approvalMode: z.enum(approvalModes).optional(),
   apiFiles: z.boolean().optional(), apiExcluded: z.array(id).max(1000).optional(), extraResourceIds: z.array(id).max(1000).optional(),
   acceptance: z.enum(['changes', 'test']).optional(),
+  readOnly: z.boolean().optional(),
   firstReadOnly: z.literal(true).optional(),
   continuation: z.object({ parentId: id, mode: z.enum(continuationModes).default('auto'), turn: z.number().int().positive().safe().optional(),
     write: z.literal(true).optional(), reviewItemId: z.uuid().optional(), includeReviewScreenshot: z.literal(true).optional() })
@@ -142,7 +143,7 @@ const dispatchFields = z.object({
   start: z.boolean().optional(),
 })
 export const draftSettingsSchema = dispatchFields.pick({
-  brief: true, details: true, engineId: true, templateId: true, approvalMode: true, acceptance: true,
+  readOnly: true, brief: true, details: true, engineId: true, templateId: true, approvalMode: true, acceptance: true,
   apiFiles: true, apiExcluded: true, extraResourceIds: true, dueDate: true, planStartDate: true,
 }).extend({ title: z.string().optional() })
 export const draftPreviewSchema = dispatchFields.omit({ continuation: true, goalImages: true, firstReadOnly: true, start: true })
@@ -150,4 +151,4 @@ export const draftPreviewSchema = dispatchFields.omit({ continuation: true, goal
     goalImages: z.array(z.object({ id: z.uuid(), offset: z.number().int().min(0).max(100_000) })).max(maxGoalImages).optional() })
 export const dispatchSchema = dispatchFields.refine(input => input.goal || input.title || input.goalImages?.length, { message: '请输入任务目标' })
 export const launchCheckSchema = dispatchFields.pick({ goal: true, requestId: true, projectId: true, iterationId: true, workspaceDirectory: true,
-  taskType: true, templateId: true, engineId: true, approvalMode: true, apiFiles: true, apiExcluded: true, extraResourceIds: true, acceptance: true, firstReadOnly: true })
+  taskType: true, templateId: true, engineId: true, approvalMode: true, apiFiles: true, apiExcluded: true, extraResourceIds: true, acceptance: true, readOnly: true, firstReadOnly: true })

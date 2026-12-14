@@ -669,6 +669,7 @@ html:has(:is(dialog:modal, [role="dialog"], .plan-context-menu, :popover-open, .
 }
 .continuation-context-heading { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .continuation-context progress { width: 100%; height: 7px; }
+.task-execution-warning { padding: 8px 10px; border-radius: 6px; background: var(--warn-soft); color: var(--warn); font-size: 13px; overflow-wrap: anywhere; }
 .continuation-context--warning { background: var(--warn-soft); border-color: var(--warn-line); }
 .continuation-context--warning progress { accent-color: var(--warn); }
 .continuation-context-warning { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; color: var(--warn); }

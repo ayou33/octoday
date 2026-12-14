@@ -2,7 +2,7 @@ import { isAbsolute, relative } from 'node:path'
 import type { Attempt, Run } from '../../shared/contracts.ts'
 import { hasHiddenGuides } from '../../shared/agent-guides.ts'
 import { splitHandoff } from '../../shared/continuations.ts'
-import { deliveryCounts, deliveryLabel, deliveryPath, taskAttentionPath } from '../../shared/task-review.ts'
+import { parallelFileWarning, deliveryCounts, deliveryLabel, deliveryPath, taskAttentionPath } from '../../shared/task-review.ts'
 import type { TaskAttentionKind, TaskDelivery } from '../../shared/task-review.ts'
 import { excerpt } from '../run/continuation-context.ts'
 import { HttpError } from '../errors.ts'
@@ -74,6 +74,7 @@ function attemptResult(attempt: Attempt, hideGuideDerivedText: boolean) {
     },
     test: attempt.test && { exitCode: attempt.test.code, signal: attempt.test.signal },
     fileChanges: attempt.fileChanges && {
+      attributionWarning: parallelFileWarning(attempt),
       coverage: attempt.fileChanges.coverage, total: attempt.fileChanges.total, files: attempt.fileChanges.files.slice(0, 25),
     },
     error: hideGuideDerivedText ? undefined : excerpt(attempt.error, 450) || undefined,

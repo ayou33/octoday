@@ -79,6 +79,7 @@ export type ApiMetrics = { rounds: number; elapsedMs: number; inputTokens?: numb
   executionLimits?: ModelApiExecutionLimits }
 export type TestResult = { code: number | null; signal: string | null; ms: number; error?: string }
 export type Attempt = {
+  parallelRunIds?: string[]
   focus?: { mode?: import('./task-quality.ts').StrategyMode; ranking?: import('./task-quality.ts').RankingSnapshot; version: 2 | 3; type?: string; secondary: string[]; stage: string; specified: boolean }
   preparation?: { ms: number; promptChars: number }
   materialAccess?: import('./task-quality.ts').MaterialAccess[]
@@ -129,10 +130,16 @@ export type LaunchCheckResult = {
   warnings: string[]
   blockers?: string[]
 }
+export type ParallelCheck = {
+  confirmation?: string
+  conflicts: Pick<Run, 'id' | 'title' | 'status'>[]
+}
+
 export type Run = {
+  readOnly?: boolean
+  forcedParallel?: boolean
   goalImages?: InlineImage[]
   reviewItems?: ReviewItem[]
-  firstReadOnly?: true
   id: string; title: string; brief: string; goal?: string; taskType?: string; details?: Dispatch['details']; project: Project; templateName: string; templateId?: string
   hasCustomTitle?: boolean
   dueDate?: string
@@ -168,7 +175,7 @@ export function archivedRun(run: Run, archivedAt: string): ArchivedRun {
   }
 }
 
-export type RunSummary = Pick<Run, 'id' | 'title' | 'taskType' | 'status' | 'stageIndex' | 'started' | 'createdAt' | 'updatedAt' | 'archivedAt' | 'durationMs'> & {
+export type RunSummary = Pick<Run, 'readOnly' | 'forcedParallel' | 'id' | 'title' | 'taskType' | 'status' | 'stageIndex' | 'started' | 'createdAt' | 'updatedAt' | 'archivedAt' | 'durationMs'> & {
   effectiveTaskType?: string
   projectId: string; projectName: string; iterationId?: string; iterationName?: string; templateName: string; stageName: string; stageCount: number
   continuation?: Run['continuation']; contextMode?: Attempt['contextMode']
@@ -236,7 +243,7 @@ export const executionStatusLabels: Record<RunStatus, string> = {
   ...statusLabels, saved: '尚未执行', succeeded: '执行成功', failed: '执行失败',
 }
 
-export type RunState = Pick<Run, 'status' | 'stageIndex' | 'attempts' | 'pending' | 'started' | 'updatedAt' | 'revision' | 'approvalMode' | 'durationMs' | 'continuation' | 'sessionWait' | 'queuedFollowups' | 'recovery' | 'reviewItems'> & {
+export type RunState = Pick<Run, 'readOnly' | 'forcedParallel' | 'status' | 'stageIndex' | 'attempts' | 'pending' | 'started' | 'updatedAt' | 'revision' | 'approvalMode' | 'durationMs' | 'continuation' | 'sessionWait' | 'queuedFollowups' | 'recovery' | 'reviewItems'> & {
   error?: string | null; archivedAt?: string | null; context?: ContextSnapshot & Pick<Run, 'savedContext'>
   task?: Pick<Run, 'title' | 'hasCustomTitle' | 'goal' | 'goalImages' | 'brief' | 'details' | 'taskType' | 'apiFiles' | 'apiExcluded' | 'extraResourceIds' | 'workspaceDirectory' | 'dueDate' | 'taskPlan'>
 }

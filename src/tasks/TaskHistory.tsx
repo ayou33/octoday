@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Activity, Archive, ArchiveRestore, ArrowRight, ChevronRight, Search, Trash2 } from 'lucide-react'
+import { ExecutionBadge, RunNow } from './RunNow.tsx'
 import { canArchiveTask, executionStatusLabels, inheritedArchiveLabels } from '../../shared/contracts.ts'
 import type { Catalog, RunPage, RunStatus, RunSummary } from '../../shared/contracts.ts'
 import { taskTypeLabel } from '../../shared/context.ts'
@@ -186,7 +187,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
       inheritedArchive.kind === 'iteration' ? source.iterationId : undefined)
     return <tr key={source.id} className={source.archivedAt ? undefined : 'history-task-row'}
       onClick={source.archivedAt ? undefined : event => {
-        if (event.target instanceof Element && !event.target.closest('button, a')) open(latest.id)
+        if (event.target instanceof Element && !event.target.closest('button, a, dialog')) open(latest.id)
       }}>
       {archived && <td className="history-select">
         {archivedAt && <input type="checkbox" aria-label={`选择${source.title}`} disabled={busy} checked={selected.has(id)}
@@ -201,13 +202,15 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
       </td>
       <td>{taskTypeLabel(run.taskType)}</td>
       <td><TaskScheduleStatus status={planStatus} />{planStatus && <small>{source.iterationId ? '继承迭代排期' : '项目任务排期'}</small>}</td>
-      <td><LatestExecutionStatus status={latest.status} />
+      <td><LatestExecutionStatus status={latest.status} /> <ExecutionBadge run={latest} />
         {delivery && <small>{delivery}</small>}</td>
       <td className="date-cell">{dateTime(latest.updatedAt)}
         {archivedAt && <small>单独归档于 {dateTime(archivedAt)}</small>}
         {inheritedArchive && <small>{inheritedArchiveLabels[inheritedArchive.kind]}</small>}</td>
       <td className="date-cell">{formatDuration(latest.durationMs) || '—'}</td>
       <td><div className="action-row history-actions">
+        {!archivedAt && latest.status === 'queued' && <RunNow key={latest.id} run={latest} disabled={busy}
+          onStart={() => refreshPage(value => value + 1)} onError={setError} />}
         {!inheritedArchive && (archivedAt || canArchiveTask(source) && canArchiveTask(latest)) && <button className="button compact" disabled={busy} aria-label={`${source.archivedAt ? '恢复' : '归档'}${source.title}`}
           onClick={() => void toggleArchive(source)}>{source.archivedAt ? <ArchiveRestore size={15} /> : <Archive size={15} />}{source.archivedAt ? '恢复' : '归档'}</button>}
         {archivedAt && <button type="button" className="button compact danger" disabled={busy} aria-label={`删除${source.title}`}

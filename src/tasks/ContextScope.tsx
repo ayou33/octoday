@@ -5,7 +5,7 @@ import { resourceConflicts, sharing, usesProjectFiles } from '../../shared/task-
 import { Check } from '../components/ui.tsx'
 
 type ScopeStage = Pick<Stage, 'name' | 'allResources' | 'resourceIds'> & { api: boolean; promptOverride?: string }
-type ScopeTask = Pick<Dispatch, 'apiFiles' | 'apiExcluded' | 'extraResourceIds'>
+type ScopeTask = Pick<Dispatch, 'readOnly' | 'apiFiles' | 'apiExcluded' | 'extraResourceIds'>
 const labels = { auto: '初始发送', 'on-demand': '按需读取', excluded: '已排除' }
 
 export function ContextScope({ project, iteration, resources, stages, task, edit }: {
@@ -28,9 +28,9 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
     <summary>{cloud ? '厂商 API 资料发送范围' : '要素来源与适用阶段'} · {resources.length + guides.length} 项</summary>
     <div className="scope-body">
       {cloud && <p className="caption">API 阶段发送任务目标、背景和阶段要求，也可能发送交接摘要、测试日志及上一阶段结果。排除要素后会略去这些衍生正文，仅保留适用的测试退出码。自定义提示词按保存内容发送。</p>}
-      {cloud && edit && project.apiFiles !== false && <Check checked={usesProjectFiles(project, task)}
+      {cloud && edit && !task.readOnly && project.apiFiles !== false && <Check checked={usesProjectFiles(project, task)}
         onChange={value => edit({ ...task, apiFiles: value })}>允许 API 浏览及修改项目工作区</Check>}
-      {cloud && <p className="caption">{usesProjectFiles(project, task)
+      {cloud && <p className="caption">{task.readOnly ? '仅允许按需读取工作区文件。' : usesProjectFiles(project, task)
         ? '工作区文件按需访问，写入遵循任务授权。'
         : '仅按需读取已关联的文件要素。项目工作区工具已关闭。'}</p>}
       {groups.map(({ level, title, resources: elements }) => {
@@ -70,7 +70,7 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
                 </small>
               })}
                 {!included.length && <small>未选用</small>}
-                {edit && (extra || stages.some(stage => use(stage) !== 'included')) && <Check checked={extra}
+                {edit && !task.readOnly && (extra || stages.some(stage => use(stage) !== 'included')) && <Check checked={extra}
                   onChange={checked => edit({ ...task, extraResourceIds: checked
                     ? [...(task.extraResourceIds ?? []), resource.id] : task.extraResourceIds?.filter(id => id !== resource.id) })}>
                   本任务追加此要素

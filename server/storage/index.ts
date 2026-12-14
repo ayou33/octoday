@@ -405,12 +405,13 @@ export class Store {
     return this.db.prepare('SELECT json FROM run_summaries ORDER BY created_at DESC, rowid DESC').all().map(parse<RunSummary>)
   }
 
-  saveSummary({ id, title, taskType, status, stageIndex, started, createdAt, updatedAt, durationMs, archivedAt,
+  saveSummary({ id, readOnly, forcedParallel, title, taskType, status, stageIndex, started, createdAt, updatedAt, durationMs, archivedAt,
     project, iteration, templateName, stages, continuation, attempts, reviewItems }: Run, rootId?: string) {
     invalidateEvidence(this, id)
     const root = rootId ?? (continuation && this.db.prepare('SELECT root_id FROM run_summaries WHERE id = ?').get(continuation.parentId)?.root_id) ?? id
     const effectiveTaskType = attempts.flat().findLast(item => item.projectExperiences?.length && item.focus)?.focus?.type
     const summary: RunSummary = {
+      readOnly, forcedParallel,
       ...(effectiveTaskType && { effectiveTaskType }),
       id, title, taskType, status, stageIndex, started, createdAt, updatedAt, durationMs, archivedAt, projectId: project.id, projectName: project.name, templateName,
       iterationId: iteration?.id, iterationName: iteration?.name,
@@ -963,6 +964,8 @@ export class Store {
     run.revision = (run.revision ?? 0) + 1
     const { status, stageIndex, attempts, pending, queuedFollowups, started, updatedAt, archivedAt, error, approvalMode, revision, durationMs, continuation, sessionWait } = run
     const state: RunState = { status, stageIndex, attempts, pending, queuedFollowups: queuedFollowups ?? [], started, updatedAt, archivedAt: archivedAt ?? null, error: error ?? null, approvalMode, revision, durationMs, continuation, sessionWait }
+    state.readOnly = run.readOnly
+    state.forcedParallel = run.forcedParallel
     if (run.recovery) state.recovery = run.recovery
     if (run.reviewItems) state.reviewItems = run.reviewItems
     if (contextChanged) {

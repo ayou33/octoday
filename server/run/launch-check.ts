@@ -1,3 +1,4 @@
+import { readOnlyWarning } from '../../shared/read-only.ts'
 import { executionGuidance } from './learning.ts'
 import { taskFocus } from './task-focus.ts'
 import { access } from 'node:fs/promises'
@@ -14,7 +15,7 @@ import { resolveResource } from '../resources/index.ts'
 import type { Store } from '../storage/index.ts'
 import { effectiveApiRun } from './workflow-context.ts'
 
-type LaunchTarget = Pick<Run, 'goal' | 'taskType' | 'project' | 'iteration' | 'accounts' | 'stages' | 'resources' | 'approvalMode' | 'apiFiles' | 'apiExcluded' | 'extraResourceIds'>
+type LaunchTarget = Pick<Run, 'readOnly' | 'goal' | 'taskType' | 'project' | 'iteration' | 'accounts' | 'stages' | 'resources' | 'approvalMode' | 'apiFiles' | 'apiExcluded' | 'extraResourceIds'>
 const resourceLimit = 4
 
 export async function launchBlockers(store: Store, stages: StageSnapshot[]) {
@@ -55,6 +56,8 @@ export async function checkLaunch(store: Store, run: LaunchTarget): Promise<Laun
   const type = run.taskType || taskFocus({ title: '', goal: run.goal, brief: '' }).type
   if (type) result.guidance = executionGuidance(store, run.project.id, run.iteration?.id, type)
   const warnings = new Set<string>()
+  const warning = run.readOnly && readOnlyWarning(run.stages[0]?.engine)
+  if (warning) warnings.add(warning)
   const checked = new Set<string>()
   const eligible = new Map<string, Resource>()
   const signal = AbortSignal.timeout(12_000)

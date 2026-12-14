@@ -64,6 +64,18 @@ export async function defaultEngine(engines: Engine[], cwd: string, excludeEnv: 
   throw new HttpError(400, installed.length ? `暂无可自动使用的引擎。${names}。请在「引擎」检查连接。` : '本机未找到 Agent CLI，请在「引擎」查看安装指引或指定路径。')
 }
 
+// The original quick-start flag is a request option, never an execution mode on a stored Run.
+export function normalizeTask(input: Dispatch, inheritedReadOnly = false): Dispatch {
+  if (input.firstReadOnly && (input.templateId || input.continuation || input.acceptance || input.start === false || input.extraResourceIds?.length)) {
+    throw new HttpError(400, '只读任务须直接启动，不支持流水线、续改、自动验收或额外要素')
+  }
+  if (input.firstReadOnly || input.readOnly || (inheritedReadOnly && !input.continuation?.write)) {
+    return { ...input, readOnly: true, approvalMode: 'auto-deny' }
+  }
+  if (input.continuation?.write && !input.approvalMode) return { ...input, approvalMode: 'manual' }
+  return input
+}
+
 export async function planRun(store: Store, preferences: Preferences, input: Dispatch, project: Project, template: Template | undefined, parent?: Run) {
   const catalog = store.catalog()
   const resources = taskElements(catalog.resources, project.id, input.iterationId ?? undefined)
@@ -75,10 +87,11 @@ export async function planRun(store: Store, preferences: Preferences, input: Dis
   const previousExecutor = parent && (continuationSession(parent)?.engine ?? parent.stages[parent.stageIndex]?.engine)
   const reuseMode = input.continuation?.mode === 'resume' || input.continuation?.mode === 'fork'
   const configured = store.getExecutor(input.engineId || previousExecutor?.id || preferences.defaultEngineId)
-  if (input.firstReadOnly) {
-    if (!configured || configured.id !== input.engineId) throw new HttpError(400, '请选择可执行任务的只读执行器')
-    if (template || input.continuation || input.acceptance || input.start === false || input.extraResourceIds?.length) {
-      throw new HttpError(400, '只读任务须直接启动，不支持流水线、续改、自动验收或额外要素')
+  const readOnly = input.readOnly
+  if (readOnly) {
+    if (!configured || (!parent && configured.id !== input.engineId)) throw new HttpError(400, '请选择可执行任务的只读执行器')
+    if (template || input.acceptance || input.continuation?.write || input.extraResourceIds?.length) {
+      throw new HttpError(400, '只读任务不支持流水线、自动验收、切换写入或额外要素')
     }
     const reason = readOnlyBlocker(configured, project, input)
     if (reason) throw new HttpError(400, reason)
@@ -88,8 +101,8 @@ export async function planRun(store: Store, preferences: Preferences, input: Dis
     ? 'ask' : (reuseMode || parent?.status === 'interrupted') ? previousExecutor?.mode : undefined
   const directStage: Stage = {
     name: taskType ? taskTypeLabel(taskType) : '任务执行', kind: 'agent', prompt: '', engineId: '',
-    mode: input.firstReadOnly ? 'ask' : input.continuation?.write ? 'agent' : resumeMode ?? defaultMode,
-    resourceIds: [], allResources: !input.firstReadOnly,
+    mode: readOnly ? 'ask' : input.continuation?.write ? 'agent' : resumeMode ?? defaultMode,
+    resourceIds: [], allResources: !readOnly,
     advance: 'auto', testCommand: null, analyzeTest: false, acceptance: input.acceptance,
   }
   const planned = template?.stages ?? [directStage]
@@ -104,7 +117,7 @@ export async function planRun(store: Store, preferences: Preferences, input: Dis
     const resourceIds = stage.allResources ? resources.map(resource => resource.id)
       : stage.resourceIds.filter(resourceId => resources.some(resource => resource.id === resourceId))
     return { ...stage, engine: engine ? { ...engine, mode: stage.mode || engine.mode,
-      ...(input.firstReadOnly && { approvalMode: 'auto-deny' as const }) } : null, resourceIds, testCommand,
+      ...(readOnly && { approvalMode: 'auto-deny' as const }) } : null, resourceIds, testCommand,
       projectTest: testCommand && !stage.testCommand ? true : undefined }
   })
   return { catalog, resources, taskType, stages }

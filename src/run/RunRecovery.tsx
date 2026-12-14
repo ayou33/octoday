@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, FileDiff, FlaskConical, History } from 'lucide-react'
 import { isApiExecutor, statusLabels } from '../../shared/contracts.ts'
 import type { Run } from '../../shared/contracts.ts'
+import { parallelFileWarning } from '../../shared/task-review.ts'
 import { interruptedSession } from '../../shared/continuations.ts'
 import { CopyButton } from '../components/CopyButton.tsx'
 import { DisclosureSummary } from '../components/ui.tsx'
@@ -37,7 +38,7 @@ export function RunRecovery({ run, onResume, onInspect, busy, focus }: {
         <p>{source && !isApiExecutor(source.engine) ? '可续接原会话或用交接开启新会话。' : '可用交接摘要开启新会话。'}</p>
         <div className="run-recovery-evidence">
           {files && files.coverage !== 'unavailable'
-            ? <button type="button" onClick={() => onInspect(run.stageIndex, 'files')}><FileDiff size={14} aria-hidden="true" />{files.total} 项文件变更</button>
+            ? <button type="button" onClick={() => onInspect(run.stageIndex, 'files')}><FileDiff size={14} aria-hidden="true" />{files.total} 项文件变更{parallelFileWarning(attempt) && ' · 归属待核对'}</button>
             : <span>{fileCheckIssue(files?.issue) ?? '文件改动尚未核对'}</span>}
           {attempt?.test && <button type="button" onClick={() => onInspect(run.stageIndex, 'test')}><FlaskConical size={14} aria-hidden="true" />测试退出码 {attempt.test.code ?? '未知'}</button>}
         </div>

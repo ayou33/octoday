@@ -1,3 +1,16 @@
+import type { Attempt, StageSnapshot } from './contracts.ts'
+
+export function parallelFileWarning(attempt?: Attempt) {
+  if (attempt?.parallelRunIds?.length && attempt.fileChanges?.coverage === 'workspace') {
+    return '并行期间的工作区变化无法确认归属，请人工核对。'
+  }
+}
+
+export function retryableVerification(attempt: Attempt | undefined, stage: StageSnapshot | undefined) {
+  const status = attempt?.acceptance?.status
+  return status === 'blocked' || status === 'failed' || (status === 'unchecked' && stage?.acceptance === 'changes' && !!parallelFileWarning(attempt))
+}
+
 export const reviewCauses = ['missing', 'intent', 'outdated', 'unread', 'scope', 'verification', 'addition', 'other'] as const
 export type ReviewCause = typeof reviewCauses[number]
 export const causeLabels: Record<ReviewCause, string> = {
