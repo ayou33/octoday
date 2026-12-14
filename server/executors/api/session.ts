@@ -161,7 +161,7 @@ export class ModelApiSession implements Session {
   readonly metrics: ApiMetrics
 
   constructor(config: ApiExecutor, key: string, cwd: string, hooks: EngineHooks, readContext: ContextReader,
-    scope: { files: boolean; excluded: string[] }, instructions = apiAgentInstructions(undefined, config.mode !== 'agent')) {
+    scope: { files: boolean; excluded: string[] }, instructions = apiAgentInstructions(undefined, { files: scope.files, readOnly: config.mode !== 'agent' })) {
     this.config = config
     this.key = key
     this.cwd = cwd

@@ -3,7 +3,7 @@ import { promptTemplateError, renderPromptTemplate } from '../../shared/prompt-t
 import type { PromptTemplateDefinition, PromptTemplateDetail, PromptTemplateSnapshot, PromptTemplateVersion } from '../../shared/prompt-templates.ts'
 import { HttpError } from '../errors.ts'
 import type { Store } from '../storage/index.ts'
-import { promptTemplateDefinitions, promptTemplates } from './catalog.ts'
+import { apiToolProtocol, promptTemplateDefinitions, promptTemplates } from './catalog.ts'
 
 type TemplateSettings = { activeId: string | null; history: PromptTemplateVersion[] }
 
@@ -79,6 +79,6 @@ export function promptInstructions(id: string, version?: PromptTemplateVersion) 
   return [promptBody(id, version), contract].filter(Boolean).join('\n')
 }
 
-export function apiAgentInstructions(version: PromptTemplateVersion | undefined, readOnly: boolean) {
-  return promptInstructions('api-agent', version) + (readOnly ? '\n本任务使用只读模式，允许阅读和整理资料。' : '')
+export function apiAgentInstructions(version: PromptTemplateVersion | undefined, scope: { files: boolean; readOnly: boolean }) {
+  return promptBody('api-agent', version, { protocol: apiToolProtocol(scope.files, scope.readOnly) })
 }

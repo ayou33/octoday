@@ -1,4 +1,4 @@
-import { promptBody, promptInstructions } from '../prompts/templates.ts'
+import { requirePromptTemplate, promptBody, promptInstructions } from '../prompts/templates.ts'
 import type { PromptTemplateSnapshot } from '../../shared/prompt-templates.ts'
 import { explicitTaskTitle, taskFields, taskTypeDefinition, taskTypeLabel } from '../../shared/context.ts'
 import { agentGuideModeLabels, agentGuides, resourceUse, stageResourceIds } from '../../shared/agent-guides.ts'
@@ -62,14 +62,27 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
   const apiExecutor = !desktop && !!stage.engine && isApiExecutor(stage.engine)
   const delegation = stage.kind === 'agent' && stage.delegate && (desktop || (stage.engine && !apiExecutor)) &&
     prompt('task-delegation')
+  // Snapshots taken before image guidance was introduced retain their original composition.
+  const imageGuide = images.length && (!templates || templates['image-guidance']) && prompt('image-guidance')
+  const hasGoal = !!run.goal || !!imageGuide
+  const mode = stage.kind === 'test' ? 'ask' : stage.engine?.mode ?? stage.mode
+  const stageBoundary = mode === 'ask' ? '本阶段只读，不修改工作区。'
+    : mode === 'plan' ? '本阶段只做规划，不修改工作区。'
+    : mode === 'agent' ? '开发模式下，改动仅限本阶段交付所需的范围。' : ''
+  const handoffGuide = templates?.['handoff-guidance']
+  const standaloneQuestion = mode === 'ask' && !run.taskType && !run.templateName && !run.continuation && !parent && !source &&
+    !stage.prompt?.trim() && !desktop && !images.length && !run.details?.output?.trim()
+  const defaultHandoff = !handoffGuide || (handoffGuide.source === 'builtin' &&
+    handoffGuide.body === requirePromptTemplate('handoff-guidance').body)
   const taskExecution = [
     '## 本次执行与验收',
-    run.goal && `### 任务类型 · ${taskTypeLabel(run.taskType)}\n${taskGuidance}`,
-    run.templateName && `### 阶段 · ${stage.name}\n${prompt('stage-guidance')}`,
+    hasGoal && `### 任务类型 · ${taskTypeLabel(run.taskType)}\n${taskGuidance}`,
+    imageGuide && `### 图片任务说明\n${imageGuide}`,
+    run.templateName && `### 阶段 · ${stage.name}\n${prompt('stage-guidance', { mode: stageBoundary })}`,
     stage.prompt?.trim() && `### 阶段要求\n${stage.prompt}`,
     taskField('requirements'), taskField('constraints'), taskField('output'),
     delegation && `### 子 Agent 协作\n${delegation}`,
-    stage.kind === 'agent' && `### 交接记录\n${promptInstructions('handoff-guidance', templates?.['handoff-guidance'])}`,
+    stage.kind === 'agent' && !(standaloneQuestion && defaultHandoff) && `### 交接记录\n${promptInstructions('handoff-guidance', handoffGuide)}`,
   ].filter(Boolean).join('\n\n')
   const contextUrl = `${origin}/api/runs/${encodeURIComponent(run.id)}/context`
   const contextIndex = `${contextUrl}?stage=${run.stageIndex}`
@@ -154,7 +167,7 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
   ].join('\n\n')
   const resourceGuide = sources.length && prompt('resource-guidance')
   const indexGuide = prompt(apiExecutor ? 'api-context-index' : 'local-context-index', { index: contextIndex, stage: String(run.stageIndex) })
-  const contextGuide = (run.goal || run.iteration) && prompt('task-guidance')
+  const contextGuide = (hasGoal || run.iteration) && prompt('task-guidance')
   let remainingOutputChars = 12_000
   const artifactItems: PromptContextItem[] = []
   const outputSections = outputs?.slice().reverse().map(({ id, label, value }) => {

@@ -233,7 +233,7 @@ export function PromptTemplateEditor({ id, projectId, projectName, version, outp
             {renderForAttempt && <button type="button" disabled={!!validation || busy} className="button compact"
               onClick={() => void act(async () => setRendered({ body, text: await renderForAttempt(body) }))}>用本任务资料预览</button>}
             {rendered?.body === body ? <Field label="本任务预览"><textarea rows={10} readOnly value={rendered.text} /></Field>
-              : <Field label="示例预览"><textarea rows={8} readOnly value={preview} /></Field>}
+              : <Field label={definition?.variables?.protocol ? "示例预览（展示全部工具，执行时按授权提供）" : "示例预览"}><textarea rows={8} readOnly value={preview} /></Field>}
             {rendered?.body === body && <p className="caption">在线资料显示读取入口，测试结果以退出码表示。</p>}
             {definition?.contract && !definition.variables?.protocol && <Field label="同时发送的内置规则">
               <textarea rows={4} readOnly value={definition.contract} />

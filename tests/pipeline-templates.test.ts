@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import { defaultPreferences } from '../shared/preferences.ts'
+import { promptTemplateDetail, runPromptTemplates, savePromptTemplate } from '../server/prompts/templates.ts'
 import { buildPrompts } from '../server/run/prompt.ts'
 import { Store } from '../server/storage/index.ts'
 import { Workflow } from '../server/run/workflow.ts'
@@ -103,4 +104,71 @@ test('自动提示词把显式名称放在开头，完整目标和图片放在�
   assert.doesNotMatch((await workflow.previewPrompt(run.id, 0)).text, /^## 任务名称$/m)
   workflow.rename(run.id, '复核报名')
   assert.ok((await workflow.previewPrompt(run.id, 0)).text.startsWith('## 任务名称\n复核报名\n\n'))
+})
+
+test('纯图片使用任务类型和通用说明，图文与续改保留原始顺序，新说明按模板版本生效', async t => {
+  const store = new Store(':memory:')
+  const workflow = new Workflow(store, () => defaultPreferences, () => 'http://localhost')
+  t.after(async () => { await workflow.close(); store.close() })
+  const project = store.saveConfig('projects', { name: '示例', directory: process.cwd(), description: '', testCommand: null })
+  const input = { requestId: randomUUID(), projectId: project.id, engineId: 'codex-default', brief: '' }
+  const image = { id: randomUUID(), offset: 0 }
+  const run = await workflow.dispatch({ ...input, goal: '评估现状', start: false })
+  const text = (await workflow.previewPrompt(run.id, 0)).text
+  assert.doesNotMatch(text, /图片任务说明/)
+  assert.match(text, /保持代码原样/)
+  assert.match(text, /落实前述方案/)
+  const stage = run.stages[0]
+  const options = { run: { ...run, goal: undefined, taskType: 'design', goalImages: [image] }, stage,
+    source: { stage, attempt: { number: 1, status: 'succeeded', startedAt: run.createdAt } } as const,
+    entries: [], sources: [], missing: [], original: [], origin: '', compareContext: true }
+  const ask = { ...stage, engine: { ...stage.engine!, mode: 'ask' as const } }
+  const question = { ...options, run, stage: ask, source: undefined }
+  assert.doesNotMatch(buildPrompts(question).freshPrompt(), /octoday-handoff/)
+  assert.match(buildPrompts({ ...question, templates: { 'handoff-guidance': {
+    id: 'custom', source: 'project', body: '项目交接',
+  } } }).freshPrompt(), /项目交接/)
+  assert.match(buildPrompts({ ...question, templates: { 'handoff-guidance': {
+    id: 'old', source: 'builtin', body: '历史交接',
+  } } }).freshPrompt(), /历史交接/)
+  const snapshot = runPromptTemplates(store, project.id, 'design')
+  const expected = promptTemplateDetail(store, 'image-guidance', project.id).effective.id
+  savePromptTemplate(store, 'image-guidance', project.id, { expected, body: '项目图片约定' })
+  const original = buildPrompts({ ...options, templates: snapshot }).freshPrompt()
+  assert.match(original, /核对目标状态/)
+  assert.match(original, /确认设计稿的目标页面/)
+  const templates = runPromptTemplates(store, project.id, 'design')
+  const current = buildPrompts({ ...options, templates })
+  assert.match(current.freshPrompt(), /项目图片约定/)
+  assert.match(current.resumePrompt!, /项目图片约定/)
+  assert.match(current.resumePrompt!, /最新明确要求/)
+  assert.match(current.resumePrompt!, /octoday-handoff/)
+  assert.match(current.freshPrompt(), /实际渲染截图/)
+  assert.equal(buildPrompts({ ...options, templates, stage: { ...stage, promptOverride: '手写正文' } }).freshPrompt(), '手写正文')
+  const { 'image-guidance': removed, ...legacy } = snapshot
+  assert.doesNotMatch(buildPrompts({ ...options, templates: legacy }).freshPrompt(), /图片任务说明|任务类型 ·/)
+})
+
+test('流水线显式区分整体修复目标与本轮权限，日志分析始终只读', async t => {
+  const store = new Store(':memory:')
+  const workflow = new Workflow(store, () => defaultPreferences, () => 'http://localhost')
+  t.after(async () => { await workflow.close(); store.close() })
+  const project = store.saveConfig('projects', { name: '示例', directory: process.cwd(), description: '', testCommand: null })
+  const run = await workflow.dispatch({ requestId: randomUUID(), projectId: project.id, engineId: 'codex-default',
+    templateId: 'issue-fix', taskType: 'bugfix', brief: '', goal: '修复页面闪烁', start: false })
+  const first = (await workflow.previewPrompt(run.id, 0)).text
+  assert.match(first, /本轮以当前阶段要求和执行权限为准/)
+  assert.match(first, /本阶段只读，不修改工作区/)
+  assert.match(first, /不提前执行后续工作/)
+  assert.match(first, /octoday-handoff/)
+  const second = (await workflow.previewPrompt(run.id, 1)).text
+  assert.match(second, /开发模式下，改动仅限本阶段/)
+  assert.doesNotMatch(second, /本阶段只读|{{mode}}/)
+  const stage = run.stages[1]
+  const options = { run, entries: [], sources: [], missing: [], original: [], origin: '', compareContext: false }
+  assert.match(buildPrompts({ ...options, stage: { ...stage, engine: { ...stage.engine!, mode: 'plan' } } }).freshPrompt(), /本阶段只做规划/)
+  const analysis = buildPrompts({ ...options, stage: { ...stage, kind: 'test' }, testLogs: '{"code":1}' }).freshPrompt()
+  assert.match(analysis, /本阶段只读/)
+  assert.match(analysis, /仅有退出码/)
+  assert.doesNotMatch(analysis, /octoday-handoff/)
 })

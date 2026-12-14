@@ -7,7 +7,7 @@ import { defaultPreferences } from '../shared/preferences.ts'
 import { promptTemplateError, renderPromptTemplate } from '../shared/prompt-templates.ts'
 import { dispatchSchema } from '../shared/schemas.ts'
 import { promptTemplates } from '../server/prompts/catalog.ts'
-import { promptTemplateDetail, savePromptTemplate } from '../server/prompts/templates.ts'
+import { apiAgentInstructions, promptTemplateDetail, savePromptTemplate } from '../server/prompts/templates.ts'
 import { Workflow } from '../server/run/workflow.ts'
 import { Store } from '../server/storage/index.ts'
 
@@ -115,7 +115,7 @@ test('开始时确定版本，默认重试沿用，试用只应用一次，更�
     return Response.json({ choices: [{ finish_reason: 'stop', message: { content: '已完成' } }] })
   })
   const run = await workflow.dispatch(dispatchSchema.parse({
-    requestId: randomUUID(), projectId: project.id, engineId: api.id, goal: '核对输出格式', start: false,
+    requestId: randomUUID(), projectId: project.id, engineId: api.id, goal: '核对输出格式', apiFiles: false, start: false,
   }))
   const builtin = promptTemplateDetail(store, fresh, project.id)
   const layout = (label: string) => `${label}\n\n${builtin.definition.body}`
@@ -138,6 +138,9 @@ test('开始时确定版本，默认重试沿用，试用只应用一次，更�
   assert.equal(started.status, 'failed')
   assert.match(sent[0].user, /^项目第一版/)
   assert.match(sent[0].system, /项目角色[\s\S]+list_context/)
+  assert.doesNotMatch(sent[0].system, /list_files|read_file|patch_file|write_file/)
+  const system = await workflow.previewTemplate(run.id, 0, 1, 'api-agent', '项目角色\n{{protocol}}')
+  assert.equal(system.text, sent[0].system)
   assert.equal(started.attempts[0][0].promptTemplates?.[fresh]?.id, first.effective.id)
   const preview = await workflow.previewTemplate(run.id, 0, 1, fresh, layout('任务草稿'))
   assert.match(preview.text, /^任务草稿[\s\S]+核对输出格式/)
@@ -160,4 +163,14 @@ test('开始时确定版本，默认重试沿用，试用只应用一次，更�
   assert.equal(latest.status, 'succeeded')
   assert.match(sent[4].user, /^项目第二版/)
   assert.equal(latest.attempts[0][0].promptTemplates?.[fresh]?.id, first.effective.id)
+})
+
+test('系统协议只列出当前权限允许的工具', () => {
+  for (const files of [false, true]) for (const readOnly of [false, true]) {
+    const text = apiAgentInstructions(undefined, { files, readOnly })
+    const tools = [...text.matchAll(/"tool":"(\w+)"/g)].map(match => match[1])
+    assert.deepEqual(tools, ['list_context', 'read_context', ...(files ? ['list_files', 'read_file'] : []),
+      ...(files && !readOnly ? ['patch_file', 'write_file'] : [])])
+    assert.doesNotMatch(text, /{{protocol}}/)
+  }
 })

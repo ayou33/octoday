@@ -408,7 +408,10 @@ export class Workflow {
     if (error) throw new HttpError(400, error)
     const draft = { ...version, body }
     if (templateId === 'api-agent') {
-      return { text: apiAgentInstructions(draft, stage.kind === 'test' || stage.engine.mode !== 'agent') }
+      const apiRun = effectiveApiRun(this.store, run)
+      return { text: apiAgentInstructions(draft, {
+        files: usesProjectFiles(apiRun.project, apiRun), readOnly: stage.kind === 'test' || stage.engine.mode !== 'agent',
+      }) }
     }
     const templates = { ...run.promptTemplates, ...attempt.promptTemplates, [templateId]: draft }
     const test = stage.kind === 'test' ? JSON.stringify({ code: attempt.test?.code }) : undefined
@@ -737,11 +740,12 @@ export class Workflow {
         return { path, actual: await realpath(path).catch(() => path) }
       })) : []
     const sessionWaitSeconds = this.preferences().sessionWaitSeconds
-    const systemPrompt = isApiExecutor(engine) ? apiAgentInstructions(templates['api-agent'], engine.mode !== 'agent') : undefined
+    const files = isApiExecutor(engine) && usesProjectFiles(apiRun.project, apiRun)
+    const systemPrompt = isApiExecutor(engine) ? apiAgentInstructions(templates['api-agent'], { files, readOnly: engine.mode !== 'agent' }) : undefined
     const connect = () => isApiExecutor(engine)
       ? new ModelApiSession(engine, this.store.modelApiKey(engine.id), run.project.directory, hooks,
           (signal, id, readLocal, page) => this.readContext(run.id, run.stageIndex, id, signal, readLocal, page),
-          { files: usesProjectFiles(apiRun.project, apiRun), excluded: excludedPaths.flatMap(({ path, actual }) => [path, actual]) }, systemPrompt)
+          { files, excluded: excludedPaths.flatMap(({ path, actual }) => [path, actual]) }, systemPrompt)
       : new EngineSession(engine, executable!, run.project.directory, this.excludeEnv(run), hooks, sessionWaitSeconds)
     let agent = connect()
     control.agent = agent
