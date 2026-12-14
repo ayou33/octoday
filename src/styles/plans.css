@@ -58,10 +58,17 @@
 .plan-month-grid button:hover:not(:disabled) { border-color: var(--brand-500); color: var(--brand-ink); }
 .plan-month-grid button[aria-pressed="true"] { border-color: var(--brand-tint-2); background: var(--brand-tint); color: var(--brand-ink); font-weight: 650; }
 
-.plan-status--planned { --plan-tone: var(--muted-2); --plan-fill: var(--surface-2); --plan-edge: var(--line-strong); }
-.plan-status--in-progress { --plan-tone: var(--info); --plan-fill: var(--info-soft); --plan-edge: var(--info-line); }
-.plan-status--done { --plan-tone: var(--ok); --plan-fill: var(--ok-soft); --plan-edge: var(--ok-line); }
+.plan-status--planned { --plan-tone: #8354dc; --plan-fill: #f0eaff; --plan-ink: #5830a5; }
+.plan-status--in-progress { --plan-tone: #c05a00; --plan-fill: #ffad42; --plan-ink: #502300; }
+.plan-status--done { --plan-tone: #088261; --plan-fill: #a2efd1; --plan-ink: #07523f; }
+.plan-status--overdue, .plan-overdue { --plan-tone: #db2547; --plan-fill: #ff6878; --plan-ink: #490920; }
 
+[data-theme="dark"] .plan-status--planned { --plan-tone: #b599ff; --plan-fill: #372957; --plan-ink: #e2d6ff; }
+[data-theme="dark"] .plan-status--in-progress { --plan-tone: #ffb95b; --plan-fill: #ff9f32; --plan-ink: #402000; }
+[data-theme="dark"] .plan-status--done { --plan-tone: #50dfae; --plan-fill: #125943; --plan-ink: #a2ffdb; }
+[data-theme="dark"] :is(.plan-status--overdue, .plan-overdue) { --plan-tone: #ff8194; --plan-fill: #ff657c; --plan-ink: #40091a; }
+
+.plan-legend li .plan-status-icon { color: var(--plan-tone); }
 .plan-legend {
   display: flex;
   flex-wrap: wrap;
@@ -159,7 +166,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.plan-date-trigger[aria-current="date"] time { background: var(--brand-fill-700); color: var(--on-brand); }
+.plan-date-trigger[aria-current="date"] time { background: var(--brand-logo); color: var(--on-brand); }
 .plan-date-trigger:hover time { border-color: var(--brand-500); }
 
 .plan-mark-chip {
@@ -199,11 +206,10 @@
   margin-inline: 4px;
   padding: 0 6px;
   overflow: hidden;
-  border: 1px solid var(--plan-edge);
-  border-inline-start: 3px solid var(--plan-tone);
+  border: 1px solid var(--plan-fill);
   border-radius: 5px;
   background: var(--plan-fill);
-  color: var(--ink-2);
+  color: var(--plan-ink);
   text-align: start;
   white-space: nowrap;
   font-size: 12px;
@@ -213,21 +219,12 @@
   user-select: none;
 }
 
-.plan-event.plan-status--planned { background: var(--surface); border: 1.5px dashed var(--line-strong); color: var(--muted); font-weight: 550; }
-.plan-event.plan-status--in-progress { background: var(--plan-active); border-color: var(--plan-active); border-inline-start: 1px solid var(--plan-active); color: var(--plan-active-ink); font-weight: 700; box-shadow: 0 1px 3px color-mix(in srgb, var(--plan-active) 40%, transparent); }
-.plan-event.plan-status--done { background: var(--plan-done); border-color: var(--plan-done); border-inline-start: 1px solid var(--plan-done); color: var(--plan-done-ink); }
-.plan-event.plan-overdue { background: var(--plan-overdue); border-color: var(--plan-overdue); border-inline-start: 1px solid var(--plan-overdue); color: var(--plan-overdue-ink); }
-.plan-event.plan-overdue .plan-event-icon { color: var(--plan-overdue-ink); }
-.plan-event.plan-overdue:hover { border-color: var(--plan-overdue); filter: brightness(1.06); }
-.plan-event.plan-status--in-progress:hover { border-color: var(--plan-active); filter: brightness(1.06); }
-.plan-event.plan-status--done:hover { border-color: var(--plan-done); filter: brightness(1.06); }
-.plan-event:is(.plan-status--in-progress, .plan-status--done, .plan-overdue) .plan-event-edge::after { background: currentColor; opacity: .35; }
-.plan-event:is(.plan-status--in-progress, .plan-status--done, .plan-overdue):is(:hover, :focus-visible) .plan-event-edge::after { opacity: .7; }
-.plan-status--done .plan-event-icon { color: var(--plan-done-ink); }
+.plan-event.plan-status--planned { border: 1.5px dashed var(--plan-tone); font-weight: 550; }
+.plan-event.plan-status--in-progress { font-weight: 700; box-shadow: 0 1px 3px color-mix(in srgb, var(--plan-fill) 40%, transparent); }
 .plan-event-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.plan-status--done .plan-event-label { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--plan-done-ink) 70%, transparent); opacity: .8; }
+.plan-status--done .plan-event-label { text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 65%, transparent); }
 
-.plan-event:hover { border-color: var(--plan-tone); }
+.plan-event:hover { border-color: var(--plan-tone); background: color-mix(in srgb, var(--plan-fill) 92%, var(--plan-tone)); }
 .plan-event:focus-visible { outline-offset: -2px; }
 .plan-event.moving { opacity: .45; cursor: grabbing; }
 .plan-event.reordering { z-index: 3; opacity: .92; cursor: ns-resize; box-shadow: var(--shadow-md); }
@@ -247,7 +244,7 @@
 
 .plan-event-edge[data-plan-edge="start"] { inset-inline-start: 0; }
 .plan-event-edge[data-plan-edge="end"] { inset-inline-end: 0; }
-.plan-event-edge::after { content: ''; width: 2px; height: 9px; border-radius: 1px; background: var(--plan-tone); opacity: .45; }
+.plan-event-edge::after { content: ''; width: 2px; height: 9px; border-radius: 1px; background: currentColor; opacity: .4; }
 .plan-event:is(:hover, :focus-visible) .plan-event-edge::after { opacity: .85; }
 .dialog:has(.plan-editor-footer, .plan-marks-form) button { touch-action: manipulation; }
 .plan-editor-footer .plan-delete { margin-inline-end: auto; color: var(--danger); }
@@ -329,6 +326,8 @@
 .plan-tooltip[data-side="below"]::after { top: -5px; border-width: 1px 0 0 1px; }
 
 .plan-context-menu {
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
   position: fixed;
   z-index: 80;
   min-width: 168px;

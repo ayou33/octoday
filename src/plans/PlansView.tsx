@@ -114,9 +114,10 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
 
   useEffect(() => {
     const panel = calendarPanel.current
-    if (!panel || wheelBehavior === 'scroll') return
+    if (!panel || monthPicker || menu || wheelBehavior === 'scroll') return
     const state = { accumulated: 0, last: 0, lockedUntil: 0 }
     const onWheel = (event: WheelEvent) => {
+      if (document.querySelector('dialog:modal, .task-notifications > details[open]')) return
       if (!event.cancelable || event.ctrlKey || event.shiftKey || event.metaKey || movingId || Math.abs(event.deltaY) <= Math.abs(event.deltaX) ||
         !(event.target instanceof Element && event.target.closest('.plan-calendar'))) return
       event.preventDefault()
@@ -137,7 +138,7 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
     }
     panel.addEventListener('wheel', onWheel, { passive: false })
     return () => panel.removeEventListener('wheel', onWheel)
-  }, [movingId, wheelBehavior])
+  }, [movingId, wheelBehavior, monthPicker, menu])
 
   function add(startDate: string, endDate?: string) {
     if (movingId) return

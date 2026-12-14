@@ -595,6 +595,7 @@ td small { display: block; margin-top: 3px; color: var(--muted); font-size: 11.5
 .history-switch .button { min-height: 30px; padding: 0 8px; border-color: transparent; background: transparent; box-shadow: none; color: var(--muted); font-size: 12px; border-radius: 8px; }
 .history-switch .button:hover:not(:disabled) { background: var(--surface-3); color: var(--ink-2); box-shadow: none; }
 .history-switch .button[aria-pressed="true"] { background: var(--surface); color: var(--brand-ink); border-color: var(--brand-tint-2); box-shadow: var(--shadow-xs); }
+.task-review-input select { width: min(38%, 220px); min-width: 0; text-overflow: ellipsis; }
 .task-review-input input { flex: 1; min-width: 0; }
 .task-attention-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .task-attention-list li + li { border-top: 1px solid var(--line-soft); }
@@ -675,7 +676,7 @@ th.history-group { color: var(--ink-3); text-align: left; }
   color: var(--status-running-ink);
   background: var(--status-running-bg);
   border-radius: 999px;
-  box-shadow: 0 0 0 3px var(--status-running-halo);
+  box-shadow: none;
 }
 .status--succeeded { background: transparent; color: var(--ok); }
 .status--waiting_approval, .status--waiting_input, .status--waiting_stage { --st-soft: var(--warn-soft); --st-ink: var(--warn); --st-line: var(--warn-line); }

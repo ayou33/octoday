@@ -31,7 +31,7 @@ export function PlanContextMenu({ item, point, today, onAction, onClose }: {
 
   useEffect(() => {
     const close = (event: Event) => {
-      if ((event.type === 'pointerdown' || event.type === 'contextmenu') && ref.current?.contains(event.target as Node)) return
+      if (event.target instanceof Node && ref.current?.contains(event.target)) return
       onClose()
     }
     const key = (event: globalThis.KeyboardEvent) => {

@@ -34,6 +34,7 @@
   --line-soft: #eef1f5;
 
   /* Brand (azure keyed to the #005FFF logo, toned for readable text and fills) */
+  --brand-logo: #005fff;
   --brand-500: #3478e5;
   --brand-600: #1c66d6;
   --brand-700: #1554b4;
@@ -84,10 +85,9 @@
   --violet-soft: #f2edfb;
   --violet-line: #ddd0f2;
 
-  /* Running badge: solid fill with readable ink, soft halo instead of neon glow. */
-  --status-running-bg: #0f7a43;
+  /* Running badge: solid fill with readable ink; light theme uses a brighter green. */
+  --status-running-bg: #12b76a;
   --status-running-ink: #ffffff;
-  --status-running-halo: rgba(15, 122, 67, .16);
 
   /* Console */
   --console-bg: #101827;
@@ -188,7 +188,6 @@
 
     --status-running-bg: #55ef85;
     --status-running-ink: #06281a;
-    --status-running-halo: rgba(85, 239, 133, .18);
 
     --console-bg: #0b0d0e;
     --console-ink: #dfe3e4;
