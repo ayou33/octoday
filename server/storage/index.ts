@@ -1,3 +1,5 @@
+import { historyMatch, indexRun, searchCondition } from './history-search.ts'
+import type { SearchScope } from './history-search.ts'
 import { randomUUID } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import { closeSync, lstatSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -34,7 +36,7 @@ function accountBinding(account: Account) {
   return JSON.stringify([account.id, account.origin, account.username])
 }
 
-type HistoryFilters = { archived: boolean; limit: number; projectId?: string; iterationId?: string; status?: string; query?: string; cursor?: string }
+type HistoryFilters = { searchScope?: SearchScope; archived: boolean; limit: number; projectId?: string; iterationId?: string; status?: string; query?: string; cursor?: string }
 
 function historyScope({ archived, projectId, iterationId }: HistoryFilters, alias = 'run_summaries', inherited = true) {
   const where = [inherited ? `(${alias}.archived = 1 OR ${archivedRunParentSql(alias)}) = ?` : `${alias}.archived = ?`]
@@ -674,25 +676,30 @@ export class Store {
         ORDER BY updated_at DESC, id DESC LIMIT 1) = ?`)
       conditionParams.push(...candidates.params, filters.status)
     }
-    if (filters.query) {
-      conditions.push(`MAX(instr(summary.search, ?) > 0 OR EXISTS (SELECT 1 FROM configs WHERE
-        ((kind = 'projects' AND id = summary.project_id) OR (kind = 'iterations' AND id = summary.iteration_id))
-        AND instr(lower(json_extract(configs.json, '$.name')), ?) > 0)) = 1`)
-      conditionParams.push(filters.query.toLowerCase(), filters.query.toLowerCase())
-    }
+    const match = filters.query && searchCondition(filters.searchScope ?? 'title', filters.query)
+    if (match) conditions.push('matched IS NOT NULL')
     const [priority, updated, rootId] = filters.cursor?.split('|', 3) ?? []
     if (updated && rootId) {
       conditions.push('(priority, latest, root_id) < (?, ?, ?)')
       conditionParams.push(Number(priority ?? 0), updated, rootId)
     }
     const roots = this.db.prepare(`SELECT root_id, MAX(updated_at) AS latest,
+        ${match ? match.sql + ' AS matched,' : ''}
         MAX(CASE WHEN status = 'saved' THEN 1 ELSE 0 END) AS priority
       FROM run_summaries AS summary WHERE ${scope} GROUP BY root_id
       ${conditions.length ? `HAVING ${conditions.join(' AND ')}` : ''}
       ORDER BY priority DESC, latest DESC, root_id DESC LIMIT ?`)
-      .all(...params, ...conditionParams, filters.limit + 1)
+      .all(...(match ? match.params : []), ...params, ...conditionParams, filters.limit + 1)
     const page = roots.slice(0, filters.limit)
     const records = this.groupRecords(page.map(row => String(row.root_id)), historyScope(filters), true)
+    if (filters.query && filters.searchScope && filters.searchScope !== 'title') {
+      const hits = new Map(page.map(row => [row.root_id, String(row.matched).split('|')[1]]))
+      for (const group of records) {
+        const id = hits.get(group.source.id)
+        const run = id && this.getRun(id)
+        if (run) group.match = historyMatch(run, filters.searchScope, filters.query)
+      }
+    }
     const last = page.at(-1)
     return { records, next: last && roots.length > filters.limit ? `${last.priority}|${last.latest}|${last.root_id}` : undefined }
   }
@@ -976,6 +983,7 @@ export class Store {
       .run(run.id, run.createdAt, JSON.stringify(run))
     if (images) this.replaceGoalImages(run.id, images)
     this.saveSummary(run)
+    indexRun(this, run)
     return this.insertEvent(run, 'state', '执行状态', state)
   }
 

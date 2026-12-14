@@ -169,7 +169,8 @@ export type RunSummary = Pick<Run, 'id' | 'title' | 'taskType' | 'status' | 'sta
 }
 export type InheritedArchive = { kind: 'project' | 'iteration'; archivedAt: string }
 export const inheritedArchiveLabels = { project: '随项目归档', iteration: '随迭代归档' }
-export type RunGroup = { source: RunSummary; runs: RunSummary[]; inheritedArchive?: InheritedArchive; forkCount?: number; delivery?: string; planStatus?: import('./plans.ts').PlanStatus }
+export type HistoryMatch = { id: string; kind: 'content' | 'result' | 'files'; text: string; stage?: number; attempt?: number; path?: string }
+export type RunGroup = { match?: HistoryMatch; source: RunSummary; runs: RunSummary[]; inheritedArchive?: InheritedArchive; forkCount?: number; delivery?: string; planStatus?: import('./plans.ts').PlanStatus }
 export type RecentProjectTask = { runId: string; title: string }
 export type RecentProjectTasks = Record<string, RecentProjectTask[]>
 export type RunPage = { records: RunGroup[]; next?: string; scopeHasRuns: boolean;

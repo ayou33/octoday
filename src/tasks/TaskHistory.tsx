@@ -12,13 +12,14 @@ import { TaskAttentionList } from './TaskAttentionList.tsx'
 import type { useTaskAttention } from './TaskAttentionList.tsx'
 import { LatestExecutionStatus, TaskScheduleStatus } from './TaskListStatus.tsx'
 
+const searchScopes = { title: '标题与归属', content: '任务内容', result: '执行结果', files: '文件路径', all: '全部范围' }
 const viewModes = { list: '列表', project: '按项目', iteration: '按迭代' } as const
 type ViewMode = keyof typeof viewModes
 type HistoryToolbar = {
-  query: string; status: RunStatus | 'all'; projectId: string; iterationId: string; mode: ViewMode; archived: boolean
+  searchScope: keyof typeof searchScopes; query: string; status: RunStatus | 'all'; projectId: string; iterationId: string; mode: ViewMode; archived: boolean
 }
 
-const defaultToolbar: HistoryToolbar = { query: '', status: 'all', projectId: '', iterationId: '', mode: 'list', archived: false }
+const defaultToolbar: HistoryToolbar = { searchScope: 'title', query: '', status: 'all', projectId: '', iterationId: '', mode: 'list', archived: false }
 const validFilterId = /^[a-z0-9-]{1,100}$/i
 
 function readToolbar(key: string): HistoryToolbar {
@@ -26,6 +27,7 @@ function readToolbar(key: string): HistoryToolbar {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as Partial<HistoryToolbar> | null
     if (!saved) return defaultToolbar
     return {
+      searchScope: saved.searchScope && Object.hasOwn(searchScopes, saved.searchScope) ? saved.searchScope : 'title',
       query: typeof saved.query === 'string' ? saved.query.slice(0, 200) : '',
       status: typeof saved.status === 'string' && Object.hasOwn(executionStatusLabels, saved.status) ? saved.status : 'all',
       projectId: typeof saved.projectId === 'string' && validFilterId.test(saved.projectId) ? saved.projectId : '',
@@ -49,7 +51,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
     return initialScope ? { ...defaultToolbar, mode: saved.mode, projectId: initialScope.projectId, iterationId: initialScope.iterationId ?? '',
       archived: !!initialScope.archived } : saved
   })
-  const { query, status, projectId, iterationId, mode, archived } = toolbar
+  const { searchScope, query, status, projectId, iterationId, mode, archived } = toolbar
   useEffect(() => {
     if (initialScope) return
     try { localStorage.setItem(storageKey, JSON.stringify(toolbar)) } catch { /* private mode */ }
@@ -72,9 +74,9 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
   const initialProject = initialScope?.projectId ?? ''
   const initialIteration = initialScope?.iterationId ?? ''
   const initialArchived = !!initialScope?.archived
-  const filtersChanged = !!query || status !== 'all' || archived !== initialArchived || projectId !== initialProject || iterationId !== initialIteration
+  const filtersChanged = searchScope !== 'title' || !!query || status !== 'all' || archived !== initialArchived || projectId !== initialProject || iterationId !== initialIteration
   const filter = new URLSearchParams({ archived: archived ? '1' : '0', ...(projectId && { projectId }), ...(iterationId && { iterationId }),
-    ...(status !== 'all' && { status }), ...(query.trim() && { query: query.trim() }) }).toString()
+    ...(status !== 'all' && { status }), ...(query.trim() && { query: query.trim(), searchScope }) }).toString()
   const cursors = pages.filter === filter ? pages.cursors : []
   const cursor = cursors.at(-1)
   const key = filter + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : '')
@@ -118,9 +120,9 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
   const iterationName = (run: RunSummary) => iterationNames.get(run.iterationId ?? '') ?? run.iterationName
   const iterationChoices = [...iterations.values()].filter(item => !projectId || item.projectId === projectId)
     .map(item => [item.id, projectId ? item.name : `${projectNames.get(item.projectId) ?? '项目'} · ${item.name}`] as const)
-  const matchedRecords = (current?.records ?? []).map(({ source, runs, inheritedArchive, forkCount, delivery, planStatus }) => {
+  const matchedRecords = (current?.records ?? []).map(({ match, source, runs, inheritedArchive, forkCount, delivery, planStatus }) => {
     const run = runs.find(item => item.id === source.id) ?? runs[0]
-    return { source, run, latest: runs[0], inheritedArchive, forkCount, delivery, planStatus }
+    return { match, source, run, latest: runs[0], inheritedArchive, forkCount, delivery, planStatus }
   })
   const pageSources = matchedRecords.map(({ source }) => source).filter(source => source.archivedAt)
   const checkedCount = pageSources.filter(({ id }) => selected.has(id)).length
@@ -173,8 +175,13 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
     finally { setBusy(false) }
   }
 
-  function renderRow({ source, run, latest, inheritedArchive, forkCount, delivery, planStatus }: (typeof matchedRecords)[number]) {
+  function renderRow({ match, source, run, latest, inheritedArchive, forkCount, delivery, planStatus }: (typeof matchedRecords)[number]) {
     const { id, archivedAt } = source
+    const target = match && new URLSearchParams(match.kind === 'content' ? { records: '1' } : {
+      stage: String(match.stage), attempt: String(match.attempt), execution: match.kind === 'files' ? 'files' : 'timeline',
+      ...(match.path && { path: match.path }),
+    })
+    const snippet = match && searchScopes[match.kind] + ' · ' + match.text
     const parentPath = inheritedArchive && pageHash('projects', source.projectId,
       inheritedArchive.kind === 'iteration' ? source.iterationId : undefined)
     return <tr key={source.id} className={source.archivedAt ? undefined : 'history-task-row'}
@@ -186,6 +193,8 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
           onChange={event => updateSelection([source], event.target.checked)} />}
       </td>}
       <td>{source.archivedAt ? <strong>{source.title}</strong> : <button className="row-link" onClick={() => open(latest.id)}>{source.title}</button>}
+        {match && <small className="history-match">{archivedAt ? snippet :
+          <a href={pageHash('runs', match.id) + '?' + target}>{snippet}</a>}</small>}
         {mode === 'list' && <small>{[projectName(run), iterationName(run)].filter(Boolean).join(' · ')}</small>}
         {mode === 'project' && iterationName(run) && <small>{iterationName(run)}</small>}
         {(latest.id !== source.id || !!forkCount) && <small>{[latest.id !== source.id && `最近活动 · ${latest.title}`, forkCount ? `${forkCount} 个分支` : ''].filter(Boolean).join(' · ')}</small>}
@@ -232,7 +241,10 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
             onClick={() => updateToolbar({ mode: value as ViewMode })}>{label}</button>)}
         </div>
         <div className="action-row history-filters">
-          <label className="search"><Search size={17} /><input aria-label="搜索任务" placeholder="搜索任务、项目或迭代" maxLength={200} value={query} onChange={event => updateToolbar({ query: event.target.value })} /></label>
+          <select aria-label="搜索范围" value={searchScope} onChange={event => updateToolbar({ searchScope: event.target.value as keyof typeof searchScopes })}>
+            {Object.entries(searchScopes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+          <label className="search"><Search size={17} /><input aria-label="搜索任务" placeholder={searchScope === 'title' ? '搜索任务、项目或迭代' : '搜索' + searchScopes[searchScope]} maxLength={200} value={query} onChange={event => updateToolbar({ query: event.target.value })} /></label>
           <select aria-label="筛选项目" value={projectId} onChange={event => updateToolbar({ projectId: event.target.value, iterationId: '' })}>
             {projectId && !projectNames.has(projectId) && <option value={projectId}>所选项目</option>}
             <option value="">所有项目</option>{[...projectNames].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
@@ -246,7 +258,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
           <select aria-label="筛选最近执行状态" value={status} onChange={event => updateToolbar({ status: event.target.value as HistoryToolbar['status'] })}><option value="all">全部执行状态</option>
             {Object.entries(executionStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
           {filtersChanged && <button type="button" className="button compact"
-            onClick={() => updateToolbar({ query: '', status: 'all', archived: initialArchived, projectId: initialProject, iterationId: initialIteration })}>重置筛选</button>}
+            onClick={() => updateToolbar({ searchScope: 'title', query: '', status: 'all', archived: initialArchived, projectId: initialProject, iterationId: initialIteration })}>重置筛选</button>}
         </div>
         {current && <h2 className="history-count">{matchedRecords.length} 条任务</h2>}
         {archived && selected.size > 0 && <div className="action-row">

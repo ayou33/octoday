@@ -1,3 +1,4 @@
+import { initializeSearch } from './history-search.ts'
 import { engineGuides } from '../../shared/engines.ts'
 import type { Provider } from '../../shared/engines.ts'
 import { legacyIterationElements } from '../../shared/context.ts'
@@ -60,6 +61,7 @@ export function initializeStorage(store: Store) {
     CREATE INDEX IF NOT EXISTS summary_by_iteration ON run_summaries(archived, project_id, iteration_id, updated_at DESC, id DESC);
     CREATE INDEX IF NOT EXISTS summary_by_iteration_only ON run_summaries(archived, iteration_id, updated_at DESC, id DESC);
     CREATE INDEX IF NOT EXISTS summary_scopes ON run_summaries(project_id, iteration_id, project_name, iteration_name);
+    CREATE INDEX IF NOT EXISTS summary_latest_active ON run_summaries(root_id, archived, created_at);
     CREATE INDEX IF NOT EXISTS summary_by_root ON run_summaries(root_id, updated_at DESC, id DESC);
     CREATE INDEX IF NOT EXISTS summary_by_status ON run_summaries(status);
     CREATE INDEX IF NOT EXISTS summary_by_continuation ON run_summaries(json_extract(json, '$.continuation.parentId')) WHERE archived = 0;
@@ -111,6 +113,7 @@ export function initializeStorage(store: Store) {
   migrateFolderResources(store)
   migrateRunStart(store)
   migrateRunSummaries(store)
+  initializeSearch(store)
   migrateCursorExecutionErrors(store)
   const statuses = JSON.stringify([...terminalStatuses])
   const finished = store.db.prepare('SELECT id FROM run_summaries WHERE status IN (SELECT value FROM json_each(?))').all(statuses)
