@@ -1,3 +1,4 @@
+import { TaskQuality } from './TaskQuality.tsx'
 import { factStatuses, factLabels, factConflicts, factNote, retired } from '../../shared/facts.ts'
 import { indexLine, resourceIndex } from '../../shared/resource-index.ts'
 import { ProjectActions } from './ProjectActions.tsx'
@@ -368,6 +369,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
               {fields.map(({ key, label }) => <div key={key}><dt>{label}</dt><dd>{project.context?.[key]}</dd></div>)}
             </dl> : <div className="panel-note">项目背景可以留空。Agent 会从工作目录探索所需的约定和限制。</div>}
           </section>}
+          {!frozen && <TaskQuality key={iteration?.id ?? project.id} projectId={project.id} iterationId={iteration?.id} />}
           <AgentGuidePanel key={iteration ? `iteration-guide:${iteration.id}` : `project-guide:${project.id}`} project={project} iteration={iteration} frozen={frozen} refresh={refresh} />
           <section ref={elementsPanel} className="panel elements-panel"><div className="panel-header"><div>
             <h2 className="elements-heading"><span>{elementsTitle}</span><span className="chip">{resources.length}</span></h2>

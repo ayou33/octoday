@@ -9,7 +9,7 @@ export type ReviewEvidence = { stage: number; attempt: number } & ({ kind: 'file
 export type ReviewItem = {
   id: string
   text: string
-  review?: { status: ReviewStatus; note?: string; evidence?: ReviewEvidence; screenshot?: true }
+  review?: { first?: 'passed' | 'failed'; status: ReviewStatus; note?: string; evidence?: ReviewEvidence; screenshot?: true }
 }
 
 export function reviewImageId(itemId: string) { return `review-${itemId}` }

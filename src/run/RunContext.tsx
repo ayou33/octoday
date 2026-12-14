@@ -1,3 +1,5 @@
+import { accessReport } from '../../shared/task-quality.ts'
+import { promptContextLabels } from '../../shared/prompt-context.ts'
 import { useState } from 'react'
 import type { PromptTemplateTrial } from '../../shared/prompt-templates.ts'
 import { PromptTemplateEditor, promptVersionLabel } from '../preferences/PromptTemplates.tsx'
@@ -26,6 +28,7 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
   trial?: (value: PromptTemplateTrial) => Promise<void>
 }) {
   const [editingTemplate, setEditingTemplate] = useState('')
+  const access = promptAttempt && accessReport(promptAttempt)
   const usedTemplates = [
     { id: promptAttempt?.promptTemplateId, label: '任务正文' },
     { id: promptAttempt?.promptTemplateId === 'task-test' ? 'test-analysis' : undefined, label: '测试分析说明' },
@@ -92,6 +95,17 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
       } : undefined} />}
     {sentPrompt && promptAttempt?.systemPrompt && <details className="event-item"><summary>本次厂商 API 系统指令</summary>
       <pre>{promptAttempt.systemPrompt}</pre></details>}
+    {!!access?.length && <details className="event-item">
+      <summary>资料读取记录 · {access.filter(row => row.item.critical && !row.hasBody).length} 项关键资料无正文读取记录</summary>
+      <p className="caption">仅统计本次尝试执行期间的资料详情请求。资料链接可能由人或工具打开，直接用终端读取的文件无法追踪。正文可能只有一页或一段。</p>
+      {access.map(({ item, reads }) => <div key={item.id}>
+        <strong>{item.critical && '关键资料 · '}{item.label}</strong> · {promptContextLabels[item.status]}
+        {reads.length ? reads.map(row => <p className="caption" key={row.channel}>
+          {row.channel === 'tool' ? '厂商 API 工具' : '资料链接'} · 正文 {row.body} 次 · 路径或目录 {row.reference} 次 · 失败 {row.failed} 次
+          {!!row.pages.length && ' · 页码 ' + row.pages.join('、')}
+        </p>) : <p className="caption">无详情请求记录</p>}
+      </div>)}
+    </details>}
     {promptAttempt?.promptContext && <PromptContext runId={run.id} stage={stageIndex}
       preview={promptAttempt.promptContext.preview} submitted={promptAttempt.promptContext.submitted} />}
     {sentPrompt && <details className="event-item" open={historical || undefined}><summary>本次发送给 Agent 的提示词</summary><pre>{sentPrompt}</pre></details>}

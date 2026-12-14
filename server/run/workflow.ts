@@ -1,3 +1,4 @@
+import { recordAccess } from '../../shared/task-quality.ts'
 import { previewDraft } from './draft-preview.ts'
 import { randomUUID } from 'node:crypto'
 import { apiAgentInstructions, requirePromptTemplate, runPromptTemplates } from '../prompts/templates.ts'
@@ -365,7 +366,8 @@ export class Workflow {
       if (!valid) throw new HttpError(400, '找不到该次尝试的验收证据')
     }
     const screenshot = input.screenshot === null ? undefined : input.screenshot ? true : item.review?.screenshot
-    item.review = { status: input.status, note: input.note, evidence, screenshot }
+    const first = item.review?.first ?? ((!item.review || item.review.status === 'pending') && input.status !== 'pending' ? input.status : undefined)
+    item.review = { ...(first && { first }), status: input.status, note: input.note, evidence, screenshot }
     this.store.saveReview(run, itemId, input.screenshot)
   }
 
@@ -684,7 +686,18 @@ export class Workflow {
   }
 
   async readContext(id: string, stageIndex: number, entryId?: string, signal = AbortSignal.timeout(15_000), readLocal?: ReadLocalContext, page?: number) {
-    return readRunContext(this.store, this.requireUnarchivedRun(id), stageIndex, entryId, signal, readLocal, page)
+    const saved = this.requireUnarchivedRun(id)
+    const active = this.active.get(id)?.run
+    const attempt = active?.stageIndex === stageIndex ? active.attempts[stageIndex]?.at(-1) : undefined
+    const resource = entryId && saved.resources.find(item => 'resource:' + item.id === entryId)
+    let result
+    try {
+      result = await readRunContext(this.store, saved, stageIndex, entryId, signal, readLocal, page)
+      return result
+    } finally {
+      // The normal attempt saves persist these counts. Index requests and historical browsing never count.
+      if (attempt && resource) recordAccess(attempt, resource, readLocal ? 'tool' : 'http', result, page)
+    }
   }
 
   private async runAgent(control: Control, stage: StageSnapshot, attempt: Attempt, templates: PromptTemplateSnapshot, testLogs?: string) {
@@ -788,6 +801,8 @@ export class Workflow {
       throw new HttpError(409, '本次尝试的会话或执行器已变化，试用模板无法应用')
     }
     attempt.promptTemplates = Object.fromEntries(applied.map(id => [id, templates[id]]))
+    attempt.preparation = { ms: Math.max(0, Date.now() - Date.parse(attempt.startedAt)), promptChars: prompt.length }
+    attempt.materialAccess = []
     attempt.promptContext = { preview: estimate, submitted: submitted.context }
     attempt.promptTemplateId = templateId
     attempt.systemPrompt = systemPrompt

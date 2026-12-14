@@ -1,3 +1,4 @@
+import { taskQuality } from '../run/quality.ts'
 import { taskTrail } from '../run/task-trail.ts'
 import { isDeepStrictEqual } from 'node:util'
 import { promptTemplateError, promptTemplateLimit } from '../../shared/prompt-templates.ts'
@@ -80,6 +81,15 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
   const workflow = deps.workflow()
   const { automaticMcp, taskNotifications, eventStreams } = deps
   const [, section, id, action, requestId] = parts
+  if (section === 'task-quality' && req.method === 'GET' && parts.length === 2) {
+    const query = z.object({ projectId: z.string().min(1), iterationId: z.string().min(1).optional() }).parse(Object.fromEntries(url.searchParams))
+    const project = store.getConfig('projects', query.projectId)
+    const iteration = query.iterationId && store.getConfig('iterations', query.iterationId)
+    if (!project || project.archivedAt || (query.iterationId && (!iteration || iteration.archivedAt || iteration.projectId !== project.id))) {
+      throw new HttpError(404, '找不到可评估的项目或迭代')
+    }
+    return send(res, taskQuality(store, project.id, query.iterationId))
+  }
   if (section === 'workspace-status' && req.method === 'GET' && parts.length === 2) {
     const status: WorkspaceStatus = {
       dataDirectory: deps.preferences().dataDirectory,

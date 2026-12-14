@@ -79,6 +79,8 @@ export type ApiMetrics = { rounds: number; elapsedMs: number; inputTokens?: numb
   executionLimits?: ModelApiExecutionLimits }
 export type TestResult = { code: number | null; signal: string | null; ms: number; error?: string }
 export type Attempt = {
+  preparation?: { ms: number; promptChars: number }
+  materialAccess?: import('./task-quality.ts').MaterialAccess[]
   promptContext?: import('./prompt-context.ts').PromptContextComparison
   promptTemplates?: PromptTemplateSnapshot; promptTemplateId?: string; systemPrompt?: string
   number: number; status: AttemptStatus; startedAt: string; endedAt?: string; output?: string

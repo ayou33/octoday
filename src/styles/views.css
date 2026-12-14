@@ -208,6 +208,57 @@
 .project-welcome { background-image: radial-gradient(130% 150% at 0% 0%, var(--brand-tint), transparent 58%); }
 .project-welcome .empty { padding-block: 52px; }
 
+.task-quality { container-type: inline-size; font-variant-numeric: tabular-nums; }
+.task-quality > summary {
+  display: flex;
+  align-items: center;
+  padding: 16px 20px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.task-quality > summary .disclosure-chevron { order: 1; margin: 0 0 0 auto; width: 18px; height: 18px; }
+.task-quality summary:hover { color: var(--brand-ink); }
+.quality-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 0 20px 16px; }
+.quality-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.quality-toolbar button { flex: none; }
+.quality-counts { display: flex; flex-wrap: wrap; gap: 5px 18px; color: var(--muted); font-size: 12.5px; }
+.quality-counts b { font-size: 14px; color: var(--ink-2); }
+.quality-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(190px, 24%)), 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.quality-metrics > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+}
+.quality-metrics > div:only-child { justify-content: flex-start; column-gap: 20px; }
+@container (min-width: 460px) {
+  .quality-metrics > div:not(:only-child) { flex-direction: column; align-items: flex-start; }
+  .quality-metrics > div:not(:only-child) dd { width: 100%; justify-content: space-between; }
+}
+.quality-metrics dt { color: var(--ink-3); font-size: 13px; font-weight: 600; }
+.quality-metrics dd { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+.quality-metrics strong { color: var(--brand-ink); font-size: 19px; overflow-wrap: anywhere; }
+.quality-empty, .quality-notes { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.quality-notes { padding-top: 10px; border-top: 1px solid var(--line-soft); }
+.quality-notes summary { cursor: pointer; }
+.quality-notes p { margin-top: 6px; }
+@container (max-width: 540px) {
+  .task-quality > summary, .quality-body { padding-inline: 14px; }
+  .quality-toolbar { flex-wrap: wrap; }
+  .quality-toolbar button { margin-left: auto; }
+  .quality-counts { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: 12px; }
+}
+
 .project-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
