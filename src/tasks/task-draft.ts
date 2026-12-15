@@ -8,6 +8,12 @@ export const draftSchema = z.object({
 export type TaskDraft = z.infer<typeof draftSchema>
 export type StoredDraft = { key: string; value: TaskDraft }
 
+export function hasDraftChanges(value: TaskDraft, initial: TaskDraft) {
+  const text = value.text.trim()
+  const title = value.settings?.title?.trim() ?? ''
+  return !!(text || title) && (text !== initial.text.trim() || title !== (initial.settings?.title?.trim() ?? ''))
+}
+
 export function draftPrefix(directory: string, project: string, iteration?: string | null, workspace?: string,
   edit?: string, parent?: string, review?: string) {
   return 'octoday-draft-v1:' + JSON.stringify([directory, project, iteration || null, workspace, edit, parent, review]) + ':'
@@ -20,7 +26,10 @@ export function readDrafts(storage: Storage, prefix: string): StoredDraft[] {
     if (!key?.startsWith(prefix)) continue
     try {
       const value = draftSchema.parse(JSON.parse(storage.getItem(key) ?? 'null'))
-      drafts.push({ key, value })
+      if (value.text.trim() || value.settings?.title?.trim() || value.settings?.brief?.trim()
+        || value.reviewItems?.some(item => item.text.trim()) || Object.values(value.settings?.details ?? {}).some(item => item?.trim())) {
+        drafts.push({ key, value })
+      }
     } catch { /* Ignore incomplete or incompatible drafts. */ }
   }
   return drafts

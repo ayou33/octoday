@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { readDrafts } from './task-draft.ts'
+import { hasDraftChanges, readDrafts } from './task-draft.ts'
 import type { StoredDraft, TaskDraft } from './task-draft.ts'
 
 export function useTaskDraft(prefix: string, value: TaskDraft, apply: (saved: TaskDraft, initial: TaskDraft) => void) {
@@ -12,7 +12,7 @@ export function useTaskDraft(prefix: string, value: TaskDraft, apply: (saved: Ta
   const previousKey = useRef(prefix + id)
   const key = prefix + id
   const serialized = JSON.stringify(value)
-  const dirty = serialized !== JSON.stringify(initial)
+  const dirty = hasDraftChanges(value, initial)
   const latest = useRef<() => void>(() => {})
 
   useLayoutEffect(() => {

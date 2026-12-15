@@ -368,9 +368,11 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
           </div></details>
           <Check checked={readOnly} onChange={toggleReadOnly}
             disabled={!!run?.continuation && !!(run.readOnly || run.continuation.write)}
-            detail={readOnly ? '可与其他任务并行。拒绝额外授权，不运行流水线或自动验收。' : undefined}>只读任务</Check>
+            detail="只读可并行，拒绝额外授权，不运行流水线或自动验收。">只读任务</Check>
           {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
-          <details className="optional-fields" open={readOnly || undefined}><DisclosureSummary>执行设置（可选）</DisclosureSummary><div className="optional-body">
+          <details className="optional-fields"><DisclosureSummary>执行设置（可选）
+            {readOnly && <span className="composer-engine">{readEngine?.name ?? '请选择执行器'}</span>}
+          </DisclosureSummary><div className="optional-body">
             <Field label="执行器"><select value={execution.engineId} onChange={event => setForm({ ...form, engineId: event.target.value })}>
               {readOnly ? <>
                 <option value="" disabled>请选择只读执行器</option>

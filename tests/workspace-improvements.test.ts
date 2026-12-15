@@ -9,7 +9,7 @@ import type { Run } from '../shared/contracts.ts'
 import { Store } from '../server/storage/index.ts'
 import { initializeSearch } from '../server/storage/history-search.ts'
 import { mergeConfig } from '../src/config-merge.ts'
-import { draftPrefix, readDrafts, restoreText } from '../src/tasks/task-draft.ts'
+import { draftPrefix, hasDraftChanges, readDrafts, restoreText } from '../src/tasks/task-draft.ts'
 
 function fixture(store: Store): Run {
   const project = store.saveConfig('projects', { name: '示例项目', description: '', directory: process.cwd(), testCommand: null })
@@ -86,6 +86,18 @@ test('三方合并保留互不冲突的字段并报告双方修改和删除', ()
   assert.deepEqual(conflicts.map(item => item.key), ['name', 'schedule'])
   assert.equal(conflicts[1].mine, undefined)
   assert.equal(mergeConfig(base, mine, mine).conflicts.length, 0)
+})
+
+test('任务草稿仅在名称或目标有实质修改时保存', () => {
+  const empty = { text: '' }
+  const settings = { brief: '', readOnly: true, engineId: 'codex' }
+  assert.equal(hasDraftChanges({ text: '  ', settings }, empty), false)
+  assert.equal(hasDraftChanges({ text: '分析' }, empty), true)
+  assert.equal(hasDraftChanges({ text: '', settings: { brief: '', title: '调查' } }, empty), true)
+  const original = { text: '目标', settings: { brief: '', title: '已有' } }
+  assert.equal(hasDraftChanges({ text: '目标 ', settings: { ...settings, title: '已有' } }, original), false)
+  assert.equal(hasDraftChanges({ text: '新目标', settings }, original), true)
+  assert.equal(hasDraftChanges({ text: '', settings }, original), false)
 })
 
 test('草稿隔离作用域，忽略损坏项和不应恢复的请求字段，保留现有输入', () => {
