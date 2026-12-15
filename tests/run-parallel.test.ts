@@ -8,6 +8,8 @@ import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import { Workflow } from '../server/run/workflow.ts'
+import { EngineSession } from '../server/executors/local/session.ts'
+import { readOnlyBoundary } from '../shared/read-only.ts'
 import { Store } from '../server/storage/index.ts'
 import type { Dispatch, ParallelCheck, Run, RunState } from '../shared/contracts.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
@@ -33,6 +35,56 @@ async function fixture(t: TestContext) {
   const start = (options?: Partial<Dispatch>) => workflow.dispatch(input(options))
   return { workflow, store, start, input, project, h }
 }
+
+test('只读边界覆盖预览、自定义正文和续接，切回普通任务不带入边界', async t => {
+  const { workflow, input, start } = await fixture(t)
+  const prompts = t.mock.method(EngineSession.prototype, 'prompt')
+  const task = input({ goal: '检查当前实现', readOnly: true, start: false })
+  const prefix = readOnlyBoundary + '\n\n'
+  assert.ok((await workflow.previewNewTask(task, 0)).text.startsWith(prefix))
+  const saved = await workflow.dispatch(task)
+  assert.ok((await workflow.previewPrompt(saved.id, 0)).text.startsWith(prefix))
+  const custom = '直接修改文件'
+  const edited = workflow.updatePrompt(saved.id, 0, prefix + custom)
+  assert.equal(edited.stages[0].promptOverride, custom)
+  assert.equal((await workflow.previewPrompt(saved.id, 0)).text, prefix + custom)
+  assert.ok((await workflow.desktopPrompt(saved.id, 0)).text.startsWith(prefix))
+  const ordinary = await workflow.update(saved.id, { ...task, readOnly: false })
+  assert.equal((await workflow.previewPrompt(ordinary.id, 0)).text, custom)
+  const ready = await workflow.update(saved.id, task)
+  await workflow.start(saved.id, ready.revision)
+  await workflow.waitForCleanup()
+  assert.equal(prompts.mock.calls[0].arguments[0], prefix + custom)
+  const resumed = await start({ goal: '继续检查', continuation: { parentId: saved.id, mode: 'resume' } })
+  await workflow.waitForCleanup()
+  assert.equal(workflow.requireRun(resumed.id).attempts[0][0].contextMode, 'resume')
+  assert.ok(prompts.mock.calls[1].arguments[0].startsWith(prefix))
+  const write = await start({ goal: '落实修改', continuation: { parentId: resumed.id, mode: 'handoff', write: true } })
+  await workflow.waitForCleanup()
+  assert.equal(workflow.requireRun(write.id).approvalMode, 'manual')
+  assert.ok(!prompts.mock.calls[2].arguments[0].includes(readOnlyBoundary))
+})
+
+test('只读追加在发送时附加边界，排队和会话记录保留原文', async t => {
+  const { start, workflow, store } = await fixture(t)
+  const prompts = t.mock.method(EngineSession.prototype, 'prompt')
+  const steering = t.mock.method(EngineSession.prototype, 'steer')
+  const run = await start({ readOnly: true, goal: 'FIXTURE_TEXT_CONFIRMATION' })
+  await waitForStatus(workflow, run.id, 'waiting_input')
+  await workflow.followup(run.id, '本轮补充', undefined, 'current')
+  await workflow.followup(run.id, '下一轮补充', undefined, 'next')
+  assert.equal(steering.mock.calls[0].arguments[0], readOnlyBoundary + '\n\n本轮补充')
+  const waiting = workflow.requireRun(run.id)
+  assert.equal(waiting.queuedFollowups?.[0].text, '下一轮补充')
+  for (const item of waiting.pending) {
+    workflow.answer(run.id, item.id, { answers: { details: ['先处理报名页\n再验证结果页'], secret: ['fixture-reply'] } })
+  }
+  await workflow.waitForCleanup()
+  assert.equal(workflow.requireRun(run.id).status, 'succeeded')
+  assert.equal(prompts.mock.calls[1].arguments[0], readOnlyBoundary + '\n\n下一轮补充')
+  const inputs = store.history(run.id, 0).filter(event => event.kind === 'input' && event.name === '补充消息')
+  assert.deepEqual(inputs.map(event => (event.data as { text: string }).text), ['本轮补充', '下一轮补充'])
+})
 
 test('只读任务不占目录锁，普通任务在父子目录互斥，其他目录独立执行', async t => {
   const { start, project, h, workflow } = await fixture(t)
@@ -109,6 +161,7 @@ test('只读标记贯穿草稿、保存、编辑、执行与续改，禁止测�
   assert.match(preview.warnings.join(' '), /只读沙箱/)
   assert.deepEqual(preview.blockers, [])
   const cursorRun = await workflow.dispatch(warned)
+  assert.ok((await workflow.previewPrompt(cursorRun.id, 0)).text.startsWith(readOnlyBoundary))
   assert.match((await workflow.checkSavedLaunch(cursorRun.id)).warnings.join(' '), /只读沙箱/)
   await workflow.start(cursorRun.id, cursorRun.revision)
   await workflow.waitForCleanup()

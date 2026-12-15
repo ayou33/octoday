@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Pencil, Sparkles } from 'lucide-react'
 import type { AgentPromptPreview, Run } from '../../shared/contracts.ts'
+import { editablePrompt } from '../../shared/read-only.ts'
 import { maxOptimizationInput } from '../../shared/prompt-optimizer.ts'
 import type { PromptOptimizerSettings } from '../../shared/prompt-optimizer.ts'
 import { request } from '../api.ts'
@@ -52,7 +53,7 @@ export function AgentPrompt({ run, stageIndex, optimizer, onSaved, contextVersio
       </details>
       {preview.context ? <PromptContext runId={run.id} stage={stageIndex} preview={preview.context} />
         : <p className="caption">执行时会确认资料的实际使用方式，并补入适用的阶段结果。</p>}
-      {editing && <PromptEditor initial={preview.text} optimizer={optimizer}
+      {editing && <PromptEditor initial={editablePrompt(run, preview.text)} optimizer={optimizer}
         optimizePath={`${base}/optimize-prompt?stage=${stageIndex}`} close={() => setEditing(false)}
         save={async text => {
           const updated = await request<Run>(path, 'PUT', { text, revision })

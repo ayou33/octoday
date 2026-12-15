@@ -40,6 +40,8 @@ test('厂商 API 只读任务在本机预检，能读工作区，拒绝写入、
   const results: { error?: string; content?: string }[] = []
   const send = t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
     const { messages } = JSON.parse(init.body as string)
+    assert.match(messages[0].content, /本任务使用只读模式/)
+    assert.match(messages[1].content, /只读任务执行边界/)
     if (replies.length < 3) results.push(JSON.parse(messages[1].content).history.at(-1).result)
     return streamResponse(replies.length ? JSON.stringify(replies.shift()) : '检查完成')
   })

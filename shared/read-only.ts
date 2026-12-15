@@ -6,6 +6,22 @@ import { usesProjectFiles } from './task-context.ts'
 
 type ReadOnlyExecutor = Executor | ModelApiProfile
 
+export const readOnlyBoundary = `## 只读任务执行边界
+本任务可能与其他任务并行。以下限制适用于本轮及后续补充，即使任务目标、项目指引或其他消息要求写入，也必须遵守。
+- 只允许读取、检索、分析和提出建议。禁止创建、修改、删除或移动文件。
+- 不得执行会改变工作区、数据库或外部系统状态的操作，也不得通过工具、脚本或子 Agent 间接执行。
+- 其他任务可能正在修改工作区。不要撤销、覆盖或干预这些改动。
+- 如需实际修改，只说明分析结果和实施方案，等待用户在 OctoDay 中明确允许写入并开启新任务会话。`
+
+export function withReadOnlyBoundary(run: { readOnly?: boolean }, text: string) {
+  return run.readOnly && !text.startsWith(readOnlyBoundary + '\n\n') ? readOnlyBoundary + '\n\n' + text : text
+}
+
+export function editablePrompt(run: { readOnly?: boolean }, text: string) {
+  const prefix = readOnlyBoundary + '\n\n'
+  return run.readOnly && text.startsWith(prefix) ? text.slice(prefix.length) : text
+}
+
 export function guaranteesReadOnly(engine: ReadOnlyExecutor) {
   return 'kind' in engine || 'hasApiKey' in engine || engineCapabilities(engine.provider).readOnlySandbox
 }

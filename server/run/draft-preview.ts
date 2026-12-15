@@ -15,7 +15,7 @@ export async function previewDraft(store: Store, preferences: Preferences, origi
   if (!stage?.engine) throw new HttpError(400, '请选择需要 Agent 执行或分析的阶段')
   const now = new Date().toISOString()
   const run: Run = {
-    id: input.requestId, title: input.title || defaultTaskTitle(input.goal), hasCustomTitle: !!input.title,
+    id: input.requestId, readOnly: input.readOnly, title: input.title || defaultTaskTitle(input.goal), hasCustomTitle: !!input.title,
     goal: input.goal, goalImages: input.goalImages, brief: input.brief, details: input.details, reviewItems: input.reviewItems, approvalMode: input.approvalMode,
     apiFiles: input.apiFiles, apiExcluded: input.apiExcluded, extraResourceIds: input.extraResourceIds,
     taskType, project, iteration, templateName: template?.name ?? '', templateId: template?.id, stages, stageIndex, resources,

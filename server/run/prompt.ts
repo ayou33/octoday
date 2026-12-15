@@ -1,4 +1,5 @@
 import { proposalGuidance } from '../../shared/proposal.ts'
+import { withReadOnlyBoundary } from '../../shared/read-only.ts'
 import { requirePromptTemplate, promptBody, promptInstructions } from '../prompts/templates.ts'
 import type { PromptTemplateSnapshot } from '../../shared/prompt-templates.ts'
 import { explicitTaskTitle, taskFields, taskTypeDefinition, taskTypeLabel } from '../../shared/context.ts'
@@ -279,7 +280,8 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
     if (stage.promptOverride && !desktop) {
       const useHandoff = run.continuation?.mode === 'handoff'
       trackAdditions(new Set(['goal', 'previous', 'tests', 'artifacts', ...(useHandoff ? ['handoff'] : [])]))
-      return { text: [stage.promptOverride, reviewSection, useHandoff && handoff, artifacts, priorStage, results].filter(Boolean).join('\n\n'),
+      const text = [stage.promptOverride, reviewSection, useHandoff && handoff, artifacts, priorStage, results].filter(Boolean).join('\n\n')
+      return { text: withReadOnlyBoundary(run, text),
         context: manifest('custom', new Map(), false, additions) }
     }
     const project = new Map<string, PromptContextStatus>()
@@ -301,7 +303,7 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
     if (used.has('guides')) for (const guide of guides.values()) facts.set(guide.id, guide.path ? 'reference' : 'included')
     if (used.has('experiences')) for (const item of experiences) facts.set(item.id, 'included')
     trackAdditions(used)
-    return { text, context: manifest('fresh', facts, hasIndex && !!indexGuide && used.has('index'), additions) }
+    return { text: withReadOnlyBoundary(run, text), context: manifest('fresh', facts, hasIndex && !!indexGuide && used.has('index'), additions) }
   }
   const { changed, removed } = compareContext ? contextChanges(entries, original) : { changed: [], removed: [] }
   const changedContext = changed.filter(entry => !entry.id.startsWith('experience:'))
@@ -320,10 +322,10 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
   const priorItems = source?.attempt.promptContext?.submitted.items
   const resumeExperiences = experiences.filter(item => !compareContext || changed.includes(item) ||
     priorItems?.some(row => row.id === item.id && row.status === 'omitted'))
-  const resumePrompt = source && prompt('task-resume', {
+  const resumePrompt = source && withReadOnlyBoundary(run, prompt('task-resume', {
     title: titleSection || '', resume: prompt('resume-guidance'), experiences: experienceText(resumeExperiences),
     delta, index: indexGuide, evidence: taskEvidence || '', execution: taskExecution, goal: goalSection,
-  }, resumeUsed)
+  }, resumeUsed))
   const resumeFacts: Facts = new Map(entries.map(item => [item.id, 'inherited']))
   for (const item of changedContext) {
     const source = sourceById.get(item.id)

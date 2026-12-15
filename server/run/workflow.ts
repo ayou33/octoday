@@ -15,7 +15,7 @@ import type { TaskReviewWrite } from '../../shared/schemas.ts'
 import { defaultTaskTitle } from '../../shared/context.ts'
 import { handoffRetrySource } from '../../shared/continuations.ts'
 import { sharing, usesProjectFiles } from '../../shared/task-context.ts'
-import { readOnlyBlocker, readOnlyWarning } from '../../shared/read-only.ts'
+import { editablePrompt, readOnlyBlocker, readOnlyWarning, withReadOnlyBoundary } from '../../shared/read-only.ts'
 import { approvalLabels } from '../../shared/engines.ts'
 import type { ApprovalMode } from '../../shared/engines.ts'
 import type { Preferences } from '../../shared/preferences.ts'
@@ -409,7 +409,7 @@ export class Workflow {
     if (this.requireEditableRun(id).revision !== run.revision) throw new HttpError(409, '任务已变更，请重新查看提示词')
     if (!stage.promptOverride && useResume && resumePrompt) return { text: resumePrompt, edited: false, context: resumeContext }
     const result = freshAssembly(parent, shareHandoff)
-    return { ...result, text: stage.promptOverride ?? result.text, edited: !!stage.promptOverride }
+    return { ...result, text: stage.promptOverride ? withReadOnlyBoundary(run, stage.promptOverride) : result.text, edited: !!stage.promptOverride }
   }
 
   async desktopPrompt(id: string, stageIndex: number) {
@@ -469,7 +469,7 @@ export class Workflow {
   updatePrompt(id: string, stageIndex: number, text: string | null, revision?: number) {
     const { run, stage } = this.requirePromptStage(id, stageIndex)
     if (revision !== undefined && revision !== (run.revision ?? 0)) throw new HttpError(409, '任务已变更，请重新打开编辑器')
-    stage.promptOverride = text ?? undefined
+    stage.promptOverride = text === null ? undefined : editablePrompt(run, text) || undefined
     this.store.saveRun(run, true)
     return run
   }
@@ -915,7 +915,7 @@ export class Workflow {
 
   private recordFollowupInput(run: Run, attempt: Attempt, text: string) {
     const seq = this.store.append(run, 'input', '补充消息', { text }).seq
-    attempt.historyChars = (attempt.historyChars ?? 0) + text.length
+    attempt.historyChars = (attempt.historyChars ?? 0) + withReadOnlyBoundary(run, text).length
     return seq
   }
 
@@ -937,7 +937,7 @@ export class Workflow {
         seq = followup.seq
       }
       this.store.append(run, 'system', '已发送补充消息', { text: '同一会话的新轮次' })
-      const result = await this.promptTurn(control, attempt, followup.text, followup.text, seq)
+      const result = await this.promptTurn(control, attempt, withReadOnlyBoundary(run, followup.text), followup.text, seq)
       if ('id' in followup) {
         run.sendingFollowup = undefined
         this.save(run)
@@ -994,6 +994,7 @@ export class Workflow {
       return
     }
     const turn = control.turn
+    const prompt = withReadOnlyBoundary(control.run, text)
     const recordSteer = (seq: number) => {
       this.store.append(control.run, 'system', '已发送补充消息', { text: '追加到当前轮次' })
       this.store.append(control.run, 'turn', 'supplement', { turn, followup: seq, text })
@@ -1002,7 +1003,7 @@ export class Workflow {
       if (!turn || (target?.turn !== undefined && target.turn !== turn)) throw new HttpError(409, '当前轮已结束或已切换，无法追加')
       if (!agent.canSteer) throw new HttpError(409, '当前执行器或轮次暂不支持追加')
       const steering = control.steering ??= new Set()
-      const pending = agent.steer(text).catch(error => {
+      const pending = agent.steer(prompt).catch(error => {
         throw new HttpError(409, `未能确认当前轮已收到指令 · ${errorMessage(error)}`)
       }).then(sent => {
         if (!sent) throw new HttpError(409, '当前轮已结束或无法接收追加指令')
@@ -1013,7 +1014,7 @@ export class Workflow {
       return
     }
     const seq = this.recordFollowupInput(control.run, attempt, text)
-    const delivered = delivery === undefined && agent.canSteer ? agent.steer(text).then(sent => {
+    const delivered = delivery === undefined && agent.canSteer ? agent.steer(prompt).then(sent => {
       if (sent) recordSteer(seq)
       return sent
     }).catch(() => false) : Promise.resolve(false)
