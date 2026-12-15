@@ -49,7 +49,7 @@ export function PromptTemplates({ catalog }: { catalog: Catalog }) {
   }, [])
 
   return <section className="panel" id="prompt-templates">
-    <div className="panel-header"><div><h2>提示词</h2><p>编辑内置提示词，为特定项目设置版本，或恢复已保存的版本。</p></div></div>
+    <div className="panel-header"><div><h2>提示词模板</h2><p>编辑内置提示词，为特定项目设置版本，或恢复已保存的版本。</p></div></div>
     <div className="preference-fields stack">
       <ErrorLine text={error} />
       {definitions ? <>

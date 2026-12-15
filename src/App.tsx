@@ -21,6 +21,8 @@ const TemplatesView = lazy(() => import('./catalog/TemplatesView.tsx').then(modu
 const EnginesView = lazy(() => import('./catalog/EnginesView.tsx').then(module => ({ default: module.EnginesView })))
 const PlansView = lazy(() => import('./plans/PlansView.tsx').then(module => ({ default: module.PlansView })))
 const PreferencesView = lazy(() => import('./preferences/PreferencesView.tsx').then(module => ({ default: module.PreferencesView })))
+const PromptsView = lazy(() => import('./preferences/PromptsView.tsx').then(module => ({ default: module.PromptsView })))
+const StorageView = lazy(() => import('./preferences/StorageView.tsx').then(module => ({ default: module.StorageView })))
 const RunView = lazy(() => import('./run/RunView.tsx').then(module => ({ default: module.RunView })))
 const TaskHistory = lazy(() => import('./tasks/TaskHistory.tsx').then(module => ({ default: module.TaskHistory })))
 const ExperiencesView = lazy(() => import('./catalog/ExperiencesView.tsx').then(module => ({ default: module.ExperiencesView })))
@@ -29,7 +31,7 @@ const TaskDialog = lazy(() => import('./tasks/TaskDialog.tsx').then(module => ({
 const FirstReadOnlyTask = lazy(() => import('./tasks/FirstReadOnlyTask.tsx').then(module => ({ default: module.FirstReadOnlyTask })))
 const ContinueTaskDialog = lazy(() => import('./tasks/TaskDialog.tsx').then(module => ({ default: module.ContinueTaskDialog })))
 const workspacePages: Page[] = ['projects', 'runs', 'plans', 'experiences', 'help']
-const configurationPages: Page[] = ['settings', 'templates', 'accounts', 'preferences']
+const configurationPages: Page[] = ['settings', 'templates', 'accounts', 'prompts', 'preferences', 'storage']
 
 export function App() {
   const [route, setRoute] = useState(() => readRoute(window.location.hash))
@@ -159,7 +161,7 @@ export function App() {
         {preferences.dataDirectory && <TaskNotifications key={preferences.dataDirectory} dataDirectory={preferences.dataDirectory} />}
       </div></header>
       <main ref={viewport} className="workspace-scroll">
-        <div className={`main-content${route.page === 'runs' && route.id ? ' run-main' : ''}${route.page === 'preferences' ? ' preferences-main' : ''}`}>
+        <div className={`main-content${route.page === 'runs' && route.id ? ' run-main' : ''}${route.page === 'preferences' || route.page === 'prompts' || route.page === 'storage' ? ' preferences-main' : ''}`}>
           <ErrorLine text={error || serviceError} />
           {usesCatalog && catalogError && <ErrorLine text={`读取项目与配置失败。${catalogError}`} />}
           {route.page === 'plans' && planError && <ErrorLine text={`刷新排期摘要失败。${planError}`} />}
@@ -196,8 +198,10 @@ export function App() {
             {route.page === 'templates' && <TemplatesView key={route.id} catalog={catalog} refresh={refresh} editId={route.id} />}
             {route.page === 'settings' && <EnginesView catalog={catalog} refresh={refresh} />}
             {route.page === 'accounts' && <AccountsView key={preferences.dataDirectory} catalog={catalog} refresh={refresh} />}
-            {route.page === 'preferences' && <PreferencesView preferences={preferences} catalog={catalog} refresh={refresh}
-              onSave={acceptPreferences} taskRunning={running} />}
+            {route.page === 'preferences' && <PreferencesView preferences={preferences} catalog={catalog}
+              onSave={acceptPreferences} />}
+            {route.page === 'prompts' && <PromptsView catalog={catalog} refresh={refresh} />}
+            {route.page === 'storage' && <StorageView preferences={preferences} onSave={acceptPreferences} taskRunning={running} />}
             {route.page === 'help' && <HelpView />}
           </PageBoundary>}
         </div>

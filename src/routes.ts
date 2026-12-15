@@ -1,4 +1,4 @@
-import { Activity, BookOpen, Cable, CalendarRange, Folder, GitFork, KeyRound, LifeBuoy, Settings } from 'lucide-react'
+import { Activity, BookOpen, Cable, CalendarRange, Database, Folder, GitFork, KeyRound, LifeBuoy, Settings, Sparkles } from 'lucide-react'
 import { attentionLabels } from '../shared/task-review.ts'
 import type { TaskAttentionKind } from '../shared/task-review.ts'
 
@@ -10,7 +10,9 @@ export const pages = {
   settings: { label: '引擎与 API', icon: Cable },
   templates: { label: '流水线模板', icon: GitFork },
   accounts: { label: '资源账户', icon: KeyRound },
-  preferences: { label: '设置', icon: Settings },
+  prompts: { label: '提示词', icon: Sparkles },
+  preferences: { label: '偏好设置', icon: Settings },
+  storage: { label: '存储', icon: Database },
   help: { label: '帮助', icon: LifeBuoy },
 }
 export type Page = keyof typeof pages

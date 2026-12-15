@@ -1,33 +1,26 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Check as CheckIcon, CheckCircle2, FolderOpen, Monitor, Moon, Sun } from 'lucide-react'
+import { Check as CheckIcon, CheckCircle2, Monitor, Moon, Sun } from 'lucide-react'
 import { taskTypeDefinition } from '../../shared/context.ts'
 import type { Catalog } from '../../shared/contracts.ts'
 import { defaultPreferences, sessionWaitLimits, themeOptions } from '../../shared/preferences.ts'
 import type { Preferences } from '../../shared/preferences.ts'
-import { defaultPromptOptimizer } from '../../shared/prompt-optimizer.ts'
-import type { PromptOptimizerSettings } from '../../shared/prompt-optimizer.ts'
 import { request } from '../api.ts'
-import { DirectoryPicker } from '../components/DirectoryPicker.tsx'
-import { PromptTemplates } from './PromptTemplates.tsx'
-import { StorageManagement } from './StorageManagement.tsx'
 import { applyTheme, watchSystemTheme } from './theme.ts'
 import { Check, ErrorLine, ExecutorOptions, Field, hasExecutor, message, SectionHeading, TaskTypeOptions } from '../components/ui.tsx'
 
 const themeIcons = { auto: Monitor, light: Sun, dark: Moon }
 
-export function PreferencesView({ preferences, catalog, refresh, onSave, taskRunning }: {
-  preferences: Preferences; catalog: Catalog; refresh: () => Promise<void>; onSave: (preferences: Preferences) => void; taskRunning: boolean
+export function PreferencesView({ preferences, catalog, onSave }: {
+  preferences: Preferences; catalog: Catalog; onSave: (preferences: Preferences) => void
 }) {
   const [draft, setDraft] = useState<Preferences>(() => ({
     ...preferences, theme: preferences.theme ?? 'auto', sessionWaitSeconds: preferences.sessionWaitSeconds ?? defaultPreferences.sessionWaitSeconds,
     defaultEngineId: hasExecutor(catalog, preferences.defaultEngineId) ? preferences.defaultEngineId : '',
   }))
-  const [picking, setPicking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
-  const changingDirectory = draft.dataDirectory !== preferences.dataDirectory
   // An older server strips `theme` from the payload; say so instead of silently staying light.
   const themeStale = !preferences.theme
 
@@ -64,18 +57,8 @@ export function PreferencesView({ preferences, catalog, refresh, onSave, taskRun
   }
 
   return <>
-    <SectionHeading title="设置" description="管理数据保存位置、外观和工作台的默认行为。" />
+    <SectionHeading title="偏好设置" description="管理外观和工作台的默认行为。" />
     <form className="stack" onSubmit={submit}>
-      <section className="panel"><div className="panel-header"><div><h2>数据存储</h2><p>任务记录、日志、配置和本机账户保存在这里。</p></div></div>
-        <div className="preference-fields">
-          <div className="field"><label className="directory-label" htmlFor="data-directory">数据目录</label>
-            <div className="directory-address"><input id="data-directory" className="mono" readOnly value={draft.dataDirectory} />
-              <button type="button" className="button" disabled={busy} onClick={() => setPicking(true)}><FolderOpen size={16} />选择目录</button></div>
-          </div>
-          {changingDirectory && <p className="caption">保存时会复制现有数据并启用新目录。旧目录保留备份。</p>}
-        </div>
-      </section>
-      <StorageManagement key={preferences.dataDirectory} disabled={busy} taskRunning={taskRunning} />
       <section className="panel"><div className="panel-header"><div><h2>外观</h2><p>选择工作台主题。跟随系统时会随操作系统自动切换，保存后保留。</p></div></div>
         <div className="preference-fields">
           <div className="theme-options" role="radiogroup" aria-label="主题">
@@ -116,50 +99,8 @@ export function PreferencesView({ preferences, catalog, refresh, onSave, taskRun
       <div className="preference-actions">
         {saved && <span className="preference-saved" role="status"><CheckCircle2 size={16} />已保存</span>}
         <button type="button" className="button" disabled={busy} onClick={() => edit({ ...defaultPreferences, dataDirectory: draft.dataDirectory })}>恢复默认偏好</button>
-        <button className="button primary" disabled={busy}>{busy ? changingDirectory ? '正在复制数据…' : '正在保存…' : '保存配置'}</button>
+        <button className="button primary" disabled={busy}>{busy ? '正在保存…' : '保存配置'}</button>
       </div>
     </form>
-    <PromptTemplates key={'templates:' + preferences.dataDirectory} catalog={catalog} />
-    <OptimizerPreferences key={preferences.dataDirectory} catalog={catalog} refresh={refresh} disabled={busy} />
-    {picking && <DirectoryPicker title="选择数据目录" initial={draft.dataDirectory} close={() => setPicking(false)} select={dataDirectory => { edit({ dataDirectory }); setPicking(false) }} />}
   </>
-}
-
-function OptimizerPreferences({ catalog, refresh, disabled }: { catalog: Catalog; refresh: () => Promise<void>; disabled: boolean }) {
-  const [draft, setDraft] = useState(catalog.promptOptimizer ?? defaultPromptOptimizer)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
-  const executorId = hasExecutor(catalog, draft.executorId, 'optimization') ? draft.executorId : ''
-  async function save(event: FormEvent) {
-    event.preventDefault()
-    if (busy || disabled) return
-    setBusy(true)
-    setError('')
-    setSaved(false)
-    try {
-      setDraft(await request<PromptOptimizerSettings>('/prompt-optimizer', 'PUT', { enabled: draft.enabled, executorId }))
-      await refresh()
-      setSaved(true)
-    } catch (error) { setError(message(error)) }
-    finally { setBusy(false) }
-  }
-  return <form className="panel" onSubmit={save} onChange={() => setSaved(false)}>
-    <div className="panel-header"><div><h2>提示词优化</h2><p>为新任务目标和 Agent 提示词选择生成优化建议的执行器。</p></div></div>
-    <div className="preference-fields">
-      <fieldset disabled={disabled || busy} className="optimizer-fields">
-        <Check checked={draft.enabled} onChange={enabled => setDraft({ ...draft, enabled })}>启用提示词优化</Check>
-        {draft.enabled && <Field label="优化执行器" detail="执行器的模型和密钥在「引擎与 API」中管理。">
-          <select required value={executorId} onChange={event => setDraft({ ...draft, executorId: event.target.value })}>
-            <option value="">选择执行器</option><ExecutorOptions catalog={catalog} purpose="optimization" />
-          </select>
-        </Field>}
-      </fieldset>
-      <ErrorLine text={error} />
-      <div className="preference-actions">
-        {saved && <span className="preference-saved" role="status"><CheckCircle2 size={16} />提示词优化已保存</span>}
-        <button className="button primary" disabled={disabled || busy || (draft.enabled && !executorId)}>{busy ? '正在保存…' : '保存提示词配置'}</button>
-      </div>
-    </div>
-  </form>
 }
