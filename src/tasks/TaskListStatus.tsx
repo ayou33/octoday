@@ -1,13 +1,16 @@
 import { executionStatusLabels } from '../../shared/contracts.ts'
 import type { RunStatus } from '../../shared/contracts.ts'
-import { planStatusLabels } from '../../shared/plans.ts'
+import { isPlanOverdue, localPlanDate, planStatusLabels } from '../../shared/plans.ts'
 import type { PlanStatus } from '../../shared/plans.ts'
 import { PlanStatusIcon } from '../components/PlanStatusIcon.tsx'
 import { Status } from '../components/ui.tsx'
 
-export function TaskScheduleStatus({ status }: { status?: PlanStatus }) {
-  if (!status) return <>未排期</>
-  return <span className="task-schedule-status"><PlanStatusIcon status={status} />{planStatusLabels[status]}</span>
+export function TaskScheduleStatus({ status, endDate, today }: { status?: PlanStatus; endDate?: string; today?: string }) {
+  const tone = !status ? undefined : endDate && isPlanOverdue({ status, endDate }, today ?? localPlanDate()) ? 'overdue' : status
+  if (!tone) return <span className="task-schedule-status" data-status="unscheduled">未排期</span>
+  return <span className="task-schedule-status" data-status={tone}>
+    <PlanStatusIcon status={tone} />{tone === 'overdue' ? '已逾期' : planStatusLabels[tone]}
+  </span>
 }
 
 export function LatestExecutionStatus({ status, showLabel = false }: { status: RunStatus; showLabel?: boolean }) {

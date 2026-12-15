@@ -85,6 +85,16 @@
   --violet-soft: #f2edfb;
   --violet-line: #ddd0f2;
 
+  /* Task & schedule text tones (vivid, ordered from high to low emphasis). */
+  --schedule-overdue: #e11d48;
+  --schedule-active: #005fff;
+  --schedule-planned: #7c3aed;
+  --schedule-done: #0dad5b;
+  --schedule-unscheduled: #64748b;
+  --schedule-today: #c2410c;
+  --schedule-tomorrow: #b45309;
+  --schedule-date: #475569;
+
   /* Running badge: solid fill with readable ink; light theme uses a brighter green. */
   --status-running-bg: #12b76a;
   --status-running-ink: #ffffff;
@@ -185,6 +195,15 @@
     --violet: #c3a7ea;
     --violet-soft: rgba(195, 167, 234, .13);
     --violet-line: rgba(195, 167, 234, .24);
+
+    --schedule-overdue: #fb7185;
+    --schedule-active: #4d8fff;
+    --schedule-planned: #a78bfa;
+    --schedule-done: #34d399;
+    --schedule-unscheduled: #94a3b8;
+    --schedule-today: #fb923c;
+    --schedule-tomorrow: #fbbf24;
+    --schedule-date: #cbd5e1;
 
     --status-running-bg: #55ef85;
     --status-running-ink: #06281a;

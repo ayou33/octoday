@@ -596,6 +596,39 @@ td small { display: block; margin-top: 3px; color: var(--muted); font-size: 11.5
 .row-link { padding: 0; color: var(--ink); font-size: 13.5px; font-weight: 650; text-align: left; background: none; border: 0; }
 .row-link:hover { color: var(--brand-ink); text-decoration: underline; text-underline-offset: 3px; }
 .date-cell { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.task-type-label { color: var(--ink); }
+.task-type-label[data-task-type="auto"] { color: var(--muted); }
+.runs-panel .task-type-label, .runs-panel .task-schedule-status { font-size: 12.5px; }
+.history-table { table-layout: fixed; min-width: 940px; }
+.history-table.is-archived { min-width: 1060px; }
+.history-table .history-col-select { width: 44px; }
+.history-table .history-col-type { width: 108px; }
+.history-table .history-col-status { width: 104px; }
+.history-table .history-col-execution { width: 200px; }
+.history-table .history-col-activity { width: 116px; }
+.history-table .history-col-duration { width: 88px; }
+.history-table .history-col-actions { width: 148px; }
+.history-table.is-archived .history-col-actions { width: 224px; }
+.history-table .history-session,
+.history-table .history-type,
+.history-table .history-status,
+.history-table .history-execution { white-space: normal; overflow-wrap: anywhere; }
+.history-table .history-session { padding-right: 22px; }
+.history-table .history-session .row-link { max-width: 100%; }
+.history-table .history-session,
+.history-table .history-activity,
+.history-table .history-duration { text-align: left; }
+.history-table .history-type,
+.history-table .history-status,
+.history-table .history-execution { text-align: center; }
+.history-table th:last-child,
+.history-table td:last-child { text-align: left; }
+.history-table .history-duration { font-variant-numeric: tabular-nums; }
+.history-table .history-actions { justify-content: flex-start; }
+.history-table .history-execution-line { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
+.history-table .history-execution-line > :first-child { grid-column: 2; justify-self: center; }
+.history-table .history-execution-tags { grid-column: 3; justify-self: start; display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; margin-left: 4px; }
+.history-table.is-archived .history-actions { flex-wrap: wrap; }
 
 .history-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px 10px; }
 .history-count { margin-left: auto; color: var(--muted); font-size: 12.5px; font-weight: 650; white-space: nowrap; }
@@ -676,6 +709,12 @@ th.history-group { color: var(--ink-3); text-align: left; }
 .plan-status-icon--standalone[data-plan-status="planned"] { color: var(--muted-2); }
 .plan-status-icon--standalone[data-plan-status="done"] { color: var(--plan-done); }
 .plan-status-icon--standalone[data-plan-status="overdue"] { color: var(--plan-overdue); }
+.task-schedule-status .plan-status-icon--standalone { color: currentColor; }
+.task-schedule-status[data-status="overdue"] { color: var(--schedule-overdue); font-weight: 700; }
+.task-schedule-status[data-status="in-progress"] { color: var(--schedule-active); font-weight: 650; }
+.task-schedule-status[data-status="planned"] { color: var(--schedule-planned); font-weight: 600; }
+.task-schedule-status[data-status="done"] { color: var(--schedule-done); font-weight: 500; }
+.task-schedule-status[data-status="unscheduled"] { color: var(--schedule-unscheduled); font-weight: 400; }
 .plan-status-icon-active {
   position: relative;
   display: inline-grid;

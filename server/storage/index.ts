@@ -709,7 +709,8 @@ export class Store {
       json_extract(runs.json, '$.taskPlan.status') AS task_plan_status,
       json_extract(project.json, '$.archivedAt') AS project_archived_at,
       json_extract(iteration.json, '$.archivedAt') AS iteration_archived_at,
-      json_extract(iteration.json, '$.schedule.status') AS iteration_plan_status
+      json_extract(iteration.json, '$.schedule.status') AS iteration_plan_status,
+      json_extract(iteration.json, '$.schedule.endDate') AS iteration_plan_end_date
       FROM run_summaries AS summary LEFT JOIN runs ON runs.id = summary.id AND summary.iteration_id = ''
       LEFT JOIN configs AS project ON project.kind = 'projects' AND project.id = summary.project_id
       LEFT JOIN configs AS iteration ON iteration.kind = 'iterations' AND iteration.id = summary.iteration_id
@@ -735,11 +736,12 @@ export class Store {
         const counts = planDelivery && deliveryCounts(planDelivery)
         planStatus = scheduledPlanStatus({ status: String(latest.status), complete: !!counts && !counts.remaining && !counts.blockedStages })
       }
+      const planEndDate = (source.iterationId ? row?.iteration_plan_end_date : row?.due_date) as string | null | undefined
       const inheritedArchive: InheritedArchive | undefined = source.archivedAt ? undefined
         : typeof row?.project_archived_at === 'string' ? { kind: 'project', archivedAt: row.project_archived_at }
         : typeof row?.iteration_archived_at === 'string' ? { kind: 'iteration', archivedAt: row.iteration_archived_at } : undefined
       return [{ source, runs, ...(inheritedArchive && { inheritedArchive }), forkCount: Number(forks?.count ?? 0), ...(delivery && { delivery: deliveryLabel(delivery) }),
-        ...(planStatus && { planStatus }) }]
+        ...(planStatus && { planStatus }), ...(planEndDate && { planEndDate }) }]
     })
   }
 

@@ -168,9 +168,9 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
   const factItems = new Map(effective.map(item => [item.id, item]))
   const customCategories = [...new Set(catalog.resources.map(resource => resource.category))]
     .filter(category => !builtInCategories.has(category) && !combinedCategories.has(category))
-  const recent = runs.flatMap(({ source, runs: [latest], forkCount, planStatus }) => {
+  const recent = runs.flatMap(({ source, runs: [latest], forkCount, planStatus, planEndDate }) => {
     if (frozen || !latest || latest.archivedAt || latest.projectId !== project?.id || (iteration && latest.iterationId !== iteration.id)) return []
-    return [{ source, latest, forkCount, planStatus }]
+    return [{ source, latest, forkCount, planStatus, planEndDate }]
   })
   const fields = projectFields.filter(({ key }) => project?.context?.[key]?.trim())
   function openElement(element: Resource) {
@@ -282,7 +282,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
                     </a>}
                   </div>
                 </div>
-                {schedule ? <ScheduleDeadline schedule={schedule} today={today} /> : <span className="caption">暂无排期</span>}
+                {schedule ? <ScheduleDeadline schedule={schedule} today={today} /> : <span className="project-deadline" data-priority="unscheduled">暂无排期</span>}
                 <div className="project-overview-actions">
                   <a className="button compact" href={attentionHash({ projectId: project.id })}
                     aria-label={`${project.name}待我处理${pending ? `，${pending} 项` : ''}`}>
@@ -371,7 +371,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
                 {frozen ? '查看归档任务' : '更多'}<ArrowRight size={15} aria-hidden="true" /></a>
             </div>
           </div>
-            {!frozen && (recent.length ? recent.map(({ source, latest, forkCount, planStatus }) => <button type="button" className="list-row recent-task-row" key={source.id}
+            {!frozen && (recent.length ? recent.map(({ source, latest, forkCount, planStatus, planEndDate }) => <button type="button" className="list-row recent-task-row" key={source.id}
               aria-label={source.title} onClick={() => openRun(latest.id)}>
               <span className="list-description"><strong>{source.title}</strong>
                 <span className="muted">{[!iteration && latest.iterationName, taskTypeLabel(source.taskType), dateTime(latest.updatedAt)].filter(Boolean).join(' · ')}</span>
@@ -379,7 +379,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
                   {[latest.id !== source.id && `最近活动 · ${latest.title}`, forkCount && `${forkCount} 个分支`].filter(Boolean).join(' · ')}
                 </span>}
               </span><span className="recent-task-states">
-                <span className="caption task-schedule-status">任务状态 · <TaskScheduleStatus status={planStatus} /></span>
+                <span className="caption task-schedule-status">任务状态 · <TaskScheduleStatus status={planStatus} endDate={planEndDate} today={today} /></span>
                 <LatestExecutionStatus status={latest.status} showLabel />
               </span>
             </button>) :

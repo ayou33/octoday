@@ -123,9 +123,9 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
   const iterationName = (run: RunSummary) => iterationNames.get(run.iterationId ?? '') ?? run.iterationName
   const iterationChoices = [...iterations.values()].filter(item => !projectId || item.projectId === projectId)
     .map(item => [item.id, projectId ? item.name : `${projectNames.get(item.projectId) ?? '项目'} · ${item.name}`] as const)
-  const matchedRecords = (current?.records ?? []).map(({ match, source, runs, inheritedArchive, forkCount, delivery, planStatus }) => {
+  const matchedRecords = (current?.records ?? []).map(({ match, source, runs, inheritedArchive, forkCount, delivery, planStatus, planEndDate }) => {
     const run = runs.find(item => item.id === source.id) ?? runs[0]
-    return { match, source, run, latest: runs[0], inheritedArchive, forkCount, delivery, planStatus }
+    return { match, source, run, latest: runs[0], inheritedArchive, forkCount, delivery, planStatus, planEndDate }
   })
   const pageSources = matchedRecords.map(({ source }) => source).filter(source => source.archivedAt)
   const checkedCount = pageSources.filter(({ id }) => selected.has(id)).length
@@ -177,7 +177,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
     finally { setBusy(false) }
   }
 
-  function renderRow({ match, source, run, latest, inheritedArchive, forkCount, delivery, planStatus }: (typeof matchedRecords)[number]) {
+  function renderRow({ match, source, run, latest, inheritedArchive, forkCount, delivery, planStatus, planEndDate }: (typeof matchedRecords)[number]) {
     const { id, archivedAt } = source
     const target = match && new URLSearchParams(match.kind === 'content' ? { records: '1' } : {
       stage: String(match.stage), attempt: String(match.attempt), execution: match.kind === 'files' ? 'files' : 'timeline',
@@ -194,22 +194,27 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
         {archivedAt && <input type="checkbox" aria-label={`选择${source.title}`} disabled={busy} checked={selected.has(id)}
           onChange={event => updateSelection([source], event.target.checked)} />}
       </td>}
-      <td>{source.archivedAt ? <strong>{source.title}</strong> : <button className="row-link" onClick={() => open(latest.id)}>{source.title}</button>}
+      <td className="history-session">{source.archivedAt ? <strong>{source.title}</strong> : <button className="row-link" onClick={() => open(latest.id)}>{source.title}</button>}
         {match && <small className="history-match">{archivedAt ? snippet :
           <a href={pageHash('runs', match.id) + '?' + target}>{snippet}</a>}</small>}
         {mode === 'list' && <small>{[projectName(run), iterationName(run)].filter(Boolean).join(' · ')}</small>}
         {mode === 'project' && iterationName(run) && <small>{iterationName(run)}</small>}
         {(latest.id !== source.id || !!forkCount) && <small>{[latest.id !== source.id && `最近活动 · ${latest.title}`, forkCount ? `${forkCount} 个分支` : ''].filter(Boolean).join(' · ')}</small>}
       </td>
-      <td>{taskTypeLabel(run.taskType)}</td>
-      <td><TaskScheduleStatus status={planStatus} />{planStatus && <small>{source.iterationId ? '继承迭代排期' : '项目任务排期'}</small>}</td>
-      <td><LatestExecutionStatus status={latest.status} /> <ExecutionBadge run={latest} />
-        {latest.hasProposal && <span className="chip">已生成方案</span>}
+      <td className="history-type"><span className="task-type-label" data-task-type={run.taskType ? 'explicit' : 'auto'}>{taskTypeLabel(run.taskType)}</span></td>
+      <td className="history-status"><TaskScheduleStatus status={planStatus} endDate={planEndDate} />{planStatus && <small>{source.iterationId ? '继承迭代排期' : '项目任务排期'}</small>}</td>
+      <td className="history-execution"><div className="history-execution-line">
+        <LatestExecutionStatus status={latest.status} />
+        {(latest.readOnly || latest.forcedParallel || latest.hasProposal) && <div className="history-execution-tags">
+          <ExecutionBadge run={latest} />
+          {latest.hasProposal && <span className="chip">已生成方案</span>}
+        </div>}
+        </div>
         {delivery && <small>{delivery}</small>}</td>
-      <td className="date-cell">{dateTime(latest.updatedAt)}
+      <td className="date-cell history-activity">{dateTime(latest.updatedAt)}
         {archivedAt && <small>单独归档于 {dateTime(archivedAt)}</small>}
         {inheritedArchive && <small>{inheritedArchiveLabels[inheritedArchive.kind]}</small>}</td>
-      <td className="date-cell">{formatDuration(latest.durationMs) || '—'}</td>
+      <td className="date-cell history-duration">{formatDuration(latest.durationMs) || '—'}</td>
       <td><div className="action-row history-actions">
         {!archivedAt && latest.status === 'queued' && <RunNow key={latest.id} run={latest} disabled={busy}
           onStart={() => refreshPage(value => value + 1)} onError={setError} />}
@@ -273,13 +278,24 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
           <button type="button" className="button compact" disabled={busy} onClick={() => setSelected(new Map())}>清空选择</button>
         </div>}
       </div>
-      {matchedRecords.length ? <div className="table-scroll"><table><thead><tr>
+      {matchedRecords.length ? <div className="table-scroll"><table className={`history-table${archived ? ' is-archived' : ''}`}>
+        <colgroup>
+          {archived && <col className="history-col-select" />}
+          <col className="history-col-session" />
+          <col className="history-col-type" />
+          <col className="history-col-status" />
+          <col className="history-col-execution" />
+          <col className="history-col-activity" />
+          <col className="history-col-duration" />
+          <col className="history-col-actions" />
+        </colgroup>
+        <thead><tr>
         {archived && <th className="history-select" scope="col">
           <input type="checkbox" aria-label="全选本页归档任务" disabled={busy || !pageSources.length} checked={allChecked}
             ref={input => { if (input) input.indeterminate = checkedCount > 0 && !allChecked }}
             onChange={event => updateSelection(pageSources, event.target.checked)} />
         </th>}
-        <th>会话</th><th>任务类型</th><th>任务状态</th><th>最近执行状态</th><th>最近活动时间</th><th>耗时</th><th aria-label="操作" /></tr></thead>
+        <th className="history-session">会话</th><th className="history-type">任务类型</th><th className="history-status">任务状态</th><th className="history-execution">最近执行状态</th><th className="history-activity">最近活动时间</th><th className="history-duration">耗时</th><th aria-label="操作" /></tr></thead>
         {[...groups].map(([key, group]) => <tbody key={key}>
           {mode !== 'list' && <tr><th colSpan={archived ? 8 : 7} scope="rowgroup" className="history-group"><h3>
             <a className="history-group-project" href={pageHash('projects', group.projectId)}>

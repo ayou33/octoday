@@ -53,7 +53,9 @@ test('月历写回任务和迭代的计划属性，延期说明和混合排序�
   }))
   const historyEntry = (id: string) => store.runPage({ archived: false, limit: 10 }).records.find(group => group.source.id === id)
   assert.equal(historyEntry(task.id)?.planStatus, 'planned')
+  assert.equal(historyEntry(task.id)?.planEndDate, tomorrow)
   assert.equal(historyEntry(iterationTask.id)?.planStatus, 'planned')
+  assert.equal(historyEntry(iterationTask.id)?.planEndDate, tomorrow)
   assert.deepEqual(store.scheduledTaskBrief(), [{ projectId: project.id, endDate: tomorrow, status: 'planned' }])
   const request = planRequests(store, workflow)
   await request(`/api/plans/iterations/${iteration.id}`, 'PATCH', {
@@ -78,6 +80,7 @@ test('月历写回任务和迭代的计划属性，延期说明和混合排序�
   assert.deepEqual(store.scheduledTaskBrief(), [])
   assert.equal(scheduled.complete, false)
   assert.equal(historyEntry(task.id)?.planStatus, 'done')
+  assert.equal(historyEntry(task.id)?.planEndDate, tomorrow)
   assert.equal(historyEntry(task.id)?.runs[0].status, 'saved')
   assert.equal(store.recentRunGroups(project.id, iteration.id, 5)[0]?.planStatus, 'in-progress')
   const manual = store.saveConfig('plan-items', { ...dates, name: '独立计划', status: 'in-progress', notes: '', postponementNote: '等待材料' })
