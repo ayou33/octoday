@@ -1,6 +1,6 @@
 import { ruleSignature, ruleRelation, sameScope } from '../shared/knowledge.ts'
 import { configSchemas } from '../shared/schemas.ts'
-import type { factDraftSchema, mergeSchema } from '../shared/project-experience-schemas.ts'
+import type { memorySchema, factDraftSchema, mergeSchema } from '../shared/project-experience-schemas.ts'
 import { causeLabels } from '../shared/task-review.ts'
 import type { LearningReport } from '../shared/task-quality.ts'
 import { taskFocus } from './run/task-focus.ts'
@@ -99,6 +99,36 @@ function writableIteration(store: Store, projectId: string, iterationId?: string
   if (iteration?.projectId !== projectId || iteration.archivedAt) throw new HttpError(409, '请选择该项目下未归档的迭代')
 }
 
+export function remember(store: Store, { origin, text, trigger, knowledge }: z.infer<typeof memorySchema>) {
+  if (containsSensitiveText(text) || (trigger && containsSensitiveText(trigger))) {
+    throw new HttpError(400, '请移除记忆中的疑似凭据信息')
+  }
+  let projectId: string
+  let iterationId: string | undefined
+  const sources: ExperienceSource[] = []
+  if (origin.kind === 'message') {
+    const run = store.getRun(origin.runId)
+    if (!run || run.archivedAt) throw new HttpError(404, '找不到来源任务')
+    const turn = conversationTurns(store, run).find(item => item.id === origin.turnId)
+    if (!turn?.[origin.field]?.trim()) throw new HttpError(404, '找不到来源消息')
+    projectId = run.project.id
+    if (origin.scope === 'iteration') {
+      if (!run.iteration) throw new HttpError(409, '来源任务没有所属迭代')
+      iterationId = run.iteration.id
+    }
+    // Keep the confirmed excerpt only. The original message may contain private material.
+    sources.push({ runId: run.id, rootId: store.runRootId(run.id) ?? run.id, title: run.title,
+      turnId: turn.id, field: origin.field, text, iterationId: run.iteration?.id })
+  } else projectId = origin.projectId
+  experienceProject(store, projectId, true)
+  writableIteration(store, projectId, iterationId)
+  const status = knowledge === 'fact' ? 'pending' : 'active'
+  if (!writeDraft(store, projectId, { text, trigger, knowledge, iterationId }, sources, undefined, status)) {
+    throw new HttpError(409, '已有相同记忆，请在记忆库查看或重新启用')
+  }
+  return { status }
+}
+
 export function updateExperience(store: Store, projectId: string | undefined, id: string, input: z.infer<typeof experienceUpdateSchema>) {
   const row = store.db.prepare('SELECT json FROM project_experiences WHERE (? IS NULL OR project_id = ?) AND id = ?')
     .get(projectId ?? null, projectId ?? null, id)
@@ -109,8 +139,8 @@ export function updateExperience(store: Store, projectId: string | undefined, id
   const knowledge = input.knowledge ?? current.knowledge
   if (knowledge === 'fact' && input.status === 'active') throw new HttpError(409, '业务事实须先转为待确认要素')
   const target = input.global ? '' : input.projectId ?? current.projectId
-  if (!target && (knowledge === 'preference' || knowledge === 'fact')) throw new HttpError(409, '业务事实和用户偏好须限定在项目内')
-  if (!target && input.status === 'active' && containsSensitiveText(input.text)) throw new HttpError(409, '请先移除经验中的疑似凭据信息')
+  if (!target && knowledge && knowledge !== 'practice') throw new HttpError(409, '业务事实、用户偏好和历史决策须限定在项目内')
+  if ((!target || knowledge === 'decision') && input.status === 'active' && containsSensitiveText(input.text)) throw new HttpError(409, '请先移除经验中的疑似凭据信息')
   if (conditions(input).some(containsSensitiveText)) throw new HttpError(400, '请移除适用条件中的疑似凭据信息')
   const iterationId = target ? input.iterationId : undefined
   if (target && (input.status === 'active' || target !== current.projectId || iterationId !== current.iterationId)) {
@@ -123,6 +153,9 @@ export function updateExperience(store: Store, projectId: string | undefined, id
   const updated: StoredExperience = { ...current, knowledge, text: input.text, status: input.status, projectId: target, iterationId, awaitingEvidence: undefined,
     module: input.module, stageName: input.stageName, trigger: input.trigger, exclude: input.exclude,
     taskType: input.taskType, revision, contentRevision: preserveVersion ? current.contentRevision ?? current.revision : revision }
+  if (current.knowledge === 'decision' && current.status === 'active' && input.text !== current.text) {
+    updated.previousDecisions = [{ text: current.text, replacedAt: new Date().toISOString() }, ...(current.previousDecisions ?? [])]
+  }
   const key = fingerprint(updated)
   if (store.db.prepare('SELECT 1 FROM project_experiences WHERE project_id = ? AND fingerprint = ? AND id <> ?').get(target, key, id)) {
     throw new HttpError(409, '已有同范围、同正文的经验')
@@ -437,7 +470,7 @@ function scanSuggestions(answer: string, evidence: ExperienceSource[]) {
     const parsed = scanSuggestion.safeParse(entry)
     if (!parsed.success) return []
     const cited = parsed.data.evidence
-    return cited.every(index => index < evidence.length) && (cited.length > 1 || evidence[cited[0]].verification) ? [parsed.data] : []
+    return cited.every(index => index < evidence.length) && (cited.length > 1 || parsed.data.knowledge === 'decision' || evidence[cited[0]].verification) ? [parsed.data] : []
   }).slice(0, 8)
   if (result.length || !entries.length) return result
 }
@@ -534,9 +567,11 @@ export async function scanProjectExperiences(store: Store, projectId: string, ge
     })
     for (const { suggestion, rule, cited } of batch) {
       if ([suggestion.text, suggestion.guideNote ?? '', ...conditions(suggestion)].some(containsSensitiveText)) continue
-      const relevant = suggestion.knowledge === 'preference' ? cited.filter(item => !item.verification) : cited
+      const decision = suggestion.knowledge === 'decision'
+      const relevant = decision || suggestion.knowledge === 'preference' ? cited.filter(item => !item.verification) : cited
       const independent = [...new Map(relevant.map(item => [item.rootId, item])).values()]
-      if ((independent.length < 2 && !cited.some(item => item.verification)) || new Set(cited.map(item => item.taskType)).size !== 1) continue
+      if (new Set(cited.map(item => item.taskType)).size !== 1) continue
+      if (decision ? !independent.length : independent.length < 2 && !cited.some(item => item.verification)) continue
       if (options.newRuns && !cited.some(item => newIds.has(item.runId))) continue
       if (cited.some(item => {
         const run = store.getRun(item.runId)

@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { ApiExecutor, Run } from '../shared/contracts.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
-import { createFactDraft, mergeExperiences, deleteExperience, draftFromSource, experienceSources, experienceTurns, feedbackForRun, listProjectExperiences, matchingExperiences,
+import { remember, createFactDraft, mergeExperiences, deleteExperience, draftFromSource, experienceSources, experienceTurns, feedbackForRun, listProjectExperiences, matchingExperiences,
   pendingExperienceCount, saveExperienceFeedback, scanProjectExperiences, submitExperiences, suggestExperience, updateExperience } from '../server/project-experiences.ts'
 import { ExperienceLearning, checkExperienceExecutor, experienceGenerator, experienceSettings, saveExperienceSettings } from '../server/experience-learning.ts'
 import { continuationOutputs, preparePrompts } from '../server/run/workflow-context.ts'
@@ -38,6 +38,35 @@ function fixture(t: import('node:test').TestContext) {
   }
   return { store, origin, workflow, project, iteration, completed, correction }
 }
+
+test('消息记忆校验来源，决策替代后仅使用新版并保留原文', async t => {
+  const { store, project, iteration, completed } = fixture(t)
+  const run = await completed('支付方案', { iterationId: iteration.id })
+  const turnId = experienceTurns(store, run.id)[0].id
+  const origin = { kind: 'message', runId: run.id, turnId, field: 'input', scope: 'iteration' } as const
+  const input = { origin, text: '支付保留旧版接口', knowledge: 'decision', trigger: '支付' } as const
+  assert.throws(() => remember(store, { ...input, origin: { ...origin, turnId: 'missing' } }), /来源消息/)
+  assert.equal(remember(store, input).status, 'active')
+  assert.throws(() => remember(store, input), /相同记忆/)
+  const [item] = listProjectExperiences(store, project.id)
+  assert.equal(item.sources[0].turnId, turnId)
+  assert.equal(item.iterationId, iteration.id)
+  assert.equal(matchingExperiences(store, { ...run, iteration: undefined }).length, 0)
+  assert.throws(() => updateExperience(store, undefined, item.id, { ...item, global: true }), /限定在项目/)
+  const text = '支付切换到新版接口'
+  updateExperience(store, undefined, item.id, { ...item, text })
+  assert.deepEqual(matchingExperiences(store, run).map(row => row.text), [text])
+  assert.equal(listProjectExperiences(store)[0].previousDecisions?.[0].text, input.text)
+  assert.throws(() => updateExperience(store, undefined, item.id, item), /已变更/)
+})
+
+test('项目主动记录偏好无需重复证据，业务事实仍需审核', async t => {
+  const { store, project } = fixture(t)
+  const origin = { kind: 'project', projectId: project.id } as const
+  assert.equal(remember(store, { origin, knowledge: 'preference', text: '偏好紧凑布局' }).status, 'active')
+  assert.equal(remember(store, { origin, knowledge: 'fact', text: '接口版本 v2' }).status, 'pending')
+  assert.equal(pendingExperienceCount(store), 1)
+})
 
 test('手工提炼保留已送达的来源，人工确认后匹配范围，停用后保留历史和反馈', async t => {
   const { store, project, iteration, completed, correction } = fixture(t)
@@ -787,13 +816,14 @@ test('自动扫描保留条件，业务事实和用户偏好不自动启用，�
   const generate = async () => JSON.stringify([
     { knowledge: 'practice', module: '支付', trigger: '余额', exclude: '静态', text: '支付后刷新余额', evidence: [0, 1], assessment: 'reusable' },
     { knowledge: 'preference', text: '提交前列出变更', evidence: [0, 1], assessment: 'reusable' },
+    { knowledge: 'decision', text: '支付后必须刷新余额', evidence: [0], assessment: 'reusable' },
     { knowledge: 'fact', module: '支付', text: '超时时间为 15 分钟', evidence: [0, 1], assessment: 'reusable' },
     { knowledge: 'practice', text: '禁止支付后刷新余额', module: '支付', trigger: '余额', exclude: '静态', evidence: [0, 1], assessment: 'reusable' },
     { knowledge: 'practice', trigger: 'password=secret', text: '避免注入敏感条件', evidence: [0, 1] },
   ])
   await scanProjectExperiences(store, project.id, generate, { automatic: true })
   const items = listProjectExperiences(store, project.id)
-  assert.equal(items.length, 4)
+  assert.equal(items.length, 5)
   assert.ok(items.every(item => item.status === 'pending'))
   const practice = items.find(item => item.text === '支付后刷新余额')!
   updateExperience(store, project.id, practice.id, { ...practice, status: 'active' })

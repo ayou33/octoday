@@ -18,14 +18,14 @@ import { taskScheduleChangeSchema, taskScheduleCreateSchema, taskScheduleSnapsho
 import { approvalModes } from '../../shared/engines.ts'
 import { modelApiId } from '../../shared/prompt-optimizer.ts'
 import { storageApi } from './storage.ts'
-import { factDraftSchema, mergeSchema, experienceFeedbackSchema, experienceOriginSchema, experienceRuleSchema, experienceSettingsSchema, experienceUpdateSchema } from '../../shared/project-experience-schemas.ts'
+import { memorySchema, factDraftSchema, mergeSchema, experienceFeedbackSchema, experienceOriginSchema, experienceRuleSchema, experienceSettingsSchema, experienceUpdateSchema } from '../../shared/project-experience-schemas.ts'
 import { browseDirectories, findDroppedPath } from '../directories.ts'
 import { inspectEngine, localEngines } from '../executors/local/connections.ts'
 import { HttpError } from '../errors.ts'
 import { normalizeGuideFile } from '../resources/guide-files.ts'
 import { generateLocalText } from '../prompts/local.ts'
 import { buildPlanReport } from '../plan-report.ts'
-import { createFactDraft, mergeExperiences, deleteExperience, draftFromSource, experienceProject, experienceSources, experienceTurns, feedbackForRun, listProjectExperiences, pendingExperienceCount, saveExperienceFeedback, scanProjectExperiences, submitExperiences, suggestExperience, updateExperience } from '../project-experiences.ts'
+import { remember, createFactDraft, mergeExperiences, deleteExperience, draftFromSource, experienceProject, experienceSources, experienceTurns, feedbackForRun, listProjectExperiences, pendingExperienceCount, saveExperienceFeedback, scanProjectExperiences, submitExperiences, suggestExperience, updateExperience } from '../project-experiences.ts'
 import { checkExperienceExecutor, experienceGenerator, experienceSettings, saveExperienceSettings } from '../experience-learning.ts'
 import type { ExperienceLearning } from '../experience-learning.ts'
 import { agentPromptOptimizerSchema, generateModelText, generateOptimization, inspectModelApi, modelApiProviderSchema, modelApiSettingsSchema, optimizeAgentPrompt, optimizePrompt, optimizerInputSchema, optimizerSettingsSchema } from '../executors/api/model.ts'
@@ -341,6 +341,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     if (action === 'fact') return send(res, createFactDraft(store, z.uuid().parse(id), factDraftSchema.parse(await json(req))))
   }
   if (section === 'experiences' && !action) {
+    if (id === 'remember' && req.method === 'POST') return send(res, remember(store, memorySchema.parse(await json(req))))
     if (!id && req.method === 'GET') return send(res, listProjectExperiences(store))
     if (id === 'check-executor' && req.method === 'POST') {
       const { executorId } = z.object({ executorId: z.string().trim().min(1).max(100) }).parse(await json(req, 512))

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, ChevronUp, Crosshair, GitFork, MessageSquare } from 'lucide-react'
+import { MemoryDialog } from '../catalog/MemoryDialog.tsx'
+import { BookmarkPlus, ChevronDown, ChevronUp, Crosshair, GitFork, MessageSquare } from 'lucide-react'
 import { executionStatusLabels } from '../../shared/contracts.ts'
 import type { Conversation, ConversationBranch, ConversationTurn } from '../../shared/contracts.ts'
 import { RichTextContent } from '../rich-text/RichTextContent.tsx'
@@ -35,7 +36,9 @@ function BranchSelector({ conversation, branch }: { conversation: Conversation; 
   </label>
 }
 
-function TurnDetails({ turn }: { turn: ConversationTurn }) {
+function TurnDetails({ turn, hasIteration }: { turn: ConversationTurn; hasIteration: boolean }) {
+  const [field, setField] = useState<'input' | 'reply'>()
+  const [notice, setNotice] = useState('')
   const [loaded, setLoaded] = useState<ConversationTurn>()
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -49,17 +52,29 @@ function TurnDetails({ turn }: { turn: ConversationTurn }) {
     return () => controller.abort()
   }, [runId, id, end, status, detailsPending, retry])
   const detail = detailsPending ? loaded : turn
+  function rememberButton(key: 'input' | 'reply') {
+    return detail?.[key]?.trim() && <button className="remember-message" type="button" title="记住这条"
+      aria-label={key === 'input' ? '记住这条目标' : '记住这条结果'} onClick={() => { setNotice(''); setField(key) }}>
+      <BookmarkPlus size={14} aria-hidden="true" />记住这条
+    </button>
+  }
   return <>
-    <section><h4>目标</h4>{detail?.goalImages?.length
+    {field && detail?.[field] && <MemoryDialog source={{ runId, turnId: id, field, text: detail[field], hasIteration }}
+      close={() => setField(undefined)} saved={status => {
+        setField(undefined); setNotice(status === 'pending' ? '已保存到记忆库，待确认。' : '已记住，可在记忆与学习中管理。')
+      }} />}
+    {notice && <p role="status" className="caption">{notice}</p>}
+    <section><div className="memory-heading"><h4>目标</h4>{rememberButton('input')}</div>{detail?.goalImages?.length
       ? <RichTextContent value={taskGoalValue({ id: runId, goal: detail.input, goalImages: detail.goalImages })} />
       : <MessageText text={detail?.input ?? turn.input} />}</section>
-    {detail?.reply && <section><h4>结果</h4><AgentResult text={detail.reply} handoff={detail.handoff} /></section>}
+    {detail?.reply && <section><div className="memory-heading"><h4>结果</h4>{rememberButton('reply')}</div><AgentResult text={detail.reply} handoff={detail.handoff} /></section>}
     {error ? <><ErrorLine text={error} /><button type="button" className="button compact" onClick={() => { setError(''); setRetry(value => value + 1) }}>重新加载本轮</button></>
       : !detail && <p className="caption" role="status">正在加载本轮详情…</p>}
   </>
 }
 
-export function ExecutionRecords({ conversation, branch, turns, activeTurnId, focus }: {
+export function ExecutionRecords({ conversation, branch, turns, activeTurnId, focus, hasIteration }: {
+  hasIteration: boolean
   conversation: Conversation; branch: ConversationBranch; turns: ConversationTurn[]; activeTurnId?: string; focus?: string
 }) {
   const [expansion, setExpansion] = useState<{ activeTurnId?: string; overrides: Record<string, boolean> }>()
@@ -110,7 +125,7 @@ export function ExecutionRecords({ conversation, branch, turns, activeTurnId, fo
               {expanded ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
             </button>
           </header>
-          <div id={detailsId} className="conversation-evidence" hidden={!expanded}>{expanded && <TurnDetails turn={turn} />}</div>
+          <div id={detailsId} className="conversation-evidence" hidden={!expanded}>{expanded && <TurnDetails turn={turn} hasIteration={hasIteration} />}</div>
           {related.map(item => <a className="conversation-child" key={item.id} href={recordsLink(item.latestRunId)}>
             <GitFork size={15} />{item.source?.kind === 'fork' ? '分支' : '另开的会话'} · {item.title}
           </a>)}

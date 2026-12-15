@@ -16,7 +16,7 @@ export function ExtractExperience({ run, catalog, focusTurn }: { run: Run; catal
     <button className="button compact" type="button" onClick={() => setOpen(true)}><BookmarkPlus size={15} />提炼经验</button>
     {notice && <span className="caption" role="status">{notice} <a href={pageHash('experiences')}>查看经验</a></span>}
     {open && <ExperienceSourceDialog run={run} catalog={catalog} focusTurn={focusTurn} close={() => setOpen(false)} done={created => {
-      setNotice(created ? `已启用 ${created} 条经验。` : '已有同范围、同正文的经验，可在经验库管理。')
+      setNotice(created ? `已启用 ${created} 条经验。` : '已有同范围、同正文的经验，可在记忆库管理。')
       setOpen(false)
     }} />}
   </div>
@@ -132,12 +132,12 @@ export function AppliedExperiences({ runId, entries, allowFeedback }: { runId: s
     finally { setBusy(false) }
   }
 
-  return <details className="event-item" open><summary>本次使用的项目经验 · {entries.length} 条</summary>
+  return <details className="event-item" open><summary>本次使用的项目记忆 · {entries.length} 条</summary>
     <div className="scope-body">
       {entries.map(item => <div key={item.id} className="stack">
         <div className="experience-text">{item.text}</div>
         {item.reason && <small className="caption">版本 {item.revision} · {item.reason}</small>}
-        {allowFeedback && <div className="action-row" role="group" aria-label="经验反馈">
+        {allowFeedback && <div className="action-row" role="group" aria-label="记忆反馈">
           {(['helpful', 'inapplicable'] as const).map(value => {
             const selected = values?.[`${item.id}:${item.revision}`] === value
             return <button key={value} type="button" className={`button compact${selected ? ' primary' : ''}`} disabled={busy || !values}

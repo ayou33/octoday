@@ -573,6 +573,10 @@
 .conversation-evidence section { padding: 10px 12px; overflow-wrap: anywhere; }
 .conversation-evidence section + section { border-top: 1px solid var(--line-soft); }
 .conversation-evidence h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; color: var(--ink-3); font-size: 12px; font-weight: 700; }
+.memory-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.memory-heading h4 { margin: 0; }
+.remember-message { display: inline-flex; align-items: center; gap: 4px; padding: 3px 5px; border: 0; background: transparent; color: var(--ink-3); font-size: 12px; cursor: pointer; }
+.remember-message:hover, .remember-message:focus-visible { color: var(--brand-ink); }
 .conversation-evidence h4::before { content: ''; flex: none; inline-size: 3px; block-size: 12px; background: var(--brand-tint-2); border-radius: 2px; }
 
 .gate {

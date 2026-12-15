@@ -67,7 +67,7 @@ function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewIte
       </Field>}
       {canLearn && !correction && cause && correctionHints[cause] && <button className="button compact" type="button"
         onClick={() => setCorrection(correctionHints[cause] ?? '')}>按原因填入经验草稿</button>}
-      {canLearn && <Field label="纠正经验（可选）" detail="填写后保存到经验库待确认。同范围相同规则会去重，留空只记录验收。">
+      {canLearn && <Field label="纠正经验（可选）" detail="填写后保存到记忆库待确认。同范围相同规则会去重，留空只记录验收。">
         <textarea rows={2} maxLength={600} value={correction} onChange={event => setCorrection(event.target.value)}
           placeholder="例如，领取奖励后先核对到账结果，再刷新余额。"/>
       </Field>}

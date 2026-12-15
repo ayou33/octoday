@@ -52,9 +52,9 @@ export function KnowledgeReview({ catalog, items, scope, edit, reload }: {
       {needsReview.map(item => <div key={item.id} className="knowledge-item">
         <strong>建议缩小适用范围或停用 · {projectName(item)}</strong>
         <div className="knowledge-line"><span>{item.feedback.inapplicable} 次不适用 · {item.text}</span>
-          <button className="button compact" onClick={() => edit(item)}>复核经验</button></div>
+          <button className="button compact" onClick={() => edit(item)}>复核记忆</button></div>
       </div>)}
-      {!pairs.length && !needsReview.length && <p className="caption">暂无相似、冲突或负反馈较多的经验。</p>}
+      {!pairs.length && !needsReview.length && <p className="caption">暂无相似、冲突或负反馈较多的记忆。</p>}
       {scope && scope !== 'all' ? <MaterialAdvice key={scope} projectId={scope} catalog={catalog} reload={reload} />
         : <p className="caption">在上方选择具体项目，可检查要素关联、关键资料与过期风险。</p>}
     </div>}
@@ -64,7 +64,7 @@ export function KnowledgeReview({ catalog, items, scope, edit, reload }: {
 
 function MergeDialog({ pair: { first, second }, close, reload }: { pair: Pair; close: () => void; reload: () => Promise<void> }) {
   const [text, setText] = useState(first.text)
-  return <Dialog title="合并经验" onClose={close}>
+  return <Dialog title="合并记忆" onClose={close}>
     <EditForm onClose={close} submitLabel="确认合并" onSubmit={async () => {
       await request('/experiences/' + first.id + '/merge', 'POST', { revision: first.revision, otherId: second.id, otherRevision: second.revision, text })
       await reload()

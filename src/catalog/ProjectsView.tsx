@@ -386,7 +386,8 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
               <div className="panel-note">新建任务后，可从这里回看目标、使用的上下文和结果。</div>)}
           </section>
           {!iteration && <section className="panel"><div className="panel-header"><div><h2>项目背景</h2><p>保存一次，同项目的新任务会自动使用。</p></div>
-            <div className="action-row">{!projectArchived && <><WorkspaceSharingButton key={project.id} project={project} iterations={openIterations} />
+            <div className="action-row">{!projectArchived && <><a className="button" href={pageHash('experiences', project.id)}>项目记忆</a>
+              <WorkspaceSharingButton key={project.id} project={project} iterations={openIterations} />
               <button className="button" onClick={() => setContextEdit(project)}><Pencil size={15} />编辑项目背景</button></>}</div></div>
             {project.description.trim() || fields.length ? <dl className="project-facts">
               {project.description.trim() && <div><dt>项目说明</dt><dd>{project.description}</dd></div>}

@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import type { Catalog } from '../../shared/contracts.ts'
 import { usesCloudInference } from '../../shared/contracts.ts'
 import { taskTypeDefinition, taskTypeLabel } from '../../shared/context.ts'
+import { MemoryDialog } from './MemoryDialog.tsx'
 import { FactDialog, KnowledgeReview } from './KnowledgeReview.tsx'
 import { experienceStatusLabels, experienceTextLimit, knowledgeLabels } from '../../shared/project-experiences.ts'
 import type { ExperienceScanResult, ExperienceScanState, ExperienceSettings, ExperienceStatus, ProjectExperience } from '../../shared/project-experiences.ts'
@@ -15,7 +16,7 @@ const settingsPath = '/experiences/settings'
 type SettingsResponse = { settings: ExperienceSettings; scan: ExperienceScanState }
 const verificationLabels = { test: '测试通过', acceptance: '阶段验收通过', reported: 'Agent 自报验证' }
 
-export function ExperiencesView({ catalog, taskRunning, refresh }: { catalog: Catalog; taskRunning: boolean; refresh: () => Promise<unknown> }) {
+export function ExperiencesView({ catalog, taskRunning, refresh, initialProject }: { initialProject?: string; catalog: Catalog; taskRunning: boolean; refresh: () => Promise<unknown> }) {
   const [items, setItems] = useState<ProjectExperience[]>()
   const [state, setState] = useState<SettingsResponse>()
   const [error, setError] = useState('')
@@ -27,7 +28,9 @@ export function ExperiencesView({ catalog, taskRunning, refresh }: { catalog: Ca
   const [scanError, setScanError] = useState('')
   const [scanNotice, setScanNotice] = useState('')
   const [filter, setFilter] = useState<ExperienceStatus>('active')
-  const [scope, setScope] = useState('all')
+  const [scope, setScope] = useState(initialProject || 'all')
+  const [creating, setCreating] = useState(false)
+  const [kind, setKind] = useState('')
   useEffect(() => pollVisible(async signal => {
     try {
       const [settings, experiences] = await Promise.all([read<SettingsResponse>(settingsPath, signal), read<ProjectExperience[]>('/experiences', signal)])
@@ -50,11 +53,13 @@ export function ExperiencesView({ catalog, taskRunning, refresh }: { catalog: Ca
       setItems(await read<ProjectExperience[]>('/experiences'))
       setEditing(undefined)
       setFilter(status)
+      setKind('')
+      if (scope !== 'all') setScope(item.projectId)
     } finally { setBusy(false) }
   }
 
   async function remove(item: ProjectExperience) {
-    if (busy || !window.confirm('删除这条经验？删除后无法恢复。')) return
+    if (busy || !window.confirm('删除这条记忆？删除后无法恢复。')) return
     setBusy(true)
     setError('')
     try {
@@ -75,7 +80,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh }: { catalog: Ca
     setScanNotice('')
     try {
       const result = await request<ExperienceScanResult>('/experiences/scan', 'POST')
-      setScanNotice(result.runs ? `已检查 ${result.runs} 个任务，新增 ${result.created} 条经验。${result.more ? '还有待扫描的任务，可再次执行。' : ''}` : '所选范围内没有新增任务。')
+      setScanNotice(result.runs ? `已检查 ${result.runs} 个任务，新增 ${result.created} 条记忆。${result.more ? '还有待扫描的任务，可再次执行。' : ''}` : '所选范围内没有新增任务。')
       const [latest, experiences] = await Promise.all([read<SettingsResponse>(settingsPath), read<ProjectExperience[]>('/experiences')])
       setState(latest)
       setItems(experiences)
@@ -84,11 +89,12 @@ export function ExperiencesView({ catalog, taskRunning, refresh }: { catalog: Ca
   }
 
   const scoped = useMemo(() => items?.filter(item => scope === 'all' || item.projectId === scope) ?? [], [items, scope])
-  const visible = scoped.filter(item => item.status === filter)
+  const filtered = scoped.filter(item => !kind || (item.knowledge ?? 'practice') === kind)
+  const visible = filtered.filter(item => item.status === filter)
   const editInvalid = busy || !editing?.text.trim() || (!editing.projectId && !!editing.knowledge && editing.knowledge !== 'practice') || editing.taskType?.trim() === ''
   const scanDisabled = !state || !canScan(catalog, state.settings) || taskRunning || scanning || state.scan.running
   return <>
-    <SectionHeading title="经验与学习" description="管理任务中积累的规则及其适用范围。" />
+    <SectionHeading title="记忆与学习" description="管理执行经验、用户偏好、业务事实和历史决策。" />
     <div className="stack">
       <section className="panel">
         <div className="panel-header"><div><h2>自动总结</h2><p>{state?.settings.enabled ? '已开启' : '已关闭'}
@@ -113,19 +119,26 @@ export function ExperiencesView({ catalog, taskRunning, refresh }: { catalog: Ca
         {state?.settings.enabled && state.scan.error && <div className="scope-body"><ErrorLine text={state.scan.error} /></div>}
       </section>
       <section className="panel">
-        <div className="panel-header"><h2>经验库</h2>
+        <div className="panel-header"><h2>记忆库</h2>
+          <div className="action-row">
+          <select aria-label="筛选记忆类型" value={kind} onChange={event => setKind(event.target.value)}>
+            <option value="">全部类型</option>
+            {Object.entries(knowledgeLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
           <select aria-label="筛选适用范围" value={scope} onChange={event => setScope(event.target.value)}>
             <option value="all">全部范围</option><option value="">跨项目</option>
             {catalog.projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
           </select>
+          <button className="button compact primary" onClick={() => setCreating(true)}>新增记忆</button>
+          </div>
         </div>
         <div className="scope-body">
-          <div className="action-row" aria-label="按经验状态筛选">{Object.entries(experienceStatusLabels).map(([status, label]) =>
+          <div className="action-row" aria-label="按记忆状态筛选">{Object.entries(experienceStatusLabels).map(([status, label]) =>
             <button className={`button compact${filter === status ? ' primary' : ''}`} key={status} type="button" aria-pressed={filter === status}
-              onClick={() => setFilter(status as ExperienceStatus)}>{label}{items && ` · ${scoped.filter(item => item.status === status).length}`}</button>)}</div>
+              onClick={() => setFilter(status as ExperienceStatus)}>{label}{items && ` · ${filtered.filter(item => item.status === status).length}`}</button>)}</div>
           <KnowledgeReview scope={scope} items={scoped} catalog={catalog} edit={setEditing} reload={reload} />
           <ErrorLine text={error} />
-          {!visible.length && !error && <p className="caption">{items ? `暂无${experienceStatusLabels[filter]}经验。` : '正在加载经验…'}</p>}
+          {!visible.length && !error && <p className="caption">{items ? `暂无${experienceStatusLabels[filter]}记忆。` : '正在加载记忆…'}</p>}
           {visible.map(item => <article className="event-item" key={item.id}><div className="scope-body">
             <div className="action-row">
               <span className="chip">{item.projectId ? catalog.projects.find(project => project.id === item.projectId)?.name ?? '项目' : '跨项目'}</span>
@@ -140,21 +153,24 @@ export function ExperiencesView({ catalog, taskRunning, refresh }: { catalog: Ca
                 item.trigger && '触发 ' + item.trigger, item.exclude && '排除 ' + item.exclude].filter(Boolean).join(' · ')}
             </p>}
             {item.guideNote && <p className="caption">{item.guideNote}</p>}
-            <details className="resource-detail"><DisclosureSummary>查看来源 · {item.sources.length} 条</DisclosureSummary>
+            {!!item.previousDecisions?.length && <details className="resource-detail"><DisclosureSummary>已替代决策 · {item.previousDecisions.length} 条</DisclosureSummary>
+              {item.previousDecisions.map((entry, index) => <p className="experience-text" key={index}>{dateTime(entry.replacedAt)} · {entry.text}</p>)}
+            </details>}
+            {!!item.sources.length && <details className="resource-detail"><DisclosureSummary>查看来源 · {item.sources.length} 条</DisclosureSummary>
               {item.sources.map(source => {
                 const turnId = source.turnId ?? (source.turn ? `${source.runId}-${source.turn}` : undefined)
                 return <div className="scope-body" key={`${source.runId}:${source.seq ?? turnId ?? 'goal'}`}>
                   <div className="action-row">
-                    <a href={source.reviewItemId ? deliveryPath(source.runId, source.reviewItemId) : `${pageHash('runs', source.runId)}${turnId ? `?turn=${encodeURIComponent(turnId)}` : '?records'}`}>{source.title}</a>
+                    <a href={source.reviewItemId ? deliveryPath(source.runId, source.reviewItemId) : `${pageHash('runs', source.runId)}${turnId ? `?turn=${encodeURIComponent(turnId)}` : '?records'}`}>{source.title}{source.field && (source.field === 'input' ? ' · 目标' : ' · 结果')}</a>
                     {source.verification && <span className="caption">{verificationLabels[source.verification]}</span>}
                   </div>
                   <blockquote className="experience-text">{source.text}</blockquote>
                 </div>
               })}
-            </details>
+            </details>}
             <div className="action-row">
               {item.factResourceId && <a href={pageHash('projects', item.projectId, item.iterationId) + '?section=elements'}>已转为要素 · 查看要素</a>}
-              {item.mergedInto && <span className="caption">已并入其他经验</span>}
+              {item.mergedInto && <span className="caption">已并入其他记忆</span>}
               {item.knowledge === 'fact' && item.status === 'pending' &&
                 <button className="button compact primary" disabled={busy} onClick={() => setFact(item)}>转为待确认要素</button>}
               {!item.mergedInto && !item.factResourceId && <button className="button compact" disabled={busy} onClick={() => setEditing(item)}>{item.status === 'pending' ? '审核' : '编辑'}</button>}
@@ -163,7 +179,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh }: { catalog: Ca
               {item.status === 'pending' && <button className="button compact" disabled={busy}
                 onClick={() => void update(item, 'dismissed').catch(error => setError(message(error)))}>忽略</button>}
               {item.status !== 'active' && <button type="button" className="button compact danger" disabled={busy}
-                onClick={() => void remove(item)}>删除经验</button>}
+                onClick={() => void remove(item)}>删除记忆</button>}
             </div>
           </div></article>)}
         </div>
@@ -175,17 +191,22 @@ export function ExperiencesView({ catalog, taskRunning, refresh }: { catalog: Ca
       setConfig(undefined)
     }} />}
     {fact && <FactDialog item={fact} close={() => setFact(undefined)} reload={reload} />}
-    {editing && <Dialog title="编辑经验" onClose={closeEditor}>
+    {creating && <MemoryDialog projects={catalog.projects} initialProject={catalog.projects.find(p => p.id === scope && !p.archivedAt)?.id}
+      close={() => setCreating(false)} saved={(status, projectId) => {
+        setCreating(false); setScope(projectId); setKind(''); setFilter(status)
+        void reload().catch(error => setError(message(error)))
+      }} />}
+    {editing && <Dialog title="编辑记忆" onClose={closeEditor}>
       <EditForm onClose={closeEditor} submitDisabled={editInvalid} saveDisabled={editInvalid}
-        submitLabel={editing.knowledge === 'fact' ? '保存到待确认' : editing.status === 'active' ? '保存经验' : '确认并启用'}
+        submitLabel={editing.knowledge === 'fact' ? '保存到待确认' : editing.status === 'active' ? '保存记忆' : '确认并启用'}
         onSubmit={() => update(editing, editing.knowledge === 'fact' ? 'pending' : 'active')}
         onSave={editing.status === 'active' || editing.knowledge === 'fact' ? undefined : () => update(editing, editing.status)}>
-        <Field label="知识类型" detail={editing.knowledge === 'fact' ? '保存后可在待确认列表转为文本要素，不会作为经验自动使用。' : '用户偏好仅在指定项目或迭代使用。'}>
+        <Field label="记忆类型" detail={editing.knowledge === 'fact' ? '保存后可在待确认列表转为文本要素，不会作为记忆自动使用。' : '用户偏好与历史决策仅在项目或迭代内使用。修改已启用决策的正文会保留旧版。'}>
           <select value={editing.knowledge ?? 'practice'} onChange={e => setEditing({ ...editing, knowledge: e.target.value as ProjectExperience['knowledge'] })}>
             {Object.entries(knowledgeLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
         </Field>
-        <Field label="经验正文"><textarea required rows={5} maxLength={experienceTextLimit} value={editing.text}
+        <Field label="记忆正文"><textarea required rows={5} maxLength={experienceTextLimit} value={editing.text}
           onChange={event => setEditing({ ...editing, text: event.target.value })} /></Field>
         <Field label="适用项目" detail="共享时请保留通用规则，移除项目专用信息。">
           <select value={editing.projectId} onChange={event => setEditing({ ...editing, projectId: event.target.value, iterationId: undefined })}>
@@ -207,7 +228,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh }: { catalog: Ca
               value={editing.stageName ?? ''} onChange={event => setEditing({ ...editing, stageName: event.target.value })} /></Field>
             <Field label="触发词" detail="命中任一词即可，多个词用逗号分隔。"><input maxLength={150}
               value={editing.trigger ?? ''} onChange={event => setEditing({ ...editing, trigger: event.target.value })} /></Field>
-            <Field label="排除词" detail="命中任一词就跳过本条经验，优先于触发词。"><input maxLength={150}
+            <Field label="排除词" detail="命中任一词就跳过本条记忆，优先于触发词。"><input maxLength={150}
               value={editing.exclude ?? ''} onChange={event => setEditing({ ...editing, exclude: event.target.value })} /></Field>
           </div>
         </details>
@@ -240,7 +261,7 @@ function LearningSettings({ catalog, value, change, close, save }: {
 }) {
   return <Dialog wide title="配置自动总结" onClose={close}>
     <EditForm onClose={close} submitLabel="保存设置" onSubmit={save} submitDisabled={value.enabled && !canScan(catalog, value)}>
-      <Check checked={value.enabled} onChange={enabled => change({ ...value, enabled })} detail="关闭后停止后台扫描，已启用经验仍用于任务。">自动总结经验</Check>
+      <Check checked={value.enabled} onChange={enabled => change({ ...value, enabled })} detail="关闭后停止后台扫描，已启用记忆仍用于任务。">自动总结记忆</Check>
       <ScanOptionsFields catalog={catalog} value={value} change={change} />
     </EditForm>
   </Dialog>

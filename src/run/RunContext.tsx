@@ -79,7 +79,7 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
         迭代指引: run.savedContext.iteration?.agentGuide, 要素: run.savedContext.resources.map(({ name, value, prompt }) => ({ name, value, prompt })) }, null, 2)}</pre>
     </div></details>}
     {!!experiences?.length && <AppliedExperiences runId={run.id} entries={experiences} allowFeedback={terminalStatuses.has(run.status)} />}
-    {promptAttempt?.experienceSkips && <details className="event-item"><summary>其他经验未选入的原因</summary>
+    {promptAttempt?.experienceSkips && <details className="event-item"><summary>其他记忆未选入的原因</summary>
       <div className="scope-body">{Object.entries(promptAttempt.experienceSkips).map(([reason, count]) =>
         <p key={reason}>{reason} · {count} 条</p>)}</div>
     </details>}

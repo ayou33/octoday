@@ -11,6 +11,7 @@ export type ExperienceStatus = z.infer<typeof experienceStatusSchema>
 export type ExperienceFeedback = z.infer<typeof experienceFeedbackSchema>
 export type ExperienceSource = z.infer<typeof experienceSourceSchema> & {
   title: string; text: string; rootId: string; iterationId?: string; taskType?: string; turn?: number; turnId?: string
+  field?: 'input' | 'reply'
   reviewItemId?: string
   verification?: 'test' | 'acceptance' | 'reported'
 }
@@ -21,6 +22,7 @@ export function recordedTaskType(run: Pick<Run, 'taskType' | 'attempts'>) {
 export type AppliedExperience = Pick<ExperienceRule, 'text'> & { id: string; revision: number; reason?: string }
 export type ProjectExperience = ExperienceRule & AppliedExperience & {
   projectId: string; sources: ExperienceSource[]; status: ExperienceStatus
+  previousDecisions?: { text: string; replacedAt: string }[]
   mergedInto?: string; factResourceId?: string
   guideNote?: string
   contentRevision?: number
@@ -38,7 +40,7 @@ export type ExperienceScanResult = { runs: number; created: number; more: boolea
 export type ExperiencePendingCount = { pending: number }
 export type ExperienceOrigin = { turn?: string; scope: 'iteration' | 'project' | 'global'; taskType?: string }
 
-export const knowledgeLabels = { practice: '执行经验', fact: '业务事实', preference: '用户偏好' }
+export const knowledgeLabels = { practice: '执行经验', fact: '业务事实', preference: '用户偏好', decision: '历史决策' }
 
 export const experienceStatusLabels: Record<ExperienceStatus, string> = {
   pending: '待确认', active: '已启用', dismissed: '已忽略', disabled: '已停用',

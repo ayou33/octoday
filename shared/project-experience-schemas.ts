@@ -4,11 +4,19 @@ import { experienceTextLimit } from './project-experiences.ts'
 const id = z.string().min(1).max(100)
 const condition = z.string().trim().min(1).max(150).optional()
 export const experienceRuleSchema = z.object({
-  knowledge: z.enum(['practice', 'fact', 'preference']).optional(),
+  knowledge: z.enum(['practice', 'fact', 'preference', 'decision']).optional(),
   module: condition, stageName: condition, trigger: condition, exclude: condition,
   text: z.string().trim().min(1, '请输入经验正文').max(experienceTextLimit),
   iterationId: id.optional(),
   taskType: z.string().trim().min(1).max(100).optional(),
+})
+export const memorySchema = experienceRuleSchema.pick({ text: true, trigger: true }).extend({
+  knowledge: experienceRuleSchema.shape.knowledge.unwrap(),
+  origin: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('project'), projectId: id }),
+    z.object({ kind: z.literal('message'), runId: id, turnId: z.string().min(1).max(160),
+      field: z.enum(['input', 'reply']), scope: z.enum(['project', 'iteration']) }),
+  ]),
 })
 export const experienceStatusSchema = z.enum(['pending', 'active', 'dismissed', 'disabled'])
 export const experienceFeedbackSchema = z.enum(['helpful', 'inapplicable'])

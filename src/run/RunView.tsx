@@ -792,7 +792,7 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
               <RunReview run={run} focus={focusReview} reviewItemId={reviewItemId} followups={conversation?.reviewFollowups} editable={status === 'succeeded' && !projectArchived && !iterationArchived} onSaved={accept}
                 onInspect={inspectReview} onContinue={status === 'succeeded' && !projectArchived && !iterationArchived ? continueRun : undefined} />
               <RunOverview run={run} onInspect={inspect} focus={focusReview && !run.reviewItems?.length} />
-              {conversation && branch && turns && <ExecutionRecords conversation={conversation} branch={branch} turns={turns}
+              {conversation && branch && turns && <ExecutionRecords hasIteration={!!run.iteration} conversation={conversation} branch={branch} turns={turns}
                 activeTurnId={overviewTurn?.id} focus={focusTurn} />}
             </section>}
             {history?.failed && <p className="caption" role="status">{logMessage}</p>}

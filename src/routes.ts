@@ -5,7 +5,7 @@ import type { TaskAttentionKind } from '../shared/task-review.ts'
 export const pages = {
   projects: { label: '项目与迭代', icon: Folder },
   runs: { label: '任务记录', icon: Activity },
-  experiences: { label: '经验与学习', icon: BookOpen },
+  experiences: { label: '记忆与学习', icon: BookOpen },
   plans: { label: '计划', icon: CalendarRange },
   settings: { label: '引擎与 API', icon: Cable },
   templates: { label: '流水线模板', icon: GitFork },
@@ -37,7 +37,7 @@ export function readRoute(hash: string) {
   const evidenceStage = params.get('stage')
   const evidenceAttempt = params.get('attempt')
   return { page: (page && Object.hasOwn(pages, page) ? page : 'projects') as Page,
-    id: ['projects', 'runs', 'templates'].includes(page) && validId.test(id ?? '') ? id : '',
+    id: ['projects', 'runs', 'templates', 'experiences'].includes(page) && validId.test(id ?? '') ? id : '',
     iterationId: page === 'projects' && branch === 'iterations' && validId.test(iterationId ?? '') ? iterationId : '',
     focusElements: page === 'projects' && params.get('section') === 'elements',
     attention: inAttention ? {

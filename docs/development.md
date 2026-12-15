@@ -87,7 +87,8 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `PUT /api/experiences/:id` | 按修订号审核或编辑经验，支持可选的 `module`、`stageName`、`trigger` 和 `exclude` 条件 |
 | `POST /api/experiences/:id/merge` | 传入 `revision`、`otherId`、`otherRevision` 和 `text`，合并同范围相似经验，保留来源并停用第二条 |
 | `POST /api/experiences/:id/fact` | 传入 `revision`、`name`、`text` 和可选的 `factKey`，将待确认业务事实转为同范围待确认要素，默认排除厂商 API |
-| `GET /api/experiences`、`GET /api/experiences/pending-count` | 读取经验库，或读取待确认经验数量，用于侧栏菜单标识 |
+| `GET /api/experiences`、`GET /api/experiences/pending-count` | 读取记忆库，或读取待确认记忆数量，用于侧栏菜单标识 |
+| `POST /api/experiences/remember` | 手动添加项目记忆，或按来源任务、轮次和消息字段记录目标或结果。业务事实待确认，其他类型确认后启用 |
 | `GET/POST /api/runs`、`GET/PUT /api/runs/:id` | 列出、新建或保存任务，读取详情时已归档任务返回恢复所需概要。直接任务传入 `readOnly: true` 可启用只读并行，无法确认本机只读沙箱时预检返回警告，仍可执行。只读任务不支持流水线或自动验收 |
 | `DELETE /api/runs/:id` | 删除尚未开始的任务（JSON 传当前 `revision`），或删除已归档会话（JSON 传 `archivedAt`；批量时用 `DELETE /api/runs` 与 `runs` 数组） |
 | `GET /api/runs/page`、`GET /api/runs/:id/related` | 分页读取任务记录和当前续改链 |

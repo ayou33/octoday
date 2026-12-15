@@ -165,7 +165,7 @@ export function App() {
           <ErrorLine text={error || serviceError} />
           {usesCatalog && catalogError && <ErrorLine text={`读取项目与配置失败。${catalogError}`} />}
           {route.page === 'plans' && planError && <ErrorLine text={`刷新排期摘要失败。${planError}`} />}
-          {route.page === 'experiences' && experienceError && <ErrorLine text={`刷新待确认经验数失败。${experienceError}`} />}
+          {route.page === 'experiences' && experienceError && <ErrorLine text={`刷新待确认记忆数失败。${experienceError}`} />}
           {route.page === 'runs' && activityError && <ErrorLine text={`刷新工作台执行状态失败。${activityError}`} />}
           {route.page === 'preferences' && preferencesError && <ErrorLine text={`读取偏好失败。${preferencesError}`} />}
           {service === 'loading' ? <div className="loading" role="status">正在连接工作台…</div>
@@ -180,7 +180,7 @@ export function App() {
                 void refreshStatus()
                 if (iterationChanged) void refresh().catch(() => {})
               }} />}
-            {route.page === 'experiences' && <ExperiencesView key={preferences.dataDirectory} catalog={catalog} refresh={refresh} taskRunning={running} />}
+            {route.page === 'experiences' && <ExperiencesView key={preferences.dataDirectory + ':' + route.id} initialProject={route.id} catalog={catalog} refresh={refresh} taskRunning={running} />}
             {route.page === 'runs' && <>
               {route.id && route.attention && <a className="button compact attention-return" href={attentionHash(route.attention)}>返回待我处理</a>}
               {route.id && <RunView key={`${route.id}-${runVersion}`} id={route.id} followOutput={preferences.followOutput} setArchived={setArchived} onContinue={continueTask} onEdit={editTask} optimizer={catalog.promptOptimizer} catalog={catalog}
