@@ -286,6 +286,8 @@ button:disabled { cursor: default; opacity: .5; }
 }
 .service-indicator i[data-status="ready"] { background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
 .service-indicator i[data-status="error"] { background: var(--danger); box-shadow: 0 0 0 4px var(--danger-soft); }
+.font-credit { display: grid; gap: 1px; margin-top: 11px; color: var(--muted-2); font-size: 11px; line-height: 1.4; }
+.font-credit small { font-size: inherit; }
 
 /* ==========================================================================
    Headings & generic layout helpers

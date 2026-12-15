@@ -824,6 +824,10 @@ http_headers = { Authorization = "替换为完整的 Bearer 请求头值" }`}</c
               </div>
             </section>
             <section className="help-subsection">
+              <h3>界面字体</h3>
+              <p className="help-text">界面正文使用 HarmonyOS Sans（© Huawei Device Co., Ltd.，依照 HarmonyOS Sans Fonts License Agreement 使用）。字体以 woff2 分片随包提供，浏览器按页面实际用到的字符加载对应分片；未覆盖的字符回退到系统字体。代码、日志和等宽标识继续使用系统等宽字体，许可原文保存在随包的 <code>fonts/LICENSE-HarmonyOS-Sans.txt</code>。</p>
+            </section>
+            <section className="help-subsection">
               <h3>运行维护与开发检查</h3>
               <div className="help-faq">
                 <details><DisclosureSummary>如何复跑真实执行器的发布检查？</DisclosureSummary><p>在已启动的工作台服务上，从项目目录运行 <code>node scripts/release-smoke.ts</code> 检查 Codex 和 Cursor 连接。追加 <code>--execute</code> 可用合成资料执行完整检查。要包含厂商 API，可追加 <code>--api</code> 和配置 ID。成功的回归项目会自动归档。</p><p>运行 <code>node scripts/release-baseline.ts</code> 可用临时数据测量备份和恢复。追加 <code>--run</code> 和任务 ID 可读取真实历史的规模，追加 <code>--workspace</code> 和目录可测量实际文件核对耗时。浏览器首开使用 <code>--browser</code>，需要服务已加载待发布版本。</p></details>

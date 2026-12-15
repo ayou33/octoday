@@ -150,7 +150,10 @@ export function App() {
           {configurationPages.map(navLink)}
         </div>
       </nav>
-      <div className="sidebar-footer"><div className="service-indicator"><i data-status={service} aria-hidden="true" /><div><strong>{service === 'ready' ? '本机服务在线' : service === 'loading' ? '正在连接' : '本机服务未连接'}</strong><small>本地数据</small></div></div></div>
+      <div className="sidebar-footer">
+        <div className="service-indicator"><i data-status={service} aria-hidden="true" /><div><strong>{service === 'ready' ? '本机服务在线' : service === 'loading' ? '正在连接' : '本机服务未连接'}</strong><small>本地数据</small></div></div>
+        <p className="font-credit"><span>界面字体 HarmonyOS Sans</span><small>© Huawei Device Co., Ltd.</small></p>
+      </div>
     </aside>
     <div className="workspace"><header className="topbar"><div className="crumbs">{crumbs.map((crumb, index) =>
       <Fragment key={`${index}-${crumb.label}`}>
