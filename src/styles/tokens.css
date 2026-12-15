@@ -60,13 +60,13 @@
     0 10px 20px -14px rgba(15, 23, 42, .42);
 
   /* Semantic tone */
-  --ok: #0f7a43;
+  --ok: #0dad5b;
   --ok-soft: #e7f5ec;
   --ok-line: #b9dcc7;
   --warn: #8a5a00;
   --warn-soft: #fdf4dc;
   --warn-line: #edd9a6;
-  --danger: #b3261e;
+  --danger: #cc2a20;
   --danger-soft: #fdecea;
   --danger-line: #f2c7c1;
   --alert: #b04a0c;

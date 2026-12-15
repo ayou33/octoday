@@ -11,7 +11,7 @@
 .task-notice-badge {
   position: absolute; top: -5px; right: 3px; transform: translateX(50%);
   display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px;
-  color: var(--on-brand); background: var(--brand-fill-700); box-shadow: 0 0 0 1px var(--surface);
+  color: var(--on-brand); background: var(--brand-logo); box-shadow: 0 0 0 1px var(--surface);
   font-size: 10px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
   white-space: nowrap; pointer-events: none;
 }
