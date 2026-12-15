@@ -669,11 +669,43 @@ th.history-group { color: var(--ink-3); text-align: left; }
 .task-schedule-status { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .plan-status-icon { flex: 0 0 auto; }
 .plan-status-icon--standalone[data-plan-status="planned"] { color: var(--muted-2); }
-.plan-status-icon--standalone[data-plan-status="in-progress"] { color: var(--plan-active); }
 .plan-status-icon--standalone[data-plan-status="done"] { color: var(--plan-done); }
 .plan-status-icon--standalone[data-plan-status="overdue"] { color: var(--plan-overdue); }
-.plan-status-icon[data-plan-status="in-progress"] { animation: plan-spin 1.8s linear infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes plan-spin { to { transform: rotate(360deg); } }
+.plan-status-icon-active {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  color: var(--brand-logo);
+}
+.plan-status-icon-active .plan-status-icon {
+  position: relative;
+  z-index: 1;
+  color: inherit;
+  /* Lucide Hammer 默认锤头朝右上；水平翻转后锤头朝左上。 */
+  transform: scaleX(-1);
+}
+.plan-status-icon-active::before {
+  content: '';
+  position: absolute;
+  /* 光晕锚在翻转后锤子图形的重心（非包围盒中心），约 39% / 40%。 */
+  left: 39%;
+  top: 38%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--brand-logo) 55%, transparent);
+  pointer-events: none;
+  animation: plan-active-glow 4s ease-out infinite;
+}
+@keyframes plan-active-glow {
+  0% { transform: scale(.5); opacity: .72; }
+  40% { transform: scale(2.4); opacity: 0; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
 .latest-execution-status { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 
 .status--queued { background: transparent; color: var(--ink-3); outline: 1px dashed var(--muted); outline-offset: -1px; }

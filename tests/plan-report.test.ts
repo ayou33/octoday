@@ -293,9 +293,41 @@ test('工作台状态读取失败的模块不会阻断其他模块', async t => 
   let response: WorkspaceStatus | undefined
   const res = { writeHead(status: number) { assert.equal(status, 200) }, end(body: string) { response = JSON.parse(body) } } as unknown as ServerResponse
   await api(deps, req, res, new URL('http://localhost/api/workspace-status'), ['api', 'workspace-status'])
-  assert.deepEqual(response?.activity, { data: false })
+  assert.deepEqual(response?.activity, { data: 0 })
   assert.deepEqual(response?.experiences, { data: 0 })
   assert.match(response?.plans.error ?? '', /暂时无法刷新/)
+})
+
+test('工作台状态返回未结束任务数量，结束后归零', async t => {
+  const store = new Store(':memory:')
+  const workflow = new Workflow(store, () => defaultPreferences, () => '')
+  t.after(async () => { await workflow.close(); store.close() })
+  const project = store.saveConfig('projects', { name: '执行计数', directory: process.cwd(), description: '', testCommand: null })
+  const stage = { ...store.getConfig('templates', 'requirements-brief')!.stages[0], engine: null }
+  const at = '2026-03-10T12:00:00.000Z'
+  const write = (id: string, status: Run['status']) => {
+    const run: Run = {
+      id, title: id, brief: '', goal: id, project, templateName: '', stages: [stage], status, stageIndex: 0,
+      attempts: [[{ number: 1, status: status === 'succeeded' ? 'succeeded' : 'running', startedAt: at,
+        ...(status === 'succeeded' ? { endedAt: at } : {}) }]],
+      pending: [], resources: [], accounts: [], createdAt: at, updatedAt: at,
+    }
+    store.writeRun(run)
+    return run
+  }
+  const queued = write('queued', 'queued')
+  const running = write('running', 'running')
+  write('done', 'succeeded')
+  const deps = { store: () => store, workflow: () => workflow, preferences: () => defaultPreferences } as ApiDeps
+  const req = { method: 'GET' } as IncomingMessage
+  let response: WorkspaceStatus | undefined
+  const res = { writeHead(status: number) { assert.equal(status, 200) }, end(body: string) { response = JSON.parse(body) } } as unknown as ServerResponse
+  await api(deps, req, res, new URL('http://localhost/api/workspace-status'), ['api', 'workspace-status'])
+  assert.deepEqual(response?.activity, { data: 2 })
+  assert.equal(store.activeRunCount(), 2)
+  store.writeRun({ ...queued, status: 'succeeded', attempts: [[{ number: 1, status: 'succeeded', startedAt: at, endedAt: at }]] })
+  store.writeRun({ ...running, status: 'succeeded', attempts: [[{ number: 1, status: 'succeeded', startedAt: at, endedAt: at }]] })
+  assert.equal(store.activeRunCount(), 0)
 })
 
 test('按日期汇总相交迭代及关联会话，保留跨周进展和确定的验收结果', async t => {

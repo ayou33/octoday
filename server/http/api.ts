@@ -142,7 +142,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
   if (section === 'workspace-status' && req.method === 'GET' && parts.length === 2) {
     const status: WorkspaceStatus = {
       dataDirectory: deps.preferences().dataDirectory,
-      activity: statusResult(() => store.hasActiveRuns()),
+      activity: statusResult(() => store.activeRunCount()),
       experiences: statusResult(() => pendingExperienceCount(store)),
       plans: statusResult(() => {
         const projects = new Set(store.listConfig('projects').filter(project => !project.archivedAt).map(project => project.id))

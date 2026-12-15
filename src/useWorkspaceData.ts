@@ -16,7 +16,7 @@ export function useWorkspaceData() {
   const [catalog, setCatalog] = useState(emptyCatalog)
   const [preferences, setPreferences] = useState<Preferences>(defaultPreferences)
   const [planStatus, setPlanStatus] = useState<{ directory: string; plans?: WorkspaceStatus['plans']['data']; error?: string }>()
-  const [running, setRunning] = useState(false)
+  const [runningCount, setRunningCount] = useState(0)
   const [pendingExperiences, setPendingExperiences] = useState(0)
   const [connection, setConnection] = useState<{ status: 'loading' | 'ready' | 'error'; error: string }>({ status: 'loading', error: '' })
   const [catalogError, setCatalogError] = useState<string>()
@@ -55,7 +55,7 @@ export function useWorkspaceData() {
         setCatalog(emptyCatalog)
         setCatalogError(undefined)
       }
-      setRunning(false)
+      setRunningCount(0)
       setPendingExperiences(0)
       void refresh().catch(() => {})
     }
@@ -86,7 +86,7 @@ export function useWorkspaceData() {
     setPlanStatus(current => ({ directory: status.dataDirectory, error: status.plans.error,
       plans: status.plans.data ?? (current?.directory === status.dataDirectory ? current.plans : undefined) }))
     if (dataDirectory.current && status.dataDirectory !== dataDirectory.current) return
-    if (activityVersion === activityRevision.current && status.activity.data !== undefined) setRunning(status.activity.data)
+    if (activityVersion === activityRevision.current && status.activity.data !== undefined) setRunningCount(status.activity.data)
     setActivityError(status.activity.error ?? '')
     if (status.experiences.data !== undefined) setPendingExperiences(status.experiences.data)
     setExperienceError(status.experiences.error ?? '')
@@ -99,7 +99,7 @@ export function useWorkspaceData() {
   }, [applyPreferences, refreshStatus])
   const markRunning = useCallback(() => {
     activityRevision.current++
-    setRunning(true)
+    setRunningCount(count => Math.max(1, count))
   }, [])
 
   useEffect(() => pollVisible(refreshStatus, 0, 5000, ['catalog', 'runs', 'plans', 'experiences']), [refreshStatus])
@@ -127,7 +127,7 @@ export function useWorkspaceData() {
   const plans = currentPlans?.plans
   const taskPlanBrief = plans?.tasks ?? emptyTasks
   const briefing = useMemo(() => plans && planBriefing(plans.items, today, [], plans.tasks), [plans, today])
-  return { catalog, preferences, running, pendingExperiences, service: connection.status, serviceError: connection.error, briefing, taskPlanBrief,
+  return { catalog, preferences, running: runningCount > 0, runningCount, pendingExperiences, service: connection.status, serviceError: connection.error, briefing, taskPlanBrief,
     catalogError, preferencesError, experienceError, activityError, planError: currentPlans?.error,
     refresh, refreshStatus, acceptPreferences, markRunning }
 }

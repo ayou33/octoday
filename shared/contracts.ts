@@ -51,7 +51,7 @@ type WorkspaceStatusResult<T> = { data: T; error?: never } | { data?: never; err
 type ScheduleBrief = Pick<import('./plans.ts').PlanSchedule, 'endDate' | 'status'>
 export type WorkspaceStatus = {
   dataDirectory: string
-  activity: WorkspaceStatusResult<boolean>
+  activity: WorkspaceStatusResult<number>
   experiences: WorkspaceStatusResult<number>
   plans: WorkspaceStatusResult<{ items: ScheduleBrief[]; tasks: import('./plans.ts').ScheduledTaskBrief[] }>
 }

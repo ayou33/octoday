@@ -439,6 +439,14 @@ export class Store {
       .run(id, String(root), project.id, project.name, iteration?.id ?? '', iteration?.name ?? '', Number(!!archivedAt), status, updatedAt, createdAt, search, JSON.stringify(summary))
   }
 
+  activeRunCount(projectId?: string, iterationId?: string) {
+    const scope = projectId === undefined ? '' : 'AND project_id = ?'
+    const iteration = iterationId === undefined ? '' : 'AND iteration_id = ?'
+    const row = this.db.prepare(`SELECT COUNT(*) AS n FROM run_summaries WHERE status IN ('queued', 'running', 'waiting_input', 'waiting_approval', 'waiting_stage', 'stopping')
+      ${scope} ${iteration}`).get(...(projectId === undefined ? [] : [projectId]), ...(iterationId === undefined ? [] : [iterationId])) as { n: number } | undefined
+    return Number(row?.n ?? 0)
+  }
+
   hasActiveRuns(projectId?: string, iterationId?: string) {
     const scope = projectId === undefined ? '' : 'AND project_id = ?'
     const iteration = iterationId === undefined ? '' : 'AND iteration_id = ?'

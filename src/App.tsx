@@ -45,7 +45,7 @@ export function App() {
   useLayoutEffect(() => {
     viewport.current?.scrollTo(0, 0)
   }, [route.page, route.id, route.iterationId])
-  const { catalog, preferences, running, pendingExperiences, service, serviceError, briefing, taskPlanBrief,
+  const { catalog, preferences, running, runningCount, pendingExperiences, service, serviceError, briefing, taskPlanBrief,
     catalogError, preferencesError, experienceError, activityError, planError, refresh, refreshStatus, acceptPreferences, markRunning } = useWorkspaceData()
   const attention = useTaskAttention(preferences.dataDirectory, service === 'ready')
   const usesCatalog = route.page !== 'help'
@@ -127,11 +127,15 @@ export function App() {
     const { label, icon: Icon } = pages[page]
     const live = page === 'runs' && running
     const active = route.page === page
-    const pending = page === 'experiences' ? pendingExperiences : 0
+    const badge = page === 'experiences' && pendingExperiences > 0
+      ? { count: pendingExperiences, title: `${pendingExperiences} 条待确认记忆`, prefix: '+' as const }
+      : page === 'runs' && runningCount > 0
+        ? { count: runningCount, title: `${runningCount} 个执行中任务`, prefix: '' as const }
+        : undefined
     return <a key={page} href={pageHash(page)} aria-current={active ? 'page' : undefined}
-      aria-label={pending ? `${label}，${pending} 条待确认经验` : undefined} className={active ? 'active' : ''}>
+      aria-label={badge ? `${label}，${badge.title}` : undefined} className={active ? 'active' : ''}>
       {live ? <LoaderCircle size={18} strokeWidth={1.8} className="nav-spinner" /> : <Icon size={18} strokeWidth={1.8} />}
-      <span>{label}{pending > 0 && <span className="nav-badge" title={`${pending} 条待确认经验`}>+{pending}</span>}</span>
+      <span>{label}{badge && <span className="nav-badge" title={badge.title}>{badge.prefix}{badge.count}</span>}</span>
       {active && <ChevronRight size={15} className="nav-chevron" />}</a>
   }
 

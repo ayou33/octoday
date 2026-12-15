@@ -68,7 +68,8 @@
 [data-theme="dark"] .plan-status--done { --plan-tone: #50dfae; --plan-fill: #125943; --plan-ink: #a2ffdb; }
 [data-theme="dark"] :is(.plan-status--overdue, .plan-overdue) { --plan-tone: #ff8194; --plan-fill: #ff657c; --plan-ink: #40091a; }
 
-.plan-legend li .plan-status-icon { color: var(--plan-tone); }
+.plan-legend li .plan-status-icon:not([data-plan-status="in-progress"]) { color: var(--plan-tone); }
+.plan-legend li .plan-status-icon-active { color: var(--brand-logo); }
 .plan-legend {
   display: flex;
   flex-wrap: wrap;
