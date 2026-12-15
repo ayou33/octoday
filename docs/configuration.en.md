@@ -10,8 +10,9 @@ Run these commands from the root of the OctoDay repository. Both modes require N
 
 | Purpose | Command |
 | --- | --- |
+| Build and start (default) | `pnpm octoday` or `yarn octoday` |
 | Development | `pnpm octoday dev` |
-| Production build | Run `pnpm build`, then `pnpm octoday start` |
+| Start an existing build only | `pnpm octoday start` (run `pnpm build` first) |
 
 The server listens only on `127.0.0.1`, defaulting to port `4317`. The workbench runs in local single-user mode and should be accessed from the local machine. When using a production build, rebuild and restart the server after code changes.
 

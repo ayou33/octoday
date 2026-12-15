@@ -55,7 +55,7 @@ export function HelpView() {
               <p className="help-text">执行器负责执行，OctoDay 负责让执行目标可确认、执行过程可理解、执行结果可利用、后续操作可衔接。</p>
               <h3>运行工作台</h3>
               <ul className="help-list">
-                <li>本机需要 Node.js 24 或更高版本及 pnpm。首次使用时在 OctoDay 仓库根目录运行 <code>pnpm install</code> 安装依赖。运行 <code>pnpm octoday dev</code> 启动开发服务，或 <code>pnpm build</code> 后用 <code>pnpm octoday start</code> 运行构建结果。</li>
+                <li>本机需要 Node.js 24 或更高版本及 pnpm。首次使用时在 OctoDay 仓库根目录运行 <code>pnpm install</code> 安装依赖。运行 <code>pnpm octoday</code>（或 <code>yarn octoday</code>）会先构建再启动服务，运行 <code>pnpm octoday dev</code> 启动开发服务，也可以用 <code>pnpm build</code> 后运行 <code>pnpm octoday start</code> 单独启动构建结果。</li>
                 <li>在交互式启动终端按 <kbd>Ctrl+C</kbd> 停止服务。若还有任务在执行、等待处理或排队，终端会提示确认。按 <kbd>Y</kbd> 中断任务并退出，按 <kbd>N</kbd> 或等待 10 秒可取消退出。没有待处理任务时会直接退出。</li>
                 <li>工作台默认运行在 <code>http://127.0.0.1:4317</code>，只接受本机访问；需要换端口时设置环境变量 <code>OCTODAY_PORT</code>。</li>
                 <li>主内容区独立滚动，顶栏和导航保持可见。切换页面、项目或迭代时，正文从顶部开始显示。打开弹窗时，背景正文暂停滚动。</li>

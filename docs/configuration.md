@@ -10,8 +10,9 @@
 
 | 用途 | 命令 |
 | --- | --- |
+| 构建并启动（默认） | `pnpm octoday` 或 `yarn octoday` |
 | 开发 | `pnpm octoday dev` |
-| 运行构建结果 | 先运行 `pnpm build`，再运行 `pnpm octoday start` |
+| 仅启动已有构建结果 | `pnpm octoday start`（需先运行 `pnpm build`） |
 
 服务只监听 `127.0.0.1`，默认端口是 `4317`。工作台采用本机单用户模式，请在本机访问。使用构建结果时，更新代码后需重新构建并重启服务。
 
