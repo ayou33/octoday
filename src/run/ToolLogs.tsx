@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Search, Terminal } from 'lucide-react'
 import { Empty } from '../components/ui.tsx'
-import { details, textOf } from './run-text.ts'
-import type { Frame } from './run-text.ts'
+import { details, textOf } from './log/run-text.ts'
+import type { Frame } from './log/run-text.ts'
 import { Transcript } from './Transcript.tsx'
 import type { ExpandSignal } from './Transcript.tsx'
 

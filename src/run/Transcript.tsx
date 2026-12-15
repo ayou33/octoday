@@ -7,9 +7,9 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { splitHandoff } from '../../shared/continuations.ts'
 import type { Handoff } from '../../shared/continuations.ts'
-import { details, readable, textOf } from './run-text.ts'
-import type { Frame, RecordData } from './run-text.ts'
-import type { RunActivity } from './run-log.ts'
+import { details, readable, textOf } from './log/run-text.ts'
+import type { Frame, RecordData } from './log/run-text.ts'
+import type { RunActivity } from './log/run-log.ts'
 import { ThreeBodyIcon } from './ThreeBodyIcon.tsx'
 
 export type ExpandSignal = { version: number; open: boolean }

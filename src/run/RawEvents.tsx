@@ -3,9 +3,9 @@ import type { ReactNode } from 'react'
 import { Search, Terminal } from 'lucide-react'
 import type { RunEvent } from '../../shared/contracts.ts'
 import { Check, Empty } from '../components/ui.tsx'
-import { classifyRawEvent, groupRawEvents, rawCategoryLabels } from './raw-events.ts'
-import type { RawEventCategory, RawEventEntry } from './raw-events.ts'
-import { readable } from './run-text.ts'
+import { classifyRawEvent, groupRawEvents, rawCategoryLabels } from './log/raw-events.ts'
+import type { RawEventCategory, RawEventEntry } from './log/raw-events.ts'
+import { readable } from './log/run-text.ts'
 
 type FilterCategory = 'all' | RawEventCategory
 

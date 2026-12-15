@@ -1,0 +1,106 @@
+import type { ReactNode } from 'react'
+import { Archive, ArchiveRestore, ArrowLeft, CheckCircle2, ChevronDown, Milestone, Plus, Terminal, Trash2 } from 'lucide-react'
+import type { Iteration, IterationAction, Project, ProjectAction } from '../../shared/contracts.ts'
+import type { PlanSchedule } from '../../shared/plans.ts'
+import { ScheduleDates } from '../components/ScheduleDates.tsx'
+import { pageHash } from '../routes.ts'
+import { ItemActions } from '../components/config.tsx'
+import { ProjectIcon } from './ProjectIcon.tsx'
+import { projectDeadlineLabel } from './project-overview.ts'
+
+export function ScheduleDeadline({ schedule, today }: { schedule: Pick<PlanSchedule, 'endDate' | 'status'>; today: string }) {
+  const { label, priority } = projectDeadlineLabel(schedule, today)
+  return <time className="project-deadline" data-priority={priority} dateTime={schedule.endDate}
+    title={`${priority === 'done' ? '迭代原截止' : '最近截止'} ${schedule.endDate}`}>{label}</time>
+}
+
+export function NewTaskActions({ create, readOnly, primary = false }: { create: () => void; readOnly: () => void; primary?: boolean }) {
+  return <div className="new-task-actions">
+    <button type="button" className={`button compact${primary ? ' primary' : ''}`} onClick={create}>
+      <Plus size={15} aria-hidden="true" />新建任务
+    </button>
+    <details className="new-task-options" onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
+    }} onKeyDown={event => {
+      if (event.key !== 'Escape' || !event.currentTarget.open) return
+      event.currentTarget.open = false
+      event.currentTarget.querySelector('summary')?.focus()
+    }}>
+      <summary className="button compact disclosure-summary" aria-label="新建任务快捷选项" title="新建任务快捷选项">
+        <ChevronDown size={15} aria-hidden="true" />
+      </summary>
+      <div className="new-task-options-panel">
+        <button type="button" className="button compact" onClick={event => {
+          const options = event.currentTarget.closest('details')!
+          options.open = false
+          options.querySelector('summary')?.focus()
+          readOnly()
+        }}>运行只读任务</button>
+      </div>
+    </details>
+  </div>
+}
+
+export function IterationSummary({ iteration, project, projectArchived, frozen, iterationBusy, today, taskActions, onBack, onChangeIteration, onEdit, onDelete }: {
+  iteration: Iteration; project: Project; projectArchived: boolean; frozen: boolean; iterationBusy: boolean; today: string
+  taskActions?: ReactNode; onBack: () => void; onChangeIteration: (item: Iteration, action: IterationAction) => Promise<void>
+  onEdit: () => void; onDelete: () => Promise<void>
+}) {
+  const archived = !!iteration.archivedAt
+  return <section className="panel project-summary iteration-summary"><div className="section-icon"><Milestone size={21} /></div><div className="project-info">
+    <div className="action-row">
+      <h2>{iteration.name}</h2><span className="chip">{archived ? '单独归档' : projectArchived ? '随项目归档' : iteration.active ? '已激活' : '未激活'}</span>
+      {iteration.schedule && <ScheduleDeadline schedule={iteration.schedule} today={today} />}
+    </div><p>{project.name}</p>
+    {iteration.schedule && <ScheduleDates {...iteration.schedule} />}
+    {iteration.description.trim() && <p className="iteration-description">{iteration.description}</p>}
+  </div>
+    <div className="project-summary-actions">
+      <div className="action-row">
+        <button type="button" className="button compact" onClick={onBack}><ArrowLeft size={15} />返回项目</button>
+        {archived && !projectArchived && <button className="button compact" type="button" disabled={iterationBusy}
+          onClick={() => void onChangeIteration(iteration, 'restore')}><ArchiveRestore size={15} />恢复迭代</button>}
+        {!frozen && !iteration.active && <button className="button compact" type="button" disabled={iterationBusy}
+          onClick={() => void onChangeIteration(iteration, 'activate')}><CheckCircle2 size={15} />激活迭代</button>}
+        {taskActions}
+      </div>
+      {!frozen && <ItemActions name={iteration.name} onEdit={onEdit} deletePrompt={`删除迭代「${iteration.name}」及其要素？`} onDelete={onDelete}>
+        <button className="icon-button" type="button" aria-label="归档迭代" title="归档迭代" disabled={iterationBusy}
+          onClick={() => void onChangeIteration(iteration, 'archive')}><Archive size={15} aria-hidden="true" /></button>
+      </ItemActions>}
+    </div></section>
+}
+
+export function ProjectSummary({ project, projectArchived, projectBusy, activeIteration, taskActions, today, onChangeProject, onEdit, onDelete }: {
+  project: Project; projectArchived: boolean; projectBusy: boolean; activeIteration?: Iteration; taskActions?: ReactNode
+  today: string; onChangeProject: (item: Project, action: ProjectAction) => Promise<void>; onEdit: () => void; onDelete: () => void
+}) {
+  const projectArchivedAt = project.archivedAt
+  return <section className="panel project-summary"><div className="section-icon"><ProjectIcon project={project} size={21} /></div><div className="project-info">
+    <div className="action-row"><h2>{project.name}</h2>{projectArchived && <span className="chip">已归档</span>}</div><p className="mono path">{project.directory}</p>
+    {!projectArchived && <div className="project-current-iteration">
+      <span className="caption">当前迭代</span>
+      {activeIteration ? <><a href={pageHash('projects', project.id, activeIteration.id)}>{activeIteration.name}</a>
+        {activeIteration.schedule && <ScheduleDeadline schedule={activeIteration.schedule} today={today} />}</> : <span className="muted">暂无激活迭代</span>}
+    </div>}
+    {project.testCommand && <div className="command-chip mono"><Terminal size={14} />{[project.testCommand.program, ...project.testCommand.args].join(' ')}</div>}
+  </div>
+    <div className="project-summary-actions">
+      <div className="action-row">
+        {taskActions}
+        {projectArchivedAt && <>
+          <button className="button compact" type="button" disabled={projectBusy}
+            onClick={() => void onChangeProject(project, 'restore')}><ArchiveRestore size={15} aria-hidden="true" />恢复项目</button>
+          <button className="button compact danger" type="button" disabled={projectBusy}
+            onClick={onDelete}>
+            <Trash2 size={15} aria-hidden="true" />删除项目
+          </button>
+        </>}
+      </div>
+      {!projectArchived && <ItemActions name={project.name} onEdit={onEdit}>
+        <button className="icon-button" type="button" aria-label="归档项目" title="归档项目" disabled={projectBusy}
+          onClick={() => void onChangeProject(project, 'archive')}><Archive size={15} aria-hidden="true" /></button>
+      </ItemActions>}
+    </div>
+  </section>
+}

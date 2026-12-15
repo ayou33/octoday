@@ -3,8 +3,8 @@ import { archivedRun } from '../../shared/contracts.ts'
 import type { Run, RunEvent, RunRecord, RunState } from '../../shared/contracts.ts'
 import { request } from '../api.ts'
 import { message } from '../components/ui.tsx'
-import { createRunLog } from './run-log.ts'
-import type { RunLog } from './run-log.ts'
+import { createRunLog } from './log/run-log.ts'
+import type { RunLog } from './log/run-log.ts'
 
 function isCurrent(next: Pick<Run, 'revision' | 'updatedAt'>, current: RunRecord) {
   if (next.revision !== undefined || current.revision !== undefined) return (next.revision ?? 0) >= (current.revision ?? 0)

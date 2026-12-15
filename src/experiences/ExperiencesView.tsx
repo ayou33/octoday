@@ -1,13 +1,14 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import type { Catalog } from '../../shared/contracts.ts'
 import { usesCloudInference } from '../../shared/contracts.ts'
-import { taskTypeDefinition, taskTypeLabel } from '../../shared/context.ts'
+import { taskTypeLabel } from '../../shared/context.ts'
 import { MemoryDialog } from './MemoryDialog.tsx'
 import { FactDialog, KnowledgeReview } from './KnowledgeReview.tsx'
 import { experienceStatusLabels, experienceTextLimit, knowledgeLabels } from '../../shared/project-experiences.ts'
 import type { ExperienceScanResult, ExperienceScanState, ExperienceSettings, ExperienceStatus, ProjectExperience } from '../../shared/project-experiences.ts'
 import { read, request } from '../api.ts'
-import { Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, SectionHeading, TaskTypeOptions, dateTime, hasExecutor, message } from '../components/ui.tsx'
+import { ExperienceTaskType } from '../components/ExperienceTaskType.tsx'
+import { Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, SectionHeading, dateTime, hasExecutor, message } from '../components/ui.tsx'
 import { pollVisible } from '../poll-visible.ts'
 import { deliveryPath } from '../../shared/task-review.ts'
 import { pageHash } from '../routes.ts'
@@ -236,23 +237,6 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
         {editing.guideNote && <p className="caption">{editing.guideNote}</p>}
       </EditForm>
     </Dialog>}
-  </>
-}
-
-export function ExperienceTaskType({ value, change }: { value?: string; change: (value?: string) => void }) {
-  const [custom, setCustom] = useState(() => !!value && !taskTypeDefinition(value))
-  return <>
-    <Field label="适用任务类型"><select value={custom ? 'custom' : value ?? ''} onChange={event => {
-      const selected = event.target.value
-      setCustom(selected === 'custom')
-      change(selected === 'custom' ? '' : selected || undefined)
-    }}>
-      <option value="">所有任务类型</option>
-      <TaskTypeOptions />
-      <option value="custom">自定义类型</option>
-    </select></Field>
-    {custom && <Field label="自定义任务类型"><input required maxLength={100} value={value ?? ''}
-      onChange={event => change(event.target.value)} /></Field>}
   </>
 }
 

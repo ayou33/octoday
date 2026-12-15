@@ -177,6 +177,8 @@ test('工作区通过 MCP 共享最新要素，OctoDay 使用同一个 worktree 
   await app.api(route, 'PUT', { directory: selected, iterationId: activeIteration.id })
   await app.api(`/runs/${followUp.id}/start`, 'POST', {})
   await waitForRun(app.api, followUp.id, 'succeeded')
+  // waitForRun observes the terminal status before the workflow finishes closing its active control.
+  await new Promise(resolve => setTimeout(resolve, 1000))
   const updated = (await readTask(followUp.id)).structuredContent as ReturnType<typeof readWorkspaceTask>
   assert.equal(updated.status, 'succeeded')
   assert.equal(updated.nextStep?.action, 'none')

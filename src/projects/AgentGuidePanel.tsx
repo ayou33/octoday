@@ -5,7 +5,7 @@ import type { Iteration, Project } from '../../shared/contracts.ts'
 import { request } from '../api.ts'
 import { DirectoryPicker } from '../components/DirectoryPicker.tsx'
 import { Check, Dialog, EditForm, Field } from '../components/ui.tsx'
-import { filePickerStart } from './common.tsx'
+import { filePickerStart } from '../components/config.tsx'
 
 type Guide = NonNullable<Project['agentGuide']>
 

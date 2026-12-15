@@ -5,7 +5,7 @@ import type { Iteration, Project } from '../shared/contracts.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
 import { Workflow } from '../server/run/workflow.ts'
 import { Store } from '../server/storage/index.ts'
-import { landingProjectId, projectDeadlineLabel, projectOverview } from '../src/catalog/project-overview.ts'
+import { landingProjectId, projectDeadlineLabel, projectOverview } from '../src/projects/project-overview.ts'
 
 const project = (id: string, archivedAt?: string): Project =>
   ({ id, name: id, archivedAt, directory: '.', description: '', testCommand: null })

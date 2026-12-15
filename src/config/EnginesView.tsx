@@ -5,10 +5,10 @@ import type { ApprovalMode } from '../../shared/engines.ts'
 import type { Engine, EngineAvailability, EngineHealth } from '../../shared/contracts.ts'
 import { request } from '../api.ts'
 import { ApprovalOptions, DisclosureSummary, Empty, ExternalLink, Field, SectionHeading, engineChoices, message } from '../components/ui.tsx'
-import { CopyButton } from '../components/CopyButton.tsx'
+import { EngineCommand } from '../components/EngineCommand.tsx'
 import { ModelApisPanel } from './ModelApisPanel.tsx'
-import { Editor, ItemActions, blankEngine, modes, remove } from './common.tsx'
-import type { Props } from './common.tsx'
+import { Editor, ItemActions, blankEngine, modes, remove } from '../components/config.tsx'
+import type { Props } from '../components/config.tsx'
 
 type EngineCheck = EngineHealth | { error: string } | 'loading'
 
@@ -24,24 +24,6 @@ function engineStatus(check: EngineCheck | undefined): keyof typeof engineStatus
   if (check === 'loading') return 'loading'
   if ('error' in check) return 'error'
   return engineHealthStatus(check)
-}
-
-export function EngineCommand({ label, command, executable, codexHome }: {
-  label: string; command: string; executable?: string | null; codexHome?: string
-}) {
-  const [copyError, setCopyError] = useState('')
-  const args = command.slice(command.indexOf(' '))
-  const powershell = /^[a-z]:[\\/]|^\\\\/i.test(executable ?? codexHome ?? '')
-  const quote = (value: string) => "'" + value.replaceAll("'", powershell ? "''" : "'\\''") + "'"
-  const invoke = executable ? (powershell ? '& ' : '') + quote(executable) + args : command
-  const profile = codexHome ? (powershell ? '$env:CODEX_HOME = ' + quote(codexHome) + '\n' : 'CODEX_HOME=' + quote(codexHome) + ' ') : ''
-  const text = profile + invoke
-
-  return <div className="engine-command"><span>{label}</span><code>{text}</code>
-    <CopyButton className="button compact" label="复制命令" text={text} onStart={() => setCopyError('')}
-      onError={() => setCopyError('请选择命令文本复制')} />
-    {copyError && <span className="caption" role="status">{copyError}</span>}
-  </div>
 }
 
 function CursorModelField({ model, onChange }: { model: string; onChange: (model: string) => void }) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fileBreakdown, fileEvidence, latestAttempts, runEvidence, testEvidence } from '../src/run/run-summary.ts'
+import { fileBreakdown, fileEvidence, latestAttempts, runEvidence, testEvidence } from '../src/run/log/run-summary.ts'
 import type { Attempt, Run, StageSnapshot } from '../shared/contracts.ts'
 
 function attempt(overrides: Partial<Attempt> = {}): Attempt {

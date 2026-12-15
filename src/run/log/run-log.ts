@@ -1,4 +1,4 @@
-import type { RunEvent } from '../../shared/contracts.ts'
+import type { RunEvent } from '../../../shared/contracts.ts'
 import { createTimeline, cursorPlanApproval, details, textOf } from './run-text.ts'
 
 type RawChunk = { previous?: RawChunk; events: RunEvent[] }

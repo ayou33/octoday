@@ -8,6 +8,7 @@ import { message } from './components/ui.tsx'
 import { planBriefing } from './plans/plan-summary.ts'
 import { pollVisible } from './poll-visible.ts'
 import { applyTheme, watchSystemTheme } from './preferences/theme.ts'
+import { storageKeys, writeStored } from './storage.ts'
 
 const emptyCatalog: Catalog = { projects: [], iterations: [], resources: [], accounts: [], engines: [], templates: [] }
 const emptyTasks = [] as NonNullable<WorkspaceStatus['plans']['data']>['tasks']
@@ -118,7 +119,7 @@ export function useWorkspaceData() {
   useEffect(() => {
     const theme = preferences.theme ?? 'auto'
     applyTheme(theme)
-    try { localStorage.setItem('front-day-theme', theme) } catch { /* private mode */ }
+    writeStored(storageKeys.theme, theme)
     if (theme === 'auto') return watchSystemTheme(() => applyTheme('auto'))
   }, [preferences.theme])
 

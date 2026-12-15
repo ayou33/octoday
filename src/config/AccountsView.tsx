@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ClipboardList, KeyRound, Plus } from 'lucide-react'
 import type { Account, Catalog } from '../../shared/contracts.ts'
-import { ItemActions, remove } from './common.tsx'
+import { ItemActions, remove } from '../components/config.tsx'
 import { blankAccount, ResourceAccountEditor } from './ResourceAccountEditor.tsx'
 import { Empty, SectionHeading } from '../components/ui.tsx'
 

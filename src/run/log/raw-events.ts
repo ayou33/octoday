@@ -1,4 +1,4 @@
-import type { RunEvent } from '../../shared/contracts.ts'
+import type { RunEvent } from '../../../shared/contracts.ts'
 import { details, readable, textOf } from './run-text.ts'
 import type { RecordData } from './run-text.ts'
 

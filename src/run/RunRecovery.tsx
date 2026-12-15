@@ -6,7 +6,7 @@ import { parallelFileWarning } from '../../shared/task-review.ts'
 import { interruptedSession } from '../../shared/continuations.ts'
 import { CopyButton } from '../components/CopyButton.tsx'
 import { DisclosureSummary } from '../components/ui.tsx'
-import { fileCheckIssue } from './run-summary.ts'
+import { fileCheckIssue } from './log/run-summary.ts'
 
 export function RunRecovery({ run, onResume, onInspect, busy, focus }: {
   run: Run; onResume?: () => void; onInspect: (stage: number, tab: 'files' | 'test') => void; busy: boolean; focus?: boolean

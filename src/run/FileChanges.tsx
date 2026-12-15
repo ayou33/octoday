@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react'
 import type { Attempt, FileChangePreview } from '../../shared/contracts.ts'
 import { read } from '../api.ts'
 import { Empty, ErrorLine } from '../components/ui.tsx'
-import { fileBreakdown, fileCheckIssue } from './run-summary.ts'
+import { fileBreakdown, fileCheckIssue } from './log/run-summary.ts'
 
 const labels = { added: '新增', modified: '修改', deleted: '删除', unknown: '有变更' }
 const knownKinds = ['added', 'modified', 'deleted'] as const

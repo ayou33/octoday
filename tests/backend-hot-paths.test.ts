@@ -26,8 +26,8 @@ import { conversationEventFilter, initializeStorage } from '../server/storage/mi
 import { AutomaticWorkspaceMcp } from '../server/workspace/mcp-setup.ts'
 import { workspaceDirectories } from '../server/workspace/directories.ts'
 import type { WorktreeCache } from '../server/workspace/directories.ts'
-import { createRunLog, rawLogEvents, stageLogKey, turnLogKey } from '../src/run/run-log.ts'
-import { timeline } from '../src/run/run-text.ts'
+import { createRunLog, rawLogEvents, stageLogKey, turnLogKey } from '../src/run/log/run-log.ts'
+import { timeline } from '../src/run/log/run-text.ts'
 import { attentionHash, readRoute, taskHistoryHash } from '../src/routes.ts'
 import { harness } from './support.ts'
 

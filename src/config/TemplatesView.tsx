@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, Braces, FlaskConical, GitFork, Plus, Trash2 } from 'lucide-react'
 import type { Stage, Template } from '../../shared/contracts.ts'
 import { Check, CommandFields, Empty, ExecutorOptions, Field, SectionHeading } from '../components/ui.tsx'
-import { Editor, ItemActions, blankStage, commandOrNull, modes, remove } from './common.tsx'
-import type { Props } from './common.tsx'
+import { Editor, ItemActions, blankStage, commandOrNull, modes, remove } from '../components/config.tsx'
+import type { Props } from '../components/config.tsx'
 
 export function TemplatesView({ catalog, refresh, editId }: Props & { editId?: string }) {
   const [edit, setEdit] = useState<Template | null>(() => catalog.templates.find(template => template.id === editId) ?? null)

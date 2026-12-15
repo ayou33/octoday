@@ -1,9 +1,9 @@
 import { BookOpen, Cable, CalendarRange, Database, FolderKanban, GitBranch, GitFork, KeyRound, Lightbulb, ListTodo, Network, PlayCircle, Rocket, Sparkles } from 'lucide-react'
-import { factDescriptions, factLabels, factStatuses } from '../shared/facts.ts'
-import { promptContextLabels } from '../shared/prompt-context.ts'
-import { DisclosureSummary, SectionHeading } from './components/ui.tsx'
+import { factDescriptions, factLabels, factStatuses } from '../../shared/facts.ts'
+import { promptContextLabels } from '../../shared/prompt-context.ts'
+import { DisclosureSummary, SectionHeading } from '../components/ui.tsx'
 import { HelpSearch } from './HelpSearch.tsx'
-import './styles/help.css'
+import '../styles/help.css'
 
 const topicGroups = [
   { id: 'start', label: '上手与资料', topics: [

@@ -6,7 +6,7 @@ import { experienceTextLimit, recordedTaskType } from '../../shared/project-expe
 import type { AppliedExperience, ExperienceFeedback, ExperienceOrigin } from '../../shared/project-experiences.ts'
 import { read, request } from '../api.ts'
 import { Check, Dialog, EditForm, ErrorLine, ExecutorOptions, Field, hasExecutor, message } from '../components/ui.tsx'
-import { ExperienceTaskType } from '../catalog/ExperiencesView.tsx'
+import { ExperienceTaskType } from '../components/ExperienceTaskType.tsx'
 import { pageHash } from '../routes.ts'
 
 export function ExtractExperience({ run, catalog, focusTurn }: { run: Run; catalog: Catalog; focusTurn?: string }) {

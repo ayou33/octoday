@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Activity, Archive, ArchiveRestore, ArrowRight, ChevronRight, Search, Trash2 } from 'lucide-react'
 import { ExecutionBadge, RunNow } from './RunNow.tsx'
 import { canArchiveTask, executionStatusLabels, inheritedArchiveLabels } from '../../shared/contracts.ts'
@@ -9,10 +9,12 @@ import { pollVisible } from '../poll-visible.ts'
 import { attentionHash, pageHash, taskHistoryHash } from '../routes.ts'
 import type { AttentionFilters, TaskHistoryScope } from '../routes.ts'
 import { dateTime, Empty, ErrorLine, formatDuration, message, SectionHeading } from '../components/ui.tsx'
-import { ProjectIcon } from '../catalog/ProjectIcon.tsx'
+import { ProjectIcon } from '../projects/ProjectIcon.tsx'
 import { TaskAttentionList } from './TaskAttentionList.tsx'
 import type { useTaskAttention } from './TaskAttentionList.tsx'
 import { LatestExecutionStatus, TaskScheduleStatus } from './TaskListStatus.tsx'
+import { readStored, storageKeys, writeStored } from '../storage.ts'
+import type { StorageKey } from '../storage.ts'
 
 const searchScopes = { title: '标题与归属', content: '任务内容', result: '执行结果', files: '文件路径', all: '全部范围' }
 const viewModes = { list: '列表', project: '按项目', iteration: '按迭代' } as const
@@ -24,9 +26,9 @@ type HistoryToolbar = {
 const defaultToolbar: HistoryToolbar = { searchScope: 'title', query: '', status: 'all', projectId: '', iterationId: '', mode: 'list', archived: false }
 const validFilterId = /^[a-z0-9-]{1,100}$/i
 
-function readToolbar(key: string): HistoryToolbar {
+function readToolbar(key: StorageKey): HistoryToolbar {
   try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as Partial<HistoryToolbar> | null
+    const saved = JSON.parse(readStored(key) ?? 'null') as Partial<HistoryToolbar> | null
     if (!saved) return defaultToolbar
     return {
       searchScope: saved.searchScope && Object.hasOwn(searchScopes, saved.searchScope) ? saved.searchScope : 'title',
@@ -47,7 +49,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
   attentionFilters?: AttentionFilters
   attentionState?: ReturnType<typeof useTaskAttention>
 }) {
-  const storageKey = `front-day-history-toolbar:${dataDirectory}`
+  const storageKey = useMemo(() => storageKeys.historyToolbar(dataDirectory), [dataDirectory])
   const [toolbar, setToolbar] = useState(() => {
     const saved = readToolbar(storageKey)
     return initialScope ? { ...defaultToolbar, mode: saved.mode, projectId: initialScope.projectId, iterationId: initialScope.iterationId ?? '',
@@ -56,7 +58,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
   const { searchScope, query, status, projectId, iterationId, mode, archived } = toolbar
   useEffect(() => {
     if (initialScope) return
-    try { localStorage.setItem(storageKey, JSON.stringify(toolbar)) } catch { /* private mode */ }
+    writeStored(storageKey, JSON.stringify(toolbar))
   }, [initialScope, storageKey, toolbar])
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState(() => new Map<string, string>())

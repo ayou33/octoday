@@ -10,26 +10,26 @@ import { useTaskAttention } from './tasks/TaskAttentionList.tsx'
 import { useRecentProjectTasks, useRecentRuns } from './tasks/useRecentRuns.ts'
 import { useWorkspaceData } from './useWorkspaceData.ts'
 import { PageBoundary } from './components/PageBoundary.tsx'
-import { landingProjectId } from './catalog/project-overview.ts'
+import { landingProjectId } from './projects/project-overview.ts'
 import { ErrorLine, message } from './components/ui.tsx'
 import { attentionHash, pageHash, pages, readRoute, taskHistoryHash } from './routes.ts'
 import type { Page } from './routes.ts'
 
-const AccountsView = lazy(() => import('./catalog/AccountsView.tsx').then(module => ({ default: module.AccountsView })))
-const ProjectsView = lazy(() => import('./catalog/ProjectsView.tsx').then(module => ({ default: module.ProjectsView })))
-const TemplatesView = lazy(() => import('./catalog/TemplatesView.tsx').then(module => ({ default: module.TemplatesView })))
-const EnginesView = lazy(() => import('./catalog/EnginesView.tsx').then(module => ({ default: module.EnginesView })))
+const AccountsView = lazy(() => import('./config/AccountsView.tsx').then(module => ({ default: module.AccountsView })))
+const ProjectsView = lazy(() => import('./projects/ProjectsView.tsx').then(module => ({ default: module.ProjectsView })))
+const TemplatesView = lazy(() => import('./config/TemplatesView.tsx').then(module => ({ default: module.TemplatesView })))
+const EnginesView = lazy(() => import('./config/EnginesView.tsx').then(module => ({ default: module.EnginesView })))
 const PlansView = lazy(() => import('./plans/PlansView.tsx').then(module => ({ default: module.PlansView })))
 const PreferencesView = lazy(() => import('./preferences/PreferencesView.tsx').then(module => ({ default: module.PreferencesView })))
 const PromptsView = lazy(() => import('./preferences/PromptsView.tsx').then(module => ({ default: module.PromptsView })))
 const StorageView = lazy(() => import('./preferences/StorageView.tsx').then(module => ({ default: module.StorageView })))
 const RunView = lazy(() => import('./run/RunView.tsx').then(module => ({ default: module.RunView })))
 const TaskHistory = lazy(() => import('./tasks/TaskHistory.tsx').then(module => ({ default: module.TaskHistory })))
-const ExperiencesView = lazy(() => import('./catalog/ExperiencesView.tsx').then(module => ({ default: module.ExperiencesView })))
-const HelpView = lazy(() => import('./HelpView.tsx').then(module => ({ default: module.HelpView })))
+const ExperiencesView = lazy(() => import('./experiences/ExperiencesView.tsx').then(module => ({ default: module.ExperiencesView })))
+const HelpView = lazy(() => import('./help/HelpView.tsx').then(module => ({ default: module.HelpView })))
 const TaskDialog = lazy(() => import('./tasks/TaskDialog.tsx').then(module => ({ default: module.TaskDialog })))
 const FirstReadOnlyTask = lazy(() => import('./tasks/FirstReadOnlyTask.tsx').then(module => ({ default: module.FirstReadOnlyTask })))
-const ContinueTaskDialog = lazy(() => import('./tasks/TaskDialog.tsx').then(module => ({ default: module.ContinueTaskDialog })))
+const ContinueTaskDialog = lazy(() => import('./tasks/ContinueTaskDialog.tsx').then(module => ({ default: module.ContinueTaskDialog })))
 const workspacePages: Page[] = ['projects', 'runs', 'plans', 'experiences', 'help']
 const configurationPages: Page[] = ['settings', 'templates', 'accounts', 'prompts', 'preferences', 'storage']
 

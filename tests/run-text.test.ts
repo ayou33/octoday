@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { RunEvent } from '../shared/contracts.ts'
-import { createRunLog, stageLogKey, turnLogKey } from '../src/run/run-log.ts'
-import { createTimeline, timeline, transcriptMessages } from '../src/run/run-text.ts'
+import { createRunLog, stageLogKey, turnLogKey } from '../src/run/log/run-log.ts'
+import { createTimeline, timeline, transcriptMessages } from '../src/run/log/run-text.ts'
 
 function event(seq: number, kind: RunEvent['kind'], data: unknown, name = ''): RunEvent {
   return { seq, kind, data, stageIndex: 0, attempt: 1, at: '', name }

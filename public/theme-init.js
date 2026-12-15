@@ -1,8 +1,9 @@
 /* Runs before first paint so a saved light/dark theme never flashes the other one.
-   Keep the resolution rule in sync with src/theme.ts. */
+   Keep the resolution rule in sync with src/preferences/theme.ts and the key in src/storage.ts. */
 (function () {
   try {
-    var saved = localStorage.getItem('front-day-theme')
+    var saved = localStorage.getItem('octoday-theme')
+    if (saved === null) saved = localStorage.getItem('front-day-theme')
     var mode = saved === 'light' || saved === 'dark' ? saved : 'auto'
     var dark = mode === 'dark' || (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'

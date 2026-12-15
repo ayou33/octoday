@@ -1,39 +1,35 @@
 import { useConfigSave } from '../components/ConfigConflict.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
 import { CalendarRange, ChevronLeft, ChevronRight, Download, Plus, Settings2 } from 'lucide-react'
-import type { Catalog, Iteration, PlanCalendarData, PlanItem, RunGroup } from '../../shared/contracts.ts'
-import { isPlanOverdue, localPlanDate, planDateError, planCompleteBlockedReason, planPostponementNoteMax, planStartBlockedReason, planStatuses, planStatusLabels, scheduledPlanStatus, taskPlanSnapshot } from '../../shared/plans.ts'
+import type { Catalog, PlanCalendarData } from '../../shared/contracts.ts'
+import { isPlanOverdue, localPlanDate, planCompleteBlockedReason, planStartBlockedReason, planStatuses, planStatusLabels, scheduledPlanStatus, taskPlanSnapshot } from '../../shared/plans.ts'
 import type { PlanDates, PlanScheduleChange } from '../../shared/plans.ts'
 import { read, request, saveConfig, updateTaskSchedule } from '../api.ts'
 import { pollVisible } from '../poll-visible.ts'
-import { PlanDateFields } from './PlanDateFields.tsx'
 import { PlanCalendar } from './PlanCalendar.tsx'
 import { PlanContextMenu } from './PlanContextMenu.tsx'
 import type { PlanAction, PlanMenuPoint } from './PlanContextMenu.tsx'
 import { PlanDateMarksEditor } from './PlanDateMarks.tsx'
 import { PlanReportDialog } from './PlanReportDialog.tsx'
-import { PlanLinkPicker } from './PlanLinkPicker.tsx'
-import type { PlanLinkKind, PlanLinkTarget } from './PlanLinkPicker.tsx'
+import type { PlanLinkTarget } from './PlanLinkPicker.tsx'
+import { IterationPlanDialog, PostponeDialog } from './PlanDialogs.tsx'
+import { PlanItemEditor } from './PlanItemEditor.tsx'
 import { calendarWeeks, earliestDate, latestDate, moveMonth, nextPlanDate, byPlanOrder, isDerivedPlan } from './plan-calendar.ts'
 import type { CalendarPlan } from './plan-calendar.ts'
-import { Dialog, EditForm, Empty, ErrorLine, Field, SectionHeading, message } from '../components/ui.tsx'
+import { Dialog, Empty, ErrorLine, Field, SectionHeading, message } from '../components/ui.tsx'
 import { PlanStatusIcon } from '../components/PlanStatusIcon.tsx'
-import { LatestExecutionStatus } from '../tasks/TaskListStatus.tsx'
+import { readStored, storageKeys, writeStored } from '../storage.ts'
 import '../styles/plans.css'
 
 const earliestMonth = earliestDate.slice(0, 7)
 const latestMonth = latestDate.slice(0, 7)
 const planMonthLabel = (month: string) => `${Number(month.slice(0, 4))} 年 ${Number(month.slice(5))} 月`
-const wheelPreferenceKey = 'front-day-plan-wheel-behavior'
 type WheelBehavior = 'scroll' | 'month' | 'reverse-month'
 
 function savedWheelBehavior(): WheelBehavior {
-  try {
-    const saved = localStorage.getItem(wheelPreferenceKey)
-    if (saved === 'scroll' || saved === 'month' || saved === 'reverse-month') return saved
-    if (localStorage.getItem('front-day-plan-wheel-inverted') === '1') return 'reverse-month'
-  } catch { /* private mode */ }
+  const saved = readStored(storageKeys.planWheelBehavior)
+  if (saved === 'scroll' || saved === 'month' || saved === 'reverse-month') return saved
+  if (readStored(storageKeys.planWheelInverted) === '1') return 'reverse-month'
   return 'scroll'
 }
 
@@ -96,7 +92,7 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
   }, [firstVisibleDate, lastVisibleDate, month, version])
 
   useEffect(() => {
-    try { localStorage.setItem(wheelPreferenceKey, wheelBehavior) } catch { /* private mode */ }
+    writeStored(storageKeys.planWheelBehavior, wheelBehavior)
   }, [wheelBehavior])
 
   useEffect(() => {
@@ -356,128 +352,4 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
         setMarkDate('')
       }} />}
   </>
-}
-
-function IterationPlanDialog({ iteration, close, onReport }: { iteration: Iteration; close: () => void; onReport: () => void }) {
-  const [records, setRecords] = useState<RunGroup[]>()
-  const [error, setError] = useState('')
-  useEffect(() => {
-    const controller = new AbortController()
-    const query = new URLSearchParams({ projectId: iteration.projectId, iterationId: iteration.id, limit: '30' })
-    void request<RunGroup[]>(`/runs/recent-groups?${query}`, 'GET', undefined, controller.signal)
-      .then(setRecords).catch(error => { if (!controller.signal.aborted) setError(message(error)) })
-    return () => controller.abort()
-  }, [iteration.projectId, iteration.id])
-  const href = `#/projects/${encodeURIComponent(iteration.projectId)}/iterations/${encodeURIComponent(iteration.id)}`
-  return <Dialog title={iteration.name} note={iteration.schedule
-    ? `${iteration.schedule.startDate} 至 ${iteration.schedule.endDate} · 迭代排期 ${planStatusLabels[iteration.schedule.status]}` : undefined} onClose={close}>
-    <div className="dialog-body plan-linked-tasks">
-      <div className="plan-linked-tasks-heading">
-        <h3 id="plan-linked-tasks-title">最近关联任务</h3>
-        {!!records?.length && <span className="caption">显示 {records.length} 项</span>}
-      </div>
-      <ErrorLine text={error} />
-      {!records ? !error && <p className="caption plan-linked-tasks-placeholder" role="status">正在读取任务…</p>
-        : !records.length ? <p className="caption plan-linked-tasks-placeholder">暂无关联任务。</p>
-        : <ul className="plan-linked-task-list" role="list" aria-labelledby="plan-linked-tasks-title">{records.map(({ source, runs }) => {
-          const latest = runs[0] ?? source
-          return <li key={source.id}>
-            <a className="plan-linked-task-row" href={`#/runs/${encodeURIComponent(latest.id)}`}>
-              <span className="plan-linked-task-title">{source.title}</span>
-              <LatestExecutionStatus status={latest.status} showLabel />
-              <ChevronRight className="plan-linked-task-arrow" size={15} aria-hidden="true" />
-            </a>
-          </li>
-        })}</ul>}
-    </div>
-    <div className="dialog-footer"><a className="button" href={href}>打开迭代</a>
-      <button className="button primary" type="button" onClick={onReport}><Download size={16} />导出任务总结</button></div>
-  </Dialog>
-}
-
-function PostponeDialog({ item, close, save }: { item: CalendarPlan; close: () => void; save: (note: string) => Promise<void> }) {
-  const [note, setNote] = useState('')
-  return <Dialog title="延期到今天" note={item.name} onClose={close}>
-    <EditForm onClose={close} submitLabel="确认延期" onSubmit={() => save(note.trim())}>
-      <Field label="延期说明（可选）">
-        <textarea rows={3} maxLength={planPostponementNoteMax} value={note} onChange={event => setNote(event.target.value)} />
-      </Field>
-    </EditForm>
-  </Dialog>
-}
-
-function PlanItemEditor({ item, defaultEnd, today, catalog, close, onSave, onDelete, onSource }: {
-  item: CalendarPlan; defaultEnd: boolean; today: string; catalog: Catalog; close: () => void
-  onSave: (item: CalendarPlan, target?: PlanLinkTarget) => Promise<void>; onDelete: () => Promise<void>; onSource: () => void
-}) {
-  const [draft, setDraft] = useState(() => ({ ...item, name: item.linkedName ?? item.name }))
-  const [kind, setKind] = useState<'manual' | PlanLinkKind>('manual')
-  const [target, setTarget] = useState<PlanLinkTarget>()
-  const [autoEnd, setAutoEnd] = useState(defaultEnd)
-  const [statusTouched, setStatusTouched] = useState(item.id !== '')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const set = <K extends keyof PlanItem>(key: K, value: PlanItem[K]) => setDraft(previous => ({ ...previous, [key]: value }))
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (busy || (kind !== 'manual' && !target)) return
-    const dateError = planDateError(draft)
-    if (dateError) { setError(dateError); return }
-    setBusy(true)
-    setError('')
-    try { await onSave(draft, target) }
-    catch (error) { setError(message(error)) }
-    finally { setBusy(false) }
-  }
-
-  async function remove() {
-    if (busy || !window.confirm(`删除计划项「${item.name}」？`)) return
-    setBusy(true)
-    setError('')
-    try {
-      await onDelete()
-    } catch (error) { setError(message(error)) }
-    finally { setBusy(false) }
-  }
-
-  return <Dialog title={item.id ? '编辑计划项' : '添加计划项'} onClose={() => { if (!busy) close() }}>
-    <form className="edit-form" onSubmit={submit}>
-      <div className="dialog-body">
-        {!item.id && <Field label="计划来源"><select value={kind} disabled={busy} onChange={event => {
-          setKind(event.target.value as typeof kind)
-          setTarget(undefined)
-          setError('')
-        }}>
-          <option value="manual">独立计划</option>
-          <option value="tasks">关联已有项目任务</option>
-          <option value="iterations">关联已有迭代</option>
-        </select></Field>}
-        {kind === 'manual' ? <Field label="名称"><input value={draft.name} onChange={event => set('name', event.target.value)} required maxLength={150} disabled={busy} /></Field>
-          : <PlanLinkPicker key={kind} catalog={catalog} kind={kind} disabled={busy} onSelect={setTarget} />}
-        <PlanDateFields startDate={draft.startDate} endDate={draft.endDate} disabled={busy}
-          onStartChange={startDate => {
-            setDraft(previous => ({ ...previous, startDate, ...(autoEnd && startDate && { endDate: nextPlanDate(startDate) }),
-              ...(!item.id && !statusTouched && startDate && { status: startDate === today ? 'in-progress' : 'planned' }) }))
-          }} onEndChange={endDate => {
-            setAutoEnd(false)
-            set('endDate', endDate)
-          }} />
-        <Field label="状态"><select value={draft.status} onChange={event => { setStatusTouched(true); set('status', event.target.value as PlanItem['status']) }} disabled={busy}>
-          {planStatuses.map(status => <option key={status} value={status}>{planStatusLabels[status]}</option>)}
-        </select></Field>
-        <Field label="备注"><textarea value={draft.notes} onChange={event => set('notes', event.target.value)} rows={3} disabled={busy} /></Field>
-        {item.id && <Field label="延期说明（可选）"><textarea value={draft.postponementNote ?? ''} maxLength={planPostponementNoteMax}
-          onChange={event => set('postponementNote', event.target.value)} rows={2} disabled={busy} /></Field>}
-        <ErrorLine text={error} />
-      </div>
-      <div className="dialog-footer plan-editor-footer">
-        {item.id && !isDerivedPlan(item) && <button className="button plain plan-delete" type="button" disabled={busy} onClick={() => void remove()}>删除计划项</button>}
-        {isDerivedPlan(item) && <button className="button plain" type="button" disabled={busy}
-          onClick={onSource}>{item.runId ? '打开任务' : '查看迭代关联任务'}</button>}
-        <button className="button" type="button" disabled={busy} onClick={close}>取消</button>
-        <button className="button primary" disabled={busy || (kind !== 'manual' && !target)}>{busy ? '正在提交…' : '保存'}</button>
-      </div>
-    </form>
-  </Dialog>
 }

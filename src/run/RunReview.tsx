@@ -108,7 +108,7 @@ function ReviewBasis({ run, id }: { run: Run; id: string }) {
   return <p className="caption">依据 · {resource?.name ?? '已移出本轮范围'} · {summary}</p>
 }
 
-export function DeliverySummary({ delivery, runId }: { delivery: TaskDelivery; runId: string }) {
+export function ChainDeliverySummary({ delivery, runId }: { delivery: TaskDelivery; runId: string }) {
   return <section className="run-evidence-card task-review" aria-label="任务链交付">
     <header><h4><ClipboardCheck size={15} />任务链交付</h4><span className="run-evidence-value">{deliveryLabel(delivery)}</span></header>
     {!!delivery.items.length && <ul className="run-evidence-list delivery-acceptance-list">

@@ -1,10 +1,10 @@
-import { TaskQuality } from './TaskQuality.tsx'
-import { ResourceFields, ResourceHealth } from './ResourceOrganization.tsx'
-import { effectiveFacts, factStatuses, factLabels, factDescriptions, factConflicts, factNote, retired } from '../../shared/facts.ts'
+import { TaskQuality } from '../experiences/TaskQuality.tsx'
+import { ResourceFields } from './ResourceOrganization.tsx'
+import { effectiveFacts, factStatuses, factLabels, factDescriptions, factConflicts, retired } from '../../shared/facts.ts'
 import { indexLine, resourceIndex } from '../../shared/resource-index.ts'
 import { ProjectActions } from './ProjectActions.tsx'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Folder, FolderOpen, Inbox, KeyRound, Link2, Milestone, Pencil, Plus, Terminal, Trash2 } from 'lucide-react'
+import { Archive, ArrowRight, ChevronDown, Folder, FolderOpen, Inbox, KeyRound, Milestone, Pencil, Plus } from 'lucide-react'
 import { ProjectIcon } from './ProjectIcon.tsx'
 import { ProjectIconField, projectIconPayload } from './ProjectIconField.tsx'
 import type { ProjectIconDraft } from './ProjectIconField.tsx'
@@ -12,60 +12,28 @@ import { normalizeProjectEmoji } from '../../shared/project-icons.ts'
 import { elementTypeGroups, elementTypeHints, projectFields, taskElements, taskTypeLabel } from '../../shared/context.ts'
 import type { Account, Iteration, IterationAction, Project, ProjectAction, RecentProjectTasks, Resource, RunGroup } from '../../shared/contracts.ts'
 import { localPlanDate, planPostponementNoteMax, planStatuses, planStatusLabels } from '../../shared/plans.ts'
-import type { PlanSchedule, PlanStatus, ScheduledTaskBrief } from '../../shared/plans.ts'
+import type { PlanStatus, ScheduledTaskBrief } from '../../shared/plans.ts'
 import type { TaskAttention } from '../../shared/task-review.ts'
 import { request } from '../api.ts'
 import { attentionHash, pageHash, taskHistoryHash } from '../routes.ts'
 import { DeliveryShortcuts } from '../plans/DeliveryShortcuts.tsx'
 import { DirectoryPicker } from '../components/DirectoryPicker.tsx'
-import { ScheduleDates } from '../components/ScheduleDates.tsx'
 import { ContextScope } from '../tasks/ContextScope.tsx'
-import { blankAccount, httpOrigin, ResourceAccountEditor } from './ResourceAccountEditor.tsx'
-import { Check, CommandFields, Dialog, DisclosureSummary, Empty, ErrorLine, ExternalLink, Field, SectionHeading, dateTime, message } from '../components/ui.tsx'
+import { blankAccount, httpOrigin, ResourceAccountEditor } from '../config/ResourceAccountEditor.tsx'
+import { Check, CommandFields, Dialog, DisclosureSummary, Empty, ErrorLine, Field, SectionHeading, dateTime, message } from '../components/ui.tsx'
 import { LatestExecutionStatus, TaskScheduleStatus } from '../tasks/TaskListStatus.tsx'
-import { Editor, ItemActions, blankProject, commandOrNull, filePickerStart, projectNameFromDirectory, remove } from './common.tsx'
-import type { Props } from './common.tsx'
+import { Editor, blankProject, commandOrNull, filePickerStart, projectNameFromDirectory, remove } from '../components/config.tsx'
+import type { Props } from '../components/config.tsx'
 import { WorkspaceSharingButton } from './WorkspaceSharing.tsx'
 import { AgentGuidePanel } from './AgentGuidePanel.tsx'
-import { projectDeadlineLabel, projectOverview } from './project-overview.ts'
+import { IterationSummary, NewTaskActions, ProjectSummary } from './ProjectSummary.tsx'
+import { ProjectOverviewList } from './ProjectOverviewList.tsx'
+import { ProjectElementsPanel } from './ProjectElementsPanel.tsx'
 
 const resourceKinds = { url: 'URL', file: '本地路径', text: '文本' }
 const builtInCategories = new Set(elementTypeGroups.flatMap(group => group.types))
 const combinedCategories = new Set(['模板（参考）', '模板(参考)'])
 type ArchivedProject = Pick<Project, 'id' | 'name'> & { archivedAt: string }
-
-function ScheduleDeadline({ schedule, today }: { schedule: Pick<PlanSchedule, 'endDate' | 'status'>; today: string }) {
-  const { label, priority } = projectDeadlineLabel(schedule, today)
-  return <time className="project-deadline" data-priority={priority} dateTime={schedule.endDate}
-    title={`${priority === 'done' ? '迭代原截止' : '最近截止'} ${schedule.endDate}`}>{label}</time>
-}
-
-function NewTaskActions({ create, readOnly, primary = false }: { create: () => void; readOnly: () => void; primary?: boolean }) {
-  return <div className="new-task-actions">
-    <button type="button" className={`button compact${primary ? ' primary' : ''}`} onClick={create}>
-      <Plus size={15} aria-hidden="true" />新建任务
-    </button>
-    <details className="new-task-options" onBlur={event => {
-      if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
-    }} onKeyDown={event => {
-      if (event.key !== 'Escape' || !event.currentTarget.open) return
-      event.currentTarget.open = false
-      event.currentTarget.querySelector('summary')?.focus()
-    }}>
-      <summary className="button compact disclosure-summary" aria-label="新建任务快捷选项" title="新建任务快捷选项">
-        <ChevronDown size={15} aria-hidden="true" />
-      </summary>
-      <div className="new-task-options-panel">
-        <button type="button" className="button compact" onClick={event => {
-          const options = event.currentTarget.closest('details')!
-          options.open = false
-          options.querySelector('summary')?.focus()
-          readOnly()
-        }}>运行只读任务</button>
-      </div>
-    </details>
-  </div>
-}
 
 function DeleteProjectDialog({ project, close, deleted }: {
   project: ArchivedProject; close: () => void; deleted: () => Promise<void>
@@ -267,40 +235,8 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
             </div>) : <p className="iteration-menu-empty caption">暂无开放的迭代</p>}
           </section>
         </div>
-        {!project ? projectLanding && openProjects.length ? <section className="panel project-overview" aria-label="项目总览">
-          <ul className="project-overview-list">{projectOverview(openProjects, catalog.iterations, taskPlanBrief, attention).map(({ project, iteration, deadline, pending }) => {
-            const schedule = deadline ?? (iteration?.schedule?.status === 'done' ? iteration.schedule : undefined)
-            const tasks = overviewTasks[project.id]
-            return <li key={project.id} className="project-overview-row">
-              <div className="project-overview-header">
-                <div className="project-overview-name">
-                  <ProjectIcon project={project} />
-                  <div className="project-overview-path">
-                    <a className="project-overview-project" href={pageHash('projects', project.id)}>{project.name}</a>
-                    {iteration && <a className="project-overview-iteration" href={pageHash('projects', project.id, iteration.id)}>
-                      <ChevronRight size={14} aria-hidden="true" />{iteration.name}
-                    </a>}
-                  </div>
-                </div>
-                {schedule ? <ScheduleDeadline schedule={schedule} today={today} /> : <span className="project-deadline" data-priority="unscheduled">暂无排期</span>}
-                <div className="project-overview-actions">
-                  <a className="button compact" href={attentionHash({ projectId: project.id })}
-                    aria-label={`${project.name}待我处理${pending ? `，${pending} 项` : ''}`}>
-                    <Inbox size={15} aria-hidden="true" />待我处理{pending > 0 && <span className="chip">{pending}</span>}
-                  </a>
-                  <NewTaskActions primary create={() => startTask(project)} readOnly={() => startTask(project, undefined, true)} />
-                </div>
-              </div>
-              {!!tasks?.length && <div className="project-overview-activity">
-                <span aria-hidden="true">最近任务</span>
-                <ul aria-label={`${project.name}的最近任务`}>{tasks.map(task =>
-                  <li key={task.runId}>
-                    <a className="ellipsis" href={pageHash('runs', task.runId)} title={task.title}>{task.title}</a>
-                  </li>)}</ul>
-              </div>}
-            </li>
-          })}</ul>
-        </section> : <section className="panel project-welcome"><Empty icon={Folder} title={projectLanding ? '暂无未归档项目' : '找不到此项目'}
+        {!project ? projectLanding && openProjects.length ? <ProjectOverviewList openProjects={openProjects} iterations={catalog.iterations} taskPlanBrief={taskPlanBrief}
+          attention={attention} overviewTasks={overviewTasks} today={today} startTask={startTask} /> : <section className="panel project-welcome"><Empty icon={Folder} title={projectLanding ? '暂无未归档项目' : '找不到此项目'}
           action={projectLanding ? <button type="button" className="button primary" onClick={registerProject}><Plus size={16} />登记项目</button>
             : <a className="button" href={pageHash('projects')}>返回项目与迭代</a>}>
           {projectLanding ? '登记新的工作目录，或从左侧打开已归档的项目。' : '可以从左侧打开现有项目。'}
@@ -308,56 +244,18 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
           : iterationId && !iteration ? <section className="panel"><Empty icon={Milestone} title="找不到此迭代"
             action={<button type="button" className="button" onClick={() => select(project.id)}>返回项目</button>} /></section>
           : <div className="stack">
-          {iteration ? <section className="panel project-summary iteration-summary"><div className="section-icon"><Milestone size={21} /></div><div className="project-info">
-            <div className="action-row">
-              <h2>{iteration.name}</h2><span className="chip">{archived ? '单独归档' : projectArchived ? '随项目归档' : iteration.active ? '已激活' : '未激活'}</span>
-              {iteration.schedule && <ScheduleDeadline schedule={iteration.schedule} today={today} />}
-            </div><p>{project.name}</p>
-            {iteration.schedule && <ScheduleDates {...iteration.schedule} />}
-            {iteration.description.trim() && <p className="iteration-description">{iteration.description}</p>}
-          </div>
-            <div className="project-summary-actions">
-              <div className="action-row">
-                <button type="button" className="button compact" onClick={() => select(iteration.projectId)}><ArrowLeft size={15} />返回项目</button>
-                {archived && !projectArchived && <button className="button compact" type="button" disabled={iterationBusy}
-                  onClick={() => void changeIteration(iteration, 'restore')}><ArchiveRestore size={15} />恢复迭代</button>}
-                {!frozen && !iteration.active && <button className="button compact" type="button" disabled={iterationBusy}
-                  onClick={() => void changeIteration(iteration, 'activate')}><CheckCircle2 size={15} />激活迭代</button>}
-                {taskActions}
-              </div>
-              {!frozen && <ItemActions name={iteration.name} onEdit={() => setIterationEdit(iteration)} deletePrompt={`删除迭代「${iteration.name}」及其要素？`}
-                onDelete={async () => { await remove('iterations', iteration.id, refresh); select(project.id) }}>
-                <button className="icon-button" type="button" aria-label="归档迭代" title="归档迭代" disabled={iterationBusy}
-                  onClick={() => void changeIteration(iteration, 'archive')}><Archive size={15} aria-hidden="true" /></button>
-              </ItemActions>}
-            </div></section> :
-          <section className="panel project-summary"><div className="section-icon"><ProjectIcon project={project} size={21} /></div><div className="project-info">
-            <div className="action-row"><h2>{project.name}</h2>{projectArchived && <span className="chip">已归档</span>}</div><p className="mono path">{project.directory}</p>
-            {!projectArchived && <div className="project-current-iteration">
-              <span className="caption">当前迭代</span>
-              {activeIteration ? <><a href={pageHash('projects', project.id, activeIteration.id)}>{activeIteration.name}</a>
-                {activeIteration.schedule && <ScheduleDeadline schedule={activeIteration.schedule} today={today} />}</> : <span className="muted">暂无激活迭代</span>}
-            </div>}
-            {project.testCommand && <div className="command-chip mono"><Terminal size={14} />{[project.testCommand.program, ...project.testCommand.args].join(' ')}</div>}
-          </div>
-            <div className="project-summary-actions">
-              <div className="action-row">
-                {taskActions}
-                {projectArchivedAt && <>
-                  <button className="button compact" type="button" disabled={projectBusy}
-                    onClick={() => void changeProject(project, 'restore')}><ArchiveRestore size={15} aria-hidden="true" />恢复项目</button>
-                  <button className="button compact danger" type="button" disabled={projectBusy}
-                    onClick={() => setProjectToDelete({ id: project.id, name: project.name, archivedAt: projectArchivedAt })}>
-                    <Trash2 size={15} aria-hidden="true" />删除项目
-                  </button>
-                </>}
-              </div>
-              {!projectArchived && <ItemActions name={project.name} onEdit={() => openProjectEdit(project)}>
-                <button className="icon-button" type="button" aria-label="归档项目" title="归档项目" disabled={projectBusy}
-                  onClick={() => void changeProject(project, 'archive')}><Archive size={15} aria-hidden="true" /></button>
-              </ItemActions>}
-            </div>
-          </section>}
+          {iteration ? <IterationSummary
+            iteration={iteration} project={project} projectArchived={projectArchived} frozen={frozen}
+            iterationBusy={iterationBusy} today={today} taskActions={taskActions}
+            onBack={() => select(project.id)} onChangeIteration={changeIteration}
+            onEdit={() => setIterationEdit(iteration)}
+            onDelete={async () => { await remove('iterations', iteration.id, refresh); select(project.id) }}
+          /> : <ProjectSummary
+            project={project} projectArchived={projectArchived} projectBusy={projectBusy}
+            activeIteration={activeIteration} taskActions={taskActions} today={today}
+            onChangeProject={changeProject} onEdit={() => openProjectEdit(project)}
+            onDelete={() => setProjectToDelete({ id: project.id, name: project.name, archivedAt: projectArchivedAt! })}
+          />}
           {iterationError && iterationError.id === iteration?.id && <ErrorLine text={iterationError.text} />}
           {!frozen && <ProjectActions editIteration={setIterationEdit} projectId={project.id} iterationId={iteration?.id} iterations={openIterations}
             attention={attention ?? []} tasks={taskPlanBrief} />}
@@ -396,43 +294,15 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
           </section>}
           {!frozen && <TaskQuality key={iteration?.id ?? project.id} projectId={project.id} iterationId={iteration?.id} />}
           <AgentGuidePanel key={iteration ? `iteration-guide:${iteration.id}` : `project-guide:${project.id}`} project={project} iteration={iteration} frozen={frozen} refresh={refresh} />
-          <section ref={elementsPanel} className="panel elements-panel"><div className="panel-header"><div>
-            <h2 className="elements-heading"><span>{elementsTitle}</span><span className="chip">{resources.length}</span></h2>
-            <p>{iteration ? '补充本次迭代特有的需求、设计和其他信息。' : '集中管理活动或项目的需求、设计、接口和交付信息。'}</p></div>
-            <div className="action-row">
-              {!frozen && <button className="button" onClick={() => openElement({ id: '', projectId: project.id, iterationId: iteration?.id, name: '', category: '需求', kind: 'text', value: '', prompt: '', fetch: false, accountId: '' })}><Plus size={16} />添加要素</button>}
-              <button className="button" type="button" aria-expanded={elementsExpanded} aria-controls={elementsContentId}
-                aria-label={`${elementsExpanded ? '收起' : '展开'}${elementsTitle}`} onClick={() => setExpandedElements(current => ({ ...current, [elementsScope]: !current[elementsScope] }))}>
-                {elementsExpanded ? <><ChevronUp size={16} />收起</> : <><ChevronDown size={16} />展开</>}
-              </button>
-            </div>
-          </div>
-            {!!scoped.length && <ResourceHealth iterationId={iteration?.id} key={elementsScope} resources={scoped} frozen={frozen} />}
-            <div id={elementsContentId} hidden={!elementsExpanded}>
-              {resources.length ? <ul className="elements-grid">{resources.map(item => <li className="element-card" key={item.id}>
-                <div className="element-card-heading">
-                  <div className="list-icon" aria-hidden="true">{item.kind === 'url' ? <Link2 size={18} /> : <FolderOpen size={18} />}</div>
-                  <strong className="element-card-name"><button type="button" className="element-card-edit" onClick={() => openElement(item)}
-                    aria-label={`${frozen ? '查看' : '编辑'}${item.name}`}>{item.name}</button></strong>
-                  {item.prompt && <div className="element-card-note">
-                    <button type="button" className="icon-button" aria-label="查看说明" aria-describedby={`${elementsContentId}-note-${item.id}`}><BookOpen size={16} /></button>
-                    <div className="element-card-tooltip" role="tooltip" id={`${elementsContentId}-note-${item.id}`} tabIndex={0}>{item.prompt}</div>
-                  </div>}
-                </div>
-                {(item.module || item.tags?.length || item.relatedIds?.length || item.factKey) ? <small className="caption">
-                  {[item.module, item.tags?.join('、'), item.relatedIds?.length ? item.relatedIds.length + ' 项关联' : '', item.factKey].filter(Boolean).join(' · ')}
-                </small> : null}
-                {(item.factStatus || item.critical) && <small className={factWarnings.has(item.id) ? 'scope-conflict' : 'caption'}>
-                  {[item.critical && !retired(factItems.get(item.id) ?? item) && '关键资料', factNote(factItems.get(item.id) ?? item, factWarnings)].filter(Boolean).join(' · ')}
-                </small>}
-                <div className="element-card-value muted">{item.kind === 'url' ? <ExternalLink href={item.value}>{item.value}</ExternalLink> : item.value}</div>
-                <div className="element-card-footer">
-                  <span className="caption">{item.category} · {resourceKinds[item.kind]}{item.fetch && item.kind === 'url' ? ' · 读取内容' : ''}</span>
-                  {!frozen && <ItemActions name={item.name} onDelete={() => remove('resources', item.id, refresh)} />}
-                </div>
-              </li>)}</ul> : <div className="panel-note">支持文本、链接或项目内文件。</div>}
-            </div>
-          </section>
+          <ProjectElementsPanel
+            project={project} iteration={iteration} resources={resources} scoped={scoped}
+            factItems={factItems} factWarnings={factWarnings} frozen={frozen} elementsPanel={elementsPanel}
+            elementsTitle={elementsTitle} elementsScope={elementsScope} elementsExpanded={elementsExpanded}
+            elementsContentId={elementsContentId}
+            onAddElement={() => openElement({ id: '', projectId: project.id, iterationId: iteration?.id, name: '', category: '需求', kind: 'text', value: '', prompt: '', fetch: false, accountId: '' })}
+            onToggleElements={() => setExpandedElements(current => ({ ...current, [elementsScope]: !current[elementsScope] }))}
+            openElement={openElement} refresh={refresh}
+          />
           {iteration && <ContextScope project={project} iteration={iteration} resources={taskElements(catalog.resources, project.id, iteration.id)}
             stages={[{ name: '迭代任务', api: false, allResources: true, resourceIds: [] }]} task={{}} />}
           {!iteration && (!projectArchived || iterations.length > 0) && <section className="panel"><div className="panel-header">

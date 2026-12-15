@@ -1,4 +1,4 @@
-import { links } from '../rich-text/links.ts'
+import { links } from '../../rich-text/links.ts'
 
 const maxTitleLength = 80
 const characters = new Intl.Segmenter(undefined, { granularity: 'grapheme' })

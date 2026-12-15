@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { MemoryDialog } from '../catalog/MemoryDialog.tsx'
+import { MemoryDialog } from '../experiences/MemoryDialog.tsx'
 import { BookmarkPlus, ChevronDown, ChevronUp, Crosshair, GitFork, MessageSquare } from 'lucide-react'
 import { executionStatusLabels } from '../../shared/contracts.ts'
 import type { Conversation, ConversationBranch, ConversationTurn } from '../../shared/contracts.ts'
@@ -8,7 +8,7 @@ import { taskGoalValue } from '../tasks/task-goal.ts'
 import { dateTime, Empty, ErrorLine, message, Status } from '../components/ui.tsx'
 import { read } from '../api.ts'
 import { AgentResult, MessageText } from './Transcript.tsx'
-import { turnTitle } from './turn-title.ts'
+import { turnTitle } from './log/turn-title.ts'
 
 export function turnLink(turn: ConversationTurn, execution?: string) {
   return `#/runs/${encodeURIComponent(turn.runId)}?turn=${encodeURIComponent(turn.id)}${execution ? `&execution=${execution}` : ''}`

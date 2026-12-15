@@ -1,8 +1,10 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { existsSync } from 'node:fs'
 import { mkdtemp, mkdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
+import type { TestContext } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import type { Config, Provider, Run, RunStatus } from '../shared/contracts.ts'
 import { engineGuides, engineProviders } from '../shared/engines.ts'
@@ -53,6 +55,50 @@ export async function serve(dir: string, env: NodeJS.ProcessEnv = {}, preload?: 
     return value as T
   }
   return { baseUrl, api, async stop() { if (child.exitCode !== null || child.signalCode) return; const exited = once(child, 'exit'); child.kill(); await exited } }
+}
+
+export function browserPath() {
+  return process.env.OCTODAY_BROWSER || process.env.FRONT_DAY_BROWSER || [
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  ].find(existsSync)
+}
+
+export async function launchBrowser(options: { downloadsPath?: string } = {}) {
+  const { chromium } = await import('playwright-core')
+  return chromium.launch({ executablePath: browserPath(), headless: true, ...options })
+}
+
+export async function browserHarness(t: TestContext, options: {
+  env?: (dir: string) => NodeJS.ProcessEnv
+  preload?: URL
+  downloadsPath?: string
+  beforeClose?: () => void | Promise<void>
+  cleanup?: () => void | Promise<void>
+} = {}) {
+  const h = await harness()
+  const app = await serve(h.dir, options.env?.(h.dir) ?? {}, options.preload)
+  let browser
+  try {
+    browser = await launchBrowser({ downloadsPath: options.downloadsPath })
+  } catch (error) {
+    await app.stop()
+    await h.cleanup()
+    await options.cleanup?.()
+    throw error
+  }
+  t.after(async () => {
+    try {
+      await options.beforeClose?.()
+    } finally {
+      await browser.close()
+      await app.stop()
+      await h.cleanup()
+      await options.cleanup?.()
+    }
+  })
+  return { h, app, browser }
 }
 
 export function stage(name: string, overrides: Partial<Config<'templates'>['stages'][number]> = {}): Config<'templates'>['stages'][number] {

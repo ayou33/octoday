@@ -3,6 +3,7 @@ import { RotateCcw, Trash2 } from 'lucide-react'
 import { dateTime } from '../components/ui.tsx'
 import { draftPreview, hasDraftChanges, readDrafts } from './task-draft.ts'
 import type { StoredDraft, TaskDraft } from './task-draft.ts'
+import { removeStored, storageKey, writeStored } from '../storage.ts'
 
 export function useTaskDraft(prefix: string, value: TaskDraft, apply: (saved: TaskDraft, initial: TaskDraft) => void) {
   const [initial] = useState(value)
@@ -26,15 +27,12 @@ export function useTaskDraft(prefix: string, value: TaskDraft, apply: (saved: Ta
     const savedAt = new Date().toISOString()
     const save = () => {
       if (submitted.current) return
-      try {
-        if (dirty) localStorage.setItem(key, JSON.stringify({ ...value, savedAt }))
-        else localStorage.removeItem(key)
-        if (previousKey.current !== key) localStorage.removeItem(previousKey.current)
-        previousKey.current = key
-        for (const old of consumed.current) localStorage.removeItem(old)
-        consumed.current.clear()
-        setFailed(false)
-      } catch { setFailed(true) }
+      let ok = dirty ? writeStored(storageKey(key), JSON.stringify({ ...value, savedAt })) : removeStored(storageKey(key))
+      if (previousKey.current !== key) ok = removeStored(storageKey(previousKey.current)) && ok
+      previousKey.current = key
+      for (const old of consumed.current) ok = removeStored(storageKey(old)) && ok
+      consumed.current.clear()
+      setFailed(!ok)
     }
     latest.current = save
     const timer = window.setTimeout(save, 350)
@@ -51,16 +49,14 @@ export function useTaskDraft(prefix: string, value: TaskDraft, apply: (saved: Ta
   }, [])
 
   function remove(item: StoredDraft) {
-    try {
-      localStorage.removeItem(item.key)
-      setAvailable(items => items.filter(entry => entry.key !== item.key))
-    } catch { setFailed(true) }
+    if (removeStored(storageKey(item.key))) setAvailable(items => items.filter(entry => entry.key !== item.key))
+    else setFailed(true)
   }
   function finish() {
     submitted.current = true
-    try {
-      for (const old of [key, previousKey.current, ...consumed.current]) localStorage.removeItem(old)
-    } catch { setFailed(true) }
+    let ok = true
+    for (const old of [key, previousKey.current, ...consumed.current]) ok = removeStored(storageKey(old)) && ok
+    if (!ok) setFailed(true)
   }
 
   const notice = <>

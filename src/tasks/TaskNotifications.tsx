@@ -1,9 +1,10 @@
 import { workspaceChanged, workspaceConnection } from '../poll-visible.ts'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bell, CircleAlert, CircleCheck, Clock, X } from 'lucide-react'
 import { taskNotificationPath } from '../../shared/task-notifications.ts'
 import type { TaskNotification } from '../../shared/task-notifications.ts'
 import { dateTime } from '../components/ui.tsx'
+import { readStored, storageKeys, writeStored } from '../storage.ts'
 
 const icons = { action: Clock, failed: CircleAlert, completed: CircleCheck }
 const foreground = () => document.visibilityState === 'visible' && document.hasFocus()
@@ -20,9 +21,9 @@ function NoticeLink({ notice, open, showTime = false }: { notice: TaskNotificati
 }
 
 export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) {
-  const readKey = `front-day-task-notices-read:${dataDirectory}`
+  const readKey = useMemo(() => storageKeys.taskNoticesRead(dataDirectory), [dataDirectory])
   const [readThrough, setReadThrough] = useState(() => {
-    try { return Number(localStorage.getItem(readKey)) || 0 } catch { return 0 }
+    return Number(readStored(readKey)) || 0
   })
   const [notices, setNotices] = useState<TaskNotification[]>([])
   const [toasts, setToasts] = useState<TaskNotification[]>([])
@@ -85,7 +86,9 @@ export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) 
   }, [])
 
   useEffect(() => {
-    const sync = (event: StorageEvent) => { if (event.key === readKey) setReadThrough(Number(event.newValue) || 0) }
+    const sync = (event: StorageEvent) => {
+      if (event.key === readKey.current || event.key === readKey.legacy) setReadThrough(Number(event.newValue) || 0)
+    }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
   }, [readKey])
@@ -100,7 +103,7 @@ export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) 
     const next = notices[0]?.id ?? 0
     if (next <= readThrough) return
     setReadThrough(next)
-    try { localStorage.setItem(readKey, String(next)) } catch { /* local storage unavailable */ }
+    writeStored(readKey, String(next))
   }
 
   const actionNotices = notices.filter(item => item.kind === 'action')

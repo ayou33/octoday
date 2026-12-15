@@ -7,7 +7,7 @@ import { Workflow } from '../server/run/workflow.ts'
 import { projectStorage } from '../server/storage/maintenance.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
 import type { Run } from '../shared/contracts.ts'
-import { projectActions } from '../src/catalog/project-actions.ts'
+import { projectActions } from '../src/projects/project-actions.ts'
 import { draftPreviewSchema } from '../shared/schemas.ts'
 
 const project = { name: '示例', description: '项目背景正文', directory: process.cwd(), testCommand: null }

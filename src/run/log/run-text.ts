@@ -1,5 +1,5 @@
-import { proposalApproval } from '../../shared/proposal.ts'
-import type { RunEvent, RunState } from '../../shared/contracts.ts'
+import { proposalApproval } from '../../../shared/proposal.ts'
+import type { RunEvent, RunState } from '../../../shared/contracts.ts'
 
 export type RecordData = Record<string, unknown>
 export const details = (value: unknown): RecordData => value && typeof value === 'object' ? value as RecordData : {}

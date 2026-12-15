@@ -1,4 +1,4 @@
-import type { Attempt, AttemptFileChanges, FileChange, Run, StageSnapshot, TestResult } from '../../shared/contracts.ts'
+import type { Attempt, AttemptFileChanges, FileChange, Run, StageSnapshot, TestResult } from '../../../shared/contracts.ts'
 
 const fileCheckReasons = {
   'file-limit': '文件数超过核对上限',

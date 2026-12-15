@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { turnTitle } from '../src/run/turn-title.ts'
+import { turnTitle } from '../src/run/log/turn-title.ts'
 
 const display = (text: string) => turnTitle(text).parts.map(part => part.text).join('')
 

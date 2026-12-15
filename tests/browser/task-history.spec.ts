@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import type { Iteration, Project, Run } from '../../shared/contracts.ts'
+import { localPlanDate } from '../../shared/plans.ts'
+import { browserHarness } from '../support.ts'
+
+test('任务记录分组显示项目图标并可打开项目或迭代', { timeout: 30_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  const { api } = app
+  const project = await api<Project>('/config/projects', 'POST', {
+    name: '图标项目', directory: h.project, icon: { kind: 'emoji', emoji: '🐙' },
+  })
+  const iteration = await api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '图标迭代' })
+  await api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, iterationId: iteration.id,
+    engineId: 'cursor-default', goal: '分组任务', start: false,
+  })
+
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  await page.goto(`${app.baseUrl}/#/runs`)
+  await page.getByRole('heading', { name: '任务记录', exact: true }).waitFor()
+
+  await page.getByRole('button', { name: '按项目', exact: true }).click()
+  const projectGroup = page.locator('th.history-group').filter({ has: page.getByRole('link', { name: '图标项目', exact: true }) })
+  await projectGroup.getByRole('heading', { name: '图标项目', exact: true }).waitFor()
+  assert.equal(await projectGroup.locator('.project-icon-emoji').textContent(), '🐙')
+  const projectLink = projectGroup.getByRole('link', { name: '图标项目', exact: true })
+  assert.equal(await projectLink.getAttribute('href'), `#/projects/${project.id}`)
+
+  await page.getByRole('button', { name: '按迭代', exact: true }).click()
+  const iterationGroup = page.locator('th.history-group').filter({ has: page.getByRole('heading', { name: '图标项目 · 图标迭代' }) })
+  await iterationGroup.waitFor()
+  assert.equal(await iterationGroup.locator('.project-icon-emoji').textContent(), '🐙')
+  assert.equal(await iterationGroup.getByRole('link', { name: '图标项目', exact: true }).getAttribute('href'), `#/projects/${project.id}`)
+  const iterationLink = iterationGroup.getByRole('link', { name: '图标迭代', exact: true })
+  assert.equal(await iterationLink.getAttribute('href'), `#/projects/${project.id}/iterations/${iteration.id}`)
+  await iterationLink.click()
+  await page.waitForURL(url => url.hash === `#/projects/${project.id}/iterations/${iteration.id}`)
+
+  await page.goto(`${app.baseUrl}/#/runs`)
+  await page.getByRole('button', { name: '按项目', exact: true }).click()
+  await page.locator('th.history-group').getByRole('link', { name: '图标项目', exact: true }).click()
+  await page.waitForURL(url => url.hash === `#/projects/${project.id}`)
+})
+
+
+test('任务类型和排期状态使用分层文字颜色，并同步到项目排期显示', { timeout: 30_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  const { api } = app
+  const day = (offset: number) => {
+    const date = new Date()
+    date.setDate(date.getDate() + offset)
+    return localPlanDate(date)
+  }
+  const yesterday = day(-1)
+  const today = day(0)
+  const tomorrow = day(1)
+  await mkdir(join(h.project, 'empty'))
+  const project = await api<Project>('/config/projects', 'POST', { name: '颜色项目', directory: h.project })
+  await api<Project>('/config/projects', 'POST', { name: '空排期项目', directory: join(h.project, 'empty') })
+  const iteration = (name: string, status: 'planned' | 'in-progress' | 'done', startDate: string, endDate: string) =>
+    api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name, schedule: { startDate, endDate, status } })
+  const overdue = await iteration('逾期迭代', 'in-progress', yesterday, yesterday)
+  const active = await iteration('进行中迭代', 'in-progress', yesterday, tomorrow)
+  const planned = await iteration('未开始迭代', 'planned', today, today)
+  const done = await iteration('已完成迭代', 'done', yesterday, yesterday)
+  const dispatch = (goal: string, iterationId?: string, taskType?: string) => api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, ...(iterationId && { iterationId }),
+    engineId: 'cursor-default', goal, ...(taskType && { taskType }), start: false,
+  })
+  await dispatch('逾期任务', overdue.id)
+  await dispatch('进行中任务', active.id)
+  await dispatch('未开始任务', planned.id, 'development')
+  await dispatch('已完成任务', done.id)
+  await api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '未排期任务', readOnly: true, start: false,
+  })
+
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  await page.goto(`${app.baseUrl}/#/runs`)
+  await page.getByRole('heading', { name: '任务记录', exact: true }).waitFor()
+  const row = (title: string) => page.locator('tr.history-task-row').filter({
+    has: page.getByRole('button', { name: title, exact: true }),
+  })
+  const taskRows = [
+    ['逾期任务', 'overdue', '已逾期'],
+    ['进行中任务', 'in-progress', '进行中'],
+    ['未开始任务', 'planned', '未开始'],
+    ['已完成任务', 'done', '已完成'],
+    ['未排期任务', 'unscheduled', '未排期'],
+  ] as const
+  const statuses: Record<string, { color: string; weight: number }> = {}
+  for (const [title, status, label] of taskRows) {
+    const element = row(title).locator('.task-schedule-status')
+    assert.equal(await element.getAttribute('data-status'), status)
+    assert.equal((await element.innerText()).trim(), label)
+    const style = await element.evaluate(node => ({ color: getComputedStyle(node).color, weight: Number(getComputedStyle(node).fontWeight) }))
+    statuses[status] = style
+  }
+  assert.equal(new Set(Object.values(statuses).map(item => item.color)).size, 5)
+  assert.ok(statuses.overdue.weight > statuses['in-progress'].weight)
+  assert.ok(statuses['in-progress'].weight > statuses.planned.weight)
+  assert.ok(statuses.planned.weight > statuses.done.weight)
+  assert.ok(statuses.done.weight > statuses.unscheduled.weight)
+  const typeColor = async (title: string) => row(title).locator('.task-type-label')
+    .evaluate(node => ({ color: getComputedStyle(node).color, kind: node.getAttribute('data-task-type'), text: node.textContent }))
+  const autoType = await typeColor('逾期任务')
+  const explicitType = await typeColor('未开始任务')
+  assert.deepEqual({ kind: autoType.kind, text: autoType.text }, { kind: 'auto', text: '自动判断' })
+  assert.deepEqual({ kind: explicitType.kind, text: explicitType.text }, { kind: 'explicit', text: '功能开发' })
+  assert.notEqual(autoType.color, explicitType.color)
+  assert.equal(autoType.color, await page.evaluate(() => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--muted)'
+    document.body.append(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  }))
+  assert.deepEqual(await page.locator('.history-table').evaluate(node => ({
+    layout: getComputedStyle(node).tableLayout,
+    sessionWrap: getComputedStyle(node.querySelector('.history-session')!).whiteSpace,
+  })), { layout: 'fixed', sessionWrap: 'normal' })
+  const alignOf = (selector: string) => page.locator(selector).first().evaluate(node => getComputedStyle(node).textAlign)
+  for (const selector of ['thead th.history-type', 'thead th.history-status', 'thead th.history-execution']) {
+    assert.equal(await alignOf(selector), 'center')
+  }
+  for (const selector of ['thead th.history-session', 'thead th.history-activity', 'thead th.history-duration']) {
+    assert.equal(await alignOf(selector), 'left')
+  }
+  const firstRow = page.locator('tr.history-task-row').first()
+  for (const selector of ['.history-type', '.history-status', '.history-execution']) {
+    assert.equal(await firstRow.locator(selector).evaluate(node => getComputedStyle(node).textAlign), 'center')
+  }
+  for (const selector of ['.history-session', '.history-activity', '.history-duration']) {
+    assert.equal(await firstRow.locator(selector).evaluate(node => getComputedStyle(node).textAlign), 'left')
+  }
+  assert.match(await firstRow.locator('.history-actions').evaluate(node => getComputedStyle(node).justifyContent), /start/)
+  const readOnlyCell = row('未排期任务').locator('.history-execution')
+  assert.equal(await readOnlyCell.evaluate(node => getComputedStyle(node).textAlign), 'center')
+  await readOnlyCell.locator('.read-only-task').waitFor()
+  const readOnlyLayout = await readOnlyCell.evaluate(node => {
+    const cell = node.getBoundingClientRect()
+    const status = node.querySelector('.status')!.getBoundingClientRect()
+    const tags = node.querySelector('.history-execution-tags')!.getBoundingClientRect()
+    return {
+      cellCenter: cell.left + cell.width / 2,
+      statusCenter: status.left + status.width / 2,
+      statusRight: status.right,
+      statusCenterY: status.top + status.height / 2,
+      tagsLeft: tags.left,
+      tagsCenterY: tags.top + tags.height / 2,
+    }
+  })
+  assert.ok(Math.abs(readOnlyLayout.cellCenter - readOnlyLayout.statusCenter) < 1.5)
+  assert.ok(readOnlyLayout.tagsLeft >= readOnlyLayout.statusRight)
+  assert.ok(Math.abs(readOnlyLayout.statusCenterY - readOnlyLayout.tagsCenterY) < 1.5)
+  assert.equal(await row('逾期任务').locator('.task-type-label').evaluate(node => parseFloat(getComputedStyle(node).fontSize)), 12.5)
+  assert.equal(await row('逾期任务').locator('.task-schedule-status').evaluate(node => parseFloat(getComputedStyle(node).fontSize)), 12.5)
+
+  await page.goto(`${app.baseUrl}/#/projects`)
+  await page.getByRole('heading', { name: '项目与迭代', exact: true }).waitFor()
+  const overview = page.getByRole('region', { name: '项目总览' })
+  const overviewRow = (name: string) => overview.locator('li.project-overview-row').filter({
+    has: page.getByRole('link', { name, exact: true }),
+  })
+  const deadlineColor = (name: string) => overviewRow(name).locator('.project-deadline')
+    .evaluate(node => ({ priority: node.getAttribute('data-priority'), color: getComputedStyle(node).color }))
+  const overdueDeadline = await deadlineColor('颜色项目')
+  assert.equal(overdueDeadline.priority, 'overdue')
+  assert.equal(overdueDeadline.color, statuses.overdue.color)
+  const unscheduledDeadline = await deadlineColor('空排期项目')
+  assert.equal(unscheduledDeadline.priority, 'unscheduled')
+  assert.equal(unscheduledDeadline.color, statuses.unscheduled.color)
+
+  await page.goto(`${app.baseUrl}/#/projects/${project.id}/iterations/${done.id}`)
+  await page.locator('.iteration-summary').waitFor()
+  const doneDeadline = page.locator('.iteration-summary .project-deadline')
+  assert.equal(await doneDeadline.getAttribute('data-priority'), 'done')
+  assert.equal(await doneDeadline.evaluate(node => getComputedStyle(node).color), statuses.done.color)
+
+  await page.goto(`${app.baseUrl}/#/projects/${project.id}/iterations/${planned.id}`)
+  await page.locator('.iteration-summary').waitFor()
+  const todayDeadline = page.locator('.iteration-summary .project-deadline')
+  assert.equal(await todayDeadline.getAttribute('data-priority'), 'today')
+  const todayColor = await todayDeadline.evaluate(node => getComputedStyle(node).color)
+  assert.notEqual(todayColor, statuses['in-progress'].color)
+  assert.notEqual(todayColor, statuses.planned.color)
+
+  await page.goto(`${app.baseUrl}/#/projects/${project.id}/iterations/${active.id}`)
+  await page.locator('.iteration-summary').waitFor()
+  const tomorrowDeadline = page.locator('.iteration-summary .project-deadline')
+  assert.equal(await tomorrowDeadline.getAttribute('data-priority'), 'tomorrow')
+  const tomorrowColor = await tomorrowDeadline.evaluate(node => getComputedStyle(node).color)
+  assert.notEqual(tomorrowColor, statuses['in-progress'].color)
+  assert.notEqual(tomorrowColor, statuses.planned.color)
+})

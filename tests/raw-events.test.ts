@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { RunEvent } from '../shared/contracts.ts'
-import { classifyRawEvent, groupRawEvents } from '../src/run/raw-events.ts'
+import { classifyRawEvent, groupRawEvents } from '../src/run/log/raw-events.ts'
 
 function native(seq: number, name: string, data: unknown, at = '2026-11-30T10:00:00Z'): RunEvent {
   return { seq, kind: 'native', name, data, stageIndex: 0, attempt: 1, at }
