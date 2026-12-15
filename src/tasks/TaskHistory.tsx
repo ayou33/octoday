@@ -9,6 +9,7 @@ import { pollVisible } from '../poll-visible.ts'
 import { attentionHash, pageHash, taskHistoryHash } from '../routes.ts'
 import type { AttentionFilters, TaskHistoryScope } from '../routes.ts'
 import { dateTime, Empty, ErrorLine, formatDuration, message, SectionHeading } from '../components/ui.tsx'
+import { ProjectIcon } from '../catalog/ProjectIcon.tsx'
 import { TaskAttentionList } from './TaskAttentionList.tsx'
 import type { useTaskAttention } from './TaskAttentionList.tsx'
 import { LatestExecutionStatus, TaskScheduleStatus } from './TaskListStatus.tsx'
@@ -115,6 +116,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
   }, [current, cursor, filter, cursors])
   if (!visible) return null
   const projectNames = new Map([...(page?.value.projects ?? []), ...catalog.projects].map(item => [item.id, item.name]))
+  const projectIcons = new Map(catalog.projects.map(item => [item.id, item]))
   const iterations = new Map([...(page?.value.iterations ?? []), ...catalog.iterations].map(item => [item.id, item]))
   const iterationNames = new Map([...iterations].map(([id, item]) => [id, item.name]))
   const projectName = (run: RunSummary) => projectNames.get(run.projectId) ?? run.projectName
@@ -128,14 +130,13 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
   const pageSources = matchedRecords.map(({ source }) => source).filter(source => source.archivedAt)
   const checkedCount = pageSources.filter(({ id }) => selected.has(id)).length
   const allChecked = pageSources.length > 0 && checkedCount === pageSources.length
-  const groups = new Map<string, { label?: string; records: typeof matchedRecords }>()
+  const groups = new Map<string, { projectId: string; iterationId?: string; records: typeof matchedRecords }>()
   for (const record of matchedRecords) {
     const { run } = record
     const key = mode === 'list' ? '' : mode === 'project' ? run.projectId : `${run.projectId}/${run.iterationId ?? ''}`
     const existing = groups.get(key)
     if (existing) { existing.records.push(record); continue }
-    const label = mode === 'project' ? projectName(run) : mode === 'iteration' ? `${projectName(run)} · ${iterationName(run) ?? '未关联迭代'}` : undefined
-    groups.set(key, { label, records: [record] })
+    groups.set(key, { projectId: run.projectId, iterationId: mode === 'iteration' ? run.iterationId : undefined, records: [record] })
   }
 
   async function toggleArchive(run: RunSummary) {
@@ -280,7 +281,18 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
         </th>}
         <th>会话</th><th>任务类型</th><th>任务状态</th><th>最近执行状态</th><th>最近活动时间</th><th>耗时</th><th aria-label="操作" /></tr></thead>
         {[...groups].map(([key, group]) => <tbody key={key}>
-          {group.label && <tr><th colSpan={archived ? 8 : 7} scope="rowgroup" className="history-group"><h3>{group.label}</h3></th></tr>}
+          {mode !== 'list' && <tr><th colSpan={archived ? 8 : 7} scope="rowgroup" className="history-group"><h3>
+            <a className="history-group-project" href={pageHash('projects', group.projectId)}>
+              <ProjectIcon project={projectIcons.get(group.projectId)} />
+              {projectNames.get(group.projectId) ?? '项目'}
+            </a>
+            {mode === 'iteration' && <>
+              {' · '}
+              {group.iterationId
+                ? <a href={pageHash('projects', group.projectId, group.iterationId)}>{iterationNames.get(group.iterationId) ?? '迭代'}</a>
+                : <span>未关联迭代</span>}
+            </>}
+          </h3></th></tr>}
           {group.records.map(renderRow)}
         </tbody>)}
       </table></div> : current ? <Empty icon={archived ? Archive : Activity}

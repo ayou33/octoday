@@ -1438,3 +1438,52 @@ test('月历保留日期标记和已有计划操作，隐藏新建入口', { tim
   await calendar.getByRole('button', { name: `编辑计划项 跨日发布，${dec(1)} 至 ${dec(7)}，进行中`, exact: true }).first().waitFor()
   assert.equal((await app.api<PlanItem[]>('/config/plan-items')).find(item => item.name === '跨日发布')?.postponementNote, '等待联调确认')
 })
+
+test('任务记录分组显示项目图标并可打开项目或迭代', { timeout: 30_000 }, async t => {
+  const h = await harness()
+  const app = await serve(h.dir)
+  t.after(async () => { await app.stop(); await h.cleanup() })
+  const browserPath = process.env.OCTODAY_BROWSER || process.env.FRONT_DAY_BROWSER || [
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  ].find(existsSync)
+  const browser = await chromium.launch({ executablePath: browserPath, headless: true })
+  t.after(() => browser.close())
+  const { api } = app
+  const project = await api<Project>('/config/projects', 'POST', {
+    name: '图标项目', directory: h.project, icon: { kind: 'emoji', emoji: '🐙' },
+  })
+  const iteration = await api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '图标迭代' })
+  await api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, iterationId: iteration.id,
+    engineId: 'cursor-default', goal: '分组任务', start: false,
+  })
+
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  await page.goto(`${app.baseUrl}/#/runs`)
+  await page.getByRole('heading', { name: '任务记录', exact: true }).waitFor()
+
+  await page.getByRole('button', { name: '按项目', exact: true }).click()
+  const projectGroup = page.locator('th.history-group').filter({ has: page.getByRole('link', { name: '图标项目', exact: true }) })
+  await projectGroup.getByRole('heading', { name: '图标项目', exact: true }).waitFor()
+  assert.equal(await projectGroup.locator('.project-icon-emoji').textContent(), '🐙')
+  const projectLink = projectGroup.getByRole('link', { name: '图标项目', exact: true })
+  assert.equal(await projectLink.getAttribute('href'), `#/projects/${project.id}`)
+
+  await page.getByRole('button', { name: '按迭代', exact: true }).click()
+  const iterationGroup = page.locator('th.history-group').filter({ has: page.getByRole('heading', { name: '图标项目 · 图标迭代' }) })
+  await iterationGroup.waitFor()
+  assert.equal(await iterationGroup.locator('.project-icon-emoji').textContent(), '🐙')
+  assert.equal(await iterationGroup.getByRole('link', { name: '图标项目', exact: true }).getAttribute('href'), `#/projects/${project.id}`)
+  const iterationLink = iterationGroup.getByRole('link', { name: '图标迭代', exact: true })
+  assert.equal(await iterationLink.getAttribute('href'), `#/projects/${project.id}/iterations/${iteration.id}`)
+  await iterationLink.click()
+  await page.waitForURL(url => url.hash === `#/projects/${project.id}/iterations/${iteration.id}`)
+
+  await page.goto(`${app.baseUrl}/#/runs`)
+  await page.getByRole('button', { name: '按项目', exact: true }).click()
+  await page.locator('th.history-group').getByRole('link', { name: '图标项目', exact: true }).click()
+  await page.waitForURL(url => url.hash === `#/projects/${project.id}`)
+})
