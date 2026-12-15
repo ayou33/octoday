@@ -2,11 +2,23 @@ import { z } from 'zod'
 import { draftSettingsSchema as settings } from '../../shared/schemas.ts'
 
 export const draftSchema = z.object({
+  savedAt: z.iso.datetime().optional().catch(undefined),
   text: z.string(), settings: settings.optional(), type: z.string().optional(), customType: z.string().optional(),
   reviewItems: z.array(z.object({ id: z.uuid(), resourceId: z.string().min(1).max(100).optional(), text: z.string() })).optional(),
 })
 export type TaskDraft = z.infer<typeof draftSchema>
 export type StoredDraft = { key: string; value: TaskDraft }
+
+export function draftPreview(value: TaskDraft) {
+  const title = value.settings?.title?.trim()
+  const goal = value.text.trim().replace(/\s+/g, ' ')
+  if (title && goal) return `${title} · ${goal}`
+  if (title || goal) return title || goal
+  const fallback = value.settings?.brief?.trim()
+    || value.reviewItems?.find(item => item.text.trim())?.text.trim()
+    || Object.values(value.settings?.details ?? {}).find(item => item?.trim())?.trim()
+  return fallback?.replace(/\s+/g, ' ') ?? ''
+}
 
 export function hasDraftChanges(value: TaskDraft, initial: TaskDraft) {
   const text = value.text.trim()
@@ -19,20 +31,17 @@ export function draftPrefix(directory: string, project: string, iteration?: stri
   return 'octoday-draft-v1:' + JSON.stringify([directory, project, iteration || null, workspace, edit, parent, review]) + ':'
 }
 
-export function readDrafts(storage: Storage, prefix: string): StoredDraft[] {
+export function readDrafts(storage: Pick<Storage, 'length' | 'key' | 'getItem'>, prefix: string): StoredDraft[] {
   const drafts: StoredDraft[] = []
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i)
     if (!key?.startsWith(prefix)) continue
     try {
       const value = draftSchema.parse(JSON.parse(storage.getItem(key) ?? 'null'))
-      if (value.text.trim() || value.settings?.title?.trim() || value.settings?.brief?.trim()
-        || value.reviewItems?.some(item => item.text.trim()) || Object.values(value.settings?.details ?? {}).some(item => item?.trim())) {
-        drafts.push({ key, value })
-      }
+      if (draftPreview(value)) drafts.push({ key, value })
     } catch { /* Ignore incomplete or incompatible drafts. */ }
   }
-  return drafts
+  return drafts.sort((a, b) => (b.value.savedAt ?? '').localeCompare(a.value.savedAt ?? ''))
 }
 
 export function restoreText(initial: string, current: string, saved: string) {

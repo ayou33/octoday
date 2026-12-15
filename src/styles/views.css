@@ -722,6 +722,23 @@ html:has(:is(dialog:modal, [role="dialog"], .plan-context-menu, :popover-open, .
 .dialog-header p { margin-top: 5px; color: var(--muted); font-size: 12.5px; }
 
 .dialog-body { display: grid; gap: 13px; padding: 18px 20px; }
+.task-draft {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+  padding: 8px 10px 8px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.task-draft-body { min-width: 0; }
+.task-draft-meta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.task-draft-body p { margin-top: 2px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.task-draft-actions { display: flex; gap: 4px; }
+.task-draft-actions .icon-button:first-child { color: var(--brand-ink); background: var(--brand-tint); }
+.task-draft-actions .icon-button:first-child:hover { background: var(--brand-tint-2); }
 .continuation-context {
   display: grid;
   gap: 6px;

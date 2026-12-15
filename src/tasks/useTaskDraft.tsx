@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { hasDraftChanges, readDrafts } from './task-draft.ts'
+import { RotateCcw, Trash2 } from 'lucide-react'
+import { dateTime } from '../components/ui.tsx'
+import { draftPreview, hasDraftChanges, readDrafts } from './task-draft.ts'
 import type { StoredDraft, TaskDraft } from './task-draft.ts'
 
 export function useTaskDraft(prefix: string, value: TaskDraft, apply: (saved: TaskDraft, initial: TaskDraft) => void) {
@@ -21,10 +23,11 @@ export function useTaskDraft(prefix: string, value: TaskDraft, apply: (saved: Ta
   }, [key, prefix])
 
   useLayoutEffect(() => {
+    const savedAt = new Date().toISOString()
     const save = () => {
       if (submitted.current) return
       try {
-        if (dirty) localStorage.setItem(key, serialized)
+        if (dirty) localStorage.setItem(key, JSON.stringify({ ...value, savedAt }))
         else localStorage.removeItem(key)
         if (previousKey.current !== key) localStorage.removeItem(previousKey.current)
         previousKey.current = key
@@ -62,15 +65,21 @@ export function useTaskDraft(prefix: string, value: TaskDraft, apply: (saved: Ta
 
   const notice = <>
     {failed && <p role="alert">浏览器本地草稿不可用，请在关闭前另行保存。</p>}
-    {available.map(item => <div className="panel-note" key={item.key}>
-      <p>有未提交的草稿 · {(item.value.text || item.value.settings?.title || item.value.settings?.brief || '执行设置').slice(0, 60)}</p>
-      <div className="action-row">
-        <button type="button" className="button compact" onClick={() => {
+    {available.map(item => <div className="task-draft" key={item.key}>
+      <div className="task-draft-body">
+        <div className="task-draft-meta">草稿 · {item.value.savedAt
+          ? <time dateTime={item.value.savedAt}>{dateTime(item.value.savedAt, 'fixed')}</time>
+          : '保存时间未知'}</div>
+        <p>{draftPreview(item.value)}</p>
+      </div>
+      <div className="task-draft-actions">
+        <button type="button" className="icon-button" title="恢复草稿" aria-label="恢复草稿" onClick={() => {
           apply(item.value, initial)
           consumed.current.add(item.key)
           setAvailable(items => items.filter(entry => entry.key !== item.key))
-        }}>恢复草稿</button>
-        <button type="button" className="button compact" onClick={() => remove(item)}>删除草稿</button>
+        }}><RotateCcw size={16} aria-hidden="true" /></button>
+        <button type="button" className="icon-button danger-icon" title="删除草稿" aria-label="删除草稿"
+          onClick={() => remove(item)}><Trash2 size={16} aria-hidden="true" /></button>
       </div>
     </div>)}
   </>

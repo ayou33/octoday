@@ -9,7 +9,7 @@ import type { Run } from '../shared/contracts.ts'
 import { Store } from '../server/storage/index.ts'
 import { initializeSearch } from '../server/storage/history-search.ts'
 import { mergeConfig } from '../src/config-merge.ts'
-import { draftPrefix, hasDraftChanges, readDrafts, restoreText } from '../src/tasks/task-draft.ts'
+import { draftPrefix, draftPreview, hasDraftChanges, readDrafts, restoreText } from '../src/tasks/task-draft.ts'
 
 function fixture(store: Store): Run {
   const project = store.saveConfig('projects', { name: '示例项目', description: '', directory: process.cwd(), testCommand: null })
@@ -98,6 +98,19 @@ test('任务草稿仅在名称或目标有实质修改时保存', () => {
   assert.equal(hasDraftChanges({ text: '目标 ', settings: { ...settings, title: '已有' } }, original), false)
   assert.equal(hasDraftChanges({ text: '新目标', settings }, original), true)
   assert.equal(hasDraftChanges({ text: '', settings }, original), false)
+})
+
+test('草稿按保存时间倒序显示，兼容无时间记录的旧草稿，预览为名称点号目标', () => {
+  const values = [
+    { text: '旧草稿' },
+    { text: ' ', settings: { title: '仅有名称' }, savedAt: '2026-12-14T11:12:00.000Z' },
+    { text: '第一行\n  第二行', settings: { title: '排版' }, savedAt: '2026-12-15T11:12:00.000Z' },
+  ]
+  const storage = { length: values.length, key: String, getItem: (key: string) => JSON.stringify(values[Number(key)]) }
+  const drafts = readDrafts(storage, '')
+  assert.deepEqual(drafts.map(item => draftPreview(item.value)), ['排版 · 第一行 第二行', '仅有名称', '旧草稿'])
+  assert.equal(drafts[0].value.text, values[2].text)
+  assert.equal(drafts[2].value.savedAt, undefined)
 })
 
 test('草稿隔离作用域，忽略损坏项和不应恢复的请求字段，保留现有输入', () => {
