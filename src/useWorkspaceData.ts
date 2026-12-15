@@ -43,14 +43,18 @@ export function useWorkspaceData() {
     }
   }, [])
 
-  const applyPreferences = useCallback((value: Preferences) => {
+  const applyPreferences = useCallback((value: Preferences, localSave = false) => {
     const switched = dataDirectory.current && dataDirectory.current !== value.dataDirectory
     dataDirectory.current = value.dataDirectory
     setPreferences(value)
     setPreferencesError('')
     if (switched) {
-      setCatalog(emptyCatalog)
-      setCatalogError(undefined)
+      // A local directory change copies the current catalog. Keep the settings form mounted
+      // while reloading it so the save confirmation and subsequent edits survive.
+      if (!localSave) {
+        setCatalog(emptyCatalog)
+        setCatalogError(undefined)
+      }
       setRunning(false)
       setPendingExperiences(0)
       void refresh().catch(() => {})
@@ -90,7 +94,7 @@ export function useWorkspaceData() {
 
   const acceptPreferences = useCallback((value: Preferences) => {
     preferencesRevision.current++
-    applyPreferences(value)
+    applyPreferences(value, true)
     void refreshStatus()
   }, [applyPreferences, refreshStatus])
   const markRunning = useCallback(() => {
