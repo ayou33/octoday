@@ -797,6 +797,20 @@ html:has(:is(dialog:modal, [role="dialog"], .plan-context-menu, :popover-open, .
   overscroll-behavior: contain;
   scroll-padding-block: 14px;
 }
+/* Plan confirmation: keep header and footer fixed and scroll only the body once. */
+.dialog[open]:has(> .dialog-body > .proposal-preview) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dialog:has(> .dialog-body > .proposal-preview) > :is(.dialog-header, .dialog-footer) { flex: none; position: static; }
+.dialog:has(> .dialog-body > .proposal-preview) > .dialog-body {
+  flex: 1;
+  min-height: 0;
+  align-content: start;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
 .composer-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);

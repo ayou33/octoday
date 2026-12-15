@@ -764,7 +764,7 @@
 .proposal-content .markdown > :first-child { margin-top: 0; }
 .proposal-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .proposal-actions strong { margin-inline-end: auto; }
-.proposal-preview { max-height: 48dvh; overflow: auto; }
+.proposal-preview { min-width: 0; }
 .interaction-body:has(.proposal-content) { max-height: min(320px, 34dvh); }
 
 .agent-prompt-preview > summary { padding-block: 4px; }
