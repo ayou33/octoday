@@ -26,7 +26,9 @@
 | `pnpm test` | 运行接口与工作流回归，使用模拟 CLI 覆盖握手、认证、会话配置和交互 |
 | `pnpm test:browser` | 使用 Playwright 和本机浏览器验证界面流程 |
 
-服务的启动和重启由用户操作。两条集成测试命令也由用户运行，因为测试辅助函数会启动临时 OctoDay 服务。CI 在 Windows、macOS 和 Ubuntu 上执行构建与后端回归。[测试辅助函数](../tests/support.ts) · [CI 配置](../.github/workflows/engine-matrix.yml)
+按[项目指引](../AGENTS.md#开发与验证)隔离端口、数据目录和偏好文件后，Agent 可自行运行两条集成测试命令，并管理和清理自己创建的临时服务。不得影响现有服务和数据。
+
+CI 在 Windows、macOS 和 Ubuntu 上执行构建与后端回归。[测试辅助函数](../tests/support.ts) · [CI 配置](../.github/workflows/engine-matrix.yml)
 
 ### 真实执行器发布回归
 

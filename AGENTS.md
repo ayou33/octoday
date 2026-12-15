@@ -4,11 +4,18 @@
 
 使用 Node.js 24+ 和 pnpm。前端是 React、TypeScript 和 Vite，使用 URL hash 路由。Node.js 服务通过 HTTP 提供页面和 API，通过 SSE 推送任务事件，默认只监听 `127.0.0.1:4317`。共用类型和 Zod 校验在 `shared/`。SQLite 数据默认保存在仓库的 `.octoday/`，本机偏好默认保存在 `.octoday.preferences.json`。
 
+## 产品原则
+
+**执行器负责执行，OctoDay 负责让执行目标可确认、执行过程可理解、执行结果可利用、后续操作可衔接。**
+
+优先整理上下文、呈现执行器返回的事实并传递用户决定。方案属于执行结果，复用原生审批、消息追加和续改，不另建执行模式或根据回复文字自动授权。
+
 ## 开发与验证
 
-- **严禁私自新建或重启 OctoDay 服务**：任何任务都不得自行启动、重启 OctoDay 的开发或生产服务（包括 `pnpm octoday dev`、`pnpm dev`、`node server/index.ts`、后台任务或脚本拉起等任何方式）。如确实有必要启动/重启服务（例如验证服务端改动），只在结果中说明原因和需要的操作，交由用户自行处理。
+- **保护现有服务和数据**。在不影响现有服务和数据的前提下，Agent 可自行新建、重启、停止和清理自己创建的 OctoDay 服务。使用独立的空闲端口、数据目录和偏好文件，避免与现有实例共用数据库或覆盖配置。
+- 验证结束后，按启动记录清理自己创建的临时进程和临时文件。若端口被占用，另选端口。未经用户明确授权，不得停止、重启或清理用户、其他任务创建的服务或归属不明的实例。
 - 使用 `pnpm build` 检查类型和构建。可用 `node --test` 执行所改模块的纯逻辑测试，例如 `tests/run-summary.test.ts`、`tests/run-text.test.ts` 和 `tests/plan-summary.test.ts`。
-- `pnpm test` 和 `pnpm test:browser` 都包含通过 [测试辅助函数](tests/support.ts) 启动临时 OctoDay 服务的集成测试。如需运行这类测试，在结果中说明验证目的和命令，交由用户执行。
+- `pnpm test` 和 `pnpm test:browser` 都包含通过 [测试辅助函数](tests/support.ts) 启动临时 OctoDay 服务的集成测试。满足上述隔离条件时，Agent 可自行运行这两类测试并清理测试实例。
 
 ## 按功能定位代码
 
