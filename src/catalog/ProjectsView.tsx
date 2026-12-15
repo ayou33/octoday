@@ -5,6 +5,10 @@ import { indexLine, resourceIndex } from '../../shared/resource-index.ts'
 import { ProjectActions } from './ProjectActions.tsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Folder, FolderOpen, Inbox, KeyRound, Link2, Milestone, Pencil, Plus, Terminal, Trash2 } from 'lucide-react'
+import { ProjectIcon } from './ProjectIcon.tsx'
+import { ProjectIconField, projectIconPayload } from './ProjectIconField.tsx'
+import type { ProjectIconDraft } from './ProjectIconField.tsx'
+import { normalizeProjectEmoji } from '../../shared/project-icons.ts'
 import { elementTypeGroups, elementTypeHints, projectFields, taskElements, taskTypeLabel } from '../../shared/context.ts'
 import type { Account, Iteration, IterationAction, Project, ProjectAction, RecentProjectTasks, Resource, RunGroup } from '../../shared/contracts.ts'
 import { localPlanDate, planPostponementNoteMax, planStatuses, planStatusLabels } from '../../shared/plans.ts'
@@ -111,6 +115,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
   startTask: (project: Project, iteration?: Iteration, firstReadOnly?: boolean) => void; runs: RunGroup[]; openRun: (id: string) => void
 }) {
   const [projectEdit, setProjectEdit] = useState<Project | null>(null)
+  const [iconDraft, setIconDraft] = useState<ProjectIconDraft>({})
   const [newProjectAutoMcp, setNewProjectAutoMcp] = useState(false)
   const [pickingDirectory, setPickingDirectory] = useState(false)
   const [contextEdit, setContextEdit] = useState<Project | null>(null)
@@ -204,15 +209,25 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
     </button>
   }
   function projectRow(item: Project) {
-    return <button key={item.id} aria-current={item.id === project?.id && !iteration ? 'page' : undefined} onClick={() => navigate(item.id)} className={item.id === project?.id ? 'project-choice active' : 'project-choice'}>{item.archivedAt ? <Archive size={17} /> : <Folder size={17} />}{item.name}<ArrowRight size={15} /></button>
+    return <button key={item.id} aria-current={item.id === project?.id && !iteration ? 'page' : undefined} onClick={() => navigate(item.id)} className={item.id === project?.id ? 'project-choice active' : 'project-choice'}><ProjectIcon project={item} archived={!!item.archivedAt} /><span className="project-choice-label">{item.name}</span><ArrowRight size={15} /></button>
   }
   function navigate(projectId: string, iterationId?: string) {
     setNavigationOpen(false)
     select(projectId, iterationId)
   }
+  function openProjectEdit(next: Project) {
+    if (iconDraft.previewUrl) URL.revokeObjectURL(iconDraft.previewUrl)
+    setIconDraft({ icon: next.icon })
+    setProjectEdit(next)
+  }
+  function closeProjectEdit() {
+    if (iconDraft.previewUrl) URL.revokeObjectURL(iconDraft.previewUrl)
+    setIconDraft({})
+    setProjectEdit(null)
+  }
   function registerProject() {
     setNewProjectAutoMcp(false)
-    setProjectEdit(blankProject)
+    openProjectEdit(blankProject)
   }
   function createIteration(projectId: string) {
     setIterationEdit({ id: '', projectId, name: '', description: '' })
@@ -259,7 +274,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
             return <li key={project.id} className="project-overview-row">
               <div className="project-overview-header">
                 <div className="project-overview-name">
-                  <Folder size={17} aria-hidden="true" />
+                  <ProjectIcon project={project} />
                   <div className="project-overview-path">
                     <a className="project-overview-project" href={pageHash('projects', project.id)}>{project.name}</a>
                     {iteration && <a className="project-overview-iteration" href={pageHash('projects', project.id, iteration.id)}>
@@ -316,7 +331,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
                   onClick={() => void changeIteration(iteration, 'archive')}><Archive size={15} aria-hidden="true" /></button>
               </ItemActions>}
             </div></section> :
-          <section className="panel project-summary"><div className="section-icon"><Folder size={21} /></div><div className="project-info">
+          <section className="panel project-summary"><div className="section-icon"><ProjectIcon project={project} size={21} /></div><div className="project-info">
             <div className="action-row"><h2>{project.name}</h2>{projectArchived && <span className="chip">已归档</span>}</div><p className="mono path">{project.directory}</p>
             {!projectArchived && <div className="project-current-iteration">
               <span className="caption">当前迭代</span>
@@ -337,7 +352,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
                   </button>
                 </>}
               </div>
-              {!projectArchived && <ItemActions name={project.name} onEdit={() => setProjectEdit(project)}>
+              {!projectArchived && <ItemActions name={project.name} onEdit={() => openProjectEdit(project)}>
                 <button className="icon-button" type="button" aria-label="归档项目" title="归档项目" disabled={projectBusy}
                   onClick={() => void changeProject(project, 'archive')}><Archive size={15} aria-hidden="true" /></button>
               </ItemActions>}
@@ -436,18 +451,28 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
       select('')
       await refresh().catch(error => setProjectError(message(error)))
     }} />}
-    {projectEdit && <Editor kind="projects" value={projectEdit} close={() => setProjectEdit(null)} refresh={refresh} title={projectEdit.id ? '编辑项目' : '登记项目'}
+    {projectEdit && <Editor kind="projects" value={projectEdit} close={closeProjectEdit} refresh={refresh} title={projectEdit.id ? '编辑项目' : '登记项目'}
       onSaved={project => select(project.id)}
       prepare={() => {
         if (!projectEdit.directory) throw new Error('请选择本地项目目录')
-        return { ...projectEdit, agentGuide: undefined, testCommand: commandOrNull(projectEdit.testCommand),
-          ...(!projectEdit.id && { autoMcp: newProjectAutoMcp }) }
+        if (iconDraft.icon?.kind === 'emoji' && !normalizeProjectEmoji(iconDraft.icon.emoji)) {
+          throw new Error('请输入一个有效的表情符号')
+        }
+        if (iconDraft.icon?.kind === 'image' && !iconDraft.iconImage && !projectEdit.id) {
+          throw new Error('请重新选择项目图标图片')
+        }
+        const { icon: _icon, ...projectFields } = projectEdit
+        return { ...projectFields, agentGuide: undefined, testCommand: commandOrNull(projectEdit.testCommand),
+          ...projectIconPayload(iconDraft),
+          ...(!projectEdit.id && { autoMcp: newProjectAutoMcp }) } as Project
       }}>
       <div className="field"><label className="directory-label" htmlFor="project-directory">本地项目目录</label>
         <div className="directory-address"><input id="project-directory" className="mono" readOnly placeholder="请选择文件夹" value={projectEdit.directory} />
           <button type="button" className="button" onClick={() => setPickingDirectory(true)}><FolderOpen size={16} />选择目录</button></div>
       </div>
       <Field label="项目名称"><input required maxLength={150} value={projectEdit.name} onChange={event => setProjectEdit({ ...projectEdit, name: event.target.value })} /></Field>
+      <ProjectIconField projectId={projectEdit.id || undefined} value={iconDraft}
+        onChange={next => { setIconDraft(next); setProjectEdit({ ...projectEdit, icon: next.icon }) }} />
       {!projectEdit.id && <Check checked={newProjectAutoMcp} onChange={setNewProjectAutoMcp}
         detail="启用后，OctoDay 会尝试合并符合条件的 Cursor、Claude Code 工作区配置。以后也可在跨 GUI 共享中开启。">
         自动接入 Cursor 和 Claude Code

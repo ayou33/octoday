@@ -26,20 +26,82 @@
   border-radius: 9px;
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
-.project-choice svg:last-child { margin-left: auto; opacity: 0; transition: opacity var(--dur) var(--ease); }
+.project-choice-label {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.project-choice > .project-icon { align-self: center; }
+.project-choice > svg:last-child { margin-left: auto; flex: none; opacity: 0; transition: opacity var(--dur) var(--ease); }
 .project-choice:hover { background: var(--surface-hover); color: var(--ink); }
-.project-choice:hover svg:last-child { opacity: .5; }
+.project-choice:hover > svg:last-child { opacity: .5; }
 .project-choice.active {
   color: var(--brand-ink);
   font-weight: 650;
   background: var(--brand-tint);
   box-shadow: inset 0 0 0 1px var(--brand-tint-2);
 }
-.project-choice.active svg:last-child { opacity: .85; }
+.project-choice.active > svg:last-child { opacity: .85; }
 .iteration-menu-group + .iteration-menu-group { margin-top: 6px; }
 .iteration-menu-group h3, .iteration-menu-empty { padding: 4px 11px; color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
 .iteration-menu-group .project-choice > svg { flex: none; }
 .iteration-menu-group .chip { margin-left: auto; flex: none; white-space: nowrap; }
+
+/* Shared slot so Folder / emoji / image share the same box and centers. */
+.project-icon {
+  box-sizing: border-box;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  line-height: 0;
+  overflow: hidden;
+}
+.project-icon > svg { display: block; }
+.project-icon-emoji {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 14px;
+  line-height: 1;
+  text-align: center;
+}
+.project-icon-image {
+  display: block;
+  /* Match Lucide Folder optical inset inside the 17px viewBox */
+  width: 15px;
+  height: 15px;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.section-icon .project-icon { width: 22px; height: 22px; }
+.section-icon .project-icon-emoji { font-size: 17px; }
+.section-icon .project-icon-image { width: 20px; height: 20px; border-radius: 5px; }
+.project-icon-field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.project-icon-preview {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--brand-tint-2);
+  border-radius: 12px;
+  color: var(--brand-600);
+  background-image: linear-gradient(160deg, var(--brand-tint), var(--surface-2));
+}
+.project-icon-preview .project-icon-image { width: 28px; height: 28px; border-radius: 6px; }
+.project-icon-preview .project-icon-emoji { font-size: 22px; line-height: 1; }
+.project-icon-controls { display: grid; gap: 8px; }
+.project-icon-emoji-input { display: grid; gap: 4px; }
+.project-icon-emoji-input input { max-width: 12rem; }
+.project-icon-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .project-overview { container-type: inline-size; overflow: visible; }
 .project-overview-list, .project-overview-activity ul { margin: 0; list-style: none; }
@@ -53,7 +115,8 @@
   gap: 8px 16px;
 }
 .project-overview-name { align-items: flex-start; min-width: 0; }
-.project-overview-name > svg { flex: none; margin-top: 3.5px; }
+/* Match 17px icon to 24px title line: (24 - 17) / 2 = 3.5 */
+.project-overview-name > .project-icon { margin-top: 3.5px; }
 .project-overview-path { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; line-height: 24px; }
 .project-overview-project { color: inherit; }
 .project-overview-iteration { display: flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 400; }

@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { Store } from '../server/storage/index.ts'
+import { normalizeProjectEmoji } from '../shared/project-icons.ts'
+import { configSchemas, projectWriteSchema } from '../shared/schemas.ts'
+
+test('normalizeProjectEmoji 接受单个字素并拒绝多余内容', () => {
+  assert.equal(normalizeProjectEmoji('🐙'), '🐙')
+  assert.equal(normalizeProjectEmoji(' 文件夹 '), undefined)
+  assert.equal(normalizeProjectEmoji('文'), undefined)
+  assert.equal(normalizeProjectEmoji('🐙🚀'), undefined)
+  assert.equal(normalizeProjectEmoji(''), undefined)
+})
+
+test('项目图标 schema 接受 emoji / 图片并校验互斥上传', () => {
+  const emoji = configSchemas.projects.parse({
+    name: '示例', directory: process.cwd(), description: '', testCommand: null,
+    icon: { kind: 'emoji', emoji: '🐙' },
+  })
+  assert.deepEqual(emoji.icon, { kind: 'emoji', emoji: '🐙' })
+
+  const image = projectWriteSchema.parse({
+    name: '示例', directory: process.cwd(), description: '', testCommand: null,
+    icon: { kind: 'image', mimeType: 'image/png' },
+    iconImage: { mimeType: 'image/png', data: Buffer.from('89504e470d0a1a0a', 'hex').toString('base64') },
+  })
+  assert.equal(image.icon?.kind, 'image')
+  assert.equal(image.iconImage?.mimeType, 'image/png')
+
+  assert.throws(() => projectWriteSchema.parse({
+    name: '示例', directory: process.cwd(), description: '', testCommand: null,
+    icon: { kind: 'emoji', emoji: '🐙' },
+    iconImage: { mimeType: 'image/png', data: Buffer.from('89504e470d0a1a0a', 'hex').toString('base64') },
+  }))
+})
+
+test('项目图标写入数据目录并可读取清除', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'octoday-icon-'))
+  const store = new Store(join(directory, 'workbench.sqlite'))
+  t.after(() => {
+    store.close()
+    rmSync(directory, { recursive: true, force: true })
+  })
+  const project = store.saveConfig('projects', {
+    name: '图标项目', directory: process.cwd(), description: '', testCommand: null,
+    icon: { kind: 'image', mimeType: 'image/png', revision: 1 },
+  })
+  const png = Buffer.from('89504e470d0a1a0a00000000', 'hex')
+  store.writeProjectIcon(project.id, { mimeType: 'image/png', data: png.toString('base64') })
+  assert.equal(store.hasProjectIcon(project.id), true)
+  const read = store.readProjectIcon(project.id)
+  assert.equal(read.mimeType, 'image/png')
+  assert.deepEqual(read.bytes, png)
+  store.deleteProjectIcon(project.id)
+  assert.equal(store.hasProjectIcon(project.id), false)
+})

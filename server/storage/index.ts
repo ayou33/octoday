@@ -7,10 +7,12 @@ import type { SearchScope } from './history-search.ts'
 import { randomUUID } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import { closeSync, lstatSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, isAbsolute, relative } from 'node:path'
+import { dirname, isAbsolute, join, relative } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { GoalImageContent } from '../../shared/goal-images.ts'
 import { maxGoalImageBytes } from '../../shared/goal-images.ts'
+import type { ProjectIconImageType } from '../../shared/project-icons.ts'
+import { maxProjectIconBytes } from '../../shared/project-icons.ts'
 import { reviewAttentionId, reviewImageId } from '../../shared/task-review.ts'
 import type { ArchivedRun, Attempt, Dispatch, FileChangePreview, PlanCalendarData, PlanDayMarks, PlanTaskCandidatePage, RecentProjectTasks } from '../../shared/contracts.ts'
 import { canArchiveTask, canDeleteUnstartedTask, terminalStatuses } from '../../shared/contracts.ts'
@@ -146,6 +148,12 @@ export class Store {
 
   get dataDirectory() {
     return dirname(this.filename)
+  }
+
+  private projectIconPath(projectId: string) {
+    if (this.filename === ':memory:') throw new HttpError(500, '内存数据库不支持项目图标文件')
+    if (!/^[0-9a-f-]{36}$/i.test(projectId)) throw new HttpError(400, '项目编号无效')
+    return join(this.dataDirectory, 'project-icons', projectId)
   }
 
   cleanStorage(kinds: StorageCleanupKind[]) {
@@ -374,6 +382,7 @@ export class Store {
       if (this.hasActiveRuns(id)) throw new HttpError(409, '项目还有进行中的执行，请稍后再删除')
       deleteProjectData(this.db, id)
       this.db.prepare("DELETE FROM configs WHERE kind = 'projects' AND id = ?").run(id)
+      this.deleteProjectIcon(id)
     })
     this.events.emit(taskNoticeEvent, [])
   }
@@ -781,6 +790,37 @@ export class Store {
     const row = this.db.prepare('SELECT mime, bytes FROM goal_images WHERE run_id = ? AND id = ?').get(runId, id)
     if (!row) throw new HttpError(404, '找不到任务图片')
     return { mimeType: row.mime as GoalImageContent['mimeType'], bytes: Buffer.from(row.bytes as Uint8Array) }
+  }
+
+  hasProjectIcon(projectId: string) {
+    try { return !!lstatSync(this.projectIconPath(projectId), { throwIfNoEntry: false })?.isFile() }
+    catch { return false }
+  }
+
+  writeProjectIcon(projectId: string, content: { mimeType: ProjectIconImageType; data: string }) {
+    const bytes = Buffer.from(content.data, 'base64')
+    const valid = content.mimeType === 'image/png' ? bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
+      : content.mimeType === 'image/jpeg' ? bytes.subarray(0, 3).toString('hex') === 'ffd8ff'
+      : bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP'
+    if (bytes.length > maxProjectIconBytes) throw new HttpError(400, '项目图标最大 512 KB')
+    if (!valid) throw new HttpError(400, '图片格式与内容不符')
+    const path = this.projectIconPath(projectId)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, bytes, { mode: 0o600 })
+  }
+
+  readProjectIcon(projectId: string) {
+    const project = this.getConfig('projects', projectId)
+    if (project?.icon?.kind !== 'image') throw new HttpError(404, '项目未设置图片图标')
+    const path = this.projectIconPath(projectId)
+    const info = lstatSync(path, { throwIfNoEntry: false })
+    if (!info?.isFile()) throw new HttpError(404, '找不到项目图标')
+    return { mimeType: project.icon.mimeType, bytes: readFileSync(path) }
+  }
+
+  deleteProjectIcon(projectId: string) {
+    if (this.filename === ':memory:' || !/^[0-9a-f-]{36}$/i.test(projectId)) return
+    rmSync(join(this.dataDirectory, 'project-icons', projectId), { force: true })
   }
 
   filePreview(runId: string, stage: number, attempt: number, path: string) {

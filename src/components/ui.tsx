@@ -114,14 +114,44 @@ export function Check({ checked, onChange, children, detail, disabled }: {
 export function Dialog({ title, note, onClose, children, wide }: { title: string; note?: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const ignoreCancel = useRef(false)
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
-    return () => dialog.close()
+    // Chromium fires dialog `cancel` when a nested native file picker closes.
+    let timer = 0
+    const arm = () => {
+      ignoreCancel.current = true
+      window.clearTimeout(timer)
+    }
+    const disarm = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => { ignoreCancel.current = false }, 300)
+    }
+    const onActivate = (event: Event) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (target.closest('[data-file-picker]') || (target instanceof HTMLInputElement && target.type === 'file')) arm()
+    }
+    dialog.addEventListener('click', onActivate, true)
+    dialog.addEventListener('change', event => {
+      if (event.target instanceof HTMLInputElement && event.target.type === 'file') disarm()
+    }, true)
+    window.addEventListener('focus', disarm)
+    return () => {
+      dialog.close()
+      window.clearTimeout(timer)
+      dialog.removeEventListener('click', onActivate, true)
+      window.removeEventListener('focus', disarm)
+    }
   }, [])
   return <dialog ref={ref} aria-labelledby={titleId} className={wide ? 'dialog dialog-wide' : 'dialog'} onCancel={event => {
     event.preventDefault()
     event.stopPropagation()
+    if (ignoreCancel.current) {
+      ignoreCancel.current = false
+      return
+    }
     onClose()
   }} onKeyDownCapture={event => {
     if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 ||

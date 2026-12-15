@@ -8,6 +8,7 @@ import { maxPlanWorkbookBytes, planMarkLabelMax, planMarkStyles, planPostponemen
 import { runFollowupMaxLength } from './contracts.ts'
 import { agentGuideModes, agentGuideTextLimit } from './agent-guides.ts'
 import { maxOptimizationInput } from './prompt-optimizer.ts'
+import { maxProjectIconBytes, normalizeProjectEmoji, projectIconTypes } from './project-icons.ts'
 import { maxReviewItems, maxReviewNote, maxReviewRequirement, reviewCauses, reviewStatuses } from './task-review.ts'
 const modes = ['agent', 'plan', 'ask'] as const
 const name = z.string().trim().min(1, '请输入名称').max(150)
@@ -75,7 +76,20 @@ export const configSchemas = {
     style: z.enum(planMarkStyles), color: z.string().regex(/^#[0-9a-f]{6}$/i, '请选择有效的标记颜色'), notes: notes.optional(),
   })) }),
   projects: z.object({ name, directory: path, description: notes.default(''), context: projectContext.optional(), apiFiles: z.boolean().optional(),
-    testCommand: testCommand.nullable().default(null), archivedAt: z.iso.datetime().optional(), agentGuide }),
+    testCommand: testCommand.nullable().default(null), archivedAt: z.iso.datetime().optional(), agentGuide,
+    icon: z.discriminatedUnion('kind', [
+      z.object({ kind: z.literal('emoji'), emoji: z.string().trim().min(1).max(16)
+        .transform((value, ctx) => {
+          const emoji = normalizeProjectEmoji(value)
+          if (!emoji) {
+            ctx.addIssue({ code: 'custom', message: '请输入一个表情符号' })
+            return z.NEVER
+          }
+          return emoji
+        }) }),
+      z.object({ kind: z.literal('image'), mimeType: z.enum(projectIconTypes),
+        revision: z.number().int().positive().optional() }),
+    ]).nullish() }),
   iterations: iterationWriteSchema.extend({ active: z.boolean().optional(), archivedAt: z.iso.datetime().optional() }),
   resources: z.object({
     module: name.optional(), tags: z.array(name).max(20).optional(), relatedIds: z.array(id).max(30).optional(),
@@ -106,6 +120,20 @@ export const configSchemas = {
 }
 
 export const accountWriteSchema = configSchemas.accounts.extend({ password: z.string().min(1).max(4000).optional() })
+
+const projectIconImageContent = z.object({
+  mimeType: z.enum(projectIconTypes),
+  data: z.string().min(4).max(4 * Math.ceil(maxProjectIconBytes / 3)).base64(),
+})
+export const projectWriteSchema = configSchemas.projects.extend({ iconImage: projectIconImageContent.optional() })
+  .superRefine((value, ctx) => {
+    if (value.iconImage && value.icon?.kind !== 'image') {
+      ctx.addIssue({ code: 'custom', path: ['icon'], message: '上传图片时请将图标设为图片' })
+    }
+    if (value.iconImage && value.icon?.kind === 'image' && value.iconImage.mimeType !== value.icon.mimeType) {
+      ctx.addIssue({ code: 'custom', path: ['icon', 'mimeType'], message: '图标类型与图片内容不一致' })
+    }
+  })
 
 const goalImageContentSchema = z.object({ mimeType: z.enum(goalImageTypes),
   data: z.string().min(4).max(4 * Math.ceil(maxGoalImageBytes / 3)).base64() })

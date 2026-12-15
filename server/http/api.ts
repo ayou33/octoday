@@ -11,7 +11,8 @@ import { isAbsolute } from 'node:path'
 import { z } from 'zod'
 import { isApiExecutor, statusLabels } from '../../shared/contracts.ts'
 import type { Config, ConfigKind, WorkspaceStatus } from '../../shared/contracts.ts'
-import { accountWriteSchema, agentGuideWriteSchema, agentPromptWriteSchema, configSchemas, dispatchSchema, draftPreviewSchema, iterationActionSchema, iterationWriteSchema, launchCheckSchema, planDatePatchSchema, planDateSchema, planDatesSchema, planReportSchema, projectActionSchema, runFollowupSchema, runTitleSchema } from '../../shared/schemas.ts'
+import { accountWriteSchema, agentGuideWriteSchema, agentPromptWriteSchema, configSchemas, dispatchSchema, draftPreviewSchema, iterationActionSchema, iterationWriteSchema, launchCheckSchema, planDatePatchSchema, planDateSchema, planDatesSchema, planReportSchema, projectActionSchema, projectWriteSchema, runFollowupSchema, runTitleSchema } from '../../shared/schemas.ts'
+import type { ProjectIcon, ProjectIconImageType } from '../../shared/project-icons.ts'
 import { planScheduleChangeSchema, planScheduleCreateSchema, planTaskCandidatesSchema } from '../../shared/schemas.ts'
 import { taskScheduleChangeSchema, taskScheduleCreateSchema, taskScheduleSnapshotSchema } from '../../shared/schemas.ts'
 import { approvalModes } from '../../shared/engines.ts'
@@ -63,6 +64,31 @@ function statusResult<T>(read: () => T) {
     console.error('读取工作台状态失败', error)
     return { error: '暂时无法刷新，请稍后重试' }
   }
+}
+
+function resolveProjectIcon(
+  requested: Config<'projects'>['icon'],
+  existing: Config<'projects'>['icon'] | undefined,
+  iconImage: { mimeType: ProjectIconImageType; data: string } | undefined,
+  projectId: string,
+  store: Store,
+): ProjectIcon | undefined {
+  if (!requested) {
+    store.deleteProjectIcon(projectId)
+    return undefined
+  }
+  if (requested.kind === 'emoji') {
+    store.deleteProjectIcon(projectId)
+    return { kind: 'emoji', emoji: requested.emoji }
+  }
+  if (iconImage) {
+    store.writeProjectIcon(projectId, iconImage)
+    return { kind: 'image', mimeType: iconImage.mimeType, revision: Date.now() }
+  }
+  if (existing?.kind === 'image' && existing.mimeType === requested.mimeType && store.hasProjectIcon(projectId)) {
+    return { kind: 'image', mimeType: existing.mimeType, revision: existing.revision ?? 1 }
+  }
+  throw new HttpError(400, '请重新选择项目图标图片')
 }
 
 function configuredOptimizer(store: Store, expectedExecutorId?: string): TextGenerator {
@@ -357,6 +383,11 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     }
     throw new HttpError(404, '找不到请求的接口')
   }
+  if (section === 'config' && id === 'projects' && action && requestId === 'icon' && parts.length === 5 && req.method === 'GET') {
+    const { mimeType, bytes } = store.readProjectIcon(action)
+    res.writeHead(200, { 'Content-Type': mimeType, 'Cache-Control': 'no-store' })
+    return res.end(bytes)
+  }
   if (section === 'config' && (id === 'projects' || id === 'iterations') && action && requestId === 'agent-guide'
     && parts.length === 5 && req.method === 'PUT') {
     const input = await json(req)
@@ -445,9 +476,9 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
         } else if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(account.secretEnv)) throw new HttpError(400, '请输入有效的环境变量名称')
         return send(res, store.saveAccount(account, password, action), action ? 200 : 201)
       }
-      const config = configSchemas[kind].parse(body)
       if (kind === 'projects') {
-        const project = config as Config<'projects'>
+        const { iconImage, ...parsed } = projectWriteSchema.parse(body)
+        const project = parsed as Config<'projects'>
         const existing = action ? store.getConfig('projects', action) : undefined
         if (existing?.archivedAt) throw new HttpError(409, '请先恢复归档项目')
         project.archivedAt = undefined
@@ -457,7 +488,21 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
           const current = requireActiveProject(store, action)
           if (project.agentGuide === undefined) project.agentGuide = current.agentGuide
         }
+        const projectId = action ?? randomUUID()
+        const nextIcon = resolveProjectIcon(project.icon, existing?.icon, iconImage, projectId, store)
+        if (nextIcon) project.icon = nextIcon
+        else delete project.icon
+        if (changed()) return
+        const autoMcp = !action ? z.object({ autoMcp: z.boolean().optional() }).parse(body).autoMcp : undefined
+        const saved = autoMcp === undefined ? store.saveConfig('projects', project, projectId) : store.transaction(() => {
+          const value = store.saveConfig('projects', project, projectId)
+          store.saveWorkspaceSettings(value.id, { ...store.workspaceSettings(value.id), autoMcp })
+          return value
+        })
+        if (existing?.directory !== saved.directory) await deps.refreshWorkspaceMcp()
+        return send(res, saved, action ? 200 : 201)
       }
+      const config = configSchemas[kind].parse(body)
       if (kind === 'resources') {
         const resource = config as Config<'resources'>
         const project = store.getConfig('projects', resource.projectId)
@@ -490,15 +535,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
         if (error) throw new HttpError(400, error)
       }
       if (changed()) return
-      const previous = kind === 'projects' && action ? store.getConfig('projects', action) : undefined
-      const autoMcp = kind === 'projects' && !action ? z.object({ autoMcp: z.boolean().optional() }).parse(body).autoMcp : undefined
-      const saved = autoMcp === undefined ? store.saveConfig(kind, config, action) : store.transaction(() => {
-        const value = store.saveConfig(kind, config, action)
-        store.saveWorkspaceSettings(value.id, { ...store.workspaceSettings(value.id), autoMcp })
-        return value
-      })
-      if (kind === 'projects' && previous?.directory !== (saved as Config<'projects'>).directory) await deps.refreshWorkspaceMcp()
-      return send(res, saved, action ? 200 : 201)
+      return send(res, store.saveConfig(kind, config, action), action ? 200 : 201)
     }
   }
   if (section === 'engines' && id && action === 'health' && req.method === 'GET') {

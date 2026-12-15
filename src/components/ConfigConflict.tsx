@@ -7,7 +7,7 @@ import { Dialog } from './ui.tsx'
 
 const names: Record<string, string> = {
   name: '名称', directory: '项目目录', description: '说明', context: '项目背景', schedule: '迭代排期',
-  apiFiles: 'API 文件权限', testCommand: '测试命令', stages: '流水线阶段', value: '要素内容', prompt: '使用说明',
+  icon: '项目图标', apiFiles: 'API 文件权限', testCommand: '测试命令', stages: '流水线阶段', value: '要素内容', prompt: '使用说明',
   category: '要素类型', kind: '来源', accountId: '账户', apiShare: '共享范围', fetch: '读取方式',
   startDate: '开始日期', endDate: '结束日期', status: '状态', notes: '备注', postponementNote: '延期说明',
 }

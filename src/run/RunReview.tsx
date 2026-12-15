@@ -87,7 +87,7 @@ function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewIte
           if (file) setScreenshot(file)
           event.currentTarget.value = ''
         }} />
-        <button type="button" className="button compact" onClick={() => fileInput.current?.click()}>选择验收截图</button>
+        <button type="button" className="button compact" data-file-picker onClick={() => fileInput.current?.click()}>选择验收截图</button>
         {screenshot && <span className="caption path">{screenshot.name}</span>}
         {screenshot === undefined && item.review?.screenshot && <a href={screenshotUrl(run, item)} target="_blank" rel="noreferrer">查看已保存截图</a>}
         {(screenshot || screenshot === undefined && item.review?.screenshot) && <button type="button" className="button compact"
