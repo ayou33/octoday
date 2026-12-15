@@ -67,13 +67,13 @@ export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffO
     onStart(result)
   }
 
-  const shortcutHint = write ? 'Esc 取消' : canResume
+  const shortcutHint = write ? 'Ctrl+Enter 开启写入会话 · Esc 取消' : canResume
     ? 'Ctrl+Enter 继续当前会话 · Ctrl+Shift+Enter 使用交接开启新会话 · Esc 取消'
     : 'Ctrl+Shift+Enter 使用交接开启新会话 · Esc 取消'
 
   return <Dialog title={recovering ? '恢复中断任务' : '继续修改'} note={shortcutHint} onClose={close}>
     <EditForm onClose={close} submitLabel={write ? '开启写入会话' : continuationLabels[canResume ? 'resume' : 'handoff']} submitDisabled={empty}
-      shortcuts={write ? {} : canResume ? { submit: 'Control+Enter', save: 'Control+Shift+Enter' } : { submit: 'Control+Shift+Enter' }}
+      shortcuts={write ? { submit: 'Control+Enter' } : canResume ? { submit: 'Control+Enter', save: 'Control+Shift+Enter' } : { submit: 'Control+Shift+Enter' }}
       onSubmit={() => start(canResume ? 'resume' : 'handoff')}
       onSave={canResume ? () => start('handoff') : undefined} saveLabel={continuationLabels.handoff} saveDisabled={empty}>
       {draft.notice}

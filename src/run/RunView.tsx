@@ -112,9 +112,10 @@ function SessionWaitControl({ deadlineAt, disabled, reset }: { deadlineAt: numbe
   </button>
 }
 
-export function RunView({ id, back, followOutput, setArchived, onContinue, onEdit, onScheduleSaved, optimizer, catalog, focusTurn, executionFocus, focusOverview, focusInteraction, focusReview, reviewItemId, evidence, focusRecovery }: {
+export function RunView({ id, back, followOutput, setArchived, onContinue, onNewTask, onEdit, onScheduleSaved, optimizer, catalog, focusTurn, executionFocus, focusOverview, focusInteraction, focusReview, reviewItemId, evidence, focusRecovery }: {
   id: string; back: (projectId?: string, iterationId?: string) => void; followOutput: boolean
   setArchived: (id: string, archived: boolean) => Promise<RunRecord>
+  onNewTask: (run: Run) => void
   onContinue: (run: Run, reviewItem?: ReviewItem, handoffOnly?: boolean) => void
   onEdit: (run: Run) => void
   onScheduleSaved: () => void
@@ -651,8 +652,12 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
           pendingCard.current?.scrollIntoView({ block: 'nearest' })
           pendingCard.current?.focus({ preventScroll: true })
         }}><MessageSquare size={15} aria-hidden="true" />{needsReply ? '去回复' : '查看待处理请求'}</button>}
-        {canContinue && status !== 'interrupted' && <button className={`button compact${retry ? '' : ' primary'}`} type="button" disabled={busy}
-          onClick={() => continueRun()}><MessageSquarePlus size={15} />继续修改</button>}
+        {canContinue && status !== 'interrupted' && <div className="new-task-actions">
+          <button className={`button compact${retry ? '' : ' primary'}`} type="button" disabled={busy}
+            onClick={() => continueRun()}><MessageSquarePlus size={15} />继续修改</button>
+          <button className="button compact" type="button" disabled={busy} aria-label="新建任务" title="新建任务"
+            onClick={() => onNewTask(run)}><Plus size={15} aria-hidden="true" /></button>
+        </div>}
         {!atBranchTip && <a className={`button compact run-branch-latest${actionable || retry ? '' : ' primary'}`} href={`#/runs/${encodeURIComponent(branch!.latestRunId)}`}>
           查看本分支最新任务<ArrowRight size={15} aria-hidden="true" />
         </a>}
