@@ -1,3 +1,4 @@
+import { proposalBody } from '../../shared/proposal.ts'
 import { invalidateEvidence } from '../run/learning.ts'
 import { ScheduledTasks, taskPlanOverlap, taskPlanStart } from './scheduled-tasks.ts'
 import { WorkspaceChanges } from './workspace-changes.ts'
@@ -412,6 +413,7 @@ export class Store {
     const effectiveTaskType = attempts.flat().findLast(item => item.projectExperiences?.length && item.focus)?.focus?.type
     const summary: RunSummary = {
       readOnly, forcedParallel,
+      ...(!templateName && status === 'succeeded' && proposalBody(attempts[stageIndex]?.at(-1)?.output) && { hasProposal: true }),
       ...(effectiveTaskType && { effectiveTaskType }),
       id, title, taskType, status, stageIndex, started, createdAt, updatedAt, durationMs, archivedAt, projectId: project.id, projectName: project.name, templateName,
       iterationId: iteration?.id, iterationName: iteration?.name,

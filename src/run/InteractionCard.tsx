@@ -1,3 +1,5 @@
+import { proposalApproval } from '../../shared/proposal.ts'
+import { ProposalContent } from './Transcript.tsx'
 import { useId, useState } from 'react'
 import { LoaderCircle, MessageSquare, Send, ShieldCheck } from 'lucide-react'
 import type { Interaction } from '../../shared/contracts.ts'
@@ -26,7 +28,8 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer }:
   const answered = answerEntries.filter(([, values]) => values.length > 0).length
   const canSend = !disabled && answered === questions.length
   const hasText = questions.some(question => question.freeText)
-  const legacyRaw = interaction.type === 'approval' && !interaction.raw && /^[\[{]/.test(interaction.detail.trim())
+  const proposal = proposalApproval(interaction)
+  const legacyRaw = !proposal && interaction.type === 'approval' && !interaction.raw && /^[\[{]/.test(interaction.detail.trim())
   const raw = interaction.raw || (legacyRaw ? interaction.detail : '')
 
   function update(id: string, patch: Partial<typeof emptyReply>) {
@@ -47,9 +50,9 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer }:
     event.preventDefault()
     if (canSend && !event.repeat) event.currentTarget.requestSubmit()
   }}>
-    <div className="icon-heading"><Icon size={20} aria-hidden="true" /><h3>{interaction.title}</h3></div>
+    <div className="icon-heading"><Icon size={20} aria-hidden="true" /><h3>{proposal && '方案待确认 · '}{interaction.title}</h3></div>
     <div className="interaction-body">
-      {interaction.detail && !legacyRaw && <p className="interaction-description">{interaction.detail}</p>}
+      {proposal ? <ProposalContent text={interaction.detail} /> : interaction.detail && !legacyRaw && <p className="interaction-description">{interaction.detail}</p>}
       {!!interaction.fields?.length && <dl className="approval-fields">{interaction.fields.map(({ label, value, code }) =>
         <div key={label}><dt>{label}</dt><dd className={code ? 'mono' : undefined}>{value}</dd></div>)}</dl>}
       {interaction.change && <details className="resource-detail">
@@ -99,6 +102,6 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer }:
       </div>
     </div> : <div className="action-row interaction-actions">{interaction.choices?.map((choice, index) =>
       <button type="button" key={choice.id} disabled={disabled} className={`button ${index === 0 ? 'primary' : ''}`}
-        onClick={() => send({ choice: choice.id, value: form })}>{choice.label}</button>)}</div>}
+        onClick={() => send({ choice: choice.id, value: form })}>{proposal ? choice.id === 'accepted' ? '批准方案' : '拒绝方案' : choice.label}</button>)}</div>}
   </form>
 }

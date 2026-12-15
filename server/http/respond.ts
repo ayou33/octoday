@@ -1,3 +1,4 @@
+import { proposalBody } from '../../shared/proposal.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { extname, relative, resolve } from 'node:path'
@@ -44,7 +45,7 @@ function previewAttempts(attempts: Run['attempts']) {
     const output = attempt.output
     if (!output || output.length <= 12_000) return attempt
     const split = splitHandoff(output)
-    return { ...attempt, output: split.text.slice(0, 12_000), handoff: attempt.handoff ?? split.handoff }
+    return { ...attempt, proposalTruncated: !!proposalBody(split.text) || undefined, output: split.text.slice(0, 12_000), handoff: attempt.handoff ?? split.handoff }
   }))
 }
 

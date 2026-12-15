@@ -203,6 +203,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
       <td>{taskTypeLabel(run.taskType)}</td>
       <td><TaskScheduleStatus status={planStatus} />{planStatus && <small>{source.iterationId ? '继承迭代排期' : '项目任务排期'}</small>}</td>
       <td><LatestExecutionStatus status={latest.status} /> <ExecutionBadge run={latest} />
+        {latest.hasProposal && <span className="chip">已生成方案</span>}
         {delivery && <small>{delivery}</small>}</td>
       <td className="date-cell">{dateTime(latest.updatedAt)}
         {archivedAt && <small>单独归档于 {dateTime(archivedAt)}</small>}

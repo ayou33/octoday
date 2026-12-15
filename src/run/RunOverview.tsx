@@ -5,6 +5,7 @@ import type { TaskTrail, TrailItem } from '../../shared/task-trail.ts'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ArrowRight, CircleCheck, FileDiff, FlaskConical } from 'lucide-react'
 import type { Acceptance, Run, TestResult } from '../../shared/contracts.ts'
+import { proposalBody } from '../../shared/proposal.ts'
 import { splitHandoff } from '../../shared/continuations.ts'
 import { fileBreakdown, fileCheckIssue, runEvidence } from './run-summary.ts'
 import type { StageAttempt, StageEvidence } from './run-summary.ts'
@@ -159,7 +160,7 @@ const acceptanceLabels: Record<Acceptance['status'], { label: string; tone: stri
 
 function DeliverySummary({ run, rows, onInspect }: { run: Run; rows: StageEvidence[]; onInspect: Inspect }) {
   const latestOutput = rows.findLast(row => row.attempt.output?.trim())
-  const output = latestOutput?.attempt.handoff?.changes || splitHandoff(latestOutput?.attempt.output ?? '').text
+  const output = latestOutput?.attempt.handoff?.changes || proposalBody(latestOutput?.attempt.output) || splitHandoff(latestOutput?.attempt.output ?? '').text
   return <article className="run-evidence-card">
     <header><h4><CircleCheck size={15} />交付与验收</h4></header>
     {latestOutput && output && <div>

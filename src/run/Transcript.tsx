@@ -1,5 +1,8 @@
-import { useEffect, useRef } from 'react'
-import { Activity, Bot, ClipboardList, FlaskConical, Send, Terminal } from 'lucide-react'
+import { proposalBody } from '../../shared/proposal.ts'
+import { CopyButton } from '../components/CopyButton.tsx'
+import { useEffect, useRef, useState } from 'react'
+import { Activity, Bot, ClipboardList, Download, FlaskConical, Send, Terminal } from 'lucide-react'
+import { downloadText, snippetName } from './download-text.ts'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { splitHandoff } from '../../shared/continuations.ts'
@@ -168,12 +171,30 @@ function AgentItem({ frame, expandSignal }: { frame: Frame; expandSignal?: Expan
   </details>
 }
 
-export function MessageText({ text }: { text: string }) {
+function DownloadButton({ filename, text }: { filename: string; text: string }) {
+  return <button type="button" className="result-download" onClick={() => downloadText(filename, text)}>
+    <Download size={13} aria-hidden="true" />下载 {filename}
+  </button>
+}
+
+export function MessageText({ text, filename, snippetDownloads = !!filename }: { text: string; filename?: string; snippetDownloads?: boolean }) {
   return <div className="markdown"><Markdown skipHtml remarkPlugins={[remarkGfm]} components={{
+    pre: ({ node, children }) => {
+      const code = node?.children[0]
+      const content = code?.type === 'element' && code.tagName === 'code' ? code.children[0] : undefined
+      if (!snippetDownloads || content?.type !== 'text') return <pre>{children}</pre>
+      const language = String(code?.type === 'element' && code.properties.className).match(/language-([\w+-]+)/)?.[1] ?? ''
+      return <div className="result-snippet">
+        <div><span>{language || '文本'}</span><DownloadButton filename={snippetName(language)} text={content.value} /></div>
+        <pre>{children}</pre>
+      </div>
+    },
     img: ({ alt }) => <span>{alt}</span>,
     a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noreferrer" />,
     table: ({ node: _node, ...props }) => <div className="markdown-table"><table {...props} /></div>,
-  }}>{text}</Markdown></div>
+  }}>{text}</Markdown>
+    {filename && <DownloadButton filename={filename} text={text} />}
+  </div>
 }
 
 export function HandoffSummary({ handoff }: { handoff: Handoff }) {
@@ -185,11 +206,25 @@ export function HandoffSummary({ handoff }: { handoff: Handoff }) {
   </details>
 }
 
+export function ProposalContent({ text }: { text: string }) {
+  const [failed, setFailed] = useState(false)
+  return <div className="proposal-content">
+    <MessageText text={text} snippetDownloads />
+    <div className="action-row">
+      <DownloadButton filename="方案.md" text={text} />
+      <CopyButton text={text} label="复制方案" className="result-download" onStart={() => setFailed(false)} onError={() => setFailed(true)} />
+    </div>
+    {failed && <span role="alert">无法访问剪贴板，请选择正文复制。</span>}
+  </div>
+}
+
 export function AgentResult({ text, handoff }: { text: string; handoff?: Handoff }) {
   const output = splitHandoff(readable(text))
   const summary = handoff ?? output.handoff
+  const proposal = proposalBody(output.text)
   return <div className="agent-result">
-    {output.text && <MessageText text={output.text} />}
+    {proposal ? <section className="proposal-card"><strong>实施方案</strong><ProposalContent text={proposal} /></section>
+      : output.text && <MessageText text={output.text} filename="回复.md" />}
     {summary && <HandoffSummary handoff={summary} />}
   </div>
 }
@@ -200,8 +235,8 @@ export function Transcript({ frames, expandSignal, activity, compact }: { frames
   return <div className={compact ? 'transcript transcript--compact' : 'transcript'}>{frames.map(frame => {
     const count = frame.occurrences && <span className="message-count" title={`共出现 ${frame.occurrences} 次`}>x{frame.occurrences}</span>
     if (frame.kind === 'cursor_plan' && frame.text) return <details className="event-item transcript-entry transcript-plan" key={frame.id}>
-      <summary><ClipboardList size={14} /><strong>Cursor 方案</strong><span>{frame.title}</span>{count}</summary>
-      <MessageText text={frame.text} />
+      <summary><ClipboardList size={14} /><strong>实施方案</strong><span>{frame.title}</span>{count}</summary>
+      <ProposalContent text={frame.text} />
     </details>
     if (frame.kind === 'agent_text') return frame.text && <div className="message-card" key={frame.id}>
       <span className="message-agent-icon" role="img" aria-label="Agent" title="Agent"><Bot size={14} aria-hidden="true" /></span>

@@ -1,3 +1,4 @@
+import { proposalApproval, proposalBody } from '../../shared/proposal.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, Archive, ArchiveRestore, ArrowLeft, ArrowRight, CircleCheck, CircleDashed, FlaskConical, Hourglass, MessageSquare, MessageSquarePlus, Pencil, Play, Plus, RotateCcw, Square, Terminal, Trash2 } from 'lucide-react'
 import { canArchiveTask, canDeleteUnstartedTask, canEditTask, executionStatusLabels, inheritedArchiveLabels, isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
@@ -37,7 +38,7 @@ import { RunMoreActions } from './RunMoreActions.tsx'
 import { TaskScheduleDialog } from './TaskScheduleDialog.tsx'
 import { LaunchCheck, LaunchSettingsLinks } from '../tasks/LaunchCheck.tsx'
 import { ToolLogs } from './ToolLogs.tsx'
-import { Transcript } from './Transcript.tsx'
+import { ProposalContent, Transcript } from './Transcript.tsx'
 import { useElapsed } from './useElapsed.ts'
 import { runAlert } from './run-alert.ts'
 import { details, textOf, transcriptMessages } from './run-text.ts'
@@ -130,6 +131,8 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
   const [defaultTab, setDefaultTab] = useState<'overview' | 'timeline' | 'context'>()
   const [actionError, setActionError] = useState('')
   const [startError, setStartError] = useState('')
+  const [draftDirty, setDraftDirty] = useState(false)
+  const [preview, setPreview] = useState<{ id: string; text: string }>()
   const [busyAction, setBusyAction] = useState('')
   const [titleDraft, setTitleDraft] = useState<string | null>(null)
   const [titleError, setTitleError] = useState('')
@@ -140,6 +143,7 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
   const [refreshPromptTemplates, setRefreshPromptTemplates] = useState(false)
   const [retryOpen, setRetryOpen] = useState(false)
   const [pendingId, setPendingId] = useState('')
+  const guidanceArea = useRef<HTMLDivElement>(null)
   const pendingCard = useRef<HTMLDivElement>(null)
   const stageGate = useRef<HTMLElement>(null)
   const [difference, setDifference] = useState<ContextDifference>()
@@ -248,7 +252,9 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
   const attemptKey = `${stageIndex}:${attempt}`
   const narrowedTurn = scopedTurn?.seq ?? (currentTurns.length > 1 && !executionFocus ? latestTurn?.seq : undefined)
   const selectedTurnSeq = wholeAttempt === attemptKey || preferredScope === 'context' || preferredScope === 'test' ? undefined : narrowedTurn
-  const history = useExecutionLog(id, run && conversationLoaded ? preferredScope : undefined, stageIndex, attempt, selectedTurnSeq,
+  const nativeDecision = run?.status === 'succeeded' && run.attempts[stageIndex]?.[attempt - 1]?.proposalDecision
+  const scope = preferredScope ?? (nativeDecision ? 'timeline' : undefined)
+  const history = useExecutionLog(id, run && conversationLoaded ? scope : undefined, stageIndex, attempt, selectedTurnSeq,
     !!liveStatus && terminalStatuses.has(liveStatus))
   const stageLog = history?.log?.logs.get(stageLogKey(stageIndex, attempt))
   const selectedLog = selectedTurnSeq === undefined ? stageLog : history?.log?.logs.get(turnLogKey(selectedTurnSeq))
@@ -331,6 +337,14 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
   const executionState = acceptanceFailed ? 'failed' : status
   const pending = run.pending.find(item => item.id === pendingId) ?? run.pending[0]
   const hasInteractions = status === 'waiting_stage' || !!pending
+  const proposal = status === 'succeeded' && !run.templateName ? proposalBody(liveAttempt?.output) : undefined
+  const decision = liveAttempt?.proposalDecision
+  const nativeProposal = decision && frames.findLast(frame => frame.kind === 'cursor_plan')?.text
+  const hasProposal = !!proposal || (status === 'succeeded' && !run.templateName && !!liveAttempt?.proposalTruncated)
+  const latestResult = canContinue && status === 'succeeded' && !run.templateName && viewingLiveAttempt
+    && conversationLoaded && branch?.latestRunId === id && !acceptanceFailed
+  const needsWrite = !!run.readOnly || (!!liveStage.engine && liveStage.engine.mode !== 'agent')
+  const resumeProposal = canQuickResume && !needsWrite
   const needsReply = pending?.type === 'question' || pending?.type === 'form'
   const canExtractExperience = (run.started || run.attempts.some(attempts => attempts.length > 0)) && canArchiveTask(run)
     && catalog.projects.some(project => project.id === run.project.id && !project.archivedAt)
@@ -485,7 +499,7 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
     }
   }
 
-  async function quickContinue(goal: RichTextValue, mode: 'resume' | 'handoff', onError: (error: string) => void) {
+  async function quickContinue(goal: RichTextValue, mode: 'resume' | 'handoff', onError: (error: string) => void, implement = false) {
     const currentRun = run!
     if (actionInFlight.current) return false
     actionInFlight.current = true
@@ -502,9 +516,10 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
         iterationId: currentRun.iteration?.id,
         ...await taskGoalPayload(goal),
         brief: '',
-        taskType: currentRun.taskType ?? '',
-        approvalMode: status === 'interrupted' ? 'manual' : currentRun.approvalMode,
-        continuation: { parentId: currentRun.id, mode },
+        taskType: implement && (needsWrite || ['feasibility', 'requirements'].includes(currentRun.taskType ?? ''))
+          ? 'development' : currentRun.taskType ?? '',
+        approvalMode: status === 'interrupted' || (implement && needsWrite) ? 'manual' : currentRun.approvalMode,
+        continuation: { parentId: currentRun.id, mode, write: (implement && needsWrite) || undefined },
       } satisfies Dispatch)
       window.location.hash = pageHash('runs', result.id)
       return true
@@ -515,6 +530,40 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
       actionInFlight.current = false
       setBusyAction('')
     }
+  }
+
+  function discuss() {
+    guidanceArea.current?.querySelector<HTMLElement>('.run-guidance [contenteditable="true"], .run-guidance input[type=text]')?.focus()
+  }
+
+  function implement(text: string) {
+    if (!latestResult || busy || draftDirty) return
+    const instruction = '请按上一轮已确认的方案实施。先核对当前工作区，跳过已经完成的部分，如关键前提发生变化请先说明并等待确认。'
+    const goal = resumeProposal && !decision ? instruction : instruction + '\n\n## 已确认的方案\n' + text
+    if (goal.length > 100_000) {
+      setActionError('方案超出任务目标长度限制，请用「继续修改」指定实施范围。')
+      setPreview(undefined)
+      return
+    }
+    setPreview(undefined)
+    void quickContinue({ text: goal, images: [] }, resumeProposal ? 'resume' : 'handoff', setActionError, true)
+  }
+
+  async function reviewResult() {
+    if (busy) return
+    if (nativeProposal && !hasProposal) return setPreview({ id, text: nativeProposal })
+    if (!savedOutput) return
+    let text = savedOutput
+    if ((current?.output?.length ?? 0) >= 12_000) {
+      try {
+        const full = await request<RunRecord>('/runs/' + encodeURIComponent(id))
+        if (!('attempts' in full) || full.revision !== run?.revision) throw new Error('任务已变化，请刷新后重试。')
+        text = full.attempts[stageIndex]?.at(-1)?.output?.trim() ?? ''
+      } catch (error) { setActionError(message(error)); return }
+    }
+    const body = splitHandoff(text).text
+    if (!body) return setActionError('没有可实施的回复正文。')
+    setPreview({ id, text: proposalBody(body) ?? body })
   }
 
   const guidanceMode: GuidanceMode = (() => {
@@ -677,7 +726,7 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
           </button>
         })}
       </aside>}
-      <div className="run-output-column">
+      <div className="run-output-column" ref={guidanceArea}>
         <section className="panel event-panel" data-execution-state={executionState}>
           <div className="panel-header"><div className="run-exec-summary">
           <div className="run-exec-title">
@@ -685,7 +734,7 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
             {stage.engine && current?.sessionId && <SessionIdCopy key={current.sessionId} id={current.sessionId} api={isApiExecutor(stage.engine)} />}
           </div>
           <div className="run-exec-status">
-            <Status status={status} label={executionStatusLabels[status]} announce />
+            <Status status={status} label={pending && proposalApproval(pending) ? '方案待确认' : hasProposal ? '已生成方案' : executionStatusLabels[status]} announce />
             {sessionWait && <SessionWaitControl deadlineAt={sessionWait.deadlineAt} disabled={busy}
               reset={() => void action('reset-session-wait', { requestId: sessionWait.requestId })} />}
           </div>
@@ -697,6 +746,8 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
               onChange={event => void action('approval', { mode: event.target.value || undefined })}><ApprovalOptions inherit /></select>
           </label>}
           <RunMoreActions>
+            {latestResult && savedOutput && !hasProposal && !decision && <button type="button" className="button" disabled={busy}
+              onClick={() => void reviewResult()}><Play size={15} />按最后回复实施</button>}
             <DesktopHandoff key={contextStage} run={run} stageIndex={contextStage} attempt={desktopAttempt} />
             <HandoffExportButton runId={run.id} />
             {canExtractExperience && <ExtractExperience key={run.id} run={run} catalog={catalog} focusTurn={selectedTurn?.id} />}
@@ -767,7 +818,28 @@ export function RunView({ id, back, followOutput, setArchived, onContinue, onEdi
             {activeTab === 'native' && (history?.ready || selectedLog?.raw ? <RawLog chunk={selectedLog?.raw} /> : <p role="status">{logMessage}</p>)}
           </OutputReader>
         </section>
-        <GuidanceComposer key={`${run.id}:${guidanceMode.kind}`} mode={guidanceMode} disabled={busy}
+        {latestResult && (hasProposal || decision) && <div className="proposal-actions">
+          <strong>{hasProposal ? '已生成方案 · 本轮已结束' : decision === 'accepted' ? '方案已批准 · 请核对执行结果' : '方案已拒绝 · 本轮已结束'}</strong>
+          {decision && <button type="button" className="button compact" onClick={() => setTab('timeline')}>查看执行过程</button>}
+          <button type="button" className="button compact" disabled={busy} onClick={discuss}>继续讨论</button>
+          {(hasProposal || (decision === 'accepted' && nativeProposal)) && <button type="button" className="button compact primary" disabled={busy || draftDirty}
+            title={draftDirty ? '请先发送或清空已输入的内容' : undefined}
+            onClick={() => resumeProposal && proposal && !decision ? implement(proposal) : void reviewResult()}><Play size={14} />{hasProposal ? '开始实施' : '核对后实施'}</button>}
+        </div>}
+        {latestResult && preview?.id === id && <Dialog title="确认实施内容" onClose={() => setPreview(undefined)}>
+          <div className="dialog-body">
+            <div className="proposal-preview"><ProposalContent text={preview.text} /></div>
+            <p className="caption">{resumeProposal ? '将在原会话中请求实施以上方案，跳过已完成的部分。' : '将把以上正文作为任务目标交给当前执行器，在新会话中实施。'}
+              {needsWrite && '将允许写入工作区，使用手动授权并按普通任务排队。'}</p>
+            {draftDirty && <p role="alert">请先发送或清空已输入的内容。</p>}
+          </div>
+          <div className="dialog-footer">
+            <button type="button" className="button" onClick={() => setPreview(undefined)}>取消</button>
+            <button type="button" className="button primary" disabled={busy || draftDirty} onClick={() => implement(preview.text)}>
+              {needsWrite ? '允许写入并实施' : '确认实施'}</button>
+          </div>
+        </Dialog>}
+        <GuidanceComposer onDraftChange={setDraftDirty} key={`${run.id}:${guidanceMode.kind}`} mode={guidanceMode} disabled={busy}
           submitting={busyAction === 'followup' || busyAction === 'start' || busyAction === 'continue'} />
       </div>
     </div>

@@ -38,8 +38,8 @@ function approvalFields(...entries: [label: string, value: unknown, code?: boole
 
 export function toInteraction(name: string, method: string, p: JsonObject, id: string): InteractionRequest | null {
   const approval = (title: string, detail: string, choices: NonNullable<Interaction['choices']>,
-    response: (choice: string) => JsonObject, cancel: JsonObject, presentation?: Pick<Interaction, 'fields' | 'raw'>, auto?: InteractionRequest['auto']) => ({
-    interaction: { id, type: 'approval' as const, title, detail, choices, ...presentation },
+    response: (choice: string) => JsonObject, cancel: JsonObject, presentation?: Pick<Interaction, 'fields' | 'raw' | 'purpose'>, auto?: InteractionRequest['auto']) => ({
+    interaction: { id, type: 'approval' as const, purpose: 'permission' as const, title, detail, choices, ...presentation },
     answer: (data: JsonObject) => response(selected(data, choices)), cancel, auto,
   })
   if (method === 'session/request_permission') {
@@ -58,7 +58,7 @@ export function toInteraction(name: string, method: string, p: JsonObject, id: s
   }
   if (method === 'cursor/create_plan') {
     return approval(string(p.name) || 'Cursor 计划审批', string(p.plan), [{ id: 'accepted', label: '批准' }, { id: 'rejected', label: '拒绝' }],
-      outcome => ({ outcome: { outcome } }), { outcome: { outcome: 'cancelled' } })
+      outcome => ({ outcome: { outcome } }), { outcome: { outcome: 'cancelled' } }, { purpose: 'proposal' })
   }
   if (method === 'item/commandExecution/requestApproval' || method === 'item/fileChange/requestApproval') {
     const available = array(p.availableDecisions)

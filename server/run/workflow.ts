@@ -880,6 +880,7 @@ export class Workflow {
   private async promptTurn(control: Control, attempt: Attempt, prompt: string, text: string, followup?: number) {
     const { run, agent, abort } = control
     const turn = this.store.append(run, 'turn', 'started', { text, followup }).seq
+    delete attempt.proposalDecision
     control.turn = turn
     try {
       const images = followup === undefined ? run.goalImages?.map(({ id }) => {
@@ -1036,7 +1037,13 @@ export class Workflow {
     const interaction = control.run.pending.find(item => item.id === requestId && item.type === 'approval')
     const denied = interaction?.choices?.find(choice => choice.id === response.choice)?.label.includes('拒绝')
     control.agent.answer(requestId, response)
-    if (denied) {
+    if (interaction?.purpose === 'proposal') {
+      const attempt = control.run.attempts[control.run.stageIndex].at(-1)
+      if (attempt && (response.choice === 'accepted' || response.choice === 'rejected')) {
+        attempt.proposalDecision = response.choice
+        this.save(control.run)
+      }
+    } else if (denied) {
       const attempt = control.run.attempts[control.run.stageIndex].at(-1)
       if (attempt) {
         attempt.acceptance = { status: 'blocked', message: '执行中有授权请求被拒绝，请核对目标完成情况' }

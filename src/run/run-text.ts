@@ -1,3 +1,4 @@
+import { proposalApproval } from '../../shared/proposal.ts'
 import type { RunEvent, RunState } from '../../shared/contracts.ts'
 
 export type RecordData = Record<string, unknown>
@@ -9,10 +10,7 @@ export type Frame = { id: number; kind: RunEvent['kind'] | 'cursor_plan'; title:
 
 export function cursorPlanApproval(event: RunEvent, seen?: ReadonlySet<string>) {
   if (event.kind !== 'state') return undefined
-  // Cursor plan approvals have these decision IDs even in older stored snapshots.
-  return (event.data as RunState).pending?.find(item => item.type === 'approval' && !seen?.has(item.id) && item.detail?.trim()
-    && item.choices?.length === 2 && item.choices.some(choice => choice.id === 'accepted')
-    && item.choices.some(choice => choice.id === 'rejected'))
+  return (event.data as RunState).pending?.find(item => !seen?.has(item.id) && proposalApproval(item))
 }
 
 export function transcriptMessages(frames: Frame[]) {

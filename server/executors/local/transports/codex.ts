@@ -80,6 +80,10 @@ export const codexTransport: LocalTransport = {
           turn.final = item.phase === 'final_answer'
         }
         emit('agent_text', method, { id: item.id, text: item.text, replace: true })
+      } else if (item.type === 'plan' && method === 'item/completed' && string(item.text).trim()) {
+        const text = '<proposed_plan>\n' + string(item.text).trim() + '\n</proposed_plan>'
+        if (turn) turn.output = text
+        emit('agent_text', method, { id: item.id, text, replace: true })
       } else if (item.type !== 'agentMessage' && item.type !== 'userMessage') {
         emit('agent_item', method, item)
       }

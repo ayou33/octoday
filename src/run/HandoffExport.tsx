@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { downloadText } from './download-text.ts'
 import { Download } from 'lucide-react'
 import type { HandoffExport } from '../../shared/contracts.ts'
 import { request } from '../api.ts'
@@ -34,14 +35,7 @@ function HandoffExportDialog({ runId, close }: { runId: string; close: () => voi
 
   function download() {
     if (!data) return
-    const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = data.filename
-    document.body.append(link)
-    link.click()
-    link.remove()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadText(data.filename, markdown)
   }
 
   return <Dialog wide title="导出交接" note="把交接文档交给接手的 Agent，在对应项目工作区继续。" onClose={close}>

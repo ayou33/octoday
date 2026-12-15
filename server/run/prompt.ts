@@ -1,3 +1,4 @@
+import { proposalGuidance } from '../../shared/proposal.ts'
 import { requirePromptTemplate, promptBody, promptInstructions } from '../prompts/templates.ts'
 import type { PromptTemplateSnapshot } from '../../shared/prompt-templates.ts'
 import { explicitTaskTitle, taskFields, taskTypeDefinition, taskTypeLabel } from '../../shared/context.ts'
@@ -95,6 +96,7 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
     run.templateName && `### 阶段 · ${stage.name}\n${prompt('stage-guidance', { mode: stageBoundary })}`,
     stage.prompt?.trim() && `### 阶段要求\n${stage.prompt}`,
     taskField('requirements'), taskField('constraints'), taskField('output'),
+    stage.kind === 'agent' && !run.templateName && !desktop && proposalGuidance,
     delegation && `### 子 Agent 协作\n${delegation}`,
     stage.kind === 'agent' && !(standaloneQuestion && defaultHandoff) && `### 交接记录\n${promptInstructions('handoff-guidance', handoffGuide)}`,
   ].filter(Boolean).join('\n\n')

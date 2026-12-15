@@ -36,7 +36,8 @@ export type GuidanceMode =
 
 const emptyGoal = (): RichTextValue => ({ text: '', images: [] })
 
-export function GuidanceComposer({ mode, disabled, submitting }: {
+export function GuidanceComposer({ mode, disabled, submitting, onDraftChange }: {
+  onDraftChange?: (dirty: boolean) => void
   mode: GuidanceMode
   disabled: boolean
   submitting: boolean
@@ -51,6 +52,7 @@ export function GuidanceComposer({ mode, disabled, submitting }: {
   const rich = mode.kind === 'start' || mode.kind === 'continue'
   const text = (rich ? goal.text : draft).trim()
   const hasContent = rich ? !!text || !!goal.images.length : !!text
+  useEffect(() => { onDraftChange?.(hasContent) }, [hasContent, onDraftChange])
   const canSubmit = !disabled && !submitting && hasContent
   const followup = mode.kind === 'followup' ? mode : undefined
   const currentUnavailable = followup?.currentUnavailable

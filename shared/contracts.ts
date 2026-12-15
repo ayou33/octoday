@@ -79,6 +79,8 @@ export type ApiMetrics = { rounds: number; elapsedMs: number; inputTokens?: numb
   executionLimits?: ModelApiExecutionLimits }
 export type TestResult = { code: number | null; signal: string | null; ms: number; error?: string }
 export type Attempt = {
+  proposalTruncated?: boolean
+  proposalDecision?: 'accepted' | 'rejected'
   parallelRunIds?: string[]
   focus?: { mode?: import('./task-quality.ts').StrategyMode; ranking?: import('./task-quality.ts').RankingSnapshot; version: 2 | 3; type?: string; secondary: string[]; stage: string; specified: boolean }
   preparation?: { ms: number; promptChars: number }
@@ -94,6 +96,7 @@ export type Attempt = {
   localExperienceContext?: true
 }
 export type Interaction = {
+  purpose?: 'proposal' | 'permission'
   id: string; type: 'approval' | 'question' | 'form'; title: string; detail: string
   fields?: { label: string; value: string; code?: boolean }[]; raw?: string
   choices?: { id: string; label: string; reason?: string }[]
@@ -176,6 +179,7 @@ export function archivedRun(run: Run, archivedAt: string): ArchivedRun {
 }
 
 export type RunSummary = Pick<Run, 'readOnly' | 'forcedParallel' | 'id' | 'title' | 'taskType' | 'status' | 'stageIndex' | 'started' | 'createdAt' | 'updatedAt' | 'archivedAt' | 'durationMs'> & {
+  hasProposal?: boolean
   effectiveTaskType?: string
   projectId: string; projectName: string; iterationId?: string; iterationName?: string; templateName: string; stageName: string; stageCount: number
   continuation?: Run['continuation']; contextMode?: Attempt['contextMode']
