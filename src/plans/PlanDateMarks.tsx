@@ -10,7 +10,7 @@ import { Dialog, ErrorLine, Field, message } from '../components/ui.tsx'
 const presets = [
   { title: '添加「休」', mark: { label: '休', style: 'border', color: '#27966b' } },
   { title: '添加「假」', mark: { label: '假', style: 'fill', color: '#f5c66c' } },
-  { title: '自定义标记', mark: { label: '', style: 'border', color: '#397aa6' } },
+  { title: '自定义标记', mark: { label: '', style: 'border', color: '#005fff' } },
 ] satisfies { title: string; mark: PlanDayMark }[]
 
 export function PlanMarkChip({ mark, onPointerEnter, onPointerLeave }: {

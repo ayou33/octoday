@@ -33,29 +33,29 @@
   --line-strong: #ccd2dc;
   --line-soft: #eef1f5;
 
-  /* Brand (azure keyed to the #005FFF logo, toned for readable text and fills) */
+  /* Brand (all blue shades derive from the #005FFF logo) */
   --brand-logo: #005fff;
-  --brand-500: #3478e5;
-  --brand-600: #1c66d6;
-  --brand-700: #1554b4;
-  --brand-800: #12428f;
-  --brand-ink: #0f56c4;
-  --brand-tint: #ebf2fe;
-  --brand-tint-2: #d6e4fd;
-  --brand-glow: rgba(28, 102, 214, .13);
-  --ring: rgba(52, 120, 229, .28);
+  --brand-500: #005fff;
+  --brand-600: #0054e1;
+  --brand-700: #0046c4;
+  --brand-800: #0039a3;
+  --brand-ink: #0054e1;
+  --brand-tint: #e6efff;
+  --brand-tint-2: #cce0ff;
+  --brand-glow: rgba(0, 95, 255, .13);
+  --ring: rgba(0, 95, 255, .28);
 
   /* Solid brand fills stay deep enough for white text in either theme. */
-  --brand-fill-500: #1c66d6;
-  --brand-fill-600: #1554b4;
-  --brand-fill-700: #12428f;
+  --brand-fill-500: #005fff;
+  --brand-fill-600: #0054e1;
+  --brand-fill-700: #0046c4;
 
   /* Primary action surface: solid brand fill with white text in both themes. */
   --on-brand: #ffffff;
-  --primary-1: var(--brand-fill-500);
-  --primary-2: var(--brand-fill-600);
-  --primary-hover-1: var(--brand-fill-600);
-  --primary-hover-2: var(--brand-fill-700);
+  --primary-1: var(--brand-logo);
+  --primary-2: #126bff;
+  --primary-hover-1: #0052e0;
+  --primary-hover-2: #0c61ec;
   --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 1px 2px rgba(15, 23, 42, .16),
     0 10px 20px -14px rgba(15, 23, 42, .42);
 
@@ -122,7 +122,7 @@
 [data-theme="dark"] {
   color-scheme: dark;
     --canvas: #0e0f10;
-    --canvas-tint: rgba(61, 139, 255, .045);
+    --canvas-tint: rgba(0, 95, 255, .05);
     --surface: #16181a;
     --surface-2: #1b1e20;
     --surface-3: #222628;
@@ -141,24 +141,24 @@
     --line-strong: rgba(236, 238, 240, .17);
     --line-soft: rgba(236, 238, 240, .06);
 
-    --brand-500: #4d94ff;
-    --brand-600: #3380ff;
-    --brand-700: #1a6bff;
-    --brand-800: #0052db;
-    --brand-ink: #9cc3ff;
-    --brand-tint: rgba(77, 148, 255, .15);
-    --brand-tint-2: rgba(77, 148, 255, .25);
-    --brand-glow: rgba(77, 148, 255, .14);
-    --ring: rgba(77, 148, 255, .36);
+    --brand-500: #4d8fff;
+    --brand-600: #337fff;
+    --brand-700: #1a6fff;
+    --brand-800: #0054e1;
+    --brand-ink: #99bfff;
+    --brand-tint: rgba(51, 127, 255, .16);
+    --brand-tint-2: rgba(51, 127, 255, .26);
+    --brand-glow: rgba(51, 127, 255, .15);
+    --ring: rgba(51, 127, 255, .38);
 
     --on-brand: #ffffff;
-    --brand-fill-500: #0058eb;
-    --brand-fill-600: #0049c7;
-    --brand-fill-700: #003ba3;
-    --primary-1: var(--brand-fill-500);
-    --primary-2: var(--brand-fill-600);
-    --primary-hover-1: var(--brand-fill-600);
-    --primary-hover-2: var(--brand-fill-700);
+    --brand-fill-500: #005fff;
+    --brand-fill-600: #0054e1;
+    --brand-fill-700: #0046c4;
+    --primary-1: var(--brand-logo);
+    --primary-2: #126bff;
+    --primary-hover-1: #0052e0;
+    --primary-hover-2: #0c61ec;
     --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 8px -3px rgba(0, 0, 0, .6);
 
     --ok: #75c79d;
