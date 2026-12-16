@@ -10,6 +10,7 @@ import { agentGuideModes, agentGuideTextLimit } from './agent-guides.ts'
 import { maxOptimizationInput } from './prompt-optimizer.ts'
 import { maxProjectIconBytes, normalizeProjectEmoji, projectIconTypes } from './project-icons.ts'
 import { maxReviewItems, maxReviewNote, maxReviewRequirement, reviewCauses, reviewStatuses } from './task-review.ts'
+import { instructionBodyMaxLength, instructionDescriptionMaxLength, instructionError, instructionNameMaxLength, instructionScopes } from './instructions.ts'
 const modes = ['agent', 'plan', 'ask'] as const
 const name = z.string().trim().min(1, '请输入名称').max(150)
 export const runTitleSchema = z.object({ title: name })
@@ -63,6 +64,9 @@ export const iterationWriteSchema = z.object({ projectId: id, name, description:
 })
 export const iterationActionSchema = z.enum(['activate', 'archive', 'restore'])
 export const projectActionSchema = z.enum(['archive', 'restore'])
+export const skillSourceCreateSchema = z.object({ path, projectId: id.nullish() })
+export const skillSourceUpdateSchema = z.object({ enabled: z.boolean().optional(), projectId: id.nullish() })
+  .refine(input => input.enabled !== undefined || input.projectId !== undefined, '请提供要修改的字段')
 export const planReportSchema = planDatesSchema.safeExtend({
   projectId: id.optional(), iterationId: id.optional(), executorId: id.optional(), template: z.string().trim().min(1).max(40_000).optional(),
   summaryPrompt: z.string().trim().max(maxOptimizationInput).optional(),
@@ -110,6 +114,18 @@ export const configSchemas = {
     name, provider: z.enum(engineProviders), executable: z.string().trim().max(1000).refine(value => !value.includes('\0')),
     model: z.string().trim().max(200), mode: z.enum(modes), approvalMode: z.enum(approvalModes).optional(),
     inferenceLocation: z.enum(['cloud', 'local']).optional(),
+  }),
+  instructions: z.object({
+    name: z.string().trim().min(1, '请输入指令名称').max(instructionNameMaxLength, `指令名称最多 ${instructionNameMaxLength} 个字符`),
+    description: z.string().trim().max(instructionDescriptionMaxLength, `指令说明最多 ${instructionDescriptionMaxLength} 个字符`).default(''),
+    body: z.string().trim().min(1, '请输入提示词正文').max(instructionBodyMaxLength, `提示词正文最多 ${instructionBodyMaxLength} 个字符`),
+    scope: z.enum(instructionScopes),
+    projectId: id.optional(),
+    enabled: z.boolean().default(true),
+    builtin: z.literal(true).optional(),
+  }).superRefine((value, ctx) => {
+    const error = instructionError(value)
+    if (error) ctx.addIssue({ code: 'custom', message: error })
   }),
   templates: z.object({ name, description: notes, stages: z.array(z.object({
     name, kind: z.enum(['agent', 'test']), prompt: notes, engineId: z.string(), mode: z.enum(['', ...modes]).default(''),

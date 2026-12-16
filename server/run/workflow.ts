@@ -10,7 +10,7 @@ import type { PromptTemplateSnapshot, PromptTemplateTrial } from '../../shared/p
 import { realpath } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { canArchiveTask, canDeleteUnstartedTask, canEditTask, isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
-import type { ArchivedRun, Attempt, ContextDifference, ContextSnapshot, Dispatch, FileChange, FileChangePreview, LaunchCheckResult, ParallelCheck, QueuedRunFollowup, Run, RunFollowupDelivery, RunStatus, StageSnapshot } from '../../shared/contracts.ts'
+import type { ArchivedRun, Attempt, ContextDifference, ContextSnapshot, Dispatch, FileChange, FileChangePreview, LaunchCheckResult, ParallelCheck, Project, QueuedRunFollowup, Run, RunFollowupDelivery, RunStatus, StageSnapshot } from '../../shared/contracts.ts'
 import { parallelFileWarning, retryableVerification, reviewImageId } from '../../shared/task-review.ts'
 import { maxGoalImages } from '../../shared/goal-images.ts'
 import type { TaskReviewWrite } from '../../shared/schemas.ts'
@@ -44,12 +44,15 @@ import { object, string } from '../rpc.ts'
 import { Store } from '../storage/index.ts'
 import { resolveWorkspace } from '../workspace/directories.ts'
 import { requireActiveProject, workspaceIteration } from '../workspace/sharing.ts'
+import { defaultSkillCatalog, SkillCatalog } from '../skills.ts'
 
 import { contextDifference as storeContextDifference, contextSnapshot, latestContext, normalizeTask, planRun, requireActiveRun as storeActiveRun, requireEditableRun as storeEditableRun, requireRun as storeRun, requireUnarchivedRun as storeUnarchivedRun, taskIteration as storeTaskIteration } from './workflow-plan.ts'
 import { effectiveApiRun, preparePrompts, readRunContext } from './workflow-context.ts'
+import { instructionPromptText, instructionSnapshot, taskInstructionSnapshot } from './instructions.ts'
+import type { InstructionSnapshot } from '../../shared/instructions.ts'
 import { hasLocalExperienceContext, saveCorrection } from '../project-experiences.ts'
 
-type Followup = QueuedRunFollowup | { text: string; seq: number; delivered: Promise<boolean> }
+type Followup = QueuedRunFollowup | { text: string; seq: number; snapshot: InstructionSnapshot; delivered: Promise<boolean> }
 type Control = Execution & {
   approvedPlan?: { goal: string; write: boolean; evidence?: PlanEvidence }
   proposalEvidence?: { id: string; evidence: PlanEvidence }
@@ -77,11 +80,23 @@ export class Workflow {
   readonly store: Store
   private preferences: () => Preferences
   private origin: () => string
+  private skills: SkillCatalog
 
-  constructor(store: Store, preferences: () => Preferences, origin: () => string) {
+  constructor(store: Store, preferences: () => Preferences, origin: () => string, skills?: SkillCatalog) {
     this.store = store
     this.preferences = preferences
     this.origin = origin
+    this.skills = skills ?? defaultSkillCatalog
+  }
+
+  private async taskSnapshot(project: Project, text: string | undefined, stages: readonly StageSnapshot[], apiFiles?: boolean) {
+    const skills = await this.skills.forProject(this.store, project)
+    return taskInstructionSnapshot(this.store, project, text, skills, stages, apiFiles)
+  }
+
+  private async followupSnapshot(project: Project, text: string, stage: StageSnapshot | undefined, apiFiles?: boolean) {
+    const skills = await this.skills.forProject(this.store, project)
+    return instructionSnapshot(this.store, project, text, skills, stage ? [stage] : [], apiFiles)
   }
 
   hasWork() {
@@ -203,7 +218,8 @@ export class Workflow {
 
   async previewNewTask(input: Dispatch, stageIndex: number) {
     const target = await this.dispatchTarget(input)
-    return previewDraft(this.store, this.preferences(), this.origin, input, target, stageIndex)
+    const skills = await this.skills.forProject(this.store, target.project)
+    return previewDraft(this.store, this.preferences(), this.origin, input, target, stageIndex, skills)
   }
 
   async checkNewLaunch(input: Dispatch): Promise<LaunchCheckResult> {
@@ -295,14 +311,20 @@ export class Workflow {
     const dueDate = parent || iterationId ? undefined : input.dueDate ?? undefined
     const planStartDate = parent || iterationId ? undefined : input.planStartDate ?? undefined
     validateTaskPlan(dueDate, planStartDate)
+    const apiFiles = input.apiFiles ?? parent?.apiFiles
+    const instructionSnapshot = await this.taskSnapshot(project, input.goal, stages, apiFiles)
+    const duplicateAfterSnapshot = this.store.getRun(input.requestId)
+    if (duplicateAfterSnapshot) return duplicateAfterSnapshot
+    if (this.closing) throw new HttpError(503, '服务正在退出')
     const run: Run = {
       id: input.requestId, title: input.title || defaultTaskTitle(input.goal), hasCustomTitle: !!input.title, brief: input.brief,
       dueDate, taskPlan: planStartDate ? { startDate: planStartDate } : undefined,
       goalImages: goalImages?.map(({ id, offset }) => ({ id, offset })), reviewItems,
-      goal: input.goal, taskType, details: input.details, approvalMode: input.approvalMode, project, readOnly,
+      goal: input.goal, instructionSnapshot,
+      taskType, details: input.details, approvalMode: input.approvalMode, project, readOnly,
       iteration: this.taskIteration(project.id, iterationId), templateName: template?.name ?? '', templateId: template?.id, stages, resources,
       workspaceDirectory: selectedWorkspace ? project.directory : undefined,
-      apiFiles: input.apiFiles ?? parent?.apiFiles, apiExcluded: input.apiExcluded ?? parent?.apiExcluded,
+      apiFiles, apiExcluded: input.apiExcluded ?? parent?.apiExcluded,
       extraResourceIds: readOnly ? undefined : input.extraResourceIds ?? parent?.extraResourceIds,
       continuation: parent && input.continuation ? { ...input.continuation, parentTitle: parent.title } : undefined,
       accounts: catalog.accounts.filter(account => resources.some(resource => resource.accountId === account.id)),
@@ -363,10 +385,14 @@ export class Workflow {
       ? (input.planStartDate === undefined ? retainedStart : input.planStartDate ?? undefined) : undefined
     if (directPlan) validateTaskPlan(dueDate, planStartDate ?? input.planStartDate)
     const taskPlan = dueDate && (run.taskPlan || planStartDate) ? { ...run.taskPlan, startDate: planStartDate } : undefined
+    const instructionSnapshot = await this.taskSnapshot(project, input.goal, stages, input.apiFiles)
+    if (this.requireEditableRun(id).revision !== run.revision) throw new HttpError(409, '任务状态已变更')
+    requireActiveProject(this.store, project.id)
     const updated: Run = {
       ...run, readOnly, title: input.title || defaultTaskTitle(input.goal), hasCustomTitle: !!input.title,
       dueDate, taskPlan,
-      brief: input.brief, goal: input.goal, taskType, details: input.details, approvalMode: input.approvalMode,
+      brief: input.brief, goal: input.goal, instructionSnapshot,
+      taskType, details: input.details, approvalMode: input.approvalMode,
       goalImages: input.goalImages?.map(({ id, offset }) => ({ id, offset })) ?? run.goalImages,
       reviewItems: run.continuation?.reviewItemId ? run.reviewItems : input.reviewItems ?? run.reviewItems,
       apiFiles: input.apiFiles, apiExcluded: input.apiExcluded, extraResourceIds: readOnly ? undefined : input.extraResourceIds ?? run.extraResourceIds,
@@ -421,8 +447,11 @@ export class Workflow {
   async previewPrompt(id: string, stageIndex: number) {
     const { run, stage } = this.requirePromptStage(id, stageIndex)
     const latest = latestContext(this.store, run)
+    const instructionSnapshot = canEditTask(run)
+      ? await this.taskSnapshot({ ...latest.project, directory: run.project.directory }, run.goal, latest.stages, run.apiFiles)
+      : run.instructionSnapshot
     const { freshAssembly, resumePrompt, resumeContext, useResume, parent, shareHandoff } = await preparePrompts(this.store, this.origin,
-      { ...run, ...latest, stageIndex }, latest.stages[stageIndex], AbortSignal.timeout(15_000),
+      { ...run, ...latest, stageIndex, instructionSnapshot }, latest.stages[stageIndex], AbortSignal.timeout(15_000),
       stage.kind === 'test' ? '测试执行后提供结果。' : undefined, true,
     )
     if (this.requireEditableRun(id).revision !== run.revision) throw new HttpError(409, '任务已变更，请重新查看提示词')
@@ -433,7 +462,14 @@ export class Workflow {
 
   async desktopPrompt(id: string, stageIndex: number) {
     const run = this.requireUnarchivedRun(id)
-    const snapshot = canEditTask(run) ? { ...run, ...latestContext(this.store, run), stageIndex } : { ...run, stageIndex }
+    const editable = canEditTask(run)
+    const latest = editable ? latestContext(this.store, run) : undefined
+    const instructionSnapshot = latest
+      ? await this.taskSnapshot({ ...latest.project, directory: run.project.directory }, run.goal, latest.stages, run.apiFiles)
+      : undefined
+    const snapshot = latest
+      ? { ...run, ...latest, stageIndex, instructionSnapshot }
+      : { ...run, stageIndex }
     const stage = snapshot.stages[stageIndex]
     if (!stage) throw new HttpError(404, '找不到任务阶段')
     const { freshPrompt, parent, shareHandoff } = await preparePrompts(this.store, this.origin,
@@ -509,11 +545,17 @@ export class Workflow {
       throw new HttpError(409, '任务或项目资料已变更，请重新核对上下文')
     }
     if (this.closing) throw new HttpError(503, '服务正在退出')
+    const instructionSnapshot = await this.taskSnapshot(project, run.goal, latest.stages, run.apiFiles)
+    if (this.requireEditableRun(id).revision !== run.revision || JSON.stringify(latest) !== JSON.stringify(latestContext(this.store, run))) {
+      throw new HttpError(409, '任务或项目资料已变更，请重新核对上下文')
+    }
+    if (this.closing) throw new HttpError(503, '服务正在退出')
     if (run.continuation?.reviewItemId) {
       this.requireFailedReview(this.requireUnarchivedRun(run.continuation.parentId), run.continuation.reviewItemId)
     }
     run.savedContext ??= contextSnapshot(run)
     Object.assign(run, latest, { project })
+    run.instructionSnapshot = instructionSnapshot
     run.promptTemplates = runPromptTemplates(this.store, run.project.id, run.taskType)
     run.started = true
     run.status = 'queued'
@@ -941,10 +983,12 @@ export class Workflow {
         break
       }
       plan.state = 'implementing'
-      const seq = this.recordFollowupInput(control.run, attempt, goal)
+      const snapshot = await this.followupSnapshot(control.run.project, goal, control.run.stages[control.run.stageIndex], control.run.apiFiles)
+      control.abort.signal.throwIfAborted()
+      const seq = this.recordFollowupInput(control.run, attempt, goal, snapshot)
       this.store.append(control.run, 'system', '已批准方案，开始实施', { text: '在原会话中继续实施' })
       this.save(control.run)
-      output = await this.sendTurn(control, attempt, goal, goal, seq)
+      output = await this.sendTurn(control, attempt, instructionPromptText(goal, snapshot), goal, seq)
       if (attempt.proposal === plan) {
         plan.state = 'executed'
         delete plan.text
@@ -992,9 +1036,9 @@ export class Workflow {
     control.followups = followups
   }
 
-  private recordFollowupInput(run: Run, attempt: Attempt, text: string) {
-    const seq = this.store.append(run, 'input', '补充消息', { text }).seq
-    attempt.historyChars = (attempt.historyChars ?? 0) + withReadOnlyBoundary(run, text).length
+  private recordFollowupInput(run: Run, attempt: Attempt, text: string, snapshot: InstructionSnapshot) {
+    const seq = this.store.append(run, 'input', '补充消息', { text, instructionSnapshot: snapshot }).seq
+    attempt.historyChars = (attempt.historyChars ?? 0) + withReadOnlyBoundary(run, snapshot.injected).length
     return seq
   }
 
@@ -1005,18 +1049,22 @@ export class Workflow {
       const { run } = control
       const attempt = run.attempts[run.stageIndex].at(-1)!
       let seq: number
+      let snapshot: InstructionSnapshot
       if ('id' in followup) {
+        snapshot = followup.instructionSnapshot ?? await this.followupSnapshot(run.project, followup.text, run.stages[run.stageIndex], run.apiFiles)
+        control.abort.signal.throwIfAborted()
         // The queued entry is claimed and sent without yielding to a revoke request.
         this.saveFollowups(control, control.followups.slice(1), followup)
-        seq = this.recordFollowupInput(run, attempt, followup.text)
+        seq = this.recordFollowupInput(run, attempt, followup.text, snapshot)
       } else {
         control.followups.shift()
         if (await followup.delivered) continue
         control.abort.signal.throwIfAborted()
         seq = followup.seq
+        snapshot = followup.snapshot
       }
       this.store.append(run, 'system', '已发送补充消息', { text: '同一会话的新轮次' })
-      const result = await this.promptTurn(control, attempt, withReadOnlyBoundary(run, followup.text), followup.text, seq)
+      const result = await this.promptTurn(control, attempt, withReadOnlyBoundary(run, instructionPromptText(followup.text, snapshot)), followup.text, seq)
       if ('id' in followup) {
         run.sendingFollowup = undefined
         this.save(run)
@@ -1068,12 +1116,17 @@ export class Workflow {
     if (target && (target.stageIndex !== control.run.stageIndex || target.attempt !== attempt.number)) {
       throw new HttpError(409, '执行阶段或尝试已切换，请核对后重新发送')
     }
+    const snapshot = await this.followupSnapshot(control.run.project, text, control.run.stages[control.run.stageIndex], control.run.apiFiles)
+    if (!this.active.has(id) || !control.agent?.sessionId || control.abort.signal.aborted || !runningStatuses.has(control.run.status)
+      || (!control.turn && !control.gate)) {
+      throw new HttpError(409, delivery === 'current' ? '当前轮已结束，无法追加' : '当前没有可继续的 Agent 会话')
+    }
     if (delivery === 'next' && !control.gate) {
-      this.saveFollowups(control, [...control.followups, { id: randomUUID(), text }])
+      this.saveFollowups(control, [...control.followups, { id: randomUUID(), text, instructionSnapshot: snapshot }])
       return
     }
     const turn = control.turn
-    const prompt = withReadOnlyBoundary(control.run, text)
+    const prompt = withReadOnlyBoundary(control.run, instructionPromptText(text, snapshot))
     const recordSteer = (seq: number) => {
       this.store.append(control.run, 'system', '已发送补充消息', { text: '追加到当前轮次' })
       this.store.append(control.run, 'turn', 'supplement', { turn, followup: seq, text })
@@ -1086,18 +1139,18 @@ export class Workflow {
         throw new HttpError(409, `未能确认当前轮已收到指令 · ${errorMessage(error)}`)
       }).then(sent => {
         if (!sent) throw new HttpError(409, '当前轮已结束或无法接收追加指令')
-        recordSteer(this.recordFollowupInput(control.run, attempt, text))
+        recordSteer(this.recordFollowupInput(control.run, attempt, text, snapshot))
       })
       steering.add(pending)
       try { await pending } finally { steering.delete(pending) }
       return
     }
-    const seq = this.recordFollowupInput(control.run, attempt, text)
+    const seq = this.recordFollowupInput(control.run, attempt, text, snapshot)
     const delivered = delivery === undefined && agent.canSteer ? agent.steer(prompt).then(sent => {
       if (sent) recordSteer(seq)
       return sent
     }).catch(() => false) : Promise.resolve(false)
-    control.followups.push({ text, seq, delivered })
+    control.followups.push({ text, seq, snapshot, delivered })
     if (control.gate) this.releaseGate(control, 'followup')
   }
 

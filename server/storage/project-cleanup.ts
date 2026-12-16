@@ -49,7 +49,8 @@ export function deleteProjectData(db: DatabaseSync, projectId: string) {
   db.prepare('DELETE FROM project_experiences WHERE project_id = ?').run(projectId)
   removeRunExperienceSources(db, ids, true)
 
-  db.prepare("DELETE FROM configs WHERE kind IN ('iterations', 'resources') AND json_extract(json, '$.projectId') = ?").run(projectId)
+  db.prepare("DELETE FROM configs WHERE kind IN ('iterations', 'resources', 'instructions') AND json_extract(json, '$.projectId') = ?").run(projectId)
+  db.prepare('DELETE FROM skill_sources WHERE project_id = ?').run(projectId)
   db.prepare('DELETE FROM settings WHERE key = ? OR key = ? OR instr(key, ?) = 1 OR instr(key, ?) = 1')
     .run(`workspace-sharing:${projectId}`, `learning-strategy:${projectId}`, `prompt-template:${projectId}:`, `experience-cursor:${projectId}:`)
 

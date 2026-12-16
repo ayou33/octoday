@@ -31,8 +31,10 @@ export async function harness() {
 
 export async function serve(dir: string, env: NodeJS.ProcessEnv = {}, preload?: URL) {
   const args = [...preload ? ['--import', preload.href] : [], 'server/index.ts']
+  const explicitHome = ['OCTODAY_SKILLS_HOME', 'HOME', 'USERPROFILE'].some(key => env[key] !== undefined)
   const child = spawn(process.execPath, args, { cwd: root, env: { ...process.env, PATH: `${dir}${delimiter}${process.env.PATH ?? ''}`,
-    CLAUDE_CODE_EXECUTABLE: join(dir, 'missing-claude-cli'), ...env, FRONT_DAY_PORT: '0', FRONT_DAY_DATA_DIR: join(dir, 'data'),
+    CLAUDE_CODE_EXECUTABLE: join(dir, 'missing-claude-cli'), ...(explicitHome ? {} : { OCTODAY_SKILLS_HOME: join(dir, 'skills-home') }), ...env,
+    FRONT_DAY_PORT: '0', FRONT_DAY_DATA_DIR: join(dir, 'data'),
     FRONT_DAY_PREFERENCES_FILE: join(dir, '.front-day.preferences.json') }, stdio: 'pipe', windowsHide: true })
   let stdout = ''
   let stderr = ''

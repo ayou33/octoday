@@ -69,7 +69,9 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 
 | 方法与路径 | 用途 |
 | --- | --- |
-| `GET /api/ping`、`GET /api/catalog` | 检查服务，或读取项目、迭代、要素、执行器与模板等目录数据 |
+| `GET /api/ping`、`GET /api/catalog` | 检查服务，或读取项目、迭代、要素、执行器与模板等目录数据，包含本机技能和扫描源状态 |
+| `GET /api/skills?projectId=…`、`POST /api/skills/refresh` | 扫描项目和用户级技能及手动登记目录，返回技能与扫描源状态；刷新会清空解析缓存后重新扫描 |
+| `PUT /api/skills/:id`、`GET /api/skills/:id/content`、`POST /api/skills/:id/open`、`GET/POST /api/skills/sources`、`PUT/DELETE /api/skills/sources/:id` | 启停单个技能；按需读取技能文件全文供管理页预览；用本机系统默认应用打开技能文件；读取或登记手动扫描目录（绝对路径，可选关联项目），停用、启用或移除手动目录并立即返回最新扫描结果 |
 | `GET /api/directories?path=&files=1` | 浏览目录，可包含文件 |
 | `POST /api/config/:kind`、`PUT/DELETE /api/config/:kind/:id` | 新建、编辑或删除项目、迭代、要素、账户、引擎、模板等配置 |
 | `POST /api/resource-health/:id` | 按已保存配置检查本地路径或试读启用正文读取的网页，只返回 `available`。归档和仅链接资料不可试读 |

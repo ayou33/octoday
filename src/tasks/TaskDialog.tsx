@@ -17,6 +17,7 @@ import { DeliveryShortcuts } from '../plans/DeliveryShortcuts.tsx'
 import { ContextScope } from './ContextScope.tsx'
 import { LaunchCheck, LaunchSettingsLinks } from './LaunchCheck.tsx'
 import { RichTextInput } from '../rich-text/RichTextInput.tsx'
+import { effectiveInstructionChoices } from '../rich-text/skill-readability.ts'
 import { taskGoalPayload, taskGoalPreview, taskGoalValue } from './task-goal.ts'
 import { ApprovalOptions, Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, hasExecutor, message, TaskTypeOptions } from '../components/ui.tsx'
 import { localPlanDate, planDateError, taskPlanDates } from '../../shared/plans.ts'
@@ -70,6 +71,10 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
   const stages = template ? template.stages.filter(stage => stage.kind === 'agent' || stage.analyzeTest)
     .map(stage => ({ ...stage, api: (stage.engineId || defaultId).startsWith('api:') }))
     : [{ name: '任务执行', allResources: !readOnly, resourceIds: [], api: defaultId.startsWith('api:') }]
+  const instructionChoices = effectiveInstructionChoices(catalog.instructions, catalog.skills, project, {
+    engine: selected, apiFiles: form.apiFiles, directory: workspaceDirectory ?? project.directory,
+    assumeLocal: !selected && !execution.engineId && !stages.some(stage => stage.api),
+  })
   const hasProjectNotes = !!project.description.trim() || projectFields.some(({ key }) => project.context?.[key]?.trim())
   const scope = iteration ? '项目和迭代' : '项目'
   const hasGuide = !!(project.agentGuide || iteration?.agentGuide)
@@ -190,6 +195,7 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
             {scheduleError && <ErrorLine text={scheduleError} />}
           </>}
           <RichTextInput autoFocus label="任务目标" value={goal} placeholder="例如：修复报名页重复提交的问题"
+            instructions={instructionChoices} projectId={project.id}
             onChange={value => { setGoal(value); setOptimization(null); setOptimizationError('') }} />
           {catalog.promptOptimizer?.enabled && <div className="goal-optimizer">
             <div className="action-row"><button type="button" className="button compact" disabled={optimizing || !goal.text.trim() || goal.text.trim().length > maxOptimizationInput}

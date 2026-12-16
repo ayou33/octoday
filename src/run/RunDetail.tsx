@@ -12,6 +12,7 @@ import { createTaskSchedule, read, removeTaskSchedule, request, updateTaskSchedu
 import { pollVisible } from '../poll-visible.ts'
 import { pageHash } from '../routes.ts'
 import { engineCapabilities } from '../../shared/engines.ts'
+import { effectiveInstructionChoices } from '../rich-text/skill-readability.ts'
 import { Check, dateTime, Dialog, EditForm, Empty, ErrorLine, formatDuration, message, Status } from '../components/ui.tsx'
 import { ScheduleDates } from '../components/ScheduleDates.tsx'
 import { InteractionCard } from './InteractionCard.tsx'
@@ -64,6 +65,10 @@ export type RunViewProps = {
 export function RunDetail({ id, back, followOutput, setArchived, onContinue, onNewTask, onEdit, onScheduleSaved, optimizer, catalog, focusTurn, executionFocus, focusOverview, focusInteraction, focusReview, reviewItemId, evidence, focusRecovery, run, turnRevision, connected, accept }: RunViewProps & {
   run: Run; turnRevision?: number; connected: boolean; accept: (record: RunRecord) => void
 }) {
+  const instructions = useMemo(() => effectiveInstructionChoices(catalog.instructions, catalog.skills, run.project, {
+    engine: run.stages[run.stageIndex]?.engine ?? run.stages.find(stage => stage.engine)?.engine,
+    apiFiles: run.apiFiles, directory: run.project.directory,
+  }), [catalog.instructions, catalog.skills, run.project, run.stages, run.stageIndex, run.apiFiles])
   const [stageOverride, setStageOverride] = useState<number | null>(null)
   const [attemptOverride, setAttemptOverride] = useState<number | null>(null)
   const [evidencePath, setEvidencePath] = useState<string>()
@@ -596,6 +601,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
           })}
         </div>}
         <GuidanceComposer onDraftChange={setDraftDirty} key={`${run.id}:${guidanceMode.kind}`} mode={guidanceMode} disabled={busy}
+          instructions={instructions} projectId={run.project.id}
           submitting={busyAction === 'followup' || busyAction === 'start' || busyAction === 'continue'} />
       </div>
     </div>

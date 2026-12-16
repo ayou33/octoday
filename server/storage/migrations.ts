@@ -2,6 +2,7 @@ import { initializeSearch } from './history-search.ts'
 import { engineGuides } from '../../shared/engines.ts'
 import type { Provider } from '../../shared/engines.ts'
 import { legacyIterationElements } from '../../shared/context.ts'
+import { presetFixInstruction } from '../../shared/instructions.ts'
 import { terminalStatuses } from '../../shared/contracts.ts'
 import type { Iteration, IterationSnapshot, Run, RunEvent } from '../../shared/contracts.ts'
 import { isCursorExecutionError } from '../executors/local/output.ts'
@@ -19,6 +20,10 @@ export function initializeStorage(store: Store) {
     PRAGMA foreign_keys = ON;
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS configs (kind TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY (kind, id));
+    CREATE TABLE IF NOT EXISTS disabled_skills (id TEXT PRIMARY KEY, disabled_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS skill_sources (
+      id TEXT PRIMARY KEY, path TEXT NOT NULL, project_id TEXT, enabled INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL
+    );
     CREATE UNIQUE INDEX IF NOT EXISTS active_iteration_per_project ON configs(json_extract(json, '$.projectId'))
       WHERE kind = 'iterations' AND json_extract(json, '$.active') = 1 AND json_extract(json, '$.archivedAt') IS NULL;
     CREATE TABLE IF NOT EXISTS account_secrets (account_id TEXT PRIMARY KEY, sealed TEXT NOT NULL);
@@ -111,6 +116,8 @@ export function initializeStorage(store: Store) {
   seedEngines(store, 'additional-engines-v1', ['claude', 'copilot', 'opencode'])
   seedEngines(store, 'antigravity-engine-v1', ['antigravity'])
   seedBuiltinTemplates(store)
+  seedInstructions(store)
+  migrateInstructionTitle(store)
   migrateFolderResources(store)
   migrateRunStart(store)
   migrateRunSummaries(store)
@@ -120,6 +127,26 @@ export function initializeStorage(store: Store) {
   const statuses = JSON.stringify([...terminalStatuses])
   const finished = store.db.prepare('SELECT id FROM run_summaries WHERE status IN (SELECT value FROM json_each(?))').all(statuses)
   for (const { id } of finished) store.transaction(() => packRunEvents(store.db, String(id)))
+}
+
+function seedInstructions(store: Store) {
+  const version = 'instructions-seed-v1'
+  if (store.db.prepare('SELECT 1 FROM settings WHERE key = ?').get(version)) return
+  store.transaction(() => {
+    const exists = store.listConfig('instructions').some(item => item.name === presetFixInstruction.name && item.scope === 'global')
+    if (!exists) store.saveConfig('instructions', presetFixInstruction)
+    store.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(version, 'true')
+  })
+}
+
+function migrateInstructionTitle(store: Store) {
+  const version = 'instruction-title-removed-v1'
+  if (store.db.prepare('SELECT 1 FROM settings WHERE key = ?').get(version)) return
+  store.transaction(() => {
+    store.db.exec(`UPDATE configs SET json = json_remove(json, '$.title')
+      WHERE kind = 'instructions' AND json_type(json, '$.title') IS NOT NULL`)
+    store.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(version, 'true')
+  })
 }
 
 function seedEngines(store: Store, version: string, providers: Provider[]) {

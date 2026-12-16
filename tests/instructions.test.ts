@@ -1,0 +1,271 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { test } from 'node:test'
+import type { Instruction, Project } from '../shared/contracts.ts'
+import { expandInstructionBody, expandInstructions, instructionError, parseInstructionCommands, presetFixInstruction, resolveInstruction, effectiveInstructions, snapshotInstructions } from '../shared/instructions.ts'
+import { defaultPreferences } from '../shared/preferences.ts'
+import { Store } from '../server/storage/index.ts'
+import { initializeStorage } from '../server/storage/migrations.ts'
+import { Workflow } from '../server/run/workflow.ts'
+import { harness, serve, stage } from './support.ts'
+
+test('指令校验名称、长度和单个 {{input}} 占位符', () => {
+  assert.equal(instructionError(presetFixInstruction), undefined)
+  assert.match(instructionError({ ...presetFixInstruction, name: 'Fix' })!, /小写字母/)
+  assert.match(instructionError({ ...presetFixInstruction, name: '-fix' })!, /小写字母/)
+  assert.match(instructionError({ ...presetFixInstruction, name: 'a'.repeat(41) })!, /最多 40/)
+  assert.match(instructionError({ ...presetFixInstruction, description: 'a'.repeat(201) })!, /最多 200/)
+  assert.match(instructionError({ ...presetFixInstruction, body: ' ' })!, /正文/)
+  assert.match(instructionError({ ...presetFixInstruction, body: '{{other}}' })!, /占位符/)
+  assert.match(instructionError({ ...presetFixInstruction, body: '{{input}} {{input}}' })!, /只能使用一次/)
+  assert.match(instructionError({ ...presetFixInstruction, scope: 'project', projectId: undefined })!, /所属项目/)
+  assert.match(instructionError({ ...presetFixInstruction, scope: 'global', projectId: 'p1' })!, /不能指定/)
+  assert.equal(instructionError({ ...presetFixInstruction, body: '处理 {{ input }} 即可' }), undefined)
+})
+
+test('只识别行首或空白后的已注册 / 指令，避免路径和 URL 误判', () => {
+  const text = '查看 https://example.com/fix 和 src/plan\n/fix 登录页重复提交\n请先 /plan，再继续\n/fix登录'
+  assert.deepEqual(parseInstructionCommands(text).map(item => ({ name: item.name, args: item.args })), [
+    { name: 'fix', args: '登录页重复提交' },
+  ])
+  const inline = parseInstructionCommands('请先 /fix 登录页重复提交\n然后继续')
+  assert.equal(inline.length, 1)
+  assert.equal(inline[0].args, '登录页重复提交')
+  assert.equal(inline[0].raw, '/fix 登录页重复提交')
+  const expanded = expandInstructions(text, [{ ...presetFixInstruction, id: 'fix' }])
+  assert.equal(expanded.instructions.length, 1)
+  assert.equal(expanded.instructions[0]?.name, 'fix')
+  assert.match(expandInstructions('处理 /unknown 即可', [{ ...presetFixInstruction, id: 'fix' }]).remainingText, /\/unknown/)
+  assert.doesNotMatch(expanded.remainingText, /登录页重复提交/)
+  assert.match(expanded.remainingText, /请先 \/plan，再继续/)
+  assert.match(expanded.remainingText, /\/fix登录/)
+  assert.equal(expandInstructions('处理 /nope 即可', [{ ...presetFixInstruction, id: 'fix' }]).instructions.length, 0)
+})
+
+test('作用域冲突按项目、全局、内置优先级解析，停用条目不生效', () => {
+  const items = [
+    { ...presetFixInstruction, id: 'builtin' },
+    { ...presetFixInstruction, id: 'global', builtin: false },
+    { ...presetFixInstruction, id: 'project', scope: 'project' as const, projectId: 'p1', builtin: false },
+    { ...presetFixInstruction, id: 'disabled', scope: 'project' as const, projectId: 'p2', enabled: false, builtin: false },
+  ]
+  assert.equal(resolveInstruction('fix', items, 'p1')?.id, 'project')
+  assert.equal(resolveInstruction('fix', items, 'p2')?.id, 'global')
+  assert.equal(resolveInstruction('fix', items)?.id, 'global')
+  assert.equal(resolveInstruction('fix', items.filter(item => item.id !== 'global'), 'p3')?.id, 'builtin')
+  assert.deepEqual(effectiveInstructions(items, 'p1').map(item => item.id), ['project'])
+  assert.deepEqual(effectiveInstructions(items, 'p2').map(item => item.id), ['global'])
+  assert.deepEqual(effectiveInstructions(items).map(item => item.id), ['global'])
+})
+
+test('参数替换占位符或追加在正文后，仅取同一行剩余内容', () => {
+  assert.equal(expandInstructionBody('请修复：{{input}}', ' 登录页重复提交 '), '请修复：登录页重复提交')
+  assert.equal(expandInstructionBody('请修复：{{input}}', ''), '请修复：')
+  assert.equal(expandInstructionBody('保持工作区整洁。', '登录页重复提交'), '保持工作区整洁。\n\n登录页重复提交')
+  assert.equal(expandInstructionBody('保持工作区整洁。'), '保持工作区整洁。')
+  const lines = parseInstructionCommands('/fix 第一行\n第二行不传入')
+  assert.equal(lines[0]?.args, '第一行')
+})
+
+test('存储预置 /fix，并校验同范围重名、内置标记和归档项目', t => {
+  const store = new Store(':memory:')
+  t.after(() => store.close())
+  const project = store.saveConfig('projects', { name: '项目', directory: process.cwd(), description: '', testCommand: null })
+  const archived = store.saveConfig('projects', { name: '归档', directory: process.cwd(), description: '', testCommand: null, archivedAt: new Date().toISOString() })
+  const seeded = store.listConfig('instructions')
+  assert.equal(seeded.length, 1)
+  assert.equal(seeded[0]?.name, 'fix')
+  assert.equal(seeded[0]?.builtin, true)
+  assert.equal(seeded[0]?.enabled, true)
+
+  const projectFix = store.saveInstruction({ ...presetFixInstruction, scope: 'project', projectId: project.id, builtin: undefined })
+  assert.equal(projectFix.builtin, undefined)
+  assert.equal(projectFix.scope, 'project')
+  assert.ok(!('title' in projectFix))
+  assert.throws(() => store.saveInstruction({ ...presetFixInstruction, builtin: undefined }), /同名指令/)
+  assert.throws(() => store.saveInstruction({ ...presetFixInstruction, scope: 'project', projectId: project.id, builtin: undefined }), /同名指令/)
+  assert.throws(() => store.saveInstruction({ ...presetFixInstruction, scope: 'project', projectId: archived.id, builtin: undefined }), /恢复归档项目/)
+  assert.throws(() => store.saveInstruction({ ...presetFixInstruction, scope: 'project', projectId: 'missing', builtin: undefined }), /所属项目/)
+
+  const edited = store.saveInstruction({ ...seeded[0]!, description: '自定义修复', builtin: undefined }, seeded[0]!.id)
+  assert.equal(edited.builtin, true)
+  assert.equal(edited.description, '自定义修复')
+  const raw = store.db.prepare(`SELECT json FROM configs WHERE kind = 'instructions' AND id = ?`).get(seeded[0]!.id)
+  assert.ok(raw && !String(raw.json).includes('"title"'))
+
+  store.db.prepare(`UPDATE configs SET json = json_set(json, '$.title', '旧标题') WHERE kind = 'instructions'`)
+  store.db.prepare('DELETE FROM settings WHERE key = ?').run('instruction-title-removed-v1')
+  initializeStorage(store)
+  assert.ok(!store.listConfig('instructions').some(item => 'title' in item))
+  const migrated = store.db.prepare(`SELECT json FROM configs WHERE kind = 'instructions' AND id = ?`).get(seeded[0]!.id)
+  assert.ok(migrated && !String(migrated.json).includes('"title"'))
+
+  store.deleteConfig('instructions', projectFix.id)
+  assert.equal(store.getConfig('instructions', projectFix.id), undefined)
+})
+
+test('HTTP 接口创建、编辑、停用、删除全局和项目指令并汇总到 catalog', { timeout: 30000 }, async t => {
+  const h = await harness()
+  const app = await serve(h.dir)
+  t.after(async () => { await app.stop(); await h.cleanup() })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '指令项目', directory: h.project })
+  const initial = await app.api<Instruction[]>('/config/instructions')
+  assert.equal(initial.length, 1)
+  assert.equal(initial[0]?.name, 'fix')
+
+  const created = await app.api<Instruction>('/config/instructions', 'POST', {
+    name: 'review', description: '检查改动风险', body: '请审查以下改动：{{input}}', scope: 'global', enabled: true,
+  })
+  assert.ok(!('title' in created))
+  const scoped = await app.api<Instruction>('/config/instructions', 'POST', {
+    name: 'review', description: '', body: '按项目约定审查。', scope: 'project', projectId: project.id, enabled: true,
+  })
+  await assert.rejects(app.api('/config/instructions', 'POST', {
+    name: 'review', description: '', body: '重复', scope: 'global', enabled: true,
+  }), /同名指令/)
+  await assert.rejects(app.api('/config/instructions', 'POST', {
+    name: 'Bad Name', description: '', body: '正文', scope: 'global', enabled: true,
+  }), /小写字母/)
+
+  const disabled = await app.api<Instruction>(`/config/instructions/${created.id}`, 'PUT', {
+    ...created, description: '审查改动', enabled: false, expectedConfig: created,
+  })
+  assert.equal(disabled.enabled, false)
+  assert.equal(disabled.description, '审查改动')
+  const catalog = await app.api<{ instructions: Instruction[] }>('/catalog')
+  assert.equal(catalog.instructions.length, 3)
+  assert.ok(catalog.instructions.some(item => item.id === scoped.id))
+
+  await app.api(`/config/instructions/${scoped.id}`, 'DELETE')
+  assert.equal((await app.api<Instruction[]>('/config/instructions')).length, 2)
+})
+
+
+test('展开快照记录原始文本、命中条目和最终注入章节', () => {
+  const definitions = [
+    { ...presetFixInstruction, id: 'fix' },
+    { id: 'review', name: 'review', description: '', body: '检查 {{input}} 风险', scope: 'global' as const, enabled: true },
+  ]
+  const text = '/fix\n请 /review 登录页\n保留'
+  const snapshot = snapshotInstructions(text, definitions)
+  assert.equal(snapshot.original, text)
+  assert.deepEqual(snapshot.instructions.map(item => [item.name, item.args, item.source, item.scope]), [
+    ['fix', '', 'builtin', 'global'],
+    ['review', '登录页', 'custom', 'global'],
+  ])
+  assert.equal(snapshot.instructions[1]?.body, '检查 登录页 风险')
+  assert.equal(snapshot.section, `## 本次指令\n- /fix：${presetFixInstruction.body}\n- /review：检查 登录页 风险`)
+  assert.equal(snapshot.injected, `${snapshot.section}\n\n${text}`)
+})
+
+test('任务提示词在目标前注入本次指令并保存快照，已保存任务开始和重试沿用规则', { timeout: 30000 }, async t => {
+  const h = await harness()
+  const store = new Store(':memory:')
+  const workflow = new Workflow(store, () => defaultPreferences, () => '')
+  t.after(async () => { await workflow.close(); store.close(); await h.cleanup() })
+  const project = store.saveConfig('projects', { name: '指令项目', directory: h.project, description: '', testCommand: null })
+  const engine = store.saveConfig('engines', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
+  const instruction = store.saveInstruction({
+    ...presetFixInstruction, name: 'review', description: '', body: '检查 {{input}} 风险',
+    scope: 'project', projectId: project.id, enabled: true,
+  })
+  const goal = '/review 登录页\n补充说明'
+  const input = { requestId: randomUUID(), projectId: project.id, engineId: engine.id, brief: '', goal }
+  const preview = await workflow.previewNewTask(input, 0)
+  assert.match(preview.text, /## 本次指令\n- \/review：检查 登录页 风险\n\n## 任务目标\n\/review 登录页\n补充说明/)
+  assert.ok(preview.text.indexOf('## 本次指令') < preview.text.indexOf('## 任务目标'))
+
+  const run = await workflow.dispatch(input)
+  await workflow.waitForCleanup()
+  const finished = workflow.requireRun(run.id)
+  assert.equal(finished.status, 'succeeded', finished.error)
+  const promptEvent = store.history(finished.id, 0).find(event => event.kind === 'input')
+  const sentText = (promptEvent?.data as { text: string }).text
+  assert.equal(sentText, preview.text)
+  assert.equal(finished.instructionSnapshot?.section, '## 本次指令\n- /review：检查 登录页 风险')
+  assert.equal(finished.instructionSnapshot?.injected, '## 本次指令\n- /review：检查 登录页 风险\n\n' + goal)
+
+  const saved = await workflow.dispatch({ ...input, requestId: randomUUID(), goal: '/review 保存前', start: false })
+  assert.match(saved.instructionSnapshot?.section ?? '', /检查 保存前 风险/)
+  store.saveInstruction({ ...instruction, body: '更新后的正文：{{input}}' }, instruction.id)
+  const savedPreview = await workflow.previewPrompt(saved.id, 0)
+  assert.match(savedPreview.text, /## 本次指令\n- \/review：更新后的正文：保存前/)
+  await workflow.start(saved.id)
+  await workflow.waitForCleanup()
+  assert.match(workflow.requireRun(saved.id).instructionSnapshot?.section ?? '', /更新后的正文：保存前/)
+  const savedInput = store.history(saved.id, 0).find(event => event.kind === 'input')
+  assert.match((savedInput?.data as { text: string }).text, /## 本次指令\n- \/review：更新后的正文：保存前/)
+
+  const failedInput = { ...input, requestId: randomUUID(), goal: '/review FIXTURE_GOAL_IMAGE' }
+  const failed = await workflow.dispatch(failedInput)
+  await workflow.waitForCleanup()
+  const failedRun = workflow.requireRun(failed.id)
+  assert.equal(failedRun.status, 'failed')
+  const oldSnapshot = failedRun.instructionSnapshot?.section
+  assert.match(oldSnapshot ?? '', /更新后的正文：FIXTURE_GOAL_IMAGE/)
+  store.saveInstruction({ ...instruction, body: '第三次修改：{{input}}' }, instruction.id)
+  assert.match(workflow.requireRun(failed.id).instructionSnapshot?.section ?? '', /更新后的正文：FIXTURE_GOAL_IMAGE/)
+  await workflow.retry(failed.id, false)
+  await workflow.waitForCleanup()
+  const retried = workflow.requireRun(failed.id)
+  assert.equal(retried.instructionSnapshot?.section, oldSnapshot)
+  const retriedPrompts = store.history(failed.id, 0).filter(event => event.kind === 'input')
+  assert.ok(retriedPrompts.length >= 2)
+  assert.equal(retried.attempts[0]?.length, 2)
+  assert.match((retriedPrompts.at(-1)?.data as { text: string }).text, /更新后的正文：FIXTURE_GOAL_IMAGE/)
+  assert.doesNotMatch((retriedPrompts.at(-1)?.data as { text: string }).text, /第三次修改/)
+  assert.equal(workflow.requireRun(finished.id).instructionSnapshot?.section, '## 本次指令\n- /review：检查 登录页 风险')
+})
+
+test('追加消息按共享规则展开并保存快照，排队消息沿用提交时定义', { timeout: 30000 }, async t => {
+  const h = await harness()
+  const store = new Store(':memory:')
+  const workflow = new Workflow(store, () => defaultPreferences, () => '')
+  t.after(async () => { await workflow.close(); store.close(); await h.cleanup() })
+  const project = store.saveConfig('projects', { name: '追加项目', directory: h.project, description: '', testCommand: null })
+  const engine = store.saveConfig('engines', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
+  const template = store.saveConfig('templates', { name: '等待补充', description: '', stages: [stage('等待', { prompt: 'REQUEST_INPUT', advance: 'manual' })] })
+  const instruction = store.saveInstruction({
+    ...presetFixInstruction, name: 'review', description: '', body: '检查 {{input}} 风险',
+    scope: 'global', builtin: undefined, enabled: true,
+  })
+  const run = await workflow.dispatch({ requestId: randomUUID(), projectId: project.id, engineId: engine.id, templateId: template.id, brief: '', goal: '原始目标' })
+  for (let i = 0; i < 400 && workflow.requireRun(run.id).status !== 'waiting_approval'; i++) await delay(25)
+  const waiting = workflow.requireRun(run.id)
+  assert.equal(waiting.status, 'waiting_approval')
+  await workflow.followup(run.id, '/review 补充指令 排队', undefined, 'next')
+  const queued = workflow.requireRun(run.id).queuedFollowups?.[0]
+  assert.ok(queued?.instructionSnapshot)
+  assert.equal(queued.instructionSnapshot.section, '## 本次指令\n- /review：检查 补充指令 排队 风险')
+  assert.match(queued.instructionSnapshot.injected, /\/review 补充指令 排队$/)
+  store.saveInstruction({ ...instruction, body: '修改后的正文：{{input}}' }, instruction.id)
+  const approval = waiting.pending.find(item => item.type === 'approval')!
+  await workflow.answer(run.id, approval.id, { choice: approval.choices![0]!.id })
+  for (let i = 0; i < 400; i++) {
+    const current = workflow.requireRun(run.id)
+    if (current.pending.some(item => item.type === 'question') || current.status !== 'running') break
+    await delay(25)
+  }
+  const question = workflow.requireRun(run.id).pending.find(item => item.type === 'question')!
+  const option = question.questions![0]!.choices[0]!.id
+  await workflow.answer(run.id, question.id, { answers: { scope: [option] } })
+  for (let i = 0; i < 400; i++) {
+    const current = workflow.requireRun(run.id)
+    if (current.attempts[0]?.[0]?.output?.includes('已补充') || terminal(current.status)) break
+    await delay(25)
+  }
+  const finished = workflow.requireRun(run.id)
+  assert.match(finished.attempts[0]?.[0]?.output ?? '', /已补充/)
+  const followupInput = store.history(run.id, 0).filter(event => event.kind === 'input' && event.name === '补充消息').at(-1)
+  assert.ok(followupInput)
+  const snapshot = (followupInput.data as { instructionSnapshot?: { section: string; injected: string } }).instructionSnapshot
+  assert.equal(snapshot?.section, '## 本次指令\n- /review：检查 补充指令 排队 风险')
+  assert.match(snapshot?.injected ?? '', /## 本次指令\n- \/review：检查 补充指令 排队 风险\n\n\/review 补充指令 排队/)
+  assert.doesNotMatch(JSON.stringify(followupInput.data), /修改后的正文/)
+})
+
+function terminal(status: string) {
+  return ['succeeded', 'failed', 'stopped', 'interrupted', 'waiting_stage'].includes(status)
+}

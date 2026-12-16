@@ -10,7 +10,7 @@ import { pollVisible } from './poll-visible.ts'
 import { applyTheme, watchSystemTheme } from './preferences/theme.ts'
 import { storageKeys, writeStored } from './storage.ts'
 
-const emptyCatalog: Catalog = { projects: [], iterations: [], resources: [], accounts: [], engines: [], templates: [] }
+const emptyCatalog: Catalog = { projects: [], iterations: [], resources: [], accounts: [], engines: [], templates: [], instructions: [], skills: [] }
 const emptyTasks = [] as NonNullable<WorkspaceStatus['plans']['data']>['tasks']
 
 export function useWorkspaceData() {

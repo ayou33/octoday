@@ -199,7 +199,8 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
   }
   const reviewSection = run.reviewItems?.length
     ? `## 验收清单\n${run.reviewItems.map(reviewLine).join('\n')}` : ''
-  const goalSection = [`## 任务目标\n${goal}`, reviewSection].filter(Boolean).join('\n\n')
+  const instructionSection = run.instructionSnapshot?.section ?? ''
+  const goalSection = [instructionSection, `## 任务目标\n${goal}`, reviewSection].filter(Boolean).join('\n\n')
   const guideSection = guides.size && [
     '## Agent 指引',
     prompt('guide-precedence'),
@@ -280,7 +281,7 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
     if (stage.promptOverride && !desktop) {
       const useHandoff = run.continuation?.mode === 'handoff'
       trackAdditions(new Set(['goal', 'previous', 'tests', 'artifacts', ...(useHandoff ? ['handoff'] : [])]))
-      const text = [stage.promptOverride, reviewSection, useHandoff && handoff, artifacts, priorStage, results].filter(Boolean).join('\n\n')
+      const text = [instructionSection, stage.promptOverride, reviewSection, useHandoff && handoff, artifacts, priorStage, results].filter(Boolean).join('\n\n')
       return { text: withReadOnlyBoundary(run, text),
         context: manifest('custom', new Map(), false, additions) }
     }

@@ -2,6 +2,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useLayoutEffec
 import { ChevronDown, ChevronRight, Inbox, Settings2, Sparkle } from 'lucide-react'
 import type { Iteration, Project, Run } from '../shared/contracts.ts'
 import type { ReviewItem } from '../shared/task-review.ts'
+import { effectiveInstructions } from '../shared/instructions.ts'
 import type { WorkspaceOption } from '../shared/workspaces.ts'
 import { request, runAction } from './api.ts'
 import { PlanBrief } from './plans/PlanBrief.tsx'
@@ -18,6 +19,7 @@ import type { Page } from './routes.ts'
 const AccountsView = lazy(() => import('./config/AccountsView.tsx').then(module => ({ default: module.AccountsView })))
 const ProjectsView = lazy(() => import('./projects/ProjectsView.tsx').then(module => ({ default: module.ProjectsView })))
 const TemplatesView = lazy(() => import('./config/TemplatesView.tsx').then(module => ({ default: module.TemplatesView })))
+const CommandsView = lazy(() => import('./config/CommandsView.tsx').then(module => ({ default: module.CommandsView })))
 const EnginesView = lazy(() => import('./config/EnginesView.tsx').then(module => ({ default: module.EnginesView })))
 const PlansView = lazy(() => import('./plans/PlansView.tsx').then(module => ({ default: module.PlansView })))
 const PreferencesView = lazy(() => import('./preferences/PreferencesView.tsx').then(module => ({ default: module.PreferencesView })))
@@ -32,7 +34,7 @@ const TaskDialog = lazy(() => import('./tasks/TaskDialog.tsx').then(module => ({
 const FirstReadOnlyTask = lazy(() => import('./tasks/FirstReadOnlyTask.tsx').then(module => ({ default: module.FirstReadOnlyTask })))
 const ContinueTaskDialog = lazy(() => import('./tasks/ContinueTaskDialog.tsx').then(module => ({ default: module.ContinueTaskDialog })))
 const workspacePages: Page[] = ['projects', 'runs', 'plans', 'experiences', 'help', 'about']
-const configurationPages: Page[] = ['settings', 'templates', 'accounts', 'prompts', 'preferences', 'storage']
+const configurationPages: Page[] = ['settings', 'templates', 'commands', 'accounts', 'prompts', 'preferences', 'storage']
 const catalogFreePages = new Set<Page>(['help', 'about'])
 
 export function App() {
@@ -170,7 +172,7 @@ export function App() {
         {preferences.dataDirectory && <TaskNotifications key={preferences.dataDirectory} dataDirectory={preferences.dataDirectory} />}
       </div></header>
       <main ref={viewport} className="workspace-scroll">
-        <div className={`main-content${route.page === 'runs' && route.id ? ' run-main' : ''}${route.page === 'preferences' || route.page === 'prompts' || route.page === 'storage' ? ' preferences-main' : ''}`}>
+        <div className={`main-content${route.page === 'runs' && route.id ? ' run-main' : ''}${route.page === 'preferences' || route.page === 'prompts' || route.page === 'commands' || route.page === 'storage' ? ' preferences-main' : ''}`}>
           <ErrorLine text={error || serviceError} />
           {usesCatalog && catalogError && <ErrorLine text={`读取项目与配置失败。${catalogError}`} />}
           {route.page === 'plans' && planError && <ErrorLine text={`刷新排期摘要失败。${planError}`} />}
@@ -206,6 +208,7 @@ export function App() {
                 setArchived={setArchived} />
             </>}
             {route.page === 'templates' && <TemplatesView key={route.id} catalog={catalog} refresh={refresh} editId={route.id} />}
+            {route.page === 'commands' && <CommandsView catalog={catalog} refresh={refresh} />}
             {route.page === 'settings' && <EnginesView catalog={catalog} refresh={refresh} />}
             {route.page === 'accounts' && <AccountsView key={preferences.dataDirectory} catalog={catalog} refresh={refresh} />}
             {route.page === 'preferences' && <PreferencesView preferences={preferences} catalog={catalog}
@@ -219,9 +222,9 @@ export function App() {
       </main>
     </div>
     {taskProject && (!taskTarget?.iterationId || taskIteration) && <Suspense fallback={null}>{taskTarget?.parent
-      ? <ContinueTaskDialog dataDirectory={preferences.dataDirectory} parent={taskTarget.parent} reviewItem={taskTarget.reviewItem} handoffOnly={taskTarget.handoffOnly} close={() => setTaskTarget(null)} onStart={taskReady} />
+      ? <ContinueTaskDialog dataDirectory={preferences.dataDirectory} parent={taskTarget.parent} reviewItem={taskTarget.reviewItem} handoffOnly={taskTarget.handoffOnly} catalog={catalog} close={() => setTaskTarget(null)} onStart={taskReady} />
       : taskTarget?.firstReadOnly ? <FirstReadOnlyTask project={taskProject} iteration={taskIteration} directory={taskTarget.workspaceDirectory}
-        engines={catalog.engines} modelApis={catalog.modelApis} close={() => setTaskTarget(null)} onStart={taskReady} />
+        engines={catalog.engines} modelApis={catalog.modelApis} instructions={effectiveInstructions([...catalog.instructions, ...(catalog.skills ?? [])], taskProject.id)} close={() => setTaskTarget(null)} onStart={taskReady} />
       : <TaskDialog project={taskProject} iteration={taskIteration} workspaceDirectory={taskTarget?.workspaceDirectory} chooseProjectScope={taskTarget?.chooseProjectScope} run={taskTarget?.edit} catalog={catalog}
         preferences={preferences} close={() => setTaskTarget(null)} onStart={taskReady} />}</Suspense>}
   </div>

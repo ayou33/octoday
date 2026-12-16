@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { links } from './links.ts'
 import { RichImagePreview } from './RichImagePreview.tsx'
 import { Fragment, Schema, Slice } from 'prosemirror-model'
@@ -11,7 +11,13 @@ import { history, redo, undo } from 'prosemirror-history'
 import 'prosemirror-view/style/prosemirror.css'
 import '../styles/rich-text.css'
 import { goalImageTypes, inlineParts, maxGoalImageBytes, maxGoalImages } from '../../shared/goal-images.ts'
+import { parseInstructionCommands, resolveInstruction } from '../../shared/instructions.ts'
+import type { InstructionChoice } from '../../shared/contracts.ts'
+import { isSkill } from '../../shared/skills.ts'
 import type { RichImage, RichTextValue } from './RichTextContent.tsx'
+import { InstructionMenu } from './InstructionMenu.tsx'
+import { InstructionPreview } from './InstructionPreview.tsx'
+import { flattenInstructionGroups, instructionMenuGroups, slashQuery } from './instruction-menu.ts'
 import { ErrorLine } from '../components/ui.tsx'
 
 const schema = new Schema({ nodes: {
@@ -47,30 +53,93 @@ function linkDecorations(doc: EditorNode) {
   return DecorationSet.create(doc, decorations)
 }
 
-const linkPlugin = new Plugin({
-  state: { init: (_, state) => linkDecorations(state.doc), apply: (tr, previous) => tr.docChanged ? linkDecorations(tr.doc) : previous },
-  props: { decorations(state) {
-    const decorations = this.getState(state) ?? DecorationSet.empty
-    const { from, empty } = state.selection
-    const active = empty && decorations.find(from, from).find(link => link.from < from && from < link.to)
-    return active ? decorations.add(state.doc, [Decoration.inline(active.from, active.to, { class: 'rich-link-editing' })]) : decorations
-  } },
-})
+function commandDecorations(doc: EditorNode, instructions: readonly InstructionChoice[], projectId?: string) {
+  if (!instructions.length) return []
+  const decorations: Decoration[] = []
+  let previous = ''
+  doc.forEach((node, pos) => {
+    if (!node.text) {
+      previous = '￼'
+      return
+    }
+    const beforeWhitespace = previous === '' || /\s/.test(previous)
+    for (const command of parseInstructionCommands(node.text)) {
+      if (command.start === 0 && !beforeWhitespace) continue
+      const instruction = resolveInstruction(command.name, instructions, projectId)
+      if (!instruction) continue
+      decorations.push(Decoration.inline(pos + command.start, pos + command.start + 1 + command.name.length, {
+        class: 'rich-command', title: `将按 /${command.name} 展开`,
+      }))
+    }
+    previous = node.text.slice(-1)
+  })
+  return decorations
+}
 
 export function RichTextInput({ label, placeholder, value, onChange, autoFocus = false, maxLength = 100_000, compact = false,
-  hideHint = false, onModEnter, onModShiftEnter }: {
+  hideHint = false, onModEnter, onModShiftEnter, instructions, projectId }: {
   label: string; placeholder: string; value: RichTextValue; onChange: (value: RichTextValue) => void; autoFocus?: boolean; maxLength?: number
   compact?: boolean; hideHint?: boolean; onModEnter?: () => void; onModShiftEnter?: () => void
+  instructions?: readonly InstructionChoice[]; projectId?: string
 }) {
   const id = useId()
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
-  const latest = useRef({ value, onChange, maxLength, onModEnter, onModShiftEnter })
-  latest.current = { value, onChange, maxLength, onModEnter, onModShiftEnter }
+  const latest = useRef({ value, onChange, maxLength, onModEnter, onModShiftEnter, instructions, projectId })
+  latest.current = { value, onChange, maxLength, onModEnter, onModShiftEnter, instructions, projectId }
   const [error, setError] = useState('')
   const [preview, setPreview] = useState<string | null>(null)
+  const [menu, setMenu] = useState<{ query: string; slashPos: number; to: number } | null>(null)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const menuRef = useRef<{ query: string; slashPos: number; to: number } | null>(null)
+  const activeRef = useRef(0)
+  const dismissedRef = useRef<string | null>(null)
+  const selectRef = useRef<(name: string) => void>(() => {})
   useLayoutEffect(() => {
     const blobUrls = new Set<string>()
+    const closeMenu = () => {
+      menuRef.current = null
+      setMenu(null)
+    }
+    const updateMenu = (view: EditorView, state: EditorState) => {
+      if (view.composing || !state.selection.empty) {
+        if (menuRef.current) closeMenu()
+        return
+      }
+      const from = state.selection.from
+      const before = state.doc.textBetween(0, from, '\n')
+      const line = before.slice(before.lastIndexOf('\n') + 1)
+      const found = slashQuery(line)
+      if (!found) {
+        dismissedRef.current = null
+        if (menuRef.current) closeMenu()
+        return
+      }
+      const slashPos = from - (line.length - found.start)
+      const key = `${slashPos}:${found.query}`
+      if (dismissedRef.current === key) {
+        if (menuRef.current) closeMenu()
+        return
+      }
+      const next = { query: found.query, slashPos, to: from }
+      const previous = menuRef.current
+      if (!previous || previous.slashPos !== next.slashPos || previous.query !== next.query) {
+        activeRef.current = 0
+        setActiveIndex(0)
+      }
+      menuRef.current = next
+      setMenu(next)
+    }
+    const selectName = (name: string) => {
+      const view = editor.current
+      const current = menuRef.current
+      if (!view || !current) return
+      view.dispatch(view.state.tr.insertText(`/${name} `, current.slashPos, current.to).scrollIntoView())
+      dismissedRef.current = null
+      closeMenu()
+      view.focus()
+    }
+    selectRef.current = selectName
     const newline = (state: EditorState, dispatch?: EditorView['dispatch']) => {
       dispatch?.(state.tr.insertText('\n').scrollIntoView())
       return true
@@ -85,8 +154,19 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
       action()
       return true
     }
+    const decorationPlugin = new Plugin({
+      state: { init: (_, state) => linkDecorations(state.doc), apply: (tr, previous) => tr.docChanged ? linkDecorations(tr.doc) : previous },
+      props: { decorations(state) {
+        const base = this.getState(state) ?? DecorationSet.empty
+        const commands = commandDecorations(state.doc, latest.current.instructions ?? [], latest.current.projectId)
+        const decorations = commands.length ? base.add(state.doc, commands) : base
+        const { from, empty } = state.selection
+        const active = empty && decorations.find(from, from).find(link => link.from < from && from < link.to)
+        return active ? decorations.add(state.doc, [Decoration.inline(active.from, active.to, { class: 'rich-link-editing' })]) : decorations
+      } },
+    })
     const view: EditorView = new EditorView(host.current!, {
-      state: EditorState.create({ doc: documentFrom(latest.current.value), plugins: [history(), linkPlugin,
+      state: EditorState.create({ doc: documentFrom(latest.current.value), plugins: [history(), decorationPlugin,
         keymap({ Enter: newline, 'Shift-Enter': newline, 'Mod-Enter': shortcut('onModEnter'), 'Mod-Shift-Enter': shortcut('onModShiftEnter'),
           'Mod-z': undo, 'Shift-Mod-z': redo, 'Mod-y': redo, 'Mod-Home': boundary(false), 'Mod-End': boundary(true) }), keymap(baseKeymap)] }),
       attributes: { ...(autoFocus && { autofocus: '' }), role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': id,
@@ -103,7 +183,48 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
           latest.current.onChange(nextValue)
           setError('')
         }
+        const skipMenu = !!tr.getMeta('skipInstructionMenu')
         view.updateState(next)
+        if (!skipMenu) updateMenu(view, next)
+      },
+      handleKeyDown(_view, event) {
+        if (event.isComposing || event.keyCode === 229) return false
+        const current = menuRef.current
+        if (!current) return false
+        const items = flattenInstructionGroups(instructionMenuGroups(latest.current.instructions ?? [], current.query))
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          event.stopPropagation()
+          dismissedRef.current = `${current.slashPos}:${current.query}`
+          closeMenu()
+          return true
+        }
+        if (!items.length) return false
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault()
+          const step = event.key === 'ArrowDown' ? 1 : -1
+          const index = (activeRef.current + step + items.length) % items.length
+          activeRef.current = index
+          setActiveIndex(index)
+          return true
+        }
+        if (event.key === 'Enter' || event.key === 'Tab') {
+          event.preventDefault()
+          const item = items[Math.max(0, Math.min(activeRef.current, items.length - 1))]
+          if (item) selectName(item.name)
+          return true
+        }
+        return false
+      },
+      handleDOMEvents: {
+        compositionend(view) {
+          queueMicrotask(() => { if (!view.isDestroyed) updateMenu(view, view.state) })
+          return false
+        },
+        blur() {
+          closeMenu()
+          return false
+        },
       },
       handlePaste(view, event, slice) {
         const clipboard = event.clipboardData
@@ -150,14 +271,29 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
     const view = editor.current
     if (!view) return
     const doc = documentFrom(value)
-    if (!view.state.doc.eq(doc)) view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, doc.content))
+    if (!view.state.doc.eq(doc)) view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, doc.content).setMeta('skipInstructionMenu', true))
   }, [value])
 
+  const instructionKey = (instructions ?? []).map(item => isSkill(item)
+    ? [item.id, item.kind, item.name, item.title, item.description, item.path, item.level, item.projectId, item.enabled].join(':')
+    : [item.id, item.name, item.description, item.body, item.scope, item.projectId, item.enabled, item.builtin].join(':')).join('|')
+  useEffect(() => {
+    const view = editor.current
+    if (view) view.dispatch(view.state.tr.setMeta('skipInstructionMenu', true))
+  }, [instructionKey, projectId])
+
+  const groups = menu ? instructionMenuGroups(instructions ?? [], menu.query) : []
   return <div className={`field${compact ? ' field--compact-rich' : ''}`}>
     <span id={id} className={compact ? 'visually-hidden' : undefined} onClick={() => editor.current?.focus()}>{label}</span>
-    <div ref={host} className={value.text || value.images.length ? '' : 'rich-empty'} />
-    {!hideHint && <small id={id + '-hint'}>可粘贴图片，点击图片可预览，也可用退格或 Delete 删除；按住 Ctrl 或 ⌘ 点击链接可打开。</small>}
+    <div className="rich-input-shell" data-instruction-menu-open={menu ? 'true' : undefined}>
+      <div ref={host} className={value.text || value.images.length ? '' : 'rich-empty'} />
+      {menu && <InstructionMenu groups={groups} activeIndex={activeIndex}
+        onSelect={item => selectRef.current(item.name)}
+        onHover={index => { activeRef.current = index; setActiveIndex(index) }} />}
+    </div>
+    {!hideHint && <small id={id + '-hint'}>可粘贴图片，点击图片可预览，也可用退格或 Delete 删除；输入 / 可引用指令；按住 Ctrl 或 ⌘ 点击链接可打开。</small>}
     <ErrorLine text={error} />
+    {instructions !== undefined && <InstructionPreview text={value.text} instructions={instructions} projectId={projectId} />}
     <RichImagePreview src={preview} onClose={() => { setPreview(null); editor.current?.focus() }} />
   </div>
 }

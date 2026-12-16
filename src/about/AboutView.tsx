@@ -29,7 +29,7 @@ export function AboutView() {
         <p>界面正文使用 <strong>HarmonyOS Sans</strong>（© Huawei Device Co., Ltd.），依照 HarmonyOS Sans Fonts License Agreement 使用。</p>
         <ul className="about-points">
           <li>字体以 woff2 分片随包提供，浏览器按页面实际用到的字符加载对应分片；未覆盖的字符回退到系统字体。</li>
-          <li>代码、日志和等宽标识继续使用系统等宽字体（优先 JetBrains Mono、Cascadia Mono 等）。</li>
+          <li>代码、日志和等宽标识继续使用系统等宽字体（优先 Consolas，其次 JetBrains Mono、Cascadia Mono 等）。</li>
           <li>许可原文保存在 <a href="/fonts/LICENSE-HarmonyOS-Sans.txt" target="_blank" rel="noreferrer">fonts/LICENSE-HarmonyOS-Sans.txt</a>。</li>
         </ul>
       </section>

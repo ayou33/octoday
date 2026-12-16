@@ -11,6 +11,7 @@ import { createDesktopNotifier } from './desktop-notifications.ts'
 import { TaskNotificationDelivery } from './task-notification-delivery.ts'
 import { terminalExitConfirmation, watchTerminalExit } from './terminal-exit.ts'
 import { Workflow } from './run/workflow.ts'
+import { SkillCatalog } from './skills.ts'
 import { ExperienceLearning } from './experience-learning.ts'
 import { serveWorkspaceMcp } from './workspace/mcp.ts'
 import { AutomaticWorkspaceMcp } from './workspace/mcp-setup.ts'
@@ -38,7 +39,8 @@ const vite = dev ? await (await import('vite')).createServer({ root, server: {
 const { defaultDataDirectory, preferencesFile } = workbenchPaths(root)
 let preferences = loadPreferences(preferencesFile, defaultDataDirectory)
 let store = new Store(resolve(preferences.dataDirectory, 'workbench.sqlite'))
-let workflow = new Workflow(store, () => preferences, workbenchOrigin)
+const skillCatalog = new SkillCatalog()
+let workflow = new Workflow(store, () => preferences, workbenchOrigin, skillCatalog)
 const automaticMcp = new AutomaticWorkspaceMcp(preferencesFile, () => store)
 let workspaceScan: NodeJS.Timeout | undefined
 let switchingDirectory = false
@@ -79,7 +81,7 @@ async function refreshWorkspaceMcp(background = false) {
 
 const apiDeps: ApiDeps = {
   root, store: () => store, workflow: () => workflow, preferences: () => preferences,
-  automaticMcp, taskNotifications, eventStreams, refreshWorkspaceMcp, workbenchOrigin, experienceLearning,
+  automaticMcp, taskNotifications, eventStreams, refreshWorkspaceMcp, workbenchOrigin, experienceLearning, skills: skillCatalog,
 }
 
 async function updatePreferences(next: Preferences) {
@@ -110,7 +112,7 @@ async function updatePreferences(next: Preferences) {
     const target = store.copyTo(resolve(directory, 'workbench.sqlite'), () => savePreferences(preferencesFile, updated))
     preferences = updated
     store = target
-    workflow = new Workflow(store, () => preferences, workbenchOrigin)
+    workflow = new Workflow(store, () => preferences, workbenchOrigin, skillCatalog)
     for (const stream of eventStreams) stream.end()
     unsubscribeTaskNotices()
     unsubscribeTaskNotices = watchTaskNotices()

@@ -3,7 +3,8 @@ import { TriangleAlert } from 'lucide-react'
 import { continuationLabels, continuationSession } from '../../shared/continuations.ts'
 import type { SessionContextUsage } from '../../shared/continuations.ts'
 import { isApiExecutor } from '../../shared/contracts.ts'
-import type { Dispatch, Run } from '../../shared/contracts.ts'
+import type { Catalog, Dispatch, Run } from '../../shared/contracts.ts'
+import { effectiveInstructionChoices } from '../rich-text/skill-readability.ts'
 import { readOnlyBlocker, readOnlyWarning } from '../../shared/read-only.ts'
 import { goalImageUrl } from '../../shared/goal-images.ts'
 import { reviewImageId } from '../../shared/task-review.ts'
@@ -15,8 +16,8 @@ import { useTaskDraft } from './useTaskDraft.tsx'
 import { taskGoalPayload, taskGoalValue } from './task-goal.ts'
 import { Check, Dialog, DisclosureSummary, EditForm } from '../components/ui.tsx'
 
-export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffOnly, close, onStart }: {
-  dataDirectory: string; parent: Run; reviewItem?: ReviewItem; handoffOnly?: boolean; close: () => void; onStart: (run: Run) => void
+export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffOnly, catalog, close, onStart }: {
+  dataDirectory: string; parent: Run; reviewItem?: ReviewItem; handoffOnly?: boolean; catalog: Catalog; close: () => void; onStart: (run: Run) => void
 }) {
   const [goal, setGoal] = useState(() => {
     if (!reviewItem) return taskGoalValue()
@@ -39,6 +40,8 @@ export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffO
   const warning = (inspect || (!write && parent.readOnly)) && readOnlyWarning(sourceEngine)
   const canResume = !handoffOnly && !write && !inspect && !!source && !isApiExecutor(source.engine)
   const empty = !goal.text.trim() && !goal.images.length
+  const instructionChoices = effectiveInstructionChoices(catalog.instructions, catalog.skills, parent.project,
+    { engine: sourceEngine, apiFiles: parent.apiFiles, directory: parent.workspaceDirectory ?? parent.project.directory })
 
   const draft = useTaskDraft(draftPrefix(dataDirectory, parent.project.id, parent.iteration?.id,
     parent.workspaceDirectory, undefined, parent.id, reviewItem?.id), { text: goal.text }, (saved, initial) => {
@@ -67,7 +70,8 @@ export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffO
       onSubmit={() => start(canResume ? 'resume' : 'handoff')}
       onSave={canResume ? () => start('handoff') : undefined} saveLabel={continuationLabels.handoff} saveDisabled={empty}>
       {draft.notice}
-      <RichTextInput autoFocus label="任务目标" value={goal} placeholder="说明这次要修改什么" onChange={setGoal} />
+      <RichTextInput autoFocus label="任务目标" value={goal} placeholder="说明这次要修改什么" onChange={setGoal}
+        instructions={instructionChoices} projectId={parent.project.id} />
       {reviewItem && <a href={`#/runs/${encodeURIComponent(parent.id)}?review=1`} target="_blank" rel="noreferrer">查看原验收记录</a>}
       {reviewItem?.review?.screenshot && <div>
         <Check checked={includeScreenshot} onChange={setIncludeScreenshot}>随任务发送验收截图给执行器</Check>

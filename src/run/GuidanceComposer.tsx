@@ -1,10 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { FileOutput, ListEnd, MessageSquarePlus, Play, Send } from 'lucide-react'
 import { runFollowupMaxLength } from '../../shared/contracts.ts'
-import type { QueuedRunFollowup, RunFollowupDelivery } from '../../shared/contracts.ts'
+import type { InstructionChoice, QueuedRunFollowup, RunFollowupDelivery } from '../../shared/contracts.ts'
 import { continuationLabels } from '../../shared/continuations.ts'
 import type { RichTextValue } from '../rich-text/RichTextContent.tsx'
 import { RichTextInput } from '../rich-text/RichTextInput.tsx'
+import { InstructionMenu } from '../rich-text/InstructionMenu.tsx'
+import { InstructionPreview } from '../rich-text/InstructionPreview.tsx'
+import { flattenInstructionGroups, instructionMenuGroups, slashQuery } from '../rich-text/instruction-menu.ts'
 import { RunBorderRibbon } from './RunBorderRibbon.tsx'
 
 export type GuidanceMode =
@@ -36,17 +39,24 @@ export type GuidanceMode =
 
 const emptyGoal = (): RichTextValue => ({ text: '', images: [] })
 
-export function GuidanceComposer({ mode, disabled, submitting, onDraftChange }: {
+export function GuidanceComposer({ mode, disabled, submitting, onDraftChange, instructions, projectId }: {
   onDraftChange?: (dirty: boolean) => void
   mode: GuidanceMode
   disabled: boolean
   submitting: boolean
+  instructions?: readonly InstructionChoice[]
+  projectId?: string
 }) {
   const [{ draft, goal, revoked }, setDrafts] = useState<{ draft: string; goal: RichTextValue; revoked: QueuedRunFollowup[] }>({
     draft: '', goal: emptyGoal(), revoked: [],
   })
   const [error, setError] = useState('')
   const [receipt, setReceipt] = useState('')
+  const [cursor, setCursor] = useState(0)
+  const [composing, setComposing] = useState(false)
+  const [menuActive, setMenuActive] = useState(0)
+  const [menuDismissed, setMenuDismissed] = useState<string | null>(null)
+  const pendingCaret = useRef<number | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const tooltipId = useId()
   const rich = mode.kind === 'start' || mode.kind === 'continue'
@@ -55,6 +65,11 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange }: 
   useEffect(() => { onDraftChange?.(hasContent) }, [hasContent, onDraftChange])
   const canSubmit = !disabled && !submitting && hasContent
   const followup = mode.kind === 'followup' ? mode : undefined
+  const followupSlash = !rich && !composing ? slashQuery(draft.slice(0, Math.min(cursor, draft.length))) : null
+  const followupGroups = followupSlash ? instructionMenuGroups(instructions ?? [], followupSlash.query) : []
+  const followupItems = flattenInstructionGroups(followupGroups)
+  const followupMenuKey = followupSlash ? `${followupSlash.start}:${followupSlash.query}` : null
+  const followupMenuOpen = !!followupSlash && followupItems.length > 0 && menuDismissed !== followupMenuKey
   const currentUnavailable = followup?.currentUnavailable
   const nextAvailable = followup?.nextAvailable ?? false
   const canSendCurrent = canSubmit && !!followup && !currentUnavailable
@@ -104,8 +119,33 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange }: 
     if (error) input.current.reportValidity()
   }, [error, rich, submitting])
 
+  useEffect(() => { setMenuActive(0) }, [followupSlash?.query, followupSlash?.start])
+
+  useEffect(() => {
+    if (pendingCaret.current === null || !input.current) return
+    const caret = pendingCaret.current
+    pendingCaret.current = null
+    input.current.focus()
+    input.current.setSelectionRange(caret, caret)
+    setCursor(caret)
+  }, [draft])
+
   function clearComposer() {
+    setCursor(0)
+    setMenuDismissed(null)
     setDrafts(current => ({ ...current, draft: '', goal: emptyGoal() }))
+  }
+
+  function chooseFollowupInstruction(item: InstructionChoice) {
+    if (!followupSlash) return
+    const inserted = `/${item.name} `
+    const next = draft.slice(0, followupSlash.start) + inserted + draft.slice(followupSlash.end)
+    pendingCaret.current = followupSlash.start + inserted.length
+    setDrafts(current => ({ ...current, draft: next }))
+    setMenuDismissed(null)
+    setMenuActive(0)
+    setError('')
+    setReceipt('')
   }
 
   async function sendRich(delivery: 'primary' | 'handoff') {
@@ -178,6 +218,7 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange }: 
       }}>
       {followup?.running && <RunBorderRibbon />}
       {rich ? <RichTextInput compact hideHint label={formLabel} placeholder={receipt || hint} value={goal}
+        instructions={instructions} projectId={projectId}
         onChange={value => {
           setDrafts(current => ({ ...current, goal: value }))
           setError('')
@@ -195,22 +236,57 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange }: 
           setReceipt('')
           void sendRich('handoff')
         }} />
-        : <input ref={input} type="text" aria-label={formLabel} aria-invalid={!!error} aria-busy={submitting}
-          autoComplete="off" enterKeyHint="send" maxLength={runFollowupMaxLength} readOnly={submitting || mode.kind === 'idle'} value={draft}
-          placeholder={receipt || hint} title={error || receipt || hint} onChange={event => {
-            const value = event.target.value
-            setDrafts(current => ({ ...current, draft: value }))
-            setError('')
-            setReceipt('')
-          }} onKeyDown={event => {
-            if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
-            event.preventDefault()
-            if (event.repeat) return
-            if (mode.kind === 'followup') {
-              if (canSendCurrent) event.currentTarget.form?.requestSubmit()
-              return
-            }
-          }} />}
+        : <div className="instruction-input-shell" data-instruction-menu-open={followupMenuOpen ? 'true' : undefined}>
+          <input ref={input} type="text" aria-label={formLabel} aria-invalid={!!error} aria-busy={submitting}
+            autoComplete="off" enterKeyHint="send" maxLength={runFollowupMaxLength} readOnly={submitting || mode.kind === 'idle'} value={draft}
+            placeholder={receipt || hint} title={error || receipt || hint}
+            onSelect={event => setCursor(event.currentTarget.selectionStart ?? event.currentTarget.value.length)}
+            onCompositionStart={() => setComposing(true)}
+            onCompositionEnd={event => {
+              setComposing(false)
+              setCursor(event.currentTarget.selectionStart ?? event.currentTarget.value.length)
+              setMenuDismissed(null)
+            }}
+            onChange={event => {
+              const value = event.target.value
+              setCursor(event.target.selectionStart ?? value.length)
+              setMenuDismissed(null)
+              setDrafts(current => ({ ...current, draft: value }))
+              setError('')
+              setReceipt('')
+            }} onKeyDown={event => {
+              if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
+              if (followupMenuOpen) {
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setMenuDismissed(followupMenuKey)
+                  return
+                }
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault()
+                  const step = event.key === 'ArrowDown' ? 1 : -1
+                  setMenuActive(index => (index + step + followupItems.length) % followupItems.length)
+                  return
+                }
+                if (event.key === 'Enter' || event.key === 'Tab') {
+                  event.preventDefault()
+                  const item = followupItems[Math.max(0, Math.min(menuActive, followupItems.length - 1))]
+                  if (item) chooseFollowupInstruction(item)
+                  return
+                }
+              }
+              if (event.key !== 'Enter') return
+              event.preventDefault()
+              if (event.repeat) return
+              if (mode.kind === 'followup') {
+                if (canSendCurrent) event.currentTarget.form?.requestSubmit()
+                return
+              }
+            }} />
+          {followupMenuOpen && <InstructionMenu groups={followupGroups} activeIndex={menuActive}
+            onSelect={chooseFollowupInstruction} onHover={setMenuActive} />}
+        </div>}
       {actions.map(({ value, label, Icon, enabled, detail, shortcut }) => <span className="run-guidance-control" key={value}>
         <button type="submit" value={value} className="run-guidance-action" disabled={!enabled} aria-label={label}
           aria-describedby={`${tooltipId}-${value}`} aria-keyshortcuts={shortcut}><Icon size={17} aria-hidden="true" /></button>
@@ -218,6 +294,8 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange }: 
           {label}{detail && <small>{detail}</small>}
         </span>
       </span>)}
+      {!rich && instructions !== undefined && <InstructionPreview className="run-guidance-preview" text={draft}
+        instructions={instructions} projectId={projectId} />}
     </form>
     {rich && error && <p className="caption run-guidance-error" role="alert">{error}</p>}
   </>

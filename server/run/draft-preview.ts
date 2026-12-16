@@ -3,20 +3,24 @@ import { isApiExecutor } from '../../shared/contracts.ts'
 import type { Dispatch, Iteration, Project, Run, Template } from '../../shared/contracts.ts'
 import type { Preferences } from '../../shared/preferences.ts'
 import type { DraftPreview } from '../../shared/prompt-context.ts'
+import type { Skill } from '../../shared/skills.ts'
 import { HttpError } from '../errors.ts'
 import type { Store } from '../storage/index.ts'
 import { preparePrompts } from './workflow-context.ts'
+import { taskInstructionSnapshot } from './instructions.ts'
 import { planRun } from './workflow-plan.ts'
 
 export async function previewDraft(store: Store, preferences: Preferences, origin: () => string, input: Dispatch,
-  { project, iteration, template }: { project: Project; iteration?: Iteration; template?: Template }, stageIndex: number): Promise<DraftPreview> {
+  { project, iteration, template }: { project: Project; iteration?: Iteration; template?: Template }, stageIndex: number,
+  skills: readonly Skill[] = []): Promise<DraftPreview> {
   const { catalog, resources, taskType, stages } = await planRun(store, preferences, { ...input, iterationId: iteration?.id }, project, template)
   const stage = stages[stageIndex]
   if (!stage?.engine) throw new HttpError(400, '请选择需要 Agent 执行或分析的阶段')
   const now = new Date().toISOString()
   const run: Run = {
     id: input.requestId, readOnly: input.readOnly, title: input.title || defaultTaskTitle(input.goal), hasCustomTitle: !!input.title,
-    goal: input.goal, goalImages: input.goalImages, brief: input.brief, details: input.details, reviewItems: input.reviewItems, approvalMode: input.approvalMode,
+    goal: input.goal, instructionSnapshot: taskInstructionSnapshot(store, project, input.goal, skills, stages, input.apiFiles),
+    goalImages: input.goalImages, brief: input.brief, details: input.details, reviewItems: input.reviewItems, approvalMode: input.approvalMode,
     apiFiles: input.apiFiles, apiExcluded: input.apiExcluded, extraResourceIds: input.extraResourceIds,
     taskType, project, iteration, templateName: template?.name ?? '', templateId: template?.id, stages, stageIndex, resources,
     accounts: catalog.accounts.filter(account => resources.some(resource => resource.accountId === account.id)),

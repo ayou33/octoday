@@ -154,6 +154,7 @@ export function Dialog({ title, note, onClose, children, wide }: { title: string
     }
     onClose()
   }} onKeyDownCapture={event => {
+    if (event.key === 'Escape' && event.target instanceof Element && event.target.closest('[data-instruction-menu-open]')) return
     if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 ||
       (event.target as Element).closest('dialog') !== event.currentTarget) return
     event.preventDefault()

@@ -1,0 +1,40 @@
+import type { InstructionChoice } from '../../shared/contracts.ts'
+import { isSkill } from '../../shared/skills.ts'
+
+export type InstructionMenuGroup = { key: string; label: string; items: InstructionChoice[] }
+
+export function slashQuery(line: string) {
+  const match = /(?:^|[ \t])\/([^\s/]*)$/.exec(line)
+  if (!match) return null
+  const query = match[1] ?? ''
+  const start = line.length - query.length - 1
+  return { query, start, end: line.length }
+}
+
+export function matchingInstructions(items: readonly InstructionChoice[], query: string) {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return [...items]
+  return items.filter(item => [item.name, isSkill(item) ? item.title : '', item.description].some(value => value.toLowerCase().includes(needle)))
+}
+
+function groupKey(item: InstructionChoice) {
+  if (isSkill(item)) return { key: 'skill', label: '本机技能' } as const
+  if (item.builtin) return { key: 'builtin', label: '内置指令' } as const
+  if (item.scope === 'project') return { key: 'project', label: '项目指令' } as const
+  return { key: 'global', label: '全局指令' } as const
+}
+
+export function instructionMenuGroups(items: readonly InstructionChoice[], query: string): InstructionMenuGroup[] {
+  const groups: InstructionMenuGroup[] = []
+  for (const item of matchingInstructions(items, query)) {
+    const { key, label } = groupKey(item)
+    const group = groups.find(entry => entry.key === key)
+    if (group) group.items.push(item)
+    else groups.push({ key, label, items: [item] })
+  }
+  return groups
+}
+
+export function flattenInstructionGroups(groups: readonly InstructionMenuGroup[]) {
+  return groups.flatMap(group => group.items)
+}

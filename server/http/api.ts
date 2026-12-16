@@ -7,11 +7,11 @@ import { promptTemplates } from '../prompts/catalog.ts'
 import { promptInstructions, promptTemplateDetail, requirePromptTemplate, savePromptTemplate } from '../prompts/templates.ts'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { isAbsolute } from 'node:path'
+import { isAbsolute, resolve } from 'node:path'
 import { z } from 'zod'
 import { isApiExecutor, statusLabels } from '../../shared/contracts.ts'
 import type { Config, ConfigKind, WorkspaceStatus } from '../../shared/contracts.ts'
-import { accountWriteSchema, agentGuideWriteSchema, agentPromptWriteSchema, configSchemas, dispatchSchema, draftPreviewSchema, iterationActionSchema, iterationWriteSchema, launchCheckSchema, planDatePatchSchema, planDateSchema, planDatesSchema, planReportSchema, projectActionSchema, projectWriteSchema, runFollowupSchema, runTitleSchema } from '../../shared/schemas.ts'
+import { accountWriteSchema, agentGuideWriteSchema, agentPromptWriteSchema, configSchemas, dispatchSchema, draftPreviewSchema, iterationActionSchema, iterationWriteSchema, launchCheckSchema, planDatePatchSchema, planDateSchema, planDatesSchema, planReportSchema, projectActionSchema, projectWriteSchema, runFollowupSchema, runTitleSchema, skillSourceCreateSchema, skillSourceUpdateSchema } from '../../shared/schemas.ts'
 import type { ProjectIcon, ProjectIconImageType } from '../../shared/project-icons.ts'
 import { planScheduleChangeSchema, planScheduleCreateSchema, planTaskCandidatesSchema } from '../../shared/schemas.ts'
 import { taskScheduleChangeSchema, taskScheduleCreateSchema, taskScheduleSnapshotSchema } from '../../shared/schemas.ts'
@@ -44,6 +44,8 @@ import { sessionContextUsage } from '../run/session-context-usage.ts'
 import { events, json, publicRun, send, taskNoticeEvents, taskRequestLimit } from './respond.ts'
 import { taskReviewSchema } from '../../shared/schemas.ts'
 import { attentionContinuations, setTaskAttentionResolved, taskAttention } from '../run/task-attention.ts'
+import { defaultSkillCatalog } from '../skills.ts'
+import type { SkillCatalog } from '../skills.ts'
 
 export type ApiDeps = {
   root: string
@@ -56,6 +58,7 @@ export type ApiDeps = {
   refreshWorkspaceMcp: (background?: boolean) => Promise<void>
   workbenchOrigin: () => string
   experienceLearning?: ExperienceLearning
+  skills?: SkillCatalog
 }
 
 function statusResult<T>(read: () => T) {
@@ -107,6 +110,7 @@ function configuredOptimizer(store: Store, expectedExecutorId?: string): TextGen
 export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, url: URL, parts: string[]) {
   const store = deps.store()
   const workflow = deps.workflow()
+  const skillCatalog = deps.skills ?? defaultSkillCatalog
   const { automaticMcp, taskNotifications, eventStreams } = deps
   const [, section, id, action, requestId] = parts
   if (section === 'resource-health' && id && parts.length === 3 && req.method === 'POST') {
@@ -233,7 +237,63 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
   if (req.method === 'GET' && section === 'catalog' && parts.length === 2) {
     const catalog = store.catalog()
     const promptOptimizer = store.promptOptimizer()
-    return send(res, { ...catalog, promptOptimizer, engineAvailability: await localEngines(catalog.engines, catalog.accounts.map(account => account.secretEnv)) })
+    const [skillScan, engineAvailability] = await Promise.all([
+      skillCatalog.scan(store),
+      localEngines(catalog.engines, catalog.accounts.map(account => account.secretEnv)),
+    ])
+    return send(res, { ...catalog, skills: skillScan.skills, skillSources: skillScan.sources, promptOptimizer, engineAvailability })
+  }
+  if (section === 'skills') {
+    if (req.method === 'GET' && parts.length === 2) {
+      const projectId = url.searchParams.get('projectId') ?? undefined
+      if (url.searchParams.get('refresh') === '1') skillCatalog.invalidate()
+      return send(res, await skillCatalog.scan(store, projectId ? { projectId } : {}))
+    }
+    if (req.method === 'POST' && id === 'refresh' && parts.length === 3) {
+      skillCatalog.invalidate()
+      return send(res, await skillCatalog.scan(store))
+    }
+    if (id === 'sources' && parts.length === 3) {
+      if (req.method === 'GET') return send(res, { sources: (await skillCatalog.scan(store)).sources })
+      if (req.method === 'POST') {
+        const input = skillSourceCreateSchema.parse(await json(req))
+        if (!isAbsolute(input.path)) throw new HttpError(400, '请输入绝对路径')
+        const source = store.saveManualSkillSource({ path: resolve(input.path), projectId: input.projectId ?? undefined })
+        skillCatalog.invalidate()
+        return send(res, { source, ...await skillCatalog.scan(store) }, 201)
+      }
+    }
+    if (id === 'sources' && action && parts.length === 4) {
+      if (req.method === 'PUT') {
+        const patch = skillSourceUpdateSchema.parse(await json(req))
+        const source = store.updateManualSkillSource(action, patch)
+        skillCatalog.invalidate()
+        return send(res, { source, ...await skillCatalog.scan(store) })
+      }
+      if (req.method === 'DELETE') {
+        if (!store.deleteManualSkillSource(action)) throw new HttpError(404, '找不到该扫描目录')
+        skillCatalog.invalidate()
+        return send(res, { removed: true, ...await skillCatalog.scan(store) })
+      }
+    }
+    if (req.method === 'GET' && id && action === 'content' && parts.length === 4) {
+      const result = await skillCatalog.content(store, id)
+      if (!result) throw new HttpError(404, '找不到技能文件或文件已变更')
+      return send(res, { content: result.content })
+    }
+    if (req.method === 'POST' && id && action === 'open' && parts.length === 4) {
+      const skill = await skillCatalog.open(store, id)
+      if (!skill) throw new HttpError(404, '找不到技能文件或文件已变更')
+      return send(res, { opened: true })
+    }
+    if (req.method === 'PUT' && id && parts.length === 3) {
+      const { enabled } = z.object({ enabled: z.boolean() }).parse(await json(req))
+      const scan = await skillCatalog.scan(store)
+      const skill = scan.skills.find(item => item.id === id)
+      if (!skill) throw new HttpError(404, '找不到该技能或目录已变更')
+      store.setSkillEnabled(id, enabled)
+      return send(res, { ...skill, enabled })
+    }
   }
   if (section === 'workspaces' && id && !requestId) {
     if (!action && req.method === 'GET') return send(res, { ...await workspaceSharing(store, id), automatic: automaticMcp.status(id) })
@@ -406,6 +466,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
   }
   if (section === 'config' && id && Object.hasOwn(configSchemas, id) && parts.length <= 4) {
     const kind = id as ConfigKind
+    if (kind === 'instructions' && req.method === 'GET' && !action) return send(res, store.listConfig(kind))
     if (kind === 'iterations' && req.method === 'PATCH' && action) {
       const { action: transition } = z.object({ action: iterationActionSchema }).parse(await json(req))
       if (transition === 'archive' && workflow.hasIterationCleanup(action)) throw new HttpError(409, '迭代还有进行中的执行，请等待结束或停止后再归档')
@@ -536,7 +597,8 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
         if (error) throw new HttpError(400, error)
       }
       if (changed()) return
-      return send(res, store.saveConfig(kind, config, action), action ? 200 : 201)
+      if (kind === 'instructions') return send(res, store.saveInstruction(config as Config<'instructions'>, action ?? undefined), action ? 200 : 201)
+      return send(res, store.saveConfig(kind, config as never, action), action ? 200 : 201)
     }
   }
   if (section === 'engines' && id && action === 'health' && req.method === 'GET') {

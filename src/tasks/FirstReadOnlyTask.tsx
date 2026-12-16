@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Folder } from 'lucide-react'
-import type { Engine, Iteration, LaunchCheckResult, Project, Run } from '../../shared/contracts.ts'
+import type { Engine, InstructionChoice, Iteration, LaunchCheckResult, Project, Run } from '../../shared/contracts.ts'
 import type { ModelApiProfile } from '../../shared/prompt-optimizer.ts'
 import { preferredReadOnlyEngine, readOnlyOptions, readOnlyWarning } from '../../shared/read-only.ts'
 import { engineGuides } from '../../shared/engines.ts'
@@ -9,12 +9,14 @@ import { EngineCommand } from '../components/EngineCommand.tsx'
 import { Dialog, EditForm, ErrorLine, ExternalLink, Field, message } from '../components/ui.tsx'
 import { RichTextInput } from '../rich-text/RichTextInput.tsx'
 import type { RichTextValue } from '../rich-text/RichTextContent.tsx'
+import { previewSkillPathReadable } from '../rich-text/skill-readability.ts'
+import { isSkill } from '../../shared/skills.ts'
 import { taskGoalPayload } from './task-goal.ts'
 
 const example = '请检查这个项目。用三点说明项目用途、如何启动和主要代码入口，并为每一点列出依据的文件路径。'
 
-export function FirstReadOnlyTask({ project, iteration, directory, engines, modelApis = [], close, onStart }: {
-  project: Project; iteration?: Iteration; directory?: string; engines: Engine[]; modelApis?: ModelApiProfile[]; close: () => void; onStart: (run: Run) => void
+export function FirstReadOnlyTask({ project, iteration, directory, engines, modelApis = [], instructions, close, onStart }: {
+  project: Project; iteration?: Iteration; directory?: string; engines: Engine[]; modelApis?: ModelApiProfile[]; instructions?: readonly InstructionChoice[]; close: () => void; onStart: (run: Run) => void
 }) {
   const [requestId] = useState(() => crypto.randomUUID())
   const [goal, setGoal] = useState<RichTextValue>({ text: example, images: [] })
@@ -23,6 +25,10 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, mode
   const selected = options.find(option => option.engine.id === selection && !option.reason)?.engine
   const engineId = selected?.id ?? ''
   const api = selected && 'hasApiKey' in selected ? selected : undefined
+  const directoryForTask = directory ?? project.directory
+  const instructionChoices = instructions?.map(item => isSkill(item)
+    ? { ...item, pathReadable: previewSkillPathReadable(item, project, { engine: selected, directory: directoryForTask }) }
+    : item)
   const [checkVersion, setCheckVersion] = useState(0)
   const [check, setCheck] = useState<{ key: string; result?: LaunchCheckResult; error?: string }>()
   const iterationId = iteration?.id ?? null
@@ -98,7 +104,8 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, mode
         {selected && <div className="action-row"><button type="button" className="button compact" disabled={checking}
           onClick={() => setCheckVersion(value => value + 1)}>重新检查</button></div>}
       </div>
-      <RichTextInput label="任务目标" placeholder="填写希望检查的内容" value={goal} onChange={setGoal} />
+      <RichTextInput label="任务目标" placeholder="填写希望检查的内容" value={goal} onChange={setGoal}
+        instructions={instructionChoices} projectId={project.id} />
     </EditForm>
   </Dialog>
 }

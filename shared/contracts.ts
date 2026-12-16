@@ -1,3 +1,5 @@
+import type { InstructionSnapshot } from './instructions.ts'
+import type { Skill, SkillSourceStatus } from './skills.ts'
 import type { PromptTemplateSnapshot } from './prompt-templates.ts'
 import type { z } from 'zod'
 import type { configSchemas, dispatchSchema, iterationActionSchema, projectActionSchema } from './schemas.ts'
@@ -12,6 +14,7 @@ export type Config<K extends ConfigKind> = z.infer<(typeof configSchemas)[K]>
 export type Entity<K extends ConfigKind> = Config<K> & { id: string }
 export type Catalog = { [K in Exclude<ConfigKind, 'plan-items' | 'plan-day-marks'>]: Entity<K>[] } & {
   engineAvailability?: EngineAvailability[]; modelApis?: ModelApiProfile[]; promptOptimizer?: PromptOptimizerSettings
+  skills?: Skill[]; skillSources?: SkillSourceStatus[]
 }
 export type Project = Entity<'projects'>
 export type ProjectAction = z.infer<typeof projectActionSchema>
@@ -27,6 +30,9 @@ export type IterationSnapshot = Iteration & {
 export type Resource = Entity<'resources'>
 export type Account = Entity<'accounts'>
 export type Engine = Entity<'engines'>
+export type Instruction = Entity<'instructions'>
+export type InstructionChoice = Instruction | Skill
+export type { Skill, SkillSourceStatus } from './skills.ts'
 export function usesCloudInference(engine?: Pick<Engine, 'inferenceLocation'>) {
   return engine?.inferenceLocation !== 'local'
 }
@@ -58,7 +64,7 @@ export type WorkspaceStatus = {
 
 export const runFollowupMaxLength = 100_000
 export type RunFollowupDelivery = 'current' | 'next'
-export type QueuedRunFollowup = { id: string; text: string }
+export type QueuedRunFollowup = { id: string; text: string; instructionSnapshot?: InstructionSnapshot }
 
 export type RunStatus = 'saved' | 'queued' | 'running' | 'waiting_input' | 'waiting_approval' | 'waiting_stage'
   | 'stopping' | 'succeeded' | 'failed' | 'stopped' | 'interrupted'
@@ -153,7 +159,7 @@ export type Run = {
   forcedParallel?: boolean
   goalImages?: InlineImage[]
   reviewItems?: ReviewItem[]
-  id: string; title: string; brief: string; goal?: string; taskType?: string; details?: Dispatch['details']; project: Project; templateName: string; templateId?: string
+  id: string; title: string; brief: string; goal?: string; instructionSnapshot?: InstructionSnapshot; taskType?: string; details?: Dispatch['details']; project: Project; templateName: string; templateId?: string
   hasCustomTitle?: boolean
   dueDate?: string
   taskPlan?: Partial<Omit<import('./plans.ts').PlanSchedule, 'endDate'>>
@@ -259,7 +265,7 @@ export const executionStatusLabels: Record<RunStatus, string> = {
 
 export type RunState = Pick<Run, 'readOnly' | 'forcedParallel' | 'status' | 'stageIndex' | 'attempts' | 'pending' | 'started' | 'updatedAt' | 'revision' | 'approvalMode' | 'durationMs' | 'continuation' | 'sessionWait' | 'queuedFollowups' | 'recovery' | 'reviewItems'> & {
   error?: string | null; archivedAt?: string | null; context?: ContextSnapshot & Pick<Run, 'savedContext'>
-  task?: Pick<Run, 'title' | 'hasCustomTitle' | 'goal' | 'goalImages' | 'brief' | 'details' | 'taskType' | 'apiFiles' | 'apiExcluded' | 'extraResourceIds' | 'workspaceDirectory' | 'dueDate' | 'taskPlan'>
+  task?: Pick<Run, 'title' | 'hasCustomTitle' | 'goal' | 'instructionSnapshot' | 'goalImages' | 'brief' | 'details' | 'taskType' | 'apiFiles' | 'apiExcluded' | 'extraResourceIds' | 'workspaceDirectory' | 'dueDate' | 'taskPlan'>
 }
 
 export type ScheduledTask = { rootId: string; runId: string; title: string; projectId: string; dueDate: string; status: RunStatus; complete: boolean; delivery?: string; plan?: Run['taskPlan'] }

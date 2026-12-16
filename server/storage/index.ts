@@ -23,6 +23,7 @@ import { taskTypeLabel } from '../../shared/context.ts'
 import type { TaskNotification } from '../../shared/task-notifications.ts'
 import type { StorageCleanupKind } from '../../shared/storage-management.ts'
 import type { ModelApiProfileDraft, PromptOptimizerSelection, PromptOptimizerSettings } from '../../shared/prompt-optimizer.ts'
+import type { ManualSkillSource } from '../../shared/skills.ts'
 import { HttpError } from '../errors.ts'
 import { AccountSecrets } from '../secrets.ts'
 import { taskNotices } from '../run/notice-state.ts'
@@ -218,6 +219,83 @@ export class Store {
     return entity
   }
 
+  listDisabledSkills(): string[] {
+    return this.db.prepare('SELECT id FROM disabled_skills ORDER BY rowid').all().map(row => String((row as { id: string }).id))
+  }
+
+  setSkillEnabled(id: string, enabled: boolean) {
+    if (enabled) this.db.prepare('DELETE FROM disabled_skills WHERE id = ?').run(id)
+    else this.db.prepare('INSERT INTO disabled_skills (id, disabled_at) VALUES (?, ?) ON CONFLICT(id) DO NOTHING')
+      .run(id, new Date().toISOString())
+  }
+
+  private manualSkillSource(row: Record<string, unknown>): ManualSkillSource {
+    return {
+      id: String(row.id), path: String(row.path), ...(row.project_id ? { projectId: String(row.project_id) } : {}),
+      enabled: Number(row.enabled) === 1, createdAt: String(row.created_at),
+    }
+  }
+
+  listManualSkillSources(): ManualSkillSource[] {
+    return (this.db.prepare('SELECT id, path, project_id, enabled, created_at FROM skill_sources ORDER BY rowid').all() as Record<string, unknown>[])
+      .map(row => this.manualSkillSource(row))
+  }
+
+  getManualSkillSource(id: string): ManualSkillSource | undefined {
+    const row = this.db.prepare('SELECT id, path, project_id, enabled, created_at FROM skill_sources WHERE id = ?').get(id) as Record<string, unknown> | undefined
+    return row ? this.manualSkillSource(row) : undefined
+  }
+
+  saveManualSkillSource(input: { path: string; projectId?: string | null; enabled?: boolean }, id = randomUUID() as string): ManualSkillSource {
+    return this.transaction(() => {
+      if (input.projectId && !this.getConfig('projects', input.projectId)) throw new HttpError(400, '请选择扫描目录关联的项目')
+      const key = (value: string) => process.platform === 'win32' ? value.toLowerCase() : value
+      const duplicate = this.listManualSkillSources().find(source => source.id !== id && key(source.path) === key(input.path))
+      if (duplicate) throw new HttpError(409, '该扫描目录已登记')
+      const createdAt = new Date().toISOString()
+      const source = { id, path: input.path, ...(input.projectId ? { projectId: input.projectId } : {}), enabled: input.enabled ?? true, createdAt }
+      this.db.prepare('INSERT INTO skill_sources (id, path, project_id, enabled, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run(source.id, source.path, source.projectId ?? null, source.enabled ? 1 : 0, source.createdAt)
+      return source
+    })
+  }
+
+  updateManualSkillSource(id: string, patch: { enabled?: boolean; projectId?: string | null }): ManualSkillSource {
+    return this.transaction(() => {
+      const current = this.getManualSkillSource(id)
+      if (!current) throw new HttpError(404, '找不到该扫描目录')
+      let projectId = current.projectId
+      if (patch.projectId !== undefined) {
+        if (patch.projectId && !this.getConfig('projects', patch.projectId)) throw new HttpError(400, '请选择扫描目录关联的项目')
+        projectId = patch.projectId ?? undefined
+      }
+      const enabled = patch.enabled ?? current.enabled
+      this.db.prepare('UPDATE skill_sources SET project_id = ?, enabled = ? WHERE id = ?').run(projectId ?? null, enabled ? 1 : 0, id)
+      return { id: current.id, path: current.path, ...(projectId ? { projectId } : {}), enabled, createdAt: current.createdAt }
+    })
+  }
+
+  deleteManualSkillSource(id: string) {
+    const result = this.db.prepare('DELETE FROM skill_sources WHERE id = ?').run(id)
+    return Number(result.changes) > 0
+  }
+
+  saveInstruction(config: Config<'instructions'>, id = randomUUID() as string): Entity<'instructions'> {
+    return this.transaction(() => {
+      if (config.scope === 'project') {
+        const project = config.projectId && this.getConfig('projects', config.projectId)
+        if (!project) throw new HttpError(400, '请选择指令所属项目')
+        if (project.archivedAt) throw new HttpError(409, '请先恢复归档项目')
+      }
+      const duplicate = this.listConfig('instructions').find(item => item.id !== id && item.name === config.name
+        && item.scope === config.scope && (item.scope === 'global' || item.projectId === config.projectId))
+      if (duplicate) throw new HttpError(409, `同一范围内已有同名指令 /${config.name}`)
+      const existing = this.getConfig('instructions', id)
+      const { builtin: _ignored, ...fields } = config
+      return this.saveConfig('instructions', { ...fields, ...(existing?.builtin ? { builtin: true as const } : {}) }, id)
+    })
+  }
+
   private activeIteration(projectId: string) {
     const row = this.db.prepare(`SELECT json FROM configs WHERE kind = 'iterations' AND json_extract(json, '$.projectId') = ?
       AND json_extract(json, '$.active') = 1 AND json_extract(json, '$.archivedAt') IS NULL`).get(projectId)
@@ -391,7 +469,8 @@ export class Store {
     return {
       projects: this.listConfig('projects'), iterations: this.listConfig('iterations'),
       resources: this.listConfig('resources'), templates: this.listConfig('templates'),
-      engines: this.listConfig('engines'), accounts: this.listConfig('accounts'), modelApis: this.modelApis(),
+      engines: this.listConfig('engines'), accounts: this.listConfig('accounts'), instructions: this.listConfig('instructions'),
+      modelApis: this.modelApis(),
     }
   }
 
@@ -1048,8 +1127,8 @@ export class Store {
       state.context = { project, iteration, resources, stages, accounts, savedContext }
     }
     if (taskChanged) {
-      const { title, hasCustomTitle, goal, goalImages, brief, details, taskType, apiFiles, apiExcluded, extraResourceIds, workspaceDirectory, dueDate, taskPlan } = run
-      state.task = { title, hasCustomTitle, goal, goalImages, brief, details, taskType, apiFiles, apiExcluded, extraResourceIds, workspaceDirectory, dueDate, taskPlan }
+      const { title, hasCustomTitle, goal, instructionSnapshot, goalImages, brief, details, taskType, apiFiles, apiExcluded, extraResourceIds, workspaceDirectory, dueDate, taskPlan } = run
+      state.task = { title, hasCustomTitle, goal, instructionSnapshot, goalImages, brief, details, taskType, apiFiles, apiExcluded, extraResourceIds, workspaceDirectory, dueDate, taskPlan }
     }
     this.db.prepare('INSERT INTO runs VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json')
       .run(run.id, run.createdAt, JSON.stringify(run))

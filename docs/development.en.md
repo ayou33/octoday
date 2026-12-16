@@ -34,7 +34,9 @@ The UI calls the local server via same-origin `/api`. Common routes are listed b
 
 | Method & Path | Purpose |
 | --- | --- |
-| `GET /api/ping`, `GET /api/catalog` | Check server health, or fetch projects, iterations, resources, executors, and templates |
+| `GET /api/ping`, `GET /api/catalog` | Check server health, or fetch projects, iterations, resources, executors, templates, local skills, and scan source status |
+| `GET /api/skills?projectId=…`, `POST /api/skills/refresh` | Scan project, user, and manually registered skill directories, returning skills and source status; refresh clears the parse cache before scanning |
+| `PUT /api/skills/:id`, `GET /api/skills/:id/content`, `POST /api/skills/:id/open`, `GET/POST /api/skills/sources`, `PUT/DELETE /api/skills/sources/:id` | Enable or disable a skill; read a skill file's full text on demand for management preview; open the skill file with the local system's default application; read or register manual scan directories (absolute path, optional project association); disable, enable, or remove manual sources and return the updated scan immediately |
 | `GET /api/directories?path=&files=1` | Browse directories, optionally including files |
 | `POST /api/config/:kind`, `PUT/DELETE /api/config/:kind/:id` | Create, update, or delete projects, iterations, resources, accounts, engines, templates, etc. |
 | `POST /api/resource-health/:id` | Check a saved local path or fetch an enabled online document. Returns only `available`. Archived and link-only resources cannot be checked |
