@@ -27,11 +27,13 @@ const RunView = lazy(() => import('./run/RunView.tsx').then(module => ({ default
 const TaskHistory = lazy(() => import('./tasks/TaskHistory.tsx').then(module => ({ default: module.TaskHistory })))
 const ExperiencesView = lazy(() => import('./experiences/ExperiencesView.tsx').then(module => ({ default: module.ExperiencesView })))
 const HelpView = lazy(() => import('./help/HelpView.tsx').then(module => ({ default: module.HelpView })))
+const AboutView = lazy(() => import('./about/AboutView.tsx').then(module => ({ default: module.AboutView })))
 const TaskDialog = lazy(() => import('./tasks/TaskDialog.tsx').then(module => ({ default: module.TaskDialog })))
 const FirstReadOnlyTask = lazy(() => import('./tasks/FirstReadOnlyTask.tsx').then(module => ({ default: module.FirstReadOnlyTask })))
 const ContinueTaskDialog = lazy(() => import('./tasks/ContinueTaskDialog.tsx').then(module => ({ default: module.ContinueTaskDialog })))
-const workspacePages: Page[] = ['projects', 'runs', 'plans', 'experiences', 'help']
+const workspacePages: Page[] = ['projects', 'runs', 'plans', 'experiences', 'help', 'about']
 const configurationPages: Page[] = ['settings', 'templates', 'accounts', 'prompts', 'preferences', 'storage']
+const catalogFreePages = new Set<Page>(['help', 'about'])
 
 export function App() {
   const [route, setRoute] = useState(() => readRoute(window.location.hash))
@@ -48,7 +50,7 @@ export function App() {
   const { catalog, preferences, running, runningCount, pendingExperiences, service, serviceError, briefing, taskPlanBrief,
     catalogError, preferencesError, experienceError, activityError, planError, refresh, refreshStatus, acceptPreferences, markRunning } = useWorkspaceData()
   const attention = useTaskAttention(preferences.dataDirectory, service === 'ready')
-  const usesCatalog = route.page !== 'help'
+  const usesCatalog = !catalogFreePages.has(route.page)
   const projectId = route.page === 'projects' ? landingProjectId(catalog.projects, route.id) : ''
   const runs = useRecentRuns(projectId, route.iterationId, preferences.recentTaskLimit, preferences.dataDirectory)
   const overviewTasks = useRecentProjectTasks(route.page === 'projects' && !projectId && catalog.projects.some(project => !project.archivedAt),
@@ -152,7 +154,6 @@ export function App() {
       </nav>
       <div className="sidebar-footer">
         <div className="service-indicator"><i data-status={service} aria-hidden="true" /><div><strong>{service === 'ready' ? '本机服务在线' : service === 'loading' ? '正在连接' : '本机服务未连接'}</strong><small>本地数据</small></div></div>
-        <p className="font-credit"><span>界面字体 HarmonyOS Sans</span><small>© Huawei Device Co., Ltd.</small></p>
       </div>
     </aside>
     <div className="workspace"><header className="topbar"><div className="crumbs">{crumbs.map((crumb, index) =>
@@ -211,6 +212,7 @@ export function App() {
             {route.page === 'prompts' && <PromptsView catalog={catalog} refresh={refresh} />}
             {route.page === 'storage' && <StorageView preferences={preferences} onSave={acceptPreferences} taskRunning={running} />}
             {route.page === 'help' && <HelpView />}
+            {route.page === 'about' && <AboutView />}
           </PageBoundary>}
         </div>
       </main>

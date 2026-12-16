@@ -1,4 +1,4 @@
-import { Activity, BookOpen, Cable, CalendarRange, Database, Folder, GitFork, KeyRound, LifeBuoy, Settings, Sparkles } from 'lucide-react'
+import { Activity, BookOpen, Cable, CalendarRange, Database, Folder, GitFork, Info, KeyRound, LifeBuoy, Settings, Sparkles } from 'lucide-react'
 import { attentionLabels } from '../shared/task-review.ts'
 import type { TaskAttentionKind } from '../shared/task-review.ts'
 
@@ -14,6 +14,7 @@ export const pages = {
   preferences: { label: '偏好设置', icon: Settings },
   storage: { label: '存储', icon: Database },
   help: { label: '帮助', icon: LifeBuoy },
+  about: { label: '关于', icon: Info },
 }
 export type Page = keyof typeof pages
 export type TaskHistoryScope = { projectId: string; iterationId?: string; archived?: true }

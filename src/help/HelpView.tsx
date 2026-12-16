@@ -59,7 +59,7 @@ export function HelpView() {
                 <li>在交互式启动终端按 <kbd>Ctrl+C</kbd> 停止服务。若还有任务在执行、等待处理或排队，终端会提示确认。按 <kbd>Y</kbd> 中断任务并退出，按 <kbd>N</kbd> 或等待 10 秒可取消退出。没有待处理任务时会直接退出。</li>
                 <li>工作台默认运行在 <code>http://127.0.0.1:4317</code>，只接受本机访问；需要换端口时设置环境变量 <code>OCTODAY_PORT</code>。</li>
                 <li>主内容区独立滚动，顶栏和导航保持可见。切换页面、项目或迭代时，正文从顶部开始显示。打开弹窗时，背景正文暂停滚动。</li>
-                <li>菜单顶部的 OctoDay 标志和浏览器标签页都使用亮蓝色日历「8」图标。点击菜单顶部的标志可回到「项目与迭代」。</li>
+                <li>菜单顶部的 OctoDay 标志和浏览器标签页都使用亮蓝色日历「8」图标。点击菜单顶部的标志可回到「项目与迭代」。侧栏「关于」提供产品说明、版本与界面字体许可。</li>
                 <li>升级后会继续读取已有的本地数据库、偏好与 MCP 连接。新安装默认使用 <code>.octoday/</code> 和 <code>.octoday.preferences.json</code>。旧版启动脚本和 <code>FRONT_DAY_*</code> 环境变量仍可使用。</li>
                 <li>只读任务默认使用本机 Codex。也可以在「引擎与 API」配置可执行任务的厂商 API，再手动选择。也可手动选择标有「无法保证只读」的本机引擎。工作台会提示风险，仍可提交。</li>
               </ul>
@@ -827,7 +827,7 @@ http_headers = { Authorization = "替换为完整的 Bearer 请求头值" }`}</c
             </section>
             <section className="help-subsection">
               <h3>界面字体</h3>
-              <p className="help-text">界面正文使用 HarmonyOS Sans（© Huawei Device Co., Ltd.，依照 HarmonyOS Sans Fonts License Agreement 使用）。字体以 woff2 分片随包提供，浏览器按页面实际用到的字符加载对应分片；未覆盖的字符回退到系统字体。代码、日志和等宽标识继续使用系统等宽字体，许可原文保存在随包的 <code>fonts/LICENSE-HarmonyOS-Sans.txt</code>。</p>
+              <p className="help-text">界面字体与许可说明见侧栏「关于」。正文使用 HarmonyOS Sans，代码与日志使用系统等宽字体。</p>
             </section>
             <section className="help-subsection">
               <h3>运行维护与开发检查</h3>
