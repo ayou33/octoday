@@ -1,6 +1,6 @@
 import { Children, cloneElement, isValidElement, useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Activity, AlertCircle, ArrowUpRight, ChevronRight, CircleCheck, CircleDashed, CirclePause, CircleX, Clock, MessageSquare, ShieldCheck, Square, TriangleAlert, X } from 'lucide-react'
+import { AlertCircle, ArrowUpRight, ChevronRight, CircleCheck, CircleDashed, CirclePause, CircleX, Clock, MessageSquare, ShieldCheck, Sparkle, Square, TriangleAlert, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { taskTypeGroups, taskTypes } from '../../shared/context.ts'
 import { statusLabels } from '../../shared/contracts.ts'
@@ -26,7 +26,7 @@ export function formatDuration(ms?: number, format: 'text' | 'clock' = 'text') {
 }
 
 const statusIcons: Record<RunStatus, LucideIcon> = {
-  saved: CircleDashed, queued: Clock, running: Activity, stopping: Square,
+  saved: CircleDashed, queued: Clock, running: Sparkle, stopping: Square,
   waiting_input: MessageSquare, waiting_approval: ShieldCheck, waiting_stage: CirclePause,
   succeeded: CircleCheck, failed: CircleX, stopped: Square, interrupted: TriangleAlert,
 }

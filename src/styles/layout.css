@@ -268,7 +268,13 @@ button:disabled { cursor: default; opacity: .5; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.nav-spinner { animation: spin 1s linear infinite; }
+.nav-running-sparkle {
+  transform-origin: center;
+  animation: status-running-sparkle 2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-running-sparkle { animation: none; }
+}
 
 .sidebar-footer { margin-top: auto; padding: 14px 6px 2px; border-top: 1px solid var(--line); }
 .service-indicator { display: flex; align-items: center; gap: 11px; }
@@ -756,6 +762,17 @@ th.history-group { color: var(--ink-3); text-align: left; }
   background: var(--status-running-bg);
   border-radius: 999px;
   box-shadow: none;
+}
+.status--running svg {
+  transform-origin: center;
+  animation: status-running-sparkle 2s ease-in-out infinite;
+}
+@keyframes status-running-sparkle {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.28); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status--running svg { animation: none; }
 }
 .status--succeeded { background: transparent; color: var(--ok); }
 .status--waiting_approval, .status--waiting_input, .status--waiting_stage { --st-soft: var(--warn-soft); --st-ink: var(--warn); --st-line: var(--warn-line); }
