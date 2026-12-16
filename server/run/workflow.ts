@@ -332,12 +332,13 @@ export class Workflow {
       promptTemplates: input.start !== false ? runPromptTemplates(this.store, project.id, taskType) : undefined,
       status: input.start === false ? 'saved' : 'queued', stageIndex: 0, attempts: stages.map(() => []), pending: [], createdAt: time(), updatedAt: time(),
     }
-    if (currentParent && input.continuation?.implementation) {
-      // Recheck after asynchronous launch checks, then claim this exact plan and insert the child together.
-      const attempt = checkImplementation(currentParent, input)
+    if (parent && input.continuation?.implementation) {
+      // Reload after the async snapshot so concurrent submissions observe the first claim.
+      const claimedParent = this.requireUnarchivedRun(parent.id)
+      const attempt = checkImplementation(claimedParent, input)
       if (attempt.implementationRunId) return this.requireRun(attempt.implementationRunId)
-      linkImplementation(currentParent, run)
-      this.store.saveImplementation(currentParent, run)
+      linkImplementation(claimedParent, run)
+      this.store.saveImplementation(claimedParent, run)
     } else this.store.saveRun(run, false, false, goalImages)
     if (input.start === false) {
       this.store.append(run, 'system', '任务已保存', { text: '尚未开始执行，可在任务页开始' })
