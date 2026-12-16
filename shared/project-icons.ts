@@ -1,5 +1,5 @@
-export const projectIconTypes = ['image/png', 'image/jpeg', 'image/webp'] as const
-export const maxProjectIconBytes = 512 * 1024
+export const projectIconTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'] as const
+export const maxProjectIconBytes = 1024 * 1024
 
 export type ProjectIconImageType = typeof projectIconTypes[number]
 export type ProjectIcon =

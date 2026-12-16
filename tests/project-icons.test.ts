@@ -57,3 +57,37 @@ test('项目图标写入数据目录并可读取清除', t => {
   store.deleteProjectIcon(project.id)
   assert.equal(store.hasProjectIcon(project.id), false)
 })
+
+test('项目图标接受 SVG 并拒绝超限内容', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'octoday-icon-svg-'))
+  const store = new Store(join(directory, 'workbench.sqlite'))
+  t.after(() => {
+    store.close()
+    rmSync(directory, { recursive: true, force: true })
+  })
+  const project = store.saveConfig('projects', {
+    name: 'SVG 图标', directory: process.cwd(), description: '', testCommand: null,
+    icon: { kind: 'image', mimeType: 'image/svg+xml', revision: 1 },
+  })
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7"/></svg>')
+  store.writeProjectIcon(project.id, { mimeType: 'image/svg+xml', data: svg.toString('base64') })
+  const read = store.readProjectIcon(project.id)
+  assert.equal(read.mimeType, 'image/svg+xml')
+  assert.deepEqual(read.bytes, svg)
+
+  const accepted = projectWriteSchema.parse({
+    name: '示例', directory: process.cwd(), description: '', testCommand: null,
+    icon: { kind: 'image', mimeType: 'image/svg+xml' },
+    iconImage: { mimeType: 'image/svg+xml', data: svg.toString('base64') },
+  })
+  assert.equal(accepted.iconImage?.mimeType, 'image/svg+xml')
+
+  assert.throws(() => store.writeProjectIcon(project.id, {
+    mimeType: 'image/svg+xml',
+    data: Buffer.alloc(1024 * 1024 + 1, 0x20).toString('base64'),
+  }), /项目图标最大 1 MB/)
+  assert.throws(() => store.writeProjectIcon(project.id, {
+    mimeType: 'image/svg+xml',
+    data: Buffer.from('<?xml version="1.0"?><not-svg/>').toString('base64'),
+  }), /图片格式与内容不符/)
+})

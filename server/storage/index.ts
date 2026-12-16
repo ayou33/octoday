@@ -809,10 +809,15 @@ export class Store {
 
   writeProjectIcon(projectId: string, content: { mimeType: ProjectIconImageType; data: string }) {
     const bytes = Buffer.from(content.data, 'base64')
+    const svgHead = content.mimeType === 'image/svg+xml'
+      ? bytes.toString('utf8', 0, Math.min(bytes.length, 2048)).replace(/^\uFEFF/, '').trimStart()
+      : ''
     const valid = content.mimeType === 'image/png' ? bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
       : content.mimeType === 'image/jpeg' ? bytes.subarray(0, 3).toString('hex') === 'ffd8ff'
-      : bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP'
-    if (bytes.length > maxProjectIconBytes) throw new HttpError(400, '项目图标最大 512 KB')
+      : content.mimeType === 'image/webp' ? bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP'
+      : (/^<\?xml\b/i.test(svgHead) || /^<!DOCTYPE\s+svg\b/i.test(svgHead) || /^<svg\b/i.test(svgHead))
+        && /<svg\b/i.test(svgHead)
+    if (bytes.length > maxProjectIconBytes) throw new HttpError(400, '项目图标最大 1 MB')
     if (!valid) throw new HttpError(400, '图片格式与内容不符')
     const path = this.projectIconPath(projectId)
     mkdirSync(dirname(path), { recursive: true })

@@ -34,11 +34,11 @@ export function ProjectIconField({ projectId, value, onChange }: {
     setError('')
     if (!file) return
     if (!projectIconTypes.includes(file.type as ProjectIconImageType)) {
-      setError('请选择 PNG、JPEG 或 WebP 图片')
+      setError('请选择 PNG、JPEG、WebP 或 SVG 图片')
       return
     }
     if (file.size > maxProjectIconBytes) {
-      setError('项目图标最大 512 KB')
+      setError('项目图标最大 1 MB')
       return
     }
     try {
@@ -86,7 +86,7 @@ export function ProjectIconField({ projectId, value, onChange }: {
             <RotateCcw size={15} aria-hidden="true" />恢复默认
           </button>
         </div>
-        <p className="caption">未设置时使用文件夹图标。Emoji 与图片互斥，图片最大 512 KB（PNG / JPEG / WebP）。</p>
+        <p className="caption">未设置时使用文件夹图标。Emoji 与图片互斥，图片最大 1 MB（PNG / JPEG / WebP / SVG）。</p>
         {error && <p className="error-text">{error}</p>}
       </div>
       <input ref={input} type="file" accept={projectIconTypes.join(',')} hidden
