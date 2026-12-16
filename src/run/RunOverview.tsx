@@ -5,152 +5,12 @@ import type { TaskTrail, TrailItem } from '../../shared/task-trail.ts'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ArrowRight, CircleCheck, FileDiff, FlaskConical } from 'lucide-react'
-import type { Acceptance, Run, TestResult } from '../../shared/contracts.ts'
-import { proposalBody } from '../../shared/proposal.ts'
-import { splitHandoff } from '../../shared/continuations.ts'
-import { fileBreakdown, fileCheckIssue, runEvidence } from './log/run-summary.ts'
-import type { StageAttempt, StageEvidence } from './log/run-summary.ts'
-
-const coverageLabels = {
-  workspace: '已核对工作区',
-  api: '已核对 API 工具写入',
-  legacy: '来自阶段验收记录',
-}
-
-function stageLabel(run: Run, row: StageAttempt) {
-  return run.templateName ? row.stage.name : '本次执行'
-}
-
-function testDetail(result: TestResult) {
-  const duration = result.ms < 1000 ? `${result.ms} ms` : `${(result.ms / 1000).toFixed(1)} 秒`
-  return [`退出码 ${result.code ?? '—'}`, duration, result.signal].filter(Boolean).join(' · ')
-}
-
-function EvidenceCard({ icon, title, value, valueClass, children }: {
-  icon: ReactNode; title: string; value?: ReactNode; valueClass?: string; children?: ReactNode
-}) {
-  return <article className="run-evidence-card">
-    <header><h4>{icon}{title}</h4>{value !== undefined && <span className={`run-evidence-value${valueClass ? ` ${valueClass}` : ''}`}>{value}</span>}</header>
-    {children}
-  </article>
-}
-
-function FileSummaryCard({ run, rows, onInspect }: { run: Run; rows: StageEvidence[]; onInspect: (stage: number, tab: 'files') => void }) {
-  if (rows.length > 1) {
-    const changed = rows.filter(row => row.files.state === 'changed')
-    const unavailable = rows.filter(row => row.files.state === 'unavailable')
-    if (changed.length) {
-      return <EvidenceCard icon={<FileDiff size={15} />} title="文件变更" value={`${changed.length} 个阶段有变更`}>
-        <ul className="run-evidence-list">{changed.map(row => {
-          const files = row.files
-          if (files.state !== 'changed') return null
-          return <li key={row.index}>
-            <button type="button" className="run-evidence-row" aria-label={`查看${row.stage.name}的文件变更`}
-              onClick={() => onInspect(row.index, 'files')}>
-              <span className="run-evidence-row-stage">{row.stage.name}</span>
-              <span className="run-evidence-row-value">{files.total} 个文件{parallelFileWarning(row.attempt) && ' · 归属待核对'}</span>
-              <ArrowRight size={13} />
-            </button>
-          </li>
-        })}</ul>
-        {unavailable.map(row => <p key={row.index} className="run-evidence-meta">{row.stage.name} · {fileCheckIssue(row.attempt.fileChanges?.issue) ?? '未能核对'}</p>)}
-      </EvidenceCard>
-    }
-    if (unavailable.length) {
-      return <EvidenceCard icon={<FileDiff size={15} />} title="文件变更" value="未核对" valueClass="is-warn">
-        {unavailable.map(row => <p key={row.index} className="run-evidence-detail">{row.stage.name} · {fileCheckIssue(row.attempt.fileChanges?.issue) ?? '工作目录未能核对'}</p>)}
-      </EvidenceCard>
-    }
-    if (rows.some(row => row.files.state === 'empty')) {
-      return <EvidenceCard icon={<FileDiff size={15} />} title="文件变更" value="无变更">
-        <p className="run-evidence-detail">已核对的阶段都没有发现文件改动。</p>
-      </EvidenceCard>
-    }
-    return <EvidenceCard icon={<FileDiff size={15} />} title="文件变更" value="暂无记录">
-      <p className="run-evidence-detail">各阶段最近一次尝试没有记录文件变更。</p>
-    </EvidenceCard>
-  }
-
-  // 文件变更是相对每次尝试开始时的差异，因此以最近一次可核对的尝试为准。
-  const usable = rows.filter(row => row.files.state === 'changed' || row.files.state === 'empty').at(-1)
-  const unavailable = rows.findLast(row => row.files.state === 'unavailable')
-  const row = usable ?? unavailable
-
-  if (!row) {
-    return <EvidenceCard icon={<FileDiff size={15} />} title="文件变更" value={rows.length ? '暂无记录' : '尚未执行'}>
-      <p className="run-evidence-detail">{rows.length ? '本次尝试没有记录文件变更。' : '任务开始后可核对文件变更。'}</p>
-    </EvidenceCard>
-  }
-
-  const files = row.files
-  if (files.state === 'changed') {
-    const counts = fileBreakdown(files.files)
-    const breakdown = [
-      counts.added ? `新增 ${counts.added}` : '',
-      counts.modified ? `修改 ${counts.modified}` : '',
-      counts.deleted ? `删除 ${counts.deleted}` : '',
-      counts.unknown ? `变更 ${counts.unknown}` : '',
-    ].filter(Boolean).join(' · ')
-    return <EvidenceCard icon={<FileDiff size={15} />} title="文件变更" value={`${files.total} 个文件`}>
-      {parallelFileWarning(row.attempt) && <p className="task-execution-warning">{parallelFileWarning(row.attempt)}</p>}
-      <p className="run-evidence-detail">{breakdown || '已记录文件变更'}</p>
-      <p className="run-evidence-meta">{[coverageLabels[files.coverage], run.templateName && row.stage.name,
-        files.total > files.files.length && `仅统计列出的 ${files.files.length} 个`].filter(Boolean).join(' · ')}</p>
-      <button type="button" className="run-evidence-action" onClick={() => onInspect(row.index, 'files')}>查看文件变更<ArrowRight size={13} /></button>
-    </EvidenceCard>
-  }
-
-  if (files.state === 'empty') {
-    return <EvidenceCard icon={<FileDiff size={15} />} title="文件变更" value="无变更">
-      <p className="run-evidence-detail">{coverageLabels[files.coverage]}，没有发现文件改动。</p>
-      {run.templateName && <p className="run-evidence-meta">{row.stage.name}</p>}
-    </EvidenceCard>
-  }
-
-  return <EvidenceCard icon={<FileDiff size={15} />} title="文件变更" value="未核对" valueClass="is-warn">
-    <p className="run-evidence-detail">{fileCheckIssue(row.attempt.fileChanges?.issue) ?? '工作目录超出核对范围，或部分文件无法读取。'}</p>
-    {run.templateName && <p className="run-evidence-meta">{row.stage.name}</p>}
-  </EvidenceCard>
-}
-
-function TestSummaryCard({ run, rows, onInspect }: { run: Run; rows: StageEvidence[]; onInspect: (stage: number, tab: 'test') => void }) {
-  const results = rows.flatMap(row => row.test.state === 'passed' || row.test.state === 'failed'
-    ? [{ row, state: row.test.state, result: row.test.result }]
-    : [])
-
-  if (results.length) {
-    const latest = results.at(-1)!
-    const failed = results.filter(item => item.state === 'failed')
-    const value = results.length === 1 ? (latest.state === 'passed' ? '通过' : '未通过')
-      : failed.length ? `${failed.length} 项未通过` : '全部通过'
-    return <EvidenceCard icon={<FlaskConical size={15} />} title="测试结论" value={value} valueClass={failed.length ? 'is-fail' : 'is-ok'}>
-      {results.length === 1 ? <>
-        <p className="run-evidence-detail">{testDetail(latest.result)}</p>
-        {run.templateName && <p className="run-evidence-meta">{stageLabel(run, latest.row)}</p>}
-        <button type="button" className="run-evidence-action" onClick={() => onInspect(latest.row.index, 'test')}>查看测试结果<ArrowRight size={13} /></button>
-      </> : <ul className="run-evidence-list">{results.map(item => <li key={item.row.index}>
-        <button type="button" className="run-evidence-row" aria-label={`查看${stageLabel(run, item.row)}的测试结果`}
-          onClick={() => onInspect(item.row.index, 'test')}>
-          <span className="run-evidence-row-stage">{stageLabel(run, item.row)}</span>
-          <span className={`run-evidence-row-value ${item.state === 'passed' ? 'is-ok' : 'is-fail'}`}>{item.state === 'passed' ? '通过' : '未通过'} · {item.result.code ?? '—'}</span>
-          <ArrowRight size={13} />
-        </button>
-      </li>)}</ul>}
-    </EvidenceCard>
-  }
-
-  const running = rows.some(row => row.test.state === 'running')
-  const missing = rows.some(row => row.test.state === 'missing')
-  const value = running ? '测试中' : missing ? '未执行' : rows.length ? '未配置' : '尚未执行'
-  const detail = running ? '测试命令正在执行，完成后显示结论。'
-    : missing ? '测试没有返回结果，可能尚未执行或已中断。'
-      : rows.length ? '当前任务没有配置测试命令。' : '任务开始后显示测试结论。'
-  return <EvidenceCard icon={<FlaskConical size={15} />} title="测试结论" value={value} valueClass={running ? 'is-warn' : undefined}>
-    <p className="run-evidence-detail">{detail}</p>
-  </EvidenceCard>
-}
+import type { Acceptance, Run } from '../../shared/contracts.ts'
+import { fileCheckIssue, runEvidence } from './log/run-summary.ts'
+import type { StageEvidence } from './log/run-summary.ts'
 
 type Inspect = (stage: number, tab: 'files' | 'test' | 'timeline') => void
+
 const acceptanceLabels: Record<Acceptance['status'], { label: string; tone: string }> = {
   passed: { label: '通过', tone: 'is-ok' },
   failed: { label: '未通过', tone: 'is-fail' },
@@ -158,29 +18,126 @@ const acceptanceLabels: Record<Acceptance['status'], { label: string; tone: stri
   unchecked: { label: '需人工核对', tone: 'is-warn' },
 }
 
-function StageDeliverySummary({ run, rows, onInspect }: { run: Run; rows: StageEvidence[]; onInspect: Inspect }) {
-  const latestOutput = rows.findLast(row => row.attempt.output?.trim())
-  const output = latestOutput?.attempt.handoff?.changes || proposalBody(latestOutput?.attempt.output) || splitHandoff(latestOutput?.attempt.output ?? '').text
-  return <EvidenceCard icon={<CircleCheck size={15} />} title="交付与验收">
-    {latestOutput && output && <div>
-      <p className="run-evidence-detail delivery-summary-output">{output.length > 480 ? `${output.slice(0, 480).trimEnd()}…` : output}</p>
-      <button type="button" className="run-evidence-action" onClick={() => onInspect(latestOutput.index, 'timeline')}>查看执行输出<ArrowRight size={13} /></button>
-    </div>}
-    <ul className="run-evidence-list delivery-acceptance-list">
-      {run.stages.map((stage, index) => {
-        const attempt = run.attempts[index]?.at(-1)
-        const acceptance = attempt?.acceptance
-        const configured = stage.kind === 'test' || stage.acceptance === 'test' ? '测试命令' : stage.acceptance === 'changes' ? '文件改动' : '人工验收'
-        const label = acceptance ? acceptanceLabels[acceptance.status] : undefined
-        return <li key={index}>
-          <div className="delivery-acceptance-heading">
-            <strong>{run.templateName ? `${stage.name} · ${configured}` : configured}</strong>
-            <span className={label?.tone}>{label?.label ?? (!attempt ? '尚未执行' : attempt.status === 'running' ? '执行中' : '待核对')}</span>
-          </div>
-          <p className="run-evidence-meta">{fileCheckIssue(attempt?.fileChanges?.issue) && stage.acceptance === 'changes' && acceptance?.status === 'unchecked'
-            ? fileCheckIssue(attempt?.fileChanges?.issue) : acceptance?.message ?? attempt?.error ?? (attempt && attempt.status !== 'running' ? '没有记录验收结论。' : '')}</p>
-          {(attempt?.test || attempt?.fileChanges || acceptance?.files?.length) ? <button type="button" className="run-evidence-action"
-            onClick={() => onInspect(index, attempt?.test && configured === '测试命令' ? 'test' : 'files')}>查看验收证据<ArrowRight size={13} /></button> : null}
+function EvidenceCard({ icon, title, value, valueClass, onActivate, children }: {
+  icon: ReactNode; title: string; value?: ReactNode; valueClass?: string
+  onActivate?: () => void; children?: ReactNode
+}) {
+  const clickable = !!onActivate
+  const body = <>
+    <header><h4>{icon}{title}</h4>{value !== undefined && <span className={`run-evidence-value${valueClass ? ` ${valueClass}` : ''}`}>{value}</span>}</header>
+    {children}
+  </>
+  if (!clickable) return <article className="run-evidence-card">{body}</article>
+  return <button type="button" className="run-evidence-card run-evidence-card-action" onClick={onActivate}
+    aria-label={`打开${title}`}>{body}</button>
+}
+
+function fileMetric(rows: StageEvidence[]) {
+  if (rows.length > 1) {
+    const changed = rows.filter(row => row.files.state === 'changed')
+    const unavailable = rows.filter(row => row.files.state === 'unavailable')
+    if (changed.length) {
+      const total = changed.reduce((sum, row) => sum + (row.files.state === 'changed' ? row.files.total : 0), 0)
+      return {
+        value: total ? `${total} 个文件变更` : `${changed.length} 个阶段有变更`,
+        stage: changed.at(-1)!.index,
+        warn: unavailable.length > 0 || changed.some(row => parallelFileWarning(row.attempt)),
+      }
+    }
+    if (unavailable.length) return { value: '未核对', stage: unavailable.at(-1)!.index, warn: true, valueClass: 'is-warn' as const }
+    if (rows.some(row => row.files.state === 'empty')) return { value: '无变更', stage: rows.at(-1)!.index }
+    return { value: '暂无记录', stage: rows.at(-1)?.index ?? 0 }
+  }
+  const usable = rows.filter(row => row.files.state === 'changed' || row.files.state === 'empty').at(-1)
+  const unavailable = rows.findLast(row => row.files.state === 'unavailable')
+  const row = usable ?? unavailable
+  if (!row) return { value: rows.length ? '暂无记录' : '尚未执行', stage: 0 }
+  if (row.files.state === 'changed') {
+    return {
+      value: `${row.files.total} 个文件变更`,
+      stage: row.index,
+      warn: !!parallelFileWarning(row.attempt),
+    }
+  }
+  if (row.files.state === 'empty') return { value: '无变更', stage: row.index }
+  return { value: '未核对', stage: row.index, warn: true, valueClass: 'is-warn' as const }
+}
+
+function testMetric(rows: StageEvidence[]) {
+  const results = rows.flatMap(row => row.test.state === 'passed' || row.test.state === 'failed'
+    ? [{ row, state: row.test.state }] : [])
+  if (results.length) {
+    const latest = results.at(-1)!
+    const failed = results.filter(item => item.state === 'failed')
+    return {
+      value: results.length === 1 ? (latest.state === 'passed' ? '通过' : '未通过')
+        : failed.length ? `${failed.length} 项未通过` : '全部通过',
+      valueClass: (failed.length ? 'is-fail' : 'is-ok') as 'is-fail' | 'is-ok',
+      stage: latest.row.index,
+    }
+  }
+  const running = rows.some(row => row.test.state === 'running')
+  const missing = rows.some(row => row.test.state === 'missing')
+  const stage = rows.find(row => row.test.state !== 'not-configured')?.index
+    ?? rows.at(-1)?.index ?? 0
+  if (running) return { value: '测试中', stage, valueClass: 'is-warn' as const }
+  if (missing) return { value: '未执行', stage }
+  if (rows.length) return { value: '测试未配置', stage }
+  return { value: '尚未执行', stage: 0 }
+}
+
+function FileSummaryCard({ rows, onInspect }: { rows: StageEvidence[]; onInspect: (stage: number, tab: 'files') => void }) {
+  const metric = fileMetric(rows)
+  return <EvidenceCard icon={<FileDiff size={15} />} title="文件变更" value={metric.value}
+    valueClass={metric.valueClass} onActivate={() => onInspect(metric.stage, 'files')}>
+    {metric.warn && <p className="run-evidence-meta">有待核对或未能完整核对的阶段</p>}
+  </EvidenceCard>
+}
+
+function TestSummaryCard({ rows, onInspect }: { rows: StageEvidence[]; onInspect: (stage: number, tab: 'test') => void }) {
+  const metric = testMetric(rows)
+  const openable = rows.some(row => row.test.state !== 'not-configured') || !rows.length
+  return <EvidenceCard icon={<FlaskConical size={15} />} title="测试结论" value={metric.value}
+    valueClass={metric.valueClass} onActivate={openable ? () => onInspect(metric.stage, 'test') : undefined} />
+}
+
+function StageDeliverySummary({ run, onInspect }: { run: Run; onInspect: Inspect }) {
+  const stages = run.stages.map((stage, index) => {
+    const attempt = run.attempts[index]?.at(-1)
+    const acceptance = attempt?.acceptance
+    const configured = stage.kind === 'test' || stage.acceptance === 'test' ? '测试命令'
+      : stage.acceptance === 'changes' ? '文件改动' : '人工验收'
+    const label = acceptance ? acceptanceLabels[acceptance.status] : undefined
+    const status = label?.label ?? (!attempt ? '尚未执行' : attempt.status === 'running' ? '执行中' : '待核对')
+    const tone = label?.tone
+    const issue = fileCheckIssue(attempt?.fileChanges?.issue) && stage.acceptance === 'changes' && acceptance?.status === 'unchecked'
+      ? fileCheckIssue(attempt?.fileChanges?.issue) : undefined
+    const target = attempt?.test && configured === '测试命令' ? 'test' as const
+      : (attempt?.fileChanges || acceptance?.files?.length) ? 'files' as const : undefined
+    return { index, stage, configured, status, tone, issue, message: acceptance?.message ?? attempt?.error, target }
+  })
+  const headline = stages.find(item => item.tone === 'is-fail')?.status
+    ?? stages.find(item => item.tone === 'is-warn')?.status
+    ?? stages.find(item => item.tone === 'is-ok')?.status
+    ?? stages[0]?.status
+  return <EvidenceCard icon={<CircleCheck size={15} />} title="交付与验收" value={headline}
+    valueClass={stages.find(item => item.tone === 'is-fail')?.tone
+      ?? stages.find(item => item.tone === 'is-warn')?.tone
+      ?? stages.find(item => item.tone === 'is-ok')?.tone}>
+    <ul className="run-evidence-list delivery-acceptance-list delivery-acceptance-compact">
+      {stages.map(item => {
+        const open = item.target ? () => onInspect(item.index, item.target!) : undefined
+        return <li key={item.index}>
+          {open ? <button type="button" className="run-evidence-row" onClick={open}
+            aria-label={`打开${run.templateName ? item.stage.name : item.configured}的验收证据`}>
+            <span className="run-evidence-row-stage">{run.templateName ? `${item.stage.name} · ${item.configured}` : item.configured}</span>
+            <span className={`run-evidence-row-value ${item.tone ?? ''}`}>{item.status}</span>
+            <ArrowRight size={13} />
+          </button> : <div className="delivery-acceptance-heading">
+            <strong>{run.templateName ? `${item.stage.name} · ${item.configured}` : item.configured}</strong>
+            <span className={item.tone}>{item.status}</span>
+          </div>}
+          {(item.issue || item.message) && <p className="run-evidence-meta">{item.issue ?? item.message}</p>}
         </li>
       })}
     </ul>
@@ -257,14 +214,11 @@ export function RunOverview({ run, onInspect, focus }: { run: Run; onInspect: In
     region.current?.focus({ preventScroll: true })
   }, [focus])
   return <section ref={region} tabIndex={-1} className="run-overview" aria-label="变更与验证">
-    <div className="run-overview-section-head">
-      <h3>变更与验证</h3>
-    </div>
     <BranchHistory key={run.id} run={run} />
-    <StageDeliverySummary run={run} rows={rows} onInspect={onInspect} />
     <div className="run-evidence-summary">
-      <FileSummaryCard run={run} rows={rows} onInspect={onInspect} />
-      <TestSummaryCard run={run} rows={rows} onInspect={onInspect} />
+      <StageDeliverySummary run={run} onInspect={onInspect} />
+      <FileSummaryCard rows={rows} onInspect={onInspect} />
+      <TestSummaryCard rows={rows} onInspect={onInspect} />
     </div>
   </section>
 }

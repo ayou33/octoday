@@ -441,7 +441,7 @@
 .recent-task-row:focus-visible { outline-offset: -2px; }
 .iteration-row:last-child { border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px); }
 
-.resource-detail { margin-top: 3px; color: var(--muted); font-size: 12px; }
+.resource-detail { color: var(--muted); font-size: 12px; }
 .project-disclosure {
   --panel-inset: 20px;
   border-top: 1px solid var(--line-soft);
