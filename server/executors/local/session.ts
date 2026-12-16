@@ -44,7 +44,7 @@ export class EngineSession {
     this.transport = localTransports[engineTransports[config.provider]]
     this.rpc = this.transport.connect(engineLaunch(config.provider, executable, cwd, excludeEnv), engineGuides[config.provider].args,
       (method, params, id) => this.receive(method, params, id), text => hooks.emit('native', 'stderr', { text }),
-      id => this.resolveRequest(interactionId(id)))
+      id => this.resolveWireRequest(id))
     void this.rpc.done.then(result => {
       this.closed = true
       this.clearRequests()
@@ -216,6 +216,12 @@ export class EngineSession {
     for (const id of this.waiting.keys()) this.resolveRequest(id)
   }
 
+  private resolveWireRequest(wireId: RpcId) {
+    for (const [id, pending] of this.waiting) {
+      if (pending.wireId === wireId) this.resolveRequest(id)
+    }
+  }
+
   private resolveRequest(id: string) {
     if (this.waiting.delete(id)) this.hooks.resolved(id)
   }
@@ -249,7 +255,8 @@ export class EngineSession {
     }
     this.hooks.emit('native', method, params)
     if (wireId !== undefined) {
-      const id = interactionId(wireId)
+      // Cursor may reuse the same RPC id in a later turn. Never expose it as a plan approval token.
+      const id = method === 'cursor/create_plan' ? randomUUID() : interactionId(wireId)
       const request = toInteraction(engineGuides[this.config.provider].name, method, params, id)
       if (!request) { this.rpc.unsupported(wireId); return }
       const pending = { ...request, wireId }
@@ -258,7 +265,7 @@ export class EngineSession {
       return
     }
     if (method === 'serverRequest/resolved' && (typeof params.requestId === 'number' || typeof params.requestId === 'string')) {
-      this.resolveRequest(interactionId(params.requestId))
+      this.resolveWireRequest(params.requestId)
     }
     this.transport.receive(this.active, this.sessionId, method, params, this.hooks.emit)
   }

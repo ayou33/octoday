@@ -164,7 +164,7 @@ const dispatchFields = z.object({
   readOnly: z.boolean().optional(),
   firstReadOnly: z.literal(true).optional(),
   continuation: z.object({ parentId: id, mode: z.enum(continuationModes).default('auto'), turn: z.number().int().positive().safe().optional(),
-    write: z.literal(true).optional(), reviewItemId: z.uuid().optional(), includeReviewScreenshot: z.literal(true).optional() })
+    write: z.literal(true).optional(), implementation: z.literal(true).optional(), proposalId: z.string().min(1).max(160).optional(), reviewItemId: z.uuid().optional(), includeReviewScreenshot: z.literal(true).optional() })
     .refine(value => value.mode === 'fork' ? !!value.turn : !value.turn, { message: '请选择有效的分叉轮次' })
     .refine(value => !value.write || value.mode === 'handoff', { message: '切换为写入模式需要开启新会话' })
     .refine(value => !value.includeReviewScreenshot || !!value.reviewItemId, { message: '请选择截图所属的验收项' }).optional(),

@@ -60,7 +60,10 @@ function complete() {
       const activeModel = cursor && model === 'default[]' ? ' · Auto' : ''
       const text = `${engineGuides[provider].name} 结果 · ${prompt.includes('补充指令') ? '已补充' : '已处理'}${!cursor && mode ? ` · ${mode}` : ''}${activeModel}`
       const paragraphs = Array.from({ length: 55 }, (_, i) => `第 ${i + 1} 段执行说明。`)
-      const output = longOutput ? [text, '| 检查项 | 结果 |\n| --- | --- |\n| 表单校验 | 通过 |', '- [x] 已检查表单校验', ...paragraphs, '阅读结束标记'].join('\n\n') : text
+      const output = prompt.includes('FIXTURE_REVISED_PLAN') && prompt.includes('请按上一轮已确认的方案实施')
+        ? '<octoday-plan>改用新的表单方案</octoday-plan>'
+        : prompt.includes('FIXTURE_PROPOSAL_BODY') ? '<octoday-plan>先核对表单，再调整布局</octoday-plan>'
+        : longOutput ? [text, '| 检查项 | 结果 |\n| --- | --- |\n| 表单校验 | 通过 |', '- [x] 已检查表单校验', ...paragraphs, '阅读结束标记'].join('\n\n') : text
       update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: output + handoff } })
     }
     result(request, { stopReason: cancelled ? 'cancelled' : 'end_turn' })
@@ -79,6 +82,23 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
   const message = JSON.parse(line)
   const { method, id, params } = message
   if (!method && current) {
+    if (id === 'proposal') {
+      if (current.prompt.includes('UNTRACKED_WRITE')) writeFileSync('changed.ts', 'export const changed = true')
+      if (current.prompt.includes('ONLY_READ')) {
+        update({ sessionUpdate: 'tool_call', toolCallId: 'read', kind: 'read', title: '读取资料', status: 'completed' })
+      }
+      if (current.prompt.includes('UPDATE_EDIT')) {
+        update({ sessionUpdate: 'tool_call_update', toolCallId: 'edit', kind: 'edit', title: '写入文件', status: 'completed' })
+      }
+      if (current.prompt.includes('UNKNOWN_EXEC')) {
+        update({ sessionUpdate: 'tool_call', toolCallId: 'exec', kind: 'execute', title: '执行命令', status: 'completed' })
+      }
+      if (message.result?.outcome?.outcome === 'accepted' && current.prompt.includes('NATIVE_EXECUTES')) {
+        update({ sessionUpdate: 'tool_call', toolCallId: 'build', title: '实施方案', kind: 'edit', status: 'completed' })
+      }
+      complete()
+      return
+    }
     if (id === 'approval') {
       const allowed = cursor ? message.result?.outcome?.optionId === 'allow-once' : message.result?.decision === 'accept'
       if (!allowed) { current.cancelled = true; complete(); return }
@@ -189,6 +209,10 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
       return
     }
     if (!acp) result(id, { turn: { id: current.id, status: 'inProgress' } })
+    if (cursor && prompt.includes('FIXTURE_NATIVE_PLAN') && !prompt.includes('请按上一轮已确认的方案实施')) {
+      send({ id: 'proposal', method: 'cursor/create_plan', params: { sessionId, name: '表单改版', plan: '先核对表单，再调整布局' } })
+      return
+    }
     if (cursor && prompt.includes('CANCEL_APPROVAL')) {
       send({ id: 'approval', method: 'session/request_permission', params: { sessionId,
         toolCall: { title: '等待撤回的授权' }, options: [{ optionId: 'allow-once', name: 'Allow', kind: 'allow_once' }] } })
@@ -205,8 +229,19 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
     }
     if (prompt.includes('REQUEST_INPUT')) {
       if (cursor) {
-        update({ sessionUpdate: 'tool_call', toolCallId: `tool-${turn}`, title: '读取项目资源', kind: 'read', status: 'pending' })
-        send({ id: 'approval', method: 'session/request_permission', params: { sessionId, toolCall: { title: '读取项目资源' }, options: [{ optionId: 'allow-once', name: 'Allow', kind: 'allow_once' }] } })
+        if (prompt.includes('FIXTURE_SCROLL_APPROVAL')) {
+          update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text:
+            Array.from({ length: 100 }, (_, i) => '授权前输出第 ' + i + ' 段。').join('\n\n') } })
+          const timer = setInterval(() => {
+            if (!existsSync('show-approval.flag')) return
+            clearInterval(timer)
+            requestApproval()
+          }, 50)
+        } else requestApproval()
+        function requestApproval() {
+          update({ sessionUpdate: 'tool_call', toolCallId: `tool-${turn}`, title: '读取项目资源', kind: 'read', status: 'pending' })
+          send({ id: 'approval', method: 'session/request_permission', params: { sessionId, toolCall: { title: '读取项目资源' }, options: [{ optionId: 'allow-once', name: 'Allow', kind: 'allow_once' }] } })
+        }
       } else {
         send({ method: 'item/started', params: { threadId: sessionId, item: { id: `tool-${turn}`, type: 'commandExecution', command: 'node --version', status: 'inProgress' } } })
         send({ id: 'approval', method: 'item/commandExecution/requestApproval', params: { threadId: sessionId, itemId: `tool-${turn}`, command: 'node --version', availableDecisions: ['accept', 'decline'] } })

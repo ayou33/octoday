@@ -1,3 +1,5 @@
+import { implementationGoal, isImplementation, proposalBody } from '../../shared/proposal.ts'
+import { checkImplementation, linkImplementation, planDigest, PlanEvidence, recordReplyPlan } from './proposal.ts'
 import { recordAccess } from '../../shared/task-quality.ts'
 import { mayWrite, parallelCheck, scheduling, trackOverlap, type Execution } from './scheduling.ts'
 import { previewDraft } from './draft-preview.ts'
@@ -49,6 +51,8 @@ import { hasLocalExperienceContext, saveCorrection } from '../project-experience
 
 type Followup = QueuedRunFollowup | { text: string; seq: number; delivered: Promise<boolean> }
 type Control = Execution & {
+  approvedPlan?: { goal: string; write: boolean; evidence?: PlanEvidence }
+  proposalEvidence?: { id: string; evidence: PlanEvidence }
   steering?: Set<Promise<void>>
   abort: AbortController; followups: Followup[]; agent?: EngineSession | ModelApiSession; command?: CommandProcess
   gate?: ReturnType<typeof Promise.withResolvers<'next' | 'followup'>>; done?: Promise<void>; stopTimer?: NodeJS.Timeout; turn?: number
@@ -245,6 +249,15 @@ export class Workflow {
     const existing = this.store.getRun(input.requestId)
     if (existing) return existing
     const parent = input.continuation && this.requireUnarchivedRun(input.continuation.parentId)
+    if (parent && input.continuation?.implementation) {
+      const attempt = checkImplementation(parent, input)
+      if (attempt.implementationRunId) return this.requireRun(attempt.implementationRunId)
+      if (!attempt.proposal) {
+        const prior = this.store.conversationRuns(this.store.runRootId(parent.id) ?? parent.id)
+          .find(item => item.continuation?.parentId === parent.id && isImplementation(item))
+        if (prior) return prior
+      }
+    }
     const { project, template, selectedWorkspace, iteration, iterationId } = await this.dispatchTarget(input, parent)
     if (input.continuation?.write && template) throw new HttpError(400, '切换为写入模式需要直接执行')
     input = normalizeTask({ ...input, iterationId, apiFiles: input.apiFiles ?? parent?.apiFiles }, parent?.readOnly)
@@ -297,7 +310,13 @@ export class Workflow {
       promptTemplates: input.start !== false ? runPromptTemplates(this.store, project.id, taskType) : undefined,
       status: input.start === false ? 'saved' : 'queued', stageIndex: 0, attempts: stages.map(() => []), pending: [], createdAt: time(), updatedAt: time(),
     }
-    this.store.saveRun(run, false, false, goalImages)
+    if (currentParent && input.continuation?.implementation) {
+      // Recheck after asynchronous launch checks, then claim this exact plan and insert the child together.
+      const attempt = checkImplementation(currentParent, input)
+      if (attempt.implementationRunId) return this.requireRun(attempt.implementationRunId)
+      linkImplementation(currentParent, run)
+      this.store.saveImplementation(currentParent, run)
+    } else this.store.saveRun(run, false, false, goalImages)
     if (input.start === false) {
       this.store.append(run, 'system', '任务已保存', { text: '尚未开始执行，可在任务页开始' })
       return this.requireRun(run.id)
@@ -637,6 +656,9 @@ export class Workflow {
           if (!hasNext) {
             run.durationMs = this.runDuration(run)
             this.save(run, 'succeeded')
+            if (control.approvedPlan?.write && attempt.proposal?.state === 'approved') {
+              await this.startWriteImplementation(run, control.approvedPlan.goal, attempt.proposal.id)
+            }
             return
           }
           this.save(run, 'running')
@@ -659,6 +681,22 @@ export class Workflow {
       else this.endRun(run, 'failed', errorMessage(error))
     } finally {
       if (control.stopTimer) clearTimeout(control.stopTimer)
+    }
+  }
+
+  private async startWriteImplementation(parent: Run, goal: string, proposalId: string) {
+    try {
+      await this.dispatch({ requestId: randomUUID(), projectId: parent.project.id,
+        iterationId: parent.iteration?.id, goal, brief: '', taskType: 'development', approvalMode: 'manual',
+        continuation: { parentId: parent.id, mode: 'handoff', write: true, implementation: true, proposalId } })
+    } catch (error) {
+      const current = this.store.getRun(parent.id)
+      const attempt = current?.attempts[current.stageIndex].at(-1)
+      if (current && attempt?.proposal?.id === proposalId && !attempt.implementationRunId) {
+        attempt.proposal.state = 'failed'
+        attempt.implementationError = errorMessage(error)
+        this.save(current)
+      }
     }
   }
 
@@ -779,6 +817,7 @@ export class Workflow {
     this.store.append(run, 'system', isApiExecutor(engine) ? '连接 API' : '连接 Agent', { text: engine.name })
     const hooks: EngineHooks = {
       emit: (kind, name, data) => {
+        if (kind === 'agent_item') control.approvedPlan?.evidence?.observe(name, data)
         if (kind === 'agent_text' || kind === 'agent_item') attempt.historyChars = (attempt.historyChars ?? 0) + (JSON.stringify(data)?.length ?? 0)
         if (name === '写入授权已拒绝' || name === '自动拒绝授权') {
           attempt.acceptance = { status: 'blocked', message: '执行中有授权请求被拒绝，请核对目标完成情况' }
@@ -790,6 +829,9 @@ export class Workflow {
       },
       request: request => {
         if (abort.signal.aborted) return
+        if (request.purpose === 'proposal' && !run.templateName && !run.readOnly && engine.mode === 'agent') {
+          control.proposalEvidence = { id: request.id, evidence: new PlanEvidence(run.project.directory, abort.signal) }
+        }
         run.pending = [...run.pending.filter(item => item.id !== request.id), request]
         this.syncWaiting(run)
       },
@@ -878,9 +920,45 @@ export class Workflow {
   }
 
   private async promptTurn(control: Control, attempt: Attempt, prompt: string, text: string, followup?: number) {
+    let output = await this.sendTurn(control, attempt, prompt, text, followup)
+    while (control.approvedPlan && attempt.proposal?.state === 'approved') {
+      const plan = attempt.proposal
+      const { goal, write, evidence } = control.approvedPlan
+      const result = write ? 'continue' : await evidence?.result() ?? 'uncertain'
+      control.abort.signal.throwIfAborted()
+      if (write && !control.followups.length) break
+      control.approvedPlan = undefined
+      if (result === 'executed') {
+        plan.state = 'executed'
+        delete plan.text
+        break
+      }
+      if (control.followups.length || result === 'uncertain') {
+        plan.state = control.followups.length ? 'paused' : 'uncertain'
+        this.store.append(control.run, 'system', '暂停自动实施', { text: control.followups.length
+          ? '优先处理排队消息，请核对最新要求后再决定是否实施。' : '无法确认方案执行情况，请先核对执行过程和文件变更。' })
+        this.save(control.run)
+        break
+      }
+      plan.state = 'implementing'
+      const seq = this.recordFollowupInput(control.run, attempt, goal)
+      this.store.append(control.run, 'system', '已批准方案，开始实施', { text: '在原会话中继续实施' })
+      this.save(control.run)
+      output = await this.sendTurn(control, attempt, goal, goal, seq)
+      if (attempt.proposal === plan) {
+        plan.state = 'executed'
+        delete plan.text
+      }
+    }
+    if (attempt.proposal?.state !== 'approved') control.approvedPlan = undefined
+    return output
+  }
+
+  private async sendTurn(control: Control, attempt: Attempt, prompt: string, text: string, followup?: number) {
     const { run, agent, abort } = control
     const turn = this.store.append(run, 'turn', 'started', { text, followup }).seq
-    delete attempt.proposalDecision
+    // Keep the approval across the implementation turn and any already queued messages.
+    if (!attempt.proposalImplementation) delete attempt.proposalDecision
     control.turn = turn
     try {
       const images = followup === undefined ? run.goalImages?.map(({ id }) => {
@@ -891,6 +969,7 @@ export class Workflow {
         if (control.steering?.size) return Promise.allSettled(control.steering)
       })
       const output = saveHandoff(attempt, response)
+      recordReplyPlan(run, attempt, turn, output)
       this.store.append(run, 'turn', 'finished', { turn, text: output, status: 'succeeded',
         nativeId: agent instanceof EngineSession ? agent.lastNativeTurnId : undefined })
       return output
@@ -942,7 +1021,7 @@ export class Workflow {
         run.sendingFollowup = undefined
         this.save(run)
       }
-      if (result) output = result
+      if (result || proposalBody(output)) output = result
     }
     return output
   }
@@ -1032,16 +1111,38 @@ export class Workflow {
     this.saveFollowups(control, followups)
   }
 
-  answer(id: string, requestId: string, response: JsonObject) {
+  async answer(id: string, requestId: string, response: JsonObject) {
     const control = this.active.get(id)
     if (!control?.agent || !runningStatuses.has(control.run.status)) throw new HttpError(409, 'Agent 已停止或请求已过期')
     const interaction = control.run.pending.find(item => item.id === requestId && item.type === 'approval')
     const denied = interaction?.choices?.find(choice => choice.id === response.choice)?.label.includes('拒绝')
+    const { run } = control
+    const approvePlan = interaction?.purpose === 'proposal' && response.choice === 'accepted' && !run.templateName
+    const write = !!run.readOnly || run.stages[run.stageIndex].engine?.mode !== 'agent'
+    if (approvePlan && !interaction.detail.trim()) throw new HttpError(400, '方案正文为空，无法实施')
+    const goal = approvePlan ? implementationGoal(interaction.detail) : undefined
+    if (goal && write && response.write !== true) throw new HttpError(409, '请确认允许写入并实施方案')
+    if (goal && goal.length > 100_000) throw new HttpError(400, '方案超过任务目标长度限制，请先精简方案')
+    // The executor can write immediately on reply, before a concurrent snapshot finishes.
+    if (goal && control.proposalEvidence?.id === requestId) {
+      await control.proposalEvidence.evidence.baseline
+      if (control.abort.signal.aborted || !control.agent || !run.pending.some(item => item.id === requestId)) {
+        throw new HttpError(409, '方案请求已处理或已过期')
+      }
+    }
     control.agent.answer(requestId, response)
     if (interaction?.purpose === 'proposal') {
       const attempt = control.run.attempts[control.run.stageIndex].at(-1)
       if (attempt && (response.choice === 'accepted' || response.choice === 'rejected')) {
         attempt.proposalDecision = response.choice
+        const evidence = control.proposalEvidence?.id === requestId ? control.proposalEvidence.evidence : undefined
+        control.proposalEvidence = undefined
+        control.approvedPlan = goal ? { goal, write, evidence } : undefined
+        if (!run.templateName) {
+          attempt.proposal = { id: requestId, turn: control.turn!, digest: planDigest(interaction.detail),
+            state: goal ? 'approved' : 'rejected', text: goal ? interaction.detail : undefined }
+          if (goal) attempt.proposalImplementation = write ? 'handoff' : 'session'
+        }
         this.save(control.run)
       }
     } else if (denied) {

@@ -757,7 +757,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
         const { text, target, delivery } = runFollowupSchema.parse(body)
         await workflow.followup(id, text, target, delivery)
       }
-      else if (action === 'interactions' && requestId) workflow.answer(id, requestId, body)
+      else if (action === 'interactions' && requestId) await workflow.answer(id, requestId, body)
       else throw new HttpError(404, '找不到操作')
       return send(res, publicRun(workflow.requireRun(id)))
     }

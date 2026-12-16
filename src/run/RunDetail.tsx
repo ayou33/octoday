@@ -1,4 +1,4 @@
-import { proposalBody } from '../../shared/proposal.ts'
+import { offeredProposal, proposalBody, proposalId } from '../../shared/proposal.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, ArrowRight, CircleCheck, CircleDashed, FlaskConical, Hourglass, Pencil, Play, Plus } from 'lucide-react'
 import { canArchiveTask, canEditTask, isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
@@ -183,9 +183,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const attemptKey = `${stageIndex}:${attempt}`
   const narrowedTurn = scopedTurn?.seq ?? (currentTurns.length > 1 && !executionFocus ? latestTurn?.seq : undefined)
   const selectedTurnSeq = wholeAttempt === attemptKey || preferredScope === 'context' || preferredScope === 'test' ? undefined : narrowedTurn
-  const nativeDecision = run?.status === 'succeeded' && run.attempts[stageIndex]?.[attempt - 1]?.proposalDecision
-  const scope = preferredScope ?? (nativeDecision ? 'timeline' : undefined)
-  const history = useExecutionLog(id, run && conversationLoaded ? scope : undefined, stageIndex, attempt, selectedTurnSeq,
+  const history = useExecutionLog(id, run && conversationLoaded ? preferredScope : undefined, stageIndex, attempt, selectedTurnSeq,
     !!liveStatus && terminalStatuses.has(liveStatus))
   const stageLog = history?.log?.logs.get(stageLogKey(stageIndex, attempt))
   const selectedLog = selectedTurnSeq === undefined ? stageLog : history?.log?.logs.get(turnLogKey(selectedTurnSeq))
@@ -243,12 +241,14 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
     : undefined
   const executionState = acceptanceFailed ? 'failed' : status
   const pending = run.pending.find(item => item.id === pendingId) ?? run.pending[0]
-  const hasInteractions = status === 'waiting_stage' || !!pending
-  const proposal = status === 'succeeded' && !run.templateName ? proposalBody(liveAttempt?.output) : undefined
-  const decision = liveAttempt?.proposalDecision
-  const nativeProposal = decision && frames.findLast(frame => frame.kind === 'cursor_plan')?.text
-  const hasProposal = !!proposal || (status === 'succeeded' && !run.templateName && !!liveAttempt?.proposalTruncated)
-  const latestResult = canContinue && status === 'succeeded' && !run.templateName && viewingLiveAttempt
+  const plan = liveAttempt?.proposal
+  const reviewReason = plan?.state === 'paused' ? '已优先处理排队消息，请核对方案是否仍适用'
+    : plan?.state === 'uncertain' ? '无法确认实施情况，请先核对执行过程和文件变更'
+    : plan?.state === 'failed' ? '实施任务未启动，可核对后重试' : undefined
+  const eligibleResult = status === 'succeeded' && !run.templateName && offeredProposal(run, liveAttempt)
+  const proposal = eligibleResult ? proposalBody(liveAttempt?.output) : undefined
+  const hasProposal = !!proposal || (eligibleResult && !!liveAttempt?.proposalTruncated)
+  const canImplement = (hasProposal || (!!reviewReason && !!plan?.text)) && status === 'succeeded' && canContinue && viewingLiveAttempt
     && conversationLoaded && branch?.latestRunId === id && !acceptanceFailed
   const needsWrite = !!run.readOnly || (!!liveStage.engine && liveStage.engine.mode !== 'agent')
   const resumeProposal = canQuickResume && !needsWrite
@@ -279,11 +279,11 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
     refreshResources, setRefreshResources, refreshPromptTemplates, setRefreshPromptTemplates,
     titleDraft, setTitleDraft, titleError, setTitleError, preview, setPreview,
     action, saveTitle, retryRun, continueRun, startRun, deleteUnstarted, appendGoalAndStart,
-    quickContinue, discuss, implement, reviewResult,
+    quickContinue, discuss, implement, reviewProposal,
   } = useRunActions({
     id, run, accept, setArchived, back, onContinue, setConversation, setStageOverride, setAttemptOverride, setTab,
-    guidanceArea, busy, setBusyAction, title, titleId, canRename, atBranchTip, status, revision, current,
-    stageIndex, savedOutput, needsWrite, latestResult, hasProposal, decision, nativeProposal, resumeProposal, draftDirty,
+    guidanceArea, busy, setBusyAction, title, titleId, canRename, atBranchTip, status, revision,
+    stageIndex, needsWrite, canImplement, resumeProposal, draftDirty,
   })
   const alert = runAlert({ run, attempt: current, actionError })
   const metaParts = [
@@ -381,7 +381,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
     return { kind: 'idle', reason: '当前状态暂不可追加消息。' }
   })()
 
-  return <div className={`run-detail${hasInteractions && !needsReply ? ' has-docked-interactions' : ''}`}>
+  return <div className={`run-detail${status === 'waiting_stage' ? ' has-docked-interactions' : ''}`}>
     <RunHeader
       run={run}
       title={title}
@@ -454,20 +454,9 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
         <p className="caption">文件上限 2 MB，每次读取 16 KB，整文件写入 40 KB，单次补丁 8 KB。</p>
       </div>
     </details>}
-    {hasInteractions && <div className={`run-interactions${needsReply ? ' run-interactions--reply' : ''}`} aria-label="待处理的交互">
-      {status === 'waiting_stage' && <section className="gate panel" ref={stageGate} tabIndex={-1}><Hourglass size={21} /><div><h3>等待人工放行</h3><p>
-        「{liveStage.name}」已完成，请核对验收结果后继续。</p></div><button className="button primary" disabled={busy} onClick={() => { setStageOverride(null); setAttemptOverride(null); setTab('timeline'); void action('advance') }}>放行下一阶段<ArrowRight size={16} /></button></section>}
-      {run.pending.length > 1 && <label className="pending-select">待处理请求 <select value={pending?.id} onChange={event => setPendingId(event.target.value)}>
-        {run.pending.map((item, index) => <option value={item.id} key={item.id}>{index + 1} / {run.pending.length} · {item.title}</option>)}
-      </select></label>}
-      {run.pending.map(item => {
-        const selected = item.id === pending?.id
-        const path = `interactions/${encodeURIComponent(item.id)}`
-        return <div className="pending-card" key={item.id} ref={selected ? pendingCard : undefined} hidden={!selected} tabIndex={-1}>
-          <InteractionCard interaction={item} disabled={busy || !actionable} submitting={busyAction === path}
-            onAnswer={(body, onError) => void action(path, body, onError)} />
-        </div>
-      })}
+    {status === 'waiting_stage' && <div className="run-interactions">
+      <section className="gate panel" ref={stageGate} tabIndex={-1}><Hourglass size={21} /><div><h3>等待人工放行</h3><p>
+        「{liveStage.name}」已完成，请核对验收结果后继续。</p></div><button className="button primary" disabled={busy} onClick={() => { setStageOverride(null); setAttemptOverride(null); setTab('timeline'); void action('advance') }}>放行下一阶段<ArrowRight size={16} /></button></section>
     </div>}
     <div className={`run-layout${run.templateName ? '' : ' direct-task'}`}>
       {run.templateName && <aside className="panel run-stages"><div className="panel-header"><div><h2>阶段</h2><p className="mono path" title={run.project.directory}>{run.project.directory}</p></div></div>
@@ -501,10 +490,6 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
           canChangeApproval={canChangeApproval}
           run={run}
           liveStage={liveStage}
-          latestResult={latestResult}
-          savedOutput={savedOutput}
-          decision={decision}
-          onReviewResult={() => void reviewResult()}
           contextStage={contextStage}
           desktopAttempt={desktopAttempt}
           catalog={catalog}
@@ -568,15 +553,19 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
             </div> : <Empty icon={FlaskConical} title="暂无测试结果">测试命令结束后会在这里记录结果。</Empty>)}
             {activeTab === 'native' && (history?.ready || selectedLog?.raw ? <RawLog chunk={selectedLog?.raw} /> : <p role="status">{logMessage}</p>)}
         </RunExecutionPanel>
-        {latestResult && (hasProposal || decision) && <div className="proposal-actions">
-          <strong>{hasProposal ? '已生成方案 · 本轮已结束' : decision === 'accepted' ? '方案已批准 · 请核对执行结果' : '方案已拒绝 · 本轮已结束'}</strong>
-          {decision && <button type="button" className="button compact" onClick={() => setTab('timeline')}>查看执行过程</button>}
+        {viewingLiveAttempt && liveAttempt?.implementationRunId && <a className="button compact" href={pageHash('runs', liveAttempt.implementationRunId)}>查看方案实施任务</a>}
+        {viewingLiveAttempt && liveAttempt?.implementationError && <ErrorLine text={'方案实施任务未能启动。' + liveAttempt.implementationError} />}
+        {canImplement && <div className="proposal-actions run-interactions--approval" role="group" aria-label="本轮后续操作">
+          <strong>{reviewReason ?? (needsWrite ? '已生成方案 · 实施将新建手动授权的普通任务' : '已生成方案 · 本轮已结束')}</strong>
           <button type="button" className="button compact" disabled={busy} onClick={discuss}>继续讨论</button>
-          {(hasProposal || (decision === 'accepted' && nativeProposal)) && <button type="button" className="button compact primary" disabled={busy || draftDirty}
+          <button type="button"
+            className="button compact primary" disabled={busy || draftDirty}
             title={draftDirty ? '请先发送或清空已输入的内容' : undefined}
-            onClick={() => resumeProposal && proposal && !decision ? implement(proposal) : void reviewResult()}><Play size={14} />{hasProposal ? '开始实施' : '核对后实施'}</button>}
+            onClick={() => proposal ? implement(proposal) : void reviewProposal()}>
+            <Play size={14} />{reviewReason ? '核对方案' : !proposal ? '查看完整方案' : needsWrite ? '允许写入并实施' : '开始实施'}
+          </button>
         </div>}
-        {latestResult && preview?.id === id && <Dialog title="确认实施内容" onClose={() => setPreview(undefined)}>
+        {canImplement && liveAttempt && preview?.id === proposalId(run, liveAttempt) && <Dialog title="确认实施内容" onClose={() => setPreview(undefined)}>
           <div className="dialog-body">
             <div className="proposal-preview"><ProposalContent text={preview.text} /></div>
             <p className="caption">{resumeProposal ? '将在原会话中请求实施以上方案，跳过已完成的部分。' : '将把以上正文作为任务目标交给当前执行器，在新会话中实施。'}
@@ -589,6 +578,23 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
               {needsWrite ? '允许写入并实施' : '确认实施'}</button>
           </div>
         </Dialog>}
+        {viewingLiveAttempt && plan?.state === 'approved' && status === 'succeeded' && <p role="status">已批准，正在创建实施任务…</p>}
+        {pending && <div className={`run-interactions ${needsReply ? 'run-interactions--reply' : 'run-interactions--approval'}`} aria-label="待处理的交互">
+          {pending.purpose === 'proposal' && !!run.queuedFollowups?.length &&
+            <p className="caption">已有排队消息。系统会优先处理消息并暂停自动实施，之后请核对方案。</p>}
+          {run.pending.length > 1 && <label className="pending-select">待处理请求 <select value={pending?.id} onChange={event => setPendingId(event.target.value)}>
+            {run.pending.map((item, index) => <option value={item.id} key={item.id}>{index + 1} / {run.pending.length} · {item.title}</option>)}
+          </select></label>}
+          {run.pending.map(item => {
+            const selected = item.id === pending?.id
+            const path = `interactions/${encodeURIComponent(item.id)}`
+            return <div className="pending-card" key={item.id} ref={selected ? pendingCard : undefined} hidden={!selected} tabIndex={-1}>
+              <InteractionCard interaction={item} implementation={run.templateName ? undefined : needsWrite ? 'handoff' : 'session'}
+                disabled={busy || !actionable} submitting={busyAction === path}
+                onAnswer={(body, onError) => void action(path, body, onError)} />
+            </div>
+          })}
+        </div>}
         <GuidanceComposer onDraftChange={setDraftDirty} key={`${run.id}:${guidanceMode.kind}`} mode={guidanceMode} disabled={busy}
           submitting={busyAction === 'followup' || busyAction === 'start' || busyAction === 'continue'} />
       </div>

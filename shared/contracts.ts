@@ -78,9 +78,19 @@ export type AttemptFileChanges = {
 export type ApiMetrics = { rounds: number; elapsedMs: number; inputTokens?: number; outputTokens?: number; totalTokens?: number; measuredRounds: number
   executionLimits?: ModelApiExecutionLimits }
 export type TestResult = { code: number | null; signal: string | null; ms: number; error?: string }
+export type ProposalRecord = {
+  id: string; turn: number; digest: string
+  state: 'offered' | 'approved' | 'paused' | 'uncertain' | 'implementing' | 'executed' | 'rejected' | 'linked' | 'failed'
+  // Only retained while a native decision may need to be resumed.
+  text?: string
+}
 export type Attempt = {
+  proposal?: ProposalRecord
   proposalTruncated?: boolean
   proposalDecision?: 'accepted' | 'rejected'
+  proposalImplementation?: 'session' | 'handoff'
+  implementationRunId?: string
+  implementationError?: string
   parallelRunIds?: string[]
   focus?: { mode?: import('./task-quality.ts').StrategyMode; ranking?: import('./task-quality.ts').RankingSnapshot; version: 2 | 3; type?: string; secondary: string[]; stage: string; specified: boolean }
   preparation?: { ms: number; promptChars: number }
@@ -150,7 +160,7 @@ export type Run = {
   workspaceDirectory?: string
   iteration?: IterationSnapshot
   stages: StageSnapshot[]; resources: Resource[]; accounts: Account[]
-  continuation?: NonNullable<Dispatch['continuation']> & { parentTitle: string }
+  continuation?: NonNullable<Dispatch['continuation']> & { parentTitle: string; proposalDigest?: string }
   status: RunStatus; stageIndex: number; attempts: Attempt[][]; pending: Interaction[]
   queuedFollowups?: QueuedRunFollowup[]
   sendingFollowup?: QueuedRunFollowup

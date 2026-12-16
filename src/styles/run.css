@@ -56,6 +56,9 @@
 .pending-select select { width: auto; min-width: 0; max-width: 100%; }
 
 .run-interactions { display: grid; flex: none; gap: 8px; margin-bottom: 12px; }
+.run-output-column > .run-interactions { min-width: 0; margin: 0; }
+.run-interactions--reply { order: -1; }
+.run-interactions--approval { grid-template-columns: minmax(0, 1fr); }
 .pending-card { min-width: 0; }
 
 .run-layout { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -763,7 +766,7 @@
 .proposal-content > .action-row { margin-top: 6px; gap: 14px; }
 .proposal-content .markdown > :first-child { margin-top: 0; }
 .proposal-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.proposal-actions strong { margin-inline-end: auto; }
+.proposal-actions > :first-child { margin-inline-end: auto; }
 .proposal-preview { min-width: 0; }
 .interaction-body:has(.proposal-content) { max-height: min(320px, 34dvh); }
 

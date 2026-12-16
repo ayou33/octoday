@@ -8,7 +8,8 @@ import type { RecordData } from './log/run-text.ts'
 
 const emptyReply = { choices: [] as string[], text: '', custom: false }
 
-export function InteractionCard({ interaction, disabled, submitting, onAnswer }: {
+export function InteractionCard({ interaction, disabled, submitting, onAnswer, implementation }: {
+  implementation?: 'session' | 'handoff'
   interaction: Interaction; disabled: boolean; submitting: boolean; onAnswer: (body: RecordData, onError: (error: string) => void) => void
 }) {
   const group = useId()
@@ -29,6 +30,8 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer }:
   const canSend = !disabled && answered === questions.length
   const hasText = questions.some(question => question.freeText)
   const proposal = proposalApproval(interaction)
+  const write = proposal && implementation === 'handoff'
+  const approveLabel = write ? '允许写入并实施' : implementation ? '批准并实施' : '批准方案'
   const legacyRaw = !proposal && interaction.type === 'approval' && !interaction.raw && /^[\[{]/.test(interaction.detail.trim())
   const raw = interaction.raw || (legacyRaw ? interaction.detail : '')
 
@@ -91,6 +94,7 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer }:
       })}
     </div>
     <ErrorLine text={error} />
+    {write && <p className="caption">批准后将新建普通任务，使用手动授权，按工作区队列执行。当前会话保持只读。</p>}
     {questionRequest ? <div className="interaction-reply-actions">
       {questions.length > 1 && <span className="caption" role="status">已回答 {answered} / {questions.length}</span>}
       <div className="action-row">
@@ -102,6 +106,6 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer }:
       </div>
     </div> : <div className="action-row interaction-actions">{interaction.choices?.map((choice, index) =>
       <button type="button" key={choice.id} disabled={disabled} className={`button ${index === 0 ? 'primary' : ''}`}
-        onClick={() => send({ choice: choice.id, value: form })}>{proposal ? choice.id === 'accepted' ? '批准方案' : '拒绝方案' : choice.label}</button>)}</div>}
+        onClick={() => send({ choice: choice.id, value: form, write: write && choice.id === 'accepted' ? true : undefined })}>{proposal ? choice.id === 'accepted' ? approveLabel : '拒绝方案' : choice.label}</button>)}</div>}
   </form>
 }

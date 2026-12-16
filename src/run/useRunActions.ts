@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
-import type { Attempt, Conversation, Dispatch as TaskDispatch, Run, RunRecord, RunStatus } from '../../shared/contracts.ts'
+import type { Conversation, Dispatch as TaskDispatch, Run, RunRecord, RunStatus } from '../../shared/contracts.ts'
 import type { RichTextValue } from '../rich-text/RichTextContent.tsx'
 import type { ReviewItem } from '../../shared/task-review.ts'
 import type { RecordData } from './log/run-text.ts'
-import { proposalBody } from '../../shared/proposal.ts'
+import { implementationGoal, implementationInstruction, proposalBody, proposalId } from '../../shared/proposal.ts'
 import { splitHandoff } from '../../shared/continuations.ts'
 import { explicitTaskTitle } from '../../shared/context.ts'
 import { mergeGoalAppend, taskGoalPayload } from '../tasks/task-goal.ts'
@@ -34,22 +34,17 @@ type RunActionsOptions = {
   atBranchTip: boolean
   status?: RunStatus
   revision?: number
-  current?: Attempt
   stageIndex: number
-  savedOutput?: string
   needsWrite: boolean
-  latestResult: boolean
-  hasProposal: boolean
-  decision?: 'accepted' | 'rejected'
-  nativeProposal?: string
+  canImplement: boolean
   resumeProposal: boolean
   draftDirty: boolean
 }
 
 export function useRunActions({
   id, run, accept, setArchived, back, onContinue, setConversation, setStageOverride, setAttemptOverride, setTab,
-  guidanceArea, busy, setBusyAction, title, titleId, canRename, atBranchTip, status, revision, current, stageIndex, savedOutput,
-  needsWrite, latestResult, hasProposal, decision, nativeProposal, resumeProposal, draftDirty,
+  guidanceArea, busy, setBusyAction, title, titleId, canRename, atBranchTip, status, revision, stageIndex,
+  needsWrite, canImplement, resumeProposal, draftDirty,
 }: RunActionsOptions) {
   const [actionError, setActionError] = useState('')
   const [startError, setStartError] = useState('')
@@ -217,7 +212,8 @@ export function useRunActions({
         taskType: implement && (needsWrite || ['feasibility', 'requirements'].includes(currentRun.taskType ?? ''))
           ? 'development' : currentRun.taskType ?? '',
         approvalMode: status === 'interrupted' || (implement && needsWrite) ? 'manual' : currentRun.approvalMode,
-        continuation: { parentId: currentRun.id, mode, write: (implement && needsWrite) || undefined },
+        continuation: { parentId: currentRun.id, mode, implementation: implement || undefined,
+          proposalId: implement ? proposalId(currentRun, currentRun.attempts[stageIndex].at(-1)!) : undefined, write: (implement && needsWrite) || undefined },
       } satisfies TaskDispatch)
       window.location.hash = pageHash('runs', result.id)
       return true
@@ -235,9 +231,9 @@ export function useRunActions({
   }
 
   function implement(text: string) {
-    if (!latestResult || busy || draftDirty) return
-    const instruction = '请按上一轮已确认的方案实施。先核对当前工作区，跳过已经完成的部分，如关键前提发生变化请先说明并等待确认。'
-    const goal = resumeProposal && !decision ? instruction : instruction + '\n\n## 已确认的方案\n' + text
+    if (!canImplement || busy || draftDirty) return
+    const goal = resumeProposal && !run?.attempts[stageIndex]?.at(-1)?.proposal?.text
+      ? implementationInstruction : implementationGoal(text)
     if (goal.length > 100_000) {
       setActionError('方案超出任务目标长度限制，请用「继续修改」指定实施范围。')
       setPreview(undefined)
@@ -247,27 +243,22 @@ export function useRunActions({
     void quickContinue({ text: goal, images: [] }, resumeProposal ? 'resume' : 'handoff', setActionError, true)
   }
 
-  async function reviewResult() {
-    if (busy) return
-    if (nativeProposal && !hasProposal) return setPreview({ id, text: nativeProposal })
-    if (!savedOutput) return
-    let text = savedOutput
-    if ((current?.output?.length ?? 0) >= 12_000) {
-      try {
-        const full = await request<RunRecord>('/runs/' + encodeURIComponent(id))
-        if (!('attempts' in full) || full.revision !== run?.revision) throw new Error('任务已变化，请刷新后重试。')
-        text = full.attempts[stageIndex]?.at(-1)?.output?.trim() ?? ''
-      } catch (error) { setActionError(message(error)); return }
-    }
-    const body = splitHandoff(text).text
-    if (!body) return setActionError('没有可实施的回复正文。')
-    setPreview({ id, text: proposalBody(body) ?? body })
+  async function reviewProposal() {
+    if (!canImplement || busy || draftDirty) return
+    try {
+      const full = await request<RunRecord>('/runs/' + encodeURIComponent(id))
+      if (!('attempts' in full) || full.revision !== run?.revision) throw new Error('任务已变化，请刷新后重试。')
+      const attempt = full.attempts[stageIndex]?.at(-1)
+      const text = attempt?.proposal?.text ?? proposalBody(splitHandoff(attempt?.output ?? '').text)
+      if (!text) throw new Error('未找到完整方案，请核对本轮回复。')
+      if (attempt) setPreview({ id: proposalId(full, attempt), text })
+    } catch (error) { setActionError(message(error)) }
   }
   return {
     actionError, setActionError, startError, setStartError,
     retryOpen, setRetryOpen, refreshResources, setRefreshResources, refreshPromptTemplates, setRefreshPromptTemplates,
     titleDraft, setTitleDraft, titleError, setTitleError, preview, setPreview,
     action, saveTitle, retryRun, continueRun, startRun, deleteUnstarted, appendGoalAndStart, quickContinue,
-    discuss, implement, reviewResult,
+    discuss, implement, reviewProposal,
   }
 }

@@ -77,7 +77,7 @@
   .search input:not([type=checkbox]) { width: 108px; }
   .project-facts { padding-inline: 14px; }
   .project-summary { padding: 16px 14px; }
-  .run-interactions:not(.run-interactions--reply) {
+  .run-detail > .run-interactions {
     position: fixed;
     inset-inline: 12px;
     bottom: 12px;
@@ -90,8 +90,18 @@
     box-shadow: var(--shadow-lg);
   }
   .run-detail.has-docked-interactions { padding-bottom: min(270px, 42dvh); }
-  .run-interactions .interaction-body { max-height: none; }
-  .run-interactions--reply .interaction-body { overflow: visible; }
+  .run-interactions--approval {
+    position: sticky;
+    bottom: 8px;
+    z-index: 4;
+    max-height: 55dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+  }
+  .run-interactions--reply .interaction-body { max-height: none; overflow: visible; }
   .run-interactions--reply :is(textarea, input[type=password]) { font-size: 16px; }
   .reply-shortcut { display: none; }
 }

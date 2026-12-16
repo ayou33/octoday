@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { proposalApproval, proposalBody } from '../shared/proposal.ts'
+import { isImplementation, proposalApproval, proposalBody } from '../shared/proposal.ts'
 import { splitHandoff } from '../shared/continuations.ts'
 import { toInteraction } from '../server/executors/local/interactions.ts'
 import { codexTransport } from '../server/executors/local/transports/codex.ts'
@@ -50,4 +50,13 @@ test('长方案预览保留类型，不允许以截断内容实施', () => {
   assert.equal(snapshot.attempts[0][0].proposalTruncated, true)
   assert.equal(proposalBody(snapshot.attempts[0][0].output), undefined)
   assert.equal(run.attempts[0][0].output, output)
+})
+
+test('旧版实施续改不重复显示实施入口，普通任务引用同一段文字不受影响', () => {
+  const goal = '请按上一轮已确认的方案实施。先核对当前工作区，跳过已经完成的部分，如关键前提发生变化请先说明并等待确认。'
+  const continuation = { parentId: 'prior', parentTitle: '方案', mode: 'resume' as const }
+  assert.ok(isImplementation({ continuation, goal }))
+  assert.ok(isImplementation({ continuation, goal: goal + '\n\n## 已确认的方案\n示例' }))
+  assert.equal(isImplementation({ goal }), false)
+  assert.equal(isImplementation({ continuation, goal: '继续讨论' }), false)
 })

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-import { Play, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import type { Attempt, Catalog, Run, RunStatus } from '../../../shared/contracts.ts'
 import { executionStatusLabels, isApiExecutor } from '../../../shared/contracts.ts'
 import { proposalApproval } from '../../../shared/proposal.ts'
@@ -48,7 +48,7 @@ function SessionWaitControl({ deadlineAt, disabled, reset }: { deadlineAt: numbe
 
 export function RunExecutionPanel({
   executionState, stageHeading, stage, current, status, pending, hasProposal, sessionWait, busy, onResetWait, metaParts,
-  timeTooltip, alert, canChangeApproval, run, liveStage, latestResult, savedOutput, decision, onReviewResult, contextStage,
+  timeTooltip, alert, canChangeApproval, run, liveStage, contextStage,
   desktopAttempt, catalog, selectedTurnId, canExtractExperience, stageIndex, attempt, onSelectAttempt, followOutput,
   focusTurn, activeTab, narrowedTurn, attemptKey, wholeAttempt, onToggleWholeAttempt, visibleTabs, diagnostics,
   onSelectTab, onApproval, children,
@@ -56,8 +56,8 @@ export function RunExecutionPanel({
   executionState: RunStatus; stageHeading: string; stage: Run['stages'][number]; current?: Attempt; status: RunStatus
   pending?: Run['pending'][number]; hasProposal: boolean; sessionWait: Run['sessionWait'] | null; busy: boolean
   onResetWait: () => void; metaParts: string[]; timeTooltip: string; alert?: ReturnType<typeof runAlert>
-  canChangeApproval: boolean; run: Run; liveStage?: Run['stages'][number]; latestResult: boolean; savedOutput?: string
-  decision?: 'accepted' | 'rejected'; onReviewResult: () => void; contextStage: number; desktopAttempt?: Attempt
+  canChangeApproval: boolean; run: Run; liveStage?: Run['stages'][number]
+  contextStage: number; desktopAttempt?: Attempt
   catalog: Catalog; selectedTurnId?: string; canExtractExperience: boolean; stageIndex: number; attempt: number
   onSelectAttempt: (value: number | null) => void; followOutput: boolean; focusTurn?: string; activeTab: RunTab
   narrowedTurn?: number; attemptKey: string; wholeAttempt: string; onToggleWholeAttempt: () => void
@@ -82,8 +82,6 @@ export function RunExecutionPanel({
           onChange={event => onApproval(event.target.value || undefined)}><ApprovalOptions inherit /></select>
       </label>}
       <RunMoreActions>
-        {latestResult && savedOutput && !hasProposal && !decision && <button type="button" className="button" disabled={busy}
-          onClick={onReviewResult}><Play size={15} />按最后回复实施</button>}
         <DesktopHandoff key={contextStage} run={run} stageIndex={contextStage} attempt={desktopAttempt} />
         <HandoffExportButton runId={run.id} />
         {canExtractExperience && <ExtractExperience key={run.id} run={run} catalog={catalog} focusTurn={selectedTurnId} />}

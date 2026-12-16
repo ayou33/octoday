@@ -1,4 +1,4 @@
-import { proposalBody } from '../../shared/proposal.ts'
+import { offeredProposal, proposalBody } from '../../shared/proposal.ts'
 import { invalidateEvidence } from '../run/learning.ts'
 import { ScheduledTasks, taskPlanOverlap, taskPlanStart } from './scheduled-tasks.ts'
 import { WorkspaceChanges } from './workspace-changes.ts'
@@ -416,13 +416,13 @@ export class Store {
   }
 
   saveSummary({ id, readOnly, forcedParallel, title, taskType, status, stageIndex, started, createdAt, updatedAt, durationMs, archivedAt,
-    project, iteration, templateName, stages, continuation, attempts, reviewItems }: Run, rootId?: string) {
+    project, iteration, templateName, stages, continuation, goal, attempts, reviewItems }: Run, rootId?: string) {
     invalidateEvidence(this, id)
     const root = rootId ?? (continuation && this.db.prepare('SELECT root_id FROM run_summaries WHERE id = ?').get(continuation.parentId)?.root_id) ?? id
     const effectiveTaskType = attempts.flat().findLast(item => item.projectExperiences?.length && item.focus)?.focus?.type
     const summary: RunSummary = {
       readOnly, forcedParallel,
-      ...(!templateName && status === 'succeeded' && proposalBody(attempts[stageIndex]?.at(-1)?.output) && { hasProposal: true }),
+      ...(!templateName && status === 'succeeded' && offeredProposal({ continuation, goal }, attempts[stageIndex]?.at(-1)) && proposalBody(attempts[stageIndex]?.at(-1)?.output) && { hasProposal: true }),
       ...(effectiveTaskType && { effectiveTaskType }),
       id, title, taskType, status, stageIndex, started, createdAt, updatedAt, durationMs, archivedAt, projectId: project.id, projectName: project.name, templateName,
       iterationId: iteration?.id, iterationName: iteration?.name,
@@ -932,6 +932,24 @@ export class Store {
     if (attempt && previews) this.pendingFilePreviews.delete(attempt)
     this.events.emit(run.id, event)
     if (changed) this.events.emit(taskNoticeEvent, created)
+  }
+
+  // Link without bumping the parent's activity timestamp. The implementation is the latest task.
+  saveImplementation(parent: Run, child: Run) {
+    this.flushOutput()
+    const committed = this.transaction(() => {
+      if (this.getRun(parent.id)?.revision !== parent.revision || this.getRun(child.id)) {
+        throw new HttpError(409, '方案已变化，请刷新后重试')
+      }
+      return [parent, child].map(run => {
+        const event = this.writeRun(run)
+        return { run, event, ...this.updateTaskNotices(run, event.at) }
+      })
+    })
+    for (const { run, event, changed, created } of committed) {
+      this.events.emit(run.id, event)
+      if (changed) this.events.emit(taskNoticeEvent, created)
+    }
   }
 
   saveConversationArchive(targets: Run[], archivedAt?: string) {
