@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Conversation, Engine, Project, Run } from '../../shared/contracts.ts'
+import { deliveryDates } from '../../shared/plans.ts'
 import { browserHarness, stage, waitForRun } from '../support.ts'
 
 test('任务文字回复保留草稿并支持重试，执行中可以发送引导指令', { timeout: 30_000 }, async t => {
@@ -267,4 +268,39 @@ test('保存和编辑任务提示词后启动，并在浏览器批准 API 写入
   await page.getByRole('navigation', { name: '帮助目录' }).getByRole('button', { name: '快速开始', exact: true }).click()
   await page.getByText('登记项目', { exact: true }).waitFor()
   assert.deepEqual(errors, [])
+})
+
+test('新建项目任务的交付快捷选项与迭代排期一致地填入开始日期', { timeout: 30_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  const today = '2026-12-16'
+  const dates = deliveryDates(today)
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '排期快捷项目', directory: h.project })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Shanghai' })
+  page.setDefaultTimeout(8_000)
+  await page.clock.setFixedTime(new Date(`${today}T12:00:00+08:00`))
+  await page.goto(app.baseUrl)
+  await page.getByRole('heading', { name: '项目与迭代', exact: true }).waitFor()
+  await page.getByRole('button', { name: '排期快捷项目', exact: true }).click()
+  await page.getByRole('button', { name: '新建任务', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '新建任务', exact: true })
+  const start = dialog.getByLabel('排期开始日期（可选）', { exact: true })
+  const due = dialog.getByLabel('交付日期（可选）', { exact: true })
+  const shortcuts = dialog.getByRole('group', { name: '交付日期快捷选项' })
+  assert.equal(await start.inputValue(), '')
+  assert.equal(await due.inputValue(), '')
+  await shortcuts.getByRole('button', { name: '明日', exact: true }).click()
+  assert.equal(await start.inputValue(), dates.today)
+  assert.equal(await due.inputValue(), dates.tomorrow)
+  await start.fill('')
+  await shortcuts.getByRole('button', { name: '本周', exact: true }).click()
+  assert.equal(await start.inputValue(), dates.today)
+  assert.equal(await due.inputValue(), dates.friday)
+  await start.fill(dates.tomorrow)
+  await shortcuts.getByRole('button', { name: '一周', exact: true }).click()
+  assert.equal(await start.inputValue(), dates.tomorrow)
+  assert.equal(await due.inputValue(), dates.fifthWorkday)
+  await start.fill('')
+  await shortcuts.getByRole('button', { name: '当日', exact: true }).click()
+  assert.equal(await start.inputValue(), dates.today)
+  assert.equal(await due.inputValue(), dates.today)
 })

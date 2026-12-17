@@ -194,7 +194,7 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
                 }} /></Field>
             </div>
             <DeliveryShortcuts value={form.dueDate} earliest={form.planStartDate ?? undefined} onSelect={dueDate => setForm(current => ({
-              ...current, dueDate, ...(dueDate === today && !current.planStartDate && { planStartDate: dueDate }),
+              ...current, dueDate, planStartDate: current.planStartDate || (dueDate < today ? dueDate : today),
             }))} />
             {scheduleError && <ErrorLine text={scheduleError} />}
           </>}
