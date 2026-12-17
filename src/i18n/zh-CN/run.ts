@@ -479,6 +479,7 @@ export default {
   userConstraints: "用户约束",
   userDecision: "用户决定",
   userFollowup: "用户补充",
+  userInput: "用户输入",
   useTheTextAboveAsThe: "将把以上正文作为任务目标交给当前执行器，在新会话中实施。",
   verification: "验证结果",
   verificationBlocked: "验收受阻",

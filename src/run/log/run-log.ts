@@ -2,10 +2,17 @@ import type { RunEvent } from '../../../shared/contracts.ts'
 import { createTimeline, cursorPlanApproval, details, textOf } from './run-text.ts'
 
 type RawChunk = { previous?: RawChunk; events: RunEvent[] }
-const makeBucket = () => ({ timeline: createTimeline(), raw: undefined as RawChunk | undefined })
+export type LogInput = { text: string; goal: boolean }
+const makeBucket = () => ({ timeline: createTimeline(), raw: undefined as RawChunk | undefined, input: undefined as LogInput | undefined })
 type Bucket = ReturnType<typeof makeBucket>
 export type RunActivity = 'thinking' | 'output' | 'executing'
 type Stage = { all: Bucket; active?: { seq: number; log: Bucket }; latestTurn?: RunEvent; firstInput?: RunEvent; activity?: RunActivity }
+
+function turnInput(event: RunEvent): LogInput | undefined {
+  const data = details(event.data)
+  const text = textOf(data.text)
+  return text ? { text, goal: data.followup === undefined } : undefined
+}
 
 function activityFromEvent(event: RunEvent): RunActivity | undefined {
   if (event.kind === 'agent_text' && textOf(details(event.data).text)) return 'output'
@@ -26,7 +33,7 @@ export function rawLogEvents(chunk?: RawChunk) {
 
 export function createRunLog() {
   const stages = new Map<string, Stage>()
-  const logs = new Map<string, { frames: ReturnType<Bucket['timeline']['read']>; raw?: RawChunk; latestTurn?: RunEvent; firstInput?: RunEvent; activity?: RunActivity }>()
+  const logs = new Map<string, { frames: ReturnType<Bucket['timeline']['read']>; raw?: RawChunk; latestTurn?: RunEvent; firstInput?: RunEvent; activity?: RunActivity; input?: LogInput }>()
   let turnRevision: number | undefined
 
   function append(events: RunEvent[]) {
@@ -54,8 +61,13 @@ export function createRunLog() {
         turnRevision = event.seq
         if (event.name === 'started') {
           stage.latestTurn = event
-          stage.active = { seq: event.seq, log: makeBucket() }
+          const input = turnInput(event)
+          stage.all.input ??= input
+          const log = makeBucket()
+          log.input = input
+          stage.active = { seq: event.seq, log }
           stage.activity = 'thinking'
+          add(turnLogKey(event.seq), log, event, stage)
           continue
         }
         if (event.name === 'finished') {
@@ -75,7 +87,7 @@ export function createRunLog() {
     for (const [key, { bucket, raw, stage }] of changed) {
       if (raw.length) bucket.raw = { previous: bucket.raw, events: raw }
       logs.set(key, { frames: bucket.timeline.read(), raw: bucket.raw, latestTurn: stage?.latestTurn,
-        firstInput: stage?.firstInput, activity: stage?.activity })
+        firstInput: stage?.firstInput, activity: stage?.activity, input: bucket.input })
     }
     return { logs: new Map(logs), turnRevision }
   }

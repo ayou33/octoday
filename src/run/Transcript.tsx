@@ -2,7 +2,10 @@ import { tr } from '../i18n/index.ts'
 import { proposalBody } from '../../shared/proposal.ts'
 import { CopyButton } from '../components/CopyButton.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { Activity, Bot, ClipboardList, Download, FlaskConical, Send, Terminal } from 'lucide-react'
+import { Activity, Bot, ClipboardList, Download, FlaskConical, Send, Terminal, User } from 'lucide-react'
+import { RichTextContent } from '../rich-text/RichTextContent.tsx'
+import { taskGoalValue } from '../tasks/task-goal.ts'
+import type { InlineImage } from '../../shared/goal-images.ts'
 import { downloadText, snippetName } from './download-text.ts'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -232,8 +235,22 @@ export function AgentResult({ text, handoff }: { text: string; handoff?: Handoff
 
 const activityLabels: Record<RunActivity, string> = { get thinking() { return tr('run.thinking') }, get output() { return tr('run.writing') }, get executing() { return tr('run.executing') } }
 
-export function Transcript({ frames, expandSignal, activity, compact }: { frames: Frame[]; expandSignal?: ExpandSignal; activity?: RunActivity; compact?: boolean }) {
-  return <div className={compact ? 'transcript transcript--compact' : 'transcript'}>{frames.map(frame => {
+export type TranscriptInput = { text: string; runId: string; goalImages?: InlineImage[] }
+
+function UserInputCard({ input }: { input: TranscriptInput }) {
+  return <div className="message-card message-card--user">
+    <span className="message-user-icon" aria-hidden="true"><User size={14} /></span>
+    <div className="user-input">
+      <strong className="user-input-label">{tr('run.userInput')}</strong>
+      {input.goalImages?.length
+        ? <RichTextContent value={taskGoalValue({ id: input.runId, goal: input.text, goalImages: input.goalImages })} />
+        : <MessageText text={input.text} />}
+    </div>
+  </div>
+}
+
+export function Transcript({ frames, expandSignal, activity, compact, input }: { frames: Frame[]; expandSignal?: ExpandSignal; activity?: RunActivity; compact?: boolean; input?: TranscriptInput }) {
+  return <div className={compact ? 'transcript transcript--compact' : 'transcript'}>{input && <UserInputCard input={input} />}{frames.map(frame => {
     const count = frame.occurrences && <span className="message-count" title={tr('run.occurrences', { count: frame.occurrences })}>x{frame.occurrences}</span>
     if (frame.kind === 'cursor_plan' && frame.text) return <details className="event-item transcript-entry transcript-plan" key={frame.id}>
       <summary><ClipboardList size={14} /><strong>{tr('run.implementProposal')}</strong><span>{frame.title}</span>{count}</summary>

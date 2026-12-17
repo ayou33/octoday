@@ -166,3 +166,21 @@ test('过滤无操作意义的 ACP 会话元信息更新，并合并重复的计
   assert.equal(frames[1].data.diff, 'diff v2')
   assert.equal(frames[2].title, 'tool_call_update')
 })
+
+test('日志投影记录每轮用户输入，供执行过程开头显示', () => {
+  const log = createRunLog()
+  const first = log.append([
+    event(1, 'turn', { text: '首次目标' }, 'started'),
+    event(2, 'agent_text', { text: '开始处理' }),
+  ])
+  assert.deepEqual(first.logs.get(stageLogKey(0, 1))?.input, { text: '首次目标', goal: true })
+  assert.deepEqual(first.logs.get(turnLogKey(1))?.input, { text: '首次目标', goal: true })
+  const second = log.append([
+    event(3, 'turn', { turn: 1 }, 'finished'),
+    event(4, 'turn', { text: '补充要求', followup: 12 }, 'started'),
+    event(5, 'agent_text', { text: '继续处理' }),
+  ])
+  assert.deepEqual(second.logs.get(stageLogKey(0, 1))?.input, { text: '首次目标', goal: true })
+  assert.deepEqual(second.logs.get(turnLogKey(4))?.input, { text: '补充要求', goal: false })
+  assert.deepEqual(second.logs.get(turnLogKey(4))?.frames.map(frame => frame.kind), ['agent_text'])
+})

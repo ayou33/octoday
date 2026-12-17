@@ -700,6 +700,16 @@ button.run-evidence-card-action:focus-visible { outline: 2px solid var(--brand-6
 }
 .message-agent-icon { display: grid; place-items: center; height: 21px; color: var(--brand-ink); }
 .message-card > .message-count { line-height: 21px; }
+.message-card--user {
+  align-items: start;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+}
+.message-user-icon { display: grid; place-items: center; height: 21px; color: var(--ink-3); }
+.user-input { display: grid; gap: 4px; min-width: 0; }
+.user-input-label { color: var(--ink-3); font-size: 12px; font-weight: 700; }
 .transcript--compact .system-event { gap: 6px; padding: 3px 9px; }
 .transcript--compact .test-passed { color: var(--ok); }
 .transcript--compact .test-failed { color: var(--danger); }

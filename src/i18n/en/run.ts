@@ -481,6 +481,7 @@ export default {
   userConstraints: "User constraints",
   userDecision: "User decision",
   userFollowup: "Follow-up",
+  userInput: "User input",
   useTheTextAboveAsThe: "Use the text above as the goal for a new session with this executor.",
   verification: "Verification",
   verificationBlocked: "Verification blocked",

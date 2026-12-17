@@ -195,6 +195,8 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const stageLog = history?.log?.logs.get(stageLogKey(stageIndex, attempt))
   const selectedLog = selectedTurnSeq === undefined ? stageLog : history?.log?.logs.get(turnLogKey(selectedTurnSeq))
   const frames = selectedLog?.frames ?? emptyFrames
+  const initialInput = selectedTurnSeq === undefined ? run.goal || run.title : undefined
+  const userInput = selectedLog?.input ?? (initialInput ? { text: initialInput, goal: true } : undefined)
   const toolFrames = useMemo(() => frames.filter(frame => frame.kind === 'agent_item' || frame.kind === 'test_output'), [frames])
   const messageFrames = useMemo(() => transcriptMessages(frames), [frames])
   const elapsed = useElapsed(run)
@@ -539,8 +541,9 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
                 activeTurnId={overviewTurn?.id} focus={focusTurn} />}
             </section>}
             {history?.failed && <p className="caption" role="status">{logMessage}</p>}
-            {activeTab === 'timeline' && (messageFrames.length || activity
-              ? <Transcript frames={messageFrames} activity={activity} compact />
+            {activeTab === 'timeline' && (userInput || messageFrames.length || activity
+              ? <Transcript frames={messageFrames} activity={activity} compact
+                  input={userInput && { text: userInput.text, runId: run.id, goalImages: userInput.goal ? run.goalImages : undefined }} />
               : !history?.ready ? <p role="status">{logMessage}</p>
               : <Empty icon={Activity} title={tr('run.noMessagesYet')}>{tr('run.emptyProgressHint')}</Empty>)}
             {activeTab === 'context' && <RunContext run={run} stageIndex={stageIndex} sentPrompt={sentPrompt} handoff={current?.handoff ?? (savedOutput ? splitHandoff(savedOutput).handoff : undefined)} historical={historical} optimizer={optimizer}
