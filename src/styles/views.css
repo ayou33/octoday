@@ -957,14 +957,14 @@ html:has(:is(dialog:modal, [role="dialog"], .plan-context-menu, :popover-open, .
 /* Keep primary inputs and optional settings in a single scroll region. */
 .dialog[open]:has(> .edit-form > .dialog-body > .composer-layout) {
   width: 1000px;
-  height: min(618px, 100dvh - 28px);
+  max-height: min(940px, 100dvh - 28px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 .dialog:has(.composer-layout) > .dialog-header { flex: none; padding-block: 12px; align-items: center; }
 .dialog:has(.composer-layout) > .edit-form {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -976,7 +976,8 @@ html:has(:is(dialog:modal, [role="dialog"], .plan-context-menu, :popover-open, .
 }
 .composer-engine { margin-inline-start: auto; max-width: 46%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .dialog-body:has(> .composer-layout) {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   align-content: start;
   scrollbar-gutter: stable;
   grid-template-columns: minmax(0, 1fr);
