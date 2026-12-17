@@ -91,14 +91,14 @@ function resolveProjectIcon(
   if (existing?.kind === 'image' && existing.mimeType === requested.mimeType && store.hasProjectIcon(projectId)) {
     return { kind: 'image', mimeType: existing.mimeType, revision: existing.revision ?? 1 }
   }
-  throw new HttpError(400, '请重新选择项目图标图片')
+  throw HttpError.coded(400, 'invalid_icon')
 }
 
 function configuredOptimizer(store: Store, expectedExecutorId?: string): TextGenerator {
   const config = store.promptOptimizer()
   const executor = config.enabled ? store.getExecutor(config.executorId, 'optimization') : undefined
-  if (!executor) throw new HttpError(409, '请先在「设置」中启用提示词优化')
-  if (expectedExecutorId && expectedExecutorId !== executor.id) throw new HttpError(409, '提示词优化执行器已变更，请刷新页面后重试')
+  if (!executor) throw HttpError.coded(409, 'optimizer_disabled')
+  if (expectedExecutorId && expectedExecutorId !== executor.id) throw HttpError.coded(409, 'optimizer_changed')
   if (isApiExecutor(executor)) {
     const key = store.modelApiKey(executor.id)
     return (input, instructions) => generateModelText(executor, key, input, instructions)
@@ -118,9 +118,9 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     const project = item && store.getConfig('projects', item.projectId)
     const iteration = item?.iterationId && store.getConfig('iterations', item.iterationId)
     if (!item || !project || project.archivedAt || (item.iterationId && (!iteration || iteration.archivedAt || iteration.projectId !== project.id))) {
-      throw new HttpError(404, '要素不存在或已归档')
+      throw HttpError.coded(404, 'resource_missing')
     }
-    if (item.kind !== 'file' && !(item.kind === 'url' && item.fetch)) throw new HttpError(400, '该要素未启用正文读取')
+    if (item.kind !== 'file' && !(item.kind === 'url' && item.fetch)) throw HttpError.coded(400, 'resource_read_disabled')
     try {
       const result = await resolveResource(item, store.listConfig('accounts'), project.directory, AbortSignal.timeout(12000),
         account => store.readAccountPassword(account), store)
@@ -139,7 +139,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     const project = store.getConfig('projects', query.projectId)
     const iteration = query.iterationId && store.getConfig('iterations', query.iterationId)
     if (!project || project.archivedAt || (query.iterationId && (!iteration || iteration.archivedAt || iteration.projectId !== project.id))) {
-      throw new HttpError(404, '找不到可评估的项目或迭代')
+      throw HttpError.coded(404, 'evaluation_scope')
     }
     return send(res, taskQuality(store, project.id, query.iterationId))
   }
@@ -189,9 +189,9 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     }
     const { projectId, ...schedule } = planScheduleCreateSchema.parse(input)
     const iteration = store.getConfig('iterations', action)
-    if (!iteration) throw new HttpError(404, '找不到迭代')
-    if (iteration.projectId !== projectId) throw new HttpError(409, '迭代所属项目已变更，请重新选择')
-    if (iteration.schedule) throw new HttpError(409, '该迭代已有排期，请从月历打开后编辑')
+    if (!iteration) throw HttpError.coded(404, 'iteration_missing')
+    if (iteration.projectId !== projectId) throw HttpError.coded(409, 'iteration_moved')
+    if (iteration.schedule) throw HttpError.coded(409, 'iteration_scheduled')
     return send(res, store.saveIteration({ ...iteration, schedule }, action), 201)
   }
   if (section === 'plans' && action && parts.length === 4 && req.method === 'PATCH') {
@@ -204,11 +204,11 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
         expectedSchedule: planScheduleChangeSchema.optional(),
       }).parse(await json(req))
       const iteration = store.getConfig('iterations', action)
-      if (!iteration?.schedule) throw new HttpError(404, '找不到迭代排期')
+      if (!iteration?.schedule) throw HttpError.coded(404, 'schedule_missing')
       if (expectedSchedule) {
         const current = { ...iteration.schedule, name: iteration.name, notes: iteration.schedule.notes ?? '' }
         for (const key of Object.keys(patch) as (keyof typeof patch)[]) {
-          if (expectedSchedule[key] !== current[key] && patch[key] !== current[key]) throw new HttpError(409, '迭代排期已变更，请核对最新内容后重试')
+          if (expectedSchedule[key] !== current[key] && patch[key] !== current[key]) throw HttpError.coded(409, 'schedule_changed')
         }
       }
       const { name, ...fields } = patch
@@ -257,7 +257,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       if (req.method === 'GET') return send(res, { sources: (await skillCatalog.scan(store)).sources })
       if (req.method === 'POST') {
         const input = skillSourceCreateSchema.parse(await json(req))
-        if (!isAbsolute(input.path)) throw new HttpError(400, '请输入绝对路径')
+        if (!isAbsolute(input.path)) throw HttpError.coded(400, 'absolute_path')
         const source = store.saveManualSkillSource({ path: resolve(input.path), projectId: input.projectId ?? undefined })
         skillCatalog.invalidate()
         return send(res, { source, ...await skillCatalog.scan(store) }, 201)
@@ -271,26 +271,26 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
         return send(res, { source, ...await skillCatalog.scan(store) })
       }
       if (req.method === 'DELETE') {
-        if (!store.deleteManualSkillSource(action)) throw new HttpError(404, '找不到该扫描目录')
+        if (!store.deleteManualSkillSource(action)) throw HttpError.coded(404, 'scan_missing')
         skillCatalog.invalidate()
         return send(res, { removed: true, ...await skillCatalog.scan(store) })
       }
     }
     if (req.method === 'GET' && id && action === 'content' && parts.length === 4) {
       const result = await skillCatalog.content(store, id)
-      if (!result) throw new HttpError(404, '找不到技能文件或文件已变更')
+      if (!result) throw HttpError.coded(404, 'skill_file_changed')
       return send(res, { content: result.content })
     }
     if (req.method === 'POST' && id && action === 'open' && parts.length === 4) {
       const skill = await skillCatalog.open(store, id)
-      if (!skill) throw new HttpError(404, '找不到技能文件或文件已变更')
+      if (!skill) throw HttpError.coded(404, 'skill_file_changed')
       return send(res, { opened: true })
     }
     if (req.method === 'PUT' && id && parts.length === 3) {
       const { enabled } = z.object({ enabled: z.boolean() }).parse(await json(req))
       const scan = await skillCatalog.scan(store)
       const skill = scan.skills.find(item => item.id === id)
-      if (!skill) throw new HttpError(404, '找不到该技能或目录已变更')
+      if (!skill) throw HttpError.coded(404, 'skill_changed')
       store.setSkillEnabled(id, enabled)
       return send(res, { ...skill, enabled })
     }
@@ -306,8 +306,8 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     if (action === 'automatic' && req.method === 'PUT') {
       const { enabled } = z.object({ enabled: z.boolean() }).parse(await json(req))
       const project = store.getConfig('projects', id)
-      if (!project) throw new HttpError(404, '找不到项目')
-      if (project.archivedAt) throw new HttpError(409, '请先恢复归档项目')
+      if (!project) throw HttpError.coded(404, 'project_missing')
+      if (project.archivedAt) throw HttpError.coded(409, 'project_archived')
       store.saveWorkspaceSettings(id, { ...store.workspaceSettings(id), autoMcp: enabled })
       await deps.refreshWorkspaceMcp()
       return send(res, automaticMcp.status(id))
@@ -330,7 +330,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     }
     const profile = id && store.modelApis().find(item => item.id === id)
     if (req.method === 'POST' && action === 'health' && parts.length === 4) {
-      if (!profile) throw new HttpError(404, '找不到厂商配置')
+      if (!profile) throw HttpError.coded(404, 'provider_missing')
       if (!profile.hasApiKey) return send(res, { status: 'key', message: '请先保存 API Key', elapsedMs: 0 })
       let key: string
       try { key = store.modelApiKey(profile.id) }
@@ -338,13 +338,13 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       return send(res, await inspectModelApi(profile, key))
     }
     if (req.method === 'PUT' && id && parts.length === 3) {
-      if (id.startsWith('api:') && !profile) throw new HttpError(404, '找不到厂商配置')
+      if (id.startsWith('api:') && !profile) throw HttpError.coded(404, 'provider_missing')
       const provider = profile ? profile.provider : modelApiProviderSchema.parse(id)
       const { apiKey, ...config } = modelApiSettingsSchema.parse(await json(req))
       return send(res, store.saveModelApi({ provider, ...config }, apiKey, profile ? profile.id : undefined))
     }
     if (req.method === 'DELETE' && id && parts.length === 3) {
-      if (id.startsWith('api:') && !profile) throw new HttpError(404, '找不到厂商配置')
+      if (id.startsWith('api:') && !profile) throw HttpError.coded(404, 'provider_missing')
       return send(res, store.deleteModelApi(id))
     }
   }
@@ -368,7 +368,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
         { body, feedback, example, variables: definition.variables, required: definition.required, contract: definition.contract },
         promptInstructions('optimize-template', version))
       const error = promptTemplateError(definition, suggestion)
-      if (error) throw new HttpError(502, `优化建议未通过模板校验：${error}`)
+      if (error) throw HttpError.coded(502, 'template_validation', { detail: error })
       return send(res, { body: suggestion })
     }
   }
@@ -389,9 +389,9 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       experienceProject(store, id, true)
       const { engineId, allowExternal } = z.object({ engineId: z.string().min(1).max(100), allowExternal: z.boolean().optional() }).parse(await json(req))
       const engine = store.getConfig('engines', engineId)
-      if (!engine) throw new HttpError(404, '找不到选中的本机引擎')
+      if (!engine) throw HttpError.coded(404, 'engine_missing')
       const { generate, external } = experienceGenerator(store, engine.id)
-      if (external && !allowExternal) throw new HttpError(409, '请确认允许将裁剪后的任务记录发送给所选云端模型')
+      if (external && !allowExternal) throw HttpError.coded(409, 'cloud_consent')
       return send(res, await scanProjectExperiences(store, id, generate, { external }))
     }
     if (action && req.method === 'PUT') return send(res, updateExperience(store, id, action, experienceUpdateSchema.parse(await json(req))))
@@ -442,7 +442,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       store.deleteConfig(id, date)
       return send(res, { id: date, marks: [] })
     }
-    throw new HttpError(404, '找不到请求的接口')
+    throw HttpError.coded(404, 'route_missing')
   }
   if (section === 'config' && id === 'projects' && action && requestId === 'icon' && parts.length === 5 && req.method === 'GET') {
     const { mimeType, bytes } = store.readProjectIcon(action)
@@ -456,11 +456,11 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     const guide = agentGuideWriteSchema.parse('expectedGuide' in snapshot ? snapshot.guide : input)
     const owner = id === 'iterations' ? store.getConfig('iterations', action)?.projectId : action
     const project = owner && store.getConfig('projects', owner)
-    if (!project) throw new HttpError(404, '找不到指引所属的项目')
+    if (!project) throw HttpError.coded(404, 'guide_project_missing')
     const normalized = await normalizeGuideFile(guide, project.directory)
     if ('expectedGuide' in snapshot && (!isDeepStrictEqual(snapshot.expectedGuide, store.getConfig(id, action)?.agentGuide ?? null)
       || snapshot.expectedDirectory !== store.getConfig('projects', project.id)?.directory)) {
-      throw new HttpError(409, '指引或项目目录已变更，请保留输入并核对最新配置')
+      throw HttpError.coded(409, 'guide_changed')
     }
     return send(res, store.saveAgentGuide(id, action, normalized ?? null))
   }
@@ -469,12 +469,12 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     if (kind === 'instructions' && req.method === 'GET' && !action) return send(res, store.listConfig(kind))
     if (kind === 'iterations' && req.method === 'PATCH' && action) {
       const { action: transition } = z.object({ action: iterationActionSchema }).parse(await json(req))
-      if (transition === 'archive' && workflow.hasIterationCleanup(action)) throw new HttpError(409, '迭代还有进行中的执行，请等待结束或停止后再归档')
+      if (transition === 'archive' && workflow.hasIterationCleanup(action)) throw HttpError.coded(409, 'iteration_busy')
       return send(res, store.changeIteration(action, transition))
     }
     if (kind === 'projects' && req.method === 'PATCH' && action) {
       const { action: transition } = z.object({ action: projectActionSchema }).parse(await json(req))
-      if (transition === 'archive' && workflow.hasProjectCleanup(action)) throw new HttpError(409, '项目还有进行中的执行，请等待结束或停止后再归档')
+      if (transition === 'archive' && workflow.hasProjectCleanup(action)) throw HttpError.coded(409, 'project_busy')
       return send(res, store.changeProject(action, transition))
     }
     if (kind === 'plan-items' && req.method === 'GET' && !action) return send(res, store.listConfig(kind))
@@ -485,7 +485,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     if (kind === 'plan-items' && req.method === 'PATCH' && action) {
       const body = object(await json(req))
       const item = store.getConfig(kind, action)
-      if (!item) throw new HttpError(404, '计划项已删除')
+      if (!item) throw HttpError.coded(404, 'plan_deleted')
       if (body.order !== undefined) {
         return send(res, store.setLegacyPlanOrder(action, z.number().int().nonnegative().parse(body.order)))
       }
@@ -496,7 +496,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     if (req.method === 'DELETE' && action) {
       if (kind === 'projects') {
         const confirmation = z.object({ name: z.string().min(1).max(150), archivedAt: z.iso.datetime() }).parse(await json(req, 2048))
-        if (workflow.hasProjectCleanup(action)) throw new HttpError(409, '项目还有执行在收尾，请稍后再删除')
+        if (workflow.hasProjectCleanup(action)) throw HttpError.coded(409, 'project_cleanup')
         store.deleteProject(action, confirmation)
         deps.experienceLearning?.configurationChanged()
         await deps.refreshWorkspaceMcp()
@@ -504,7 +504,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       }
       if (kind === 'iterations' || kind === 'resources') {
         const item = store.getConfig(kind, action)
-        if (item && store.getConfig('projects', item.projectId)?.archivedAt) throw new HttpError(409, '请先恢复归档项目')
+        if (item && store.getConfig('projects', item.projectId)?.archivedAt) throw HttpError.coded(409, 'project_archived')
       }
       store.deleteConfig(kind, action)
       return send(res, { ok: true })
@@ -516,7 +516,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       const changed = () => {
         if (!action) return false
         const current = store.getConfig(kind, action)
-        if (!current) throw new HttpError(404, '配置已删除')
+        if (!current) throw HttpError.coded(404, 'config_deleted')
         if (expected === undefined || kind === 'accounts' || isDeepStrictEqual(expected, current)) return false
         send(res, { error: '内容已在别处修改', currentConfig: current }, 409)
         return true
@@ -533,16 +533,16 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
         const { password, ...account } = accountWriteSchema.parse(body)
         account.origin = accountOrigin(account)
         if (account.credentialSource === 'saved') {
-          if (account.type !== 'basic') throw new HttpError(400, '保存密码适用于账号密码认证')
+          if (account.type !== 'basic') throw HttpError.coded(400, 'basic_required')
           account.secretEnv = ''
-        } else if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(account.secretEnv)) throw new HttpError(400, '请输入有效的环境变量名称')
+        } else if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(account.secretEnv)) throw HttpError.coded(400, 'invalid_environment')
         return send(res, store.saveAccount(account, password, action), action ? 200 : 201)
       }
       if (kind === 'projects') {
         const { iconImage, ...parsed } = projectWriteSchema.parse(body)
         const project = parsed as Config<'projects'>
         const existing = action ? store.getConfig('projects', action) : undefined
-        if (existing?.archivedAt) throw new HttpError(409, '请先恢复归档项目')
+        if (existing?.archivedAt) throw HttpError.coded(409, 'project_archived')
         project.archivedAt = undefined
         if (!existing || existing.directory !== project.directory) await projectDirectory(project.directory)
         if (project.agentGuide?.path) project.agentGuide = await normalizeGuideFile(project.agentGuide, project.directory)
@@ -568,18 +568,18 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       if (kind === 'resources') {
         const resource = config as Config<'resources'>
         const project = store.getConfig('projects', resource.projectId)
-        if (!project) throw new HttpError(400, '请选择项目')
-        if (project.archivedAt) throw new HttpError(409, '请先恢复归档项目')
+        if (!project) throw HttpError.coded(400, 'project_required')
+        if (project.archivedAt) throw HttpError.coded(409, 'project_archived')
         if (resource.iterationId) {
           const iteration = store.getConfig('iterations', resource.iterationId)
-          if (iteration?.projectId !== resource.projectId) throw new HttpError(400, '请选择当前项目中的迭代')
-          if (iteration.archivedAt) throw new HttpError(409, '请先恢复归档迭代')
+          if (iteration?.projectId !== resource.projectId) throw HttpError.coded(400, 'iteration_required')
+          if (iteration.archivedAt) throw HttpError.coded(409, 'iteration_archived')
         }
         if (resource.kind === 'url') {
           const url = webUrl(resource.value)
           if (resource.fetch && resource.accountId) {
             const account = store.getConfig('accounts', resource.accountId)
-            if (!account || account.origin !== url.origin) throw new HttpError(400, '资源 URL 与所选账户来源不匹配')
+            if (!account || account.origin !== url.origin) throw HttpError.coded(400, 'account_origin')
           }
         }
         if (resource.kind === 'file' && isAbsolute(resource.value)) {
@@ -589,7 +589,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
             const iteration = resource.iterationId ? store.getConfig('iterations', resource.iterationId) : undefined
             if (requireActiveProject(store, project.id).directory !== project.directory
               || (resource.iterationId && (iteration?.projectId !== project.id || iteration.archivedAt))) {
-              throw new HttpError(409, '项目目录或迭代已变更，请重新选择文件')
+              throw HttpError.coded(409, 'resource_scope_changed')
             }
           }
         }
@@ -603,10 +603,10 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
   }
   if (section === 'engines' && id && action === 'health' && req.method === 'GET') {
     const engine = store.getConfig('engines', id)
-    if (!engine) throw new HttpError(404, '找不到这个引擎配置')
+    if (!engine) throw HttpError.coded(404, 'engine_config_missing')
     const projectId = url.searchParams.get('projectId')
     const project = projectId ? store.getConfig('projects', projectId) : undefined
-    if (projectId && !project) throw new HttpError(404, '找不到所选项目')
+    if (projectId && !project) throw HttpError.coded(404, 'selected_project_missing')
     const cwd = project ? await projectDirectory(project.directory) : deps.root
     return send(res, await inspectEngine(engine, cwd, store.listConfig('accounts').map(account => account.secretEnv), project?.id))
   }
@@ -629,7 +629,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
         const { executorId, turn, allowExternal } = z.object({ executorId: z.string().min(1).max(100),
           turn: experienceOriginSchema.shape.turn, allowExternal: z.boolean().optional() }).parse(await json(req))
         const { generate, external } = experienceGenerator(store, executorId)
-        if (external && !allowExternal) throw new HttpError(409, '请确认允许将裁剪后的任务记录发送给所选云端模型')
+        if (external && !allowExternal) throw HttpError.coded(409, 'cloud_consent')
         return send(res, await suggestExperience(store, id, turn, generate, external))
       }
       if (req.method === 'PUT') {
@@ -710,7 +710,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
         path: z.string().min(1).max(32767) }).parse(Object.fromEntries(url.searchParams))
       const attempt = run.attempts[query.stage]?.find(item => item.number === query.attempt)
       const files = attempt?.fileChanges?.files ?? attempt?.acceptance?.files?.map(path => ({ path }))
-      if (!files?.some(file => file.path === query.path)) throw new HttpError(404, '本次尝试没有记录该文件')
+      if (!files?.some(file => file.path === query.path)) throw HttpError.coded(404, 'file_missing')
       return send(res, store.filePreview(id, query.stage, query.attempt, query.path))
     }
     if (id && req.method === 'GET' && action === 'conversation') {
@@ -725,7 +725,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     if (id && req.method === 'GET' && action === 'conversation-turn' && parts.length === 4) {
       const run = workflow.requireUnarchivedRun(id)
       const turn = conversationTurns(store, run).find(turn => turn.id === url.searchParams.get('turn'))
-      if (!turn) throw new HttpError(404, '找不到该轮会话')
+      if (!turn) throw HttpError.coded(404, 'turn_missing')
       return send(res, turn)
     }
     if (id && req.method === 'GET' && action === 'related') {
@@ -766,7 +766,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
         const { run } = workflow.requirePromptStage(id, stage)
         const version = promptTemplateDetail(store, 'optimize-agent', run.project.id).effective
         const result = await optimizeAgentPrompt(configuredOptimizer(store, input.executorId), input.text, promptInstructions('optimize-agent', version))
-        if (workflow.requirePromptStage(id, stage).run.revision !== run.revision) throw new HttpError(409, '任务已变更，请重新查看提示词')
+        if (workflow.requirePromptStage(id, stage).run.revision !== run.revision) throw HttpError.coded(409, 'prompt_changed')
         return send(res, result)
       }
     }
@@ -820,9 +820,9 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
         await workflow.followup(id, text, target, delivery)
       }
       else if (action === 'interactions' && requestId) await workflow.answer(id, requestId, body)
-      else throw new HttpError(404, '找不到操作')
+      else throw HttpError.coded(404, 'action_missing')
       return send(res, publicRun(workflow.requireRun(id)))
     }
   }
-  throw new HttpError(404, '找不到请求的接口')
+  throw HttpError.coded(404, 'route_missing')
 }

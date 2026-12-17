@@ -188,7 +188,7 @@ export class EngineSession {
 
   answer(id: string, data: JsonObject) {
     const request = this.waiting.get(id)
-    if (!request) throw new HttpError(409, '这个请求已处理或已过期')
+    if (!request) throw HttpError.coded(409, 'request_expired')
     const answer = request.answer(data)
     this.rpc.reply(request.wireId, answer)
     this.resolveRequest(id)

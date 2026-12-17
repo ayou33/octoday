@@ -12,13 +12,13 @@ export type WorkspaceSettings = { directory?: string; iterations: Record<string,
 
 export function projectFor(store: Store, projectId: string) {
   const project = store.getConfig('projects', projectId)
-  if (!project) throw new HttpError(404, '找不到项目')
+  if (!project) throw HttpError.coded(404, 'project_missing')
   return project
 }
 
 export function requireActiveProject(store: Store, projectId: string) {
   const project = projectFor(store, projectId)
-  if (project.archivedAt) throw new HttpError(409, '请先恢复归档项目')
+  if (project.archivedAt) throw HttpError.coded(409, 'project_archived')
   return project
 }
 
@@ -69,11 +69,11 @@ export async function defaultWorkspace(store: Store, projectId: string) {
 export async function saveWorkspaceSharing(store: Store, projectId: string, requested: string, iterationId?: string | null) {
   const project = requireActiveProject(store, projectId)
   const directory = await resolveWorkspace(project, requested)
-  if (projectFor(store, projectId).directory !== project.directory) throw new HttpError(409, '项目目录已变更，请重新选择工作区')
+  if (projectFor(store, projectId).directory !== project.directory) throw HttpError.coded(409, 'workspace_reselect')
   if (iterationId) {
     const iteration = store.getConfig('iterations', iterationId)
-    if (iteration?.projectId !== projectId) throw new HttpError(400, '请选择当前项目中的迭代')
-    if (iteration.archivedAt) throw new HttpError(409, '请先恢复归档迭代')
+    if (iteration?.projectId !== projectId) throw HttpError.coded(400, 'iteration_required')
+    if (iteration.archivedAt) throw HttpError.coded(409, 'iteration_archived')
   }
   const settings = store.workspaceSettings(projectId)
   for (const path of Object.keys(settings.iterations)) if (samePath(path, directory)) delete settings.iterations[path]
@@ -85,7 +85,7 @@ export async function saveWorkspaceSharing(store: Store, projectId: string, requ
 export async function createWorkspaceConnection(store: Store, projectId: string, requested: string, origin: string) {
   const project = requireActiveProject(store, projectId)
   const directory = await resolveWorkspace(project, requested)
-  if (projectFor(store, projectId).directory !== project.directory) throw new HttpError(409, '项目目录已变更，请重新选择工作区')
+  if (projectFor(store, projectId).directory !== project.directory) throw HttpError.coded(409, 'workspace_reselect')
   const token = randomBytes(32).toString('base64url')
   const settings = store.workspaceSettings(projectId)
   store.saveWorkspaceSettings(projectId, { ...settings, tokenHashes: [...settings.tokenHashes, digest(token)] })

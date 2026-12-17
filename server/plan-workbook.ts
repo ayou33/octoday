@@ -12,9 +12,9 @@ export async function readReportWorkbook(base64: string) {
   const { default: ExcelJS } = await import('exceljs')
   const workbook = new ExcelJS.Workbook()
   const bytes = Buffer.from(base64, 'base64')
-  if (bytes.byteLength > maxPlanWorkbookBytes) throw new HttpError(400, 'Excel 模板不能超过 1 MB')
+  if (bytes.byteLength > maxPlanWorkbookBytes) throw HttpError.coded(400, 'excel_limit')
   try { await workbook.xlsx.load(Uint8Array.from(bytes).buffer) }
-  catch { throw new HttpError(400, '无法读取 Excel 模板，请上传有效的 .xlsx 文件') }
+  catch { throw HttpError.coded(400, 'excel_invalid') }
   const cells: { cell: Cell; text: string }[] = []
   const fields = new Set<ReportField>()
   for (const sheet of workbook.worksheets) sheet.eachRow(row => row.eachCell(cell => {
@@ -30,7 +30,7 @@ export async function readReportWorkbook(base64: string) {
 export function fillReportWorkbook(source: Awaited<ReturnType<typeof readReportWorkbook>>, values: Record<ReportField, string>) {
   for (const { cell, text } of source.cells) {
     const value = text.replace(reportPlaceholder, (_, key: ReportField) => values[key])
-    if (value.length > 32_767) throw new HttpError(400, '模板占位符生成的内容超过单元格上限，请缩小统计范围或改用内置模板')
+    if (value.length > 32_767) throw HttpError.coded(400, 'excel_cell_limit')
     cell.value = value
     if (value.includes('\n')) cell.alignment = { ...cell.alignment, wrapText: true }
   }

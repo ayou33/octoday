@@ -57,7 +57,7 @@ export function sessionHasNewerTurns(store: Store, run: Run, parent: Run, provid
 export async function readRunContext(store: Store, saved: Run, stageIndex: number, entryId?: string, signal = AbortSignal.timeout(15_000), readLocal?: ReadLocalContext, page?: number) {
   const snapshot = canEditTask(saved) ? { ...saved, ...latestContext(store, saved) } : saved
   const stage = snapshot.stages[stageIndex]
-  if (!stage) throw new HttpError(404, '找不到任务阶段')
+  if (!stage) throw HttpError.coded(404, 'stage_missing')
   const api = stage.engine && isApiExecutor(stage.engine)
   const effective = api ? effectiveApiRun(store, snapshot) : snapshot
   const { scope: run } = await resolveGuideScope(effective, effective.project.directory,
@@ -81,7 +81,7 @@ export async function readRunContext(store: Store, saved: Run, stageIndex: numbe
   if (entry && guide?.path) return { ...entry, ...(readLocal ? { local: await readLocal(guide.path) } : { path: guide.path }) }
   if (entry) return entry
   const resource = resources.find(item => `resource:${item.id}` === entryId)
-  if (!resource) throw new HttpError(404, '找不到关联的上下文条目')
+  if (!resource) throw HttpError.coded(404, 'context_missing')
   try {
     const resolved = await resolveResourcePage(store, `run:${run.id}:${stageIndex}`, resource, run.accounts,
       run.project.directory, signal, account => store.readAccountPassword(account), page)

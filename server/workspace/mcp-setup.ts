@@ -162,12 +162,12 @@ export class AutomaticWorkspaceMcp {
   }
 
   async resolve(requested: string | null, header?: string) {
-    if (!this.ready || !requested || !localMcpAuthorized(this.secret, requested, header)) throw new HttpError(401, '需要有效的 OctoDay 本机连接')
+    if (!this.ready || !requested || !localMcpAuthorized(this.secret, requested, header)) throw HttpError.coded(401, 'local_connection')
     const directory = await projectDirectory(requested)
     const [first, second] = preferredWorkspaces(this.mapping.filter(item => withinDirectory(item.directory, directory)))
-    if (!first) throw new HttpError(404, '该工作区未启用 OctoDay 自动共享')
-    if (second) throw new HttpError(409, '该工作区已登记为多个项目')
-    if (this.store().workspaceSettings(first.projectId).autoMcp === false) throw new HttpError(403, '此项目的自动共享已停用')
+    if (!first) throw HttpError.coded(404, 'sharing_disabled')
+    if (second) throw HttpError.coded(409, 'workspace_ambiguous')
+    if (this.store().workspaceSettings(first.projectId).autoMcp === false) throw HttpError.coded(403, 'project_sharing_disabled')
     return first
   }
 

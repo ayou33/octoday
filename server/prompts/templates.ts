@@ -9,7 +9,7 @@ type TemplateSettings = { activeId: string | null; history: PromptTemplateVersio
 
 export function requirePromptTemplate(id: string) {
   const definition = promptTemplateDefinitions.get(id)
-  if (!definition) throw new HttpError(404, '找不到提示词模板')
+  if (!definition) throw HttpError.coded(404, 'prompt_missing')
   return definition
 }
 
@@ -29,7 +29,7 @@ function readSettings(store: Store, id: string, project?: string): TemplateSetti
 
 export function promptTemplateDetail(store: Store, id: string, project?: string): PromptTemplateDetail {
   const definition = requirePromptTemplate(id)
-  if (project && (!definition.project || !store.getConfig('projects', project))) throw new HttpError(404, '此项目没有对应的提示词模板')
+  if (project && (!definition.project || !store.getConfig('projects', project))) throw HttpError.coded(404, 'project_prompt_missing')
   const builtin = builtinPrompt(definition)
   const inherited = project ? promptTemplateDetail(store, id).effective : builtin
   const state = readSettings(store, id, project)
@@ -38,10 +38,10 @@ export function promptTemplateDetail(store: Store, id: string, project?: string)
 
 export function savePromptTemplate(store: Store, id: string, project: string | undefined,
   input: { expected: string; body: string } | { expected: string; activate: string | null }) {
-  if (project && store.getConfig('projects', project)?.archivedAt) throw new HttpError(409, '请先恢复归档项目')
+  if (project && store.getConfig('projects', project)?.archivedAt) throw HttpError.coded(409, 'project_archived')
   return store.transaction(() => {
     const { definition, effective, history } = promptTemplateDetail(store, id, project)
-    if (effective.id !== input.expected) throw new HttpError(409, '模板已更新，请重新打开后核对')
+    if (effective.id !== input.expected) throw HttpError.coded(409, 'template_changed')
     let activeId: string | null
     if ('body' in input) {
       const body = input.body.trim()
@@ -54,7 +54,7 @@ export function savePromptTemplate(store: Store, id: string, project: string | u
       activeId = version.id
     } else {
       activeId = input.activate
-      if (activeId && !history.some(version => version.id === activeId)) throw new HttpError(404, '找不到该模板版本')
+      if (activeId && !history.some(version => version.id === activeId)) throw HttpError.coded(404, 'template_version_missing')
     }
     store.db.prepare('INSERT INTO settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
       .run(settingsKey(id, project), JSON.stringify({ activeId, history }))

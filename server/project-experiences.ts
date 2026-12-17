@@ -29,8 +29,8 @@ type SourceId = z.infer<typeof experienceSourceSchema>
 
 export function experienceProject(store: Store, id: string, writable = false) {
   const project = store.getConfig('projects', id)
-  if (!project) throw new HttpError(404, '找不到项目')
-  if (writable && project.archivedAt) throw new HttpError(409, '请先恢复归档项目')
+  if (!project) throw HttpError.coded(404, 'project_missing')
+  if (writable && project.archivedAt) throw HttpError.coded(409, 'project_archived')
   return project
 }
 
@@ -86,7 +86,7 @@ function writeDraft(store: Store, projectId: string, rule: ExperienceRule, sourc
 export function saveCorrection(store: Store, run: Run, itemId: string, text: string) {
   const rule = experienceRuleSchema.parse({ text, iterationId: run.iteration?.id,
     taskType: recordedTaskType(run) })
-  if (containsSensitiveText(rule.text)) throw new HttpError(400, '请移除纠正经验中的疑似凭据信息')
+  if (containsSensitiveText(rule.text)) throw HttpError.coded(400, 'correction_secret')
   writableIteration(store, run.project.id, rule.iterationId)
   const source = { runId: run.id, rootId: store.runRootId(run.id) ?? run.id, title: run.title,
     text: rule.text, iterationId: rule.iterationId, taskType: rule.taskType, reviewItemId: itemId }
@@ -96,24 +96,24 @@ export function saveCorrection(store: Store, run: Run, itemId: string, text: str
 function writableIteration(store: Store, projectId: string, iterationId?: string) {
   if (!iterationId) return
   const iteration = store.getConfig('iterations', iterationId)
-  if (iteration?.projectId !== projectId || iteration.archivedAt) throw new HttpError(409, '请选择该项目下未归档的迭代')
+  if (iteration?.projectId !== projectId || iteration.archivedAt) throw HttpError.coded(409, 'active_iteration')
 }
 
 export function remember(store: Store, { origin, text, trigger, knowledge }: z.infer<typeof memorySchema>) {
   if (containsSensitiveText(text) || (trigger && containsSensitiveText(trigger))) {
-    throw new HttpError(400, '请移除记忆中的疑似凭据信息')
+    throw HttpError.coded(400, 'memory_secret')
   }
   let projectId: string
   let iterationId: string | undefined
   const sources: ExperienceSource[] = []
   if (origin.kind === 'message') {
     const run = store.getRun(origin.runId)
-    if (!run || run.archivedAt) throw new HttpError(404, '找不到来源任务')
+    if (!run || run.archivedAt) throw HttpError.coded(404, 'source_task_missing')
     const turn = conversationTurns(store, run).find(item => item.id === origin.turnId)
-    if (!turn?.[origin.field]?.trim()) throw new HttpError(404, '找不到来源消息')
+    if (!turn?.[origin.field]?.trim()) throw HttpError.coded(404, 'source_message_missing')
     projectId = run.project.id
     if (origin.scope === 'iteration') {
-      if (!run.iteration) throw new HttpError(409, '来源任务没有所属迭代')
+      if (!run.iteration) throw HttpError.coded(409, 'source_iteration_missing')
       iterationId = run.iteration.id
     }
     // Keep the confirmed excerpt only. The original message may contain private material.
@@ -124,7 +124,7 @@ export function remember(store: Store, { origin, text, trigger, knowledge }: z.i
   writableIteration(store, projectId, iterationId)
   const status = knowledge === 'fact' ? 'pending' : 'active'
   if (!writeDraft(store, projectId, { text, trigger, knowledge, iterationId }, sources, undefined, status)) {
-    throw new HttpError(409, '已有相同记忆，请在记忆库查看或重新启用')
+    throw HttpError.coded(409, 'memory_duplicate')
   }
   return { status }
 }
@@ -132,16 +132,16 @@ export function remember(store: Store, { origin, text, trigger, knowledge }: z.i
 export function updateExperience(store: Store, projectId: string | undefined, id: string, input: z.infer<typeof experienceUpdateSchema>) {
   const row = store.db.prepare('SELECT json FROM project_experiences WHERE (? IS NULL OR project_id = ?) AND id = ?')
     .get(projectId ?? null, projectId ?? null, id)
-  if (!row) throw new HttpError(404, '找不到项目经验')
+  if (!row) throw HttpError.coded(404, 'project_experience_missing')
   const current = parse<StoredExperience>(row)
-  if (input.revision !== current.revision) throw new HttpError(409, '经验已变更，请刷新后重试')
-  if (current.mergedInto || current.factResourceId) throw new HttpError(409, '此建议已处理，不能重新启用')
+  if (input.revision !== current.revision) throw HttpError.coded(409, 'experience_changed')
+  if (current.mergedInto || current.factResourceId) throw HttpError.coded(409, 'suggestion_closed')
   const knowledge = input.knowledge ?? current.knowledge
-  if (knowledge === 'fact' && input.status === 'active') throw new HttpError(409, '业务事实须先转为待确认要素')
+  if (knowledge === 'fact' && input.status === 'active') throw HttpError.coded(409, 'fact_conversion')
   const target = input.global ? '' : input.projectId ?? current.projectId
-  if (!target && knowledge && knowledge !== 'practice') throw new HttpError(409, '业务事实、用户偏好和历史决策须限定在项目内')
-  if ((!target || knowledge === 'decision') && input.status === 'active' && containsSensitiveText(input.text)) throw new HttpError(409, '请先移除经验中的疑似凭据信息')
-  if (conditions(input).some(containsSensitiveText)) throw new HttpError(400, '请移除适用条件中的疑似凭据信息')
+  if (!target && knowledge && knowledge !== 'practice') throw HttpError.coded(409, 'memory_scope')
+  if ((!target || knowledge === 'decision') && input.status === 'active' && containsSensitiveText(input.text)) throw HttpError.coded(409, 'experience_secret')
+  if (conditions(input).some(containsSensitiveText)) throw HttpError.coded(400, 'conditions_secret')
   const iterationId = target ? input.iterationId : undefined
   if (target && (input.status === 'active' || target !== current.projectId || iterationId !== current.iterationId)) {
     experienceProject(store, target, true)
@@ -158,7 +158,7 @@ export function updateExperience(store: Store, projectId: string | undefined, id
   }
   const key = fingerprint(updated)
   if (store.db.prepare('SELECT 1 FROM project_experiences WHERE project_id = ? AND fingerprint = ? AND id <> ?').get(target, key, id)) {
-    throw new HttpError(409, '已有同范围、同正文的经验')
+    throw HttpError.coded(409, 'experience_duplicate')
   }
   store.db.prepare('UPDATE project_experiences SET project_id = ?, iteration_id = ?, fingerprint = ?, updated_at = ?, json = ? WHERE id = ?')
     .run(target, iterationId ?? null, key, new Date().toISOString(), JSON.stringify(updated), id)
@@ -167,10 +167,10 @@ export function updateExperience(store: Store, projectId: string | undefined, id
 
 function reviewRecord(store: Store, id: string, revision: number) {
   const row = store.db.prepare('SELECT json FROM project_experiences WHERE id = ?').get(id)
-  if (!row) throw new HttpError(404, '找不到经验')
+  if (!row) throw HttpError.coded(404, 'experience_missing')
   const item = parse<StoredExperience>(row)
   if (item.revision !== revision || item.mergedInto || item.factResourceId || !['active', 'pending'].includes(item.status)) {
-    throw new HttpError(409, '建议已处理或内容已变更，请刷新后重试')
+    throw HttpError.coded(409, 'suggestion_changed')
   }
   if (item.projectId) {
     experienceProject(store, item.projectId, true)
@@ -190,15 +190,15 @@ export function mergeExperiences(store: Store, id: string, input: z.infer<typeof
     const other = reviewRecord(store, input.otherId, input.otherRevision)
     if (id === other.id || keep.projectId !== other.projectId || !sameScope(keep, other) || keep.knowledge === 'fact'
       || ruleRelation(ruleSignature(keep.text), ruleSignature(other.text)) !== 'similar') {
-      throw new HttpError(409, '只能合并同范围、同条件且没有明显冲突的相似经验')
+      throw HttpError.coded(409, 'merge_incompatible')
     }
-    if (containsSensitiveText(input.text)) throw new HttpError(400, '请移除疑似凭据')
+    if (containsSensitiveText(input.text)) throw HttpError.coded(400, 'secret_detected')
     const merged = { ...keep, text: input.text, revision: keep.revision + 1, contentRevision: keep.revision + 1,
       awaitingEvidence: undefined, guideNote: [keep.guideNote, other.guideNote].filter(Boolean).join('；') || undefined,
       sources: [...new Map([...keep.sources, ...other.sources].map(source =>
         [JSON.stringify([source.runId, source.seq, source.turnId, source.reviewItemId, source.text]), source])).values()] }
     if (store.db.prepare('SELECT 1 FROM project_experiences WHERE project_id = ? AND fingerprint = ? AND id <> ?')
-      .get(keep.projectId, fingerprint(merged), id)) throw new HttpError(409, '合并正文与其他经验重复，请调整正文')
+      .get(keep.projectId, fingerprint(merged), id)) throw HttpError.coded(409, 'merge_duplicate')
     persistReview(store, merged)
     persistReview(store, { ...other, mergedInto: id, revision: other.revision + 1, status: 'disabled', awaitingEvidence: undefined })
     return { ok: true }
@@ -208,8 +208,8 @@ export function mergeExperiences(store: Store, id: string, input: z.infer<typeof
 export function createFactDraft(store: Store, id: string, input: z.infer<typeof factDraftSchema>) {
   return store.transaction(() => {
     const item = reviewRecord(store, id, input.revision)
-    if (!item.projectId || item.knowledge !== 'fact' || item.status !== 'pending') throw new HttpError(409, '请选择待确认的项目业务事实')
-    if ([input.text, input.name, input.factKey ?? ''].some(containsSensitiveText)) throw new HttpError(400, '请移除疑似凭据')
+    if (!item.projectId || item.knowledge !== 'fact' || item.status !== 'pending') throw HttpError.coded(409, 'fact_pending')
+    if ([input.text, input.name, input.factKey ?? ''].some(containsSensitiveText)) throw HttpError.coded(400, 'secret_detected')
     const draft = configSchemas.resources.parse({ name: input.name, projectId: item.projectId, iterationId: item.iterationId,
       module: item.module, category: '需求', kind: 'text', value: input.text, prompt: '', fetch: false, accountId: '',
       factStatus: 'pending', factKey: input.factKey, apiShare: 'excluded' })
@@ -225,9 +225,9 @@ export function deleteExperience(store: Store, id: string, revision: number) {
     AND json_extract(json, '$.revision') = ?`).run(id, revision)
   if (result.changes) return { ok: true }
   const row = store.db.prepare('SELECT json FROM project_experiences WHERE id = ?').get(id)
-  if (!row) throw new HttpError(404, '找不到项目经验')
-  if (parse<StoredExperience>(row).status === 'active') throw new HttpError(409, '请先停用经验，再删除')
-  throw new HttpError(409, '经验已变更，请关闭编辑后重试')
+  if (!row) throw HttpError.coded(404, 'project_experience_missing')
+  if (parse<StoredExperience>(row).status === 'active') throw HttpError.coded(409, 'experience_active')
+  throw HttpError.coded(409, 'experience_stale')
 }
 
 function runSources(store: Store, run: Run): ExperienceSource[] {
@@ -332,7 +332,7 @@ function agentSources(store: Store, run: Run, external = false, turn?: Conversat
 
 export function experienceSources(store: Store, runId: string) {
   const run = store.getRun(runId)
-  if (!run || run.archivedAt || !canArchiveTask(run)) throw new HttpError(404, '找不到已结束的来源任务')
+  if (!run || run.archivedAt || !canArchiveTask(run)) throw HttpError.coded(404, 'finished_source_missing')
   return { run, sources: runSources(store, run) }
 }
 
@@ -362,7 +362,7 @@ function extractionSource(store: Store, runId: string, turnId?: string) {
   experienceProject(store, run.project.id, true)
   const session = turnId ? experienceSession(store, run) : undefined
   const selectedTurn = session?.turns.find(turn => turn.id === turnId)
-  if (turnId && !selectedTurn) throw new HttpError(404, '找不到当前会话的该轮次')
+  if (turnId && !selectedTurn) throw HttpError.coded(404, 'round_missing')
   const sourceRun = selectedTurn ? session!.sources.get(selectedTurn.runId)! : run
   const goal = (run.goal ?? run.title).slice(0, 1600).toWellFormed()
   const source: ExperienceSource = { runId: sourceRun.id, rootId: store.runRootId(sourceRun.id) ?? sourceRun.id, title: sourceRun.title,
@@ -382,7 +382,7 @@ export async function suggestExperience(store: Store, runId: string, turnId: str
   }))
   const material = { goal: turnId ? undefined : goal, turns,
     agentSummaries: shareAgentEvidence ? agentSources(store, sourceRun, false, selectedTurn).map(({ text, verification }) => ({ text, verification })) : [] }
-  if (external && containsSensitiveText(JSON.stringify(material))) throw new HttpError(409, '所选轮次包含疑似凭据，请使用本机引擎或手动输入')
+  if (external && containsSensitiveText(JSON.stringify(material))) throw HttpError.coded(409, 'round_secret')
   const version = promptTemplateDetail(store, 'experience-extract', run.project.id).effective
   const answer = await generate(JSON.stringify(material), promptInstructions('experience-extract', version))
   return parseSuggestion(answer, z.array(experienceRuleSchema.shape.text).max(5)).filter(text => !containsSensitiveText(text))
@@ -390,14 +390,14 @@ export async function suggestExperience(store: Store, runId: string, turnId: str
 
 export function submitExperiences(store: Store, runId: string, origin: ExperienceOrigin, texts: string[]) {
   const { run, source } = extractionSource(store, runId, origin.turn)
-  if (origin.scope === 'iteration' && !run.iteration) throw new HttpError(409, '当前任务没有所属迭代')
+  if (origin.scope === 'iteration' && !run.iteration) throw HttpError.coded(409, 'task_iteration_missing')
   const iterationId = origin.scope === 'iteration' ? run.iteration?.id : undefined
   writableIteration(store, run.project.id, iterationId)
   return store.transaction(() => {
     const projectId = origin.scope === 'global' ? '' : run.project.id
     let created = 0
     for (const text of texts) {
-      if (origin.scope === 'global' && containsSensitiveText(text)) throw new HttpError(409, '请先移除经验中的疑似凭据信息')
+      if (origin.scope === 'global' && containsSensitiveText(text)) throw HttpError.coded(409, 'experience_secret')
       created += writeDraft(store, projectId, { text, iterationId, taskType: origin.taskType }, [source], undefined, 'active')
     }
     return { created }
@@ -407,7 +407,7 @@ export function submitExperiences(store: Store, runId: string, origin: Experienc
 export async function draftFromSource(store: Store, source: SourceId, text: string) {
   const { run, sources } = experienceSources(store, source.runId)
   const evidence = sources.find(item => item.seq === source.seq)
-  if (!evidence) throw new HttpError(404, '找不到对应的用户补充消息或续改目标')
+  if (!evidence) throw HttpError.coded(404, 'followup_missing')
   const project = experienceProject(store, run.project.id, true)
   writableIteration(store, project.id, evidence.iterationId)
   const iteration = evidence.iterationId && store.getConfig('iterations', evidence.iterationId)
@@ -456,9 +456,9 @@ function decodeSuggestion(answer: string): unknown {
 
 function parseSuggestion<T>(answer: string, schema: z.ZodType<T>) {
   const decoded = decodeSuggestion(answer)
-  if (decoded === undefined) throw new HttpError(502, '执行器未返回有效的经验结果，请重试')
+  if (decoded === undefined) throw HttpError.coded(502, 'experience_empty')
   const result = schema.safeParse(decoded)
-  if (!result.success) throw new HttpError(502, '执行器返回的经验格式不符，请重试')
+  if (!result.success) throw HttpError.coded(502, 'experience_format')
   return result.data
 }
 
@@ -548,7 +548,7 @@ export async function scanProjectExperiences(store: Store, projectId: string, ge
     if (options.current && !options.current()) return { created: 0, enoughEvidence: true }
     result = scanSuggestions(await generate(input, `${instructions}\n上次结果无法读取。请直接输出有效的 JSON 数组，省略 Markdown 和解释。证据不足时输出 []。`), evidence)
   }
-  if (!result) throw new HttpError(502, '执行器重试后仍未返回可读取的经验。请检查默认执行器，或更换模型后再执行。')
+  if (!result) throw HttpError.coded(502, 'experience_retry')
   return store.transaction(() => {
     if (options.current && !options.current()) return { created: 0, enoughEvidence: true }
     experienceProject(store, projectId, true)
@@ -719,10 +719,10 @@ export function feedbackForRun(store: Store, runId: string) {
 
 export function saveExperienceFeedback(store: Store, run: Run, id: string, revision: number, value: ExperienceFeedback) {
   if (!run.attempts.some(attempts => attempts.some(attempt => attempt.projectExperiences?.some(item => item.id === id && item.revision === revision)))) {
-    throw new HttpError(404, '该任务未使用此版本的经验')
+    throw HttpError.coded(404, 'experience_unused')
   }
   if (!store.db.prepare('SELECT 1 FROM project_experiences WHERE id = ?').get(id)) {
-    throw new HttpError(404, '该经验已经移除')
+    throw HttpError.coded(404, 'experience_removed')
   }
   store.db.prepare(`INSERT INTO project_experience_feedback VALUES (?, ?, ?, ?)
     ON CONFLICT(experience_id, run_id, revision) DO UPDATE SET value = excluded.value`).run(id, run.id, revision, value)

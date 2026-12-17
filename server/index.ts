@@ -16,7 +16,9 @@ import { ExperienceLearning } from './experience-learning.ts'
 import { serveWorkspaceMcp } from './workspace/mcp.ts'
 import { AutomaticWorkspaceMcp } from './workspace/mcp-setup.ts'
 import { workspaceAuthorized } from './workspace/sharing.ts'
-import { HttpError, errorMessage } from './errors.ts'
+import { httpErrors } from '../shared/http-errors.ts'
+import { errorDetails } from '../shared/error-details.ts'
+import { HttpError, errorMessage, validationDetails } from './errors.ts'
 import { api } from './http/api.ts'
 import type { ApiDeps } from './http/api.ts'
 import { allowsFetchMetadata } from './http/fetch-metadata.ts'
@@ -85,8 +87,8 @@ const apiDeps: ApiDeps = {
 }
 
 async function updatePreferences(next: Preferences) {
-  if (closing || switchingDirectory) throw new HttpError(409, '服务正在切换数据目录或退出')
-  if (next.defaultEngineId && !store.getExecutor(next.defaultEngineId)) throw new HttpError(400, '请选择可用的执行器')
+  if (closing || switchingDirectory) throw HttpError.coded(409, 'service_busy')
+  if (next.defaultEngineId && !store.getExecutor(next.defaultEngineId)) throw HttpError.coded(400, 'executor_unavailable')
   if (!relative(preferences.dataDirectory, next.dataDirectory)) {
     const updated = { ...next, dataDirectory: preferences.dataDirectory }
     savePreferences(preferencesFile, updated)
@@ -94,14 +96,14 @@ async function updatePreferences(next: Preferences) {
     return preferences = updated
   }
 
-  if (pendingWrites || workflow.hasWork()) throw new HttpError(409, '请等任务和正在保存的操作结束后再切换数据目录')
+  if (pendingWrites || workflow.hasWork()) throw HttpError.coded(409, 'directory_busy')
   switchingDirectory = true
   try {
     const directory = await projectDirectory(next.dataDirectory)
     await experienceLearning.pause()
     await workflow.waitForCleanup()
-    if (closing) throw new HttpError(409, '服务正在退出')
-    if (withinDirectory(dist, directory)) throw new HttpError(400, '请选择构建输出目录之外的位置')
+    if (closing) throw HttpError.coded(409, 'shutdown')
+    if (withinDirectory(dist, directory)) throw HttpError.coded(400, 'build_directory')
     const updated = { ...next, dataDirectory: directory }
     if (!relative(preferences.dataDirectory, directory)) {
       savePreferences(preferencesFile, updated)
@@ -128,18 +130,18 @@ server.on('request', (req, res) => {
     const host = req.headers.host?.toLowerCase()
     const allowedHosts = [`127.0.0.1:${currentPort}`, `localhost:${currentPort}`]
     if (!host || !allowedHosts.includes(host) || (req.headers.origin && req.headers.origin !== `http://${host}`)) {
-      throw new HttpError(403, '请从本机工作台地址访问')
+      throw HttpError.coded(403, 'local_only')
     }
-    if (!req.url?.startsWith('/') || req.url.startsWith('//')) throw new HttpError(400, '请求路径无效')
+    if (!req.url?.startsWith('/') || req.url.startsWith('//')) throw HttpError.coded(400, 'invalid_path')
     const url = new URL(req.url, `http://${host}`)
-    if (!allowsFetchMetadata(req, url.pathname)) throw new HttpError(403, '请从本机工作台地址访问')
+    if (!allowsFetchMetadata(req, url.pathname)) throw HttpError.coded(403, 'local_only')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('X-Frame-Options', 'DENY')
     res.setHeader('Referrer-Policy', 'no-referrer')
     if (!dev) res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'")
     const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent)
     if (parts[0] === 'mcp' && parts.length === 2) {
-      if (switchingDirectory || closing) throw new HttpError(409, '服务正在切换数据目录或退出')
+      if (switchingDirectory || closing) throw HttpError.coded(409, 'service_busy')
       pendingWrites++
       try {
         if (parts[1] === 'workspace') {
@@ -147,7 +149,7 @@ server.on('request', (req, res) => {
           const body = req.method === 'POST' ? await json(req, 64_000) : undefined
           return await serveWorkspaceMcp(req, res, store, match.projectId, match.directory, body, workbenchOrigin(), true)
         }
-        if (!workspaceAuthorized(store, parts[1], req.headers.authorization)) throw new HttpError(401, '需要有效的项目 MCP 连接密钥')
+        if (!workspaceAuthorized(store, parts[1], req.headers.authorization)) throw HttpError.coded(401, 'mcp_key')
         const body = req.method === 'POST' ? await json(req, 64_000) : undefined
         return await serveWorkspaceMcp(req, res, store, parts[1], url.searchParams.get('workspace') ?? undefined, body, workbenchOrigin())
       } finally { pendingWrites-- }
@@ -158,20 +160,20 @@ server.on('request', (req, res) => {
         if (req.method === 'PUT') return send(res, await updatePreferences(preferencesSchema.parse(await json(req))))
       }
       if (req.method === 'GET' || req.method === 'HEAD') return api(apiDeps, req, res, url, parts)
-      if (switchingDirectory || closing) throw new HttpError(409, '服务正在切换数据目录或退出')
+      if (switchingDirectory || closing) throw HttpError.coded(409, 'service_busy')
       pendingWrites++
       try { return await api(apiDeps, req, res, url, parts) }
       finally { pendingWrites-- }
     }
-    if (vite) return vite.middlewares(req, res, () => { if (!res.writableEnded) send(res, { error: '页面不存在' }, 404) })
+    if (vite) return vite.middlewares(req, res, () => { if (!res.writableEnded) send(res, { error: httpErrors.page_unavailable, code: 'page_unavailable' }, 404) })
     return staticPage(req, res, url, dist)
   })().catch(error => {
     if (res.headersSent) { res.destroy(); return }
-    if (error instanceof HttpError) send(res, { error: error.message }, error.status)
-    else if (error instanceof z.ZodError) send(res, { error: error.issues.map(issue => issue.message).join(' · ') }, 400)
+    if (error instanceof HttpError) send(res, { error: error.message, code: error.errorCode, params: error.params, issues: error.issues?.map(message => ({ message, ...errorDetails(message) })) }, error.status)
+    else if (error instanceof z.ZodError) send(res, { error: error.issues.map(issue => issue.message).join(' · '), issues: error.issues.map(validationDetails) }, 400)
     else {
       console.error(errorMessage(error))
-      send(res, { error: '服务处理请求时出错，请查看终端日志' }, 500)
+      send(res, { error: httpErrors.internal_error, code: 'internal_error' }, 500)
     }
   })
 })

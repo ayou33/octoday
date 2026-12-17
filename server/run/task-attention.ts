@@ -87,7 +87,7 @@ export function setTaskAttentionResolved(store: Store, runId: string, itemId: st
     ?? taskAttention(store, { runId, resolved: true }).find(item => item.id === itemId)
   const previous = item?.resolutionRevision
   const current = store.getRun(runId)?.revision
-  if (previous === undefined || (previous !== revision && current !== revision)) throw new HttpError(409, '异常事项已变化，请刷新后再处理')
+  if (previous === undefined || (previous !== revision && current !== revision)) throw HttpError.coded(409, 'exception_changed')
   store.db.prepare('INSERT INTO task_attention_item_resolutions (run_id, item_id, revision) VALUES (?, ?, ?) ON CONFLICT DO NOTHING')
     .run(runId, itemId, previous)
   return previous

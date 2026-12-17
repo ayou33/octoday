@@ -83,7 +83,7 @@ export class ModelApiSettings {
 
   savePromptOptimizer(optimizer: PromptOptimizerSelection) {
     return this.transaction(() => {
-      if (optimizer.enabled && !this.getExecutor(optimizer.executorId, 'optimization')) throw new HttpError(400, '请选择已配置的本地引擎或厂商 API')
+      if (optimizer.enabled && !this.getExecutor(optimizer.executorId, 'optimization')) throw HttpError.coded(400, 'executor_required')
       this.saveExecutorSettings({ ...this.storedExecutors(), optimizer })
       return this.promptOptimizer()
     })
@@ -93,7 +93,7 @@ export class ModelApiSettings {
     return this.transaction(() => {
       const settings = this.storedExecutors()
       const previous = this.apiEntries(settings).find(([key]) => key === id)?.[1]
-      if (previous && previous.provider !== config.provider) throw new HttpError(400, '已有配置的厂商不可更改，请新建配置')
+      if (previous && previous.provider !== config.provider) throw HttpError.coded(400, 'provider_locked')
       const { provider, ...fields } = config
       const legacy = id === modelApiId(provider)
       const sealed = apiKey === null ? undefined : apiKey === undefined ? previous?.sealed
@@ -111,7 +111,7 @@ export class ModelApiSettings {
     this.transaction(() => {
       const settings = this.storedExecutors()
       const entry = this.apiEntries(settings).find(([key]) => key === id)
-      if (!entry) throw new HttpError(404, '找不到厂商配置')
+      if (!entry) throw HttpError.coded(404, 'provider_missing')
       const [, profile] = entry
       if (id === modelApiId(profile.provider)) delete settings.profiles[profile.provider]
       else if (settings.custom) delete settings.custom[id]
@@ -131,9 +131,9 @@ export class ModelApiSettings {
     const profile = this.apiEntries(this.storedExecutors()).find(([key]) => id === key)?.[1]
     const sealed = profile?.sealed
     const label = profile ? optimizerProviderOptions[profile.provider].label : '所选厂商'
-    if (!sealed) throw new HttpError(400, `请先保存 ${label} API Key`)
+    if (!sealed) throw HttpError.coded(400, 'key_required', { provider: label })
     const binding = id === modelApiId(profile!.provider) ? optimizerBinding(profile!.provider) : id
     try { return this.secrets.open(sealed, binding) }
-    catch { throw new HttpError(409, `无法读取保存的 ${label} API Key，请在「引擎与 API」中重新保存`) }
+    catch { throw HttpError.coded(409, 'key_unreadable', { provider: label }) }
   }
 }

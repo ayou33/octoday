@@ -23,9 +23,9 @@ export async function storageApi(deps: ApiDeps, req: IncomingMessage, res: Serve
   if (req.method === 'POST' && parts.length === 3 && (id === 'backup' || id === 'restore-copy')) {
     const path = z.string().min(1).max(4096).refine(value => isAbsolute(value) && !value.includes('\0'), '请选择本机目录')
     const input = z.object({ dataDirectory: path, destination: path, source: path.optional() }).parse(await json(req, 32_000))
-    if (relative(store.dataDirectory, input.dataDirectory)) throw new HttpError(409, '数据目录已切换，请刷新后重试')
+    if (relative(store.dataDirectory, input.dataDirectory)) throw HttpError.coded(409, 'directory_changed')
     if (id === 'backup') return send(res, await createBackup(store, input.destination, deps.preferences()), 201)
-    if (!input.source) throw new HttpError(400, '请选择备份目录')
+    if (!input.source) throw HttpError.coded(400, 'backup_required')
     return send(res, await prepareRestore(input.source, input.destination), 201)
   }
   if (parts.length === 2) {
@@ -33,12 +33,12 @@ export async function storageApi(deps: ApiDeps, req: IncomingMessage, res: Serve
     if (req.method === 'POST') {
       const input = storageAction.parse(await json(req, 32_000))
       if (!isAbsolute(input.dataDirectory) || relative(store.dataDirectory, input.dataDirectory)) {
-        throw new HttpError(409, '数据目录已切换，请刷新后重试')
+        throw HttpError.coded(409, 'directory_changed')
       }
       if (input.action === 'clean') return send(res, store.cleanStorage(input.kinds))
-      if (deps.workflow().hasWork() || store.hasActiveRuns()) throw new HttpError(409, '请等任务结束后再回收磁盘空间')
+      if (deps.workflow().hasWork() || store.hasActiveRuns()) throw HttpError.coded(409, 'compact_busy')
       return send(res, store.compactStorage())
     }
   }
-  throw new HttpError(404, '找不到请求的接口')
+  throw HttpError.coded(404, 'route_missing')
 }

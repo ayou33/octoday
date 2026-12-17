@@ -11,9 +11,9 @@ export function projectStrategy(store: Store, projectId: string): StrategySettin
 export function changeStrategy(store: Store, projectId: string, input: StrategySetting) {
   return store.transaction(() => {
     const project = store.getConfig('projects', projectId)
-    if (!project || project.archivedAt) throw new HttpError(409, '请先恢复项目')
+    if (!project || project.archivedAt) throw HttpError.coded(409, 'restore_project')
     const current = projectStrategy(store, projectId)
-    if (input.revision !== current.revision) throw new HttpError(409, '策略已变更，请刷新统计后重试')
+    if (input.revision !== current.revision) throw HttpError.coded(409, 'strategy_changed')
     const next = { mode: input.mode, revision: current.revision + 1 }
     store.db.prepare('INSERT INTO settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
       .run('learning-strategy:' + projectId, JSON.stringify(next))

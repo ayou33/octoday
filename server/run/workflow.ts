@@ -67,7 +67,7 @@ const maxRecordedFiles = 200
 const maxAttemptPreviewBytes = 512 * 1024
 function validateTaskPlan(dueDate: string | undefined, startDate?: string | null) {
   if (!dueDate) {
-    if (startDate) throw new HttpError(400, '请填写交付日期')
+    if (startDate) throw HttpError.coded(400, 'delivery_required')
     return
   }
   const error = planDateError(taskPlanDates(startDate, dueDate))
@@ -136,10 +136,10 @@ export class Workflow {
   private requireFailedReview(parent: Run, itemId: string) {
     const item = parent.reviewItems?.find(item => item.id === itemId)
     if (parent.status !== 'succeeded' || item?.review?.status !== 'failed') {
-      throw new HttpError(409, '该验收项已变更，请重新查看任务结果')
+      throw HttpError.coded(409, 'review_changed')
     }
     if (attentionContinuations(this.store, parent.id).some(child => child.continuation?.reviewItemId === itemId)) {
-      throw new HttpError(409, '该验收项已有续改任务，请在任务记录查看')
+      throw HttpError.coded(409, 'review_continued')
     }
     return { ...item, review: item.review }
   }
@@ -147,17 +147,17 @@ export class Workflow {
   rename(id: string, title: string) {
     const stored = this.requireUnarchivedRun(id)
     const run = this.active.get(id)?.run ?? stored
-    if (this.store.getConfig('projects', run.project.id)?.archivedAt) throw new HttpError(409, '请先恢复归档项目')
-    if (run.iteration && this.store.getConfig('iterations', run.iteration.id)?.archivedAt) throw new HttpError(409, '请先恢复归档迭代')
+    if (this.store.getConfig('projects', run.project.id)?.archivedAt) throw HttpError.coded(409, 'project_archived')
+    if (run.iteration && this.store.getConfig('iterations', run.iteration.id)?.archivedAt) throw HttpError.coded(409, 'iteration_archived')
     if (title !== run.title) this.store.saveRunTitle(run, title)
   }
 
   private taskPlanOwner(id: string) {
     const stored = this.requireUnarchivedRun(id)
     const run = this.active.get(id)?.run ?? stored
-    if (run.iteration || run.continuation || this.store.runRootId(id) !== id) throw new HttpError(409, '请选择项目直属任务的原始会话')
+    if (run.iteration || run.continuation || this.store.runRootId(id) !== id) throw HttpError.coded(409, 'direct_conversation')
     const project = this.store.getConfig('projects', run.project.id)
-    if (!project || project.archivedAt) throw new HttpError(409, '请先恢复任务所属项目')
+    if (!project || project.archivedAt) throw HttpError.coded(409, 'task_project_archived')
     return run
   }
 
@@ -165,7 +165,7 @@ export class Workflow {
     const current = taskPlanSnapshot(run)
     if (!current || current.startDate !== expected.startDate || current.endDate !== expected.endDate ||
       current.status !== expected.status || current.notes !== expected.notes || current.postponementNote !== expected.postponementNote) {
-      throw new HttpError(409, '排期已变更，请关闭弹窗并重新查看')
+      throw HttpError.coded(409, 'task_schedule_changed')
     }
   }
 
@@ -173,13 +173,13 @@ export class Workflow {
     const run = this.taskPlanOwner(id)
     if (expected) this.requireCurrentTaskPlan(run, expected)
     if (createForProject !== undefined) {
-      if (run.project.id !== createForProject) throw new HttpError(409, '任务所属项目已变更，请重新选择')
-      if (run.dueDate) throw new HttpError(409, '该任务已有排期，请重新查看后编辑')
-    } else if (!run.dueDate) throw new HttpError(409, '任务没有可编辑的项目排期')
+      if (run.project.id !== createForProject) throw HttpError.coded(409, 'task_project_changed')
+      if (run.dueDate) throw HttpError.coded(409, 'task_scheduled')
+    } else if (!run.dueDate) throw HttpError.coded(409, 'task_schedule_missing')
     const { name, startDate, endDate, ...metadata } = patch
     const selectedStart = startDate ?? run.taskPlan?.startDate ?? (endDate && endDate !== run.dueDate ? run.dueDate : undefined)
     const dueDate = endDate ?? run.dueDate
-    if (!dueDate) throw new HttpError(400, '请填写交付日期')
+    if (!dueDate) throw HttpError.coded(400, 'delivery_required')
     const dates = taskPlanDates(selectedStart, dueDate)
     validateTaskPlan(dates.endDate, dates.startDate)
     this.store.saveRunPlan(run, {
@@ -206,9 +206,9 @@ export class Workflow {
   private async dispatchTarget(input: Dispatch, parent?: Run) {
     const project = this.store.getConfig('projects', input.projectId)
     const template = input.templateId ? this.store.getConfig('templates', input.templateId) : undefined
-    if (!project) throw new HttpError(404, '所选项目已删除')
-    if (project.archivedAt) throw new HttpError(409, '请先恢复归档项目')
-    if (input.templateId && !template) throw new HttpError(404, '所选流水线模板已删除')
+    if (!project) throw HttpError.coded(404, 'selected_project_deleted')
+    if (project.archivedAt) throw HttpError.coded(409, 'project_archived')
+    if (input.templateId && !template) throw HttpError.coded(404, 'pipeline_deleted')
     const selectedWorkspace = input.workspaceDirectory ?? parent?.workspaceDirectory
     project.directory = selectedWorkspace ? await resolveWorkspace(project, selectedWorkspace) : await projectDirectory(project.directory)
     const iterationId = input.iterationId === undefined && selectedWorkspace && !parent
@@ -228,7 +228,7 @@ export class Workflow {
     const { catalog, resources, stages, taskType } = await planRun(this.store, this.preferences(), { ...input, iterationId }, project, template)
     if (input.firstReadOnly) {
       const engine = stages[0].engine
-      if (!engine) throw new HttpError(400, '请选择只读执行器')
+      if (!engine) throw HttpError.coded(400, 'readonly_required')
       const api = isApiExecutor(engine)
       if (api) this.store.modelApiKey(engine.id)
       const status = api ? { firstReadOnlyApi: { id: engine.id, model: engine.model } }
@@ -242,8 +242,8 @@ export class Workflow {
 
   private async savedLaunchTarget(run: Run) {
     const latest = latestContext(this.store, run)
-    if (latest.project.archivedAt) throw new HttpError(409, '请先恢复归档项目')
-    if (latest.iteration?.archivedAt) throw new HttpError(409, '请先恢复归档迭代')
+    if (latest.project.archivedAt) throw HttpError.coded(409, 'project_archived')
+    if (latest.iteration?.archivedAt) throw HttpError.coded(409, 'iteration_archived')
     const directory = run.workspaceDirectory ? await resolveWorkspace(this.store.getConfig('projects', run.project.id)!, run.workspaceDirectory)
       : await projectDirectory(latest.project.directory)
     return { latest, project: { ...latest.project, directory } }
@@ -251,7 +251,7 @@ export class Workflow {
 
   private async requireLaunchReady(stages: StageSnapshot[]) {
     const blockers = await launchBlockers(this.store, stages)
-    if (blockers.length) throw new HttpError(409, blockers.join(' '))
+    if (blockers.length) throw new HttpError(409, blockers)
   }
 
   async checkSavedLaunch(id: string) {
@@ -261,7 +261,7 @@ export class Workflow {
   }
 
   async dispatch(input: Dispatch) {
-    if (this.closing) throw new HttpError(503, '服务正在退出')
+    if (this.closing) throw HttpError.coded(503, 'shutdown')
     const existing = this.store.getRun(input.requestId)
     if (existing) return existing
     const parent = input.continuation && this.requireUnarchivedRun(input.continuation.parentId)
@@ -275,35 +275,35 @@ export class Workflow {
       }
     }
     const { project, template, selectedWorkspace, iteration, iterationId } = await this.dispatchTarget(input, parent)
-    if (input.continuation?.write && template) throw new HttpError(400, '切换为写入模式需要直接执行')
+    if (input.continuation?.write && template) throw HttpError.coded(400, 'write_direct')
     input = normalizeTask({ ...input, iterationId, apiFiles: input.apiFiles ?? parent?.apiFiles }, parent?.readOnly)
     const { readOnly } = input
     if (parent && (!['succeeded', 'interrupted'].includes(parent.status) || parent.project.id !== project.id || parent.iteration?.id !== iteration?.id)) {
-      throw new HttpError(400, '请选择同项目和迭代中已完成或已中断的来源任务')
+      throw HttpError.coded(400, 'continuation_source')
     }
     const { catalog, resources, taskType, stages } = await planRun(this.store, this.preferences(), input, project, template, parent)
     if (parent && input.continuation?.mode === 'resume' && (template || !compatibleSession(parent, project.directory, stages[0]))) {
-      throw new HttpError(400, '续接原会话需要沿用工作目录、引擎、模型和运行模式，并直接执行。也可选择用交接摘要开启新会话。')
+      throw HttpError.coded(400, 'resume_settings')
     }
     if (parent && input.continuation?.mode === 'fork' && (template || !forkSource(this.store, parent, project.directory, stages[0], input.continuation.turn))) {
-      throw new HttpError(409, '无法从所选轮次创建分支，请核对项目目录和 Codex 引擎配置')
+      throw HttpError.coded(409, 'fork_unavailable')
     }
     if (input.start !== false) await this.requireLaunchReady(stages)
     const duplicate = this.store.getRun(input.requestId)
     if (duplicate) return duplicate
-    if (this.closing) throw new HttpError(503, '服务正在退出')
+    if (this.closing) throw HttpError.coded(503, 'shutdown')
     requireActiveProject(this.store, project.id)
     const currentParent = parent && this.requireUnarchivedRun(parent.id)
     let reviewItems: Run['reviewItems'] = input.reviewItems
     let goalImages = input.goalImages
     const reviewItemId = input.continuation?.reviewItemId
     if (reviewItemId) {
-      if (!currentParent) throw new HttpError(400, '请选择验收项来源任务')
+      if (!currentParent) throw HttpError.coded(400, 'review_source')
       const item = this.requireFailedReview(currentParent, reviewItemId)
       reviewItems = [{ id: item.id, text: item.text, resourceId: item.resourceId }]
       if (input.continuation?.includeReviewScreenshot) {
-        if (!item.review.screenshot) throw new HttpError(409, '该验收项的截图已变更')
-        if ((goalImages?.length ?? 0) >= maxGoalImages) throw new HttpError(400, '本次任务图片已达到上限')
+        if (!item.review.screenshot) throw HttpError.coded(409, 'screenshot_changed')
+        if ((goalImages?.length ?? 0) >= maxGoalImages) throw HttpError.coded(400, 'task_image_limit')
         const { mimeType, bytes } = this.store.goalImage(currentParent.id, reviewImageId(item.id))
         goalImages = [...goalImages ?? [], { id: randomUUID(), offset: input.goal?.length ?? 0, content: { mimeType, data: bytes.toString('base64') } }]
       }
@@ -315,7 +315,7 @@ export class Workflow {
     const instructionSnapshot = await this.taskSnapshot(project, input.goal, stages, apiFiles)
     const duplicateAfterSnapshot = this.store.getRun(input.requestId)
     if (duplicateAfterSnapshot) return duplicateAfterSnapshot
-    if (this.closing) throw new HttpError(503, '服务正在退出')
+    if (this.closing) throw HttpError.coded(503, 'shutdown')
     const run: Run = {
       id: input.requestId, title: input.title || defaultTaskTitle(input.goal), hasCustomTitle: !!input.title, brief: input.brief,
       dueDate, taskPlan: planStartDate ? { startDate: planStartDate } : undefined,
@@ -349,30 +349,30 @@ export class Workflow {
   }
 
   async update(id: string, input: Dispatch) {
-    if (this.closing) throw new HttpError(503, '服务正在退出')
+    if (this.closing) throw HttpError.coded(503, 'shutdown')
     const run = this.requireEditableRun(id)
     const project = this.store.getConfig('projects', input.projectId)
-    if (!project) throw new HttpError(404, '所选项目已删除')
-    if (project.archivedAt) throw new HttpError(409, '请先恢复归档项目')
+    if (!project) throw HttpError.coded(404, 'selected_project_deleted')
+    if (project.archivedAt) throw HttpError.coded(409, 'project_archived')
     const template = input.templateId ? this.store.getConfig('templates', input.templateId) : undefined
-    if (input.templateId && !template) throw new HttpError(404, '所选流水线模板已删除')
+    if (input.templateId && !template) throw HttpError.coded(404, 'pipeline_deleted')
     const iterationId = input.iterationId ?? undefined
     this.taskIteration(project.id, iterationId)
     if (run.continuation && (input.projectId !== run.project.id || iterationId !== run.iteration?.id)) {
-      throw new HttpError(400, '续改任务不能更换项目或迭代')
+      throw HttpError.coded(400, 'continuation_scope')
     }
     const selectedWorkspace = input.workspaceDirectory ?? (project.id === run.project.id ? run.workspaceDirectory : undefined)
     project.directory = selectedWorkspace ? await resolveWorkspace(project, selectedWorkspace) : await projectDirectory(project.directory)
-    if (run.continuation?.write && template) throw new HttpError(400, '切换为写入模式需要直接执行')
-    if (input.firstReadOnly) throw new HttpError(400, '快捷只读任务须直接启动')
-    if (input.readOnly && run.continuation?.write) throw new HttpError(400, '写入续改不能标为只读')
-    if (run.continuation && run.readOnly && input.readOnly === false) throw new HttpError(400, '请通过允许写入工作区开启新会话')
+    if (run.continuation?.write && template) throw HttpError.coded(400, 'write_direct')
+    if (input.firstReadOnly) throw HttpError.coded(400, 'quick_direct')
+    if (input.readOnly && run.continuation?.write) throw HttpError.coded(400, 'write_readonly')
+    if (run.continuation && run.readOnly && input.readOnly === false) throw HttpError.coded(400, 'write_session')
     const readOnly = input.readOnly ?? run.readOnly
     input = normalizeTask({ ...input, readOnly, continuation: run.continuation,
       approvalMode: input.approvalMode ?? (run.readOnly ? 'manual' : undefined) })
     const parent = run.continuation?.write ? this.requireUnarchivedRun(run.continuation.parentId) : undefined
     const { catalog, resources, taskType, stages } = await planRun(this.store, this.preferences(), { ...input, continuation: parent ? run.continuation : undefined }, project, template, parent)
-    if (this.requireEditableRun(id).revision !== run.revision) throw new HttpError(409, '任务状态已变更')
+    if (this.requireEditableRun(id).revision !== run.revision) throw HttpError.coded(409, 'task_status_changed')
     requireActiveProject(this.store, project.id)
     const sameTemplate = run.templateId ? run.templateId === template?.id : run.templateName === (template?.name ?? '')
     if (sameTemplate) for (const [index, stage] of stages.entries()) {
@@ -387,7 +387,7 @@ export class Workflow {
     if (directPlan) validateTaskPlan(dueDate, planStartDate ?? input.planStartDate)
     const taskPlan = dueDate && (run.taskPlan || planStartDate) ? { ...run.taskPlan, startDate: planStartDate } : undefined
     const instructionSnapshot = await this.taskSnapshot(project, input.goal, stages, input.apiFiles)
-    if (this.requireEditableRun(id).revision !== run.revision) throw new HttpError(409, '任务状态已变更')
+    if (this.requireEditableRun(id).revision !== run.revision) throw HttpError.coded(409, 'task_status_changed')
     requireActiveProject(this.store, project.id)
     const updated: Run = {
       ...run, readOnly, title: input.title || defaultTaskTitle(input.goal), hasCustomTitle: !!input.title,
@@ -411,24 +411,24 @@ export class Workflow {
   review(id: string, itemId: string, input: TaskReviewWrite) {
     const run = this.requireActiveRun(id)
     if (run.status !== 'succeeded' || input.revision !== (run.revision ?? 0)) {
-      throw new HttpError(409, '任务已变更，请重新核对验收结果')
+      throw HttpError.coded(409, 'acceptance_changed')
     }
     const item = run.reviewItems?.find(item => item.id === itemId)
-    if (!item) throw new HttpError(404, '找不到验收项')
+    if (!item) throw HttpError.coded(404, 'review_missing')
     if (attentionContinuations(this.store, run.id).some(child => child.continuation?.reviewItemId === itemId)) {
-      throw new HttpError(409, '请在当前续改任务中复验此项')
+      throw HttpError.coded(409, 'review_current')
     }
     const evidence = input.evidence
     if (evidence) {
       const attempt = run.attempts[evidence.stage]?.find(attempt => attempt.number === evidence.attempt)
       const valid = evidence.kind === 'test' ? !!attempt?.test
         : attempt?.fileChanges?.files.some(file => file.path === evidence.path) ?? attempt?.acceptance?.files?.includes(evidence.path)
-      if (!valid) throw new HttpError(400, '找不到该次尝试的验收证据')
+      if (!valid) throw HttpError.coded(400, 'attempt_evidence_missing')
     }
     const screenshot = input.screenshot === null ? undefined : input.screenshot ? true : item.review?.screenshot
     const first = item.review?.first ?? ((!item.review || item.review.status === 'pending') && input.status !== 'pending' ? input.status : undefined)
     if (input.correction && (input.status !== 'failed' || !input.cause || input.cause === 'addition')) {
-      throw new HttpError(400, '纠正经验需要未通过的验收和明确原因，新增需求不计入纠正')
+      throw HttpError.coded(400, 'correction_reason')
     }
     const cause = input.status === 'failed' ? input.cause : item.review?.cause
     item.review = { ...(first && { first }), ...(cause && { cause }), status: input.status, note: input.note, evidence, screenshot }
@@ -440,8 +440,8 @@ export class Workflow {
   requirePromptStage(id: string, stageIndex: number) {
     const run = this.requireEditableRun(id)
     const stage = run.stages[stageIndex]
-    if (!stage) throw new HttpError(404, '找不到任务阶段')
-    if (!stage.engine) throw new HttpError(409, '当前阶段没有 Agent 提示词')
+    if (!stage) throw HttpError.coded(404, 'stage_missing')
+    if (!stage.engine) throw HttpError.coded(409, 'stage_prompt_missing')
     return { run, stage }
   }
 
@@ -455,7 +455,7 @@ export class Workflow {
       { ...run, ...latest, stageIndex, instructionSnapshot }, latest.stages[stageIndex], AbortSignal.timeout(15_000),
       stage.kind === 'test' ? '测试执行后提供结果。' : undefined, true,
     )
-    if (this.requireEditableRun(id).revision !== run.revision) throw new HttpError(409, '任务已变更，请重新查看提示词')
+    if (this.requireEditableRun(id).revision !== run.revision) throw HttpError.coded(409, 'prompt_changed')
     if (!stage.promptOverride && useResume && resumePrompt) return { text: resumePrompt, edited: false, context: resumeContext }
     const result = freshAssembly(parent, shareHandoff)
     return { ...result, text: stage.promptOverride ? withReadOnlyBoundary(run, stage.promptOverride) : result.text, edited: !!stage.promptOverride }
@@ -472,12 +472,12 @@ export class Workflow {
       ? { ...run, ...latest, stageIndex, instructionSnapshot }
       : { ...run, stageIndex }
     const stage = snapshot.stages[stageIndex]
-    if (!stage) throw new HttpError(404, '找不到任务阶段')
+    if (!stage) throw HttpError.coded(404, 'stage_missing')
     const { freshPrompt, parent, shareHandoff } = await preparePrompts(this.store, this.origin,
       snapshot, stage, AbortSignal.timeout(15_000), undefined, true, true,
     )
     if (this.requireUnarchivedRun(id).revision !== run.revision && canEditTask(run)) {
-      throw new HttpError(409, '任务已更新，请重新复制')
+      throw HttpError.coded(409, 'copy_changed')
     }
     return { text: freshPrompt(parent, shareHandoff) }
   }
@@ -487,7 +487,7 @@ export class Workflow {
     const stage = run.stages[stageIndex]
     const attempt = run.attempts[stageIndex]?.[attemptNumber - 1]
     const version = attempt?.promptTemplates?.[templateId]
-    if (!stage?.engine || !attempt || !version) throw new HttpError(404, '找不到该尝试使用的提示词模板')
+    if (!stage?.engine || !attempt || !version) throw HttpError.coded(404, 'attempt_template_missing')
     const error = promptTemplateError(requirePromptTemplate(templateId), body)
     if (error) throw new HttpError(400, error)
     const draft = { ...version, body }
@@ -501,9 +501,9 @@ export class Workflow {
     const test = stage.kind === 'test' ? JSON.stringify({ code: attempt.test?.code }) : undefined
     const { freshPrompt, resumePrompt, parent, shareHandoff } = await preparePrompts(this.store, this.origin,
       { ...run, stageIndex }, stage, AbortSignal.timeout(15_000), test, true, false, templates)
-    if (this.requireUnarchivedRun(id).revision !== run.revision) throw new HttpError(409, '任务已更新，请重新预览')
+    if (this.requireUnarchivedRun(id).revision !== run.revision) throw HttpError.coded(409, 'preview_changed')
     const text = attempt.promptTemplateId === 'task-resume' ? resumePrompt : freshPrompt(parent, shareHandoff)
-    if (!text) throw new HttpError(409, '原会话上下文已变化，可在任务上下文查看历史正文')
+    if (!text) throw HttpError.coded(409, 'session_changed')
     return { text }
   }
 
@@ -524,7 +524,7 @@ export class Workflow {
 
   updatePrompt(id: string, stageIndex: number, text: string | null, revision?: number) {
     const { run, stage } = this.requirePromptStage(id, stageIndex)
-    if (revision !== undefined && revision !== (run.revision ?? 0)) throw new HttpError(409, '任务已变更，请重新打开编辑器')
+    if (revision !== undefined && revision !== (run.revision ?? 0)) throw HttpError.coded(409, 'editor_changed')
     stage.promptOverride = text === null ? undefined : editablePrompt(run, text) || undefined
     this.store.saveRun(run, true)
     return run
@@ -536,21 +536,21 @@ export class Workflow {
 
   async start(id: string, expectedRevision?: number) {
     const control = this.active.get(id)
-    if (control) throw new HttpError(409, '任务已经在执行')
+    if (control) throw HttpError.coded(409, 'task_running')
     const run = this.requireRun(id)
-    if (run.status !== 'saved') throw new HttpError(409, '当前任务无法开始')
-    if (expectedRevision !== undefined && expectedRevision !== run.revision) throw new HttpError(409, '任务已变更，请重新核对上下文')
+    if (run.status !== 'saved') throw HttpError.coded(409, 'start_unavailable')
+    if (expectedRevision !== undefined && expectedRevision !== run.revision) throw HttpError.coded(409, 'context_changed')
     const { latest, project } = await this.savedLaunchTarget(run)
     await this.requireLaunchReady(latest.stages)
     if (this.requireEditableRun(id).revision !== run.revision || JSON.stringify(latest) !== JSON.stringify(latestContext(this.store, run))) {
-      throw new HttpError(409, '任务或项目资料已变更，请重新核对上下文')
+      throw HttpError.coded(409, 'materials_changed')
     }
-    if (this.closing) throw new HttpError(503, '服务正在退出')
+    if (this.closing) throw HttpError.coded(503, 'shutdown')
     const instructionSnapshot = await this.taskSnapshot(project, run.goal, latest.stages, run.apiFiles)
     if (this.requireEditableRun(id).revision !== run.revision || JSON.stringify(latest) !== JSON.stringify(latestContext(this.store, run))) {
-      throw new HttpError(409, '任务或项目资料已变更，请重新核对上下文')
+      throw HttpError.coded(409, 'materials_changed')
     }
-    if (this.closing) throw new HttpError(503, '服务正在退出')
+    if (this.closing) throw HttpError.coded(503, 'shutdown')
     if (run.continuation?.reviewItemId) {
       this.requireFailedReview(this.requireUnarchivedRun(run.continuation.parentId), run.continuation.reviewItemId)
     }
@@ -585,9 +585,9 @@ export class Workflow {
 
   runNow(id: string, confirmation?: string): ParallelCheck {
     const run = this.requireUnarchivedRun(id)
-    if (this.closing || run.status !== 'queued' || this.active.has(id)) throw new HttpError(409, '任务已不在队列中')
+    if (this.closing || run.status !== 'queued' || this.active.has(id)) throw HttpError.coded(409, 'queue_removed')
     const { sessionKey, sessionBusy, conflicts } = scheduling(this.store, run, this.active.values())
-    if (sessionBusy) throw new HttpError(409, '原 Agent 会话仍在使用中，请等待会话释放后自动执行')
+    if (sessionBusy) throw HttpError.coded(409, 'session_busy')
     if (conflicts.length) {
       const check = parallelCheck(run, conflicts)
       if (confirmation !== check.confirmation) return check
@@ -644,7 +644,7 @@ export class Workflow {
         const [stage] = run.stages
         if (run.stages.length !== 1 || stage.kind !== 'agent' || stage.acceptance || stage.testCommand ||
           stage.engine?.mode !== 'ask' || (run.approvalMode ?? stage.engine.approvalMode) !== 'auto-deny') {
-          throw new HttpError(409, '只读任务的执行设置已变更，请重新创建任务')
+          throw HttpError.coded(409, 'readonly_changed')
         }
       }
       while (run.stageIndex < run.stages.length) {
@@ -841,7 +841,7 @@ export class Workflow {
     if (isApiExecutor(engine)) {
       const configured = this.store.getExecutor(engine.id)
       if (!configured || !isApiExecutor(configured)) {
-        throw new HttpError(409, `厂商配置「${engine.name}」缺少密钥或当前用途不允许执行任务`)
+        throw HttpError.coded(409, 'provider_execution', { name: engine.name })
       }
       engine.executionLimits = configured.executionLimits
     }
@@ -945,7 +945,7 @@ export class Workflow {
     const applied = [templateId, templateId === 'task-test' ? 'test-analysis' : undefined, systemPrompt ? 'api-agent' : undefined]
       .filter((id): id is string => !!id)
     if (Object.entries(templates).some(([id, version]) => version?.source === 'trial' && !applied.includes(id))) {
-      throw new HttpError(409, '本次尝试的会话或执行器已变化，试用模板无法应用')
+      throw HttpError.coded(409, 'trial_changed')
     }
     attempt.promptTemplates = Object.fromEntries(applied.map(id => [id, templates[id]]))
     if (!stage.promptOverride) attempt.focus = prepared.focusSnapshot
@@ -1096,7 +1096,7 @@ export class Workflow {
 
   advance(id: string) {
     const control = this.active.get(id)
-    if (!control?.gate || control.run.status !== 'waiting_stage') throw new HttpError(409, '当前阶段不在等待放行')
+    if (!control?.gate || control.run.status !== 'waiting_stage') throw HttpError.coded(409, 'gate_closed')
     this.store.append(control.run, 'system', '阶段已放行', { text: '继续执行下一阶段' })
     this.releaseGate(control, 'next')
   }
@@ -1110,17 +1110,17 @@ export class Workflow {
   async followup(id: string, text: string, target?: { stageIndex: number; attempt: number; turn?: number }, delivery?: RunFollowupDelivery) {
     const control = this.active.get(id)
     if (!control?.agent?.sessionId || !runningStatuses.has(control.run.status) || (!control.turn && !control.gate)) {
-      throw new HttpError(409, delivery === 'current' ? '当前轮已结束，无法追加' : '当前没有可继续的 Agent 会话')
+      throw HttpError.coded(409, delivery === 'current' ? 'round_ended' : 'session_unavailable')
     }
     const agent = control.agent
     const attempt = control.run.attempts[control.run.stageIndex].at(-1)!
     if (target && (target.stageIndex !== control.run.stageIndex || target.attempt !== attempt.number)) {
-      throw new HttpError(409, '执行阶段或尝试已切换，请核对后重新发送')
+      throw HttpError.coded(409, 'attempt_changed')
     }
     const snapshot = await this.followupSnapshot(control.run.project, text, control.run.stages[control.run.stageIndex], control.run.apiFiles)
     if (!this.active.has(id) || !control.agent?.sessionId || control.abort.signal.aborted || !runningStatuses.has(control.run.status)
       || (!control.turn && !control.gate)) {
-      throw new HttpError(409, delivery === 'current' ? '当前轮已结束，无法追加' : '当前没有可继续的 Agent 会话')
+      throw HttpError.coded(409, delivery === 'current' ? 'round_ended' : 'session_unavailable')
     }
     if (delivery === 'next' && !control.gate) {
       this.saveFollowups(control, [...control.followups, { id: randomUUID(), text, instructionSnapshot: snapshot }])
@@ -1133,13 +1133,13 @@ export class Workflow {
       this.store.append(control.run, 'turn', 'supplement', { turn, followup: seq, text })
     }
     if (delivery === 'current') {
-      if (!turn || (target?.turn !== undefined && target.turn !== turn)) throw new HttpError(409, '当前轮已结束或已切换，无法追加')
-      if (!agent.canSteer) throw new HttpError(409, '当前执行器或轮次暂不支持追加')
+      if (!turn || (target?.turn !== undefined && target.turn !== turn)) throw HttpError.coded(409, 'round_changed')
+      if (!agent.canSteer) throw HttpError.coded(409, 'append_unavailable')
       const steering = control.steering ??= new Set()
       const pending = agent.steer(prompt).catch(error => {
-        throw new HttpError(409, `未能确认当前轮已收到指令 · ${errorMessage(error)}`)
+        throw HttpError.coded(409, 'append_unconfirmed', { detail: errorMessage(error) })
       }).then(sent => {
-        if (!sent) throw new HttpError(409, '当前轮已结束或无法接收追加指令')
+        if (!sent) throw HttpError.coded(409, 'append_closed')
         recordSteer(this.recordFollowupInput(control.run, attempt, text, snapshot))
       })
       steering.add(pending)
@@ -1158,30 +1158,30 @@ export class Workflow {
   revokeFollowup(id: string, followupId: string) {
     const control = this.active.get(id)
     if (!control || control.abort.signal.aborted || !runningStatuses.has(control.run.status)) {
-      throw new HttpError(409, '这条消息已不在等待队列中')
+      throw HttpError.coded(409, 'message_unqueued')
     }
     const followups = control.followups.filter(item => !('id' in item && item.id === followupId))
-    if (followups.length === control.followups.length) throw new HttpError(409, '这条消息已开始执行，或已从队列移除')
+    if (followups.length === control.followups.length) throw HttpError.coded(409, 'message_started')
     this.saveFollowups(control, followups)
   }
 
   async answer(id: string, requestId: string, response: JsonObject) {
     const control = this.active.get(id)
-    if (!control?.agent || !runningStatuses.has(control.run.status)) throw new HttpError(409, 'Agent 已停止或请求已过期')
+    if (!control?.agent || !runningStatuses.has(control.run.status)) throw HttpError.coded(409, 'agent_expired')
     const interaction = control.run.pending.find(item => item.id === requestId && item.type === 'approval')
     const denied = interaction?.choices?.find(choice => choice.id === response.choice)?.label.includes('拒绝')
     const { run } = control
     const approvePlan = interaction?.purpose === 'proposal' && response.choice === 'accepted' && !run.templateName
     const write = !!run.readOnly || run.stages[run.stageIndex].engine?.mode !== 'agent'
-    if (approvePlan && !interaction.detail.trim()) throw new HttpError(400, '方案正文为空，无法实施')
+    if (approvePlan && !interaction.detail.trim()) throw HttpError.coded(400, 'proposal_empty')
     const goal = approvePlan ? implementationGoal(interaction.detail) : undefined
-    if (goal && write && response.write !== true) throw new HttpError(409, '请确认允许写入并实施方案')
-    if (goal && goal.length > 100_000) throw new HttpError(400, '方案超过任务目标长度限制，请先精简方案')
+    if (goal && write && response.write !== true) throw HttpError.coded(409, 'proposal_write')
+    if (goal && goal.length > 100_000) throw HttpError.coded(400, 'proposal_limit')
     // The executor can write immediately on reply, before a concurrent snapshot finishes.
     if (goal && control.proposalEvidence?.id === requestId) {
       await control.proposalEvidence.evidence.baseline
       if (control.abort.signal.aborted || !control.agent || !run.pending.some(item => item.id === requestId)) {
-        throw new HttpError(409, '方案请求已处理或已过期')
+        throw HttpError.coded(409, 'proposal_expired')
       }
     }
     control.agent.answer(requestId, response)
@@ -1212,7 +1212,7 @@ export class Workflow {
   resetSessionWait(id: string, requestId: string) {
     const control = this.active.get(id)
     if (!(control?.agent instanceof EngineSession) || control.abort.signal.aborted || !control.agent.resetSessionWait(requestId)) {
-      throw new HttpError(409, '会话请求已结束或等待已过期')
+      throw HttpError.coded(409, 'session_expired')
     }
   }
 
@@ -1227,7 +1227,7 @@ export class Workflow {
   stopWaiting(id: string, revision: number) {
     const run = this.requireUnarchivedRun(id)
     if ((run.revision ?? 0) !== revision || !['waiting_approval', 'waiting_input', 'waiting_stage'].includes(run.status)) {
-      throw new HttpError(409, '任务的等待状态已变化，请刷新后再操作')
+      throw HttpError.coded(409, 'wait_changed')
     }
     this.stop(id)
   }
@@ -1253,32 +1253,32 @@ export class Workflow {
     const run = this.requireUnarchivedRun(id)
     const verificationFailed = run.status === 'succeeded' && retryableVerification(run.attempts[run.stageIndex]?.at(-1), run.stages[run.stageIndex])
     if (this.closing || (!verificationFailed && !['failed', 'stopped', 'interrupted'].includes(run.status))) {
-      throw new HttpError(409, '当前运行无法重试')
+      throw HttpError.coded(409, 'retry_unavailable')
     }
     const source = mode === 'handoff' ? handoffRetrySource(run) : undefined
-    if (mode === 'handoff' && !source) throw new HttpError(409, '当前任务无法用交接摘要重试')
+    if (mode === 'handoff' && !source) throw HttpError.coded(409, 'handoff_unavailable')
     // A terminal status can arrive while the previous Agent subprocess is still closing.
     await this.active.get(id)?.done
     if (refreshContext) {
       const latest = latestContext(this.store, run)
       const directory = run.workspaceDirectory ? await resolveWorkspace(this.store.getConfig('projects', run.project.id)!, run.workspaceDirectory)
         : await projectDirectory(latest.project.directory)
-      if (JSON.stringify(latest) !== JSON.stringify(latestContext(this.store, run))) throw new HttpError(409, '项目资料已变更，请重试')
+      if (JSON.stringify(latest) !== JSON.stringify(latestContext(this.store, run))) throw HttpError.coded(409, 'project_data_changed')
       if (latest.stages.slice(run.stageIndex).some(stage => (stage.acceptance === 'test' || stage.kind === 'test') && !stage.testCommand)) {
-        throw new HttpError(409, '最新项目配置缺少测试命令，请补充后重试')
+        throw HttpError.coded(409, 'test_missing')
       }
       Object.assign(run, latest, { project: { ...latest.project, directory } })
     }
-    if (this.closing || this.active.has(id) || this.requireRun(id).revision !== run.revision) throw new HttpError(409, '任务状态已变更')
-    if (this.store.getConfig('projects', run.project.id)?.archivedAt) throw new HttpError(409, '请先恢复归档项目')
-    if (run.iteration && this.store.getConfig('iterations', run.iteration.id)?.archivedAt) throw new HttpError(409, '请先恢复归档迭代')
+    if (this.closing || this.active.has(id) || this.requireRun(id).revision !== run.revision) throw HttpError.coded(409, 'task_status_changed')
+    if (this.store.getConfig('projects', run.project.id)?.archivedAt) throw HttpError.coded(409, 'project_archived')
+    if (run.iteration && this.store.getConfig('iterations', run.iteration.id)?.archivedAt) throw HttpError.coded(409, 'iteration_archived')
     run.nextPromptTrial = undefined
     if (trial) {
       const stage = run.stages[run.stageIndex]
       const latestAttempt = run.attempts[run.stageIndex]?.at(-1)
       if (!stage?.engine || trial.revision !== (run.revision ?? 0) || trial.attempt !== latestAttempt?.number
         || !latestAttempt.promptTemplates?.[trial.id] || (stage.promptOverride && trial.id !== 'api-agent')
-        || (trial.id === 'api-agent' && !isApiExecutor(stage.engine))) throw new HttpError(409, '任务或提示词已变更，请重新选择')
+        || (trial.id === 'api-agent' && !isApiExecutor(stage.engine))) throw HttpError.coded(409, 'task_prompt_changed')
       const error = promptTemplateError(requirePromptTemplate(trial.id), trial.body)
       if (error) throw new HttpError(400, error)
       run.nextPromptTrial = { [trial.id]: { id: randomUUID(), body: trial.body.trim(), source: 'trial' } }
@@ -1299,8 +1299,8 @@ export class Workflow {
   updateApproval(id: string, mode: ApprovalMode | undefined) {
     const control = this.active.get(id)
     const run = control?.run ?? this.requireRun(id)
-    if (run.readOnly) throw new HttpError(409, '只读任务禁止提升权限')
-    if (this.closing || terminalStatuses.has(run.status) || run.status === 'stopping') throw new HttpError(409, '当前任务无法更新授权模式')
+    if (run.readOnly) throw HttpError.coded(409, 'readonly_denied')
+    if (this.closing || terminalStatuses.has(run.status) || run.status === 'stopping') throw HttpError.coded(409, 'approval_locked')
     run.approvalMode = mode
     const applied = mode ?? run.stages[run.stageIndex]?.engine?.approvalMode ?? 'manual'
     this.save(run)
@@ -1310,12 +1310,12 @@ export class Workflow {
 
   setArchived(id: string, archived: boolean) {
     const run = this.requireRun(id)
-    if (run.continuation) throw new HttpError(409, '请在任务记录中归档或恢复整个会话')
+    if (run.continuation) throw HttpError.coded(409, 'archive_conversation')
     if (!run.archivedAt) this.requireActiveRun(id)
     const targets = this.store.conversationRuns(id)
     if (archived) {
       const blocked = targets.find(candidate => !canArchiveTask(candidate))
-      if (blocked) throw new HttpError(409, blocked.id === id ? '任务开始且进入非活动状态后方可归档' : '关联的续改任务尚未结束，暂不能归档')
+      if (blocked) throw HttpError.coded(409, blocked.id === id ? 'archive_pending' : 'archive_continuation')
     }
     this.store.saveConversationArchive(targets.filter(target => archived !== !!target.archivedAt), archived ? time() : undefined)
   }
@@ -1323,15 +1323,15 @@ export class Workflow {
   deleteArchivedConversations(selection: Pick<ArchivedRun, 'id' | 'archivedAt'>[]) {
     const roots = new Set(selection.map(({ id }) => id))
     if ([...this.active.keys()].some(runId => roots.has(this.store.runRootId(runId) ?? runId))) {
-      throw new HttpError(409, '会话还有执行在收尾，请稍后再删除')
+      throw HttpError.coded(409, 'conversation_cleanup')
     }
     this.store.deleteArchivedConversations(selection)
   }
 
   deleteUnstartedRun(id: string, revision: number) {
     const run = this.requireRun(id)
-    if (!canDeleteUnstartedTask(run)) throw new HttpError(409, '只能删除尚未开始的任务')
-    if (this.active.has(id)) throw new HttpError(409, '任务还有执行在收尾，请稍后再删除')
+    if (!canDeleteUnstartedTask(run)) throw HttpError.coded(409, 'delete_unstarted')
+    if (this.active.has(id)) throw HttpError.coded(409, 'task_cleanup')
     this.store.deleteUnstartedRun(id, revision)
   }
 

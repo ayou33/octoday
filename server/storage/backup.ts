@@ -22,7 +22,7 @@ const manifestSchema = z.object({ version: z.literal(1), createdAt: z.iso.dateti
 
 async function regularFile(path: string, maxBytes?: number) {
   const info = await lstat(path).catch(() => undefined)
-  if (!info?.isFile() || (maxBytes !== undefined && info.size > maxBytes)) throw new HttpError(400, '备份文件缺失或格式不正确')
+  if (!info?.isFile() || (maxBytes !== undefined && info.size > maxBytes)) throw HttpError.coded(400, 'backup_invalid')
 }
 
 async function hash(path: string) {
@@ -35,18 +35,18 @@ async function hash(path: string) {
 function verifyStore(store: Store): StorageBackupResult['counts'] {
   const integrity = store.db.prepare('PRAGMA integrity_check').all()
   if (integrity.length !== 1 || integrity[0]?.integrity_check !== 'ok' || store.db.prepare('PRAGMA foreign_key_check').get()) {
-    throw new HttpError(409, '备份数据库完整性检查失败')
+    throw HttpError.coded(409, 'backup_integrity')
   }
   const { projects, templates, accounts, modelApis } = store.catalog()
   const runs = Number(store.db.prepare('SELECT count(*) AS total FROM runs').get()?.total ?? 0)
   const latest = store.db.prepare('SELECT id FROM runs ORDER BY created_at DESC LIMIT 1').get()?.id
-  if (typeof latest === 'string' && !store.getRun(latest)) throw new HttpError(409, '无法读取备份中的任务记录')
+  if (typeof latest === 'string' && !store.getRun(latest)) throw HttpError.coded(409, 'backup_tasks')
   const savedAccounts = accounts.filter(account => account.credentialSource === 'saved')
   const savedApis = modelApis?.filter(profile => profile.hasApiKey) ?? []
   try {
     for (const account of savedAccounts) store.readAccountPassword(account)
     for (const profile of savedApis) store.modelApiKey(profile.id)
-  } catch { throw new HttpError(409, '备份中的账户凭据无法解密') }
+  } catch { throw HttpError.coded(409, 'backup_decrypt') }
   return { projects: projects.length, runs, templates: templates.length, credentials: savedAccounts.length + savedApis.length }
 }
 
@@ -85,7 +85,7 @@ export async function prepareRestore(source: string, parent: string) {
   await regularFile(path, 16_384)
   let manifest: z.infer<typeof manifestSchema>
   try { manifest = manifestSchema.parse(JSON.parse(await readFile(path, 'utf8'))) }
-  catch { throw new HttpError(400, '备份清单格式不正确或版本不受支持') }
+  catch { throw HttpError.coded(400, 'manifest_invalid') }
   return inNewDirectory(parent, '.octoday-restore-', async directory => {
     for (const file of files) {
       const expected = manifest.hashes[file]
@@ -95,7 +95,7 @@ export async function prepareRestore(source: string, parent: string) {
       await regularFile(from)
       await copyFile(from, to, constants.COPYFILE_EXCL)
       await chmod(to, 0o600)
-      if (await hash(to) !== expected) throw new HttpError(409, `备份校验失败 · ${file}`)
+      if (await hash(to) !== expected) throw HttpError.coded(409, 'backup_checksum', { file })
     }
     const preferencePath = join(directory, preferencesFile)
     await regularFile(preferencePath, 65_536)

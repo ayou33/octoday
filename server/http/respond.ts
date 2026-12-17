@@ -23,16 +23,16 @@ export const contentTypes: Record<string, string> = {
 export const taskRequestLimit = 2_000_000 + maxGoalImages * 4 * Math.ceil(maxGoalImageBytes / 3)
 
 export async function json(req: IncomingMessage, limit = 2_000_000): Promise<unknown> {
-  if (!req.headers['content-type']?.startsWith('application/json')) throw new HttpError(415, '请使用 JSON 请求')
+  if (!req.headers['content-type']?.startsWith('application/json')) throw HttpError.coded(415, 'json_required')
   const parts: Buffer[] = []
   let bytes = 0
   for await (const chunk of req) {
     bytes += chunk.length
-    if (bytes > limit) throw new HttpError(413, '请求内容过大')
+    if (bytes > limit) throw HttpError.coded(413, 'body_limit')
     parts.push(chunk)
   }
   try { return JSON.parse(Buffer.concat(parts).toString('utf8')) }
-  catch { throw new HttpError(400, '请求 JSON 格式有误') }
+  catch { throw HttpError.coded(400, 'invalid_json') }
 }
 
 export function send(res: ServerResponse, body: unknown, status = 200) {
@@ -209,12 +209,12 @@ export function events(req: IncomingMessage, res: ServerResponse, id: string, ur
 }
 
 export async function staticPage(req: IncomingMessage, res: ServerResponse, url: URL, dist: string) {
-  if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, '不支持的请求方法')
+  if (req.method !== 'GET' && req.method !== 'HEAD') throw HttpError.coded(405, 'method_not_allowed')
   const requested = resolve(dist, `.${decodeURIComponent(url.pathname)}`)
-  if (!withinDirectory(dist, requested)) throw new HttpError(403, '无法访问此路径')
+  if (!withinDirectory(dist, requested)) throw HttpError.coded(403, 'path_denied')
   const file = relative(dist, requested) && (await stat(requested).catch(() => null))?.isFile()
     ? requested : resolve(dist, 'index.html')
-  const data = await readFile(file).catch(() => { throw new HttpError(503, '请先运行 pnpm build，或使用 pnpm dev') })
+  const data = await readFile(file).catch(() => { throw HttpError.coded(503, 'build_required') })
   res.writeHead(200, { 'Content-Type': contentTypes[extname(file)] ?? 'application/octet-stream' })
   res.end(req.method === 'HEAD' ? undefined : data)
 }

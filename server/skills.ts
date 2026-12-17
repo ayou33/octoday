@@ -262,7 +262,7 @@ export class SkillCatalog {
     try {
       const stats = await stat(skill.path)
       if (!stats.isFile()) return undefined
-      if (stats.size > maxSkillFileBytes) throw new HttpError(413, '技能文件过大，无法预览全文')
+      if (stats.size > maxSkillFileBytes) throw HttpError.coded(413, 'skill_limit')
       return { skill, content: await readFile(skill.path, 'utf8') }
     } catch (error) {
       if (error instanceof HttpError) throw error
@@ -277,7 +277,7 @@ export class SkillCatalog {
     try { stats = await stat(skill.path) } catch { return undefined }
     if (!stats.isFile()) return undefined
     try { await openFile(skill.path) } catch (error) {
-      throw new HttpError(500, `无法使用系统默认应用打开技能正文：${errorText(error)}`)
+      throw HttpError.coded(500, 'skill_open', { detail: errorText(error) })
     }
     return skill
   }

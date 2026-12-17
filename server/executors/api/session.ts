@@ -40,7 +40,7 @@ function hash(content: Buffer) { return createHash('sha256').update(content).dig
 
 function decode(content: Buffer) {
   try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(content) }
-  catch { throw new HttpError(400, '工具仅支持 UTF-8 文本文件') }
+  catch { throw HttpError.coded(400, 'utf_required') }
 }
 
 function changePreview(before: string, after: string): NonNullable<Interaction['change']> {
@@ -63,8 +63,8 @@ function patchContent(original: string, tool: Extract<Tool, { tool: 'patch_file'
   const endings = [...text.matchAll(/\r?\n/g)]
   const starts = [0, ...endings.map(match => match.index! + match[0].length)]
   const index = tool.startLine - 1
-  if (index > starts.length || index + tool.deleteCount > starts.length) throw new HttpError(400, '补丁行号或删除范围超出文件')
-  if (Buffer.byteLength(tool.content) > apiFileLimits.patchBytes) throw new HttpError(400, '补丁内容超过 8 KB')
+  if (index > starts.length || index + tool.deleteCount > starts.length) throw HttpError.coded(400, 'patch_range')
+  if (Buffer.byteLength(tool.content) > apiFileLimits.patchBytes) throw HttpError.coded(400, 'patch_limit')
   const start = starts[index] ?? text.length
   const end = starts[index + tool.deleteCount] ?? text.length
   const newline = endings[index]?.[0] ?? endings[index - 1]?.[0] ?? '\n'
@@ -185,7 +185,7 @@ export class ModelApiSession implements Session {
   }
 
   async start(signal: AbortSignal, resumeId?: string) {
-    if (resumeId) throw new HttpError(400, '厂商 API 的续改使用交接摘要')
+    if (resumeId) throw HttpError.coded(400, 'provider_handoff')
     this.signal = AbortSignal.any([signal, this.abort.signal])
     this.signal.throwIfAborted()
   }
@@ -210,7 +210,7 @@ export class ModelApiSession implements Session {
       }
       const input = this.history.length === 1 ? text : JSON.stringify({ history: this.history })
       if (inputChars !== undefined && input.length > inputChars) {
-        throw new HttpError(400, `API 单轮输入超过 ${inputChars} 字符，请缩小任务范围或调整 API 配置`)
+        throw HttpError.coded(400, 'input_limit', { limit: inputChars })
       }
       if (outputTokens === undefined && this.config.provider === 'anthropic') {
         this.modelOutputTokens ??= await anthropicModelOutputLimit(this.config, this.key, this.signal)
@@ -286,8 +286,8 @@ export class ModelApiSession implements Session {
   close() { return this.interrupt() }
 
   answer(id: string, data: JsonObject) {
-    if (this.pending?.id !== id) throw new HttpError(409, '这个请求已处理或已过期')
-    if (data.choice !== 'allow' && data.choice !== 'deny') throw new HttpError(400, '请选择有效的授权操作')
+    if (this.pending?.id !== id) throw HttpError.coded(409, 'request_expired')
+    if (data.choice !== 'allow' && data.choice !== 'deny') throw HttpError.coded(400, 'approval_invalid')
     this.pending.decide(data.choice === 'allow')
   }
 
@@ -318,14 +318,14 @@ export class ModelApiSession implements Session {
     if (path === '.') return root
     if (isAbsolute(path) || parts.some(part => !part || /[<>:"|?*\x00-\x1f]/.test(part) || /[ .]$/.test(part)
       || /^(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(?:\.|$)/i.test(part)) || protectedFilePath(path)) {
-      throw new HttpError(400, '请使用工作目录内的项目文件相对路径')
+      throw HttpError.coded(400, 'relative_path')
     }
     return resolve(root, path)
   }
 
   private async inside(path: string, root = this.cwd) {
     const actual = await realpath(path)
-    if (!withinDirectory(root, actual) || protectedFilePath(relative(root, actual)) || this.excluded(actual)) throw new HttpError(403, '路径不可访问')
+    if (!withinDirectory(root, actual) || protectedFilePath(relative(root, actual)) || this.excluded(actual)) throw HttpError.coded(403, 'path_inaccessible')
     return actual
   }
 
@@ -338,19 +338,19 @@ export class ModelApiSession implements Session {
     const file = await open(path, 'r')
     try {
       const info = await file.stat()
-      if (!info.isFile() || info.size > apiFileLimits.fileBytes) throw new HttpError(400, '文件须为 2 MB 以内的文本文件')
+      if (!info.isFile() || info.size > apiFileLimits.fileBytes) throw HttpError.coded(400, 'text_limit')
       const buffer = Buffer.alloc(info.size + 1)
       const { bytesRead } = await file.read(buffer, 0, buffer.length, 0)
-      if (bytesRead !== info.size) throw new HttpError(409, '读取期间文件发生变化，请重试')
+      if (bytesRead !== info.size) throw HttpError.coded(409, 'read_changed')
       const result = buffer.subarray(0, bytesRead)
-      if (result.includes(0)) throw new HttpError(400, '工具仅支持 UTF-8 文本文件')
+      if (result.includes(0)) throw HttpError.coded(400, 'utf_required')
       return result
     } finally { await file.close() }
   }
 
   private async readText(path: string, { offset = 0, limit = apiFileLimits.readBytes }: Range) {
     const buffer = await this.fileBytes(path)
-    if (offset > buffer.length || (buffer[offset] & 0xc0) === 0x80) throw new HttpError(400, '无效的 UTF-8 字节偏移，请使用上一次返回的 nextOffset')
+    if (offset > buffer.length || (buffer[offset] & 0xc0) === 0x80) throw HttpError.coded(400, 'offset_invalid')
     let end = Math.min(buffer.length, offset + limit)
     while ((buffer[end] & 0xc0) === 0x80) end--
     return { content: decode(buffer.subarray(offset, end)), hash: hash(buffer), bytes: buffer.length, offset,
@@ -359,29 +359,29 @@ export class ModelApiSession implements Session {
   }
 
   private async writeText(tool: WriteTool) {
-    if (this.config.mode !== 'agent') throw new HttpError(403, '当前任务为只读运行模式')
-    if (Buffer.byteLength(tool.content) > apiFileLimits.writeBytes || tool.content.includes('\0')) throw new HttpError(400, '写入内容须为 40 KB 以内的文本')
+    if (this.config.mode !== 'agent') throw HttpError.coded(403, 'readonly_mode')
+    if (Buffer.byteLength(tool.content) > apiFileLimits.writeBytes || tool.content.includes('\0')) throw HttpError.coded(400, 'write_limit')
     const requested = this.target(tool.path)
     const parent = await this.inside(dirname(requested))
     const target = join(parent, basename(requested))
-    if (this.excluded(requested) || this.excluded(target)) throw new HttpError(403, '路径不可访问')
+    if (this.excluded(requested) || this.excluded(target)) throw HttpError.coded(403, 'path_inaccessible')
     const check = async () => {
       this.signal.throwIfAborted()
-      if (await this.inside(dirname(requested)) !== parent) throw new HttpError(409, '文件目录已变更，请重新读取')
+      if (await this.inside(dirname(requested)) !== parent) throw HttpError.coded(409, 'file_directory_changed')
       const info = await lstat(target, { throwIfNoEntry: false })
       if (!info && !tool.expectedHash) return undefined
-      if (!info?.isFile() || !tool.expectedHash) throw new HttpError(409, '文件内容或类型已变化，请重新读取后再写入')
+      if (!info?.isFile() || !tool.expectedHash) throw HttpError.coded(409, 'file_changed')
       const buffer = await this.fileBytes(await this.inside(target))
-      if (hash(buffer) !== tool.expectedHash) throw new HttpError(409, '文件内容或类型已变化，请重新读取后再写入')
+      if (hash(buffer) !== tool.expectedHash) throw HttpError.coded(409, 'file_changed')
       return { mode: info.mode, content: decode(buffer) }
     }
     const before = await check()
     const content = tool.tool === 'patch_file' ? patchContent(before!.content, tool) : tool.content
-    if (Buffer.byteLength(content) > apiFileLimits.fileBytes) throw new HttpError(400, '补丁后的文件超过 2 MB')
+    if (Buffer.byteLength(content) > apiFileLimits.fileBytes) throw HttpError.coded(400, 'patch_file_limit')
     if (before && before.content === content) return { path: tool.path, written: false, unchanged: true }
     if (!await this.permit(tool.path, !!before, changePreview(before?.content ?? '', content))) {
       this.hooks.emit('system', '写入授权已拒绝', { text: `${tool.path} 未写入，模型可继续处理其余操作` })
-      throw new HttpError(403, '本次写入未获授权')
+      throw HttpError.coded(403, 'write_denied')
     }
     await check()
     const temporary = join(parent, `.octoday-write-${randomUUID()}.tmp`)
@@ -424,10 +424,10 @@ export class ModelApiSession implements Session {
 
   private async readLocalContext(path: string, child: string | undefined, range: Range) {
     const root = resolve(this.cwd, path)
-    if (protectedFilePath(root)) throw new HttpError(403, '路径不可访问')
+    if (protectedFilePath(root)) throw HttpError.coded(403, 'path_inaccessible')
     await this.inside(root, root)
     if (!(await stat(root)).isDirectory()) {
-      if (child) throw new HttpError(400, '子路径只适用于文件夹要素')
+      if (child) throw HttpError.coded(400, 'folder_only')
       return this.readText(root, range)
     }
     const target = await this.inside(this.target(child ?? '.', root), root)
@@ -437,7 +437,7 @@ export class ModelApiSession implements Session {
 
   private async runTool(tool: Tool) {
     this.signal.throwIfAborted()
-    if (!this.scope.files && tool.tool !== 'list_context' && tool.tool !== 'read_context') throw new HttpError(403, '本任务仅可访问已关联的要素')
+    if (!this.scope.files && tool.tool !== 'list_context' && tool.tool !== 'read_context') throw HttpError.coded(403, 'linked_only')
     switch (tool.tool) {
       case 'list_context': return this.readContext(this.signal)
       case 'read_context': return this.readContext(this.signal, tool.id, path => this.readLocalContext(path, tool.path, tool), tool.page)

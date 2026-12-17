@@ -122,7 +122,7 @@ export async function generateModelText(config: ModelApiConfig, apiKey: string, 
     if (result && !result.error && (result.choices || result.candidates || result.output || result.content)) return ''
   }
   const result = transport.text(payload)?.trim()
-  if (!result) throw new HttpError(502, `${label} 未返回完整文本，请检查模型配置或稍后重试`)
+  if (!result) throw HttpError.coded(502, 'provider_incomplete', { provider: label })
   onUsage?.({ ...transport.usage(payload), elapsedMs: Math.round(performance.now() - started) })
   return result
 }
@@ -140,7 +140,7 @@ export async function inspectModelApi(config: ModelApiConfig, key: string): Prom
 
 export async function generateOptimization(generate: TextGenerator, input: object, instructions: string) {
   const result = (await generate(JSON.stringify(input), instructions)).trim()
-  if (!result || result.length > maxOptimizationInput) throw new HttpError(502, '执行器未返回可用的优化结果，请稍后重试')
+  if (!result || result.length > maxOptimizationInput) throw HttpError.coded(502, 'optimizer_empty')
   return result
 }
 

@@ -31,7 +31,7 @@ export async function workspaceContext(store: Store, projectId: string, requeste
   const original = projectFor(store, projectId)
   const directory = await resolveWorkspace(original, requested, true)
   const project = projectFor(store, projectId)
-  if (project.directory !== original.directory) throw new HttpError(409, '项目目录已变更，请重新读取上下文')
+  if (project.directory !== original.directory) throw HttpError.coded(409, 'workspace_changed')
   const iterations = projectIterations(store, projectId)
   const option = workspaceOption(store.workspaceSettings(projectId), directory, iterations)
   const iteration = iterations.find(item => item.id === option.iterationId)
@@ -69,7 +69,7 @@ export async function readWorkspaceElement(context: Context, id: string, signal:
   const note = context.background.find(item => item.id === id)
   if (note) return { id: note.id, name: note.label, content: note.value }
   const resource = context.resources.find(item => item.id === id)
-  if (!resource) throw new HttpError(404, '当前工作区范围内没有该要素')
+  if (!resource) throw HttpError.coded(404, 'workspace_resource')
   const entry = elementIndex(resource, context.guideScope)
   if (entry.sensitive) return { ...entry, status: 'restricted' }
   if (resource.kind === 'file') {

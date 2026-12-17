@@ -33,7 +33,7 @@ export function checkImplementation(parent: Run, input: Dispatch) {
   const attempt = parent.attempts[parent.stageIndex].at(-1)
   const origin = input.continuation!
   if (!attempt || parent.status !== 'succeeded' || parent.templateName || origin.proposalId !== proposalId(parent, attempt)) {
-    throw new HttpError(409, '方案已变化，请刷新后核对最新方案')
+    throw HttpError.coded(409, 'proposal_changed')
   }
   if (attempt.implementationRunId) return attempt
   const plan = attempt.proposal
@@ -44,7 +44,7 @@ export function checkImplementation(parent: Run, input: Dispatch) {
   if (!body || (plan && plan.digest !== planDigest(body)) || input.goal !== (resume && !plan?.text ? implementationInstruction : implementationGoal(body))
     || (!resume && origin.mode !== 'handoff') || !!origin.write !== write || (write && (resume || input.approvalMode !== 'manual'))
     || input.templateId || input.readOnly || input.start === false || input.goalImages?.length || origin.reviewItemId) {
-    throw new HttpError(409, '实施内容或写入范围与当前方案不符，请重新核对')
+    throw HttpError.coded(409, 'proposal_scope')
   }
   return attempt
 }

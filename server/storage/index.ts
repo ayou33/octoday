@@ -65,7 +65,7 @@ function lockDatabase(file: string) {
   try { lock.exec('BEGIN EXCLUSIVE'); return lock }
   catch (error) {
     lock.close()
-    if (error instanceof Error && /database is locked/i.test(error.message)) throw new HttpError(409, '已有 OctoDay 服务使用此数据目录')
+    if (error instanceof Error && /database is locked/i.test(error.message)) throw HttpError.coded(409, 'directory_in_use')
     throw error
   }
 }
@@ -112,7 +112,7 @@ export class Store {
     let target: Store | undefined
     try {
       if (['', '.key', ...sidecars].some(suffix => lstatSync(filename + suffix, { throwIfNoEntry: false }))) {
-        throw new HttpError(409, '目标目录已有 OctoDay 数据，请选择其他目录')
+        throw HttpError.coded(409, 'destination_data')
       }
       const destination = openSync(filename, 'wx', 0o600)
       ownsDatabase = true
@@ -121,12 +121,12 @@ export class Store {
       const sourceKey = `${this.filename}.key`
       if (lstatSync(sourceKey, { throwIfNoEntry: false })) {
         const key = readFileSync(sourceKey)
-        if (key.length !== 32) throw new HttpError(409, '当前数据目录中的账户密钥无效')
+        if (key.length !== 32) throw HttpError.coded(409, 'key_invalid')
         const keyDestination = openSync(keyFile, 'wx', 0o600)
         ownsKey = true
         try { writeFileSync(keyDestination, key) } finally { closeSync(keyDestination) }
       } else if (this.modelApiSettings.hasSecrets()) {
-        throw new HttpError(409, '当前数据目录缺少凭据密钥')
+        throw HttpError.coded(409, 'key_missing')
       }
       target = new Store(filename, lock)
       commit()
@@ -153,8 +153,8 @@ export class Store {
   }
 
   private projectIconPath(projectId: string) {
-    if (this.filename === ':memory:') throw new HttpError(500, '内存数据库不支持项目图标文件')
-    if (!/^[0-9a-f-]{36}$/i.test(projectId)) throw new HttpError(400, '项目编号无效')
+    if (this.filename === ':memory:') throw HttpError.coded(500, 'memory_icon')
+    if (!/^[0-9a-f-]{36}$/i.test(projectId)) throw HttpError.coded(400, 'project_id')
     return join(this.dataDirectory, 'project-icons', projectId)
   }
 
@@ -192,7 +192,7 @@ export class Store {
       const startDate = this.getConfig('plan-items', ids[0])?.startDate
       const items = this.listConfig('plan-items').filter(item => item.startDate === startDate)
       if (!startDate || ids.length !== items.length || new Set(ids).size !== ids.length || items.some(item => !ids.includes(item.id))) {
-        throw new HttpError(409, '当天的计划项已变更，请刷新后再调整顺序')
+        throw HttpError.coded(409, 'plan_order_changed')
       }
       return this.persistCalendarOrder(startDate, ids).items
     })
@@ -201,7 +201,7 @@ export class Store {
   setLegacyPlanOrder(id: string, order: number) {
     return this.transaction(() => {
       const item = this.getConfig('plan-items', id)
-      if (!item) throw new HttpError(404, '计划项已删除')
+      if (!item) throw HttpError.coded(404, 'plan_deleted')
       const updated = this.saveConfig('plan-items', { ...item, order }, id)
       const ids = this.listConfig('plan-items').filter(plan => plan.startDate === item.startDate).sort(byPlanOrder).map(plan => plan.id)
       this.persistCalendarOrder(item.startDate, ids, false)
@@ -249,10 +249,10 @@ export class Store {
 
   saveManualSkillSource(input: { path: string; projectId?: string | null; enabled?: boolean }, id = randomUUID() as string): ManualSkillSource {
     return this.transaction(() => {
-      if (input.projectId && !this.getConfig('projects', input.projectId)) throw new HttpError(400, '请选择扫描目录关联的项目')
+      if (input.projectId && !this.getConfig('projects', input.projectId)) throw HttpError.coded(400, 'scan_project')
       const key = (value: string) => process.platform === 'win32' ? value.toLowerCase() : value
       const duplicate = this.listManualSkillSources().find(source => source.id !== id && key(source.path) === key(input.path))
-      if (duplicate) throw new HttpError(409, '该扫描目录已登记')
+      if (duplicate) throw HttpError.coded(409, 'scan_duplicate')
       const createdAt = new Date().toISOString()
       const source = { id, path: input.path, ...(input.projectId ? { projectId: input.projectId } : {}), enabled: input.enabled ?? true, createdAt }
       this.db.prepare('INSERT INTO skill_sources (id, path, project_id, enabled, created_at) VALUES (?, ?, ?, ?, ?)')
@@ -264,10 +264,10 @@ export class Store {
   updateManualSkillSource(id: string, patch: { enabled?: boolean; projectId?: string | null }): ManualSkillSource {
     return this.transaction(() => {
       const current = this.getManualSkillSource(id)
-      if (!current) throw new HttpError(404, '找不到该扫描目录')
+      if (!current) throw HttpError.coded(404, 'scan_missing')
       let projectId = current.projectId
       if (patch.projectId !== undefined) {
-        if (patch.projectId && !this.getConfig('projects', patch.projectId)) throw new HttpError(400, '请选择扫描目录关联的项目')
+        if (patch.projectId && !this.getConfig('projects', patch.projectId)) throw HttpError.coded(400, 'scan_project')
         projectId = patch.projectId ?? undefined
       }
       const enabled = patch.enabled ?? current.enabled
@@ -285,12 +285,12 @@ export class Store {
     return this.transaction(() => {
       if (config.scope === 'project') {
         const project = config.projectId && this.getConfig('projects', config.projectId)
-        if (!project) throw new HttpError(400, '请选择指令所属项目')
-        if (project.archivedAt) throw new HttpError(409, '请先恢复归档项目')
+        if (!project) throw HttpError.coded(400, 'command_project')
+        if (project.archivedAt) throw HttpError.coded(409, 'project_archived')
       }
       const duplicate = this.listConfig('instructions').find(item => item.id !== id && item.name === config.name
         && item.scope === config.scope && (item.scope === 'global' || item.projectId === config.projectId))
-      if (duplicate) throw new HttpError(409, `同一范围内已有同名指令 /${config.name}`)
+      if (duplicate) throw HttpError.coded(409, 'command_duplicate', { name: config.name })
       const existing = this.getConfig('instructions', id)
       const { builtin: _ignored, ...fields } = config
       return this.saveConfig('instructions', { ...fields, ...(existing?.builtin ? { builtin: true as const } : {}) }, id)
@@ -306,12 +306,12 @@ export class Store {
   saveAgentGuide(kind: 'projects' | 'iterations', id: string, guide: NonNullable<Config<'projects'>['agentGuide']> | null) {
     if (kind === 'iterations') {
       const iteration = this.getConfig(kind, id)
-      if (!iteration) throw new HttpError(404, '迭代已删除')
+      if (!iteration) throw HttpError.coded(404, 'iteration_deleted')
       return this.saveIteration({ ...iteration, agentGuide: guide }, id)
     }
     const project = this.getConfig(kind, id)
-    if (!project) throw new HttpError(404, '项目已删除')
-    if (project.archivedAt) throw new HttpError(409, '请先恢复归档项目')
+    if (!project) throw HttpError.coded(404, 'project_deleted')
+    if (project.archivedAt) throw HttpError.coded(409, 'project_archived')
     return this.saveConfig(kind, { ...project, agentGuide: guide }, id)
   }
 
@@ -319,13 +319,13 @@ export class Store {
     const { projectId, name, description } = input
     return this.transaction(() => {
       const project = this.getConfig('projects', projectId)
-      if (!project) throw new HttpError(400, '请选择迭代所属的项目')
-      if (project.archivedAt) throw new HttpError(409, '请先恢复归档项目')
+      if (!project) throw HttpError.coded(400, 'iteration_project')
+      if (project.archivedAt) throw HttpError.coded(409, 'project_archived')
       if (id) {
         const current = this.getConfig('iterations', id)
-        if (!current) throw new HttpError(404, '找不到迭代')
-        if (current.projectId !== projectId) throw new HttpError(409, '迭代所属项目已锁定')
-        if (current.archivedAt) throw new HttpError(409, '请先恢复归档迭代')
+        if (!current) throw HttpError.coded(404, 'iteration_missing')
+        if (current.projectId !== projectId) throw HttpError.coded(409, 'iteration_locked')
+        if (current.archivedAt) throw HttpError.coded(409, 'iteration_archived')
         return this.saveConfig('iterations', { ...current, name, description, schedule: input.schedule === undefined ? current.schedule : input.schedule,
           agentGuide: input.agentGuide === undefined ? current.agentGuide : input.agentGuide }, id)
       }
@@ -336,18 +336,18 @@ export class Store {
   changeIteration(id: string, action: IterationAction) {
     return this.transaction(() => {
       const current = this.getConfig('iterations', id)
-      if (!current) throw new HttpError(404, '找不到迭代')
-      if (this.getConfig('projects', current.projectId)?.archivedAt) throw new HttpError(409, '请先恢复归档项目')
+      if (!current) throw HttpError.coded(404, 'iteration_missing')
+      if (this.getConfig('projects', current.projectId)?.archivedAt) throw HttpError.coded(409, 'project_archived')
       if (action === 'archive') {
         if (current.archivedAt) return current
         if (this.hasActiveRuns(current.projectId, id)) {
-          throw new HttpError(409, '迭代还有进行中的执行，请等待结束或停止后再归档')
+          throw HttpError.coded(409, 'iteration_busy')
         }
         return this.saveConfig('iterations', { ...current, active: false, archivedAt: new Date().toISOString() }, id)
       }
       if (action === 'restore') return !current.archivedAt ? current
         : this.saveConfig('iterations', { ...current, active: false, archivedAt: undefined }, id)
-      if (current.archivedAt) throw new HttpError(409, '请先恢复归档迭代')
+      if (current.archivedAt) throw HttpError.coded(409, 'iteration_archived')
       const previous = this.activeIteration(current.projectId)
       if (previous?.id === id) return current
       if (previous) this.saveConfig('iterations', { ...previous, active: false }, previous.id)
@@ -358,12 +358,12 @@ export class Store {
   changeProject(id: string, action: ProjectAction) {
     return this.transaction(() => {
       const current = this.getConfig('projects', id)
-      if (!current) throw new HttpError(404, '找不到项目')
+      if (!current) throw HttpError.coded(404, 'project_missing')
       if (action === 'restore') return !current.archivedAt ? current
         : this.saveConfig('projects', { ...current, archivedAt: undefined }, id)
       if (current.archivedAt) return current
       if (this.hasActiveRuns(id)) {
-        throw new HttpError(409, '项目还有进行中的执行，请等待结束或停止后再归档')
+        throw HttpError.coded(409, 'project_busy')
       }
       return this.saveConfig('projects', { ...current, archivedAt: new Date().toISOString() }, id)
     })
@@ -395,7 +395,7 @@ export class Store {
           const sealed = this.secrets.seal(password, accountBinding(account), !this.modelApiSettings.hasSecrets())
           this.db.prepare('INSERT INTO account_secrets VALUES (?, ?) ON CONFLICT(account_id) DO UPDATE SET sealed = excluded.sealed').run(id, sealed)
         } else if (previous?.credentialSource !== 'saved' || accountBinding(previous) !== accountBinding(account) || !this.sealedPassword(id)) {
-          throw new HttpError(400, '请输入要保存的密码')
+          throw HttpError.coded(400, 'password_required')
         }
       } else this.db.prepare('DELETE FROM account_secrets WHERE account_id = ?').run(id)
       return account
@@ -435,7 +435,7 @@ export class Store {
   }
 
   deleteConfig(kind: ConfigKind, id: string) {
-    if (kind === 'projects') throw new HttpError(400, '删除项目需要二次确认')
+    if (kind === 'projects') throw HttpError.coded(400, 'delete_confirmation')
     this.transaction(() => {
       if (kind === 'iterations') {
         this.db.prepare('DELETE FROM project_experiences WHERE iteration_id = ?').run(id)
@@ -453,12 +453,12 @@ export class Store {
     this.flushOutput()
     this.transaction(() => {
       const project = this.getConfig('projects', id)
-      if (!project) throw new HttpError(404, '找不到项目')
-      if (!project.archivedAt) throw new HttpError(409, '仅可删除已归档的项目')
+      if (!project) throw HttpError.coded(404, 'project_missing')
+      if (!project.archivedAt) throw HttpError.coded(409, 'delete_archived')
       if (project.archivedAt !== confirmation.archivedAt || project.name !== confirmation.name) {
-        throw new HttpError(409, '项目已变更或名称不匹配，请重新确认')
+        throw HttpError.coded(409, 'project_mismatch')
       }
-      if (this.hasActiveRuns(id)) throw new HttpError(409, '项目还有进行中的执行，请稍后再删除')
+      if (this.hasActiveRuns(id)) throw HttpError.coded(409, 'delete_busy')
       deleteProjectData(this.db, id)
       this.db.prepare("DELETE FROM configs WHERE kind = 'projects' AND id = ?").run(id)
       this.deleteProjectIcon(id)
@@ -610,7 +610,7 @@ export class Store {
 
   unscheduledProjectTasks({ projectId, query, cursor }: { projectId: string; query?: string; cursor?: string }): PlanTaskCandidatePage {
     const project = this.getConfig('projects', projectId)
-    if (!project || project.archivedAt) throw new HttpError(409, '请选择未归档的项目')
+    if (!project || project.archivedAt) throw HttpError.coded(409, 'unarchived_project')
     const limit = 20
     const [updated, id] = cursor?.split('|', 2) ?? []
     const rows = this.db.prepare(`SELECT summary.id, summary.updated_at, json_extract(summary.json, '$.title') AS title
@@ -671,7 +671,7 @@ export class Store {
       ? [{ id: `task:${row.root_id}`, name: `${projects.get(String(row.project_id))} / ${row.title}`, endDate: String(row.due_date) }] : [])]
     const valid = new Set(candidates.map(item => item.id))
     const changed = new Set(ids)
-    if (changed.size !== ids.length || ids.some(id => !valid.has(id))) throw new HttpError(409, '计划日期已变化，请刷新后重排')
+    if (changed.size !== ids.length || ids.some(id => !valid.has(id))) throw HttpError.coded(409, 'plan_date_changed')
     const prior = this.calendarPlanOrder({ startDate: date, endDate: date })[date] ?? []
     const ranks = new Map(prior.map((id, index) => [id, index - prior.length]))
     let index = 0
@@ -878,7 +878,7 @@ export class Store {
 
   goalImage(runId: string, id: string) {
     const row = this.db.prepare('SELECT mime, bytes FROM goal_images WHERE run_id = ? AND id = ?').get(runId, id)
-    if (!row) throw new HttpError(404, '找不到任务图片')
+    if (!row) throw HttpError.coded(404, 'image_missing')
     return { mimeType: row.mime as GoalImageContent['mimeType'], bytes: Buffer.from(row.bytes as Uint8Array) }
   }
 
@@ -897,8 +897,8 @@ export class Store {
       : content.mimeType === 'image/webp' ? bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP'
       : (/^<\?xml\b/i.test(svgHead) || /^<!DOCTYPE\s+svg\b/i.test(svgHead) || /^<svg\b/i.test(svgHead))
         && /<svg\b/i.test(svgHead)
-    if (bytes.length > maxProjectIconBytes) throw new HttpError(400, '项目图标最大 1 MB')
-    if (!valid) throw new HttpError(400, '图片格式与内容不符')
+    if (bytes.length > maxProjectIconBytes) throw HttpError.coded(400, 'icon_limit')
+    if (!valid) throw HttpError.coded(400, 'image_format')
     const path = this.projectIconPath(projectId)
     mkdirSync(dirname(path), { recursive: true })
     writeFileSync(path, bytes, { mode: 0o600 })
@@ -906,10 +906,10 @@ export class Store {
 
   readProjectIcon(projectId: string) {
     const project = this.getConfig('projects', projectId)
-    if (project?.icon?.kind !== 'image') throw new HttpError(404, '项目未设置图片图标')
+    if (project?.icon?.kind !== 'image') throw HttpError.coded(404, 'icon_unset')
     const path = this.projectIconPath(projectId)
     const info = lstatSync(path, { throwIfNoEntry: false })
-    if (!info?.isFile()) throw new HttpError(404, '找不到项目图标')
+    if (!info?.isFile()) throw HttpError.coded(404, 'icon_missing')
     return { mimeType: project.icon.mimeType, bytes: readFileSync(path) }
   }
 
@@ -932,7 +932,7 @@ export class Store {
     const existing = this.db.prepare('SELECT id FROM goal_images WHERE run_id = ?').all(runId)
     for (const { id, content } of images) {
       if (!content) {
-        if (!existing.some(row => row.id === id)) throw new HttpError(400, '任务图片已失效，请重新粘贴')
+        if (!existing.some(row => row.id === id)) throw HttpError.coded(400, 'image_expired')
         continue
       }
       this.writeImage(runId, id, content)
@@ -947,8 +947,8 @@ export class Store {
     const valid = content.mimeType === 'image/png' ? bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
       : content.mimeType === 'image/jpeg' ? bytes.subarray(0, 3).toString('hex') === 'ffd8ff'
       : bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP'
-    if (bytes.length > maxGoalImageBytes) throw new HttpError(400, '每张图片最大 3 MB')
-    if (!valid) throw new HttpError(400, '图片格式与内容不符')
+    if (bytes.length > maxGoalImageBytes) throw HttpError.coded(400, 'image_limit')
+    if (!valid) throw HttpError.coded(400, 'image_format')
     this.db.prepare('INSERT OR REPLACE INTO goal_images (run_id, id, mime, bytes) VALUES (?, ?, ?, ?)').run(runId, id, content.mimeType, bytes)
   }
 
@@ -1024,7 +1024,7 @@ export class Store {
     this.flushOutput()
     const committed = this.transaction(() => {
       if (this.getRun(parent.id)?.revision !== parent.revision || this.getRun(child.id)) {
-        throw new HttpError(409, '方案已变化，请刷新后重试')
+        throw HttpError.coded(409, 'proposal_stale')
       }
       return [parent, child].map(run => {
         const event = this.writeRun(run)
@@ -1053,18 +1053,18 @@ export class Store {
 
   deleteArchivedConversations(selection: Pick<ArchivedRun, 'id' | 'archivedAt'>[]) {
     const roots = new Set(selection.map(({ id }) => id))
-    if (!roots.size || roots.size !== selection.length) throw new HttpError(400, '请选择不同的归档会话')
+    if (!roots.size || roots.size !== selection.length) throw HttpError.coded(400, 'archive_unique')
     this.flushOutput()
     this.transaction(() => {
       const ids = selection.flatMap(({ id, archivedAt }) => {
         const run = this.getRun(id)
-        if (!run) throw new HttpError(404, '找不到任务')
-        if (this.runRootId(id) !== id || run.continuation) throw new HttpError(409, '请在任务记录中删除整个会话')
-        if (!run.archivedAt && this.runArchiveParent(run)) throw new HttpError(409, '随上级归档的任务不能单独删除')
-        if (!run.archivedAt || run.archivedAt !== archivedAt) throw new HttpError(409, '归档状态已变更，请重新确认')
+        if (!run) throw HttpError.coded(404, 'task_missing')
+        if (this.runRootId(id) !== id || run.continuation) throw HttpError.coded(409, 'delete_conversation')
+        if (!run.archivedAt && this.runArchiveParent(run)) throw HttpError.coded(409, 'inherited_archive')
+        if (!run.archivedAt || run.archivedAt !== archivedAt) throw HttpError.coded(409, 'archive_changed')
         const targets = this.conversationRuns(id)
         if (targets.some(target => !target.archivedAt || !canArchiveTask(target))) {
-          throw new HttpError(409, '仅可删除已完整归档且执行已结束的会话')
+          throw HttpError.coded(409, 'archive_incomplete')
         }
         return targets.map(target => target.id)
       })
@@ -1079,10 +1079,10 @@ export class Store {
     this.flushOutput()
     this.transaction(() => {
       const run = this.getRun(id)
-      if (!run) throw new HttpError(404, '找不到任务')
-      if (!canDeleteUnstartedTask(run)) throw new HttpError(409, '只能删除尚未开始的任务')
-      if (run.continuation) throw new HttpError(409, '请在任务记录中删除整个会话')
-      if ((run.revision ?? 0) !== revision) throw new HttpError(409, '任务已变更，请重新打开')
+      if (!run) throw HttpError.coded(404, 'task_missing')
+      if (!canDeleteUnstartedTask(run)) throw HttpError.coded(409, 'delete_unstarted')
+      if (run.continuation) throw HttpError.coded(409, 'delete_conversation')
+      if ((run.revision ?? 0) !== revision) throw HttpError.coded(409, 'task_changed')
       deleteRunData(this.db, [id])
       removeRunExperienceSources(this.db, [id])
       removePlanOrderItems(this.db, new Set([`task:${id}`]))
@@ -1208,7 +1208,7 @@ export class Store {
     const start = this.db.prepare(`SELECT 1 FROM run_events WHERE run_id = ? AND seq = ?
       AND json_extract(json, '$.kind') = 'turn' AND json_extract(json, '$.name') = 'started'
       AND json_extract(json, '$.stageIndex') = ? AND json_extract(json, '$.attempt') = ?`).get(runId, seq, stage, attempt)
-    if (!start) throw new HttpError(404, '找不到该次尝试下的会话轮次')
+    if (!start) throw HttpError.coded(404, 'attempt_round_missing')
     const end = this.db.prepare(`SELECT seq, json_extract(json, '$.name') AS name FROM run_events
       WHERE run_id = ? AND seq > ? AND json_extract(json, '$.kind') = 'turn'
       AND json_extract(json, '$.stageIndex') = ? AND json_extract(json, '$.attempt') = ?

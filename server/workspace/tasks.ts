@@ -130,7 +130,7 @@ function nextStep(run: Run, delivery: TaskDelivery | undefined, origin?: string)
 
 export function readWorkspaceTask(store: Store, context: Workspace, id: string, origin?: string) {
   const run = scopedRun(store, context, id)
-  if (!run) throw new HttpError(404, '当前工作区和共享迭代内没有可读取的任务')
+  if (!run) throw HttpError.coded(404, 'workspace_tasks')
 
   const rootId = store.runRootId(run.id)
   const original = rootId && rootId !== run.id ? scopedRun(store, context, rootId) : undefined

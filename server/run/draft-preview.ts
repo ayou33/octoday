@@ -15,7 +15,7 @@ export async function previewDraft(store: Store, preferences: Preferences, origi
   skills: readonly Skill[] = []): Promise<DraftPreview> {
   const { catalog, resources, taskType, stages } = await planRun(store, preferences, { ...input, iterationId: iteration?.id }, project, template)
   const stage = stages[stageIndex]
-  if (!stage?.engine) throw new HttpError(400, '请选择需要 Agent 执行或分析的阶段')
+  if (!stage?.engine) throw HttpError.coded(400, 'agent_stage')
   const now = new Date().toISOString()
   const run: Run = {
     id: input.requestId, readOnly: input.readOnly, title: input.title || defaultTaskTitle(input.goal), hasCustomTitle: !!input.title,

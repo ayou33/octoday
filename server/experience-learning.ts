@@ -33,7 +33,7 @@ function scanState(store: Store) {
 
 function requireExperienceExecutor(store: Store, id: string) {
   const executor = store.getExecutor(id, 'optimization')
-  if (!executor) throw new HttpError(409, '所选经验执行器不可用，请检查引擎或 API 配置')
+  if (!executor) throw HttpError.coded(409, 'experience_executor')
   return executor
 }
 
@@ -67,13 +67,13 @@ export async function checkExperienceExecutor(store: Store, id: string, cwd: str
 
 export async function saveExperienceSettings(store: Store, next: ExperienceSettings, cwd: string) {
   const previous = experienceSettings(store)
-  if (next.enabled && !next.projects.length) throw new HttpError(409, '至少选择一个参与扫描的项目')
+  if (next.enabled && !next.projects.length) throw HttpError.coded(409, 'scan_project_required')
   function validateScopes() {
     for (const entry of next.projects) {
       const project = store.getConfig('projects', entry.projectId)
-      if (!project) throw new HttpError(409, '所选扫描项目不存在')
+      if (!project) throw HttpError.coded(409, 'scan_project_missing')
       const iteration = entry.iterationId && store.getConfig('iterations', entry.iterationId)
-      if (entry.iterationId && (!iteration || iteration.projectId !== project.id)) throw new HttpError(409, '所选扫描迭代不属于该项目')
+      if (entry.iterationId && (!iteration || iteration.projectId !== project.id)) throw HttpError.coded(409, 'scan_iteration_scope')
     }
   }
   validateScopes()
@@ -81,7 +81,7 @@ export async function saveExperienceSettings(store: Store, next: ExperienceSetti
     const executor = requireExperienceExecutor(store, next.executorId)
     const api = isApiExecutor(executor)
     if (usesCloudInference(api ? undefined : executor) && next.projects.some(entry => !entry.allowApi)) {
-      throw new HttpError(409, '使用云端模型时，需要授权发送所有参与项目的裁剪记录')
+      throw HttpError.coded(409, 'scan_consent_all')
     }
     if (!previous.enabled || previous.executorId !== next.executorId || scanState(store).error) {
       await checkExperienceExecutor(store, executor.id, cwd)
@@ -89,7 +89,7 @@ export async function saveExperienceSettings(store: Store, next: ExperienceSetti
       store.modelApiKey(executor.id)
     }
   }
-  if (JSON.stringify(experienceSettings(store)) !== JSON.stringify(previous)) throw new HttpError(409, '经验设置已变更，请刷新后重试')
+  if (JSON.stringify(experienceSettings(store)) !== JSON.stringify(previous)) throw HttpError.coded(409, 'learning_changed')
   store.transaction(() => {
     validateScopes()
     save(store, settingsKey, next)
@@ -136,10 +136,10 @@ export class ExperienceLearning {
   }
 
   runNow(store: Store) {
-    if (this.pending) throw new HttpError(409, '已有扫描正在进行，请稍后重试')
-    if (this.busy() || store !== this.store()) throw new HttpError(409, '请等当前任务或数据目录操作结束后再扫描')
+    if (this.pending) throw HttpError.coded(409, 'scan_running')
+    if (this.busy() || store !== this.store()) throw HttpError.coded(409, 'scan_busy')
     const config = experienceSettings(store)
-    if (!config.executorId || !config.projects.length) throw new HttpError(409, '请先保存默认执行器和扫描范围')
+    if (!config.executorId || !config.projects.length) throw HttpError.coded(409, 'scan_setup')
     return this.run(store, config, false)
   }
 
@@ -148,7 +148,7 @@ export class ExperienceLearning {
     const { signal } = controller
     const current = () => !signal.aborted && this.store() === store
     this.pending = this.scan(store, config, signal, current).catch(error => {
-      if (!current()) throw new HttpError(409, '扫描已取消，可以重新开始')
+      if (!current()) throw HttpError.coded(409, 'scan_cancelled')
       if (background) save(store, statusKey, { ...scanState(store), nextScan: new Date(Date.now() + hour / 2).toISOString(),
         error: '自动总结已暂停，将稍后重试。可在此检查或更换执行器。' })
       throw error
@@ -181,11 +181,11 @@ export class ExperienceLearning {
       return project && !project.archivedAt && (!scope.iterationId || (iteration && iteration.projectId === project.id && !iteration.archivedAt))
     })
     if (!scopes.length) {
-      throw new HttpError(409, '所选项目或迭代不可扫描，请检查扫描范围')
+      throw HttpError.coded(409, 'scan_scope')
     }
-    if (external && scopes.some(scope => !scope.allowApi)) throw new HttpError(409, '使用云端模型前，请授权发送参与项目的裁剪记录')
+    if (external && scopes.some(scope => !scope.allowApi)) throw HttpError.coded(409, 'scan_consent')
     for (const scope of scopes) {
-      if (!current() || this.busy()) throw new HttpError(409, '有任务正在执行，扫描已暂停，可以稍后重试')
+      if (!current() || this.busy()) throw HttpError.coded(409, 'scan_paused')
       const key = `experience-cursor:${scope.projectId}:${scope.iterationId ?? ''}`
       const previous = load<Cursor>(store, key)
       const cursor = previous && previous.time >= since ? previous : { time: since, id: '' }
@@ -200,7 +200,7 @@ export class ExperienceLearning {
       const summary = await scanProjectExperiences(store, scope.projectId, generate, {
         iterationId: scope.iterationId, newRuns: batch.map(row => row.id), since, external, automatic: true, current,
       })
-      if (!current()) throw new HttpError(409, '扫描已取消，可以重新开始')
+      if (!current()) throw HttpError.coded(409, 'scan_cancelled')
       save(store, key, batch.at(-1))
       result.runs += batch.length
       result.created += summary.created

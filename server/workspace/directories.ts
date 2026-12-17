@@ -76,6 +76,6 @@ export async function resolveWorkspace(project: Project, requested?: string, all
   const workspaces = await workspaceDirectories(project)
   const match = workspaces.filter(workspace => allowSubdirectory ? withinDirectory(workspace, directory) : samePath(workspace, directory))
     .sort((left, right) => right.length - left.length)[0]
-  if (!match) throw new HttpError(400, '该目录不属于此项目的工作区')
+  if (!match) throw HttpError.coded(400, 'workspace_scope')
   return match
 }

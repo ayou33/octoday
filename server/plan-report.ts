@@ -44,7 +44,7 @@ export async function buildPlanReport(store: Store, input: ReportInput, origin: 
   const workbookTemplate = input.workbookTemplate ? await readReportWorkbook(input.workbookTemplate) : undefined
   const fields = workbookTemplate ? [...workbookTemplate.fields] : [...format.matchAll(reportPlaceholder)].map(match => match[1])
   if (!fields.some(field => field !== 'range' && field !== 'summary')) {
-    throw new HttpError(400, '模板至少需要一个内容占位符，如 {{plans}} 或 {{completed}}')
+    throw HttpError.coded(400, 'report_placeholder')
   }
   const projects = new Map(store.listConfig('projects').map(project => [project.id, project.name]))
   const iterations = store.listConfig('iterations').filter(({ schedule, id, projectId }) =>

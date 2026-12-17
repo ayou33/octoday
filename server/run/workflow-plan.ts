@@ -11,34 +11,34 @@ import type { Store } from '../storage/index.ts'
 
 export function requireRun(store: Store, id: string) {
   const run = store.getRun(id)
-  if (!run) throw new HttpError(404, '找不到这条运行记录')
+  if (!run) throw HttpError.coded(404, 'run_missing')
   return run
 }
 
 export function requireUnarchivedRun(store: Store, id: string) {
   const run = requireRun(store, id)
-  if (run.archivedAt) throw new HttpError(409, '请先恢复归档任务')
+  if (run.archivedAt) throw HttpError.coded(409, 'task_archived')
   return run
 }
 
 export function requireActiveRun(store: Store, id: string) {
   const run = requireUnarchivedRun(store, id)
   const inherited = store.runArchiveParent(run)
-  if (inherited) throw new HttpError(409, inherited.kind === 'project' ? '请先恢复归档项目' : '请先恢复归档迭代')
+  if (inherited) throw HttpError.coded(409, inherited.kind === 'project' ? 'project_archived' : 'iteration_archived')
   return run
 }
 
 export function requireEditableRun(store: Store, id: string) {
   const run = requireActiveRun(store, id)
-  if (!canEditTask(run)) throw new HttpError(409, '只有已保存且未开始的任务可以编辑')
+  if (!canEditTask(run)) throw HttpError.coded(409, 'task_locked')
   return run
 }
 
 export function taskIteration(store: Store, projectId: string, id?: string) {
   if (!id) return
   const iteration = store.getConfig('iterations', id)
-  if (iteration?.projectId !== projectId) throw new HttpError(400, '请选择当前项目中的迭代')
-  if (iteration.archivedAt) throw new HttpError(409, '请先恢复归档迭代')
+  if (iteration?.projectId !== projectId) throw HttpError.coded(400, 'iteration_required')
+  if (iteration.archivedAt) throw HttpError.coded(409, 'iteration_archived')
   return iteration
 }
 
@@ -61,13 +61,13 @@ export async function defaultEngine(engines: Engine[], cwd: string, excludeEnv: 
   if (connected) return connected.engine
   const installed = checks.filter(({ health }) => health.installed)
   const names = installed.map(({ engine, health }) => `${engine.name}（${health.auth === 'required' ? '需要认证' : health.connected ? '认证待确认' : '连接失败'}）`).join('、')
-  throw new HttpError(400, installed.length ? `暂无可自动使用的引擎。${names}。请在「引擎」检查连接。` : '本机未找到 Agent CLI，请在「引擎」查看安装指引或指定路径。')
+  throw installed.length ? HttpError.coded(400, 'engine_auto', { names }) : HttpError.coded(400, 'cli_install')
 }
 
 // The original quick-start flag is a request option, never an execution mode on a stored Run.
 export function normalizeTask(input: Dispatch, inheritedReadOnly = false): Dispatch {
   if (input.firstReadOnly && (input.templateId || input.continuation || input.acceptance || input.start === false || input.extraResourceIds?.length)) {
-    throw new HttpError(400, '只读任务须直接启动，不支持流水线、续改、自动验收或额外要素')
+    throw HttpError.coded(400, 'readonly_direct')
   }
   if (input.firstReadOnly || input.readOnly || (inheritedReadOnly && !input.continuation?.write)) {
     return { ...input, readOnly: true, approvalMode: 'auto-deny' }
@@ -81,7 +81,7 @@ export async function planRun(store: Store, preferences: Preferences, input: Dis
   const resources = taskElements(catalog.resources, project.id, input.iterationId ?? undefined)
   if (!input.continuation?.reviewItemId && input.reviewItems?.some(item =>
     item.resourceId && !resources.some(resource => resource.id === item.resourceId))) {
-    throw new HttpError(400, '验收依据不属于当前项目和迭代')
+    throw HttpError.coded(400, 'evidence_scope')
   }
   const taskType = input.taskType ?? preferences.defaultTaskType
   const previousExecutor = parent && (continuationSession(parent)?.engine ?? parent.stages[parent.stageIndex]?.engine)
@@ -89,9 +89,9 @@ export async function planRun(store: Store, preferences: Preferences, input: Dis
   const configured = store.getExecutor(input.engineId || previousExecutor?.id || preferences.defaultEngineId)
   const readOnly = input.readOnly
   if (readOnly) {
-    if (!configured || (!parent && configured.id !== input.engineId)) throw new HttpError(400, '请选择可执行任务的只读执行器')
+    if (!configured || (!parent && configured.id !== input.engineId)) throw HttpError.coded(400, 'readonly_executor')
     if (template || input.acceptance || input.continuation?.write || input.extraResourceIds?.length) {
-      throw new HttpError(400, '只读任务不支持流水线、自动验收、切换写入或额外要素')
+      throw HttpError.coded(400, 'readonly_settings')
     }
     const reason = readOnlyBlocker(configured, project, input)
     if (reason) throw new HttpError(400, reason)
@@ -112,8 +112,8 @@ export async function planRun(store: Store, preferences: Preferences, input: Dis
     const usesEngine = stage.kind === 'agent' || stage.analyzeTest
     const engine = usesEngine ? (stage.engineId ? store.getExecutor(stage.engineId) : primary) : null
     const testCommand = stage.kind === 'test' || stage.acceptance === 'test' ? stage.testCommand ?? project.testCommand : null
-    if (usesEngine && !engine) throw new HttpError(400, `阶段「${stage.name}」需要选择 Agent 配置`)
-    if ((stage.kind === 'test' || stage.acceptance === 'test') && !testCommand) throw new HttpError(400, `请配置阶段「${stage.name}」或项目的测试命令`)
+    if (usesEngine && !engine) throw HttpError.coded(400, 'stage_engine', { stage: stage.name })
+    if ((stage.kind === 'test' || stage.acceptance === 'test') && !testCommand) throw HttpError.coded(400, 'stage_test', { stage: stage.name })
     const resourceIds = stage.allResources ? resources.map(resource => resource.id)
       : stage.resourceIds.filter(resourceId => resources.some(resource => resource.id === resourceId))
     return { ...stage, engine: engine ? { ...engine, mode: stage.mode || engine.mode,
@@ -130,9 +130,9 @@ export function contextSnapshot({ project, iteration, resources, accounts, stage
 export function latestContext(store: Store, run: Run): ContextSnapshot {
   const catalog = store.catalog()
   const project = catalog.projects.find(item => item.id === run.project.id)
-  if (!project) throw new HttpError(409, '所属项目已删除，无法读取最新资料')
+  if (!project) throw HttpError.coded(409, 'project_materials_deleted')
   const iteration = catalog.iterations.find(item => item.id === run.iteration?.id && item.projectId === project.id)
-  if (run.iteration && !iteration) throw new HttpError(409, '所属迭代已删除，无法读取最新资料')
+  if (run.iteration && !iteration) throw HttpError.coded(409, 'iteration_materials_deleted')
   const resources = taskElements(catalog.resources, project.id, iteration?.id)
   const ids = resources.map(resource => resource.id)
   const stages = run.stages.map((stage, index) => index < run.stageIndex ? stage : {

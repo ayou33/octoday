@@ -10,10 +10,10 @@ export async function resolveGuideFile(directory: string, path: string) {
   const root = await projectDirectory(directory)
   const target = await realpath(resolve(root, path)).catch(() => undefined)
   if (!target || !withinDirectory(root, target) || !/^(\.md|\.markdown|\.mdx|\.txt)$/i.test(extname(target))) {
-    throw new HttpError(400, '请选择工作区内的 Markdown 或文本文件')
+    throw HttpError.coded(400, 'guide_path')
   }
   const info = await stat(target).catch(() => undefined)
-  if (!info?.isFile()) throw new HttpError(400, 'Agent 指引文件不存在或无法访问')
+  if (!info?.isFile()) throw HttpError.coded(400, 'guide_missing')
   return { path: relative(root, target).replaceAll('\\', '/'), target, version: `${info.size}:${info.mtimeMs}:${info.ctimeMs}` }
 }
 

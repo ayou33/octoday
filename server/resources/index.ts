@@ -11,27 +11,27 @@ const allowedHeader = /^(authorization|cookie|api-key|x-[a-z0-9-]+)$/i
 class UnavailableUrlBody extends Error {}
 
 export async function projectDirectory(path: string) {
-  if (!isAbsolute(path)) throw new HttpError(400, '项目目录须使用绝对路径')
+  if (!isAbsolute(path)) throw HttpError.coded(400, 'project_path')
   const directory = await realpath(path).catch(() => undefined)
-  if (!directory || !(await stat(directory).catch(() => undefined))?.isDirectory()) throw new HttpError(400, `无法访问项目目录 · ${path}`)
+  if (!directory || !(await stat(directory).catch(() => undefined))?.isDirectory()) throw HttpError.coded(400, 'project_access', { path })
   return directory
 }
 
 export function webUrl(value: string): URL {
   let url: URL
   try { url = new URL(value) }
-  catch { throw new HttpError(400, '请输入完整的 HTTP 或 HTTPS 地址') }
+  catch { throw HttpError.coded(400, 'url_required') }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
-    throw new HttpError(400, '资源地址须使用 HTTP 或 HTTPS，认证请通过账户配置')
+    throw HttpError.coded(400, 'resource_url')
   }
   return url
 }
 
 export function accountOrigin(account: Omit<Account, 'id'>) {
   const url = webUrl(account.origin)
-  if (url.pathname !== '/' || url.search || url.hash) throw new HttpError(400, '账户来源只填写协议、域名和端口')
-  if (account.type === 'header' && !allowedHeader.test(account.header)) throw new HttpError(400, '请填写 Authorization、Cookie、API-Key 或 X- 开头的请求头')
-  if (account.type === 'basic' && (!account.username.trim() || account.username.includes(':'))) throw new HttpError(400, 'Basic 认证需要有效用户名')
+  if (url.pathname !== '/' || url.search || url.hash) throw HttpError.coded(400, 'origin_format')
+  if (account.type === 'header' && !allowedHeader.test(account.header)) throw HttpError.coded(400, 'header_format')
+  if (account.type === 'basic' && (!account.username.trim() || account.username.includes(':'))) throw HttpError.coded(400, 'basic_username')
   return url.origin
 }
 
@@ -125,7 +125,7 @@ export async function localPath(value: string, directory: string) {
   const target = await realpath(absolute ? value : resolve(directory, value)).catch(() => undefined)
   const stats = target ? await stat(target).catch(() => undefined) : undefined
   if (!target || (!absolute && !withinDirectory(directory, target)) || !(stats?.isFile() || stats?.isDirectory())) {
-    throw new HttpError(400, '无法读取所选本地文件或文件夹')
+    throw HttpError.coded(400, 'resource_unreadable')
   }
   return { path: withinDirectory(directory, target) ? relative(directory, target) : target, folder: !!stats?.isDirectory() }
 }

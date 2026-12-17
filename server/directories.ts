@@ -50,7 +50,7 @@ async function availableShortcuts(): Promise<DirectoryShortcuts> {
 export async function findDroppedPath({ name, size, currentDirectory, projectRoot }: {
   name: string; size?: number; currentDirectory?: string; projectRoot?: string
 }): Promise<DirectoryEntry[]> {
-  if (!name || ['.', '..'].includes(name.trim()) || /[\\/:\0]/.test(name)) throw new HttpError(400, '无效的文件或文件夹名称')
+  if (!name || ['.', '..'].includes(name.trim()) || /[\\/:\0]/.test(name)) throw HttpError.coded(400, 'invalid_filename')
   const { downloads, desktop } = await availableShortcuts()
   const maxDirectories = 800
   const maxMatches = 24
@@ -106,7 +106,7 @@ export async function browseDirectories(workspace: string, requested: string | n
   }
   const path = await projectDirectory(selectedFile ? dirname(selectedFile) : requested)
   const entries = await readdir(path, { withFileTypes: true }).catch(() => {
-    throw new HttpError(400, `无法浏览该目录 · ${path}`)
+    throw HttpError.coded(400, 'directory_access', { path })
   })
   const children = await Promise.all(entries.map(async (entry): Promise<DirectoryEntry | null> => {
     const child = join(path, entry.name)

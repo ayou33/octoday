@@ -18,7 +18,7 @@ export function interactionId(id: RpcId) { return `${typeof id}:${id}` }
 
 function selected(data: JsonObject, choices: { id: string }[]) {
   const option = string(data.choice)
-  if (!choices.some(choice => choice.id === option)) throw new HttpError(400, '请选择有效选项')
+  if (!choices.some(choice => choice.id === option)) throw HttpError.coded(400, 'option_invalid')
   return option
 }
 
@@ -27,7 +27,7 @@ function queryAnswers(interaction: Interaction, data: JsonObject) {
   return (interaction.questions ?? []).map(question => {
     const values = array(answers[question.id]).map(string).filter(Boolean)
     if (!values.length || (!question.multiple && values.length > 1) || values.some(value =>
-      !question.freeText && !question.choices.some(choice => choice.id === value))) throw new HttpError(400, '请完成所有问题')
+      !question.freeText && !question.choices.some(choice => choice.id === value))) throw HttpError.coded(400, 'answers_required')
     return [question.id, values] as const
   })
 }
@@ -101,7 +101,7 @@ export function toInteraction(name: string, method: string, p: JsonObject, id: s
       const action = selected(data, interaction.choices!)
       let content = null
       if (form && action === 'accept') {
-        try { content = JSON.parse(string(data.value)) } catch { throw new HttpError(400, '请输入有效的 JSON') }
+        try { content = JSON.parse(string(data.value)) } catch { throw HttpError.coded(400, 'json_invalid') }
       }
       return { action, content, _meta: null }
     }, cancel: { action: 'cancel', content: null, _meta: null } }
