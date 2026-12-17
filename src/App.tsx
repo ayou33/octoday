@@ -3,7 +3,7 @@ import { defaultPreferences } from '../shared/preferences.ts'
 import { serverMessage } from './i18n/server-errors.ts'
 import { browserLanguage, currentLocale, tr } from './i18n/index.ts'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, Inbox, Settings, Settings2, Sparkle } from 'lucide-react'
+import { ChevronDown, ChevronRight, Inbox, Settings, Settings2, Sparkles } from 'lucide-react'
 import type { Iteration, Project, Run } from '../shared/contracts.ts'
 import type { ReviewItem } from '../shared/task-review.ts'
 import type { ContinueIntent } from './tasks/continue-intent.ts'
@@ -186,7 +186,7 @@ export function App() {
         : undefined
     return <a key={page} ref={active ? revealLink : undefined} href={pageHash(page)} aria-current={active ? 'page' : undefined}
       aria-label={badge ? tr('common.navigationBadge', { label, badge: badge.title }) : undefined} className={active ? 'active' : ''}>
-      {live ? <Sparkle size={18} strokeWidth={1.8} className="nav-running-sparkle" aria-hidden="true" />
+      {live ? <span className="nav-running-icon"><Sparkles size={18} strokeWidth={1.8} className="nav-running-sparkle running-sparkles" aria-hidden="true" /></span>
         : <Icon size={18} strokeWidth={1.8} />}
       <span>{label}{badge && <span className="nav-badge" title={badge.title}>{badge.prefix}{badge.count}</span>}</span>
       {active && <ChevronRight size={15} className="nav-chevron" />}</a>

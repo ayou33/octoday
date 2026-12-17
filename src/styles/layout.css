@@ -269,12 +269,35 @@ button:disabled { cursor: default; opacity: .5; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.nav-running-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--brand-ink);
+}
 .nav-running-sparkle {
+  color: inherit;
+}
+.running-sparkles path {
+  transform-box: fill-box;
   transform-origin: center;
-  animation: status-running-sparkle 2s ease-in-out infinite;
+}
+.running-sparkles path:nth-of-type(2),
+.running-sparkles path:nth-of-type(3) {
+  animation: running-star-twinkle 2.4s ease-in-out infinite;
+}
+.running-sparkles path:nth-of-type(4),
+.running-sparkles path:nth-of-type(5) {
+  animation: running-star-twinkle 2.4s ease-in-out -1.2s infinite;
+}
+@keyframes running-star-twinkle {
+  0%, 100% { transform: scale(.7); opacity: .3; }
+  50% { transform: scale(1.12); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nav-running-sparkle { animation: none; }
+  .running-sparkles path { animation: none; }
 }
 
 .sidebar-footer { margin-top: auto; padding: 14px 6px 2px; border-top: 1px solid var(--line); }
@@ -764,17 +787,7 @@ th.history-group { color: var(--ink-3); text-align: left; }
   border-radius: 999px;
   box-shadow: none;
 }
-.status--running svg {
-  transform-origin: center;
-  animation: status-running-sparkle 2s ease-in-out infinite;
-}
-@keyframes status-running-sparkle {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.28); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .status--running svg { animation: none; }
-}
+.status--running svg { flex: 0 0 auto; }
 .status--succeeded { background: transparent; color: var(--ok); }
 .status--waiting_approval, .status--waiting_input, .status--waiting_stage { --st-soft: var(--warn-soft); --st-ink: var(--warn); --st-line: var(--warn-line); }
 .status--failed { --st-soft: var(--danger-soft); --st-ink: var(--danger); --st-line: var(--danger-line); }

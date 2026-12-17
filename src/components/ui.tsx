@@ -3,7 +3,7 @@ import { serverMessage } from '../i18n/server-errors.ts'
 import { currentLocale, tr } from '../i18n/index.ts'
 import { Children, cloneElement, isValidElement, useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { AlertCircle, ArrowUpRight, ChevronRight, CircleCheck, CircleDashed, CirclePause, CircleX, Clock, MessageSquare, ShieldCheck, Sparkle, Square, TriangleAlert, X } from 'lucide-react'
+import { AlertCircle, ArrowUpRight, ChevronRight, CircleCheck, CircleDashed, CirclePause, CircleX, Clock, MessageSquare, ShieldCheck, Sparkles, Square, TriangleAlert, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 
@@ -36,7 +36,7 @@ export function formatDuration(ms?: number, format: 'text' | 'clock' = 'text') {
 }
 
 const statusIcons: Record<RunStatus, LucideIcon> = {
-  saved: CircleDashed, queued: Clock, running: Sparkle, stopping: Square,
+  saved: CircleDashed, queued: Clock, running: Sparkles, stopping: Square,
   waiting_input: MessageSquare, waiting_approval: ShieldCheck, waiting_stage: CirclePause,
   succeeded: CircleCheck, failed: CircleX, stopped: Square, interrupted: TriangleAlert,
 }
@@ -45,7 +45,7 @@ export function Status({ status, announce, blocker, label = statusLabels[status]
   if (blocker && status === 'succeeded') return <span className="status status--interrupted" title={blocker} role={announce ? 'status' : undefined}>
     <TriangleAlert size={12} aria-hidden="true" />{tr('common.blocked')}</span>
   const Icon = statusIcons[status]
-  return <span className={`status status--${status}`} role={announce ? 'status' : undefined}><Icon size={12} aria-hidden="true" />{label}</span>
+  return <span className={`status status--${status}`} role={announce ? 'status' : undefined}><Icon size={12} aria-hidden="true" className={status === 'running' ? 'running-sparkles' : undefined} />{label}</span>
 }
 
 export function ErrorLine({ text }: { text: string }) {
