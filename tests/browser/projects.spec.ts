@@ -49,6 +49,8 @@ test('项目页支持迭代激活归档，最近任务按会话归并并打开�
   assert.equal(await management.locator('h2 .chip').textContent(), '2')
   assert.equal(await rows.count(), 1)
   await archivedGroup.click()
+  assert.equal(await rows.last().locator('.chip').textContent(), '已归档')
+  assert.equal(await rows.last().locator('.chip').getAttribute('title'), '单独归档')
   await click('待归档迭代')
   await click('恢复迭代')
   await page.locator('.iteration-summary').getByText('未激活', { exact: true }).waitFor()

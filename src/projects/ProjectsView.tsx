@@ -168,11 +168,12 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
   }
 
   function iterationRow(item: Iteration) {
-    const status = item.archivedAt ? '单独归档' : projectArchived ? '随项目归档' : item.active ? '已激活' : ''
+    const archiveLabel = item.archivedAt ? '单独归档' : projectArchived ? '随项目归档' : ''
+    const status = archiveLabel ? '已归档' : item.active ? '已激活' : ''
     return <button type="button" className="list-row iteration-row" key={item.id} aria-label={item.name}
-      aria-description={status || undefined} onClick={() => select(item.projectId, item.id)}>
+      aria-description={archiveLabel || status || undefined} onClick={() => select(item.projectId, item.id)}>
       <div className="list-icon">{item.archivedAt || projectArchived ? <Archive size={17} /> : <Milestone size={17} />}</div>
-      <div className="list-description"><strong>{item.name}{status && <span className={item === activeIteration && !projectArchived ? 'chip ok' : 'chip'}>{status}</span>}</strong>
+      <div className="list-description"><strong>{item.name}{status && <span className={item === activeIteration && !projectArchived ? 'chip ok' : 'chip'} title={archiveLabel || undefined}>{status}</span>}</strong>
         {item.description.trim() && <div className="ellipsis muted">{item.description}</div>}</div><ArrowRight size={16} />
     </button>
   }
