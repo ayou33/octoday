@@ -1,12 +1,50 @@
-[中文](README.md) | English
+<p align="center">
+  <img src="public/octoday-logo.svg" alt="OctoDay" width="254">
+</p>
 
-<p><img src="public/octoday-logo.svg" alt="OctoDay" width="240"></p>
+<h1 align="center">Switch projects. Pick up where you left off.</h1>
 
-OctoDay is a local AI workbench for organizing project context, planning iterations, assigning tasks to local agents or provider APIs, and reviewing deliverables. Use **Task History** to review results, follow up, and capture reusable lessons.
+<p align="center">
+  OctoDay is a local AI workbench for project notes, iteration schedules, and agent runs.<br>
+  Find the task you worked on yesterday and tell your agent what to do next.
+</p>
 
-## Starting the Workbench
+<p align="center">
+  <a href="#quick-start"><strong>Quick start</strong></a> ·
+  <a href="#try-your-first-task">Try your first task</a> ·
+  <a href="docs/configuration.en.md">Setup guide</a> ·
+  <a href="README.md">中文</a>
+</p>
 
-Install **Node.js 24+** and **pnpm**, then clone and start OctoDay. If you already have a checkout, install dependencies and start it from that directory.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview/overview-dark.png">
+  <img src="docs/preview/overview-light.png" width="100%" alt="Three sample projects with iterations, deadlines, and recent tasks. Orbit is due tomorrow and has a recent cart subtotal fix.">
+</picture>
+
+## Yesterday's fix, today's regression test
+
+Yesterday you fixed a stale cart subtotal when shoppers switched product variants. Today you remember an edge case. Open the fix under **Orbit → Recent tasks** and click **Continue** (继续修改).
+
+> Add a regression test. Apply a coupon, then switch variants. Check that both the subtotal and the amount due update.
+
+<p align="center">
+  <img src="docs/preview/continue-task.png" width="700" alt="The follow-up dialog with the test request and options to resume or start a new session with a handoff summary">
+</p>
+
+Resume the original session when available, or start a new one with a handoff summary and the latest project context. Task history groups both runs together so you can review the fix and its test later.
+
+## Give the next task a head start
+
+| What you need | How OctoDay helps |
+| --- | --- |
+| Keep a change in scope | Save shared conventions with the project and attach current requirements, design links, and API specs to the iteration. Review the context before submitting. |
+| Review a proposal before editing | Start with a read-only task. When you're ready, use **Continue** to open a write-enabled session and review approval requests. |
+| Repeat the same checks on every delivery | Save analysis, implementation, and review as a pipeline template. Follow each stage, answer questions, and handle approvals as they come in. |
+| Take your context into your editor | [Share it over MCP](docs/task-workflows.en.md#cross-gui-workspace-sharing) so Cursor, Claude Code, or Codex can retrieve materials for the current workspace. |
+
+## Quick start
+
+Install **Node.js 24+** and **pnpm**, then run the following commands.
 
 ```sh
 git clone https://github.com/ayou33/octoday.git
@@ -15,31 +53,32 @@ pnpm install
 pnpm octoday dev
 ```
 
-Open [http://127.0.0.1:4317](http://127.0.0.1:4317). The server listens on localhost only. New installations store data in `.octoday/` inside the repository. Upgrades continue using existing data and preferences. For production builds, custom ports, and custom data directories, see [Configuration & Runtime](docs/configuration.en.md).
-
-## Running Your First Task
-
-1. **Register a project**. In **Projects & Iterations**, click **Register Project**, select the local project directory you want the agent to work in, and save the project name.
-2. **Configure an executor**. Open **Engines & APIs** and choose one of the following:
-   - **Local Agent**. Install and sign in to Cursor, Codex, Claude Code, GitHub Copilot, OpenCode, or Antigravity, then click **Check Connection** on the corresponding engine card. [Installation & sign-in notes](docs/configuration.en.md#local-agents)
-   - **Provider API**. Click **Configure Provider API**, choose a provider and model, enter your API key, and set the usage to **Execution & Optimization** or **Task Execution Only**. After saving, click **Check API Connection**.
-3. **Start a task**. Return to the project page, click **New Task**, and enter the sample goal below. Under **Execution Settings (Optional)**, select the executor you just configured, keep **Run directly with Agent**, and click **Start Task**.
-
-   > Review the project materials in read-only mode. List the goals, key constraints, and open questions. Cite the files that support your findings.
-
-4. **Review results**. Watch live output in **Execution** and respond to any approval prompts or questions. Once finished, review the result in **Task Overview**. You can revisit this run anytime from **Task History**.
-
-## What to Explore Next
-
-- **Reuse project context**. Add long-term background and shared resources on the project page, and put current requirements, designs, and API specs into iterations. Supports text, URLs, local files, and folders.
-- **Multi-stage pipelines & follow-ups**. Chain analysis, production, and review stages using **Pipeline Templates**. When you need to ask follow-up questions or refine the output, click **Continue** on the task detail page.
-- **Share with your editor**. In **Projects → Shared Context**, configure MCP for Cursor, Claude Code, or Codex so your editor can read project context per workspace.
+Open [http://127.0.0.1:4317](http://127.0.0.1:4317). For a production build, run `pnpm octoday` to build and start the workbench.
 
 > [!NOTE]
-> The workbench UI is currently in Chinese. Built-in **Help** in the left sidebar covers detailed workflows and troubleshooting.
+> The UI is currently in Chinese. The workbench listens on localhost only. Fresh installations store data in `.octoday/` inside the repository. Your chosen agent or provider API may send task content and relevant files to a model service.
 
-## Topic Documentation
+## Try your first task
 
-- Startup modes, environment variables, executor setup, resource accounts, and data migration: [Configuration & Runtime](docs/configuration.en.md)
-- Prompt assembly, pipelines, follow-ups, and MCP workspace sharing: [Tasks & Context](docs/task-workflows.en.md)
-- Code entry points, verification commands, HTTP routes, and SSE events: [Development & HTTP API](docs/development.en.md)
+1. **Register a project.** Open 项目与迭代, click 登记项目, choose a local code directory, and save.
+2. **Connect an executor.** Open 执行配置 → 引擎与 API. If you've installed and signed in to Codex CLI, click 检查连接. You can also [connect a different local agent](docs/configuration.en.md#local-agents), including Cursor, Claude Code, GitHub Copilot, OpenCode, or Antigravity.
+3. **Explore the code.** Open the dropdown beside 新建任务 and select 运行只读任务. Local Codex is the default. Once the check passes, enter the goal below and click 开始只读任务.
+
+   > How would a new contributor get this project running locally? Find the startup command, required environment variables, and a minimal smoke test. Cite the file path for each answer and list anything you couldn't verify.
+
+4. **Check the result.** Follow live output in 执行过程 and review the answer in 任务概览. Try 继续修改 and ask for an onboarding checklist.
+
+<details>
+<summary>Using a provider API or another local engine for read-only tasks?</summary>
+
+In 引擎与 API, click 配置厂商 API, select a provider and model, enter your API key, and choose 执行与优化 or 仅任务执行. Save and check the connection. Enable 允许厂商 API 访问项目工作区 in project settings and select the configuration in the read-only dialog. The provider receives the task, project context, and files read on demand.
+
+Some local engines display 无法保证只读, meaning they cannot guarantee read-only access. For enforced read-only access, use Codex after its sandbox check passes.
+
+</details>
+
+## Learn more
+
+[Configuration & runtime](docs/configuration.en.md) · [Tasks, pipelines & context](docs/task-workflows.en.md) · [Development & HTTP API](docs/development.en.md)
+
+Open 帮助 in the workbench and search for step-by-step instructions and troubleshooting.
