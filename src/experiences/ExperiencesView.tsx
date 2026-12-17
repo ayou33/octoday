@@ -1,10 +1,12 @@
 import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { experienceStatusLabels, knowledgeLabels } from '../i18n/labels.ts'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Check as SelectedIcon } from 'lucide-react'
 import type { Catalog } from '../../shared/contracts.ts'
 import { usesCloudInference } from '../../shared/contracts.ts'
 import { displayTaskType } from '../components/ui.tsx'
+import { ProjectIcon } from '../projects/ProjectIcon.tsx'
 import { MemoryDialog } from './MemoryDialog.tsx'
 import { FactDialog, KnowledgeReview } from './KnowledgeReview.tsx'
 import { experienceTextLimit } from '../../shared/project-experiences.ts'
@@ -268,42 +270,76 @@ function ScanOptionsFields({ catalog, value, change }: {
   catalog: Catalog; value: ExperienceSettings; change: (value: ExperienceSettings) => void
 }) {
   const executorLabel = useId()
+  const projectsLabel = useId()
   const [checking, setChecking] = useState(false)
-  const [checked, setChecked] = useState<{ status: 'ready' | 'unknown'; message: string }>()
-  const [checkError, setCheckError] = useState('')
+  const [outcome, setOutcome] = useState<'ready' | 'unknown' | 'failed'>()
+  const [reason, setReason] = useState<{ kind: 'unknown' | 'failed'; text: string }>()
+  const resetOutcome = useRef<number | undefined>(undefined)
+  function clearOutcomeTimer() {
+    if (resetOutcome.current !== undefined) { window.clearTimeout(resetOutcome.current); resetOutcome.current = undefined }
+  }
+  useEffect(() => clearOutcomeTimer, [])
+  function resetCheck() {
+    clearOutcomeTimer()
+    setOutcome(undefined)
+    setReason(undefined)
+  }
+  function finishCheck(result: 'ready' | 'unknown' | 'failed', text?: string) {
+    setOutcome(result)
+    if (result !== 'ready' && text) setReason({ kind: result, text })
+    clearOutcomeTimer()
+    resetOutcome.current = window.setTimeout(() => {
+      setOutcome(undefined)
+      resetOutcome.current = undefined
+    }, 3000)
+  }
   const external = !!value.executorId && usesCloudInference(catalog.engines.find(engine => engine.id === value.executorId))
   const projects = catalog.projects.filter(project => !project.archivedAt)
   const selectedId = new Set(value.projects.map(item => item.projectId))
   function editScope(projectId: string, patch: Partial<ExperienceSettings['projects'][number]>) {
-    change({ ...value, projects: value.projects.map(item => item.projectId === projectId ? { ...item, ...patch } : item) })
+    const entry = value.projects.find(item => item.projectId === projectId)
+    change({ ...value, projects: entry
+      ? value.projects.map(item => item.projectId === projectId ? { ...item, ...patch } : item)
+      : [...value.projects, { projectId, allowApi: false, ...patch }] })
   }
   async function checkExecutor() {
     setChecking(true)
-    setChecked(undefined)
-    setCheckError('')
+    resetCheck()
     try {
-      setChecked(await request<NonNullable<typeof checked>>('/experiences/check-executor', 'POST', { executorId: value.executorId }))
-    } catch (error) { setCheckError(message(error)) }
+      const result = await request<{ status: 'ready' | 'unknown'; message: string }>('/experiences/check-executor', 'POST', { executorId: value.executorId })
+      finishCheck(result.status, result.status === 'unknown' ? serverMessage(result.message ?? '') : undefined)
+    } catch (error) {
+      finishCheck('failed', message(error))
+    }
     finally { setChecking(false) }
   }
+  const passed = !checking && outcome === 'ready'
+  const checkLabel = checking ? tr('experiences.testing')
+    : passed ? tr('experiences.testPassed')
+    : outcome === 'unknown' ? tr('experiences.testUnconfirmed')
+    : outcome === 'failed' ? tr('experiences.testFailed')
+    : tr('experiences.test')
   return <>
     <div className="field">
       <span id={executorLabel}>{tr('preferences.defaultExecutor')}</span>
       <div className="directory-address">
         <select value={value.executorId} aria-labelledby={executorLabel} aria-describedby={`${executorLabel}-hint`} disabled={checking}
           onChange={event => {
-            setChecked(undefined)
-            setCheckError('')
+            resetCheck()
             change({ ...value, executorId: event.target.value, projects: value.projects.map(item => ({ ...item, allowApi: false })) })
           }}>
           <option value="">{tr('experiences.chooseAgentOrApi')}</option><ExecutorOptions catalog={catalog} purpose="optimization" />
         </select>
-        <button type="button" className="button" disabled={checking || !hasExecutor(catalog, value.executorId, 'optimization')}
-          onClick={() => void checkExecutor()}>{checking ? tr('experiences.testing') : tr('experiences.test')}</button>
+        <button type="button" className="button scan-executor-check" aria-live="polite" data-state={passed ? 'passed' : undefined}
+          title={passed ? tr('experiences.testPassed') : undefined}
+          disabled={checking || !hasExecutor(catalog, value.executorId, 'optimization')}
+          onClick={() => void checkExecutor()}>{passed
+            ? <><SelectedIcon size={16} aria-hidden="true" /><span className="copy-feedback">{checkLabel}</span></>
+            : checkLabel}</button>
       </div>
       <small id={`${executorLabel}-hint`}>{tr('experiences.localEnginesMayUseRemoteModel')}</small>
-      {checked && <small role="status">{checked.status === 'ready' ? tr('experiences.testPassed') : tr('config.authenticationUnconfirmed')} · {serverMessage(checked.message ?? '')}</small>}
-      <ErrorLine text={checkError} />
+      {reason?.kind === 'unknown' && <small role="status">{reason.text}</small>}
+      {reason?.kind === 'failed' && <ErrorLine text={reason.text} />}
     </div>
     <div className="form-columns">
       <Field label={tr('experiences.lookbackDays')}><input type="number" min={1} max={90} required value={value.lookbackDays || ''}
@@ -311,23 +347,43 @@ function ScanOptionsFields({ catalog, value, change }: {
       <Field label={tr('experiences.intervalHours')}><input type="number" min={1} max={168} required value={value.intervalHours || ''}
         onChange={event => change({ ...value, intervalHours: Number(event.target.value) })} /></Field>
     </div>
-      <div className="stack"><strong>{tr('experiences.projectsToScan')}</strong>
-        {projects.map(project => {
-          const entry = value.projects.find(item => item.projectId === project.id)
-          return <div className="stack" key={project.id}>
-            <Check checked={selectedId.has(project.id)} onChange={checked => change({ ...value, projects: checked
-              ? [...value.projects, { projectId: project.id, allowApi: false }] : value.projects.filter(item => item.projectId !== project.id) })}>{project.name}</Check>
-            {entry && <>
-              <Field label={tr('experiences.iterations')}><select value={entry.iterationId ?? ''}
-                onChange={event => editScope(project.id, { iterationId: event.target.value || undefined })}>
-                <option value="">{tr('experiences.entireProject')}</option>{catalog.iterations.filter(item => item.projectId === project.id && (!item.archivedAt || item.id === entry.iterationId))
-                  .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-              </select></Field>
-              {external && <Check checked={entry.allowApi} onChange={allowApi => editScope(project.id, { allowApi })}>
-                {tr('experiences.cloudConsent')} </Check>}
-            </>}
-          </div>
-        })}
+      <div className="field">
+        <span id={projectsLabel}>{tr('experiences.projectsToScan')}</span>
+        <div className="scan-project-options" role="group" aria-labelledby={projectsLabel}>
+          {projects.map(project => {
+            const selected = selectedId.has(project.id)
+            const entry = value.projects.find(item => item.projectId === project.id)
+            const rangeLabel = `${projectsLabel}-${project.id}`
+            return <div className="scan-project-card" key={project.id} data-selected={selected || undefined}>
+              <button type="button" className="scan-project-card-toggle" aria-pressed={selected}
+                onClick={() => {
+                  if (selected) {
+                    const remaining = value.projects.filter(item => item.projectId !== project.id)
+                    // 自动总结至少需要一个参与项目，取消最后一个项目时同时关闭，避免保存按钮被禁用
+                    change({ ...value, projects: remaining, enabled: value.enabled && remaining.length > 0 })
+                  } else {
+                    change({ ...value, projects: [...value.projects, { projectId: project.id, allowApi: false }] })
+                  }
+                }}>
+                <ProjectIcon project={project} size={18} />
+                <span className="scan-project-card-label">{project.name}</span>
+                {selected && <SelectedIcon size={14} aria-hidden="true" />}
+              </button>
+              <div className="scan-project-card-settings">
+                <div className="scan-project-range">
+                  <span id={rangeLabel}>{tr('experiences.iterations')}</span>
+                  <select aria-labelledby={rangeLabel} value={entry?.iterationId ?? ''}
+                    onChange={event => editScope(project.id, { iterationId: event.target.value || undefined })}>
+                    <option value="">{tr('experiences.entireProject')}</option>{catalog.iterations.filter(item => item.projectId === project.id && (!item.archivedAt || item.id === entry?.iterationId))
+                      .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </div>
+                {external && <Check checked={entry?.allowApi ?? false} onChange={allowApi => editScope(project.id, { allowApi })}>
+                  {tr('experiences.cloudConsent')} </Check>}
+              </div>
+            </div>
+          })}
+        </div>
       </div>
   </>
 }

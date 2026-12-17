@@ -397,6 +397,88 @@
 .learning-results > div > div + div { margin-top: 7px; border-top: 1px solid var(--line); }
 .learning-results small { display: block; color: var(--muted); font-size: 12px; }
 .quality-notes p { margin-top: 6px; padding-inline-start: 18px; }
+.scan-executor-check { min-width: 112px; }
+.scan-executor-check[data-state="passed"],
+.scan-executor-check[data-state="passed"]:hover:not(:disabled) {
+  color: var(--ok);
+  border-color: var(--ok-line);
+  background: var(--ok-soft);
+}
+.scan-project-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: 8px;
+  align-items: start;
+}
+.scan-project-card {
+  display: grid;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.scan-project-card:has(.scan-project-card-toggle:hover) {
+  border-color: var(--brand-500);
+  box-shadow: var(--shadow-sm);
+}
+.scan-project-card[data-selected] {
+  background: var(--brand-tint);
+  border-color: var(--brand-tint-2);
+  box-shadow: inset 0 0 0 1px var(--brand-tint-2);
+}
+.scan-project-card-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 7px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: calc(var(--radius-md) - 1px);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: color var(--dur) var(--ease);
+}
+.scan-project-card-toggle:hover { color: var(--brand-ink); }
+.scan-project-card[data-selected] .scan-project-card-toggle { color: var(--brand-ink); font-weight: 650; }
+.scan-project-card-toggle > .project-icon { align-self: center; }
+.scan-project-card-label { flex: 1; min-width: 0; }
+.scan-project-card-toggle > svg:last-child { flex: none; opacity: .85; }
+.scan-project-card-toggle:focus-visible { outline-offset: -2px; }
+.scan-project-card-settings {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--line);
+}
+.scan-project-card[data-selected] .scan-project-card-settings { border-top-color: var(--brand-tint-2); }
+.scan-project-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.scan-project-range > span {
+  flex: none;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.scan-project-range > select {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  padding: 5px 30px 5px 10px;
+  font-size: 12.5px;
+}
 /* Strategy body already indents once; keep sibling notes flush with cards/lists. */
 .quality-notes .strategy-dashboard p { margin-top: 0; padding-inline-start: 0; }
 @container (max-width: 540px) {
