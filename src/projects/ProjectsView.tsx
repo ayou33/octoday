@@ -278,7 +278,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
                 </span>}
               </span><span className="recent-task-states">
                 <span className="caption task-schedule-status">任务状态 · <TaskScheduleStatus status={planStatus} endDate={planEndDate} today={today} /></span>
-                <LatestExecutionStatus status={latest.status} showLabel />
+                <LatestExecutionStatus status={latest.status} blocker={latest.resultBlocker} showLabel />
               </span>
             </button>) :
               <div className="panel-note">新建任务后，可从这里回看目标、使用的上下文和结果。</div>)}

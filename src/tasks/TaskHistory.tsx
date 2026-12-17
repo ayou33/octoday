@@ -206,7 +206,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
       <td className="history-type"><span className="task-type-label" data-task-type={run.taskType ? 'explicit' : 'auto'}>{taskTypeLabel(run.taskType)}</span></td>
       <td className="history-status"><TaskScheduleStatus status={planStatus} endDate={planEndDate} />{planStatus && <small>{source.iterationId ? '继承迭代排期' : '项目任务排期'}</small>}</td>
       <td className="history-execution"><div className="history-execution-line">
-        <LatestExecutionStatus status={latest.status} />
+        <LatestExecutionStatus status={latest.status} blocker={latest.resultBlocker} />
         {(latest.readOnly || latest.forcedParallel || latest.hasProposal) && <div className="history-execution-tags">
           <ExecutionBadge run={latest} />
           {latest.hasProposal && <span className="chip">已生成方案</span>}

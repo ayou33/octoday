@@ -1,3 +1,4 @@
+import { resultBlocker } from '../../shared/result-blocker.ts'
 import { isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
 import { engineCapabilities } from '../../shared/engines.ts'
 import type { Conversation, ConversationBranch, ConversationTurn, Run, StageSnapshot } from '../../shared/contracts.ts'
@@ -43,7 +44,7 @@ export function conversationTurns(store: Store, run: Run, compact = false): Conv
     const engine = stage.engine && store.getExecutor(stage.engine.id)
     const allowFork = !run.templateName && run.stages.length === 1 && !!attempt.sessionId && !run.archivedAt
       && (run.status === 'succeeded' || run.status === 'interrupted') && !!engine && !isApiExecutor(engine) && engineCapabilities(engine.provider).fork
-    const evidence = { files: attempt.fileChanges?.total, test: attempt.test && { code: attempt.test.code, ms: attempt.test.ms } }
+    const evidence = { resultBlocker: resultBlocker(attempt.status, attempt.output), files: attempt.fileChanges?.total, test: attempt.test && { code: attempt.test.code, ms: attempt.test.ms } }
     const current = [...recorded.values()].filter(turn => turn.stage === stageIndex && turn.attempt === attempt.number)
     if (current.length) {
       for (const turn of current) {

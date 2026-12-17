@@ -1,3 +1,4 @@
+import { resultBlocker } from '../../../shared/result-blocker.ts'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
@@ -64,6 +65,7 @@ export function RunExecutionPanel({
   visibleTabs: readonly (readonly [RunTab, string])[]; diagnostics: boolean; onSelectTab: (key: RunTab) => void
   onApproval: (mode: string | undefined) => void; children: ReactNode
 }) {
+  const blocked = resultBlocker(status, run.attempts[run.stageIndex]?.at(-1)?.output)
   return <section className="panel event-panel" data-execution-state={executionState}>
     <div className="panel-header"><div className="run-exec-summary">
       <div className="run-exec-title">
@@ -71,7 +73,7 @@ export function RunExecutionPanel({
         {stage.engine && current?.sessionId && <SessionIdCopy key={current.sessionId} id={current.sessionId} api={isApiExecutor(stage.engine)} />}
       </div>
       <div className="run-exec-status">
-        <Status status={status} label={pending && proposalApproval(pending) ? '方案待确认' : hasProposal ? '已生成方案' : executionStatusLabels[status]} announce />
+        <Status status={status} blocker={blocked} label={pending && proposalApproval(pending) ? '方案待确认' : hasProposal ? '已生成方案' : executionStatusLabels[status]} announce />
         {sessionWait && <SessionWaitControl deadlineAt={sessionWait.deadlineAt} disabled={busy} reset={onResetWait} />}
       </div>
       {metaParts.length > 0 && <span className="run-exec-meta" title={`${metaParts.join(' · ')}\n${timeTooltip}`}>{metaParts.join(' · ')}</span>}

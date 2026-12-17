@@ -21,7 +21,7 @@ export function taskAttention(store: Store, scope: { projectId?: string; iterati
     AND (? IS NULL OR s.id = ?)
     AND (NOT ? OR EXISTS (SELECT 1 FROM task_attention_item_resolutions WHERE run_id = s.id))
     AND (s.status IN ('waiting_approval','waiting_input','waiting_stage','interrupted','failed')
-      OR (s.status = 'succeeded' AND (json_array_length(s.json, '$.openReviewIds') > 0 OR json_extract(s.json, '$.stageNeedsReview') = 1
+      OR (s.status = 'succeeded' AND (json_extract(s.json, '$.resultBlocker') IS NOT NULL OR json_array_length(s.json, '$.openReviewIds') > 0 OR json_extract(s.json, '$.stageNeedsReview') = 1
         OR EXISTS (SELECT 1 FROM task_notices AS n WHERE n.run_id = s.id AND json_extract(n.json, '$.label') = '执行结束，验收需处理'))))
     ORDER BY s.updated_at DESC, s.id DESC`)
     .all(scope.projectId ?? null, scope.projectId ?? null, scope.iterationId ?? null, scope.iterationId ?? null,
@@ -54,6 +54,7 @@ export function taskAttention(store: Store, scope: { projectId?: string; iterati
         summary.status === 'interrupted' ? '核对中断现场并继续任务' : '查看失败原因或重试')
       continue
     }
+    if (summary.resultBlocker && !children.length) add('blocked', summary.resultBlocker)
     const rootId = store.runRootId(summary.id) ?? summary.id
     if (!deliveries.has(rootId)) deliveries.set(rootId, store.taskDelivery(rootId))
     const delivery = deliveries.get(rootId)
@@ -73,7 +74,7 @@ export function taskAttention(store: Store, scope: { projectId?: string; iterati
       add('review', blocker.message, { id: `${run.id}:verification:${blocker.stage}:${blocker.attempt}`, evidence: blocker, stage: blocker.name })
     }
   }
-  const priority: Record<TaskAttentionKind, number> = { approval: 0, reply: 0, advance: 0, recovery: 1, failed: 1, review: 2 }
+  const priority: Record<TaskAttentionKind, number> = { approval: 0, reply: 0, advance: 0, recovery: 1, failed: 1, blocked: 1, review: 2 }
   return result.sort((left, right) => priority[left.kind] - priority[right.kind])
 }
 

@@ -115,7 +115,7 @@ export function ExecutionRecords({ conversation, branch, turns, activeTurnId, fo
                   ? <span className="conversation-turn-url" key={index} title={url}>{text}</span> : text)}</span>
               </a></h3>
               <span className="caption">{[turn.stageName, dateTime(turn.at)].filter(Boolean).join(' · ')}</span>
-              <Status status={turn.status} label={executionStatusLabels[turn.status]} />
+              <Status status={turn.status} blocker={turn.resultBlocker} label={executionStatusLabels[turn.status]} />
             </div>
             <button type="button" className="conversation-turn-toggle" aria-expanded={expanded} aria-controls={detailsId}
               onClick={() => setExpansion(current => ({ activeTurnId, overrides: {

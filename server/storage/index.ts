@@ -1,3 +1,4 @@
+import { resultBlocker } from '../../shared/result-blocker.ts'
 import { offeredProposal, proposalBody } from '../../shared/proposal.ts'
 import { invalidateEvidence } from '../run/learning.ts'
 import { ScheduledTasks, taskPlanOverlap, taskPlanStart } from './scheduled-tasks.ts'
@@ -500,7 +501,7 @@ export class Store {
     const root = rootId ?? (continuation && this.db.prepare('SELECT root_id FROM run_summaries WHERE id = ?').get(continuation.parentId)?.root_id) ?? id
     const effectiveTaskType = attempts.flat().findLast(item => item.projectExperiences?.length && item.focus)?.focus?.type
     const summary: RunSummary = {
-      readOnly, forcedParallel,
+      readOnly, forcedParallel, resultBlocker: resultBlocker(status, attempts[stageIndex]?.at(-1)?.output),
       ...(!templateName && status === 'succeeded' && offeredProposal({ continuation, goal }, attempts[stageIndex]?.at(-1)) && proposalBody(attempts[stageIndex]?.at(-1)?.output) && { hasProposal: true }),
       ...(effectiveTaskType && { effectiveTaskType }),
       id, title, taskType, status, stageIndex, started, createdAt, updatedAt, durationMs, archivedAt, projectId: project.id, projectName: project.name, templateName,

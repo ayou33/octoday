@@ -1,3 +1,4 @@
+import { resultBlocker } from '../../shared/result-blocker.ts'
 import type { Run } from '../../shared/contracts.ts'
 import type { TaskNotification } from '../../shared/task-notifications.ts'
 import { verificationBlockers } from './task-delivery.ts'
@@ -21,6 +22,8 @@ export function taskNotices(run: Run, at: string): TaskNotice[] {
   }
   if (run.status !== 'succeeded') return []
   const blocker = verificationBlockers(run)[0]
+  const reason = resultBlocker(run.status, attempt?.output)
+  if (reason && !blocker) return [{ ...scope, key: `${key}:succeeded`, kind: 'failed', label: '执行受阻，请查看结果', detail: reason }]
   const hasReviewList = !!run.reviewItems?.length
   return [{ ...scope, key: `${key}:succeeded`, kind: blocker ? 'failed' : 'completed',
     label: blocker ? '执行结束，验收需处理' : hasReviewList ? '执行完成，待逐项验收' : '任务完成',

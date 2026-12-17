@@ -1,3 +1,4 @@
+import { resultBlocker } from '../../shared/result-blocker.ts'
 import type { Attempt, Run } from '../../shared/contracts.ts'
 
 export type RunAlert = { kind: 'error' | 'warning' | 'info'; label: string; text: string }
@@ -9,8 +10,8 @@ const text = (value?: string | null) => (value ?? '').trim()
 
 // 同一个位置只放最需要处理的问题：操作错误优先，其次是任务级错误、当前尝试和阶段验收。
 export function runAlert({ run, attempt, actionError = '' }: {
-  run: Pick<Run, 'error'>
-  attempt?: Pick<Attempt, 'error' | 'test' | 'analysisError' | 'acceptance'>
+  run: Pick<Run, 'error'> & Partial<Pick<Run, 'status'>>
+  attempt?: Pick<Attempt, 'error' | 'test' | 'analysisError' | 'acceptance' | 'output'>
   actionError?: string
 }): RunAlert | undefined {
   const action = text(actionError)
@@ -40,6 +41,9 @@ export function runAlert({ run, attempt, actionError = '' }: {
       text: acceptanceMessage || acceptanceFallback[acceptance.status],
     }
   }
+
+  const reason = run.status && resultBlocker(run.status, attempt?.output)
+  if (reason) return { kind: 'warning', label: '执行受阻', text: reason }
 
   const analysis = text(attempt?.analysisError)
   if (analysis) return { kind: 'warning', label: '任务警告', text: analysis }

@@ -33,7 +33,7 @@ export function IterationPlanDialog({ iteration, close, onReport }: { iteration:
           return <li key={source.id}>
             <a className="plan-linked-task-row" href={`#/runs/${encodeURIComponent(latest.id)}`}>
               <span className="plan-linked-task-title">{source.title}</span>
-              <LatestExecutionStatus status={latest.status} showLabel />
+              <LatestExecutionStatus status={latest.status} blocker={latest.resultBlocker} showLabel />
               <ChevronRight className="plan-linked-task-arrow" size={15} aria-hidden="true" />
             </a>
           </li>

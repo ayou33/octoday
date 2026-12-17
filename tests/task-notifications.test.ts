@@ -1,3 +1,6 @@
+import { resultBlocker } from '../shared/result-blocker.ts'
+import { taskAttention, setTaskAttentionResolved } from '../server/run/task-attention.ts'
+import { runAlert } from '../src/run/run-alert.ts'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
@@ -134,4 +137,34 @@ test('Linux 在支持时附加打开任务操作，旧版 notify-send 仍可显�
   const legacy = createDesktopNotifier('linux', async (_file, args) => { calls.push(args); return '' }, () => assert.fail('旧版不支持通知操作'))
   await legacy(desktopNotice, desktopOrigin)
   assert.deepEqual(calls.at(-1), ['--expire-time=10000', '--', 'OctoDay · 等待授权', '--草稿 &lt;代码&gt; &amp; 引号'])
+})
+
+test('执行器正常返回但明确报告任务暂停时，通知、待办、摘要与详情一致', async t => {
+  const store = new Store(':memory:')
+  const workflow = new Workflow(store, () => defaultPreferences, () => '')
+  t.after(async () => { await workflow.close(); store.close() })
+  const project = store.saveConfig('projects', { name: '示例', directory: process.cwd(), description: '', testCommand: null })
+  const engine = store.saveConfig('engines', { name: 'Cursor', provider: 'cursor', executable: '', mode: 'agent', model: '' })
+  const run = await workflow.dispatch({ requestId: randomUUID(), projectId: project.id, engineId: engine.id, goal: '实现卡片', brief: '', start: false })
+  const reason = '任务暂停：Figma MCP 未就绪'
+  run.status = 'succeeded'
+  run.attempts[0] = [{ number: 1, status: 'succeeded', startedAt: run.createdAt, output: '## **' + reason + '**\n\n未改任何代码。' }]
+  store.saveRun(run)
+  store.saveRun(run)
+  assert.deepEqual(store.listTaskNotices().map(n => [n.kind, n.label, n.detail]), [['failed', '执行受阻，请查看结果', reason]])
+  assert.equal(store.summaries()[0].resultBlocker, reason)
+  assert.equal(store.getRun(run.id)?.status, 'succeeded')
+  assert.equal(runAlert({ run, attempt: run.attempts[0][0] })?.text, reason)
+  const [item] = taskAttention(store, {})
+  assert.equal(item.kind, 'blocked')
+  setTaskAttentionResolved(store, run.id, item.id, item.resolutionRevision!, true)
+  assert.deepEqual(taskAttention(store, {}), [])
+})
+
+test('普通说明、已恢复、引用和未结束的输出不触发受阻提醒', () => {
+  for (const text of ['阻塞原因：无', '任务暂停功能已实现', '只读分析结束，未改任何代码', '任务暂停后已恢复', '任务受阻：权限问题已解决', '> 任务暂停', '已完成\n阻塞原因：无', '如果任务受阻，请联系我']) {
+    assert.equal(resultBlocker('succeeded', text), undefined)
+  }
+  assert.equal(resultBlocker('running', '任务暂停'), undefined)
+  assert.equal(resultBlocker('succeeded', '执行结果：无法继续实施，缺少权限'), '无法继续实施，缺少权限')
 })

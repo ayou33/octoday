@@ -195,6 +195,7 @@ export function archivedRun(run: Run, archivedAt: string): ArchivedRun {
 }
 
 export type RunSummary = Pick<Run, 'readOnly' | 'forcedParallel' | 'id' | 'title' | 'taskType' | 'status' | 'stageIndex' | 'started' | 'createdAt' | 'updatedAt' | 'archivedAt' | 'durationMs'> & {
+  resultBlocker?: string
   hasProposal?: boolean
   effectiveTaskType?: string
   projectId: string; projectName: string; iterationId?: string; iterationName?: string; templateName: string; stageName: string; stageCount: number
@@ -216,6 +217,7 @@ export type RunEvent = {
 }
 
 export type ConversationTurn = {
+  resultBlocker?: string
   id: string; runId: string; stage: number; stageName?: string; attempt: number; seq?: number; end?: number
   input: string; goalImages?: InlineImage[]; reply?: string; supplements?: string[]; at: string; status: RunStatus
   nativeId?: string; canFork?: boolean; legacy?: boolean; handoff?: Handoff; detailsPending?: boolean

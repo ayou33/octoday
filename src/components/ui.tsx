@@ -31,7 +31,9 @@ const statusIcons: Record<RunStatus, LucideIcon> = {
   succeeded: CircleCheck, failed: CircleX, stopped: Square, interrupted: TriangleAlert,
 }
 
-export function Status({ status, announce, label = statusLabels[status] }: { status: RunStatus; announce?: boolean; label?: string }) {
+export function Status({ status, announce, blocker, label = statusLabels[status] }: { status: RunStatus; blocker?: string; announce?: boolean; label?: string }) {
+  if (blocker && status === 'succeeded') return <span className="status status--interrupted" title={blocker} role={announce ? 'status' : undefined}>
+    <TriangleAlert size={12} aria-hidden="true" />执行受阻</span>
   const Icon = statusIcons[status]
   return <span className={`status status--${status}`} role={announce ? 'status' : undefined}><Icon size={12} aria-hidden="true" />{label}</span>
 }

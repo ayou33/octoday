@@ -13,7 +13,7 @@ export function TaskScheduleStatus({ status, endDate, today }: { status?: PlanSt
   </span>
 }
 
-export function LatestExecutionStatus({ status, showLabel = false }: { status: RunStatus; showLabel?: boolean }) {
-  const value = <Status status={status} label={executionStatusLabels[status]} />
+export function LatestExecutionStatus({ status, blocker, showLabel = false }: { status: RunStatus; blocker?: string; showLabel?: boolean }) {
+  const value = <Status blocker={blocker} status={status} label={executionStatusLabels[status]} />
   return showLabel ? <span className="latest-execution-status"><span className="caption">最近执行</span>{value}</span> : value
 }
