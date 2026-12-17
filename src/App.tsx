@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, Inbox, Settings2, Sparkle } from 'lucide-react'
+import { ChevronDown, ChevronRight, Inbox, Settings, Settings2, Sparkle } from 'lucide-react'
 import type { Iteration, Project, Run } from '../shared/contracts.ts'
 import type { ReviewItem } from '../shared/task-review.ts'
 import { effectiveInstructions } from '../shared/instructions.ts'
@@ -33,17 +33,43 @@ const AboutView = lazy(() => import('./about/AboutView.tsx').then(module => ({ d
 const TaskDialog = lazy(() => import('./tasks/TaskDialog.tsx').then(module => ({ default: module.TaskDialog })))
 const FirstReadOnlyTask = lazy(() => import('./tasks/FirstReadOnlyTask.tsx').then(module => ({ default: module.FirstReadOnlyTask })))
 const ContinueTaskDialog = lazy(() => import('./tasks/ContinueTaskDialog.tsx').then(module => ({ default: module.ContinueTaskDialog })))
-const workspacePages: Page[] = ['projects', 'runs', 'plans', 'experiences', 'help', 'about']
-const configurationPages: Page[] = ['settings', 'templates', 'commands', 'accounts', 'prompts', 'preferences', 'storage']
+const workspacePages: Page[] = ['projects', 'runs', 'plans', 'experiences']
+const supportPages: Page[] = ['help', 'about']
 const catalogFreePages = new Set<Page>(['help', 'about'])
+const navigationGroups = [
+  { label: '执行配置', icon: Settings2, pages: ['settings', 'accounts', 'templates', 'commands', 'prompts'] },
+  { label: '系统设置', icon: Settings, pages: ['preferences', 'storage'] },
+] satisfies { label: string; icon: typeof Settings; pages: Page[] }[]
+
+function revealLink(link: Element | null) {
+  link?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
+function NavigationGroup({ group, page, renderLink }: {
+  group: typeof navigationGroups[number]; page: Page; renderLink: (page: Page) => React.ReactNode
+}) {
+  const { label, icon: Icon, pages } = group
+  const id = useId()
+  const links = useRef<HTMLDivElement>(null)
+  const active = pages.some(item => item === page)
+  const [open, setOpen] = useState(active)
+  useLayoutEffect(() => {
+    if (active) setOpen(true)
+  }, [active, page])
+  useLayoutEffect(() => {
+    if (open) revealLink(links.current?.querySelector('[aria-current]') ?? links.current?.firstElementChild ?? null)
+  }, [open])
+  return <>
+    <button type="button" className="nav-config-toggle" aria-expanded={open} aria-controls={id}
+      onClick={() => setOpen(value => !value)}><Icon size={17} aria-hidden="true" />{label}<ChevronDown className="nav-config-chevron" size={14} aria-hidden="true" /></button>
+    <div ref={links} className="nav-config-links" id={id} role="group" aria-label={label} hidden={!open}>
+      {pages.map(renderLink)}
+    </div>
+  </>
+}
 
 export function App() {
   const [route, setRoute] = useState(() => readRoute(window.location.hash))
-  const [configurationOpen, setConfigurationOpen] = useState(() => configurationPages.includes(route.page))
-  const configurationId = useId()
-  useEffect(() => {
-    if (configurationPages.includes(route.page)) setConfigurationOpen(true)
-  }, [route.page])
   const { historyScope } = route
   const viewport = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
@@ -136,7 +162,7 @@ export function App() {
       : page === 'runs' && runningCount > 0
         ? { count: runningCount, title: `${runningCount} 个执行中任务`, prefix: '' as const }
         : undefined
-    return <a key={page} href={pageHash(page)} aria-current={active ? 'page' : undefined}
+    return <a key={page} ref={active ? revealLink : undefined} href={pageHash(page)} aria-current={active ? 'page' : undefined}
       aria-label={badge ? `${label}，${badge.title}` : undefined} className={active ? 'active' : ''}>
       {live ? <Sparkle size={18} strokeWidth={1.8} className="nav-running-sparkle" aria-hidden="true" />
         : <Icon size={18} strokeWidth={1.8} />}
@@ -147,13 +173,12 @@ export function App() {
   return <div className="app">
     <aside className="sidebar"><a className="brand" href="#/projects"><img className="brand-logo" src="/octoday-logo.svg" alt="OctoDay 星期八" width={169} height={40} /></a>
       <nav aria-label="工作区">
-        <div className="nav-label">工作区</div>
-        <div className="workbench-links">{workspacePages.map(navLink)}</div>
-        <button type="button" className="nav-config-toggle" aria-expanded={configurationOpen} aria-controls={configurationId}
-          onClick={() => setConfigurationOpen(open => !open)}><Settings2 size={17} aria-hidden="true" />配置<ChevronDown className="nav-config-chevron" size={14} aria-hidden="true" /></button>
-        <div className="nav-config-links" id={configurationId} role="group" aria-label="配置" hidden={!configurationOpen}>
-          {configurationPages.map(navLink)}
+        <div className="nav-main">
+          <div className="nav-label">工作区</div>
+          <div className="workbench-links">{workspacePages.map(navLink)}</div>
+          {navigationGroups.map(group => <NavigationGroup key={group.label} group={group} page={route.page} renderLink={navLink} />)}
         </div>
+        <div className="nav-support">{supportPages.map(navLink)}</div>
       </nav>
       <div className="sidebar-footer">
         <div className="service-indicator"><i data-status={service} aria-hidden="true" /><div><strong>{service === 'ready' ? '本机服务在线' : service === 'loading' ? '正在连接' : '本机服务未连接'}</strong><small>本地数据</small></div></div>

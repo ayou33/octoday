@@ -225,7 +225,9 @@ button:disabled { cursor: default; opacity: .5; }
   height: auto;
 }
 
-.sidebar nav { display: grid; gap: 3px; margin-top: 34px; overflow-y: auto; }
+.sidebar nav { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-top: 34px; }
+.nav-main { display: grid; gap: 3px; overflow-y: auto; }
+.nav-support { display: grid; gap: 3px; margin-top: auto; padding-block: 12px; }
 .workbench-links, .nav-config-links:not([hidden]) { display: grid; gap: 3px; }
 .nav-config-links { margin-inline-start: 11px; padding-inline-start: 8px; border-inline-start: 1px solid var(--line); }
 .nav-label {
