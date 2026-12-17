@@ -121,11 +121,13 @@
   font-weight: 600;
 }
 
+.instruction-menu, .instruction-preview-body {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+}
 .instruction-menu {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 4px);
-  left: 0;
   width: min(360px, 90vw);
   max-height: 260px;
   overflow: auto;
@@ -173,24 +175,23 @@
 }
 
 .instruction-preview {
-  margin-top: 6px;
-  color: var(--ink-2);
   font-size: 12px;
-  background: var(--surface-2);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-sm);
+  color: var(--ink-2);
 }
-.instruction-preview summary {
-  padding: 5px 8px;
-  cursor: pointer;
-}
+.instruction-preview:not(:has(> span)) { display: contents; }
 .instruction-preview-body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 220px;
+  width: min(440px, 90vw);
   overflow: auto;
-  padding: 0 8px 8px;
+  overflow-wrap: anywhere;
+  padding: 10px;
+  background: var(--surface);
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
 }
 .instruction-preview-list {
   display: flex;

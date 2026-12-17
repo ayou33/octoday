@@ -1,3 +1,4 @@
+import { inputCaret } from '../rich-text/useInstructionPopover.ts'
 import { useEffect, useId, useRef, useState } from 'react'
 import { FileOutput, ListEnd, MessageSquarePlus, Play, Send } from 'lucide-react'
 import { runFollowupMaxLength } from '../../shared/contracts.ts'
@@ -7,7 +8,7 @@ import type { RichTextValue } from '../rich-text/RichTextContent.tsx'
 import { RichTextInput } from '../rich-text/RichTextInput.tsx'
 import { InstructionMenu } from '../rich-text/InstructionMenu.tsx'
 import { InstructionPreview } from '../rich-text/InstructionPreview.tsx'
-import { flattenInstructionGroups, instructionMenuGroups, slashQuery } from '../rich-text/instruction-menu.ts'
+import { flattenInstructionGroups, instructionDeletion, instructionMenuGroups, slashQuery } from '../rich-text/instruction-menu.ts'
 import { RunBorderRibbon } from './RunBorderRibbon.tsx'
 
 export type GuidanceMode =
@@ -136,6 +137,14 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange, in
     setDrafts(current => ({ ...current, draft: '', goal: emptyGoal() }))
   }
 
+  function removeInstruction(start: number, to: number) {
+    pendingCaret.current = start
+    setDrafts(current => ({ ...current, draft: draft.slice(0, start) + draft.slice(to) }))
+    setMenuDismissed(null)
+    setError('')
+    setReceipt('')
+  }
+
   function chooseFollowupInstruction(item: InstructionChoice) {
     if (!followupSlash) return
     const inserted = `/${item.name} `
@@ -239,7 +248,8 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange, in
         : <div className="instruction-input-shell" data-instruction-menu-open={followupMenuOpen ? 'true' : undefined}>
           <input ref={input} type="text" aria-label={formLabel} aria-invalid={!!error} aria-busy={submitting}
             autoComplete="off" enterKeyHint="send" maxLength={runFollowupMaxLength} readOnly={submitting || mode.kind === 'idle'} value={draft}
-            placeholder={receipt || hint} title={error || receipt || hint}
+            placeholder={receipt || hint} title={error || (draft ? undefined : receipt || hint)}
+            onBlur={() => setMenuDismissed(followupMenuKey)}
             onSelect={event => setCursor(event.currentTarget.selectionStart ?? event.currentTarget.value.length)}
             onCompositionStart={() => setComposing(true)}
             onCompositionEnd={event => {
@@ -256,6 +266,15 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange, in
               setReceipt('')
             }} onKeyDown={event => {
               if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
+              const field = event.currentTarget
+              if (!field.readOnly && field.selectionStart === field.selectionEnd) {
+                const range = instructionDeletion(draft, field.selectionStart ?? 0, event.nativeEvent, instructions ?? [], projectId)
+                if (range) {
+                  event.preventDefault()
+                  removeInstruction(range.start, range.to)
+                  return
+                }
+              }
               if (followupMenuOpen) {
                 if (event.key === 'Escape') {
                   event.preventDefault()
@@ -284,7 +303,7 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange, in
                 return
               }
             }} />
-          {followupMenuOpen && <InstructionMenu groups={followupGroups} activeIndex={menuActive}
+          {followupMenuOpen && <InstructionMenu anchor={() => input.current ? inputCaret(input.current) : undefined} groups={followupGroups} activeIndex={menuActive}
             onSelect={chooseFollowupInstruction} onHover={setMenuActive} />}
         </div>}
       {actions.map(({ value, label, Icon, enabled, detail, shortcut }) => <span className="run-guidance-control" key={value}>
@@ -294,7 +313,7 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange, in
           {label}{detail && <small>{detail}</small>}
         </span>
       </span>)}
-      {!rich && instructions !== undefined && <InstructionPreview className="run-guidance-preview" text={draft}
+      {!rich && instructions !== undefined && <InstructionPreview host={input} className="run-guidance-preview" text={draft}
         instructions={instructions} projectId={projectId} />}
     </form>
     {rich && error && <p className="caption run-guidance-error" role="alert">{error}</p>}

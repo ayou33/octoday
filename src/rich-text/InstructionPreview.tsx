@@ -1,9 +1,11 @@
-import { useMemo } from 'react'
+import { inputCaret, useInstructionPopover } from './useInstructionPopover.ts'
+import { useLayoutEffect, useMemo, useState, type RefObject } from 'react'
 import { parseInstructionCommands, resolveInstruction, snapshotInstructions } from '../../shared/instructions.ts'
 import type { InstructionChoice } from '../../shared/contracts.ts'
 import { isSkill, skillPathUnavailableNote } from '../../shared/skills.ts'
 
-export function InstructionPreview({ text, instructions, projectId, className }: {
+export function InstructionPreview({ text, instructions, projectId, className, host }: {
+  host: RefObject<HTMLElement | null>
   text: string
   instructions: readonly InstructionChoice[]
   projectId?: string
@@ -17,10 +19,55 @@ export function InstructionPreview({ text, instructions, projectId, className }:
     }
     return [...found.values()]
   }, [text, instructions, projectId])
-  if (!snapshot.instructions.length && !unknown.length) return null
-  return <details className={`instruction-preview${className ? ' ' + className : ''}`}>
-    <summary>将展开为…{snapshot.instructions.length ? ` · ${snapshot.instructions.length} 条指令` : ''}</summary>
-    <div className="instruction-preview-body">
+  const [anchor, setAnchor] = useState<(() => DOMRect | ReturnType<typeof inputCaret>) | null>(null)
+  const panel = useInstructionPopover(() => anchor?.(), 260, 0)
+  useLayoutEffect(() => setAnchor(null), [text])
+  useLayoutEffect(() => {
+    const element = host.current
+    if (!element || !snapshot.instructions.length) return
+    let hovered: Element | number | null = null
+    const move = (event: MouseEvent) => {
+      if (element.parentElement?.dataset.instructionMenuOpen) return close()
+      if (element instanceof HTMLInputElement) {
+        for (const item of snapshot.instructions) {
+          const left = inputCaret(element, item.start).left
+          if (event.clientX >= left && event.clientX <= inputCaret(element, item.start + item.name.length + 1).left) {
+            if (hovered === item.start && panel.current) return
+            hovered = item.start
+            setAnchor(() => () => inputCaret(element, item.start))
+            return
+          }
+        }
+      } else {
+        const mark = (event.target as Element).closest('.rich-command')
+        if (mark) {
+          if (hovered === mark && panel.current) return
+          hovered = mark
+          setAnchor(() => () => mark.getBoundingClientRect())
+          return
+        }
+      }
+      setAnchor(null)
+    }
+    const leave = (event: MouseEvent) => {
+      if (!panel.current?.contains(event.relatedTarget as Node | null)) setAnchor(null)
+    }
+    const close = () => setAnchor(null)
+    element.addEventListener('mousemove', move)
+    element.addEventListener('mouseleave', leave)
+    element.addEventListener('keydown', close)
+    element.addEventListener('scroll', close, true)
+    return () => {
+      element.removeEventListener('mousemove', move)
+      element.removeEventListener('mouseleave', leave)
+      element.removeEventListener('keydown', close)
+      element.removeEventListener('scroll', close, true)
+    }
+  }, [host, panel, snapshot])
+  if (!anchor && !unknown.length) return null
+  return <div className={`instruction-preview${className ? ' ' + className : ''}`}>
+    {!!unknown.length && <span>未注册的 {unknown.join('、')} 将按普通文本发送。</span>}
+    {anchor && <div ref={panel} popover="manual" className="instruction-preview-body" onMouseLeave={() => setAnchor(null)}>
       {!!snapshot.instructions.length && <ul className="instruction-preview-list">
         {snapshot.instructions.map((item, index) => <li key={`${item.start}-${item.name}-${index}`}>
           <div className="instruction-preview-heading">
@@ -40,7 +87,6 @@ export function InstructionPreview({ text, instructions, projectId, className }:
         <span>最终注入正文</span>
         <pre>{snapshot.injected}</pre>
       </div>}
-      {!!unknown.length && <p className="instruction-preview-hint">未注册的 {unknown.join('、')} 将按普通文本发送。</p>}
-    </div>
-  </details>
+    </div>}
+  </div>
 }

@@ -17,7 +17,7 @@ import { isSkill } from '../../shared/skills.ts'
 import type { RichImage, RichTextValue } from './RichTextContent.tsx'
 import { InstructionMenu } from './InstructionMenu.tsx'
 import { InstructionPreview } from './InstructionPreview.tsx'
-import { flattenInstructionGroups, instructionMenuGroups, slashQuery } from './instruction-menu.ts'
+import { flattenInstructionGroups, instructionDeletion, instructionMenuGroups, slashQuery } from './instruction-menu.ts'
 import { ErrorLine } from '../components/ui.tsx'
 
 const schema = new Schema({ nodes: {
@@ -68,7 +68,7 @@ function commandDecorations(doc: EditorNode, instructions: readonly InstructionC
       const instruction = resolveInstruction(command.name, instructions, projectId)
       if (!instruction) continue
       decorations.push(Decoration.inline(pos + command.start, pos + command.start + 1 + command.name.length, {
-        class: 'rich-command', title: `将按 /${command.name} 展开`,
+        class: 'rich-command',
       }))
     }
     previous = node.text.slice(-1)
@@ -187,8 +187,17 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
         view.updateState(next)
         if (!skipMenu) updateMenu(view, next)
       },
-      handleKeyDown(_view, event) {
+      handleKeyDown(view, event) {
         if (event.isComposing || event.keyCode === 229) return false
+        const { doc, selection } = view.state
+        if (selection.empty && (event.key === 'Backspace' || event.key === 'Delete')) {
+          const range = instructionDeletion(doc.textBetween(0, doc.content.size, '', '\uFFFC'), selection.from,
+            event, latest.current.instructions ?? [], latest.current.projectId)
+          if (range) {
+            view.dispatch(view.state.tr.delete(range.start, range.to).scrollIntoView())
+            return true
+          }
+        }
         const current = menuRef.current
         if (!current) return false
         const items = flattenInstructionGroups(instructionMenuGroups(latest.current.instructions ?? [], current.query))
@@ -287,13 +296,13 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
     <span id={id} className={compact ? 'visually-hidden' : undefined} onClick={() => editor.current?.focus()}>{label}</span>
     <div className="rich-input-shell" data-instruction-menu-open={menu ? 'true' : undefined}>
       <div ref={host} className={value.text || value.images.length ? '' : 'rich-empty'} />
-      {menu && <InstructionMenu groups={groups} activeIndex={activeIndex}
+      {menu && <InstructionMenu anchor={() => editor.current?.coordsAtPos(menu.to)} groups={groups} activeIndex={activeIndex}
         onSelect={item => selectRef.current(item.name)}
         onHover={index => { activeRef.current = index; setActiveIndex(index) }} />}
     </div>
     {!hideHint && <small id={id + '-hint'}>可粘贴图片，点击图片可预览，也可用退格或 Delete 删除；输入 / 可引用指令；按住 Ctrl 或 ⌘ 点击链接可打开。</small>}
     <ErrorLine text={error} />
-    {instructions !== undefined && <InstructionPreview text={value.text} instructions={instructions} projectId={projectId} />}
+    {instructions !== undefined && <InstructionPreview host={host} text={value.text} instructions={instructions} projectId={projectId} />}
     <RichImagePreview src={preview} onClose={() => { setPreview(null); editor.current?.focus() }} />
   </div>
 }

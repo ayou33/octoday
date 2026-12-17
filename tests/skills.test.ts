@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { Catalog, Engine, Project, Skill } from '../shared/contracts.ts'
-import { effectiveInstructions, instructionConflicts, resolveInstruction, snapshotInstructions } from '../shared/instructions.ts'
+import { effectiveInstructions, instructionConflicts, resolveInstruction, snapshotInstructions, withoutSkillMarkers } from '../shared/instructions.ts'
 import { parseSkillMarkdown, skillDescriptionMaxLength, skillPathUnavailableNote, skillPromptDescription } from '../shared/skills.ts'
 import type { ManualSkillSource, SkillSourceStatus } from '../shared/skills.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
@@ -112,12 +112,11 @@ test('技能快照只注入名称、说明和源路径，截断与路径可读�
   assert.equal(readable.instructions[0]?.source, 'skill')
   assert.equal(readable.instructions[0]?.scope, 'project')
   assert.equal(readable.instructions[0]?.body, '检查改动风险')
-  assert.equal(readable.section, [
-    '## 本次指令',
-    '- 技能 /review-changes：检查改动风险',
-    `  源路径：${skill.path}`,
-    '  （需要时按路径读取该技能说明并执行）',
-  ].join('\n'))
+  assert.match(readable.section, /无关或缺少必要资源时直接跳过/)
+  assert.ok(readable.section.startsWith('## 可选技能\n'))
+  assert.ok(readable.section.endsWith(`- 技能 review-changes：检查改动风险\n  源路径：${skill.path}`))
+  assert.doesNotMatch(readable.section, /本次指令/)
+  assert.ok(readable.injected.endsWith('\n\n## 用户消息\n登录页\n继续'))
   assert.ok(!readable.injected.includes('SECRET_SKILL_BODY'))
   const unreadable = snapshotInstructions('/review-changes', [{ ...skill, pathReadable: false }], 'p1')
   assert.ok(unreadable.section.includes(`  ※ ${skillPathUnavailableNote}`))
@@ -132,6 +131,21 @@ test('技能快照只注入名称、说明和源路径，截断与路径可读�
   assert.ok(cut.section.length < longDescription.length + 200)
   const withLong = snapshotInstructions('/review-changes', [{ ...skill, description: longDescription, pathReadable: true }], 'p1')
   assert.ok(withLong.instructions[0]?.truncated)
+})
+
+test('混合输入按用途分组，技能标记不会进入指令参数或任务正文', () => {
+  const text = '/review /inspect 页面 https://example.com/a\n/unknown 保留'
+  const snapshot = snapshotInstructions(text, [
+    { name: 'review', enabled: true, body: '核对 {{input}}' },
+    { name: 'inspect', enabled: true, kind: 'skill', path: '/tools/inspect/SKILL.md', description: '检查页面' },
+  ])
+  assert.equal(snapshot.original, text)
+  assert.ok(snapshot.section.startsWith('## 本次指令（强调与补充）\n- /review：核对 页面 https://example.com/a\n\n## 可选技能\n'))
+  assert.ok(snapshot.injected.endsWith('## 用户消息\n/review 页面 https://example.com/a\n/unknown 保留'))
+  assert.doesNotMatch(snapshot.injected, /\/inspect /)
+  const split = text.indexOf('/inspect')
+  assert.equal(withoutSkillMarkers(text.slice(split), snapshot.skillMarkers, split), '页面 https://example.com/a\n/unknown 保留')
+  assert.equal(withoutSkillMarkers(text, undefined), text)
 })
 
 test('技能路径可读性根据执行器和项目文件权限判断', () => {
@@ -158,10 +172,10 @@ test('技能路径可读性根据执行器和项目文件权限判断', () => {
   try {
     const snapshot = instructionSnapshot(store, { ...project, directory: '/project' }, '/project-skill\n/user-skill', [projectSkill, userSkill],
       [{ name: '任务执行', engine: api } as never], true)
-    assert.ok(snapshot.section.includes('技能 /project-skill'))
+    assert.ok(snapshot.section.includes('技能 project-skill'))
     assert.equal(snapshot.instructions[0]?.pathReadable, true)
     assert.equal(snapshot.instructions[1]?.pathReadable, false)
-    assert.ok(snapshot.section.includes(`技能 /user-skill：说明\n  源路径：${userSkill.path}\n  （需要时按路径读取该技能说明并执行）\n  ※ ${skillPathUnavailableNote}`))
+    assert.ok(snapshot.section.includes(`技能 user-skill：说明\n  源路径：${userSkill.path}\n  ※ ${skillPathUnavailableNote}`))
   } finally { store.close() }
 })
 
@@ -222,9 +236,10 @@ test('任务提示词注入技能章节、保存快照且不内联 SKILL.md 正�
   const projectSkill = (await scanner.forProject(store, project)).find(item => item.name === 'review-changes')!
   const input = { requestId: randomUUID(), projectId: project.id, engineId: engine.id, brief: '', goal: '/review-changes 登录页\n/user-check 补充检查' }
   const preview = await workflow.previewNewTask(input, 0)
-  assert.match(preview.text, /## 本次指令\n- 技能 \/review-changes：检查本次改动的风险和回归\n  源路径：/)
-  assert.match(preview.text, /- 技能 \/user-check：用户级检查\n  源路径：/)
-  assert.ok(preview.text.indexOf('## 本次指令') < preview.text.indexOf('## 任务目标'))
+  assert.match(preview.text, /## 可选技能\n.+\n- 技能 review-changes：检查本次改动的风险和回归\n  源路径：/)
+  assert.match(preview.text, /- 技能 user-check：用户级检查\n  源路径：/)
+  assert.ok(preview.text.indexOf('## 可选技能') < preview.text.indexOf('## 任务目标'))
+  assert.match(preview.text, /## 任务目标\n登录页\n补充检查/)
   assert.ok(!preview.text.includes('SECRET_SKILL_BODY'))
   assert.ok(!preview.text.includes('USER_SECRET_BODY'))
 
@@ -242,21 +257,21 @@ test('任务提示词注入技能章节、保存快照且不内联 SKILL.md 正�
 
   store.setSkillEnabled(projectSkill.id, false)
   const next = await workflow.previewNewTask({ ...input, requestId: randomUUID(), goal: '/review-changes 再次检查' }, 0)
-  assert.doesNotMatch(next.text, /技能 \/review-changes/)
+  assert.doesNotMatch(next.text, /技能 review-changes/)
   assert.doesNotMatch(next.text, /SECRET_SKILL_BODY/)
 
   const manualRoot = join(h.dir, 'manual-skills')
   await writeSkill(manualRoot, '.', 'manual-check', '---\nname: manual-check\ndescription: 手动目录检查\n---\nMANUAL_SECRET_BODY')
   const manualSource = store.saveManualSkillSource({ path: manualRoot })
   const manualPreview = await workflow.previewNewTask({ ...input, requestId: randomUUID(), goal: '/manual-check 检查' }, 0)
-  assert.match(manualPreview.text, /技能 \/manual-check：手动目录检查\n  源路径：/)
+  assert.match(manualPreview.text, /技能 manual-check：手动目录检查\n  源路径：/)
   assert.ok(!manualPreview.text.includes('MANUAL_SECRET_BODY'))
   await writeSkill(manualRoot, 'nested', 'manual-added', '---\nname: manual-added\ndescription: 新登记技能\n---\n')
   const addedPreview = await workflow.previewNewTask({ ...input, requestId: randomUUID(), goal: '/manual-added 检查' }, 0)
-  assert.match(addedPreview.text, /技能 \/manual-added：新登记技能/)
+  assert.match(addedPreview.text, /技能 manual-added：新登记技能/)
   store.deleteManualSkillSource(manualSource.id)
   const removedPreview = await workflow.previewNewTask({ ...input, requestId: randomUUID(), goal: '/manual-check 检查' }, 0)
-  assert.doesNotMatch(removedPreview.text, /技能 \/manual-check/)
+  assert.doesNotMatch(removedPreview.text, /技能 manual-check/)
 })
 
 test('HTTP 提供技能查询、刷新、启停并汇总到 catalog', { timeout: 30000 }, async t => {

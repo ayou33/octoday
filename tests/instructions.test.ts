@@ -156,7 +156,7 @@ test('展开快照记录原始文本、命中条目和最终注入章节', () =>
     ['review', '登录页', 'custom', 'global'],
   ])
   assert.equal(snapshot.instructions[1]?.body, '检查 登录页 风险')
-  assert.equal(snapshot.section, `## 本次指令\n- /fix：${presetFixInstruction.body}\n- /review：检查 登录页 风险`)
+  assert.equal(snapshot.section, `## 本次指令（强调与补充）\n- /fix：${presetFixInstruction.body}\n- /review：检查 登录页 风险`)
   assert.equal(snapshot.injected, `${snapshot.section}\n\n${text}`)
 })
 
@@ -174,7 +174,7 @@ test('任务提示词在目标前注入本次指令并保存快照，已保存�
   const goal = '/review 登录页\n补充说明'
   const input = { requestId: randomUUID(), projectId: project.id, engineId: engine.id, brief: '', goal }
   const preview = await workflow.previewNewTask(input, 0)
-  assert.match(preview.text, /## 本次指令\n- \/review：检查 登录页 风险\n\n## 任务目标\n\/review 登录页\n补充说明/)
+  assert.match(preview.text, /## 本次指令（强调与补充）\n- \/review：检查 登录页 风险\n\n## 任务目标\n\/review 登录页\n补充说明/)
   assert.ok(preview.text.indexOf('## 本次指令') < preview.text.indexOf('## 任务目标'))
 
   const run = await workflow.dispatch(input)
@@ -184,19 +184,19 @@ test('任务提示词在目标前注入本次指令并保存快照，已保存�
   const promptEvent = store.history(finished.id, 0).find(event => event.kind === 'input')
   const sentText = (promptEvent?.data as { text: string }).text
   assert.equal(sentText, preview.text)
-  assert.equal(finished.instructionSnapshot?.section, '## 本次指令\n- /review：检查 登录页 风险')
-  assert.equal(finished.instructionSnapshot?.injected, '## 本次指令\n- /review：检查 登录页 风险\n\n' + goal)
+  assert.equal(finished.instructionSnapshot?.section, '## 本次指令（强调与补充）\n- /review：检查 登录页 风险')
+  assert.equal(finished.instructionSnapshot?.injected, '## 本次指令（强调与补充）\n- /review：检查 登录页 风险\n\n' + goal)
 
   const saved = await workflow.dispatch({ ...input, requestId: randomUUID(), goal: '/review 保存前', start: false })
   assert.match(saved.instructionSnapshot?.section ?? '', /检查 保存前 风险/)
   store.saveInstruction({ ...instruction, body: '更新后的正文：{{input}}' }, instruction.id)
   const savedPreview = await workflow.previewPrompt(saved.id, 0)
-  assert.match(savedPreview.text, /## 本次指令\n- \/review：更新后的正文：保存前/)
+  assert.match(savedPreview.text, /## 本次指令（强调与补充）\n- \/review：更新后的正文：保存前/)
   await workflow.start(saved.id)
   await workflow.waitForCleanup()
   assert.match(workflow.requireRun(saved.id).instructionSnapshot?.section ?? '', /更新后的正文：保存前/)
   const savedInput = store.history(saved.id, 0).find(event => event.kind === 'input')
-  assert.match((savedInput?.data as { text: string }).text, /## 本次指令\n- \/review：更新后的正文：保存前/)
+  assert.match((savedInput?.data as { text: string }).text, /## 本次指令（强调与补充）\n- \/review：更新后的正文：保存前/)
 
   const failedInput = { ...input, requestId: randomUUID(), goal: '/review FIXTURE_GOAL_IMAGE' }
   const failed = await workflow.dispatch(failedInput)
@@ -216,7 +216,7 @@ test('任务提示词在目标前注入本次指令并保存快照，已保存�
   assert.equal(retried.attempts[0]?.length, 2)
   assert.match((retriedPrompts.at(-1)?.data as { text: string }).text, /更新后的正文：FIXTURE_GOAL_IMAGE/)
   assert.doesNotMatch((retriedPrompts.at(-1)?.data as { text: string }).text, /第三次修改/)
-  assert.equal(workflow.requireRun(finished.id).instructionSnapshot?.section, '## 本次指令\n- /review：检查 登录页 风险')
+  assert.equal(workflow.requireRun(finished.id).instructionSnapshot?.section, '## 本次指令（强调与补充）\n- /review：检查 登录页 风险')
 })
 
 test('追加消息按共享规则展开并保存快照，排队消息沿用提交时定义', { timeout: 30000 }, async t => {
@@ -238,7 +238,7 @@ test('追加消息按共享规则展开并保存快照，排队消息沿用提�
   await workflow.followup(run.id, '/review 补充指令 排队', undefined, 'next')
   const queued = workflow.requireRun(run.id).queuedFollowups?.[0]
   assert.ok(queued?.instructionSnapshot)
-  assert.equal(queued.instructionSnapshot.section, '## 本次指令\n- /review：检查 补充指令 排队 风险')
+  assert.equal(queued.instructionSnapshot.section, '## 本次指令（强调与补充）\n- /review：检查 补充指令 排队 风险')
   assert.match(queued.instructionSnapshot.injected, /\/review 补充指令 排队$/)
   store.saveInstruction({ ...instruction, body: '修改后的正文：{{input}}' }, instruction.id)
   const approval = waiting.pending.find(item => item.type === 'approval')!
@@ -261,8 +261,8 @@ test('追加消息按共享规则展开并保存快照，排队消息沿用提�
   const followupInput = store.history(run.id, 0).filter(event => event.kind === 'input' && event.name === '补充消息').at(-1)
   assert.ok(followupInput)
   const snapshot = (followupInput.data as { instructionSnapshot?: { section: string; injected: string } }).instructionSnapshot
-  assert.equal(snapshot?.section, '## 本次指令\n- /review：检查 补充指令 排队 风险')
-  assert.match(snapshot?.injected ?? '', /## 本次指令\n- \/review：检查 补充指令 排队 风险\n\n\/review 补充指令 排队/)
+  assert.equal(snapshot?.section, '## 本次指令（强调与补充）\n- /review：检查 补充指令 排队 风险')
+  assert.match(snapshot?.injected ?? '', /## 本次指令（强调与补充）\n- \/review：检查 补充指令 排队 风险\n\n\/review 补充指令 排队/)
   assert.doesNotMatch(JSON.stringify(followupInput.data), /修改后的正文/)
 })
 

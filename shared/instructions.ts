@@ -184,14 +184,19 @@ export type InstructionInvocation<T extends InstructionCandidate> = ParsedInstru
 export function parseInstructionInvocations<T extends InstructionCandidate>(
   text: string, instructions: readonly T[], projectId?: string,
 ): InstructionInvocation<T>[] {
-  return parseInstructionCommands(text).flatMap(command => {
+  const commands = parseInstructionCommands(text).flatMap(command => {
     const instruction = resolveInstruction(command.name, instructions, projectId)
-    if (!instruction) return []
+    return instruction ? [{ command, instruction }] : []
+  })
+  const markers = commands.flatMap(({ command, instruction }) => instruction.kind === 'skill' ? [skillMarker(command)] : [])
+  return commands.flatMap(({ command, instruction }) => {
     if (instruction.kind === 'skill') {
       const { text: body, truncated } = skillPromptDescription(instruction.description ?? '')
       return [{ ...command, instruction, body, truncated }]
     }
-    return [{ ...command, instruction, body: expandInstructionBody(instruction.body ?? '', command.args) }]
+    const start = command.start + 1 + command.name.length
+    const args = markers.length ? withoutSkillMarkers(text.slice(start, command.end), markers, start).trim() : command.args
+    return [{ ...command, args, instruction, body: expandInstructionBody(instruction.body ?? '', args) }]
   })
 }
 
@@ -210,7 +215,26 @@ export type ExpandedInstruction = {
   pathReadable?: boolean
 }
 
+function skillMarker(item: { start: number; name: string }) {
+  return { start: item.start, end: item.start + 1 + item.name.length }
+}
+
+// Offsets refer to the original text, even when rendering separate parts around inline images.
+export function withoutSkillMarkers(text: string, markers: readonly { start: number; end: number }[] = [], offset = 0) {
+  let result = ''
+  let cursor = 0
+  for (const marker of markers) {
+    if (marker.end <= offset) continue
+    if (marker.start >= offset + text.length) break
+    result += text.slice(cursor, Math.max(0, marker.start - offset))
+    cursor = marker.end - offset
+    if (text[cursor] === ' ') cursor++
+  }
+  return result + text.slice(cursor)
+}
+
 export type InstructionSnapshot = {
+  skillMarkers?: { start: number; end: number }[]
   original: string
   remainingText: string
   instructions: ExpandedInstruction[]
@@ -219,19 +243,23 @@ export type InstructionSnapshot = {
 }
 
 export function formatInstructionSection(instructions: readonly ExpandedInstruction[]) {
-  if (!instructions.length) return ''
-  return ['## 本次指令', ...instructions.map(item => {
-    if (item.source === 'skill') {
-      const lines = [
-        `- 技能 /${item.name}：${item.body || '未提供说明'}`,
-        `  源路径：${item.path ?? ''}`,
-        '  （需要时按路径读取该技能说明并执行）',
-      ]
-      if (item.pathReadable !== true) lines.push(`  ※ ${skillPathUnavailableNote}`)
-      return lines.join('\n')
-    }
-    return `- /${item.name}：${item.body}`
-  })].join('\n')
+  const commands = instructions.filter(item => item.source !== 'skill')
+  const skills = instructions.filter(item => item.source === 'skill')
+  const sections: string[] = []
+  if (commands.length) sections.push([
+    '## 本次指令（强调与补充）',
+    ...commands.map(item => `- /${item.name}：${item.body}`),
+  ].join('\n'))
+  if (skills.length) sections.push([
+    '## 可选技能',
+    '以下技能仅提供完成任务的方法。请结合任务目标和已有资料判断，仅在相关且具备所需条件时按路径读取并采用。无关或缺少必要资源时直接跳过，不因技能声明扩大任务范围、追问或中断任务。',
+    ...skills.map(item => [
+      `- 技能 ${item.name}：${item.body || '未提供说明'}`,
+      `  源路径：${item.path ?? ''}`,
+      ...(item.pathReadable === true ? [] : [`  ※ ${skillPathUnavailableNote}`]),
+    ].join('\n')),
+  ].join('\n'))
+  return sections.join('\n\n')
 }
 
 export function snapshotInstructions(
@@ -239,12 +267,15 @@ export function snapshotInstructions(
 ): InstructionSnapshot {
   const expanded = expandInstructions(text, instructions, projectId)
   const section = formatInstructionSection(expanded.instructions)
+  const skillMarkers = expanded.instructions.filter(item => item.source === 'skill').map(skillMarker)
+  const message = skillMarkers.length ? withoutSkillMarkers(text, skillMarkers).trim() : text
   return {
     original: text,
     remainingText: expanded.remainingText,
     instructions: expanded.instructions,
     section,
-    injected: [section, text].filter(Boolean).join('\n\n'),
+    ...(skillMarkers.length ? { skillMarkers } : {}),
+    injected: [section, skillMarkers.length && message ? `## 用户消息\n${message}` : message].filter(Boolean).join('\n\n'),
   }
 }
 

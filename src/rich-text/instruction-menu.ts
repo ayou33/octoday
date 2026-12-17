@@ -1,3 +1,4 @@
+import { parseInstructionCommands, resolveInstruction } from '../../shared/instructions.ts'
 import type { InstructionChoice } from '../../shared/contracts.ts'
 import { isSkill } from '../../shared/skills.ts'
 
@@ -37,4 +38,16 @@ export function instructionMenuGroups(items: readonly InstructionChoice[], query
 
 export function flattenInstructionGroups(groups: readonly InstructionMenuGroup[]) {
   return groups.flatMap(group => group.items)
+}
+
+export function instructionDeletion(text: string, cursor: number, event: KeyboardEvent,
+  instructions: readonly InstructionChoice[], projectId?: string) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+    (event.key !== 'Backspace' && event.key !== 'Delete')) return
+  for (const { start, name } of parseInstructionCommands(text)) {
+    const end = start + name.length + 1
+    const to = end + Number(text[end] === ' ')
+    if ((event.key === 'Delete' ? cursor === start : cursor === end || cursor === to)
+      && resolveInstruction(name, instructions, projectId)) return { start, to }
+  }
 }

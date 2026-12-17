@@ -1050,5 +1050,4 @@ button.run-evidence-card-action:focus-visible { outline: 2px solid var(--brand-6
   .trail-body { padding: 10px; }
 }
 .run-guidance .instruction-input-shell { min-width: 0; }
-.run-guidance .instruction-menu { top: auto; bottom: calc(100% + 8px); }
 .run-guidance .instruction-preview { grid-column: 1 / -1; margin-top: 0; }

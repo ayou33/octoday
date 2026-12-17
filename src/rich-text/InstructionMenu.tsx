@@ -1,15 +1,22 @@
+import { useLayoutEffect } from 'react'
+import { useInstructionPopover } from './useInstructionPopover.ts'
 import type { InstructionChoice } from '../../shared/contracts.ts'
 import { isSkill } from '../../shared/skills.ts'
 import type { InstructionMenuGroup } from './instruction-menu.ts'
 
-export function InstructionMenu({ groups, activeIndex, onSelect, onHover }: {
+export function InstructionMenu({ anchor, groups, activeIndex, onSelect, onHover }: {
+  anchor: () => { left: number; top: number; bottom: number } | undefined
   groups: readonly InstructionMenuGroup[]
   activeIndex: number
   onSelect: (item: InstructionChoice) => void
   onHover: (index: number) => void
 }) {
+  const ref = useInstructionPopover(anchor, 260, 5)
+  useLayoutEffect(() => {
+    ref.current?.querySelector('.is-active')?.scrollIntoView({ block: 'nearest' })
+  }, [activeIndex, ref])
   let index = -1
-  return <div className="instruction-menu" role="listbox" aria-label="指令菜单">
+  return <div ref={ref} popover="manual" className="instruction-menu" role="listbox" aria-label="指令菜单">
     {groups.length === 0 && <div className="instruction-menu-empty">没有匹配的指令</div>}
     {groups.map(group => <div className="instruction-menu-group" key={group.key} role="group" aria-label={group.label}>
       <div className="instruction-menu-label">{group.label}</div>
