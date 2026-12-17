@@ -17,20 +17,20 @@
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview/overview-dark.png">
-  <img src="docs/preview/overview-light.png" width="100%" alt="Three sample projects with iterations, deadlines, and recent tasks. Orbit is due tomorrow and has a recent cart subtotal fix.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview/en/overview-dark.png">
+  <img src="docs/preview/en/overview-light.png" width="100%" alt="Three sample projects with iterations, deadlines, and recent tasks. Orbit Store is due tomorrow and has a recent cart subtotal fix.">
 </picture>
 
 ## Yesterday's fix, today's regression test
 
-Yesterday you fixed a stale cart subtotal when shoppers switched product variants. Today you remember an edge case. Open the fix under **Orbit → Recent tasks** and click **Continue** (继续修改).
+Yesterday you fixed a stale cart subtotal when shoppers switched product variants. Today you remember an edge case. Open the fix under **Orbit Store → Recent tasks** and click **Continue**.
 
 > Add a regression test. Apply a coupon, then switch variants. Check that both the subtotal and the amount due update.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/preview/continue-task-dark.png">
-    <img src="docs/preview/continue-task-light.png" width="100%" alt="The follow-up dialog with the test request and options to resume or start a new session with a handoff summary">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/preview/en/continue-task-dark.png">
+    <img src="docs/preview/en/continue-task-light.png" width="100%" alt="The Continue dialog with the regression test request and options to resume the session or start a new session with a handoff">
   </picture>
 </p>
 
@@ -59,24 +59,24 @@ pnpm octoday dev
 Open [http://127.0.0.1:4317](http://127.0.0.1:4317). For a production build, run `pnpm octoday` to build and start the workbench.
 
 > [!NOTE]
-> The UI is currently in Chinese. The workbench listens on localhost only. Fresh installations store data in `.octoday/` inside the repository. Your chosen agent or provider API may send task content and relevant files to a model service.
+> The interface supports Simplified Chinese and English. The workbench listens on localhost only. Fresh installations store data in `.octoday/` inside the repository. Your chosen agent or provider API may send task content and relevant files to a model service.
 
 ## Try your first task
 
-1. **Register a project.** Open 项目与迭代, click 登记项目, choose a local code directory, and save.
-2. **Connect an executor.** Open 执行配置 → 引擎与 API. If you've installed and signed in to Codex CLI, click 检查连接. You can also [connect a different local agent](docs/configuration.en.md#local-agents), including Cursor, Claude Code, GitHub Copilot, OpenCode, or Antigravity.
-3. **Explore the code.** Open the dropdown beside 新建任务 and select 运行只读任务. Local Codex is the default. Once the check passes, enter the goal below and click 开始只读任务.
+1. **Register a project.** Open **Projects**, click **Add project**, choose a local code directory, and save.
+2. **Connect an executor.** Open **Execution → Engines & APIs**. If you've installed and signed in to Codex CLI, click **Check connection**. You can also [connect a different local agent](docs/configuration.en.md#local-agents), including Cursor, Claude Code, GitHub Copilot, OpenCode, or Antigravity.
+3. **Explore the code.** Open the dropdown beside **New task** and select **Run read-only task**. Local Codex is the default. Once the check passes, enter the goal below and click **Start read-only task**.
 
    > How would a new contributor get this project running locally? Find the startup command, required environment variables, and a minimal smoke test. Cite the file path for each answer and list anything you couldn't verify.
 
-4. **Check the result.** Follow live output in 执行过程 and review the answer in 任务概览. Try 继续修改 and ask for an onboarding checklist.
+4. **Check the result.** Follow live output in **Execution** and review the answer in **Overview**. Try **Continue** and ask for an onboarding checklist.
 
 <details>
 <summary>Using a provider API or another local engine for read-only tasks?</summary>
 
-In 引擎与 API, click 配置厂商 API, select a provider and model, enter your API key, and choose 执行与优化 or 仅任务执行. Save and check the connection. Enable 允许厂商 API 访问项目工作区 in project settings and select the configuration in the read-only dialog. The provider receives the task, project context, and files read on demand.
+In **Engines & APIs**, click **Configure provider API**, select a provider and model, enter your API key, and choose **Execution and optimization** or **Execution only**. Save and check the connection. Enable **Allow provider APIs to access the workspace** in project settings and select the configuration in the read-only dialog. The provider receives the task, project context, and files read on demand.
 
-Some local engines display 无法保证只读, meaning they cannot guarantee read-only access. For enforced read-only access, use Codex after its sandbox check passes.
+Some local engines display **Read-only access not guaranteed**, meaning they cannot guarantee read-only access. For enforced read-only access, use Codex after its sandbox check passes.
 
 </details>
 
@@ -84,4 +84,4 @@ Some local engines display 无法保证只读, meaning they cannot guarantee rea
 
 [Configuration & runtime](docs/configuration.en.md) · [Tasks, pipelines & context](docs/task-workflows.en.md) · [Development & HTTP API](docs/development.en.md)
 
-Open 帮助 in the workbench and search for step-by-step instructions and troubleshooting.
+Open **Help** in the workbench and search for step-by-step instructions and troubleshooting.
