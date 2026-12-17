@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useRef, useState } from 'react'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 import type { Conversation, Dispatch as TaskDispatch, Run, RunRecord, RunStatus } from '../../shared/contracts.ts'
@@ -101,7 +102,7 @@ export function useRunActions({
   async function saveTitle(value: string) {
     if (!canRename || actionInFlight.current) return
     const next = value.trim()
-    if (!next) { setTitleError('请输入任务名称'); return }
+    if (!next) { setTitleError(tr('run.enterATaskName')); return }
     if (next !== title) {
       const updated = await action('rename', { title: next }, setTitleError, titleId)
       if (!updated) return
@@ -116,7 +117,7 @@ export function useRunActions({
   async function retryRun(mode?: 'handoff') {
     let error = ''
     const updated = await action('retry', { refreshResources, refreshPromptTemplates, mode }, value => { error = value })
-    if (!updated) throw new Error(error || '重试尚未开始')
+    if (!updated) throw new Error(error || tr('run.retryHasNotStarted'))
     setStageOverride(null)
     setAttemptOverride(null)
     setTab('timeline')
@@ -138,7 +139,7 @@ export function useRunActions({
 
   async function deleteUnstarted() {
     const current = run!
-    if (!window.confirm(`永久删除任务「${current.title}」？此操作无法撤销。`)) return
+    if (!window.confirm(tr('run.deleteTaskPrompt', { name: current.title }))) return
     if (actionInFlight.current) return
     actionInFlight.current = true
     setBusyAction('delete')
@@ -163,7 +164,7 @@ export function useRunActions({
     try {
       const merged = mergeGoalAppend(currentRun, goal)
       if (!merged.text.trim() && !merged.images.length) {
-        onError('请输入要追加的任务目标')
+        onError(tr('run.enterAGoalToAppend'))
         return false
       }
       const payload = await taskGoalPayload(merged)
@@ -179,7 +180,7 @@ export function useRunActions({
         return true
       } catch (error) {
         setStartError(message(error))
-        return '目标已更新，请按开始任务继续'
+        return tr('run.goalUpdatedSelectStartTaskTo')
       }
     } catch (error) {
       const detail = message(error)
@@ -200,7 +201,7 @@ export function useRunActions({
     setActionError('')
     try {
       if (!goal.text.trim() && !goal.images.length) {
-        onError('请输入任务目标')
+        onError(tr('tasks.enterATaskGoal'))
         return false
       }
       const result = await request<Run>('/runs', 'POST', {
@@ -235,7 +236,7 @@ export function useRunActions({
     const goal = resumeProposal && !run?.attempts[stageIndex]?.at(-1)?.proposal?.text
       ? implementationInstruction : implementationGoal(text)
     if (goal.length > 100_000) {
-      setActionError('方案超出任务目标长度限制，请用「继续修改」指定实施范围。')
+      setActionError(tr('run.proposalTooLongUseContinueTo'))
       setPreview(undefined)
       return
     }
@@ -247,10 +248,10 @@ export function useRunActions({
     if (!canImplement || busy || draftDirty) return
     try {
       const full = await request<RunRecord>('/runs/' + encodeURIComponent(id))
-      if (!('attempts' in full) || full.revision !== run?.revision) throw new Error('任务已变化，请刷新后重试。')
+      if (!('attempts' in full) || full.revision !== run?.revision) throw new Error(tr('run.taskChangedRefreshAndTryAgain'))
       const attempt = full.attempts[stageIndex]?.at(-1)
       const text = attempt?.proposal?.text ?? proposalBody(splitHandoff(attempt?.output ?? '').text)
-      if (!text) throw new Error('未找到完整方案，请核对本轮回复。')
+      if (!text) throw new Error(tr('run.missingProposal'))
       if (attempt) setPreview({ id: proposalId(full, attempt), text })
     } catch (error) { setActionError(message(error)) }
   }

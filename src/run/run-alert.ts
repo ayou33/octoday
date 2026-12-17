@@ -1,10 +1,12 @@
+import { serverMessage } from '../i18n/server-errors.ts'
+import { tr } from '../i18n/index.ts'
 import { resultBlocker } from '../../shared/result-blocker.ts'
 import type { Attempt, Run } from '../../shared/contracts.ts'
 
 export type RunAlert = { kind: 'error' | 'warning' | 'info'; label: string; text: string }
 
-const acceptanceLabels = { unchecked: '未自动验收', failed: '验收未通过', blocked: '验收受阻' } as const
-const acceptanceFallback = { unchecked: '此阶段未配置自动验收。', failed: '阶段验收未通过。', blocked: '阶段验收受阻。' } as const
+const acceptanceLabels = { get unchecked() { return tr('run.notAutomaticallyVerified') }, get failed() { return tr('run.verificationFailed') }, get blocked() { return tr('run.verificationBlocked') } } as const
+const acceptanceFallback = { get unchecked() { return tr('run.verificationDisabled') }, get failed() { return tr('run.stageVerificationFailed') }, get blocked() { return tr('run.stageVerificationBlocked') } } as const
 
 const text = (value?: string | null) => (value ?? '').trim()
 
@@ -15,21 +17,21 @@ export function runAlert({ run, attempt, actionError = '' }: {
   actionError?: string
 }): RunAlert | undefined {
   const action = text(actionError)
-  if (action) return { kind: 'error', label: '任务错误', text: action }
+  if (action) return { kind: 'error', label: tr('run.taskError'), text: action }
 
   const task = text(run.error)
-  if (task) return { kind: 'error', label: '任务错误', text: task }
+  if (task) return { kind: 'error', label: tr('run.taskError'), text: serverMessage(task) }
 
   const failure = text(attempt?.error)
-  if (failure) return { kind: 'error', label: '任务错误', text: failure }
+  if (failure) return { kind: 'error', label: tr('run.taskError'), text: serverMessage(failure) }
 
   const test = attempt?.test
   const testError = text(test?.error)
-  if (testError) return { kind: 'error', label: '任务错误', text: testError }
+  if (testError) return { kind: 'error', label: tr('run.taskError'), text: serverMessage(testError) }
   if (test && test.code !== null && test.code !== 0) {
-    return { kind: 'error', label: '任务错误', text: `测试命令退出码 ${test.code}${test.signal ? `（${test.signal}）` : ''}，测试未通过。` }
+    return { kind: 'error', label: tr('run.taskError'), text: tr('run.testFailure', { code: test.code, signal: test.signal ? `（${test.signal}）` : '' }) }
   }
-  if (test?.signal) return { kind: 'error', label: '任务错误', text: `测试命令被信号 ${test.signal} 终止。` }
+  if (test?.signal) return { kind: 'error', label: tr('run.taskError'), text: tr('run.testSignal', { signal: test.signal }) }
 
   const acceptance = attempt?.acceptance
   const acceptanceMessage = text(acceptance?.message)
@@ -38,16 +40,16 @@ export function runAlert({ run, attempt, actionError = '' }: {
     return {
       kind: acceptance.status === 'unchecked' ? 'warning' : 'error',
       label: acceptanceLabels[acceptance.status],
-      text: acceptanceMessage || acceptanceFallback[acceptance.status],
+      text: serverMessage(acceptanceMessage) || acceptanceFallback[acceptance.status],
     }
   }
 
   const reason = run.status && resultBlocker(run.status, attempt?.output)
-  if (reason) return { kind: 'warning', label: '执行受阻', text: reason }
+  if (reason) return { kind: 'warning', label: tr('common.blocked'), text: reason }
 
   const analysis = text(attempt?.analysisError)
-  if (analysis) return { kind: 'warning', label: '任务警告', text: analysis }
-  if (unconfigured) return { kind: 'info', label: '未配置自动验收', text: acceptanceMessage || acceptanceFallback.unchecked }
+  if (analysis) return { kind: 'warning', label: tr('run.taskWarning'), text: serverMessage(analysis) }
+  if (unconfigured) return { kind: 'info', label: tr('run.automaticVerificationOff'), text: serverMessage(acceptanceMessage) || acceptanceFallback.unchecked }
 
   return undefined
 }

@@ -1,6 +1,7 @@
+import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
 import type { PlanDates } from '../../shared/plans.ts'
-import { planDateError } from '../../shared/plans.ts'
+import { planDateError } from '../i18n/plan-validation.ts'
 import { Dialog, EditForm } from '../components/ui.tsx'
 import { PlanDateFields } from '../plans/PlanDateFields.tsx'
 
@@ -20,15 +21,15 @@ export function TaskScheduleDialog({ dates, close, save, remove }: {
     }
   }
 
-  return <Dialog title={dates ? '编辑排期' : '设置排期'} onClose={dismiss}>
-    <EditForm submitLabel="保存" onClose={dismiss} saveLabel="移除排期" onSave={remove && (async () => {
-      if (window.confirm('移除排期？交付日期、排期状态、备注和延期说明会清除。任务及执行、验收记录会保留。')) await apply(remove)
+  return <Dialog title={dates ? tr('run.editSchedule') : tr('run.scheduleTask')} onClose={dismiss}>
+    <EditForm submitLabel={tr('common.save')} onClose={dismiss} saveLabel={tr('run.removeSchedule')} onSave={remove && (async () => {
+      if (window.confirm(tr('run.removeDatesStatusNotesAndDelay'))) await apply(remove)
     })} onSubmit={async () => {
       const error = planDateError(draft)
       if (error) throw new Error(error)
       await apply(() => save(draft))
     }}>
-      <PlanDateFields {...draft} endLabel="交付日期" disabled={saving}
+      <PlanDateFields {...draft} endLabel={tr('run.dueDate')} disabled={saving}
         onStartChange={startDate => setDraft(current => ({ ...current, startDate }))}
         onEndChange={endDate => setDraft(current => ({
           startDate: dates ? current.startDate : current.startDate || endDate,

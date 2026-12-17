@@ -1,6 +1,8 @@
+import { tr } from '../i18n/index.ts'
+import { attentionLabels } from '../i18n/labels.ts'
 import { useEffect, useState } from 'react'
 import { ArrowRight, Inbox } from 'lucide-react'
-import { attentionLabels, taskAttentionPath } from '../../shared/task-review.ts'
+import { taskAttentionPath } from '../../shared/task-review.ts'
 import type { TaskAttention } from '../../shared/task-review.ts'
 import type { Catalog } from '../../shared/contracts.ts'
 import { read, request } from '../api.ts'
@@ -52,7 +54,7 @@ export function TaskAttentionList({ catalog, dataDirectory, filters, attention }
     const stopping = action === 'stop'
     const revision = stopping ? item.stopRevision : item.resolutionRevision
     if (resolving || revision === undefined) return
-    if (stopping && !window.confirm(`结束「${item.title}」的本次执行？`)) return
+    if (stopping && !window.confirm(tr('tasks.endRun', { name: item.title }))) return
     setResolving(true)
     setActionError('')
     try {
@@ -72,53 +74,53 @@ export function TaskAttentionList({ catalog, dataDirectory, filters, attention }
     }
   }
 
-  return <section className="panel runs-panel" aria-label="待我处理">
+  return <section className="panel runs-panel" aria-label={tr('workspace.inbox')}>
     <div className="panel-header history-toolbar">
-      <div className="history-switch" role="group" aria-label="待办处理状态">
-        <button type="button" className="button compact" aria-pressed={!resolved} onClick={() => filter({ resolved: undefined })}>待处理</button>
-        <button type="button" className="button compact" aria-pressed={!!resolved} onClick={() => filter({ resolved: true })}>已处理</button>
+      <div className="history-switch" role="group" aria-label={tr('tasks.inboxStatus')}>
+        <button type="button" className="button compact" aria-pressed={!resolved} onClick={() => filter({ resolved: undefined })}>{tr('run.pending')}</button>
+        <button type="button" className="button compact" aria-pressed={!!resolved} onClick={() => filter({ resolved: true })}>{tr('tasks.resolved')}</button>
       </div>
       <div className="action-row history-filters">
-        <select aria-label="筛选待办项目" value={projectId ?? ''} onChange={event => filter({ projectId: event.target.value, iterationId: undefined })}>
-          <option value="">所有项目</option>
-          {projectId && !projects.has(projectId) && <option value={projectId}>原项目</option>}
+        <select aria-label={tr('tasks.filterInboxByProject')} value={projectId ?? ''} onChange={event => filter({ projectId: event.target.value, iterationId: undefined })}>
+          <option value="">{tr('tasks.allProjects')}</option>
+          {projectId && !projects.has(projectId) && <option value={projectId}>{tr('tasks.originalProject')}</option>}
           {[...projects].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
-        <select aria-label="筛选待办迭代" value={iterationId ?? ''} onChange={event => filter({ iterationId: event.target.value })}>
-          <option value="">所有迭代</option><option value="unassigned">未关联迭代</option>
-          {iterationId && iterationId !== 'unassigned' && !iterations.has(iterationId) && <option value={iterationId}>原迭代</option>}
+        <select aria-label={tr('tasks.filterInboxByIteration')} value={iterationId ?? ''} onChange={event => filter({ iterationId: event.target.value })}>
+          <option value="">{tr('tasks.allIterations')}</option><option value="unassigned">{tr('tasks.noIteration')}</option>
+          {iterationId && iterationId !== 'unassigned' && !iterations.has(iterationId) && <option value={iterationId}>{tr('tasks.originalIteration')}</option>}
           {[...iterations].filter(([, item]) => !projectId || item.projectId === projectId)
-            .map(([id, item]) => <option key={id} value={id}>{projectId ? item.name : `${projects.get(item.projectId) ?? '项目'} · ${item.name}`}</option>)}
+            .map(([id, item]) => <option key={id} value={id}>{projectId ? item.name : `${projects.get(item.projectId) ?? tr('projects.project')} · ${item.name}`}</option>)}
         </select>
-        <select aria-label="筛选待办动作" value={kind ?? ''} onChange={event => filter({ kind: event.target.value as AttentionFilters['kind'] })}>
-          <option value="">所有动作</option>
+        <select aria-label={tr('tasks.filterActions')} value={kind ?? ''} onChange={event => filter({ kind: event.target.value as AttentionFilters['kind'] })}>
+          <option value="">{tr('tasks.allActions')}</option>
           {Object.entries(attentionLabels).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
       </div>
-      <h2 className="history-count">{items ? `${items.length} 项${resolved ? '已处理' : '待处理'}` : resolved ? '已处理' : '待我处理'}</h2>
+      <h2 className="history-count">{items ? tr('tasks.actionCount', { count: items.length, label: resolved ? tr('tasks.resolved') : tr('run.pending') }) : resolved ? tr('tasks.resolved') : tr('workspace.inbox')}</h2>
     </div>
     <ErrorLine text={actionError || current?.error || ''} />
     {!resolved && handled && <div className="task-attention-feedback">
-      <span className="caption" role="status">已将「{handled.title}」中的该事项标为已处理。</span>
-      <button type="button" className="button compact plain" disabled={resolving} onClick={() => void updateAttention(handled, 'restore')}>撤销</button>
+      <span className="caption" role="status">{tr('tasks.resolvedMessage', { title: handled.title })}</span>
+      <button type="button" className="button compact plain" disabled={resolving} onClick={() => void updateAttention(handled, 'restore')}>{tr('run.withdraw')}</button>
     </div>}
     {items?.length ? <ul className="task-attention-list">{items.map(item =>
       <li key={item.id}><a href={attentionHash(filters, taskAttentionPath(item))}>
         <span className="task-attention-body">
           <strong>{item.title}</strong>
-          <small className="caption">{[item.project, item.iteration, item.stage, item.evidence && `第 ${item.evidence.attempt} 次尝试`].filter(Boolean).join(' · ')}</small>
+          <small className="caption">{[item.project, item.iteration, item.stage, item.evidence && tr('tasks.attemptNumber', { number: item.evidence.attempt })].filter(Boolean).join(' · ')}</small>
           {item.detail && <span>{item.detail}</span>}
         </span>
-        <span className="task-attention-state"><strong>{item.evidence?.kind === 'test' ? '测试待核对'
-          : item.evidence?.kind === 'files' ? '文件待核对' : attentionLabels[item.kind]}</strong>
+        <span className="task-attention-state"><strong>{item.evidence?.kind === 'test' ? tr('tasks.checkTests')
+          : item.evidence?.kind === 'files' ? tr('tasks.checkFiles') : attentionLabels[item.kind]}</strong>
           <small className="caption">{dateTime(item.updatedAt)}</small></span>
         <ArrowRight size={15} aria-hidden="true" />
       </a>{item.resolutionRevision !== undefined && <button type="button" className="button compact task-attention-resolve"
-        disabled={resolving} aria-label={`${resolved ? '恢复待办' : '标为已处理'} · ${item.title} · ${item.detail ?? attentionLabels[item.kind]}`}
-        onClick={() => void updateAttention(item, resolved ? 'restore' : 'resolve')}>{resolved ? '恢复待办' : '标为已处理'}</button>}
+        disabled={resolving} aria-label={`${resolved ? tr('tasks.reopen') : tr('tasks.markResolved')} · ${item.title} · ${item.detail ?? attentionLabels[item.kind]}`}
+        onClick={() => void updateAttention(item, resolved ? 'restore' : 'resolve')}>{resolved ? tr('tasks.reopen') : tr('tasks.markResolved')}</button>}
       {item.stopRevision !== undefined && <button type="button" className="button compact danger task-attention-resolve"
-        disabled={resolving} aria-label={`结束本次执行 · ${item.title}`} onClick={() => void updateAttention(item, 'stop')}>结束本次执行</button>}</li>)}</ul>
-      : items ? <Empty icon={Inbox} title={resolved ? '没有已处理事项' : '没有待处理任务'} />
-      : !current?.error && <div className="scope-body caption" role="status">正在读取待办事项…</div>}
+        disabled={resolving} aria-label={tr('tasks.endTask', { name: item.title })} onClick={() => void updateAttention(item, 'stop')}>{tr('tasks.endExecution')}</button>}</li>)}</ul>
+      : items ? <Empty icon={Inbox} title={resolved ? tr('tasks.noResolvedItems') : tr('tasks.inboxEmpty')} />
+      : !current?.error && <div className="scope-body caption" role="status">{tr('tasks.loadingInbox')}</div>}
   </section>
 }

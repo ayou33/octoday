@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { parallelFileWarning } from '../../shared/task-review.ts'
 import { File, FileDiff, ChevronRight } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
@@ -6,7 +7,7 @@ import { read } from '../api.ts'
 import { Empty, ErrorLine } from '../components/ui.tsx'
 import { fileBreakdown, fileCheckIssue } from './log/run-summary.ts'
 
-const labels = { added: '新增', modified: '修改', deleted: '删除', unknown: '有变更' }
+const labels = { get added() { return tr('run.added') }, get modified() { return tr('run.modified') }, get deleted() { return tr('tasks.delete') }, get unknown() { return tr('run.changed') } }
 const knownKinds = ['added', 'modified', 'deleted'] as const
 
 function FilePreview({ runId, stage, attempt, path, id }: {
@@ -24,16 +25,16 @@ function FilePreview({ runId, stage, attempt, path, id }: {
   }, [runId, stage, attempt, path])
 
   return <div id={id} className="file-preview-body">
-    {error ? <ErrorLine text={error} /> : preview === undefined ? <p role="status">正在读取变更预览…</p>
-      : preview === null ? <p>本次尝试没有保存该文件的文本预览。</p>
-        : preview.lines.length === 0 ? <p>文件没有文本行。</p> : <>
-          {preview.comparisonLimited && <p className="caption">改动范围较大，变更前后的区段可能包含未修改的行。</p>}
-          {preview.truncated && <p className="caption">部分内容超过预览长度，已省略。</p>}
-          <div className="file-preview-diff" role="region" aria-label="文本差异" tabIndex={0}>
+    {error ? <ErrorLine text={error} /> : preview === undefined ? <p role="status">{tr('run.loadingPreview')}</p>
+      : preview === null ? <p>{tr('run.noTextPreviewSavedForThis')}</p>
+        : preview.lines.length === 0 ? <p>{tr('run.noLinesOfText')}</p> : <>
+          {preview.comparisonLimited && <p className="caption">{tr('run.diffContextWarning')}</p>}
+          {preview.truncated && <p className="caption">{tr('run.previewTruncated')}</p>}
+          <div className="file-preview-diff" role="region" aria-label={tr('run.textDiff')} tabIndex={0}>
             {preview.lines.map(({ kind, text, before, after }, index) => <div className={`file-preview-line ${kind}`} key={index}>
-              <span className="file-preview-number" aria-label={before === undefined ? undefined : `变更前第 ${before} 行`}>{before}</span>
-              <span className="file-preview-number" aria-label={after === undefined ? undefined : `变更后第 ${after} 行`}>{after}</span>
-              <span aria-label={kind === 'added' ? '新增' : kind === 'deleted' ? '删除' : undefined}>{kind === 'added' ? '+' : kind === 'deleted' ? '−' : ''}</span>
+              <span className="file-preview-number" aria-label={before === undefined ? undefined : tr('run.oldLine', { number: before })}>{before}</span>
+              <span className="file-preview-number" aria-label={after === undefined ? undefined : tr('run.newLine', { number: after })}>{after}</span>
+              <span aria-label={kind === 'added' ? tr('run.added') : kind === 'deleted' ? tr('tasks.delete') : undefined}>{kind === 'added' ? '+' : kind === 'deleted' ? '−' : ''}</span>
               <code>{text}</code>
             </div>)}
           </div>
@@ -50,22 +51,22 @@ export function FileChanges({ attempt, runId, stage, initialPath }: { attempt: A
   const files = changes?.files ?? legacy ?? []
   if (!files.length) {
     if (changes?.coverage === 'workspace' || changes?.coverage === 'api') {
-      return <Empty icon={FileDiff} title="本次尝试暂无文件变更">{warning}</Empty>
+      return <Empty icon={FileDiff} title={tr('run.noChangesYet')}>{warning}</Empty>
     }
     if (changes?.coverage === 'unavailable') {
-      return <Empty icon={FileDiff} title="未能核对工作区">{fileCheckIssue(changes.issue) ?? '工作目录可能超出扫描范围，或部分文件无法读取。'}</Empty>
+      return <Empty icon={FileDiff} title={tr('run.workspaceVerificationFailed')}>{fileCheckIssue(changes.issue) ?? tr('run.someFilesMayBeOutsideThe')}</Empty>
     }
-    return <Empty icon={FileDiff} title={attempt.status === 'running' ? '执行结束后记录文件变更' : '本次尝试暂无文件变更记录'} />
+    return <Empty icon={FileDiff} title={attempt.status === 'running' ? tr('run.changesAreRecordedAtCompletion') : tr('run.noChangesRecordedForThisAttempt')} />
   }
   const total = changes?.total ?? files.length
   const counts = changes && total === files.length ? fileBreakdown(files) : undefined
-  return <section className="run-file-changes" aria-label="本次尝试的文件变更">
+  return <section className="run-file-changes" aria-label={tr('run.changesThisAttempt')}>
     {warning && <p className="task-execution-warning">{warning}</p>}
     <header className="file-change-summary">
       <div className="file-change-heading">
-        <h3><FileDiff size={17} aria-hidden="true" />{total} 个变更文件</h3>
-        {changes?.coverage === 'api' && <span className="caption">已核对 API 工具写入的文件</span>}
-        {total > files.length && <span className="caption">显示前 {files.length} 个</span>}
+        <h3><FileDiff size={17} aria-hidden="true" />{total} {tr('run.filesChanged')}</h3>
+        {changes?.coverage === 'api' && <span className="caption">{tr('run.filesWrittenByApiToolsChecked')}</span>}
+        {total > files.length && <span className="caption">{tr('run.showingFirst')} {files.length} {tr('run.items')}</span>}
       </div>
       {counts && <div className="file-change-counts">
         {knownKinds.filter(kind => counts[kind] > 0).map(kind =>

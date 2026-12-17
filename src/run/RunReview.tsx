@@ -1,8 +1,11 @@
+import { serverMessage } from '../i18n/server-errors.ts'
+import { tr } from '../i18n/index.ts'
+import { causeLabels, reviewLabels } from '../i18n/labels.ts'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ClipboardCheck, Pencil } from 'lucide-react'
 import type { Run } from '../../shared/contracts.ts'
 import { goalImageTypes, goalImageUrl, maxGoalImageBytes } from '../../shared/goal-images.ts'
-import { parallelFileWarning, causeLabels, reviewCauses, deliveryLabel, deliveryPath, maxReviewNote, reviewImageId, reviewLabels, reviewStatuses } from '../../shared/task-review.ts'
+import { parallelFileWarning, reviewCauses, deliveryLabel, deliveryPath, maxReviewNote, reviewImageId, reviewStatuses } from '../../shared/task-review.ts'
 import type { ReviewCause, ReviewEvidence, ReviewItem, ReviewStatus, TaskDelivery } from '../../shared/task-review.ts'
 import { request } from '../api.ts'
 import { Dialog, EditForm, Field } from '../components/ui.tsx'
@@ -40,9 +43,9 @@ function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewIte
 
   async function save() {
     if (screenshot && (!goalImageTypes.some(type => type === screenshot.type) || screenshot.size > maxGoalImageBytes)) {
-      throw new Error('请选择不超过 3 MB 的 PNG、JPEG 或 WebP 图片')
+      throw new Error(tr('run.chooseAPngJpegOrWebp'))
     }
-    if (selected && !choice) throw new Error('请选择该次尝试的文件或测试结果')
+    if (selected && !choice) throw new Error(tr('run.chooseFilesOrTestsFromThis'))
     const evidence: ReviewEvidence | undefined = selected && choice
       ? { stage: selected.stage, attempt: selected.attempt.number, ...(choice === 'test' ? { kind: 'test' } : { kind: 'files', path: choice.slice(5) }) }
       : undefined
@@ -54,31 +57,31 @@ function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewIte
     close()
   }
 
-  return <Dialog title="记录验收结果" note={item.text} onClose={close}>
-    <EditForm onClose={close} onSubmit={save} submitLabel="保存验收">
-      <Field label="验收结论"><select autoFocus value={status} onChange={event => setStatus(event.target.value as ReviewStatus)}>
+  return <Dialog title={tr('run.recordReview')} note={item.text} onClose={close}>
+    <EditForm onClose={close} onSubmit={save} submitLabel={tr('run.saveReview')}>
+      <Field label={tr('run.outcome')}><select autoFocus value={status} onChange={event => setStatus(event.target.value as ReviewStatus)}>
         {reviewStatuses.map(status => <option key={status} value={status}>{reviewLabels[status]}</option>)}
       </select></Field>
-      {status === 'failed' && <Field label="未通过原因（可选）">
+      {status === 'failed' && <Field label={tr('run.reasonForFailureOptional')}>
         <select value={cause ?? ''} onChange={event => setCause(reviewCauses.find(key => key === event.target.value))}>
-          <option value="">尚未确定</option>
+          <option value="">{tr('run.undecided')}</option>
           {reviewCauses.map(key => <option key={key} value={key}>{causeLabels[key]}</option>)}
         </select>
       </Field>}
       {canLearn && !correction && cause && correctionHints[cause] && <button className="button compact" type="button"
-        onClick={() => setCorrection(correctionHints[cause] ?? '')}>按原因填入经验草稿</button>}
-      {canLearn && <Field label="纠正经验（可选）" detail="填写后保存到记忆库待确认。同范围相同规则会去重，留空只记录验收。">
+        onClick={() => setCorrection(correctionHints[cause] ?? '')}>{tr('run.draftLessonFromReason')}</button>}
+      {canLearn && <Field label={tr('run.correctiveLessonOptional')} detail={tr('run.savedToMemoryForReviewIdentical')}>
         <textarea rows={2} maxLength={600} value={correction} onChange={event => setCorrection(event.target.value)}
-          placeholder="例如，领取奖励后先核对到账结果，再刷新余额。"/>
+          placeholder={tr('run.forExampleVerifyTheRewardWas')}/>
       </Field>}
-      <Field label="验收备注（可选）"><textarea rows={3} maxLength={maxReviewNote} value={note} onChange={event => setNote(event.target.value)} /></Field>
-      {attempts.length > 0 && <Field label="执行证据（可选）"><select value={position} onChange={event => { setPosition(event.target.value); setChoice('') }}>
-        <option value="">选择阶段和尝试</option>
-        {attempts.map(item => <option key={item.key} value={item.key}>{item.name} · 第 {item.attempt.number} 次</option>)}
+      <Field label={tr('run.notesOptional')}><textarea rows={3} maxLength={maxReviewNote} value={note} onChange={event => setNote(event.target.value)} /></Field>
+      {attempts.length > 0 && <Field label={tr('run.evidenceOptional')}><select value={position} onChange={event => { setPosition(event.target.value); setChoice('') }}>
+        <option value="">{tr('run.chooseStageAndAttempt')}</option>
+        {attempts.map(item => <option key={item.key} value={item.key}>{item.name} {tr('run.turn')} {item.attempt.number} {tr('experiences.times')}</option>)}
       </select></Field>}
-      {selected && <Field label="文件或测试结果" detail={parallelFileWarning(selected.attempt)}><select value={choice} onChange={event => setChoice(event.target.value)}>
-        <option value="">请选择证据</option>
-        {selected.attempt.test && <option value="test">测试结果 · 退出码 {selected.attempt.test.code ?? '未知'}</option>}
+      {selected && <Field label={tr('run.filesOrTests')} detail={parallelFileWarning(selected.attempt)}><select value={choice} onChange={event => setChoice(event.target.value)}>
+        <option value="">{tr('run.chooseEvidence')}</option>
+        {selected.attempt.test && <option value="test">{tr('run.testResultExitCode')} {selected.attempt.test.code ?? tr('run.unknown')}</option>}
         {selected.paths.map(path => <option key={path} value={`file:${path}`}>{path}</option>)}
       </select></Field>}
       <div className="action-row">
@@ -87,11 +90,11 @@ function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewIte
           if (file) setScreenshot(file)
           event.currentTarget.value = ''
         }} />
-        <button type="button" className="button compact" data-file-picker onClick={() => fileInput.current?.click()}>选择验收截图</button>
+        <button type="button" className="button compact" data-file-picker onClick={() => fileInput.current?.click()}>{tr('run.chooseScreenshot')}</button>
         {screenshot && <span className="caption path">{screenshot.name}</span>}
-        {screenshot === undefined && item.review?.screenshot && <a href={screenshotUrl(run, item)} target="_blank" rel="noreferrer">查看已保存截图</a>}
+        {screenshot === undefined && item.review?.screenshot && <a href={screenshotUrl(run, item)} target="_blank" rel="noreferrer">{tr('run.viewSavedScreenshot')}</a>}
         {(screenshot || screenshot === undefined && item.review?.screenshot) && <button type="button" className="button compact"
-          onClick={() => setScreenshot(null)}>移除截图</button>}
+          onClick={() => setScreenshot(null)}>{tr('run.removeScreenshot')}</button>}
       </div>
     </EditForm>
   </Dialog>
@@ -103,39 +106,39 @@ function ReviewBasis({ run, id }: { run: Run; id: string }) {
   const attempts = run.attempts.flat()
   const statuses = attempts.map(attempt => attempt.promptContext?.submitted.items.find(row => row.id === key)?.status)
   const summary = attempts.some(attempt => attempt.materialAccess?.some(row => row.id === key && row.body))
-    ? '详情返回正文' : statuses.includes('included') ? '已发送正文' : statuses.includes('excerpt') ? '已发送节选'
-    : statuses.includes('inherited') ? '沿用会话资料' : '未记录正文送达'
-  return <p className="caption">依据 · {resource?.name ?? '已移出本轮范围'} · {summary}</p>
+    ? tr('run.contentReturned') : statuses.includes('included') ? tr('run.fullTextSent') : statuses.includes('excerpt') ? tr('run.excerptSent')
+    : statuses.includes('inherited') ? tr('run.sessionContextReused') : tr('run.noContentDeliveryRecorded')
+  return <p className="caption">{tr('run.reference')} {resource?.name ?? tr('run.outsideCurrentScope')} · {summary}</p>
 }
 
 export function ChainDeliverySummary({ delivery, runId }: { delivery: TaskDelivery; runId: string }) {
-  return <section className="run-evidence-card task-review" aria-label="任务链交付">
-    <header><h4><ClipboardCheck size={15} />任务链交付</h4><span className="run-evidence-value">{deliveryLabel(delivery)}</span></header>
+  return <section className="run-evidence-card task-review" aria-label={tr('run.taskChainDelivery')}>
+    <header><h4><ClipboardCheck size={15} />{tr('run.taskChainDelivery')}</h4><span className="run-evidence-value">{deliveryLabel(delivery)}</span></header>
     {!!delivery.items.length && <ul className="run-evidence-list delivery-acceptance-list">
       {delivery.items.map(item => {
         const status = item.review?.status ?? 'pending'
-        const label = item.runStatus === 'failed' ? '续改失败' : item.runStatus === 'interrupted' ? '续改中断'
-          : item.runStatus !== 'succeeded' && item.runId !== delivery.rootId ? '等待续改结束' : reviewLabels[status]
+        const label = item.runStatus === 'failed' ? tr('run.followUpFailed') : item.runStatus === 'interrupted' ? tr('run.followUpInterrupted')
+          : item.runStatus !== 'succeeded' && item.runId !== delivery.rootId ? tr('run.waitingForFollowUp') : reviewLabels[status]
         return <li key={item.id}>
           <div className="delivery-acceptance-heading">
             <strong>{item.text}</strong><span className={`review-status review-status--${status}`}>{label}</span>
           </div>
           <div className="action-row">
-            {item.runId !== runId && <a className="run-evidence-action" href={deliveryPath(item.runId, item.id)}>查看复验轮次<ArrowRight size={13} /></a>}
+            {item.runId !== runId && <a className="run-evidence-action" href={deliveryPath(item.runId, item.id)}>{tr('run.viewRetestTurn')}<ArrowRight size={13} /></a>}
             {item.review?.evidence && <a className="run-evidence-action" href={deliveryPath(item.runId, item.id, item.review.evidence)}>
-              {item.review.evidence.kind === 'test' ? '查看关联测试' : item.review.evidence.path}<ArrowRight size={13} />
+              {item.review.evidence.kind === 'test' ? tr('run.viewLinkedTests') : item.review.evidence.path}<ArrowRight size={13} />
             </a>}
             {item.review?.screenshot && <a className="run-evidence-action" href={goalImageUrl(item.runId, reviewImageId(item.id))}
-              target="_blank" rel="noreferrer">查看验收截图<ArrowRight size={13} /></a>}
+              target="_blank" rel="noreferrer">{tr('run.viewReviewScreenshot')}<ArrowRight size={13} /></a>}
           </div>
         </li>
       })}
     </ul>}
     {!!delivery.blockers.length && <ul className="run-evidence-list delivery-acceptance-list">
       {delivery.blockers.map(blocker => <li key={`${blocker.runId}:${blocker.stage}`}>
-        <strong>{blocker.name} · 阶段验证需核对</strong>
-        <p className="run-evidence-detail">{blocker.message}</p>
-        <a className="run-evidence-action" href={deliveryPath(blocker.runId, undefined, blocker)}>查看阶段记录<ArrowRight size={13} /></a>
+        <strong>{blocker.name} {tr('run.checkStageVerification')}</strong>
+        <p className="run-evidence-detail">{serverMessage(blocker.message)}</p>
+        <a className="run-evidence-action" href={deliveryPath(blocker.runId, undefined, blocker)}>{tr('run.viewStage')}<ArrowRight size={13} /></a>
       </li>)}
     </ul>}
   </section>
@@ -158,8 +161,8 @@ export function RunReview({ run, focus, reviewItemId, editable, followups, onSav
   }, [focus, reviewItemId])
   if (!items.length) return null
   const passed = items.filter(item => item.review?.status === 'passed').length
-  return <section ref={region} tabIndex={-1} className="run-evidence-card task-review" aria-label="逐项验收">
-    <header><h4><ClipboardCheck size={15} />本轮逐项验收</h4><span className="run-evidence-value">{passed} / {items.length} 项通过</span></header>
+  return <section ref={region} tabIndex={-1} className="run-evidence-card task-review" aria-label={tr('run.reviewItems')}>
+    <header><h4><ClipboardCheck size={15} />{tr('run.reviewThisTurn')}</h4><span className="run-evidence-value">{passed} / {items.length} {tr('experiences.passed')}</span></header>
     <ul className="run-evidence-list delivery-acceptance-list">
       {items.map(item => {
         const status = item.review?.status ?? 'pending'
@@ -169,18 +172,18 @@ export function RunReview({ run, focus, reviewItemId, editable, followups, onSav
             <strong>{item.text}</strong><span className={`review-status review-status--${status}`}>{reviewLabels[status]}</span>
           </div>
           {item.resourceId && <ReviewBasis run={run} id={item.resourceId} />}
-          {item.review?.cause && <p className="caption">未通过原因 · {causeLabels[item.review.cause]}</p>}
+          {item.review?.cause && <p className="caption">{tr('run.failureReason')} {causeLabels[item.review.cause]}</p>}
           {item.review?.note && <p className="run-evidence-detail delivery-summary-output">{item.review.note}</p>}
           <div className="action-row">
             {evidence && <button type="button" className="run-evidence-action" onClick={() => onInspect(evidence)}>
-              {evidence.kind === 'files' ? evidence.path : '查看关联测试'}<ArrowRight size={13} />
+              {evidence.kind === 'files' ? evidence.path : tr('run.viewLinkedTests')}<ArrowRight size={13} />
             </button>}
             {item.review?.screenshot && <a className="run-evidence-action" href={screenshotUrl(run, item)}
-              target="_blank" rel="noreferrer">查看截图<ArrowRight size={13} /></a>}
-            {editable && !followups?.[item.id] && <button type="button" className="run-evidence-action" onClick={() => setEditing(item.id)}><Pencil size={13} />记录验收</button>}
+              target="_blank" rel="noreferrer">{tr('run.viewScreenshot')}<ArrowRight size={13} /></a>}
+            {editable && !followups?.[item.id] && <button type="button" className="run-evidence-action" onClick={() => setEditing(item.id)}><Pencil size={13} />{tr('run.recordDecision')}</button>}
             {followups?.[item.id]
-              ? <a className="run-evidence-action" href={`#/runs/${encodeURIComponent(followups[item.id])}`}>查看续改<ArrowRight size={13} /></a>
-              : status === 'failed' && onContinue && <button type="button" className="button compact" onClick={() => onContinue(item)}>续改此项</button>}
+              ? <a className="run-evidence-action" href={`#/runs/${encodeURIComponent(followups[item.id])}`}>{tr('run.viewFollowUp')}<ArrowRight size={13} /></a>
+              : status === 'failed' && onContinue && <button type="button" className="button compact" onClick={() => onContinue(item)}>{tr('run.followUpItem')}</button>}
           </div>
         </li>
       })}

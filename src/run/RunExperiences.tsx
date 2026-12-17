@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import { BookmarkPlus } from 'lucide-react'
 import type { Catalog, Run } from '../../shared/contracts.ts'
@@ -13,10 +14,10 @@ export function ExtractExperience({ run, catalog, focusTurn }: { run: Run; catal
   const [open, setOpen] = useState(false)
   const [notice, setNotice] = useState('')
   return <div className="action-row">
-    <button className="button compact" type="button" onClick={() => setOpen(true)}><BookmarkPlus size={15} />提炼经验</button>
-    {notice && <span className="caption" role="status">{notice} <a href={pageHash('experiences')}>查看经验</a></span>}
+    <button className="button compact" type="button" onClick={() => setOpen(true)}><BookmarkPlus size={15} />{tr('run.extractLessons')}</button>
+    {notice && <span className="caption" role="status">{notice} <a href={pageHash('experiences')}>{tr('run.viewLessons')}</a></span>}
     {open && <ExperienceSourceDialog run={run} catalog={catalog} focusTurn={focusTurn} close={() => setOpen(false)} done={created => {
-      setNotice(created ? `已启用 ${created} 条经验。` : '已有同范围、同正文的经验，可在记忆库管理。')
+      setNotice(created ? tr('run.lessonsEnabled', { count: created }) : tr('run.anIdenticalLessonExistsInThis'))
       setOpen(false)
     }} />}
   </div>
@@ -57,14 +58,14 @@ function ExperienceSourceDialog({ run, catalog, focusTurn, close, done }: {
     setNotice('')
     try {
       const result = await request<string[]>(path, 'POST', { executorId, turn: turn || undefined, allowExternal })
-      if (result.length) { setTexts(result); setGeneratedFrom(turn); setNotice('请核对、修改或删去建议后提交。') }
-      else setNotice('未生成可复用的经验，可以手动填写。')
+      if (result.length) { setTexts(result); setGeneratedFrom(turn); setNotice(tr('run.lessonReviewHint')) }
+      else setNotice(tr('run.noReusableLessonsFoundEnterOne'))
     } catch (error) { setError(message(error)) }
     finally { setGenerating(false) }
   }
   const sourceChanged = mode === 'executor' && generatedFrom !== undefined && generatedFrom !== turn
-  return <Dialog wide title="提炼经验" onClose={close}>
-    <EditForm onClose={close} submitLabel="提交并启用" submitDisabled={generating || sourceChanged || !texts.some(text => text.trim())
+  return <Dialog wide title={tr('run.extractLessons')} onClose={close}>
+    <EditForm onClose={close} submitLabel={tr('run.submitAndEnable')} submitDisabled={generating || sourceChanged || !texts.some(text => text.trim())
       || taskType?.trim() === '' || (!!turn && !turns)} onSubmit={async () => {
       const { created } = await request<{ created: number }>(path, 'PUT', {
         turn: turn || undefined, scope, taskType: taskType?.trim() || undefined, texts: texts.filter(text => text.trim()),
@@ -73,34 +74,33 @@ function ExperienceSourceDialog({ run, catalog, focusTurn, close, done }: {
     }}>
       <ErrorLine text={error} />
       <div className="form-columns">
-        <Field label="提炼范围" detail="可选当前会话的任一已结束轮次。整个任务仅包含当前这次提交。"><select disabled={generating} value={turn} onChange={event => setTurn(event.target.value)}>
-          <option value="">整个任务</option>{turns?.map((item, index) => <option key={item.id} value={item.id}>第 {index + 1} 轮 · {item.label}</option>)}
+        <Field label={tr('run.sourceRange')} detail={tr('run.chooseACompletedTurnEntireTask')}><select disabled={generating} value={turn} onChange={event => setTurn(event.target.value)}>
+          <option value="">{tr('run.entireTask')}</option>{turns?.map((item, index) => <option key={item.id} value={item.id}>{tr('run.turnPrefix')} {index + 1} {tr('run.turnSeparator')} {item.label}</option>)}
         </select></Field>
-        <Field label="录入方式"><select disabled={generating} value={mode} onChange={event => setMode(event.target.value as typeof mode)}>
-          <option value="manual">手动输入</option><option value="executor">让执行器提炼</option>
+        <Field label={tr('run.inputMethod')}><select disabled={generating} value={mode} onChange={event => setMode(event.target.value as typeof mode)}>
+          <option value="manual">{tr('run.enterManually')}</option><option value="executor">{tr('run.extractWithExecutor')}</option>
         </select></Field>
       </div>
       {mode === 'executor' && <>
-        <Field label="提炼执行器"><select disabled={generating} value={executorId} onChange={event => { setExecutorId(event.target.value); setAllowExternal(false) }}>
-          <option value="">选择 Agent 或 API</option><ExecutorOptions catalog={catalog} purpose="optimization" />
+        <Field label={tr('run.executor')}><select disabled={generating} value={executorId} onChange={event => { setExecutorId(event.target.value); setAllowExternal(false) }}>
+          <option value="">{tr('experiences.chooseAgentOrApi')}</option><ExecutorOptions catalog={catalog} purpose="optimization" />
         </select></Field>
-        {external && <Check checked={allowExternal} onChange={setAllowExternal} detail="发送前会过滤疑似凭据，含受限资料的 Agent 消息会被排除。">
-          允许将裁剪后的任务记录发送给所选云端模型
-        </Check>}
+        {external && <Check checked={allowExternal} onChange={setAllowExternal} detail={tr('run.lessonPrivacyHint')}>
+          {tr('run.cloudConsent')} </Check>}
         <div className="action-row"><button className="button" type="button" disabled={generating || (!!turn && !turns)
           || !hasExecutor(catalog, executorId, 'optimization') || !!(external && !allowExternal)} onClick={() => void generate()}>
-          {generating ? '正在提炼…' : '生成建议'}</button></div>
-        {(notice || sourceChanged) && <p className="caption" role="status">{sourceChanged ? '提炼范围已变化，请重新生成建议或切换为手动输入。' : notice}</p>}
+          {generating ? tr('run.extracting') : tr('run.suggestLessons')}</button></div>
+        {(notice || sourceChanged) && <p className="caption" role="status">{sourceChanged ? tr('run.lessonScopeChanged') : notice}</p>}
       </>}
-      {texts.map((text, index) => <Field key={index} label={texts.length > 1 ? `经验 ${index + 1}` : '经验正文'}
-        detail={texts.length > 1 ? '清空本条即可从提交中移除。' : undefined}>
+      {texts.map((text, index) => <Field key={index} label={texts.length > 1 ? tr('run.lessonNumber', { number: index + 1 }) : tr('run.lesson')}
+        detail={texts.length > 1 ? tr('run.clearThisEntryToExcludeIt') : undefined}>
         <textarea rows={4} disabled={generating} maxLength={experienceTextLimit} value={text}
           onChange={event => setTexts(current => current.map((item, i) => index === i ? event.target.value : item))} />
       </Field>)}
-      <Field label="适用范围" detail={scope === 'global' ? '跨项目使用时，请移除项目专用信息。' : undefined}>
+      <Field label={tr('config.commandScope')} detail={scope === 'global' ? tr('run.crossProjectWarning') : undefined}>
         <select value={scope} onChange={event => setScope(event.target.value as typeof scope)}>
-          {run.iteration && <option value="iteration">当前迭代</option>}
-          <option value="project">当前项目</option><option value="global">跨项目</option>
+          {run.iteration && <option value="iteration">{tr('projects.currentIteration')}</option>}
+          <option value="project">{tr('preferences.currentProject')}</option><option value="global">{tr('experiences.acrossProjects')}</option>
         </select>
       </Field>
       <ExperienceTaskType value={taskType} change={setTaskType} />
@@ -132,16 +132,16 @@ export function AppliedExperiences({ runId, entries, allowFeedback }: { runId: s
     finally { setBusy(false) }
   }
 
-  return <details className="event-item" open><summary>本次使用的项目记忆 · {entries.length} 条</summary>
+  return <details className="event-item" open><summary>{tr('run.projectMemoriesUsed')} {entries.length} {tr('experiences.entries')}</summary>
     <div className="scope-body">
       {entries.map(item => <div key={item.id} className="stack">
         <div className="experience-text">{item.text}</div>
-        {item.reason && <small className="caption">版本 {item.revision} · {item.reason}</small>}
-        {allowFeedback && <div className="action-row" role="group" aria-label="记忆反馈">
+        {item.reason && <small className="caption">{tr('about.version')} {item.revision} · {item.reason}</small>}
+        {allowFeedback && <div className="action-row" role="group" aria-label={tr('run.memoryFeedback')}>
           {(['helpful', 'inapplicable'] as const).map(value => {
             const selected = values?.[`${item.id}:${item.revision}`] === value
             return <button key={value} type="button" className={`button compact${selected ? ' primary' : ''}`} disabled={busy || !values}
-              aria-pressed={selected} onClick={() => void send(item, value)}>{value === 'helpful' ? '有帮助' : '不适用'}</button>
+              aria-pressed={selected} onClick={() => void send(item, value)}>{value === 'helpful' ? tr('run.helpful') : tr('run.notApplicable')}</button>
           })}
         </div>}
       </div>)}

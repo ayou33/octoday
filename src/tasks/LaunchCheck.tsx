@@ -1,17 +1,20 @@
+import { serverMessage } from '../i18n/server-errors.ts'
+import { tr } from '../i18n/index.ts'
+import { approvalLabels } from '../i18n/labels.ts'
 import { useState } from 'react'
 import type { LaunchCheckResult } from '../../shared/contracts.ts'
-import { approvalLabels } from '../../shared/engines.ts'
+
 import { request } from '../api.ts'
 import { DisclosureSummary, ErrorLine, message } from '../components/ui.tsx'
 import { pageHash } from '../routes.ts'
 
-const modes = { agent: '开发', ask: '问答', plan: '计划' }
+const modes = { get agent() { return tr('tasks.develop') }, get ask() { return tr('tasks.ask') }, get plan() { return tr('common.plans') } }
 
 export function LaunchSettingsLinks({ projectId, templateId }: { projectId: string; templateId?: string }) {
-  return <div className="action-row" role="group" aria-label="启动配置入口">
-    <a className="button compact" href={pageHash('projects', projectId)} target="_blank" rel="noopener">项目配置</a>
-    {templateId && <a className="button compact" href={pageHash('templates', templateId)} target="_blank" rel="noopener">流水线模板</a>}
-    <a className="button compact" href={pageHash('settings')} target="_blank" rel="noopener">引擎与 API</a>
+  return <div className="action-row" role="group" aria-label={tr('tasks.launchSettings')}>
+    <a className="button compact" href={pageHash('projects', projectId)} target="_blank" rel="noopener">{tr('tasks.projectSettings')}</a>
+    {templateId && <a className="button compact" href={pageHash('templates', templateId)} target="_blank" rel="noopener">{tr('common.pipelines')}</a>}
+    <a className="button compact" href={pageHash('settings')} target="_blank" rel="noopener">{tr('common.enginesApis')}</a>
   </div>
 }
 
@@ -30,33 +33,33 @@ export function LaunchCheck({ path, input }: { path: string; input?: object }) {
   }
 
   return <details className="optional-fields">
-    <DisclosureSummary>启动前检查{result?.blockers?.length ? ` · ${result.blockers.length} 项阻止启动`
-      : result?.warnings.length ? ` · ${result.warnings.length} 项需核对` : ''}</DisclosureSummary>
+    <DisclosureSummary>{tr('tasks.preflightChecks')}{result?.blockers?.length ? tr('tasks.blockedCount', { count: result.blockers.length })
+      : result?.warnings.length ? tr('tasks.reviewCount', { count: result.warnings.length }) : ''}</DisclosureSummary>
     <div className="optional-body">
-      <p className="caption">开始任务时会检查工作目录、执行器和必要的测试配置。这里还可核对 Agent 指引及最多 4 项本地文件或在线要素，在线检查会向资料来源发起读取。</p>
+      <p className="caption">{tr('tasks.preflightHint')}</p>
       <div className="action-row">
         <button type="button" className="button compact" disabled={checking} onClick={() => void check()}>
-          {checking ? '检查中…' : result ? '重新检查' : '检查本次配置'}
+          {checking ? tr('config.checkingProgress') : result ? tr('tasks.checkAgain') : tr('tasks.checkSettings')}
         </button>
       </div>
       <ErrorLine text={error} />
       {result && <div className="launch-check-result" aria-live="polite">
         <p className="mono path">{result.directory}</p>
         {!!result.guidance?.length && <div className="knowledge-item">
-          <strong>同类任务建议</strong>
+          <strong>{tr('tasks.suggestionsForSimilarTasks')}</strong>
           {result.guidance.map(note => <p key={note}>{note}</p>)}
-          <small>仅供核对，不会自动更改配置或发送给执行器。</small>
+          <small>{tr('tasks.forReviewOnlySuggestionsDoNot')}</small>
         </div>}
         <ul>{result.stages.map((stage, index) => <li key={index}>
           <strong>{stage.name}</strong>
-          <p>{[stage.executor, stage.mode !== undefined && modes[stage.mode], stage.approval && approvalLabels[stage.approval], stage.acceptance].filter(Boolean).join(' · ')}</p>
-          {stage.apiScope && <p className="caption">要素范围 · 初始发送 {stage.apiScope.automatic} · 按需读取 {stage.apiScope.onDemand} · 已排除 {stage.apiScope.excluded}</p>}
+          <p>{[stage.executor, stage.mode !== undefined && modes[stage.mode], stage.approval && approvalLabels[stage.approval], stage.acceptance && serverMessage(stage.acceptance)].filter(Boolean).join(' · ')}</p>
+          {stage.apiScope && <p className="caption">{tr('tasks.resourcesInitial')} {stage.apiScope.automatic} {tr('tasks.onDemandCount')} {stage.apiScope.onDemand} {tr('tasks.excludedCount')} {stage.apiScope.excluded}</p>}
           {stage.test && <p className="mono path">{stage.test}</p>}
         </li>)}</ul>
-        {!!result.blockers?.length && <div className="error-line" role="alert"><ul>{result.blockers.map(blocker => <li key={blocker}>{blocker}</li>)}</ul></div>}
-        {!!result.warnings.length && <div className="error-line" role="alert"><ul>{result.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul></div>}
-        {!!result.checked.length && <p>已检查资料 · {result.checked.join('、')}</p>}
-        {result.skipped > 0 && <p className="caption">另有 {result.skipped} 项文件或在线要素未检查。</p>}
+        {!!result.blockers?.length && <div className="error-line" role="alert"><ul>{result.blockers.map(blocker => <li key={serverMessage(blocker)}>{serverMessage(blocker)}</li>)}</ul></div>}
+        {!!result.warnings.length && <div className="error-line" role="alert"><ul>{result.warnings.map(warning => <li key={serverMessage(warning)}>{serverMessage(warning)}</li>)}</ul></div>}
+        {!!result.checked.length && <p>{tr('tasks.checked')} {result.checked.join('、')}</p>}
+        {result.skipped > 0 && <p className="caption">{tr('experiences.another')} {result.skipped} {tr('tasks.fileOrOnlineResourcesUnchecked')}</p>}
       </div>}
     </div>
   </details>

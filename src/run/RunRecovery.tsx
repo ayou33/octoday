@@ -1,6 +1,8 @@
+import { tr } from '../i18n/index.ts'
+import { statusLabels } from '../i18n/labels.ts'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, FileDiff, FlaskConical, History } from 'lucide-react'
-import { isApiExecutor, statusLabels } from '../../shared/contracts.ts'
+import { isApiExecutor } from '../../shared/contracts.ts'
 import type { Run } from '../../shared/contracts.ts'
 import { parallelFileWarning } from '../../shared/task-review.ts'
 import { interruptedSession } from '../../shared/continuations.ts'
@@ -25,38 +27,38 @@ export function RunRecovery({ run, onResume, onInspect, busy, focus }: {
   const drafts = run.recovery?.followups ?? []
   const unconfirmed = run.recovery?.unconfirmed ?? []
   const interrupted = run.status === 'interrupted'
-  return <section ref={region} tabIndex={-1} className="run-recovery-card" aria-label="中断恢复">
+  return <section ref={region} tabIndex={-1} className="run-recovery-card" aria-label={tr('run.recovery')}>
     <header className="run-recovery-header">
       <span className="run-recovery-icon" aria-hidden="true"><History size={16} /></span>
       <div className="run-recovery-heading">
-        <h3>{interrupted ? '恢复中断任务' : '上次中断保留的消息'}</h3>
-        {interrupted && <p>{[stage?.name, attempt && `第 ${attempt.number} 次尝试`, run.recovery && `中断前状态 ${statusLabels[run.recovery.status]}`].filter(Boolean).join(' · ')}</p>}
+        <h3>{interrupted ? tr('run.recoverTask') : tr('run.messagesFromInterruptedRun')}</h3>
+        {interrupted && <p>{[stage?.name, attempt && tr('tasks.attemptNumber', { number: attempt.number }), run.recovery && tr('run.interruptedStatus', { status: statusLabels[run.recovery.status] })].filter(Boolean).join(' · ')}</p>}
       </div>
       {onResume && <button type="button" className="button compact primary run-recovery-resume" disabled={busy}
-        onClick={onResume}>继续此任务<ArrowRight size={14} aria-hidden="true" /></button>}
+        onClick={onResume}>{tr('run.continueTask')}<ArrowRight size={14} aria-hidden="true" /></button>}
       {interrupted && <div className="run-recovery-context">
-        <p>{source && !isApiExecutor(source.engine) ? '可续接原会话或用交接开启新会话。' : '可用交接摘要开启新会话。'}</p>
+        <p>{source && !isApiExecutor(source.engine) ? tr('run.resumeTheSessionOrStartWith') : tr('run.startANewSessionWithA')}</p>
         <div className="run-recovery-evidence">
           {files && files.coverage !== 'unavailable'
-            ? <button type="button" onClick={() => onInspect(run.stageIndex, 'files')}><FileDiff size={14} aria-hidden="true" />{files.total} 项文件变更{parallelFileWarning(attempt) && ' · 归属待核对'}</button>
-            : <span>{fileCheckIssue(files?.issue) ?? '文件改动尚未核对'}</span>}
-          {attempt?.test && <button type="button" onClick={() => onInspect(run.stageIndex, 'test')}><FlaskConical size={14} aria-hidden="true" />测试退出码 {attempt.test.code ?? '未知'}</button>}
+            ? <button type="button" onClick={() => onInspect(run.stageIndex, 'files')}><FileDiff size={14} aria-hidden="true" />{files.total} {tr('run.changedFileCount')}{parallelFileWarning(attempt) && ' ' + tr('run.ownershipUnclear')}</button>
+            : <span>{fileCheckIssue(files?.issue) ?? tr('run.changesNotChecked')}</span>}
+          {attempt?.test && <button type="button" onClick={() => onInspect(run.stageIndex, 'test')}><FlaskConical size={14} aria-hidden="true" />{tr('run.testExitCode')} {attempt.test.code ?? tr('run.unknown')}</button>}
         </div>
       </div>}
     </header>
     {(!!drafts.length || !!unconfirmed.length) && <div className="run-recovery-messages">
       {!!drafts.length && <details>
-        <DisclosureSummary>{drafts.length} 条未发送的补充消息</DisclosureSummary>
+        <DisclosureSummary>{drafts.length} {tr('run.unsentMessages')}</DisclosureSummary>
         <div className="run-recovery-message-body">{drafts.map(item => <div key={item.id} className="recovery-draft">
           <p>{item.text}</p>
-          <CopyButton text={item.text} className="button compact" label="复制此条补充" onError={() => setManualCopy(item.id)}>复制</CopyButton>
-          {manualCopy === item.id && <textarea className="mono" aria-label="手动复制此条补充" value={item.text} readOnly autoFocus onFocus={event => event.currentTarget.select()} />}
+          <CopyButton text={item.text} className="button compact" label={tr('run.copyFollowUp')} onError={() => setManualCopy(item.id)}>{tr('run.copy')}</CopyButton>
+          {manualCopy === item.id && <textarea className="mono" aria-label={tr('run.copyManually')} value={item.text} readOnly autoFocus onFocus={event => event.currentTarget.select()} />}
         </div>)}</div>
       </details>}
       {!!unconfirmed.length && <details>
-        <DisclosureSummary>{unconfirmed.length} 条补充已开始发送，结果待确认</DisclosureSummary>
+        <DisclosureSummary>{unconfirmed.length} {tr('run.uncertainMessages')}</DisclosureSummary>
         <div className="run-recovery-message-body">
-          <p className="caption">请先查看原会话，再决定是否补发。</p>
+          <p className="caption">{tr('run.resendHint')}</p>
           {unconfirmed.map(item => <p key={item.id}>{item.text}</p>)}
         </div>
       </details>}

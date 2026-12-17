@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
@@ -41,9 +42,9 @@ export function RunMoreActions({ children }: { children: ReactNode }) {
 
   return <>
     <button ref={trigger} type="button" className="button compact run-more-actions-trigger" popoverTarget={id} aria-expanded={open}>
-      更多操作<ChevronDown size={14} aria-hidden="true" />
+      {tr('run.moreActions')}<ChevronDown size={14} aria-hidden="true" />
     </button>
-    <div ref={dropdown} id={id} className="run-more-actions" popover="auto" role="group" aria-label="更多操作"
+    <div ref={dropdown} id={id} className="run-more-actions" popover="auto" role="group" aria-label={tr('run.moreActions')}
       onBeforeToggle={event => {
         if (event.newState === 'open' && trigger.current) positionDropdown(trigger.current, event.currentTarget)
       }} onToggle={event => setOpen(event.newState === 'open')}>

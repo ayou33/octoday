@@ -1,9 +1,11 @@
+import { tr } from '../i18n/index.ts'
+import { continuationLabels } from '../i18n/labels.ts'
 import { inputCaret } from '../rich-text/useInstructionPopover.ts'
 import { useEffect, useId, useRef, useState } from 'react'
 import { FileOutput, ListEnd, MessageSquarePlus, Play, Send } from 'lucide-react'
 import { runFollowupMaxLength } from '../../shared/contracts.ts'
 import type { InstructionChoice, QueuedRunFollowup, RunFollowupDelivery } from '../../shared/contracts.ts'
-import { continuationLabels } from '../../shared/continuations.ts'
+
 import type { RichTextValue } from '../rich-text/RichTextContent.tsx'
 import { RichTextInput } from '../rich-text/RichTextInput.tsx'
 import { InstructionMenu } from '../rich-text/InstructionMenu.tsx'
@@ -81,38 +83,38 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange, in
   const canSendPrimary = canSubmit && !primaryUnavailable && (mode.kind === 'start' || mode.kind === 'continue')
   const canSendHandoff = canSendPrimary && mode.kind === 'continue' && mode.canResume
   const hint = mode.kind === 'start'
-    ? (mode.unavailable ?? '补充目标后追加并开始任务')
+    ? (mode.unavailable ?? tr('run.addToTheGoalAndStart'))
     : mode.kind === 'continue'
       ? (mode.unavailable ?? (mode.canResume
-        ? '说明这次要修改什么 · Ctrl+Enter 继续当前会话'
-        : '说明这次要修改什么 · Ctrl+Enter 用交接开启新会话'))
+        ? tr('run.resumePlaceholder')
+        : tr('run.describeChangesCtrlEnterToStart')))
       : mode.kind === 'idle'
         ? mode.reason
-        : !currentUnavailable ? '引导当前执行，回车追加到当前轮'
-          : nextAvailable ? '输入指令后可提交到下一轮' : '输入引导指令'
-  const formLabel = mode.kind === 'start' ? '补充任务目标'
-    : mode.kind === 'continue' ? '继续修改'
-    : mode.kind === 'idle' ? '消息追加' : '引导当前执行'
+        : !currentUnavailable ? tr('run.guideThisRunPressEnterTo')
+          : nextAvailable ? tr('run.enterInstructionsForTheNextTurn') : tr('run.enterGuidance')
+  const formLabel = mode.kind === 'start' ? tr('run.addToGoal')
+    : mode.kind === 'continue' ? tr('run.continue')
+    : mode.kind === 'idle' ? tr('run.followUp') : tr('run.guideCurrentTurn')
   const actions = mode.kind === 'followup'
     ? [
-      { value: 'next', label: '下一轮处理', Icon: ListEnd, enabled: canSendNext,
-        detail: !nextAvailable ? 'Agent 开始或继续执行后可提交到下一轮' : followup?.waitingForGate ? '在当前阶段开启新一轮' : undefined },
-      { value: 'current', label: '追加到当前会话', Icon: Send, enabled: canSendCurrent,
-        detail: currentUnavailable ?? '回车追加到当前轮', shortcut: 'Enter' },
+      { value: 'next', label: tr('run.nextTurn'), Icon: ListEnd, enabled: canSendNext,
+        detail: !nextAvailable ? tr('run.queueAfterTheAgentStartsOr') : followup?.waitingForGate ? tr('run.newTurnInThisStage') : undefined },
+      { value: 'current', label: tr('run.appendToSession'), Icon: Send, enabled: canSendCurrent,
+        detail: currentUnavailable ?? tr('run.pressEnterToSendNow'), shortcut: 'Enter' },
     ]
     : mode.kind === 'start'
-      ? [{ value: 'primary', label: '追加并开始', Icon: Play, enabled: canSendPrimary,
-        detail: mode.unavailable ?? 'Ctrl+Enter 把内容追加到任务目标并开始', shortcut: 'Control+Enter' }]
+      ? [{ value: 'primary', label: tr('run.appendAndStart'), Icon: Play, enabled: canSendPrimary,
+        detail: mode.unavailable ?? tr('run.ctrlEnterToAppendAndStart'), shortcut: 'Control+Enter' }]
       : mode.kind === 'continue'
         ? [
           ...(mode.canResume ? [{ value: 'handoff', label: continuationLabels.handoff, Icon: FileOutput, enabled: canSendHandoff,
-            detail: mode.unavailable ?? 'Ctrl+Shift+Enter 用交接摘要开启新会话', shortcut: 'Control+Shift+Enter' }] : []),
+            detail: mode.unavailable ?? tr('run.ctrlShiftEnterToStartWith'), shortcut: 'Control+Shift+Enter' }] : []),
           { value: 'primary', label: mode.canResume ? continuationLabels.resume : continuationLabels.handoff,
             Icon: mode.canResume ? MessageSquarePlus : FileOutput, enabled: canSendPrimary,
-            detail: mode.unavailable ?? (mode.canResume ? 'Ctrl+Enter 继续当前会话' : 'Ctrl+Enter 用交接摘要开启新会话'),
+            detail: mode.unavailable ?? (mode.canResume ? tr('run.ctrlEnterToContinue') : tr('run.ctrlEnterToStartWithA')),
             shortcut: 'Control+Enter' },
         ]
-        : [{ value: 'primary', label: '发送', Icon: Send, enabled: false, detail: mode.reason }]
+        : [{ value: 'primary', label: tr('run.send'), Icon: Send, enabled: false, detail: mode.reason }]
 
   useEffect(() => {
     if (rich || !input.current || submitting) return
@@ -163,7 +165,7 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange, in
       const result = await mode.onSend(goal, setError)
       if (result) {
         clearComposer()
-        setReceipt(typeof result === 'string' ? result : '已追加并开始')
+        setReceipt(typeof result === 'string' ? result : tr('run.appendedAndStarted'))
       }
       return
     }
@@ -174,25 +176,25 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange, in
     const result = await mode.onSend(goal, continuation, setError)
     if (result) {
       clearComposer()
-      setReceipt(typeof result === 'string' ? result : '已继续会话')
+      setReceipt(typeof result === 'string' ? result : tr('run.sessionResumed'))
     }
   }
 
   return <>
-    {followup && (!!followup.queuedFollowups?.length || !!revoked.length) && <section className="run-followup-queue" aria-label="下一轮消息">
+    {followup && (!!followup.queuedFollowups?.length || !!revoked.length) && <section className="run-followup-queue" aria-label={tr('run.nextMessage')}>
       {followup.queuedFollowups?.map(item => <div className="run-followup-row" key={item.id}>
-        <span>等待下一轮</span><p>{item.text}</p>
+        <span>{tr('run.queued')}</span><p>{item.text}</p>
         <button className="button compact plain" type="button" disabled={disabled} onClick={async () => {
           setError('')
           if (!await followup.onRevoke(item.id, setError)) return
           setDrafts(current => current.draft.trim()
             ? { ...current, revoked: [...current.revoked, item] }
             : { ...current, draft: item.text })
-          setReceipt('已撤销下一轮消息')
-        }}>撤销</button>
+          setReceipt(tr('run.messageWithdrawn'))
+        }}>{tr('run.withdraw')}</button>
       </div>)}
       {revoked.map(item => <div className="run-followup-row" key={item.id}>
-        <span>已撤销</span><p>{item.text}</p>
+        <span>{tr('run.withdrawn')}</span><p>{item.text}</p>
         <button className="button compact plain" type="button" disabled={submitting} onClick={() => {
           setDrafts(current => {
             const remaining = current.revoked.filter(saved => saved.id !== item.id)
@@ -201,7 +203,7 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange, in
           })
           setError('')
           input.current?.focus()
-        }}>恢复为草稿</button>
+        }}>{tr('run.restoreDraft')}</button>
       </div>)}
     </section>}
     <form className={`run-guidance${rich ? ' run-guidance--rich' : ''}`} aria-label={formLabel}
@@ -218,7 +220,7 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange, in
           const result = await mode.onSend(text, delivery, setError)
           if (result) {
             clearComposer()
-            setReceipt(typeof result === 'string' ? result : delivery === 'current' ? '已追加到当前轮' : '已提交到下一轮')
+            setReceipt(typeof result === 'string' ? result : delivery === 'current' ? tr('run.sentToThisTurn') : tr('run.queuedForNextTurn'))
           }
           return
         }

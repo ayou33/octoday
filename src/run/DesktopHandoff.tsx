@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
@@ -22,12 +23,12 @@ export function DesktopHandoff({ run, stageIndex, attempt }: { run: Run; stageIn
   }
 
   return <>
-    {url && <a className="button" href={url}><ExternalLink size={15} />在 Codex 桌面端打开</a>}
-    <CopyButton label="复制上下文" text={contextText} pendingLabel="正在整理…" onStart={() => setError('')}
+    {url && <a className="button" href={url}><ExternalLink size={15} />{tr('run.openInCodexDesktop')}</a>}
+    <CopyButton label={tr('run.copyContext')} text={contextText} pendingLabel={tr('run.preparing')} onStart={() => setError('')}
       onError={(failure, text) => { if (text === undefined) setError(message(failure)); else setManualCopy(text) }} />
     <ErrorLine text={error} />
-    {manualCopy && <Dialog title="任务与上下文" note="选择文本后复制到原生应用。" onClose={() => setManualCopy('')}>
-      <div className="dialog-body"><Field label="交接文本"><textarea autoFocus rows={14} readOnly value={manualCopy} onFocus={event => event.currentTarget.select()} /></Field></div>
+    {manualCopy && <Dialog title={tr('run.taskAndContext')} note={tr('run.selectTextToCopyToThe')} onClose={() => setManualCopy('')}>
+      <div className="dialog-body"><Field label={tr('run.handoffText')}><textarea autoFocus rows={14} readOnly value={manualCopy} onFocus={event => event.currentTarget.select()} /></Field></div>
     </Dialog>}
   </>
 }

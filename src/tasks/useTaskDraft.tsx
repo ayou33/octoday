@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { RotateCcw, Trash2 } from 'lucide-react'
 import { dateTime } from '../components/ui.tsx'
@@ -60,21 +61,21 @@ export function useTaskDraft(prefix: string, value: TaskDraft, apply: (saved: Ta
   }
 
   const notice = <>
-    {failed && <p role="alert">浏览器本地草稿不可用，请在关闭前另行保存。</p>}
+    {failed && <p role="alert">{tr('tasks.localDraftUnavailableSaveACopy')}</p>}
     {available.map(item => <div className="task-draft" key={item.key}>
       <div className="task-draft-body">
-        <div className="task-draft-meta">草稿 · {item.value.savedAt
+        <div className="task-draft-meta">{tr('tasks.draft')} {item.value.savedAt
           ? <time dateTime={item.value.savedAt}>{dateTime(item.value.savedAt, 'fixed')}</time>
-          : '保存时间未知'}</div>
+          : tr('tasks.saveTimeUnknown')}</div>
         <p>{draftPreview(item.value)}</p>
       </div>
       <div className="task-draft-actions">
-        <button type="button" className="icon-button" title="恢复草稿" aria-label="恢复草稿" onClick={() => {
+        <button type="button" className="icon-button" title={tr('tasks.restoreDraft')} aria-label={tr('tasks.restoreDraft')} onClick={() => {
           apply(item.value, initial)
           consumed.current.add(item.key)
           setAvailable(items => items.filter(entry => entry.key !== item.key))
         }}><RotateCcw size={16} aria-hidden="true" /></button>
-        <button type="button" className="icon-button danger-icon" title="删除草稿" aria-label="删除草稿"
+        <button type="button" className="icon-button danger-icon" title={tr('tasks.deleteDraft')} aria-label={tr('tasks.deleteDraft')}
           onClick={() => remove(item)}><Trash2 size={16} aria-hidden="true" /></button>
       </div>
     </div>)}

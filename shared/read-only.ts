@@ -37,10 +37,15 @@ export function readOnlyOptions<T extends ReadOnlyExecutor>(engines: readonly T[
 }
 
 export function readOnlyBlocker(engine: Executor | ModelApiProfile, project: Project, task: Pick<Dispatch, 'apiFiles'> = {}) {
+  const code = readOnlyBlockerCode(engine, project, task)
+  return code && { optimizationOnly: '仅用于提示词优化', apiKeyMissing: '未配置 API Key', workspaceBlocked: '未允许厂商 API 访问项目工作区' }[code]
+}
+
+export function readOnlyBlockerCode(engine: Executor | ModelApiProfile, project: Project, task: Pick<Dispatch, 'apiFiles'> = {}) {
   if ('hasApiKey' in engine || 'kind' in engine) {
-    if (!supportsApiPurpose(engine, 'execution')) return '仅用于提示词优化'
-    if ('hasApiKey' in engine && !engine.hasApiKey) return '未配置 API Key'
-    if (!usesProjectFiles(project, task)) return '未允许厂商 API 访问项目工作区'
+    if (!supportsApiPurpose(engine, 'execution')) return 'optimizationOnly' as const
+    if ('hasApiKey' in engine && !engine.hasApiKey) return 'apiKeyMissing' as const
+    if (!usesProjectFiles(project, task)) return 'workspaceBlocked' as const
     return
   }
 }

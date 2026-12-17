@@ -1,9 +1,11 @@
+import { tr, currentLocale } from '../i18n/index.ts'
+import { continuationLabels } from '../i18n/labels.ts'
 import { offeredProposal, proposalBody, proposalId } from '../../shared/proposal.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, ArrowRight, CircleCheck, CircleDashed, FlaskConical, Hourglass, Pencil, Play, Plus } from 'lucide-react'
 import { canArchiveTask, canEditTask, isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
-import { continuationLabels, continuationSession, handoffRetrySource, splitHandoff } from '../../shared/continuations.ts'
-import { taskTypeLabel } from '../../shared/context.ts'
+import { continuationSession, handoffRetrySource, splitHandoff } from '../../shared/continuations.ts'
+import { displayTaskType } from '../components/ui.tsx'
 import type { Catalog, ContextDifference, Conversation, Run, RunRecord } from '../../shared/contracts.ts'
 import { taskPlanSnapshot } from '../../shared/plans.ts'
 import type { PlanDates, TaskPlanSnapshot } from '../../shared/plans.ts'
@@ -209,7 +211,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const retry = !iterationArchived && !projectArchived && (['failed', 'stopped', 'interrupted'].includes(status)
     || acceptanceFailed)
   const retryWithHandoff = retry && !!handoffRetrySource(run)
-  const retryLabel = run.templateName ? '重试当前阶段' : '重试任务'
+  const retryLabel = run.templateName ? tr('run.retryStage') : tr('run.retryTask')
   const atBranchTip = !branch || branch.latestRunId === id
   const canContinue = !iterationArchived && !projectArchived && atBranchTip && (status === 'succeeded' || status === 'interrupted')
   const savedOutput = current?.output?.trim()
@@ -222,7 +224,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   function inspectReview(evidence: ReviewEvidence) {
     inspect(evidence.stage, evidence.kind, evidence.attempt, evidence.kind === 'files' ? evidence.path : undefined)
   }
-  const visibleTabs = ([['overview', '任务概览'], ['timeline', '执行过程'], ['context', '任务上下文'], ['files', '文件变更'], ['test', '测试结果'], ['tools', '工具与日志']] as const)
+  const visibleTabs = ([['overview', tr('run.overview')], ['timeline', tr('run.execution')], ['context', tr('run.context')], ['files', tr('run.fileChanges')], ['test', tr('run.testResults')], ['tools', tr('run.toolsAndLogs')]] as const)
     .filter(([key]) => (key !== 'test' || current?.test || stage.kind === 'test' || stage.acceptance === 'test') && (key !== 'files' || current))
   const activeTab = preferredTab === 'native' || visibleTabs.some(([key]) => key === preferredTab) ? preferredTab : 'timeline'
   const diagnostics = activeTab === 'tools' || activeTab === 'native'
@@ -236,20 +238,20 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const guidanceTarget = liveAttempt?.sessionId && viewingLiveAttempt ? { stageIndex, attempt } : undefined
   const activeTurn = guidanceTarget && actionable && latestTurn && !latestTurn.end ? latestTurn.seq : undefined
   const nextGuidanceAvailable = !!guidanceTarget && actionable && (status === 'waiting_stage' || activeTurn !== undefined)
-  const currentGuidanceUnavailable = !guidanceTarget ? '请切回当前执行轮次后再追加。'
-    : !activeTurn ? '当前没有执行中的轮次。'
-    : !liveStage.engine || isApiExecutor(liveStage.engine) || !engineCapabilities(liveStage.engine.provider).steer ? '当前执行器不支持追加到本轮，可使用「下一轮处理」。' : undefined
+  const currentGuidanceUnavailable = !guidanceTarget ? tr('run.returnToTheActiveTurnTo')
+    : !activeTurn ? tr('run.noActiveTurn')
+    : !liveStage.engine || isApiExecutor(liveStage.engine) || !engineCapabilities(liveStage.engine.provider).steer ? tr('run.guidanceUnsupported') : undefined
   const continueSource = continuationSession(run)
   const canQuickResume = !!continueSource && !isApiExecutor(continueSource.engine)
-  const continueBlocked = projectArchived || iterationArchived ? '请先恢复归档的项目或迭代。'
-    : !atBranchTip ? '请先打开本分支最新任务。'
+  const continueBlocked = projectArchived || iterationArchived ? tr('run.restoreScopeRequired')
+    : !atBranchTip ? tr('run.openTheLatestTaskOnThis')
     : undefined
   const executionState = acceptanceFailed ? 'failed' : status
   const pending = run.pending.find(item => item.id === pendingId) ?? run.pending[0]
   const plan = liveAttempt?.proposal
-  const reviewReason = plan?.state === 'paused' ? '已优先处理排队消息，请核对方案是否仍适用'
-    : plan?.state === 'uncertain' ? '无法确认实施情况，请先核对执行过程和文件变更'
-    : plan?.state === 'failed' ? '实施任务未启动，可核对后重试' : undefined
+  const reviewReason = plan?.state === 'paused' ? tr('run.queuedBeforeImplementation')
+    : plan?.state === 'uncertain' ? tr('run.implementationUnknown')
+    : plan?.state === 'failed' ? tr('run.implementationFailed') : undefined
   const eligibleResult = status === 'succeeded' && !run.templateName && offeredProposal(run, liveAttempt)
   const proposal = eligibleResult ? proposalBody(liveAttempt?.output) : undefined
   const hasProposal = !!proposal || (eligibleResult && !!liveAttempt?.proposalTruncated)
@@ -264,12 +266,12 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const canChangeApproval = actionable && !run.readOnly && run.stages.slice(run.stageIndex).some(item => item.engine)
   const historical = stageIndex < run.stageIndex || (attempt > 0 && (status === 'queued' || attempt !== run.attempts[stageIndex]?.length))
   const sentPrompt = textOf(details(stageLog?.firstInput?.data).text)
-  const logMessage = history?.failed ? '执行记录连接中断，正在重连…' : '正在加载此范围的执行记录…'
+  const logMessage = history?.failed ? tr('run.connectionLostReconnecting') : tr('run.loadingExecutionRecords')
   const handoffStage = stage.engine ? stageIndex : run.stages.findLastIndex((item, index) => item.engine && index < stageIndex)
   const contextStage = handoffStage < 0 ? stageIndex : handoffStage
   const desktopAttempt = contextStage === stageIndex ? current : run.attempts[contextStage]?.at(-1)
-  const stageHeading = run.templateName ? stage.name : '任务执行'
-  const stageSubtitle = stage.kind === 'test' ? '测试命令' : stage.engine?.name
+  const stageHeading = run.templateName ? stage.name : tr('run.taskExecution')
+  const stageSubtitle = stage.kind === 'test' ? tr('projects.testCommand') : stage.engine?.name
   const isRunning = !terminalStatuses.has(status) && status !== 'saved'
   const title = run.continuation ? conversation?.title ?? run.title : run.title
   const titleId = run.continuation ? conversation?.id : id
@@ -293,16 +295,16 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const alert = runAlert({ run, attempt: current, actionError })
   const metaParts = [
     stageSubtitle,
-    run.goal && taskTypeLabel(run.taskType),
+    run.goal && displayTaskType(run.taskType),
     run.templateName,
-    liveStage?.name && liveStage.name !== stageHeading && `当前阶段：${liveStage.name}`,
-    liveAttempt && liveAttempt.number > 1 && `第 ${liveAttempt.number} 次尝试`,
-    isRunning && elapsed !== undefined && (elapsed > 0 || liveAttempt) ? `已执行 ${formatDuration(elapsed, 'clock')}` : undefined,
-    !isRunning && run.durationMs !== undefined ? `耗时 ${formatDuration(run.durationMs, 'clock')}` : undefined,
+    run.templateName && liveStage?.name && liveStage.name !== stage.name && tr('run.currentStage', { stage: liveStage.name }),
+    liveAttempt && liveAttempt.number > 1 && tr('tasks.attemptNumber', { number: liveAttempt.number }),
+    isRunning && elapsed !== undefined && (elapsed > 0 || liveAttempt) ? tr('run.elapsed', { time: formatDuration(elapsed, 'clock') }) : undefined,
+    !isRunning && run.durationMs !== undefined ? tr('run.duration', { time: formatDuration(run.durationMs, 'clock') }) : undefined,
     dateTime(run.createdAt, 'fixed'),
     alert?.kind === 'info' && alert.label,
   ].filter(Boolean) as string[]
-  const timeTooltip = `开始于 ${dateTime(run.createdAt, 'fixed')}${liveAttempt?.endedAt ? ` · 结束于 ${dateTime(liveAttempt.endedAt, 'fixed')}` : ''}`
+  const timeTooltip = tr('run.startedAt', { time: dateTime(run.createdAt, 'fixed'), end: liveAttempt?.endedAt ? tr('run.endedAt', { time: dateTime(liveAttempt.endedAt, 'fixed') }) : '' })
   async function changeSchedule(change: () => Promise<Run>) {
     try {
       const updated = await change()
@@ -330,19 +332,19 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
 
   const guidanceMode: GuidanceMode = (() => {
     if (projectArchived || iterationArchived) {
-      return { kind: 'idle', reason: '恢复项目或迭代后可在此追加消息。' }
+      return { kind: 'idle', reason: tr('run.restoreTheProjectOrIterationTo') }
     }
     if (saved) {
       return {
         kind: 'start',
-        unavailable: busy ? '请等待当前操作完成。' : undefined,
+        unavailable: busy ? tr('run.waitForTheCurrentActionTo') : undefined,
         onSend: appendGoalAndStart,
       }
     }
     if (actionable || status === 'stopping') {
       return {
         kind: 'followup',
-        currentUnavailable: status === 'stopping' ? '正在停止任务。' : currentGuidanceUnavailable,
+        currentUnavailable: status === 'stopping' ? tr('run.stoppingTask') : currentGuidanceUnavailable,
         nextAvailable: status !== 'stopping' && nextGuidanceAvailable,
         waitingForGate: status === 'waiting_stage',
         running: status === 'running',
@@ -350,7 +352,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
         onRevoke: async (id, onError) => !!await action('revoke-followup', { id }, onError),
         onSend: async (text, delivery, onError) => {
           if (!guidanceTarget) {
-            onError('请切回当前执行轮次后再追加')
+            onError(tr('run.returnToCurrentTurn'))
             return false
           }
           const from = window.location.hash
@@ -379,11 +381,11 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
       return {
         kind: 'continue',
         canResume: canQuickResume,
-        unavailable: busy ? '请等待当前操作完成。' : undefined,
+        unavailable: busy ? tr('run.waitForTheCurrentActionTo') : undefined,
         onSend: quickContinue,
       }
     }
-    return { kind: 'idle', reason: '当前状态暂不可追加消息。' }
+    return { kind: 'idle', reason: tr('run.messagesAreUnavailableRightNow') }
   })()
 
   return <div className={`run-detail${status === 'waiting_stage' ? ' has-docked-interactions' : ''}`}>
@@ -428,11 +430,11 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
       accept={accept}
     />
     {retry && retryOpen && <Dialog title={retryLabel} onClose={() => { if (!busy) setRetryOpen(false) }}
-      note={status === 'interrupted' ? '重试会重新执行当前阶段。请先核对工作区已有改动。' : undefined}>
-      <EditForm onClose={() => setRetryOpen(false)} submitLabel="确认重试" onSubmit={() => retryRun()}
+      note={status === 'interrupted' ? tr('run.retryRunsThisStageAgainReview') : undefined}>
+      <EditForm onClose={() => setRetryOpen(false)} submitLabel={tr('run.confirmRetry')} onSubmit={() => retryRun()}
         onSave={retryWithHandoff ? () => retryRun('handoff') : undefined} saveLabel={continuationLabels.handoff}>
-        <Check checked={refreshResources} onChange={setRefreshResources} disabled={busy}>使用最新项目、迭代和要素</Check>
-        <Check checked={refreshPromptTemplates} onChange={setRefreshPromptTemplates} disabled={busy}>使用最新提示词模板</Check>
+        <Check checked={refreshResources} onChange={setRefreshResources} disabled={busy}>{tr('run.useLatestContext')}</Check>
+        <Check checked={refreshPromptTemplates} onChange={setRefreshPromptTemplates} disabled={busy}>{tr('run.useLatestPromptTemplate')}</Check>
       </EditForm>
     </Dialog>}
     <ErrorLine text={titleError} />
@@ -442,29 +444,29 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
     {(status === 'interrupted' || !!run.recovery?.followups.length || !!run.recovery?.unconfirmed.length) &&
       <RunRecovery run={run} busy={busy} focus={focusRecovery} onResume={canContinue && status === 'interrupted' ? () => continueRun() : undefined} onInspect={inspect} />}
     {inheritedArchive && <section className="acceptance-note">
-      <span>可查看历史。恢复{inheritedArchive === 'project' ? '项目' : '迭代'}后可继续操作。</span>
+      <span>{inheritedArchive === 'project' ? tr('run.restoreProjectHint') : tr('run.restoreIterationHint')}</span>
       <a className="button compact" href={pageHash('projects', run.project.id, inheritedArchive === 'iteration' ? run.iteration?.id : undefined)}>
-        前往恢复{inheritedArchive === 'project' ? '项目' : '迭代'}
+        {inheritedArchive === 'project' ? tr('projects.restoreProject') : tr('projects.restoreIteration')}
       </a>
     </section>}
-    {stage.engine && isApiExecutor(stage.engine) && <details className="event-item api-usage"><summary>API 用量与执行限制</summary>
+    {stage.engine && isApiExecutor(stage.engine) && <details className="event-item api-usage"><summary>{tr('run.apiUsageAndLimits')}</summary>
       <div className="scope-body">
-        {current?.apiMetrics && <p>已调用 {current.apiMetrics.rounds}{apiLimits?.rounds !== undefined ? ` / ${apiLimits.rounds}` : ''} 轮 · 厂商请求累计 {current.apiMetrics.elapsedMs.toLocaleString()} ms
-          {current.apiMetrics.inputTokens !== undefined && ` · 输入 ${current.apiMetrics.inputTokens.toLocaleString()} tokens`}
-          {current.apiMetrics.outputTokens !== undefined && ` · 输出 ${current.apiMetrics.outputTokens.toLocaleString()} tokens`}
-          {current.apiMetrics.totalTokens !== undefined && ` · 总计 ${current.apiMetrics.totalTokens.toLocaleString()} tokens`}</p>}
-        {current?.apiMetrics && current.apiMetrics.measuredRounds < current.apiMetrics.rounds && <p className="caption">部分调用未收到厂商 token 统计。</p>}
-        {apiLimits ? <p className="caption">轮次上限 {apiLimits.rounds?.toLocaleString() ?? '不限'} · 累计 token 预算 {apiLimits.totalTokens?.toLocaleString() ?? '不限'} · 单轮输入上限 {apiLimits.inputChars === undefined ? '不限' : `${apiLimits.inputChars.toLocaleString()} 字符`} · 单轮输出上限 {apiLimits.outputTokens === undefined ? '由厂商和模型决定' : `${apiLimits.outputTokens.toLocaleString()} tokens`}</p>
-          : current?.apiMetrics && <p className="caption">这次尝试未记录 API 限制配置。</p>}
-        <p className="caption">文件上限 2 MB，每次读取 16 KB，整文件写入 40 KB，单次补丁 8 KB。</p>
+        {current?.apiMetrics && <p>{tr('run.used')} {current.apiMetrics.rounds}{apiLimits?.rounds !== undefined ? ` / ${apiLimits.rounds}` : ''} {tr('run.roundsTotalProviderRequests')} {current.apiMetrics.elapsedMs.toLocaleString(currentLocale().locale)} ms
+          {current.apiMetrics.inputTokens !== undefined && tr('run.inputTokens', { tokens: current.apiMetrics.inputTokens.toLocaleString(currentLocale().locale) })}
+          {current.apiMetrics.outputTokens !== undefined && tr('run.outputTokens', { tokens: current.apiMetrics.outputTokens.toLocaleString(currentLocale().locale) })}
+          {current.apiMetrics.totalTokens !== undefined && tr('run.totalTokens', { tokens: current.apiMetrics.totalTokens.toLocaleString(currentLocale().locale) })}</p>}
+        {current?.apiMetrics && current.apiMetrics.measuredRounds < current.apiMetrics.rounds && <p className="caption">{tr('run.missingTokenUsage')}</p>}
+        {apiLimits ? <p className="caption">{tr('run.roundLimit')} {apiLimits.rounds?.toLocaleString(currentLocale().locale) ?? tr('config.unlimited')} {tr('run.tokenBudget')} {apiLimits.totalTokens?.toLocaleString(currentLocale().locale) ?? tr('config.unlimited')} {tr('run.inputLimitPerRound')} {apiLimits.inputChars === undefined ? tr('config.unlimited') : tr('run.characterCount', { count: apiLimits.inputChars.toLocaleString(currentLocale().locale) })} {tr('run.outputLimitPerRound')} {apiLimits.outputTokens === undefined ? tr('run.setByProviderAndModel') : `${apiLimits.outputTokens.toLocaleString(currentLocale().locale)} tokens`}</p>
+          : current?.apiMetrics && <p className="caption">{tr('run.noApiLimitsRecordedForThis')}</p>}
+        <p className="caption">{tr('run.fileLimit2MbReads16')}</p>
       </div>
     </details>}
     {status === 'waiting_stage' && <div className="run-interactions">
-      <section className="gate panel" ref={stageGate} tabIndex={-1}><Hourglass size={21} /><div><h3>等待人工放行</h3><p>
-        「{liveStage.name}」已完成，请核对验收结果后继续。</p></div><button className="button primary" disabled={busy} onClick={() => { setStageOverride(null); setAttemptOverride(null); setTab('timeline'); void action('advance') }}>放行下一阶段<ArrowRight size={16} /></button></section>
+      <section className="gate panel" ref={stageGate} tabIndex={-1}><Hourglass size={21} /><div><h3>{tr('config.waitForApproval')}</h3><p>
+        {tr('run.stageCompleted', { name: liveStage.name })}</p></div><button className="button primary" disabled={busy} onClick={() => { setStageOverride(null); setAttemptOverride(null); setTab('timeline'); void action('advance') }}>{tr('run.releaseNextStage')}<ArrowRight size={16} /></button></section>
     </div>}
     <div className={`run-layout${run.templateName ? '' : ' direct-task'}`}>
-      {run.templateName && <aside className="panel run-stages"><div className="panel-header"><div><h2>阶段</h2><p className="mono path" title={run.project.directory}>{run.project.directory}</p></div></div>
+      {run.templateName && <aside className="panel run-stages"><div className="panel-header"><div><h2>{tr('config.stage')}</h2><p className="mono path" title={run.project.directory}>{run.project.directory}</p></div></div>
         {run.stages.map((stage, index) => {
           const last = run.attempts[index].at(-1)
           const Icon = last?.status === 'succeeded' ? CircleCheck : index === run.stageIndex && actionable ? Activity : CircleDashed
@@ -473,7 +475,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
             setAttemptOverride(null)
             setTab(currentTab => currentTab === 'files' ? 'files' : saved ? 'context' : 'timeline')
           }}>
-            <Icon size={17} /><div><strong>{stage.name}</strong><small>{stage.engine?.name || '本地测试命令'}</small></div>{index === run.stageIndex && <i />}
+            <Icon size={17} /><div><strong>{stage.name}</strong><small>{stage.engine?.name || tr('run.localTestCommand')}</small></div>{index === run.stageIndex && <i />}
           </button>
         })}
       </aside>}
@@ -515,15 +517,15 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
           onSelectTab={key => setTab(key)}
           onApproval={mode => void action('approval', { mode })}
         >
-            {activeTab === 'overview' && <section className="run-overview-page" aria-label="任务概览">
+            {activeTab === 'overview' && <section className="run-overview-page" aria-label={tr('run.overview')}>
               {taskSchedule && <ScheduleDates {...taskSchedule}>
                 {canManageSchedule && <button type="button" className="button compact"
-                  onClick={openScheduleEditor}><Pencil size={14} aria-hidden="true" />编辑排期</button>}
+                  onClick={openScheduleEditor}><Pencil size={14} aria-hidden="true" />{tr('run.editSchedule')}</button>}
               </ScheduleDates>}
               {taskSchedule === null && <div className="schedule-dates">
-                <span className="caption">未排期</span>
+                <span className="caption">{tr('plans.unscheduled')}</span>
                 {canManageSchedule && <button type="button" className="button compact"
-                  onClick={openScheduleEditor}><Plus size={14} aria-hidden="true" />设置排期</button>}
+                  onClick={openScheduleEditor}><Plus size={14} aria-hidden="true" />{tr('run.scheduleTask')}</button>}
               </div>}
               {scheduleEditor && canManageSchedule && <TaskScheduleDialog dates={scheduleEditor.schedule}
                 close={() => setScheduleEditor(undefined)}
@@ -540,54 +542,54 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
             {activeTab === 'timeline' && (messageFrames.length || activity
               ? <Transcript frames={messageFrames} activity={activity} compact />
               : !history?.ready ? <p role="status">{logMessage}</p>
-              : <Empty icon={Activity} title="暂无执行消息">开始执行后将在这里显示进度。</Empty>)}
+              : <Empty icon={Activity} title={tr('run.noMessagesYet')}>{tr('run.emptyProgressHint')}</Empty>)}
             {activeTab === 'context' && <RunContext run={run} stageIndex={stageIndex} sentPrompt={sentPrompt} handoff={current?.handoff ?? (savedOutput ? splitHandoff(savedOutput).handoff : undefined)} historical={historical} optimizer={optimizer}
               onSaved={accept} difference={difference} catalog={catalog} experiences={current?.projectExperiences} promptAttempt={current}
               trial={retry && !busy && stageIndex === run.stageIndex && current === run.attempts[stageIndex]?.at(-1) ? async (promptTrial: PromptTemplateTrial) => {
                 let failure = ''
                 const updated = await action('retry', { refreshResources, refreshPromptTemplates: false, promptTrial }, error => { failure = error })
-                if (!updated) throw new Error(failure || '重试尚未开始')
+                if (!updated) throw new Error(failure || tr('run.retryHasNotStarted'))
                 setAttemptOverride(null)
               } : undefined} />}
             {activeTab === 'files' && current && <FileChanges key={`${run.id}:${stageIndex}:${current.number}:${evidencePath ?? ''}`}
               attempt={current} runId={run.id} stage={stageIndex} initialPath={evidencePath} />}
             {activeTab === 'tools' && (history?.ready || toolFrames.length ? <ToolLogs frames={toolFrames} /> : <p role="status">{logMessage}</p>)}
             {activeTab === 'test' && (current?.test ? <div className="test-detail"><div className="test-header"><Status status={current.test.code === 0 ? 'succeeded' : 'failed'} />
-              <span>退出码 {current.test.code ?? '—'}</span><span>{current.test.ms} ms</span>{current.test.signal && <span>{current.test.signal}</span>}</div>
+              <span>{tr('run.exitCode')} {current.test.code ?? '—'}</span><span>{current.test.ms} ms</span>{current.test.signal && <span>{current.test.signal}</span>}</div>
               <ErrorLine text={current.test.error ?? current.analysisError ?? ''} /><Transcript frames={(stageLog?.frames ?? emptyFrames).filter(frame => frame.kind === 'test_output')} />
-            </div> : <Empty icon={FlaskConical} title="暂无测试结果">测试命令结束后会在这里记录结果。</Empty>)}
+            </div> : <Empty icon={FlaskConical} title={tr('run.noTestResults')}>{tr('run.emptyTestsHint')}</Empty>)}
             {activeTab === 'native' && (history?.ready || selectedLog?.raw ? <RawLog chunk={selectedLog?.raw} /> : <p role="status">{logMessage}</p>)}
         </RunExecutionPanel>
-        {viewingLiveAttempt && liveAttempt?.implementationRunId && <a className="button compact" href={pageHash('runs', liveAttempt.implementationRunId)}>查看方案实施任务</a>}
-        {viewingLiveAttempt && liveAttempt?.implementationError && <ErrorLine text={'方案实施任务未能启动。' + liveAttempt.implementationError} />}
-        {canImplement && <div className="proposal-actions run-interactions--approval" role="group" aria-label="本轮后续操作">
-          <strong>{reviewReason ?? (needsWrite ? '已生成方案 · 实施将新建手动授权的普通任务' : '已生成方案 · 本轮已结束')}</strong>
-          <button type="button" className="button compact" disabled={busy} onClick={discuss}>继续讨论</button>
+        {viewingLiveAttempt && liveAttempt?.implementationRunId && <a className="button compact" href={pageHash('runs', liveAttempt.implementationRunId)}>{tr('run.viewImplementationTask')}</a>}
+        {viewingLiveAttempt && liveAttempt?.implementationError && <ErrorLine text={tr('run.couldNotStartImplementation') + liveAttempt.implementationError} />}
+        {canImplement && <div className="proposal-actions run-interactions--approval" role="group" aria-label={tr('run.nextSteps')}>
+          <strong>{reviewReason ?? (needsWrite ? tr('run.implementationTaskNotice') : tr('run.proposalReadyTurnEnded'))}</strong>
+          <button type="button" className="button compact" disabled={busy} onClick={discuss}>{tr('run.continueDiscussion')}</button>
           <button type="button"
             className="button compact primary" disabled={busy || draftDirty}
-            title={draftDirty ? '请先发送或清空已输入的内容' : undefined}
+            title={draftDirty ? tr('run.sendOrClearTheCurrentInput') : undefined}
             onClick={() => proposal ? implement(proposal) : void reviewProposal()}>
-            <Play size={14} />{reviewReason ? '核对方案' : !proposal ? '查看完整方案' : needsWrite ? '允许写入并实施' : '开始实施'}
+            <Play size={14} />{reviewReason ? tr('run.reviewPlan') : !proposal ? tr('run.fullProposal') : needsWrite ? tr('run.allowWritesAndImplement') : tr('run.implement')}
           </button>
         </div>}
-        {canImplement && liveAttempt && preview?.id === proposalId(run, liveAttempt) && <Dialog title="确认实施内容" onClose={() => setPreview(undefined)}>
+        {canImplement && liveAttempt && preview?.id === proposalId(run, liveAttempt) && <Dialog title={tr('run.confirmImplementationScope')} onClose={() => setPreview(undefined)}>
           <div className="dialog-body">
             <div className="proposal-preview"><ProposalContent text={preview.text} /></div>
-            <p className="caption">{resumeProposal ? '将在原会话中请求实施以上方案，跳过已完成的部分。' : '将把以上正文作为任务目标交给当前执行器，在新会话中实施。'}
-              {needsWrite && '将允许写入工作区，使用手动授权并按普通任务排队。'}</p>
-            {draftDirty && <p role="alert">请先发送或清空已输入的内容。</p>}
+            <p className="caption">{resumeProposal ? tr('run.resumeImplementationHint') : tr('run.useTheTextAboveAsThe')}
+              {needsWrite && tr('run.writeQueueNotice')}</p>
+            {draftDirty && <p role="alert">{tr('run.dirtyInputWarning')}</p>}
           </div>
           <div className="dialog-footer">
-            <button type="button" className="button" onClick={() => setPreview(undefined)}>取消</button>
+            <button type="button" className="button" onClick={() => setPreview(undefined)}>{tr('common.cancel')}</button>
             <button type="button" className="button primary" disabled={busy || draftDirty} onClick={() => implement(preview.text)}>
-              {needsWrite ? '允许写入并实施' : '确认实施'}</button>
+              {needsWrite ? tr('run.allowWritesAndImplement') : tr('run.confirmImplementation')}</button>
           </div>
         </Dialog>}
-        {viewingLiveAttempt && plan?.state === 'approved' && status === 'succeeded' && <p role="status">已批准，正在创建实施任务…</p>}
-        {pending && <div className={`run-interactions ${needsReply ? 'run-interactions--reply' : 'run-interactions--approval'}`} aria-label="待处理的交互">
+        {viewingLiveAttempt && plan?.state === 'approved' && status === 'succeeded' && <p role="status">{tr('run.approvedCreatingTask')}</p>}
+        {pending && <div className={`run-interactions ${needsReply ? 'run-interactions--reply' : 'run-interactions--approval'}`} aria-label={tr('run.pendingInteractions')}>
           {pending.purpose === 'proposal' && !!run.queuedFollowups?.length &&
-            <p className="caption">已有排队消息。系统会优先处理消息并暂停自动实施，之后请核对方案。</p>}
-          {run.pending.length > 1 && <label className="pending-select">待处理请求 <select value={pending?.id} onChange={event => setPendingId(event.target.value)}>
+            <p className="caption">{tr('run.queuedMessageWarning')}</p>}
+          {run.pending.length > 1 && <label className="pending-select">{tr('run.pendingRequest')} <select value={pending?.id} onChange={event => setPendingId(event.target.value)}>
             {run.pending.map((item, index) => <option value={item.id} key={item.id}>{index + 1} / {run.pending.length} · {item.title}</option>)}
           </select></label>}
           {run.pending.map(item => {

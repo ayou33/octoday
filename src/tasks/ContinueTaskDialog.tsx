@@ -1,11 +1,13 @@
+import { tr } from '../i18n/index.ts'
+import { continuationLabels } from '../i18n/labels.ts'
 import { useEffect, useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
-import { continuationLabels, continuationSession } from '../../shared/continuations.ts'
+import { continuationSession } from '../../shared/continuations.ts'
 import type { SessionContextUsage } from '../../shared/continuations.ts'
 import { isApiExecutor } from '../../shared/contracts.ts'
 import type { Catalog, Dispatch, Run } from '../../shared/contracts.ts'
 import { effectiveInstructionChoices } from '../rich-text/skill-readability.ts'
-import { readOnlyBlocker, readOnlyWarning } from '../../shared/read-only.ts'
+import { readOnlyBlocker, readOnlyWarning } from '../i18n/read-only.ts'
 import { goalImageUrl } from '../../shared/goal-images.ts'
 import { reviewImageId } from '../../shared/task-review.ts'
 import type { ReviewItem } from '../../shared/task-review.ts'
@@ -23,9 +25,9 @@ export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffO
     if (!reviewItem) return taskGoalValue()
     const evidence = reviewItem.review?.evidence
     const attempt = evidence && parent.attempts[evidence.stage]?.find(attempt => attempt.number === evidence.attempt)
-    const reference = evidence && [parent.stages[evidence.stage]?.name, `第 ${evidence.attempt} 次尝试`,
-      evidence.kind === 'files' ? evidence.path : `测试退出码 ${attempt?.test?.code ?? '未知'}`].filter(Boolean).join(' · ')
-    const text = [`修正验收项「${reviewItem.text}」`, reviewItem.review?.note, reference && `已有证据 · ${reference}`].filter(Boolean).join('\n\n')
+    const reference = evidence && [parent.stages[evidence.stage]?.name, tr('tasks.attemptNumber', { number: evidence.attempt }),
+      evidence.kind === 'files' ? evidence.path : tr('tasks.testExitCode', { code: attempt?.test?.code ?? tr('run.unknown') })].filter(Boolean).join(' · ')
+    const text = [tr('tasks.fixReview', { name: reviewItem.text }), reviewItem.review?.note, reference && tr('tasks.existingEvidence', { name: reference })].filter(Boolean).join('\n\n')
     return { ...taskGoalValue(), text }
   })
   const [includeScreenshot, setIncludeScreenshot] = useState(false)
@@ -60,39 +62,39 @@ export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffO
     onStart(result)
   }
 
-  const shortcutHint = write ? 'Ctrl+Enter 开启写入会话 · Esc 取消' : canResume
-    ? 'Ctrl+Enter 继续当前会话 · Ctrl+Shift+Enter 使用交接开启新会话 · Esc 取消'
-    : 'Ctrl+Shift+Enter 使用交接开启新会话 · Esc 取消'
+  const shortcutHint = write ? tr('tasks.ctrlEnterToStartAWriting') : canResume
+    ? tr('tasks.ctrlEnterToContinueCtrlShift')
+    : tr('tasks.ctrlShiftEnterToStartWith')
 
-  return <Dialog title={recovering ? '恢复中断任务' : '继续修改'} note={shortcutHint} onClose={close}>
-    <EditForm onClose={close} submitLabel={write ? '开启写入会话' : continuationLabels[canResume ? 'resume' : 'handoff']} submitDisabled={empty}
+  return <Dialog title={recovering ? tr('run.recoverTask') : tr('run.continue')} note={shortcutHint} onClose={close}>
+    <EditForm onClose={close} submitLabel={write ? tr('tasks.startWritingSession') : continuationLabels[canResume ? 'resume' : 'handoff']} submitDisabled={empty}
       shortcuts={write ? { submit: 'Control+Enter' } : canResume ? { submit: 'Control+Enter', save: 'Control+Shift+Enter' } : { submit: 'Control+Shift+Enter' }}
       onSubmit={() => start(canResume ? 'resume' : 'handoff')}
       onSave={canResume ? () => start('handoff') : undefined} saveLabel={continuationLabels.handoff} saveDisabled={empty}>
       {draft.notice}
-      <RichTextInput autoFocus label="任务目标" value={goal} placeholder="说明这次要修改什么" onChange={setGoal}
+      <RichTextInput autoFocus label={tr('tasks.taskGoal')} value={goal} placeholder={tr('tasks.whatShouldChange')} onChange={setGoal}
         instructions={instructionChoices} projectId={parent.project.id} />
-      {reviewItem && <a href={`#/runs/${encodeURIComponent(parent.id)}?review=1`} target="_blank" rel="noreferrer">查看原验收记录</a>}
+      {reviewItem && <a href={`#/runs/${encodeURIComponent(parent.id)}?review=1`} target="_blank" rel="noreferrer">{tr('tasks.viewOriginalReview')}</a>}
       {reviewItem?.review?.screenshot && <div>
-        <Check checked={includeScreenshot} onChange={setIncludeScreenshot}>随任务发送验收截图给执行器</Check>
-        <a href={goalImageUrl(parent.id, reviewImageId(reviewItem.id))} target="_blank" rel="noreferrer">查看原验收截图</a>
+        <Check checked={includeScreenshot} onChange={setIncludeScreenshot}>{tr('tasks.sendReviewScreenshotToExecutor')}</Check>
+        <a href={goalImageUrl(parent.id, reviewImageId(reviewItem.id))} target="_blank" rel="noreferrer">{tr('tasks.viewOriginalScreenshot')}</a>
       </div>}
-      {recovering && <p className="caption">先核对工作区已有改动，再填写接下来要做什么。{parent.readOnly && !write ? '只读续接会拒绝额外授权。' : '写入时使用手动授权。'}</p>}
+      {recovering && <p className="caption">{tr('tasks.continuationHint')}{parent.readOnly && !write ? tr('tasks.readOnlyPermissions') : tr('tasks.writesRequireManualApproval')}</p>}
       {recovering && !!parent.recovery?.followups.length && <details className="optional-fields">
-        <DisclosureSummary>未发送的补充消息</DisclosureSummary>
+        <DisclosureSummary>{tr('tasks.unsentFollowUps')}</DisclosureSummary>
         <div className="optional-body">{parent.recovery.followups.map(item => <div key={item.id} className="recovery-draft">
           <p>{item.text}</p>
           <button type="button" className="button compact" onClick={() => setGoal(value => ({
             ...value, text: [value.text, item.text].filter(Boolean).join('\n\n'),
-          }))}>加入任务目标</button>
+          }))}>{tr('tasks.addToGoal')}</button>
         </div>)}</div>
       </details>}
       {!readOnly && sourceEngine && <Check checked={inspect} onChange={setInspect} disabled={!!inspectReason}
-        detail={inspectReason ?? '通过交接开启只读会话，可与其他任务并行。'}>只读任务</Check>}
-      {readOnly && <Check checked={write} onChange={setWrite} detail="使用已保存的只读产出，开启手动授权的写入会话。">允许写入工作区</Check>}
+        detail={inspectReason ?? tr('tasks.startAReadOnlySessionWith')}>{tr('tasks.readOnlyTask')}</Check>}
+      {readOnly && <Check checked={write} onChange={setWrite} detail={tr('tasks.startAWritingSessionWithSaved')}>{tr('tasks.allowWorkspaceWrites')}</Check>}
       {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
       {canResume && !recovering && <SessionContext key={parent.id} runId={parent.id} />}
-      {!write && !canResume && <p className="caption">将使用交接摘要和最新项目资料开启新会话。</p>}
+      {!write && !canResume && <p className="caption">{tr('tasks.aNewSessionWillUseThe')}</p>}
     </EditForm>
   </Dialog>
 }
@@ -115,24 +117,23 @@ function SessionContext({ runId }: { runId: string }) {
   const ratio = usage?.source === 'reported' && usage.limit ? usage.used / usage.limit : undefined
   const percent = ratio === undefined ? undefined : Math.min(100, Math.floor(ratio * 100))
   const high = ratio !== undefined && ratio >= 0.85
-  let detail = '正在读取用量…'
-  if (usage?.source === 'unavailable') detail = '暂无用量记录'
-  if (usage?.source === 'estimated') detail = `已记录历史折算约 ${formatContextTokens(usage.used)} tokens · 窗口容量未知`
+  let detail = tr('tasks.loadingUsage')
+  if (usage?.source === 'unavailable') detail = tr('tasks.noUsageRecords')
+  if (usage?.source === 'estimated') detail = tr('tasks.estimatedTokens', { tokens: formatContextTokens(usage.used) })
   if (usage?.source === 'reported') {
     const used = formatContextTokens(usage.used)
-    detail = usage.limit ? `最近上报 ${used} / ${formatContextTokens(usage.limit)} tokens` : `最近上报 ${used} tokens · 窗口容量未知`
+    detail = usage.limit ? tr('tasks.windowUsage', { used: used, total: formatContextTokens(usage.limit) }) : tr('tasks.reportedTokens', { tokens: used })
   }
   return <div className={`continuation-context${high ? ' continuation-context--warning' : ''}`}>
     <div className="continuation-context-heading">
-      <strong>当前会话上下文</strong>
+      <strong>{tr('tasks.sessionContext')}</strong>
       {percent !== undefined && <strong>{percent}%</strong>}
     </div>
-    {percent !== undefined && <progress aria-label="当前会话上下文使用比例" value={percent} max={100} />}
+    {percent !== undefined && <progress aria-label={tr('tasks.contextUsage')} value={percent} max={100} />}
     <p className="caption" role="status">
       {detail}
       {high && <span className="continuation-context-warning">
-        <TriangleAlert size={15} aria-hidden="true" />上下文余量较少，建议用交接摘要开启新会话。
-      </span>}
+        <TriangleAlert size={15} aria-hidden="true" />{tr('tasks.lowContextWarning')} </span>}
     </p>
   </div>
 }

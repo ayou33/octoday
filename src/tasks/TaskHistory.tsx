@@ -1,14 +1,15 @@
+import { executionStatusLabels, inheritedArchiveLabels } from '../i18n/labels.ts'
+import { tr } from '../i18n/index.ts'
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, Archive, ArchiveRestore, ArrowRight, ChevronRight, Search, Trash2 } from 'lucide-react'
 import { ExecutionBadge, RunNow } from './RunNow.tsx'
-import { canArchiveTask, executionStatusLabels, inheritedArchiveLabels } from '../../shared/contracts.ts'
+import { canArchiveTask } from '../../shared/contracts.ts'
 import type { Catalog, RunPage, RunStatus, RunSummary } from '../../shared/contracts.ts'
-import { taskTypeLabel } from '../../shared/context.ts'
 import { read, request } from '../api.ts'
 import { pollVisible } from '../poll-visible.ts'
 import { attentionHash, pageHash, taskHistoryHash } from '../routes.ts'
 import type { AttentionFilters, TaskHistoryScope } from '../routes.ts'
-import { dateTime, Empty, ErrorLine, formatDuration, message, SectionHeading } from '../components/ui.tsx'
+import { dateTime, displayTaskType, Empty, ErrorLine, formatDuration, message, SectionHeading } from '../components/ui.tsx'
 import { ProjectIcon } from '../projects/ProjectIcon.tsx'
 import { TaskAttentionList } from './TaskAttentionList.tsx'
 import type { useTaskAttention } from './TaskAttentionList.tsx'
@@ -16,8 +17,8 @@ import { LatestExecutionStatus, TaskScheduleStatus } from './TaskListStatus.tsx'
 import { readStored, storageKeys, writeStored } from '../storage.ts'
 import type { StorageKey } from '../storage.ts'
 
-const searchScopes = { title: '标题与归属', content: '任务内容', result: '执行结果', files: '文件路径', all: '全部范围' }
-const viewModes = { list: '列表', project: '按项目', iteration: '按迭代' } as const
+const searchScopes = { get title() { return tr('tasks.titleAndProject') }, get content() { return tr('tasks.taskContent') }, get result() { return tr('tasks.results') }, get files() { return tr('tasks.filePath') }, get all() { return tr('tasks.allFields') } }
+const viewModes = { get list() { return tr('tasks.list') }, get project() { return tr('tasks.byProject') }, get iteration() { return tr('tasks.byIteration') } } as const
 type ViewMode = keyof typeof viewModes
 type HistoryToolbar = {
   searchScope: keyof typeof searchScopes; query: string; status: RunStatus | 'all'; projectId: string; iterationId: string; mode: ViewMode; archived: boolean
@@ -124,7 +125,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
   const projectName = (run: RunSummary) => projectNames.get(run.projectId) ?? run.projectName
   const iterationName = (run: RunSummary) => iterationNames.get(run.iterationId ?? '') ?? run.iterationName
   const iterationChoices = [...iterations.values()].filter(item => !projectId || item.projectId === projectId)
-    .map(item => [item.id, projectId ? item.name : `${projectNames.get(item.projectId) ?? '项目'} · ${item.name}`] as const)
+    .map(item => [item.id, projectId ? item.name : `${projectNames.get(item.projectId) ?? tr('projects.project')} · ${item.name}`] as const)
   const matchedRecords = (current?.records ?? []).map(({ match, source, runs, inheritedArchive, forkCount, delivery, planStatus, planEndDate }) => {
     const run = runs.find(item => item.id === source.id) ?? runs[0]
     return { match, source, run, latest: runs[0], inheritedArchive, forkCount, delivery, planStatus, planEndDate }
@@ -166,8 +167,8 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
 
   async function deleteArchived(selection: Map<string, string>, title?: string) {
     if (busy || !selection.size) return
-    const target = title ? `「${title}」` : `选中的 ${selection.size} 条归档会话`
-    if (!window.confirm(`永久删除${target}？所选会话的续改、日志、附件和项目任务排期都会删除。此操作无法撤销。`)) return
+    const target = title ? `「${title}」` : tr('tasks.selectedConversations', { total: selection.size })
+    if (!window.confirm(tr('common.confirmConversationDeletion', { target }))) return
     setBusy(true)
     setError('')
     try {
@@ -193,7 +194,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
         if (event.target instanceof Element && !event.target.closest('button, a, dialog')) open(latest.id)
       }}>
       {archived && <td className="history-select">
-        {archivedAt && <input type="checkbox" aria-label={`选择${source.title}`} disabled={busy} checked={selected.has(id)}
+        {archivedAt && <input type="checkbox" aria-label={tr('common.select', { name: source.title })} disabled={busy} checked={selected.has(id)}
           onChange={event => updateSelection([source], event.target.checked)} />}
       </td>}
       <td className="history-session">{source.archivedAt ? <strong>{source.title}</strong> : <button className="row-link" onClick={() => open(latest.id)}>{source.title}</button>}
@@ -201,83 +202,83 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
           <a href={pageHash('runs', match.id) + '?' + target}>{snippet}</a>}</small>}
         {mode === 'list' && <small>{[projectName(run), iterationName(run)].filter(Boolean).join(' · ')}</small>}
         {mode === 'project' && iterationName(run) && <small>{iterationName(run)}</small>}
-        {(latest.id !== source.id || !!forkCount) && <small>{[latest.id !== source.id && `最近活动 · ${latest.title}`, forkCount ? `${forkCount} 个分支` : ''].filter(Boolean).join(' · ')}</small>}
+        {(latest.id !== source.id || !!forkCount) && <small>{[latest.id !== source.id && tr('common.latestActivity', { name: latest.title }), forkCount ? tr('common.branches', { total: forkCount }) : ''].filter(Boolean).join(' · ')}</small>}
       </td>
-      <td className="history-type"><span className="task-type-label" data-task-type={run.taskType ? 'explicit' : 'auto'}>{taskTypeLabel(run.taskType)}</span></td>
-      <td className="history-status"><TaskScheduleStatus status={planStatus} endDate={planEndDate} />{planStatus && <small>{source.iterationId ? '继承迭代排期' : '项目任务排期'}</small>}</td>
+      <td className="history-type"><span className="task-type-label" data-task-type={run.taskType ? 'explicit' : 'auto'}>{displayTaskType(run.taskType)}</span></td>
+      <td className="history-status"><TaskScheduleStatus status={planStatus} endDate={planEndDate} />{planStatus && <small>{source.iterationId ? tr('tasks.iterationSchedule') : tr('tasks.projectTaskSchedule')}</small>}</td>
       <td className="history-execution"><div className="history-execution-line">
         <LatestExecutionStatus status={latest.status} blocker={latest.resultBlocker} />
         {(latest.readOnly || latest.forcedParallel || latest.hasProposal) && <div className="history-execution-tags">
           <ExecutionBadge run={latest} />
-          {latest.hasProposal && <span className="chip">已生成方案</span>}
+          {latest.hasProposal && <span className="chip">{tr('tasks.proposalReady')}</span>}
         </div>}
         </div>
         {delivery && <small>{delivery}</small>}</td>
       <td className="date-cell history-activity">{dateTime(latest.updatedAt)}
-        {archivedAt && <small>单独归档于 {dateTime(archivedAt)}</small>}
+        {archivedAt && <small>{tr('tasks.archivedOn')} {dateTime(archivedAt)}</small>}
         {inheritedArchive && <small>{inheritedArchiveLabels[inheritedArchive.kind]}</small>}</td>
       <td className="date-cell history-duration">{formatDuration(latest.durationMs) || '—'}</td>
       <td><div className="action-row history-actions">
         {!archivedAt && latest.status === 'queued' && <RunNow key={latest.id} run={latest} disabled={busy}
           onStart={() => refreshPage(value => value + 1)} onError={setError} />}
-        {!inheritedArchive && (archivedAt || canArchiveTask(source) && canArchiveTask(latest)) && <button className="button compact" disabled={busy} aria-label={`${source.archivedAt ? '恢复' : '归档'}${source.title}`}
-          onClick={() => void toggleArchive(source)}>{source.archivedAt ? <ArchiveRestore size={15} /> : <Archive size={15} />}{source.archivedAt ? '恢复' : '归档'}</button>}
-        {archivedAt && <button type="button" className="button compact danger" disabled={busy} aria-label={`删除${source.title}`}
-          onClick={() => void deleteArchived(new Map([[id, archivedAt]]), source.title)}><Trash2 size={15} />删除</button>}
-        {inheritedArchive && <a className="button compact" href={parentPath}>{inheritedArchive.kind === 'project' ? '前往恢复项目' : '前往恢复迭代'}</a>}
-        {!source.archivedAt && <button className="icon-button" aria-label={`查看${source.title}`} onClick={() => open(latest.id)}><ChevronRight size={17} /></button>}
+        {!inheritedArchive && (archivedAt || canArchiveTask(source) && canArchiveTask(latest)) && <button className="button compact" disabled={busy} aria-label={tr('common.actionTarget', { action: source.archivedAt ? tr('tasks.restore') : tr('tasks.archive'), target: source.title })}
+          onClick={() => void toggleArchive(source)}>{source.archivedAt ? <ArchiveRestore size={15} /> : <Archive size={15} />}{source.archivedAt ? tr('tasks.restore') : tr('tasks.archive')}</button>}
+        {archivedAt && <button type="button" className="button compact danger" disabled={busy} aria-label={tr('common.delete', { name: source.title })}
+          onClick={() => void deleteArchived(new Map([[id, archivedAt]]), source.title)}><Trash2 size={15} />{tr('tasks.delete')}</button>}
+        {inheritedArchive && <a className="button compact" href={parentPath}>{inheritedArchive.kind === 'project' ? tr('tasks.restoreProject') : tr('tasks.restoreIteration')}</a>}
+        {!source.archivedAt && <button className="icon-button" aria-label={tr('common.view', { name: source.title })} onClick={() => open(latest.id)}><ChevronRight size={17} /></button>}
       </div></td>
     </tr>
   }
 
   return <>
-    <SectionHeading title="任务记录" description="查看任务排期状态，回看最近一次执行。">
-      <div className="history-switch" role="group" aria-label="任务视图">
+    <SectionHeading title={tr('tasks.history')} description={tr('tasks.reviewTaskSchedulesAndTheLatest')}>
+      <div className="history-switch" role="group" aria-label={tr('tasks.taskView')}>
         <button type="button" className="button compact" aria-pressed={!attention}
-          onClick={() => { if (attention) window.location.hash = initialScope ? taskHistoryHash(initialScope) : '#/runs' }}>全部记录</button>
+          onClick={() => { if (attention) window.location.hash = initialScope ? taskHistoryHash(initialScope) : '#/runs' }}>{tr('tasks.allTasks')}</button>
         <button type="button" className="button compact" aria-pressed={attention}
-          onClick={() => { if (!attention) window.location.hash = attentionHash({ projectId, iterationId, returnScope: initialScope }) }}>待我处理</button>
+          onClick={() => { if (!attention) window.location.hash = attentionHash({ projectId, iterationId, returnScope: initialScope }) }}>{tr('workspace.inbox')}</button>
       </div>
-      <button className="button" onClick={projects}>前往项目<ArrowRight size={16} /></button>
+      <button className="button" onClick={projects}>{tr('tasks.projects')}<ArrowRight size={16} /></button>
     </SectionHeading>
     {attentionFilters ? <TaskAttentionList catalog={catalog} dataDirectory={dataDirectory} filters={attentionFilters} attention={attentionState} /> : <>
     <ErrorLine text={error || currentError} />
     <section className="panel runs-panel">
       <div className="panel-header history-toolbar">
-        <div className="history-switch" role="group" aria-label="归档范围">
-          <button type="button" className="button compact" aria-pressed={!archived} onClick={() => updateToolbar({ archived: false })}>未归档</button>
-          <button type="button" className="button compact" aria-pressed={archived} onClick={() => updateToolbar({ archived: true })}><Archive size={14} />已归档</button>
+        <div className="history-switch" role="group" aria-label={tr('tasks.archiveFilter')}>
+          <button type="button" className="button compact" aria-pressed={!archived} onClick={() => updateToolbar({ archived: false })}>{tr('tasks.open')}</button>
+          <button type="button" className="button compact" aria-pressed={archived} onClick={() => updateToolbar({ archived: true })}><Archive size={14} />{tr('common.archived')}</button>
         </div>
-        <div className="history-switch" role="group" aria-label="查看方式">
+        <div className="history-switch" role="group" aria-label={tr('tasks.view')}>
           {Object.entries(viewModes).map(([value, label]) => <button type="button" key={value} className="button compact" aria-pressed={value === mode}
             onClick={() => updateToolbar({ mode: value as ViewMode })}>{label}</button>)}
         </div>
         <div className="action-row history-filters">
-          <select aria-label="搜索范围" value={searchScope} onChange={event => updateToolbar({ searchScope: event.target.value as keyof typeof searchScopes })}>
+          <select aria-label={tr('tasks.searchIn')} value={searchScope} onChange={event => updateToolbar({ searchScope: event.target.value as keyof typeof searchScopes })}>
             {Object.entries(searchScopes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
-          <label className="search"><Search size={17} /><input aria-label="搜索任务" placeholder={searchScope === 'title' ? '搜索任务、项目或迭代' : '搜索' + searchScopes[searchScope]} maxLength={200} value={query} onChange={event => updateToolbar({ query: event.target.value })} /></label>
-          <select aria-label="筛选项目" value={projectId} onChange={event => updateToolbar({ projectId: event.target.value, iterationId: '' })}>
-            {projectId && !projectNames.has(projectId) && <option value={projectId}>所选项目</option>}
-            <option value="">所有项目</option>{[...projectNames].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          <label className="search"><Search size={17} /><input aria-label={tr('tasks.searchTasks')} placeholder={searchScope === 'title' ? tr('tasks.searchTasksProjectsOrIterations') : tr('common.actionTarget', { action: tr('tasks.search'), target: searchScopes[searchScope] })} maxLength={200} value={query} onChange={event => updateToolbar({ query: event.target.value })} /></label>
+          <select aria-label={tr('tasks.filterProjects')} value={projectId} onChange={event => updateToolbar({ projectId: event.target.value, iterationId: '' })}>
+            {projectId && !projectNames.has(projectId) && <option value={projectId}>{tr('tasks.selectedProject')}</option>}
+            <option value="">{tr('tasks.allProjects')}</option>{[...projectNames].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
-          <select aria-label="筛选迭代" value={iterationId} onChange={event => updateToolbar({ iterationId: event.target.value })}>
-            <option value="">所有迭代</option><option value="unassigned">未关联迭代</option>
+          <select aria-label={tr('tasks.filterIterations')} value={iterationId} onChange={event => updateToolbar({ iterationId: event.target.value })}>
+            <option value="">{tr('tasks.allIterations')}</option><option value="unassigned">{tr('tasks.noIteration')}</option>
             {iterationId && iterationId !== 'unassigned' && !iterationChoices.some(([id]) => id === iterationId)
-              && <option value={iterationId}>所选迭代</option>}
+              && <option value={iterationId}>{tr('tasks.selectedIteration')}</option>}
             {[...iterationChoices].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
-          <select aria-label="筛选最近执行状态" value={status} onChange={event => updateToolbar({ status: event.target.value as HistoryToolbar['status'] })}><option value="all">全部执行状态</option>
+          <select aria-label={tr('tasks.filterByLatestExecution')} value={status} onChange={event => updateToolbar({ status: event.target.value as HistoryToolbar['status'] })}><option value="all">{tr('tasks.allStatuses')}</option>
             {Object.entries(executionStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
           {filtersChanged && <button type="button" className="button compact"
-            onClick={() => updateToolbar({ searchScope: 'title', query: '', status: 'all', archived: initialArchived, projectId: initialProject, iterationId: initialIteration })}>重置筛选</button>}
+            onClick={() => updateToolbar({ searchScope: 'title', query: '', status: 'all', archived: initialArchived, projectId: initialProject, iterationId: initialIteration })}>{tr('tasks.reset')}</button>}
         </div>
-        {current && <h2 className="history-count">{matchedRecords.length} 条任务</h2>}
+        {current && <h2 className="history-count">{matchedRecords.length} {tr('tasks.tasks')}</h2>}
         {archived && selected.size > 0 && <div className="action-row">
           <button type="button" className="button compact danger" disabled={busy} onClick={() => void deleteArchived(selected)}>
-            <Trash2 size={15} />删除所选（{selected.size}）
+            <Trash2 size={15} />{tr('tasks.deleteSelected', { total: selected.size })}
           </button>
-          <button type="button" className="button compact" disabled={busy} onClick={() => setSelected(new Map())}>清空选择</button>
+          <button type="button" className="button compact" disabled={busy} onClick={() => setSelected(new Map())}>{tr('tasks.clearSelection')}</button>
         </div>}
       </div>
       {matchedRecords.length ? <div className="table-scroll"><table className={`history-table${archived ? ' is-archived' : ''}`}>
@@ -293,35 +294,35 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
         </colgroup>
         <thead><tr>
         {archived && <th className="history-select" scope="col">
-          <input type="checkbox" aria-label="全选本页归档任务" disabled={busy || !pageSources.length} checked={allChecked}
+          <input type="checkbox" aria-label={tr('tasks.selectArchivedTasksOnThisPage')} disabled={busy || !pageSources.length} checked={allChecked}
             ref={input => { if (input) input.indeterminate = checkedCount > 0 && !allChecked }}
             onChange={event => updateSelection(pageSources, event.target.checked)} />
         </th>}
-        <th className="history-session">会话</th><th className="history-type">任务类型</th><th className="history-status">任务状态</th><th className="history-execution">最近执行状态</th><th className="history-activity">最近活动时间</th><th className="history-duration">耗时</th><th aria-label="操作" /></tr></thead>
+        <th className="history-session">{tr('tasks.conversation')}</th><th className="history-type">{tr('tasks.type')}</th><th className="history-status">{tr('tasks.schedule')}</th><th className="history-execution">{tr('tasks.latestExecution')}</th><th className="history-activity">{tr('tasks.lastActivity')}</th><th className="history-duration">{tr('tasks.duration')}</th><th aria-label={tr('tasks.actions')} /></tr></thead>
         {[...groups].map(([key, group]) => <tbody key={key}>
           {mode !== 'list' && <tr><th colSpan={archived ? 8 : 7} scope="rowgroup" className="history-group"><h3>
             <a className="history-group-project" href={pageHash('projects', group.projectId)}>
               <ProjectIcon project={projectIcons.get(group.projectId)} />
-              {projectNames.get(group.projectId) ?? '项目'}
+              {projectNames.get(group.projectId) ?? tr('projects.project')}
             </a>
             {mode === 'iteration' && <>
               {' · '}
               {group.iterationId
-                ? <a href={pageHash('projects', group.projectId, group.iterationId)}>{iterationNames.get(group.iterationId) ?? '迭代'}</a>
-                : <span>未关联迭代</span>}
+                ? <a href={pageHash('projects', group.projectId, group.iterationId)}>{iterationNames.get(group.iterationId) ?? tr('projects.iteration')}</a>
+                : <span>{tr('tasks.noIteration')}</span>}
             </>}
           </h3></th></tr>}
           {group.records.map(renderRow)}
         </tbody>)}
       </table></div> : current ? <Empty icon={archived ? Archive : Activity}
-        title={current.scopeHasRuns ? '没有匹配的任务' : archived ? '还没有归档任务' : '还没有未归档任务'} />
-        : !currentError && <div className="scope-body caption" role="status">正在读取任务记录…</div>}
+        title={current.scopeHasRuns ? tr('tasks.noMatchingTasks') : archived ? tr('tasks.noArchivedTasksYet') : tr('tasks.noActiveTasksYet')} />
+        : !currentError && <div className="scope-body caption" role="status">{tr('tasks.loadingTasks')}</div>}
       {(cursors.length > 0 || current?.next) && <div className="scope-body history-pages">
-        <button className="button compact" disabled={!cursors.length} onClick={() => setPages({ filter, cursors: cursors.slice(0, -1) })}>上一页</button>
-        <span className="caption">第 {cursors.length + 1} 页</span>
+        <button className="button compact" disabled={!cursors.length} onClick={() => setPages({ filter, cursors: cursors.slice(0, -1) })}>{tr('tasks.previous')}</button>
+        <span className="caption">{tr('tasks.page', { number: cursors.length + 1 })}</span>
         <button className="button compact" disabled={!current?.next} onClick={() => {
           if (current?.next) setPages({ filter, cursors: [...cursors, current.next] })
-        }}>下一页</button>
+        }}>{tr('tasks.next')}</button>
       </div>}
     </section>
     </>}

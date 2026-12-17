@@ -1,14 +1,16 @@
+import { tr } from '../i18n/index.ts'
+import { executionStatusLabels } from '../i18n/labels.ts'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Play } from 'lucide-react'
-import { executionStatusLabels, terminalStatuses } from '../../shared/contracts.ts'
+import { terminalStatuses } from '../../shared/contracts.ts'
 import type { ParallelCheck, Run, RunSummary } from '../../shared/contracts.ts'
 import { request } from '../api.ts'
 import { Dialog, ErrorLine, message } from '../components/ui.tsx'
 
 export function ExecutionBadge({ run }: { run: Pick<Run, 'readOnly' | 'forcedParallel'> }) {
-  if (run.readOnly) return <span className="chip read-only-task">只读</span>
-  return run.forcedParallel ? <span className="chip warn">手动并行</span> : null
+  if (run.readOnly) return <span className="chip read-only-task">{tr('tasks.readOnly')}</span>
+  return run.forcedParallel ? <span className="chip warn">{tr('tasks.manualParallelRun')}</span> : null
 }
 
 export function RunNow({ run, disabled, onStart, onError }: {
@@ -39,19 +41,19 @@ export function RunNow({ run, disabled, onStart, onError }: {
 
   return <>
     <button type="button" className="button compact primary" disabled={busy || disabled}
-      onClick={() => void start()}><Play size={14} />立即执行</button>
-    {check && createPortal(<Dialog title="确认并行执行？" onClose={close}>
+      onClick={() => void start()}><Play size={14} />{tr('tasks.runNow')}</button>
+    {check && createPortal(<Dialog title={tr('tasks.runInParallel')} onClose={close}>
       <div className="dialog-body parallel-confirmation">
-        <ErrorLine text={changed ? '任务或冲突列表已变化，请重新确认。' : ''} />
-        <p>「{run.title}」与以下任务使用相同或重叠的工作目录。</p>
+        <ErrorLine text={changed ? tr('tasks.conflictsChanged') : ''} />
+        <p>「{run.title}{tr('tasks.overlappingDirectories')}</p>
         <ul>{check.conflicts.map(item => <li key={item.id}>{item.title} · {terminalStatuses.has(item.status)
-          ? '正在收尾' : executionStatusLabels[item.status]}</li>)}</ul>
-        <p>并行修改可能覆盖文件，影响测试结果和文件变更记录。请确认可以承担这些风险。本次确认仅对这次执行有效。</p>
+          ? tr('tasks.finishing') : executionStatusLabels[item.status]}</li>)}</ul>
+        <p>{tr('tasks.parallelWarning')}</p>
       </div>
       <div className="dialog-footer">
-        <button type="button" className="button" disabled={busy} onClick={close}>取消</button>
+        <button type="button" className="button" disabled={busy} onClick={close}>{tr('common.cancel')}</button>
         <button type="button" className="button primary" disabled={busy || disabled}
-          onClick={() => void start(check.confirmation)}>仍然并行执行</button>
+          onClick={() => void start(check.confirmation)}>{tr('tasks.runInParallelAnyway')}</button>
       </div>
     </Dialog>, document.body)}
   </>

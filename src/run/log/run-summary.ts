@@ -1,15 +1,16 @@
+import { tr } from '../../i18n/index.ts'
 import type { Attempt, AttemptFileChanges, FileChange, Run, StageSnapshot, TestResult } from '../../../shared/contracts.ts'
 
 const fileCheckReasons = {
-  'file-limit': '文件数超过核对上限',
-  'size-limit': '文件总大小超过核对上限',
-  'depth-limit': '目录层级超过核对上限',
-  timeout: '扫描超时',
-  'read-failed': '部分文件或目录无法读取',
+  get 'file-limit'() { return tr('run.tooManyFilesToCheck') },
+  get 'size-limit'() { return tr('run.totalFileSizeExceedsLimit') },
+  get 'depth-limit'() { return tr('run.directoryDepthExceedsLimit') },
+  get timeout() { return tr('run.scanTimedOut') },
+  get 'read-failed'() { return tr('run.unreadableFiles') },
 }
 
 export function fileCheckIssue(issue: AttemptFileChanges['issue']) {
-  return issue && `${issue.phase === 'before' ? '执行前' : '执行后'}核对失败 · ${fileCheckReasons[issue.reason]}`
+  return issue && tr('run.checkFailed', { phase: issue.phase === 'before' ? tr('run.before') : tr('run.after'), reason: fileCheckReasons[issue.reason] })
 }
 
 export type EvidenceFile = { path: string; kind: FileChange['kind'] | 'unknown' }

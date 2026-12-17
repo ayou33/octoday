@@ -1,9 +1,14 @@
 import { resultBlocker } from '../../shared/result-blocker.ts'
 import type { Run } from '../../shared/contracts.ts'
+import { noticeLabels } from '../../shared/task-notifications.ts'
 import type { TaskNotification } from '../../shared/task-notifications.ts'
 import { verificationBlockers } from './task-delivery.ts'
 
 type TaskNotice = Omit<TaskNotification, 'id'> & { key: string }
+
+function notice(code: keyof typeof noticeLabels) {
+  return { code, label: noticeLabels[code] }
+}
 
 export function taskNotices(run: Run, at: string): TaskNotice[] {
   if (run.archivedAt) return []
@@ -13,19 +18,19 @@ export function taskNotices(run: Run, at: string): TaskNotice[] {
   const scope = { at, runId: run.id, title: run.title, stage: stage?.name }
   if (['waiting_approval', 'waiting_input', 'waiting_stage'].includes(run.status)) {
     const actions: TaskNotice[] = run.pending.map(item => ({ ...scope, key: `${key}:interaction:${item.id}`,
-      kind: 'action', label: item.type === 'approval' ? '等待授权' : '等待回复', interactionId: item.id }))
-    if (run.status === 'waiting_stage') actions.push({ ...scope, key: `${key}:gate`, kind: 'action', label: '等待放行' })
+      kind: 'action', ...notice(item.type === 'approval' ? 'approval' : 'reply'), interactionId: item.id }))
+    if (run.status === 'waiting_stage') actions.push({ ...scope, key: `${key}:gate`, kind: 'action', ...notice('stage') })
     return actions
   }
   if (run.status === 'failed' || run.status === 'interrupted') {
-    return [{ ...scope, key: `${key}:${run.status}`, kind: 'failed', label: run.status === 'failed' ? '任务失败' : '任务中断', detail: run.error?.slice(0, 180) }]
+    return [{ ...scope, key: `${key}:${run.status}`, kind: 'failed', ...notice(run.status === 'failed' ? 'failed' : 'interrupted'), detail: run.error?.slice(0, 180) }]
   }
   if (run.status !== 'succeeded') return []
   const blocker = verificationBlockers(run)[0]
   const reason = resultBlocker(run.status, attempt?.output)
-  if (reason && !blocker) return [{ ...scope, key: `${key}:succeeded`, kind: 'failed', label: '执行受阻，请查看结果', detail: reason }]
+  if (reason && !blocker) return [{ ...scope, key: `${key}:succeeded`, kind: 'failed', ...notice('blocked'), detail: reason }]
   const hasReviewList = !!run.reviewItems?.length
   return [{ ...scope, key: `${key}:succeeded`, kind: blocker ? 'failed' : 'completed',
-    label: blocker ? '执行结束，验收需处理' : hasReviewList ? '执行完成，待逐项验收' : '任务完成',
+    ...notice(blocker ? 'verification' : hasReviewList ? 'review' : 'completed'),
     detail: blocker?.message.slice(0, 180), ...(blocker || hasReviewList ? { focus: 'review' } : {}) }]
 }

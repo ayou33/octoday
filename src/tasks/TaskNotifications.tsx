@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { workspaceChanged, workspaceConnection } from '../poll-visible.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bell, CircleAlert, CircleCheck, Clock, X } from 'lucide-react'
@@ -6,6 +7,17 @@ import type { TaskNotification } from '../../shared/task-notifications.ts'
 import { dateTime } from '../components/ui.tsx'
 import { readStored, storageKeys, writeStored } from '../storage.ts'
 
+const noticeKeys = {
+  approval: 'tasks.noticeApproval',
+  reply: 'tasks.noticeReply',
+  stage: 'tasks.noticeStage',
+  failed: 'tasks.noticeFailed',
+  interrupted: 'tasks.noticeInterrupted',
+  blocked: 'tasks.noticeBlocked',
+  verification: 'tasks.noticeVerification',
+  review: 'tasks.noticeReview',
+  completed: 'tasks.noticeCompleted',
+} as const
 const icons = { action: Clock, failed: CircleAlert, completed: CircleCheck }
 const foreground = () => document.visibilityState === 'visible' && document.hasFocus()
 
@@ -13,7 +25,7 @@ function NoticeLink({ notice, open, showTime = false }: { notice: TaskNotificati
   const Icon = icons[notice.kind]
   return <a href={taskNotificationPath(notice).slice(1)} className={`task-notice task-notice--${notice.kind}`} onClick={open}>
     <Icon size={17} aria-hidden="true" />
-    <span><strong>{notice.label}</strong><span>{notice.title}</span>
+    <span><strong>{notice.code && Object.hasOwn(noticeKeys, notice.code) ? tr(noticeKeys[notice.code]) : notice.label}</strong><span>{notice.title}</span>
       {(notice.stage || notice.detail) && <small>{[notice.stage, notice.detail].filter(Boolean).join(' · ')}</small>}
     </span>
     {showTime && <time dateTime={notice.at}>{dateTime(notice.at)}</time>}
@@ -114,15 +126,15 @@ export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) 
     <details ref={details} onToggle={event => { if (event.currentTarget.open) markRead() }} onKeyDown={event => {
       if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus() }
     }}>
-      <summary aria-label={count ? `任务通知，${count} 条待处理或未读` : '任务通知'} title="任务通知">
+      <summary aria-label={count ? tr('tasks.notificationCount', { count: count }) : tr('tasks.taskNotifications')} title={tr('tasks.taskNotifications')}>
         <Bell size={18} aria-hidden="true" />
         {count > 0 && <span className={`task-notice-badge${countOverflow ? ' task-notice-badge--overflow' : ''}`} aria-hidden="true">
           {countOverflow ? '99+' : count}
         </span>}
       </summary>
       <div className="task-notice-list">
-        <h2>任务通知</h2>
-        {!notices.length && <p className="caption">暂无任务通知</p>}
+        <h2>{tr('tasks.taskNotifications')}</h2>
+        {!notices.length && <p className="caption">{tr('tasks.noNotifications')}</p>}
         {[...actionNotices, ...recentNotices].map(notice => <NoticeLink key={notice.id} notice={notice} showTime
           open={() => { markRead(); if (details.current) details.current.open = false }} />)}
       </div>
@@ -130,7 +142,7 @@ export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) 
     <div className="task-notice-toasts" aria-live="polite">
       {toasts.map(notice => <div className="task-notice-toast" key={notice.id}>
         <NoticeLink notice={notice} open={() => { markRead(); setToasts(current => current.filter(item => item.id !== notice.id)) }} />
-        <button type="button" aria-label="收起任务提醒" onClick={() => setToasts(current => current.filter(item => item.id !== notice.id))}>
+        <button type="button" aria-label={tr('tasks.collapseNotifications')} onClick={() => setToasts(current => current.filter(item => item.id !== notice.id))}>
           <X size={15} aria-hidden="true" />
         </button>
       </div>)}

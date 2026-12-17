@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.ts'
 import { proposalApproval } from '../../../shared/proposal.ts'
 import type { RunEvent, RunState } from '../../../shared/contracts.ts'
 
@@ -161,8 +162,8 @@ export function createTimeline() {
       update(last, { text: (last.text ?? '') + textOf(data.text) })
     } else if (event.kind === 'system' && data.method === 'session/load' && event.name.startsWith('Agent 会话请求')
       && typeof data.elapsedMs === 'number' && typeof data.historyUpdates === 'number') {
-      const lastUpdate = typeof data.lastUpdateMs === 'number' ? ` · 最后一条在第 ${(data.lastUpdateMs / 1000).toFixed(2)} 秒` : ''
-      const text = `session/load · ${(data.elapsedMs / 1000).toFixed(2)} 秒 · 历史回放 ${data.historyUpdates} 条更新${lastUpdate}`
+      const lastUpdate = typeof data.lastUpdateMs === 'number' ? tr('run.lastReplay', { seconds: (data.lastUpdateMs / 1000).toFixed(2) }) : ''
+      const text = tr('run.sessionReplay', { seconds: (data.elapsedMs / 1000).toFixed(2), count: data.historyUpdates, last: lastUpdate })
       push({ id: event.seq, kind: event.kind, title: event.name, text,
         data: { method: data.method, provider: data.provider, timeoutMs: data.timeoutMs, elapsedMs: data.elapsedMs,
           historyUpdates: data.historyUpdates, lastUpdateMs: data.lastUpdateMs, text } })

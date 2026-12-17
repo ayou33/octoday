@@ -1,9 +1,22 @@
+export const noticeLabels = {
+  approval: '等待授权',
+  reply: '等待回复',
+  stage: '等待放行',
+  failed: '任务失败',
+  interrupted: '任务中断',
+  blocked: '执行受阻，请查看结果',
+  verification: '执行结束，验收需处理',
+  review: '执行完成，待逐项验收',
+  completed: '任务完成',
+} as const
+
 export type TaskNotification = {
   id: number
   at: string
   runId: string
   title: string
   label: string
+  code?: keyof typeof noticeLabels
   stage?: string
   detail?: string
   interactionId?: string

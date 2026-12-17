@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import type { Run } from '../../shared/contracts.ts'
 import { goalImageUrl, maxGoalImages } from '../../shared/goal-images.ts'
 import type { GoalImageContent } from '../../shared/goal-images.ts'
@@ -20,7 +21,7 @@ export function mergeGoalAppend(run: Pick<Run, 'id' | 'goal' | 'goalImages'>, ad
     ...taskGoalValue(run).images.map((image, index) => ({ ...image, offset: base.goalImages[index]?.offset ?? image.offset })),
     ...addition.images.map((image, index) => ({ ...image, offset: shift + (next.goalImages[index]?.offset ?? 0) })),
   ]
-  if (images.length > maxGoalImages) throw new Error(`最多可添加 ${maxGoalImages} 张图片`)
+  if (images.length > maxGoalImages) throw new Error(tr('tasks.imageLimit', { limit: maxGoalImages }))
   return { text, images }
 }
 
@@ -28,7 +29,7 @@ export async function readImageContent(file: File): Promise<GoalImageContent> {
   const data = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result).split(',')[1])
-    reader.onerror = () => reject(new Error('无法读取图片，请重新选择'))
+    reader.onerror = () => reject(new Error(tr('tasks.imageReadError')))
     reader.readAsDataURL(file)
   })
   return { mimeType: file.type as GoalImageContent['mimeType'], data }

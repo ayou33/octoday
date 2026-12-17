@@ -1,11 +1,13 @@
+import { tr } from '../../i18n/index.ts'
+import { executionStatusLabels, approvalLabels } from '../../i18n/labels.ts'
 import { resultBlocker } from '../../../shared/result-blocker.ts'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import type { Attempt, Catalog, Run, RunStatus } from '../../../shared/contracts.ts'
-import { executionStatusLabels, isApiExecutor } from '../../../shared/contracts.ts'
+import { isApiExecutor } from '../../../shared/contracts.ts'
 import { proposalApproval } from '../../../shared/proposal.ts'
-import { approvalLabels } from '../../../shared/engines.ts'
+
 import { ApprovalOptions, Dialog, Field, Status } from '../../components/ui.tsx'
 import { CopyButton } from '../../components/CopyButton.tsx'
 import { OutputReader } from '../OutputReader.tsx'
@@ -19,13 +21,13 @@ import type { RunTab } from '../useRunActions.ts'
 
 function SessionIdCopy({ id, api }: { id: string; api: boolean }) {
   const [manualCopy, setManualCopy] = useState(false)
-  const label = api ? '运行会话 ID' : 'Agent 会话 ID'
+  const label = api ? tr('run.runSessionId') : tr('run.agentSessionId')
   const shortId = `#${id.slice(-8)}`
 
   return <>
-    <CopyButton className="run-session-id" text={id} title={id} label={`复制${label} ${shortId}`} iconSize={12} iconAfter
+    <CopyButton className="run-session-id" text={id} title={id} label={tr('run.copyId', { label: label, id: shortId })} iconSize={12} iconAfter
       onError={() => setManualCopy(true)}><span className="mono">{shortId}</span></CopyButton>
-    {manualCopy && <Dialog title={label} note="选择完整 ID 后复制。" onClose={() => setManualCopy(false)}>
+    {manualCopy && <Dialog title={label} note={tr('run.selectTheEntireIdToCopy')} onClose={() => setManualCopy(false)}>
       <div className="dialog-body"><Field label={label}>
         <input autoFocus className="mono" readOnly value={id} onFocus={event => event.currentTarget.select()} />
       </Field></div>
@@ -40,9 +42,9 @@ function SessionWaitControl({ deadlineAt, disabled, reset }: { deadlineAt: numbe
     return () => window.clearInterval(timer)
   }, [])
   const seconds = Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000))
-  const countdown = `${String(seconds).padStart(2, '0')}s后超时`
+  const countdown = tr('run.timeoutSeconds', { seconds: String(seconds).padStart(2, '0') })
   return <button className="button run-session-wait" type="button" disabled={disabled || seconds === 0} onClick={reset}
-    aria-label={`${countdown}，重置等待`} title="重置等待">
+    aria-label={tr('run.resetWait', { time: countdown })} title={tr('run.resetTimeout')}>
     {countdown}<RotateCcw size={12} aria-hidden="true" />
   </button>
 }
@@ -73,14 +75,14 @@ export function RunExecutionPanel({
         {stage.engine && current?.sessionId && <SessionIdCopy key={current.sessionId} id={current.sessionId} api={isApiExecutor(stage.engine)} />}
       </div>
       <div className="run-exec-status">
-        <Status status={status} blocker={blocked} label={pending && proposalApproval(pending) ? '方案待确认' : hasProposal ? '已生成方案' : executionStatusLabels[status]} announce />
+        <Status status={status} blocker={blocked} label={pending && proposalApproval(pending) ? tr('run.proposalPending') : hasProposal ? tr('tasks.proposalReady') : executionStatusLabels[status]} announce />
         {sessionWait && <SessionWaitControl deadlineAt={sessionWait.deadlineAt} disabled={busy} reset={onResetWait} />}
       </div>
       {metaParts.length > 0 && <span className="run-exec-meta" title={`${metaParts.join(' · ')}\n${timeTooltip}`}>{metaParts.join(' · ')}</span>}
       <RunAlertBanner alert={alert} />
     </div><div className="action-row">
-      {canChangeApproval && <label className="run-approval-mode"><span>授权模式</span>
-        <select disabled={busy} value={run.approvalMode ?? ''} title={`当前模式：${approvalLabels[run.approvalMode ?? liveStage?.engine?.approvalMode ?? 'manual']}`}
+      {canChangeApproval && <label className="run-approval-mode"><span>{tr('tasks.approvalMode')}</span>
+        <select disabled={busy} value={run.approvalMode ?? ''} title={tr('run.currentMode', { mode: approvalLabels[run.approvalMode ?? liveStage?.engine?.approvalMode ?? 'manual'] })}
           onChange={event => onApproval(event.target.value || undefined)}><ApprovalOptions inherit /></select>
       </label>}
       <RunMoreActions>
@@ -88,9 +90,9 @@ export function RunExecutionPanel({
         <HandoffExportButton runId={run.id} />
         {canExtractExperience && <ExtractExperience key={run.id} run={run} catalog={catalog} focusTurn={selectedTurnId} />}
       </RunMoreActions>
-      {(run.attempts[stageIndex].length > 1 || (!attempt && run.attempts[stageIndex].length > 0)) && <select aria-label="尝试记录" value={attempt} onChange={event => onSelectAttempt(Number(event.target.value) || null)}>
-        {status === 'queued' && stageIndex === run.stageIndex && <option value={0}>正在排队</option>}
-        {run.attempts[stageIndex].map(attempt => <option value={attempt.number} key={attempt.number}>第 {attempt.number} 次</option>)}
+      {(run.attempts[stageIndex].length > 1 || (!attempt && run.attempts[stageIndex].length > 0)) && <select aria-label={tr('run.attempts')} value={attempt} onChange={event => onSelectAttempt(Number(event.target.value) || null)}>
+        {status === 'queued' && stageIndex === run.stageIndex && <option value={0}>{tr('run.queuing')}</option>}
+        {run.attempts[stageIndex].map(attempt => <option value={attempt.number} key={attempt.number}>{tr('run.turnPrefix')} {attempt.number} {tr('experiences.times')}</option>)}
       </select>}
     </div></div>
     <OutputReader viewKey={`${stageIndex}:${attempt}:${activeTab}:${focusTurn ?? ''}`} followInitially={followOutput && !focusTurn && (activeTab === 'timeline' || activeTab === 'tools')}
@@ -99,15 +101,15 @@ export function RunExecutionPanel({
         onToggle: onToggleWholeAttempt,
       } : undefined}
       toolbar={navigation => <><div className="run-toolbar">
-        <div className="tabs" role="tablist" aria-label="任务执行详情">{visibleTabs.map(([key, label]) =>
+        <div className="tabs" role="tablist" aria-label={tr('run.taskExecutionDetails')}>{visibleTabs.map(([key, label]) =>
           <button role="tab" aria-selected={key === activeTab || key === 'tools' && diagnostics} key={key}
             className={key === activeTab || key === 'tools' && diagnostics ? 'active' : ''}
             onClick={() => { if (key !== 'tools' || !diagnostics) onSelectTab(key) }}>{label}</button>)}</div>
         {navigation}
       </div>
-        {diagnostics && <div className="action-row run-diagnostic-views" role="group" aria-label="执行诊断视图">
-          <button type="button" className="button compact" aria-pressed={activeTab === 'tools'} onClick={() => onSelectTab('tools')}>工具记录</button>
-          <button type="button" className="button compact" aria-pressed={activeTab === 'native'} onClick={() => onSelectTab('native')}>原始事件</button>
+        {diagnostics && <div className="action-row run-diagnostic-views" role="group" aria-label={tr('run.diagnostics')}>
+          <button type="button" className="button compact" aria-pressed={activeTab === 'tools'} onClick={() => onSelectTab('tools')}>{tr('run.tools')}</button>
+          <button type="button" className="button compact" aria-pressed={activeTab === 'native'} onClick={() => onSelectTab('native')}>{tr('run.rawEvents')}</button>
         </div>}
       </>}>
       {children}

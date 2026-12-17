@@ -1,11 +1,14 @@
-import { preferredReadOnlyEngine, readOnlyOptions, readOnlyWarning } from '../../shared/read-only.ts'
+import { projectFields, taskFields, taskTypeDefinition } from '../i18n/labels.ts'
+import { pipelineLabel } from '../i18n/catalog.ts'
+import { tr } from '../i18n/index.ts'
+import { preferredReadOnlyEngine, readOnlyOptions, readOnlyWarning } from '../i18n/read-only.ts'
 import { reviewSuggestions } from '../../shared/review-suggestions.ts'
 import { DraftContextPreview } from './DraftContextPreview.tsx'
 import { draftPrefix, restoreText } from './task-draft.ts'
 import { useTaskDraft } from './useTaskDraft.tsx'
 import { useState } from 'react'
 import { Folder, Plus, Sparkles, X } from 'lucide-react'
-import { explicitTaskTitle, projectFields, taskElements, taskFields, taskTypeDefinition } from '../../shared/context.ts'
+import { explicitTaskTitle, taskElements } from '../../shared/context.ts'
 import type { Catalog, Dispatch, Iteration, Project, Run } from '../../shared/contracts.ts'
 import type { ApprovalMode } from '../../shared/engines.ts'
 import type { Preferences } from '../../shared/preferences.ts'
@@ -20,7 +23,8 @@ import { RichTextInput } from '../rich-text/RichTextInput.tsx'
 import { effectiveInstructionChoices } from '../rich-text/skill-readability.ts'
 import { taskGoalPayload, taskGoalPreview, taskGoalValue } from './task-goal.ts'
 import { ApprovalOptions, Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, hasExecutor, message, TaskTypeOptions } from '../components/ui.tsx'
-import { localPlanDate, planDateError, taskPlanDates } from '../../shared/plans.ts'
+import { planDateError } from '../i18n/plan-validation.ts'
+import { localPlanDate, taskPlanDates } from '../../shared/plans.ts'
 
 export function TaskDialog({ project, iteration: defaultIteration, workspaceDirectory, chooseProjectScope, run, catalog, preferences, close, onStart }: {
   project: Project; iteration?: Iteration; catalog: Catalog; preferences: Preferences; close: () => void; onStart: (run: Run) => void
@@ -70,17 +74,17 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
   const defaultId = execution.engineId || (readOnly ? '' : preferredEngine)
   const stages = template ? template.stages.filter(stage => stage.kind === 'agent' || stage.analyzeTest)
     .map(stage => ({ ...stage, api: (stage.engineId || defaultId).startsWith('api:') }))
-    : [{ name: '任务执行', allResources: !readOnly, resourceIds: [], api: defaultId.startsWith('api:') }]
+    : [{ name: tr('run.taskExecution'), allResources: !readOnly, resourceIds: [], api: defaultId.startsWith('api:') }]
   const instructionChoices = effectiveInstructionChoices(catalog.instructions, catalog.skills, project, {
     engine: selected, apiFiles: form.apiFiles, directory: workspaceDirectory ?? project.directory,
     assumeLocal: !selected && !execution.engineId && !stages.some(stage => stage.api),
   })
   const hasProjectNotes = !!project.description.trim() || projectFields.some(({ key }) => project.context?.[key]?.trim())
-  const scope = iteration ? '项目和迭代' : '项目'
+  const scope = iteration ? tr('tasks.contextScope') : tr('projects.project')
   const hasGuide = !!(project.agentGuide || iteration?.agentGuide)
-  const contextNote = readOnly ? '只读任务使用项目背景和适用指引，不自动读取登记的在线要素。' : hasProjectNotes || iteration?.description || hasGuide || elements
-    ? `自动使用${scope}上下文。${form.templateId ? '要素由模板各阶段选择。' : `已关联 ${elements} 个要素。`}`
-    : 'Agent 会从工作目录探索相关背景。'
+  const contextNote = readOnly ? tr('tasks.readOnlyTasksUseProjectContext') : hasProjectNotes || iteration?.description || hasGuide || elements
+    ? tr('tasks.usingContext', { scope }) + (form.templateId ? tr('tasks.templateResourcesHint') : tr('tasks.linkedResources', { total: elements }))
+    : tr('tasks.theAgentWillExploreTheWorking')
   const launchInput = { requestId: form.requestId, projectId: form.projectId, iterationId: form.iterationId, workspaceDirectory,
     ...execution, taskType: type === 'custom' ? customType : type,
     apiFiles: form.apiFiles, apiExcluded: form.apiExcluded }
@@ -89,7 +93,7 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
   const today = localPlanDate()
   const scheduleError = showSchedule && (form.dueDate
     ? planDateError(taskPlanDates(form.planStartDate, form.dueDate))
-    : form.planStartDate ? '请填写交付日期' : '')
+    : form.planStartDate ? tr('tasks.enterADueDate') : '')
 
   const { requestId, projectId, iterationId, workspaceDirectory: directory, ...settings } = form
   const draft = useTaskDraft(draftPrefix(preferences.dataDirectory, projectId, iterationId, directory, run?.id),
@@ -132,14 +136,14 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
   async function submit(start: boolean) {
     setShowLaunchSettings(false)
     if (scheduleError) throw new Error(scheduleError)
-    if (type === 'custom' && !customType.trim()) throw new Error('请输入自定义任务类型')
-    if (!goal.text.trim() && !goal.images.length) throw new Error('请输入任务目标')
+    if (type === 'custom' && !customType.trim()) throw new Error(tr('tasks.enterACustomTaskType'))
+    if (!goal.text.trim() && !goal.images.length) throw new Error(tr('tasks.enterATaskGoal'))
     const taskType = type === 'custom' ? customType : type
     const resourceIds = new Set(resources.map(resource => resource.id))
     if (!run?.continuation?.reviewItemId && reviewItems.some(item => item.text.trim() && item.resourceId && !resourceIds.has(item.resourceId))) {
-      throw new Error('验收依据已不在当前范围，请在验收清单重新选择或解除关联')
+      throw new Error(tr('tasks.aReferenceIsOutOfScope'))
     }
-    if (readOnly && !readEngine) throw new Error('请选择可执行任务的只读执行器')
+    if (readOnly && !readEngine) throw new Error(tr('tasks.readOnlyRequired'))
     const task = { ...form, ...execution,
       dueDate: showSchedule && form.dueDate !== run?.dueDate ? form.dueDate : undefined,
       planStartDate: showSchedule && form.planStartDate !== previousDates?.startDate ? form.planStartDate : undefined,
@@ -161,8 +165,8 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
     }
   }
 
-  return <Dialog title={run ? '编辑任务' : '新建任务'} onClose={close}>
-    <EditForm onClose={close} submitLabel={run ? '保存修改' : '开始任务'} onSave={run ? undefined : () => submit(false)} onSubmit={() => submit(!run)}>
+  return <Dialog title={run ? tr('tasks.editTask') : tr('tasks.create')} onClose={close}>
+    <EditForm onClose={close} submitLabel={run ? tr('tasks.saveChanges') : tr('tasks.startTask')} onSave={run ? undefined : () => submit(false)} onSubmit={() => submit(!run)}>
       {draft.notice}
       <div className="composer-layout">
         <div className="composer-main">
@@ -171,19 +175,19 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
             <div><strong>{[project.name, iteration?.name].filter(Boolean).join(' / ')}</strong><p className="mono path">{workspaceDirectory ?? project.directory}</p></div>
           </div>
           <div className={chooseProjectScope && defaultIteration ? 'form-columns' : undefined}>
-            {chooseProjectScope && defaultIteration && <Field label="任务归属"><select value={form.iterationId ?? ''}
+            {chooseProjectScope && defaultIteration && <Field label={tr('tasks.projectAndIteration')}><select value={form.iterationId ?? ''}
               onChange={event => setForm({ ...form, iterationId: event.target.value || null })}>
-              <option value={defaultIteration.id}>迭代-{defaultIteration.name}</option>
-              <option value="">项目</option>
+              <option value={defaultIteration.id}>{tr('tasks.iteration')}{defaultIteration.name}</option>
+              <option value="">{tr('projects.project')}</option>
             </select></Field>}
-            <Field label="任务名称（可选）"><input maxLength={150} value={form.title ?? ''} placeholder="留空时从任务目标生成"
+            <Field label={tr('tasks.taskNameOptional')}><input maxLength={150} value={form.title ?? ''} placeholder={tr('tasks.defaultsToTheTaskGoal')}
               onChange={event => setForm({ ...form, title: event.target.value })} /></Field>
           </div>
           {showSchedule && <>
             <div className="form-columns">
-              <Field label="排期开始日期（可选）" detail="留空时与交付日期相同。"><input type="date" value={form.planStartDate ?? ''}
+              <Field label={tr('tasks.startDateOptional')} detail={tr('tasks.defaultsToTheDueDate')}><input type="date" value={form.planStartDate ?? ''}
                 onChange={event => setForm({ ...form, planStartDate: event.target.value || null })} /></Field>
-              <Field label="交付日期（可选）"><input type="date" value={form.dueDate ?? ''}
+              <Field label={tr('tasks.dueDateOptional')}><input type="date" value={form.dueDate ?? ''}
                 onChange={event => {
                   const dueDate = event.target.value || null
                   setForm({ ...form, dueDate, planStartDate: dueDate ? form.planStartDate : null })
@@ -194,86 +198,85 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
             }))} />
             {scheduleError && <ErrorLine text={scheduleError} />}
           </>}
-          <RichTextInput autoFocus label="任务目标" value={goal} placeholder="例如：修复报名页重复提交的问题"
+          <RichTextInput autoFocus label={tr('tasks.taskGoal')} value={goal} placeholder={tr('tasks.goalExample')}
             instructions={instructionChoices} projectId={project.id}
             onChange={value => { setGoal(value); setOptimization(null); setOptimizationError('') }} />
           {catalog.promptOptimizer?.enabled && <div className="goal-optimizer">
             <div className="action-row"><button type="button" className="button compact" disabled={optimizing || !goal.text.trim() || goal.text.trim().length > maxOptimizationInput}
-              onClick={() => void optimize()}><Sparkles size={15} />{optimizing ? '正在优化…' : '优化任务目标'}</button><span className="caption">将任务目标和类型发送给 {catalog.promptOptimizer.executorName}。最多 12000 字符。</span></div>
+              onClick={() => void optimize()}><Sparkles size={15} />{optimizing ? tr('tasks.optimizing') : tr('tasks.optimizeGoal')}</button><span className="caption">{tr('tasks.sendTheTaskGoalAndType')} {catalog.promptOptimizer.executorName}{tr('tasks.upTo12000Characters')}</span></div>
             <ErrorLine text={optimizationError} />
             {optimization && optimization.original === goal.text && <div className="optimizer-preview">
-              <Field label="优化建议"><textarea rows={5} value={optimization.goal} onChange={event => setOptimization({ ...optimization, goal: event.target.value })} /></Field>
-              <div className="action-row"><button type="button" className="button compact" onClick={() => setOptimization(null)}>保留原目标</button>
-                <button type="button" className="button primary compact" disabled={!optimization.goal.trim()} onClick={() => { setGoal({ ...goal, text: optimization.goal }); setOptimization(null) }}>应用优化结果</button></div>
+              <Field label={tr('tasks.optimizationSuggestions')}><textarea rows={5} value={optimization.goal} onChange={event => setOptimization({ ...optimization, goal: event.target.value })} /></Field>
+              <div className="action-row"><button type="button" className="button compact" onClick={() => setOptimization(null)}>{tr('tasks.keepOriginal')}</button>
+                <button type="button" className="button primary compact" disabled={!optimization.goal.trim()} onClick={() => { setGoal({ ...goal, text: optimization.goal }); setOptimization(null) }}>{tr('tasks.applyChanges')}</button></div>
             </div>}
           </div>}
         </div>
         <div className="composer-options">
-          <Field label="任务类型（可选）" detail={taskTypeDefinition(type)?.hint}><select value={type} onChange={event => setType(event.target.value)}>
-            <option value="">由 Agent 根据目标判断</option>
+          <Field label={tr('tasks.taskTypeOptional')} detail={taskTypeDefinition(type)?.hint ?? ''}><select value={type} onChange={event => setType(event.target.value)}>
+            <option value="">{tr('preferences.letTheAgentDecideBasedOn')}</option>
             <TaskTypeOptions />
-            <option value="custom">自定义类型</option>
+            <option value="custom">{tr('projects.customType')}</option>
           </select></Field>
-          {type === 'custom' && <Field label="自定义任务类型"><input required maxLength={100} value={customType} onChange={event => setCustomType(event.target.value)} /></Field>}
-          <details className="optional-fields"><DisclosureSummary>验收清单{reviewItems.length ? ` · ${reviewItems.length} 项` : '（可选）'}</DisclosureSummary>
+          {type === 'custom' && <Field label={tr('tasks.customTaskType')}><input required maxLength={100} value={customType} onChange={event => setCustomType(event.target.value)} /></Field>}
+          <details className="optional-fields"><DisclosureSummary>{tr('tasks.acceptanceChecklist')}{reviewItems.length ? tr('tasks.checkCount', { total: reviewItems.length }) : tr('tasks.optional')}</DisclosureSummary>
             <div className="optional-body">
-              {!!resources.length && !!reviewItems.length && <p className="caption">可为每项关联一条依据，优先列出关键资料和需求事实。关联不改变阶段范围和发送权限。</p>}
+              {!!resources.length && !!reviewItems.length && <p className="caption">{tr('projects.linkOneReferencePerItemKey')}</p>}
               {reviewItems.map((item, index) => <div className="action-row task-review-input" key={item.id}>
-                <input aria-label={`验收项 ${index + 1}`} maxLength={maxReviewRequirement} value={item.text} placeholder="例如：窄屏下操作按钮不换行"
+                <input aria-label={tr('tasks.check', { number: index + 1 })} maxLength={maxReviewRequirement} value={item.text} placeholder={tr('tasks.forExampleButtonsStayOnOne')}
                   readOnly={!!run?.continuation?.reviewItemId}
                   onChange={event => setReviewItems(items => items.map(entry => entry.id === item.id ? { ...entry, text: event.target.value } : entry))} />
-                {(!!resources.length || item.resourceId) && <select aria-label={`验收依据 ${index + 1}`} value={item.resourceId ?? ''}
+                {(!!resources.length || item.resourceId) && <select aria-label={tr('tasks.reference', { number: index + 1 })} value={item.resourceId ?? ''}
                   disabled={!!run?.continuation?.reviewItemId} onChange={event => setReviewItems(items => items.map(entry =>
                     entry.id === item.id ? { ...entry, resourceId: event.target.value || undefined } : entry))}>
-                  <option value="">关联依据（可选）</option>
-                  {item.resourceId && !resources.some(row => row.id === item.resourceId) && <option value={item.resourceId}>依据已移出范围</option>}
-                  {basisOptions.map(row => <option key={row.id} value={row.id}>{row.iterationId ? '迭代' : '项目'} · {row.name}{row.critical ? '（关键）' : ''}</option>)}
+                  <option value="">{tr('tasks.linkReferenceOptional')}</option>
+                  {item.resourceId && !resources.some(row => row.id === item.resourceId) && <option value={item.resourceId}>{tr('tasks.referenceOutOfScope')}</option>}
+                  {basisOptions.map(row => <option key={row.id} value={row.id}>{row.iterationId ? tr('projects.iteration') : tr('projects.project')} · {row.name}{row.critical ? tr('tasks.key') : ''}</option>)}
                 </select>}
-                {!run?.continuation?.reviewItemId && <button type="button" className="icon-button" aria-label={`移除验收项 ${index + 1}`}
+                {!run?.continuation?.reviewItemId && <button type="button" className="icon-button" aria-label={tr('tasks.removeCheck', { number: index + 1 })}
                   onClick={() => setReviewItems(items => items.filter(entry => entry.id !== item.id))}><X size={16} /></button>}
               </div>)}
               {!!suggestions.length && reviewItems.length < maxReviewItems && <details className="event-item">
-                <summary>验收草稿 · {suggestions.length} 条可选</summary>
-                <p className="caption">从目标和补充信息提取原文，另列建议检查项。只有点「采纳」才加入清单，加入后可编辑。</p>
+                <summary>{tr('tasks.draftChecklist')} {suggestions.length} {tr('tasks.suggestions')}</summary>
+                <p className="caption">{tr('tasks.checklistSuggestionHint')}</p>
                 {suggestions.map(({ source, text }) => <div className="action-row" key={text}>
                   <span className="caption">{source} · {text}</span>
-                  <button type="button" className="button compact" aria-label={'采纳验收项 ' + text}
-                    onClick={() => setReviewItems(items => [...items, { id: crypto.randomUUID(), text }])}>采纳</button>
+                  <button type="button" className="button compact" aria-label={tr('tasks.acceptItem') + ' ' + text}
+                    onClick={() => setReviewItems(items => [...items, { id: crypto.randomUUID(), text }])}>{tr('tasks.accept')}</button>
                 </div>)}
               </details>}
               {!run?.continuation?.reviewItemId && <div className="action-row"><button type="button" className="button compact" disabled={reviewItems.length >= maxReviewItems}
-                onClick={() => setReviewItems(items => [...items, { id: crypto.randomUUID(), text: '' }])}><Plus size={15} />添加验收项</button></div>}
+                onClick={() => setReviewItems(items => [...items, { id: crypto.randomUUID(), text: '' }])}><Plus size={15} />{tr('tasks.addItem')}</button></div>}
             </div>
           </details>
-          <details className="optional-fields"><DisclosureSummary>补充本次任务信息（可选）</DisclosureSummary><div className="optional-body">
+          <details className="optional-fields"><DisclosureSummary>{tr('tasks.additionalContextOptional')}</DisclosureSummary><div className="optional-body">
             {taskFields.map(({ key, label, hint }) => <Field key={key} label={label}><textarea rows={2} placeholder={hint} value={form.details?.[key] ?? ''}
               onChange={event => setForm({ ...form, details: { ...form.details, [key]: event.target.value } })} /></Field>)}
-            <Field label="其他补充"><textarea rows={2} value={form.brief} onChange={event => setForm({ ...form, brief: event.target.value })} /></Field>
+            <Field label={tr('tasks.otherDetails')}><textarea rows={2} value={form.brief} onChange={event => setForm({ ...form, brief: event.target.value })} /></Field>
           </div></details>
           <Check checked={readOnly} onChange={toggleReadOnly}
             disabled={!!run?.continuation && !!(run.readOnly || run.continuation.write)}
-            detail="只读可并行，拒绝额外授权，不运行流水线或自动验收。">只读任务</Check>
+            detail={tr('tasks.readOnlyTasksCanRunIn')}>{tr('tasks.readOnlyTask')}</Check>
           {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
-          <details className="optional-fields"><DisclosureSummary>执行设置（可选）
-            {readOnly && <span className="composer-engine">{readEngine?.name ?? '请选择执行器'}</span>}
+          <details className="optional-fields"><DisclosureSummary>{tr('tasks.executionSettingsOptional')} {readOnly && <span className="composer-engine">{readEngine?.name ?? tr('tasks.chooseAnExecutor')}</span>}
           </DisclosureSummary><div className="optional-body">
-            <Field label="执行器"><select value={execution.engineId} onChange={event => setForm({ ...form, engineId: event.target.value })}>
+            <Field label={tr('tasks.executor')}><select value={execution.engineId} onChange={event => setForm({ ...form, engineId: event.target.value })}>
               {readOnly ? <>
-                <option value="" disabled>请选择只读执行器</option>
+                <option value="" disabled>{tr('tasks.chooseAReadOnlyExecutor')}</option>
                 {choices.map(({ engine, reason, warning }) => <option key={engine.id} value={engine.id} disabled={!!reason}>
-                  {engine.name}{reason ? ' · ' + reason : warning && ' · 无法保证只读'}
+                  {engine.name}{reason ? ' · ' + reason : warning && ' ' + tr('tasks.readOnlyAccessNotGuaranteed')}
                 </option>)}
-              </> : <><option value="">自动选择执行器</option><ExecutorOptions catalog={catalog} /></>}
+              </> : <><option value="">{tr('tasks.chooseAutomatically')}</option><ExecutorOptions catalog={catalog} /></>}
             </select></Field>
-            <Field label="授权模式"><select disabled={readOnly} value={execution.approvalMode ?? ''} onChange={event => setForm({ ...form, approvalMode: (event.target.value || undefined) as ApprovalMode | undefined })}>
+            <Field label={tr('tasks.approvalMode')}><select disabled={readOnly} value={execution.approvalMode ?? ''} onChange={event => setForm({ ...form, approvalMode: (event.target.value || undefined) as ApprovalMode | undefined })}>
               <ApprovalOptions inherit />
             </select></Field>
-            <Field label="流水线模板"><select disabled={readOnly} value={execution.templateId ?? ''} onChange={event => setForm({ ...form, templateId: event.target.value || undefined })}>
-              <option value="">由 Agent 直接执行</option>{catalog.templates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}
+            <Field label={tr('common.pipelines')}><select disabled={readOnly} value={execution.templateId ?? ''} onChange={event => setForm({ ...form, templateId: event.target.value || undefined })}>
+              <option value="">{tr('tasks.runDirectlyWithTheAgent')}</option>{catalog.templates.map(template => <option key={template.id} value={template.id}>{pipelineLabel(template.id, template.name)}</option>)}
             </select></Field>
-            {!template && <Field label="目标验收" detail={readOnly ? undefined : "可核对实际改动，或执行项目配置中的测试命令。"}><select disabled={readOnly} value={execution.acceptance ?? ''}
+            {!template && <Field label={tr('tasks.verification')} detail={readOnly ? undefined : tr('tasks.reviewChangesOrRunTheProject')}><select disabled={readOnly} value={execution.acceptance ?? ''}
               onChange={event => setForm({ ...form, acceptance: (event.target.value || undefined) as Dispatch['acceptance'] })}>
-              <option value="">手动验收</option><option value="changes">验证文件改动</option><option value="test">运行项目测试</option>
+              <option value="">{tr('tasks.manualReview')}</option><option value="changes">{tr('tasks.checkFileChanges')}</option><option value="test">{tr('tasks.runProjectTests')}</option>
             </select></Field>}
           </div></details>
           {(hasGuide || stages.some(stage => stage.api) || (!!template && !!resources.length)) &&

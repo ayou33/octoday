@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ArrowDownToLine, ArrowUpToLine } from 'lucide-react'
@@ -24,14 +25,14 @@ export function OutputReader({ viewKey, followInitially, attemptScope, toolbar, 
   }
 
   return <>
-    {toolbar(<div className="output-navigation" role="group" aria-label="执行输出工具">
+    {toolbar(<div className="output-navigation" role="group" aria-label={tr('run.outputControls')}>
       {attemptScope && <button type="button" className="output-scope-toggle" aria-pressed={attemptScope.expanded}
-        title={attemptScope.expanded ? '切回本轮' : '查看整个尝试'} onClick={attemptScope.onToggle}>整个尝试</button>}
-      <button type="button" aria-label="跳到输出开头" title="跳到输出开头" onClick={() => jump(false)}><ArrowUpToLine size={16} /></button>
-      <button type="button" aria-label="跳到最新输出" aria-pressed={following} title={following ? '正在跟随最新输出' : '跳到最新输出'}
+        title={attemptScope.expanded ? tr('run.backToTurn') : tr('run.viewFullAttempt')} onClick={attemptScope.onToggle}>{tr('run.fullAttempt')}</button>}
+      <button type="button" aria-label={tr('run.jumpToStart')} title={tr('run.jumpToStart')} onClick={() => jump(false)}><ArrowUpToLine size={16} /></button>
+      <button type="button" aria-label={tr('run.jumpToLatest')} aria-pressed={following} title={following ? tr('run.followingLatestOutput') : tr('run.jumpToLatest')}
         className={following ? 'following' : undefined} onClick={() => jump(true)}><ArrowDownToLine size={16} /></button>
     </div>)}
-    <div key={viewKey} ref={viewport} className="output-viewport" role="region" aria-label="执行输出" tabIndex={0} onScroll={event => {
+    <div key={viewKey} ref={viewport} className="output-viewport" role="region" aria-label={tr('run.output')} tabIndex={0} onScroll={event => {
       const element = event.currentTarget
       const next = element.scrollHeight - element.clientHeight - element.scrollTop <= 24
       if (following !== next) setScroll({ viewKey, following: next })

@@ -1,7 +1,9 @@
+import { tr } from '../i18n/index.ts'
+import { executionStatusLabels } from '../i18n/labels.ts'
 import { useEffect, useState } from 'react'
 import { MemoryDialog } from '../experiences/MemoryDialog.tsx'
 import { BookmarkPlus, ChevronDown, ChevronUp, Crosshair, GitFork, MessageSquare } from 'lucide-react'
-import { executionStatusLabels } from '../../shared/contracts.ts'
+
 import type { Conversation, ConversationBranch, ConversationTurn } from '../../shared/contracts.ts'
 import { RichTextContent } from '../rich-text/RichTextContent.tsx'
 import { taskGoalValue } from '../tasks/task-goal.ts'
@@ -28,8 +30,8 @@ export function branchPath(conversation: Conversation, branch: ConversationBranc
 }
 
 function BranchSelector({ conversation, branch }: { conversation: Conversation; branch: ConversationBranch }) {
-  return <label className="conversation-branch-select"><GitFork size={15} /><span>查看分支</span>
-    <select aria-label="查看分支" value={branch.id} onChange={event => {
+  return <label className="conversation-branch-select"><GitFork size={15} /><span>{tr('run.viewBranches')}</span>
+    <select aria-label={tr('run.viewBranches')} value={branch.id} onChange={event => {
       const next = conversation.branches.find(item => item.id === event.target.value)
       if (next) window.location.hash = recordsLink(next.latestRunId)
     }}>{conversation.branches.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
@@ -53,23 +55,22 @@ function TurnDetails({ turn, hasIteration }: { turn: ConversationTurn; hasIterat
   }, [runId, id, end, status, detailsPending, retry])
   const detail = detailsPending ? loaded : turn
   function rememberButton(key: 'input' | 'reply') {
-    return detail?.[key]?.trim() && <button className="remember-message" type="button" title="记住这条"
-      aria-label={key === 'input' ? '记住这条目标' : '记住这条结果'} onClick={() => { setNotice(''); setField(key) }}>
-      <BookmarkPlus size={14} aria-hidden="true" />记住这条
-    </button>
+    return detail?.[key]?.trim() && <button className="remember-message" type="button" title={tr('experiences.rememberThis')}
+      aria-label={key === 'input' ? tr('run.rememberGoal') : tr('run.rememberResult')} onClick={() => { setNotice(''); setField(key) }}>
+      <BookmarkPlus size={14} aria-hidden="true" />{tr('experiences.rememberThis')} </button>
   }
   return <>
     {field && detail?.[field] && <MemoryDialog source={{ runId, turnId: id, field, text: detail[field], hasIteration }}
       close={() => setField(undefined)} saved={status => {
-        setField(undefined); setNotice(status === 'pending' ? '已保存到记忆库，待确认。' : '已记住，可在记忆与学习中管理。')
+        setField(undefined); setNotice(status === 'pending' ? tr('run.savedToMemoryForReview') : tr('run.savedManageThisInMemory'))
       }} />}
     {notice && <p role="status" className="caption">{notice}</p>}
-    <section><div className="memory-heading"><h4>目标</h4>{rememberButton('input')}</div>{detail?.goalImages?.length
+    <section><div className="memory-heading"><h4>{tr('run.goal')}</h4>{rememberButton('input')}</div>{detail?.goalImages?.length
       ? <RichTextContent value={taskGoalValue({ id: runId, goal: detail.input, goalImages: detail.goalImages })} />
       : <MessageText text={detail?.input ?? turn.input} />}</section>
-    {detail?.reply && <section><div className="memory-heading"><h4>结果</h4>{rememberButton('reply')}</div><AgentResult text={detail.reply} handoff={detail.handoff} /></section>}
-    {error ? <><ErrorLine text={error} /><button type="button" className="button compact" onClick={() => { setError(''); setRetry(value => value + 1) }}>重新加载本轮</button></>
-      : !detail && <p className="caption" role="status">正在加载本轮详情…</p>}
+    {detail?.reply && <section><div className="memory-heading"><h4>{tr('run.result')}</h4>{rememberButton('reply')}</div><AgentResult text={detail.reply} handoff={detail.handoff} /></section>}
+    {error ? <><ErrorLine text={error} /><button type="button" className="button compact" onClick={() => { setError(''); setRetry(value => value + 1) }}>{tr('run.reloadTurn')}</button></>
+      : !detail && <p className="caption" role="status">{tr('run.loadingTurn')}</p>}
   </>
 }
 
@@ -89,22 +90,22 @@ export function ExecutionRecords({ conversation, branch, turns, activeTurnId, fo
   useEffect(() => {
     if (focused) document.getElementById(`conversation-turn-${focused}`)?.scrollIntoView({ block: 'nearest' })
   }, [focused, branch.id])
-  return <section className="execution-records" aria-label="执行轮次">
+  return <section className="execution-records" aria-label={tr('run.turns')}>
     {conversation.branches.length > 1 && <div className="conversation-branch-bar">
       <BranchSelector conversation={conversation} branch={branch} />
     </div>}
     <div className="execution-records-body">
       {branch.source && sourceBranch && <p className="conversation-origin">
-        {branch.source.kind === 'fork' ? '创建于' : branch.source.kind === 'handoff' ? '通过交接摘要继续自' : '来源记录'}
-        {' '}{sourceTurn ? <a href={turnLink(sourceTurn)}>{sourceBranch.title} · 第 {sourceIndex + 1} 轮</a> : sourceBranch.title}
-        {branch.source.kind === 'handoff' && ' · 另开的会话'}
+        {branch.source.kind === 'fork' ? tr('run.created') : branch.source.kind === 'handoff' ? tr('run.continuedViaHandoffFrom') : tr('run.sourceRecord')}
+        {' '}{sourceTurn ? <a href={turnLink(sourceTurn)}>{sourceBranch.title} {tr('run.turnNumber', { number: sourceIndex + 1 })}</a> : sourceBranch.title}
+        {branch.source.kind === 'handoff' && ' ' + tr('run.separateSession')}
       </p>}
-      {!turns.length && <Empty icon={MessageSquare} title="暂无会话轮次" />}
+      {!turns.length && <Empty icon={MessageSquare} title={tr('run.noTurns')} />}
       {turns.map((turn, index) => {
         const active = turn.id === activeTurnId
         const expanded = (expansion?.activeTurnId === activeTurnId ? expansion?.overrides[turn.id] : undefined) ?? active
         const detailsId = `conversation-details-${turn.id}`
-        const title = turnTitle(`${turn.legacy ? '早期执行记录' : `第 ${index + 1} 轮`} · ${turn.input}`)
+        const title = turnTitle(`${turn.legacy ? tr('run.earlierExecutions') : tr('run.turnNumber', { number: index + 1 })} · ${turn.input}`)
         const related = conversation.branches.filter(item => item.source?.turnId === turn.id)
         return <article key={turn.id} id={`conversation-turn-${turn.id}`} className="conversation-turn">
           <header className="conversation-turn-header">
@@ -121,13 +122,13 @@ export function ExecutionRecords({ conversation, branch, turns, activeTurnId, fo
               onClick={() => setExpansion(current => ({ activeTurnId, overrides: {
                 ...(current?.activeTurnId === activeTurnId && current?.overrides), [turn.id]: !expanded,
               } }))}>
-              {expanded ? '收起详情' : '显示详情'}
+              {expanded ? tr('run.hideDetails') : tr('run.showDetails')}
               {expanded ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
             </button>
           </header>
           <div id={detailsId} className="conversation-evidence" hidden={!expanded}>{expanded && <TurnDetails turn={turn} hasIteration={hasIteration} />}</div>
           {related.map(item => <a className="conversation-child" key={item.id} href={recordsLink(item.latestRunId)}>
-            <GitFork size={15} />{item.source?.kind === 'fork' ? '分支' : '另开的会话'} · {item.title}
+            <GitFork size={15} />{item.source?.kind === 'fork' ? tr('run.branch') : tr('run.separateSessionLabel')} · {item.title}
           </a>)}
         </article>
       })}

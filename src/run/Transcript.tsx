@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { proposalBody } from '../../shared/proposal.ts'
 import { CopyButton } from '../components/CopyButton.tsx'
 import { useEffect, useRef, useState } from 'react'
@@ -15,30 +16,30 @@ import { ThreeBodyIcon } from './ThreeBodyIcon.tsx'
 export type ExpandSignal = { version: number; open: boolean }
 
 const itemLabels: Record<string, string> = {
-  commandExecution: '执行命令', fileChange: '文件变更', mcpToolCall: 'MCP 工具', dynamicToolCall: '工具调用',
-  reasoning: '推理摘要', plan: '执行计划', tool_call: '工具调用', tool_call_update: '工具更新',
-  webSearch: '网页搜索', 'turn/diff/updated': '文件差异', 'turn/plan/updated': '执行计划', 'cursor/update_todos': '执行计划',
-  'cursor/task': '子任务', 'cursor/generate_image': '生成图片',
-  'item/commandExecution/outputDelta': '执行命令', 'item/fileChange/outputDelta': '文件变更',
-  agent_thought_chunk: '思考摘要', error: 'Agent 事件',
+  get commandExecution() { return tr('run.runCommand') }, get fileChange() { return tr('run.fileChanges') }, get mcpToolCall() { return tr('run.mcpTool') }, get dynamicToolCall() { return tr('run.toolCall') },
+  get reasoning() { return tr('run.reasoningSummary') }, get plan() { return tr('run.executionPlan') }, get tool_call() { return tr('run.toolCall') }, get tool_call_update() { return tr('run.toolUpdate') },
+  get webSearch() { return tr('run.webSearch') }, get 'turn/diff/updated'() { return tr('run.fileDiff') }, get 'turn/plan/updated'() { return tr('run.executionPlan') }, get 'cursor/update_todos'() { return tr('run.executionPlan') },
+  get 'cursor/task'() { return tr('run.subtask') }, get 'cursor/generate_image'() { return tr('run.generateImage') },
+  get 'item/commandExecution/outputDelta'() { return tr('run.runCommand') }, get 'item/fileChange/outputDelta'() { return tr('run.fileChanges') },
+  get agent_thought_chunk() { return tr('run.thoughtSummary') }, get error() { return tr('run.agentEvent') },
 }
 
 const statusMap: Record<string, { label: string; tone?: 'ok' | 'warn' | 'danger' }> = {
-  in_progress: { label: '进行中', tone: 'warn' },
-  inProgress: { label: '进行中', tone: 'warn' },
-  pending: { label: '等待中', tone: 'warn' },
-  completed: { label: '已完成', tone: 'ok' },
-  succeeded: { label: '已完成', tone: 'ok' },
-  failed: { label: '失败', tone: 'danger' },
-  error: { label: '失败', tone: 'danger' },
-  cancelled: { label: '已取消' },
-  declined: { label: '已拒绝', tone: 'danger' },
+  in_progress: { get label() { return tr('common.active') }, tone: 'warn' },
+  inProgress: { get label() { return tr('common.active') }, tone: 'warn' },
+  pending: { get label() { return tr('run.waiting') }, tone: 'warn' },
+  completed: { get label() { return tr('common.completed') }, tone: 'ok' },
+  succeeded: { get label() { return tr('common.completed') }, tone: 'ok' },
+  failed: { get label() { return tr('common.failed') }, tone: 'danger' },
+  error: { get label() { return tr('common.failed') }, tone: 'danger' },
+  cancelled: { get label() { return tr('run.canceled') } },
+  declined: { get label() { return tr('run.denied') }, tone: 'danger' },
 }
 
 const changeKindLabels: Record<string, string> = {
-  add: '新增', added: '新增', create: '新增',
-  modify: '修改', modified: '修改', update: '修改',
-  delete: '删除', deleted: '删除', remove: '删除',
+  get add() { return tr('run.added') }, get added() { return tr('run.added') }, get create() { return tr('run.added') },
+  get modify() { return tr('run.modified') }, get modified() { return tr('run.modified') }, get update() { return tr('run.modified') },
+  get delete() { return tr('tasks.delete') }, get deleted() { return tr('tasks.delete') }, get remove() { return tr('tasks.delete') },
 }
 
 function previewText(value: string, limit = 72) {
@@ -113,11 +114,11 @@ function AgentItem({ frame, expandSignal }: { frame: Frame; expandSignal?: Expan
     || locations[0]
     || firstText(data, ['query', 'tool'])
   if (!summaryName && fileChanges.length) {
-    summaryName = fileChanges.length === 1 ? fileChanges[0].path : `${fileChanges[0].path} 等 ${fileChanges.length} 个文件`
+    summaryName = fileChanges.length === 1 ? fileChanges[0].path : tr('run.fileList', { first: fileChanges[0].path, count: fileChanges.length })
   }
   if (!summaryName && planItems.length) {
     const doneCount = planItems.filter(item => item.status === 'completed').length
-    summaryName = `${doneCount} / ${planItems.length} 项`
+    summaryName = tr('run.itemProgress', { done: doneCount, total: planItems.length })
   }
   if (!summaryName && thoughtText) {
     summaryName = previewText(thoughtText, 76)
@@ -150,7 +151,7 @@ function AgentItem({ frame, expandSignal }: { frame: Frame; expandSignal?: Expan
       {planItems.map((item, index) => {
         const badge = statusMap[item.status]
         return <li key={index}>
-          <span className={`chip${badge?.tone ? ` ${badge.tone}` : ''}`}>{badge?.label || item.status || '待处理'}</span>
+          <span className={`chip${badge?.tone ? ` ${badge.tone}` : ''}`}>{badge?.label || item.status || tr('run.pending')}</span>
           <span>{item.text}</span>
         </li>
       })}
@@ -158,7 +159,7 @@ function AgentItem({ frame, expandSignal }: { frame: Frame; expandSignal?: Expan
     {fileChanges.length > 0 && <div className="file-change-items">
       {fileChanges.map((item, index) => <div className="file-change-item" key={index}>
         <div className="file-change-item-head">
-          <code>{item.path || '文件变更'}</code>
+          <code>{item.path || tr('run.fileChanges')}</code>
           {item.kind && <span className="chip">{changeKindLabels[item.kind] || item.kind}</span>}
         </div>
         {item.diff && <pre className="console">{readable(item.diff)}</pre>}
@@ -166,14 +167,14 @@ function AgentItem({ frame, expandSignal }: { frame: Frame; expandSignal?: Expan
     </div>}
     {output && <pre className="console">{readable(output)}</pre>}
     {hasStructured
-      ? <details className="event-raw-toggle"><summary>原始载荷</summary><pre>{JSON.stringify(data, null, 2)}</pre></details>
+      ? <details className="event-raw-toggle"><summary>{tr('run.rawPayload')}</summary><pre>{JSON.stringify(data, null, 2)}</pre></details>
       : <pre>{JSON.stringify(data, null, 2)}</pre>}
   </details>
 }
 
 function DownloadButton({ filename, text }: { filename: string; text: string }) {
   return <button type="button" className="result-download" onClick={() => downloadText(filename, text)}>
-    <Download size={13} aria-hidden="true" />下载 {filename}
+    <Download size={13} aria-hidden="true" />{tr('components.downloads')} {filename}
   </button>
 }
 
@@ -185,7 +186,7 @@ export function MessageText({ text, filename, snippetDownloads = !!filename }: {
       if (!snippetDownloads || content?.type !== 'text') return <pre>{children}</pre>
       const language = String(code?.type === 'element' && code.properties.className).match(/language-([\w+-]+)/)?.[1] ?? ''
       return <div className="result-snippet">
-        <div><span>{language || '文本'}</span><DownloadButton filename={snippetName(language)} text={content.value} /></div>
+        <div><span>{language || tr('projects.text')}</span><DownloadButton filename={snippetName(language)} text={content.value} /></div>
         <pre>{children}</pre>
       </div>
     },
@@ -198,10 +199,10 @@ export function MessageText({ text, filename, snippetDownloads = !!filename }: {
 }
 
 export function HandoffSummary({ handoff }: { handoff: Handoff }) {
-  return <details className="event-item"><summary>交接摘要</summary>
+  return <details className="event-item"><summary>{tr('run.handoff')}</summary>
     <dl className="project-facts handoff-facts">
-      {[['已完成', handoff.changes], ['关键约束', handoff.constraints], ['相关文件', handoff.files], ['验证结果', handoff.verification]].map(([label, value]) =>
-        <div key={label}><dt>{label}</dt><dd>{value || '未记录'}</dd></div>)}
+      {[[tr('common.completed'), handoff.changes], [tr('run.constraints'), handoff.constraints], [tr('run.relevantFiles'), handoff.files], [tr('run.verification'), handoff.verification]].map(([label, value]) =>
+        <div key={label}><dt>{label}</dt><dd>{value || tr('run.notRecorded')}</dd></div>)}
     </dl>
   </details>
 }
@@ -211,10 +212,10 @@ export function ProposalContent({ text }: { text: string }) {
   return <div className="proposal-content">
     <MessageText text={text} snippetDownloads />
     <div className="action-row">
-      <DownloadButton filename="方案.md" text={text} />
-      <CopyButton text={text} label="复制方案" className="result-download" onStart={() => setFailed(false)} onError={() => setFailed(true)} />
+      <DownloadButton filename={tr('run.proposalMd')} text={text} />
+      <CopyButton text={text} label={tr('run.copyProposal')} className="result-download" onStart={() => setFailed(false)} onError={() => setFailed(true)} />
     </div>
-    {failed && <span role="alert">无法访问剪贴板，请选择正文复制。</span>}
+    {failed && <span role="alert">{tr('run.proposalClipboardFailure')}</span>}
   </div>
 }
 
@@ -223,19 +224,19 @@ export function AgentResult({ text, handoff }: { text: string; handoff?: Handoff
   const summary = handoff ?? output.handoff
   const proposal = proposalBody(output.text)
   return <div className="agent-result">
-    {proposal ? <section className="proposal-card"><strong>实施方案</strong><ProposalContent text={proposal} /></section>
-      : output.text && <MessageText text={output.text} filename="回复.md" />}
+    {proposal ? <section className="proposal-card"><strong>{tr('run.implementProposal')}</strong><ProposalContent text={proposal} /></section>
+      : output.text && <MessageText text={output.text} filename={tr('run.replyMd')} />}
     {summary && <HandoffSummary handoff={summary} />}
   </div>
 }
 
-const activityLabels: Record<RunActivity, string> = { thinking: '正在思考', output: '正在输出', executing: '正在执行' }
+const activityLabels: Record<RunActivity, string> = { get thinking() { return tr('run.thinking') }, get output() { return tr('run.writing') }, get executing() { return tr('run.executing') } }
 
 export function Transcript({ frames, expandSignal, activity, compact }: { frames: Frame[]; expandSignal?: ExpandSignal; activity?: RunActivity; compact?: boolean }) {
   return <div className={compact ? 'transcript transcript--compact' : 'transcript'}>{frames.map(frame => {
-    const count = frame.occurrences && <span className="message-count" title={`共出现 ${frame.occurrences} 次`}>x{frame.occurrences}</span>
+    const count = frame.occurrences && <span className="message-count" title={tr('run.occurrences', { count: frame.occurrences })}>x{frame.occurrences}</span>
     if (frame.kind === 'cursor_plan' && frame.text) return <details className="event-item transcript-entry transcript-plan" key={frame.id}>
-      <summary><ClipboardList size={14} /><strong>实施方案</strong><span>{frame.title}</span>{count}</summary>
+      <summary><ClipboardList size={14} /><strong>{tr('run.implementProposal')}</strong><span>{frame.title}</span>{count}</summary>
       <ProposalContent text={frame.text} />
     </details>
     if (frame.kind === 'agent_text') return frame.text && <div className="message-card" key={frame.id}>
@@ -245,8 +246,8 @@ export function Transcript({ frames, expandSignal, activity, compact }: { frames
     if (frame.kind === 'agent_item') return <AgentItem key={frame.id} frame={frame} expandSignal={expandSignal} />
     if (frame.kind === 'test_output') return <div className="output-card" key={frame.id}><span>{frame.title}</span><pre className="console">{readable(frame.text ?? '')}</pre></div>
     if (frame.kind === 'test_result') return <div className="system-event transcript-test-result" key={frame.id}>
-      <FlaskConical size={14} /><strong>测试结果</strong><span className={frame.data.code === 0 ? 'test-passed' : 'test-failed'}>{frame.data.code === 0 ? '通过' : '未通过'}</span>
-      <span>退出码 {String(frame.data.code ?? '—')}</span>{count}
+      <FlaskConical size={14} /><strong>{tr('run.testResults')}</strong><span className={frame.data.code === 0 ? 'test-passed' : 'test-failed'}>{frame.data.code === 0 ? tr('labels.passed') : tr('labels.failed')}</span>
+      <span>{tr('run.exitCode')} {String(frame.data.code ?? '—')}</span>{count}
     </div>
     if (frame.kind === 'input') return <details className="event-item transcript-entry transcript-input" key={frame.id}>
       <summary><Send size={14} /><strong>{frame.title}</strong>{count}</summary><pre>{frame.text}</pre>

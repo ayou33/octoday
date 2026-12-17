@@ -1,3 +1,5 @@
+import { serverMessage } from '../i18n/server-errors.ts'
+import { tr } from '../i18n/index.ts'
 import { parallelFileWarning } from '../../shared/task-review.ts'
 import { read } from '../api.ts'
 import { DisclosureSummary } from '../components/ui.tsx'
@@ -12,10 +14,10 @@ import type { StageEvidence } from './log/run-summary.ts'
 type Inspect = (stage: number, tab: 'files' | 'test' | 'timeline') => void
 
 const acceptanceLabels: Record<Acceptance['status'], { label: string; tone: string }> = {
-  passed: { label: '通过', tone: 'is-ok' },
-  failed: { label: '未通过', tone: 'is-fail' },
-  blocked: { label: '受阻', tone: 'is-fail' },
-  unchecked: { label: '需人工核对', tone: 'is-warn' },
+  passed: { get label() { return tr('labels.passed') }, tone: 'is-ok' },
+  failed: { get label() { return tr('labels.failed') }, tone: 'is-fail' },
+  blocked: { get label() { return tr('run.blocked') }, tone: 'is-fail' },
+  unchecked: { get label() { return tr('run.manualCheckNeeded') }, tone: 'is-warn' },
 }
 
 function EvidenceCard({ icon, title, value, valueClass, onActivate, children }: {
@@ -29,7 +31,7 @@ function EvidenceCard({ icon, title, value, valueClass, onActivate, children }: 
   </>
   if (!clickable) return <article className="run-evidence-card">{body}</article>
   return <button type="button" className="run-evidence-card run-evidence-card-action" onClick={onActivate}
-    aria-label={`打开${title}`}>{body}</button>
+    aria-label={tr('run.openItem', { name: title })}>{body}</button>
 }
 
 function fileMetric(rows: StageEvidence[]) {
@@ -39,28 +41,28 @@ function fileMetric(rows: StageEvidence[]) {
     if (changed.length) {
       const total = changed.reduce((sum, row) => sum + (row.files.state === 'changed' ? row.files.total : 0), 0)
       return {
-        value: total ? `${total} 个文件变更` : `${changed.length} 个阶段有变更`,
+        value: total ? tr('run.changedFiles', { count: total }) : tr('run.changedStages', { count: changed.length }),
         stage: changed.at(-1)!.index,
         warn: unavailable.length > 0 || changed.some(row => parallelFileWarning(row.attempt)),
       }
     }
-    if (unavailable.length) return { value: '未核对', stage: unavailable.at(-1)!.index, warn: true, valueClass: 'is-warn' as const }
-    if (rows.some(row => row.files.state === 'empty')) return { value: '无变更', stage: rows.at(-1)!.index }
-    return { value: '暂无记录', stage: rows.at(-1)?.index ?? 0 }
+    if (unavailable.length) return { value: tr('run.unchecked'), stage: unavailable.at(-1)!.index, warn: true, valueClass: 'is-warn' as const }
+    if (rows.some(row => row.files.state === 'empty')) return { value: tr('run.noChanges'), stage: rows.at(-1)!.index }
+    return { value: tr('run.noRecords'), stage: rows.at(-1)?.index ?? 0 }
   }
   const usable = rows.filter(row => row.files.state === 'changed' || row.files.state === 'empty').at(-1)
   const unavailable = rows.findLast(row => row.files.state === 'unavailable')
   const row = usable ?? unavailable
-  if (!row) return { value: rows.length ? '暂无记录' : '尚未执行', stage: 0 }
+  if (!row) return { value: rows.length ? tr('run.noRecords') : tr('common.notRun'), stage: 0 }
   if (row.files.state === 'changed') {
     return {
-      value: `${row.files.total} 个文件变更`,
+      value: tr('run.changedFiles', { count: row.files.total }),
       stage: row.index,
       warn: !!parallelFileWarning(row.attempt),
     }
   }
-  if (row.files.state === 'empty') return { value: '无变更', stage: row.index }
-  return { value: '未核对', stage: row.index, warn: true, valueClass: 'is-warn' as const }
+  if (row.files.state === 'empty') return { value: tr('run.noChanges'), stage: row.index }
+  return { value: tr('run.unchecked'), stage: row.index, warn: true, valueClass: 'is-warn' as const }
 }
 
 function testMetric(rows: StageEvidence[]) {
@@ -70,8 +72,8 @@ function testMetric(rows: StageEvidence[]) {
     const latest = results.at(-1)!
     const failed = results.filter(item => item.state === 'failed')
     return {
-      value: results.length === 1 ? (latest.state === 'passed' ? '通过' : '未通过')
-        : failed.length ? `${failed.length} 项未通过` : '全部通过',
+      value: results.length === 1 ? (latest.state === 'passed' ? tr('labels.passed') : tr('labels.failed'))
+        : failed.length ? tr('run.failedCount', { count: failed.length }) : tr('run.allPassed'),
       valueClass: (failed.length ? 'is-fail' : 'is-ok') as 'is-fail' | 'is-ok',
       stage: latest.row.index,
     }
@@ -80,24 +82,24 @@ function testMetric(rows: StageEvidence[]) {
   const missing = rows.some(row => row.test.state === 'missing')
   const stage = rows.find(row => row.test.state !== 'not-configured')?.index
     ?? rows.at(-1)?.index ?? 0
-  if (running) return { value: '测试中', stage, valueClass: 'is-warn' as const }
-  if (missing) return { value: '未执行', stage }
-  if (rows.length) return { value: '测试未配置', stage }
-  return { value: '尚未执行', stage: 0 }
+  if (running) return { value: tr('run.testing'), stage, valueClass: 'is-warn' as const }
+  if (missing) return { value: tr('run.notRun'), stage }
+  if (rows.length) return { value: tr('run.testsNotConfigured'), stage }
+  return { value: tr('common.notRun'), stage: 0 }
 }
 
 function FileSummaryCard({ rows, onInspect }: { rows: StageEvidence[]; onInspect: (stage: number, tab: 'files') => void }) {
   const metric = fileMetric(rows)
-  return <EvidenceCard icon={<FileDiff size={15} />} title="文件变更" value={metric.value}
+  return <EvidenceCard icon={<FileDiff size={15} />} title={tr('run.fileChanges')} value={metric.value}
     valueClass={metric.valueClass} onActivate={() => onInspect(metric.stage, 'files')}>
-    {metric.warn && <p className="run-evidence-meta">有待核对或未能完整核对的阶段</p>}
+    {metric.warn && <p className="run-evidence-meta">{tr('run.someStagesNeedReviewOrCould')}</p>}
   </EvidenceCard>
 }
 
 function TestSummaryCard({ rows, onInspect }: { rows: StageEvidence[]; onInspect: (stage: number, tab: 'test') => void }) {
   const metric = testMetric(rows)
   const openable = rows.some(row => row.test.state !== 'not-configured') || !rows.length
-  return <EvidenceCard icon={<FlaskConical size={15} />} title="测试结论" value={metric.value}
+  return <EvidenceCard icon={<FlaskConical size={15} />} title={tr('run.testOutcome')} value={metric.value}
     valueClass={metric.valueClass} onActivate={openable ? () => onInspect(metric.stage, 'test') : undefined} />
 }
 
@@ -105,14 +107,15 @@ function StageDeliverySummary({ run, onInspect }: { run: Run; onInspect: Inspect
   const stages = run.stages.map((stage, index) => {
     const attempt = run.attempts[index]?.at(-1)
     const acceptance = attempt?.acceptance
-    const configured = stage.kind === 'test' || stage.acceptance === 'test' ? '测试命令'
-      : stage.acceptance === 'changes' ? '文件改动' : '人工验收'
+    const checksTests = stage.kind === 'test' || stage.acceptance === 'test'
+    const configured = checksTests ? tr('projects.testCommand')
+      : stage.acceptance === 'changes' ? tr('run.fileReview') : tr('run.manualReview')
     const label = acceptance ? acceptanceLabels[acceptance.status] : undefined
-    const status = label?.label ?? (!attempt ? '尚未执行' : attempt.status === 'running' ? '执行中' : '待核对')
+    const status = label?.label ?? (!attempt ? tr('common.notRun') : attempt.status === 'running' ? tr('common.running') : tr('run.needsReview'))
     const tone = label?.tone
     const issue = fileCheckIssue(attempt?.fileChanges?.issue) && stage.acceptance === 'changes' && acceptance?.status === 'unchecked'
       ? fileCheckIssue(attempt?.fileChanges?.issue) : undefined
-    const target = attempt?.test && configured === '测试命令' ? 'test' as const
+    const target = attempt?.test && checksTests ? 'test' as const
       : (attempt?.fileChanges || acceptance?.files?.length) ? 'files' as const : undefined
     return { index, stage, configured, status, tone, issue, message: acceptance?.message ?? attempt?.error, target }
   })
@@ -120,7 +123,7 @@ function StageDeliverySummary({ run, onInspect }: { run: Run; onInspect: Inspect
     ?? stages.find(item => item.tone === 'is-warn')?.status
     ?? stages.find(item => item.tone === 'is-ok')?.status
     ?? stages[0]?.status
-  return <EvidenceCard icon={<CircleCheck size={15} />} title="交付与验收" value={headline}
+  return <EvidenceCard icon={<CircleCheck size={15} />} title={tr('run.deliveryAndReview')} value={headline}
     valueClass={stages.find(item => item.tone === 'is-fail')?.tone
       ?? stages.find(item => item.tone === 'is-warn')?.tone
       ?? stages.find(item => item.tone === 'is-ok')?.tone}>
@@ -129,7 +132,7 @@ function StageDeliverySummary({ run, onInspect }: { run: Run; onInspect: Inspect
         const open = item.target ? () => onInspect(item.index, item.target!) : undefined
         return <li key={item.index}>
           {open ? <button type="button" className="run-evidence-row" onClick={open}
-            aria-label={`打开${run.templateName ? item.stage.name : item.configured}的验收证据`}>
+            aria-label={tr('run.viewEvidence', { name: run.templateName ? item.stage.name : item.configured })}>
             <span className="run-evidence-row-stage">{run.templateName ? `${item.stage.name} · ${item.configured}` : item.configured}</span>
             <span className={`run-evidence-row-value ${item.tone ?? ''}`}>{item.status}</span>
             <ArrowRight size={13} />
@@ -137,12 +140,19 @@ function StageDeliverySummary({ run, onInspect }: { run: Run; onInspect: Inspect
             <strong>{run.templateName ? `${item.stage.name} · ${item.configured}` : item.configured}</strong>
             <span className={item.tone}>{item.status}</span>
           </div>}
-          {(item.issue || item.message) && <p className="run-evidence-meta">{item.issue ?? item.message}</p>}
+          {(item.issue || item.message) && <p className="run-evidence-meta">{serverMessage(item.issue ?? item.message ?? '')}</p>}
         </li>
       })}
     </ul>
   </EvidenceCard>
 }
+
+const trailLabels = {
+  '任务目标': 'tasks.taskGoal', '用户约束': 'run.userConstraints', '用户补充': 'run.userFollowup',
+  '用户决定': 'run.userDecision', 'Agent 报告': 'run.agentReport', 'Agent 记录的约束': 'run.recordedConstraints',
+  '待核对': 'run.needsReview', 'Agent 自报验证': 'experiences.agentReported', '测试结果': 'run.testResults',
+  '人工验收': 'run.manualReview', '关联文件': 'run.linkedFiles',
+} as const
 
 function TrailContent({ label, text }: TrailItem) {
   if (label === '关联文件') {
@@ -160,20 +170,20 @@ function TrailGroups({ trail, currentId }: { trail: TaskTrail; currentId: string
     rows.push(item)
     groups.set(item.runId, rows)
   }
-  if (!groups.size) return <p className="caption">暂无可追溯的记录</p>
+  if (!groups.size) return <p className="caption">{tr('run.noTraceableRecords')}</p>
   return <>{Array.from(groups, ([runId, rows]) => {
     const current = runId === currentId
     const goal = rows.find(row => row.label === '任务目标')
     const records = rows.filter(row => row !== goal)
     return <section className="trail-group" key={runId}>
       <div className="trail-heading">
-        <strong>{current ? '当前任务' : '历史任务'}</strong>
-        {!current && <a href={'#/runs/' + encodeURIComponent(runId)}>查看任务<ArrowRight size={13} /></a>}
+        <strong>{current ? tr('run.currentTask') : tr('projects.pastTasks')}</strong>
+        {!current && <a href={'#/runs/' + encodeURIComponent(runId)}>{tr('run.viewTask')}<ArrowRight size={13} /></a>}
       </div>
       {goal && <p className="trail-goal">{goal.text}</p>}
       {!!records.length && <dl>{records.map((item, index) =>
         <div key={index} data-kind={item.label}>
-          <dt>{item.label}</dt>
+          <dt>{tr(trailLabels[item.label])}</dt>
           <dd><TrailContent {...item} /></dd>
         </div>)}</dl>}
     </section>
@@ -194,12 +204,12 @@ function BranchHistory({ run }: { run: Run }) {
     return () => controller.abort()
   }, [open, run.id, run.revision])
   return <details className="branch-history" onToggle={event => setOpen(event.currentTarget.open)}>
-    <DisclosureSummary>当前分支的任务状态与决定</DisclosureSummary>
+    <DisclosureSummary>{tr('run.branchStatusAndDecisions')}</DisclosureSummary>
     <div className="trail-body">
-      <p className="caption">按任务从新到旧排列，要求以最新确认为准。Agent 自报与人工验收分开记录。</p>
-      {failed ? <p role="alert">无法读取，收起后重新展开可重试。</p> : !trail ? <p role="status">正在整理…</p> : <>
+      <p className="caption">{tr('run.trailOrderHint')}</p>
+      {failed ? <p role="alert">{tr('run.couldNotLoadCollapseAndReopen')}</p> : !trail ? <p role="status">{tr('run.preparing')}</p> : <>
         <TrailGroups trail={trail} currentId={run.id} />
-        {trail.truncated && <p className="caption">仅展示可追溯的近期记录。</p>}
+        {trail.truncated && <p className="caption">{tr('run.recentTraceableRecordsOnly')}</p>}
       </>}
     </div>
   </details>
@@ -213,7 +223,7 @@ export function RunOverview({ run, onInspect, focus }: { run: Run; onInspect: In
     region.current?.scrollIntoView({ block: 'nearest' })
     region.current?.focus({ preventScroll: true })
   }, [focus])
-  return <section ref={region} tabIndex={-1} className="run-overview" aria-label="变更与验证">
+  return <section ref={region} tabIndex={-1} className="run-overview" aria-label={tr('run.changesAndVerification')}>
     <BranchHistory key={run.id} run={run} />
     <div className="run-evidence-summary">
       <StageDeliverySummary run={run} onInspect={onInspect} />

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import { Pencil, Sparkles } from 'lucide-react'
 import type { AgentPromptPreview, Run } from '../../shared/contracts.ts'
@@ -39,12 +40,12 @@ export function AgentPrompt({ run, stageIndex, optimizer, onSaved, contextVersio
     <ErrorLine text={error} />
     {preview ? <>
       {preview.edited && <div className="action-row">
-        <button type="button" className="button compact" disabled={resetting} onClick={() => void restoreAutomatic()}>恢复自动生成</button>
+        <button type="button" className="button compact" disabled={resetting} onClick={() => void restoreAutomatic()}>{tr('run.restoreAutomaticPrompt')}</button>
       </div>}
       <details className="event-item agent-prompt-preview" open>
         <summary>
-          <span>{preview.edited ? '自定义 Agent 提示词' : '发送给 Agent 的提示词预览'}</span>
-          <button type="button" className="icon-button" aria-label="编辑提示词" title="编辑提示词" disabled={resetting} onClick={event => {
+          <span>{preview.edited ? tr('run.customAgentPrompt') : tr('run.previewAgentPrompt')}</span>
+          <button type="button" className="icon-button" aria-label={tr('preferences.editPrompt')} title={tr('preferences.editPrompt')} disabled={resetting} onClick={event => {
             event.preventDefault()
             setEditing(true)
           }}><Pencil size={15} aria-hidden="true" /></button>
@@ -52,7 +53,7 @@ export function AgentPrompt({ run, stageIndex, optimizer, onSaved, contextVersio
         <pre>{preview.text}</pre>
       </details>
       {preview.context ? <PromptContext runId={run.id} stage={stageIndex} preview={preview.context} />
-        : <p className="caption">执行时会确认资料的实际使用方式，并补入适用的阶段结果。</p>}
+        : <p className="caption">{tr('run.previewHint')}</p>}
       {editing && <PromptEditor initial={editablePrompt(run, preview.text)} optimizer={optimizer}
         optimizePath={`${base}/optimize-prompt?stage=${stageIndex}`} close={() => setEditing(false)}
         save={async text => {
@@ -60,7 +61,7 @@ export function AgentPrompt({ run, stageIndex, optimizer, onSaved, contextVersio
           onSaved(updated)
           setEditing(false)
         }} />}
-    </> : !error && <p className="caption">正在生成提示词预览…</p>}
+    </> : !error && <p className="caption">{tr('run.generatingPreview')}</p>}
   </>
 }
 
@@ -83,23 +84,23 @@ function PromptEditor({ initial, optimizePath, optimizer, close, save }: {
     finally { setOptimizing(false) }
   }
 
-  return <Dialog wide title="编辑 Agent 提示词" note="保存后，该阶段将使用这份正文。" onClose={close}>
-    <EditForm onClose={close} submitLabel="保存提示词" submitDisabled={optimizing} onSubmit={() => save(text)}>
-      <Field label="提示词正文"><textarea autoFocus required rows={14} value={text} disabled={optimizing}
+  return <Dialog wide title={tr('run.editAgentPrompt')} note={tr('run.thisStageWillUseTheSaved')} onClose={close}>
+    <EditForm onClose={close} submitLabel={tr('run.savePrompt')} submitDisabled={optimizing} onSubmit={() => save(text)}>
+      <Field label={tr('config.promptBody')}><textarea autoFocus required rows={14} value={text} disabled={optimizing}
         onChange={event => { setText(event.target.value); setSuggestion(undefined); setError('') }} /></Field>
       {optimizer?.enabled && <div className="goal-optimizer">
         <div className="action-row">
           <button type="button" className="button compact" disabled={optimizing || tooLong || !text.trim()} onClick={() => void optimize()}>
-            <Sparkles size={15} />{optimizing ? '正在优化…' : '优化提示词'}
+            <Sparkles size={15} />{optimizing ? tr('tasks.optimizing') : tr('run.optimizePrompt')}
           </button>
-          <span className="caption">{tooLong ? '优化支持最多 12000 字符。' : `将当前提示词正文发送给 ${optimizer.executorName}。`}</span>
+          <span className="caption">{tooLong ? tr('run.optimizationLimit') : tr('run.sendPrompt', { executor: optimizer.executorName ?? tr('preferences.optimizer') })}</span>
         </div>
         <ErrorLine text={error} />
         {suggestion && <div className="optimizer-preview">
-          <Field label="提示词优化建议"><textarea readOnly value={suggestion} rows={10} /></Field>
+          <Field label={tr('run.promptSuggestions')}><textarea readOnly value={suggestion} rows={10} /></Field>
           <div className="action-row">
-            <button type="button" className="button compact" onClick={() => setSuggestion(undefined)}>保留原文</button>
-            <button type="button" className="button primary compact" onClick={() => { setText(suggestion); setSuggestion(undefined) }}>应用优化建议</button>
+            <button type="button" className="button compact" onClick={() => setSuggestion(undefined)}>{tr('run.keepOriginal')}</button>
+            <button type="button" className="button primary compact" onClick={() => { setText(suggestion); setSuggestion(undefined) }}>{tr('run.applySuggestion')}</button>
           </div>
         </div>}
       </div>}

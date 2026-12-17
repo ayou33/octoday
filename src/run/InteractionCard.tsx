@@ -1,3 +1,4 @@
+import { tr, currentLocale } from '../i18n/index.ts'
 import { proposalApproval } from '../../shared/proposal.ts'
 import { ProposalContent } from './Transcript.tsx'
 import { useId, useState } from 'react'
@@ -31,7 +32,7 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
   const hasText = questions.some(question => question.freeText)
   const proposal = proposalApproval(interaction)
   const write = proposal && implementation === 'handoff'
-  const approveLabel = write ? '允许写入并实施' : implementation ? '批准并实施' : '批准方案'
+  const approveLabel = write ? tr('run.allowWritesAndImplement') : implementation ? tr('run.approveAndImplement') : tr('run.approveProposal')
   const legacyRaw = !proposal && interaction.type === 'approval' && !interaction.raw && /^[\[{]/.test(interaction.detail.trim())
   const raw = interaction.raw || (legacyRaw ? interaction.detail : '')
 
@@ -53,23 +54,23 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
     event.preventDefault()
     if (canSend && !event.repeat) event.currentTarget.requestSubmit()
   }}>
-    <div className="icon-heading"><Icon size={20} aria-hidden="true" /><h3>{proposal && '方案待确认 · '}{interaction.title}</h3></div>
+    <div className="icon-heading"><Icon size={20} aria-hidden="true" /><h3>{proposal && tr('run.reviewProposal') + ' '}{interaction.title}</h3></div>
     <div className="interaction-body">
       {proposal ? <ProposalContent text={interaction.detail} /> : interaction.detail && !legacyRaw && <p className="interaction-description">{interaction.detail}</p>}
       {!!interaction.fields?.length && <dl className="approval-fields">{interaction.fields.map(({ label, value, code }) =>
         <div key={label}><dt>{label}</dt><dd className={code ? 'mono' : undefined}>{value}</dd></div>)}</dl>}
       {interaction.change && <details className="resource-detail">
-        <DisclosureSummary>查看文件差异 · {interaction.change.beforeBytes.toLocaleString()} → {interaction.change.afterBytes.toLocaleString()} 字节</DisclosureSummary>
+        <DisclosureSummary>{tr('run.viewDiff')} {interaction.change.beforeBytes.toLocaleString(currentLocale().locale)} → {interaction.change.afterBytes.toLocaleString(currentLocale().locale)} {tr('run.bytes')}</DisclosureSummary>
         <pre className="approval-diff">{interaction.change.preview}</pre>
       </details>}
-      {raw && <details className="resource-detail"><DisclosureSummary>查看原始请求</DisclosureSummary><pre>{raw}</pre></details>}
-      {interaction.type === 'form' && <Field label="JSON 回复"><textarea rows={5} className="mono" value={form} readOnly={disabled}
+      {raw && <details className="resource-detail"><DisclosureSummary>{tr('run.viewOriginalRequest')}</DisclosureSummary><pre>{raw}</pre></details>}
+      {interaction.type === 'form' && <Field label={tr('run.jsonReply')}><textarea rows={5} className="mono" value={form} readOnly={disabled}
         onChange={event => setForm(event.target.value)} /></Field>}
       {questions.map((question, index) => {
         const reply = replies[question.id] ?? emptyReply
         const name = `${group}-${index}`
         const hasChoices = question.choices.length > 0
-        const textLabel = hasChoices ? `${question.label} · 文字回复` : question.label
+        const textLabel = hasChoices ? tr('run.replyTitle', { name: question.label }) : question.label
         return <fieldset className="question" key={question.id} disabled={disabled}>
           <legend>{question.label}</legend>
           {question.choices.map(choice => <label className="checkbox question-choice" key={choice.id}>
@@ -83,29 +84,29 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
           </label>)}
           {question.freeText && hasChoices && <label className="checkbox question-choice">
             <input type={question.multiple ? 'checkbox' : 'radio'} name={name} checked={reply.custom}
-              onChange={event => update(question.id, { custom: event.target.checked })} /><span>{question.multiple ? '仅使用文字回复' : '使用文字回复'}</span>
+              onChange={event => update(question.id, { custom: event.target.checked })} /><span>{question.multiple ? tr('run.textRepliesOnly') : tr('run.replyWithText')}</span>
           </label>}
           {question.freeText && (reply.custom || !hasChoices) && (question.secret
-            ? <input type="password" aria-label={textLabel} autoComplete="off" placeholder="输入回复" value={reply.text}
+            ? <input type="password" aria-label={textLabel} autoComplete="off" placeholder={tr('run.enterReply')} value={reply.text}
                 onChange={event => update(question.id, { text: event.target.value })} />
-            : <textarea rows={3} aria-label={textLabel} placeholder="输入回复" value={reply.text}
+            : <textarea rows={3} aria-label={textLabel} placeholder={tr('run.enterReply')} value={reply.text}
                 onChange={event => update(question.id, { text: event.target.value })} />)}
         </fieldset>
       })}
     </div>
     <ErrorLine text={error} />
-    {write && <p className="caption">批准后将新建普通任务，使用手动授权，按工作区队列执行。当前会话保持只读。</p>}
+    {write && <p className="caption">{tr('run.approvalQueuesANewTaskWith')}</p>}
     {questionRequest ? <div className="interaction-reply-actions">
-      {questions.length > 1 && <span className="caption" role="status">已回答 {answered} / {questions.length}</span>}
+      {questions.length > 1 && <span className="caption" role="status">{tr('run.answered')} {answered} / {questions.length}</span>}
       <div className="action-row">
-        {hasText && <span className="caption reply-shortcut">Ctrl / ⌘ + Enter 发送</span>}
+        {hasText && <span className="caption reply-shortcut">{tr('run.ctrlEnterToSend')}</span>}
         <button type="submit" className="button primary" disabled={!canSend} aria-keyshortcuts="Control+Enter Meta+Enter">
           {submitting ? <LoaderCircle size={15} className="run-status-spinner" aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}
-          {submitting ? '发送中…' : '发送回复'}
+          {submitting ? tr('run.sending') : tr('run.sendReply')}
         </button>
       </div>
     </div> : <div className="action-row interaction-actions">{interaction.choices?.map((choice, index) =>
       <button type="button" key={choice.id} disabled={disabled} className={`button ${index === 0 ? 'primary' : ''}`}
-        onClick={() => send({ choice: choice.id, value: form, write: write && choice.id === 'accepted' ? true : undefined })}>{proposal ? choice.id === 'accepted' ? approveLabel : '拒绝方案' : choice.label}</button>)}</div>}
+        onClick={() => send({ choice: choice.id, value: form, write: write && choice.id === 'accepted' ? true : undefined })}>{proposal ? choice.id === 'accepted' ? approveLabel : tr('run.rejectProposal') : choice.label}</button>)}</div>}
   </form>
 }

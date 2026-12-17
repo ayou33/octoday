@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.ts'
 import type { RunEvent } from '../../../shared/contracts.ts'
 import { details, readable, textOf } from './run-text.ts'
 import type { RecordData } from './run-text.ts'
@@ -21,10 +22,10 @@ export type RawEventEntry =
   }
 
 export const rawCategoryLabels: Record<RawEventCategory, string> = {
-  lifecycle: '生命周期与错误',
-  tool: '工具与交互',
-  stream: '流式分片',
-  meta: '会话状态',
+  get lifecycle() { return tr('run.lifecycleAndErrors') },
+  get tool() { return tr('run.toolsAndInteractions') },
+  get stream() { return tr('run.streamChunks') },
+  get meta() { return tr('run.sessionStatus') },
 }
 
 function clip(value: string, limit = 120) {
@@ -51,7 +52,7 @@ function summarizeItem(item: RecordData) {
   const input = details(item.rawInput)
   const target = summarizeInput(item) || summarizeInput(input)
   const mcp = type === 'mcpToolCall' ? [textOf(item.server), textOf(item.tool)].filter(Boolean).join('/') : ''
-  const files = Array.isArray(item.changes) ? `${item.changes.length} 个文件` : ''
+  const files = Array.isArray(item.changes) ? tr('run.filesCount', { count: item.changes.length }) : ''
   const text = textOf(item.text) || (Array.isArray(item.summary) ? item.summary.map(textOf).filter(Boolean).join(' ') : '')
   return [mcp || target || files || clip(text, 80), status].filter(Boolean).join(' · ')
 }
@@ -83,19 +84,19 @@ export function classifyRawEvent(event: RunEvent): RawEventMeta {
       const input = details(update.rawInput)
       const target = textOf(update.title) || summarizeInput(input) || textOf(details(Array.isArray(update.locations) ? update.locations[0] : undefined).path)
       const status = textOf(update.status)
-      const entries = Array.isArray(update.entries) ? `${update.entries.length} 项计划` : ''
+      const entries = Array.isArray(update.entries) ? tr('run.planCount', { count: update.entries.length }) : ''
       summary = [target || entries || textOf(update.kind), status].filter(Boolean).join(' · ')
     } else if (subtype === 'available_commands_update') {
       category = 'meta'
       const count = Array.isArray(update.availableCommands) ? update.availableCommands.length : 0
-      summary = `${count} 个可用命令`
+      summary = tr('run.commandCount', { count: count })
     } else if (subtype === 'current_mode_update') {
       category = 'meta'
       summary = textOf(update.currentModeId)
     } else if (subtype === 'config_option_update') {
       category = 'meta'
       const count = Array.isArray(update.configOptions) ? update.configOptions.length : 0
-      summary = `${count} 项配置`
+      summary = tr('run.configCount', { count: count })
     } else {
       category = 'meta'
       summary = clip(firstString(update, ['title', 'status', 'message']) || JSON.stringify(update))
@@ -144,7 +145,7 @@ export function classifyRawEvent(event: RunEvent): RawEventMeta {
     summary = firstString(tool, ['title']) || firstString(data, ['title', 'command', 'question'])
   } else if (name === 'turn/diff/updated' || name === 'turn/plan/updated' || name.startsWith('cursor/')) {
     category = 'tool'
-    summary = firstString(data, ['title', 'explanation']) || (Array.isArray(data.plan) ? `${data.plan.length} 项计划` : '') || (Array.isArray(data.todos) ? `${data.todos.length} 项待办` : '')
+    summary = firstString(data, ['title', 'explanation']) || (Array.isArray(data.plan) ? tr('run.planCount', { count: data.plan.length }) : '') || (Array.isArray(data.todos) ? tr('run.todoCount', { count: data.todos.length }) : '')
   } else {
     category = 'meta'
     summary = clip(firstString(data, ['status', 'title', 'message']) || JSON.stringify(data))

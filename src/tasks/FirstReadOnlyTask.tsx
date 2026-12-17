@@ -1,8 +1,9 @@
+import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import { Folder } from 'lucide-react'
 import type { Engine, InstructionChoice, Iteration, LaunchCheckResult, Project, Run } from '../../shared/contracts.ts'
 import type { ModelApiProfile } from '../../shared/prompt-optimizer.ts'
-import { preferredReadOnlyEngine, readOnlyOptions, readOnlyWarning } from '../../shared/read-only.ts'
+import { preferredReadOnlyEngine, readOnlyOptions, readOnlyWarning } from '../i18n/read-only.ts'
 import { engineGuides } from '../../shared/engines.ts'
 import { request } from '../api.ts'
 import { EngineCommand } from '../components/EngineCommand.tsx'
@@ -43,12 +44,12 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, mode
   const guide = selected && 'provider' in selected && !('hasApiKey' in selected) ? engineGuides[selected.provider] : undefined
 
   function statusText() {
-    if (!selected) return options.some(option => !option.reason) ? '请选择执行器' : '暂无可用的只读执行器，请检查配置'
-    if (checking) return api ? '正在检查 API 配置…' : '正在检查 ' + selected.name + ' 连接…'
-    if (api) return ready ? 'API 只读配置已就绪，尚未请求模型' : 'API 配置检查未通过'
-    if (ready) return selected.name + (warning ? ' 已建立会话' : ' 只读会话已就绪') + (health?.auth === 'unknown' ? '，登录状态待确认' : '')
-    if (health?.auth === 'required') return selected.name + ' 需要登录'
-    return health && !health.installed ? '未找到 ' + selected.name + ' CLI' : '只读连接尚未就绪'
+    if (!selected) return options.some(option => !option.reason) ? tr('tasks.chooseAnExecutor') : tr('tasks.readOnlyUnavailable')
+    if (checking) return api ? tr('tasks.checkingApiSettings') : tr('tasks.checking') + ' ' + selected.name + ' ' + tr('tasks.connection')
+    if (api) return ready ? tr('tasks.readOnlyApiReadyNoModel') : tr('tasks.apiCheckFailed')
+    if (ready) return selected.name + (warning ? ' ' + tr('tasks.sessionEstablished') : ' ' + tr('tasks.readOnlySessionReady')) + (health?.auth === 'unknown' ? tr('tasks.signInStatusUnknown') : '')
+    if (health?.auth === 'required') return selected.name + ' ' + tr('tasks.requiresSignIn')
+    return health && !health.installed ? tr('tasks.notFound') + ' ' + selected.name + ' CLI' : tr('tasks.readOnlyConnectionUnavailable')
   }
 
   useEffect(() => {
@@ -65,46 +66,46 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, mode
   }, [directory, engineId, iterationId, key, projectId, requestId])
 
   async function start() {
-    if (!ready) throw new Error('请先通过所选执行器的只读检查')
-    if (!goal.text.trim() && !goal.images.length) throw new Error('请输入任务目标')
+    if (!ready) throw new Error(tr('tasks.completeTheReadOnlyCheckFirst'))
+    if (!goal.text.trim() && !goal.images.length) throw new Error(tr('tasks.enterATaskGoal'))
     onStart(await request<Run>('/runs', 'POST', {
       requestId, projectId, iterationId, workspaceDirectory: directory, engineId,
       firstReadOnly: true, start: true, ...await taskGoalPayload(goal),
     }))
   }
 
-  return <Dialog title="运行只读任务" onClose={close}>
-    <EditForm onClose={close} onSubmit={start} submitLabel="开始只读任务" submitDisabled={!ready || !goal.text.trim() && !goal.images.length}>
+  return <Dialog title={tr('projects.runReadOnlyTask')} onClose={close}>
+    <EditForm onClose={close} onSubmit={start} submitLabel={tr('tasks.startReadOnlyTask')} submitDisabled={!ready || !goal.text.trim() && !goal.images.length}>
       <div className="task-project">
         <div className="list-icon"><Folder size={18} /></div>
-        <div><strong>{project.name} / {iteration?.name ?? '项目级任务'}</strong>
+        <div><strong>{project.name} / {iteration?.name ?? tr('tasks.projectTask')}</strong>
           <p className="mono path">{result?.directory ?? directory ?? project.directory}</p></div>
       </div>
-      <Field label="执行器">
+      <Field label={tr('tasks.executor')}>
         <select value={engineId} onChange={event => setSelection(event.target.value)}>
-          {!engineId && <option value="" disabled>请选择只读执行器</option>}
+          {!engineId && <option value="" disabled>{tr('tasks.chooseAReadOnlyExecutor')}</option>}
           {options.map(({ engine, reason, warning }) => <option key={engine.id} value={engine.id} disabled={!!reason}>
-            {'hasApiKey' in engine ? '厂商 API' : '本机'} · {engine.name}{reason ? '（' + reason + '）' : warning && ' · 无法保证只读'}
+            {'hasApiKey' in engine ? tr('common.providerApis') : tr('tasks.local')} · {engine.name}{reason ? '（' + reason + '）' : warning && ' ' + tr('tasks.readOnlyAccessNotGuaranteed')}
           </option>)}
         </select>
       </Field>
       {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
       <p className="caption">{api
-        ? '开始后会向厂商 API（' + api.model + '）发送任务内容、项目上下文及按需读取的文件内容。仅开放读取工具，不能写入文件。'
-        : selected ? (warning ? '' : '使用本机只读沙箱。') + '任务内容及读取的代码可能会发送给所连接的模型服务。' : ''}
-        只读任务拒绝额外授权，不运行项目测试命令，不自动读取登记的在线要素。</p>
+        ? tr('tasks.theProviderApi') + api.model + tr('tasks.apiDisclosureSuffix')
+        : selected ? (warning ? tr('tasks.taskContentAndCodeMayBe') : tr('tasks.readOnlyWarning')) : ''}
+        {tr('tasks.readOnlyRestrictions')}</p>
       <div className="event-item scope-body">
         <strong role="status">{statusText()}</strong>
-        <ErrorLine text={check?.key === key ? check.error ?? (api && !ready ? '请刷新页面并核对最新的 API 配置。' : !ready ? health?.message : undefined) ?? '' : ''} />
-        {guide && health?.auth === 'required' && <EngineCommand label="在终端登录" command={guide.login} executable={guide.authExecutable ? undefined : health.executable} codexHome={health.codexHome} />}
+        <ErrorLine text={check?.key === key ? check.error ?? (api && !ready ? tr('tasks.refreshThePageAndCheckThe') : !ready ? health?.message : undefined) ?? '' : ''} />
+        {guide && health?.auth === 'required' && <EngineCommand label={tr('tasks.signInFromATerminal')} command={guide.login} executable={guide.authExecutable ? undefined : health.executable} codexHome={health.codexHome} />}
         {!ready && !checking && <div className="action-row">
-          {guide && !health?.installed && <ExternalLink href={guide.docs}>{guide.name} 安装说明</ExternalLink>}
-          <a href="#/settings" target="_blank" rel="noreferrer">打开引擎与 API</a>
+          {guide && !health?.installed && <ExternalLink href={guide.docs}>{guide.name} {tr('tasks.installationGuide')}</ExternalLink>}
+          <a href="#/settings" target="_blank" rel="noreferrer">{tr('tasks.openEnginesAndApis')}</a>
         </div>}
         {selected && <div className="action-row"><button type="button" className="button compact" disabled={checking}
-          onClick={() => setCheckVersion(value => value + 1)}>重新检查</button></div>}
+          onClick={() => setCheckVersion(value => value + 1)}>{tr('tasks.checkAgain')}</button></div>}
       </div>
-      <RichTextInput label="任务目标" placeholder="填写希望检查的内容" value={goal} onChange={setGoal}
+      <RichTextInput label={tr('tasks.taskGoal')} placeholder={tr('tasks.whatWouldYouLikeToCheck')} value={goal} onChange={setGoal}
         instructions={instructionChoices} projectId={project.id} />
     </EditForm>
   </Dialog>

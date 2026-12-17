@@ -1,5 +1,7 @@
+import { tr } from '../../i18n/index.ts'
+import { inheritedArchiveLabels } from '../../i18n/labels.ts'
 import { Archive, ArrowRight, MessageSquare, MessageSquarePlus, Pencil, Play, Plus, RotateCcw, Square, Trash2 } from 'lucide-react'
-import { canDeleteUnstartedTask, inheritedArchiveLabels } from '../../../shared/contracts.ts'
+import { canDeleteUnstartedTask } from '../../../shared/contracts.ts'
 import type { Run, RunRecord, RunStatus } from '../../../shared/contracts.ts'
 import { ExecutionBadge, RunNow } from '../../tasks/RunNow.tsx'
 
@@ -22,14 +24,14 @@ export function RunHeader({
   return <div className="run-heading">
     <div className="run-title-row">
       <h1>{canRename ? titleDraft !== null
-        ? <input className="run-title-input" aria-label="任务名称" aria-invalid={!!titleError} maxLength={150} autoFocus
+        ? <input className="run-title-input" aria-label={tr('run.taskName')} aria-invalid={!!titleError} maxLength={150} autoFocus
           readOnly={renaming} value={titleDraft} onChange={event => onTitleChange(event.target.value)}
           onBlur={event => void onTitleSave(event.currentTarget.value)} onKeyDown={event => {
             if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
             if (event.key === 'Enter') { event.preventDefault(); void onTitleSave(event.currentTarget.value) }
             if (event.key === 'Escape' && !renaming) onTitleCancel()
           }} />
-        : <button className="run-title-button" type="button" title="点击修改任务名称" disabled={busy} onClick={onTitleBegin}>
+        : <button className="run-title-button" type="button" title={tr('run.clickToRename')} disabled={busy} onClick={onTitleBegin}>
           {title}
         </button> : title}</h1>
       <ExecutionBadge run={run} />
@@ -39,24 +41,24 @@ export function RunHeader({
       </span>
       {inheritedArchive && <span className="chip"><Archive size={13} aria-hidden="true" />{inheritedArchiveLabels[inheritedArchive]}</span>}
     </div>
-    <div className="action-row" role="group" aria-label="任务操作">
-      {saved && !iterationArchived && !projectArchived && <button className="button compact primary" disabled={busy} onClick={onStart}><Play size={15} />{busyAction === 'start' ? '正在检查…' : '开始任务'}</button>}
+    <div className="action-row" role="group" aria-label={tr('run.taskActions')}>
+      {saved && !iterationArchived && !projectArchived && <button className="button compact primary" disabled={busy} onClick={onStart}><Play size={15} />{busyAction === 'start' ? tr('run.checking') : tr('tasks.startTask')}</button>}
       {pending && actionable && <button className="button compact primary" type="button" onClick={onPending}>
-        <MessageSquare size={15} aria-hidden="true" />{needsReply ? '去回复' : '查看待处理请求'}</button>}
+        <MessageSquare size={15} aria-hidden="true" />{needsReply ? tr('run.reply') : tr('run.viewPendingRequest')}</button>}
       {canContinue && status !== 'interrupted' && <div className="new-task-actions">
         <button className={`button compact${retry ? '' : ' primary'}`} type="button" disabled={busy}
-          onClick={onContinue}><MessageSquarePlus size={15} />继续修改</button>
-        <button className="button compact" type="button" disabled={busy} aria-label="新建任务" title="新建任务"
+          onClick={onContinue}><MessageSquarePlus size={15} />{tr('run.continue')}</button>
+        <button className="button compact" type="button" disabled={busy} aria-label={tr('tasks.create')} title={tr('tasks.create')}
           onClick={() => onNewTask(run)}><Plus size={15} aria-hidden="true" /></button>
       </div>}
       {!atBranchTip && <a className={`button compact run-branch-latest${actionable || retry ? '' : ' primary'}`} href={`#/runs/${encodeURIComponent(branchLatestRunId!)}`}>
-        查看本分支最新任务<ArrowRight size={15} aria-hidden="true" />
+        {tr('run.latestTaskOnThisBranch')}<ArrowRight size={15} aria-hidden="true" />
       </a>}
-      {editable && <button className="button compact" disabled={busy} onClick={() => onEdit(run)}><Pencil size={15} />编辑任务</button>}
+      {editable && <button className="button compact" disabled={busy} onClick={() => onEdit(run)}><Pencil size={15} />{tr('tasks.editTask')}</button>}
       {canDeleteUnstartedTask(run) && <button type="button" className="button compact danger" disabled={busy}
-        onClick={() => void onDelete()}><Trash2 size={15} />{busyAction === 'delete' ? '正在删除…' : '删除任务'}</button>}
+        onClick={() => void onDelete()}><Trash2 size={15} />{busyAction === 'delete' ? tr('projects.deleting') : tr('run.deleteTask')}</button>}
       {status === 'queued' && <RunNow key={run.id} run={run} disabled={busy} onStart={accept} onError={onError} />}
-      {actionable && <button className="button compact danger" disabled={busy} onClick={() => { if (window.confirm(`停止任务「${run.title}」？`)) onStop() }}><Square size={14} />停止</button>}
+      {actionable && <button className="button compact danger" disabled={busy} onClick={() => { if (window.confirm(tr('run.confirmStop', { name: run.title }))) onStop() }}><Square size={14} />{tr('run.stop')}</button>}
       {retry && <button className={`button compact${status === 'interrupted' && canContinue ? '' : ' primary'}`} disabled={busy}
         onClick={onRetry}><RotateCcw size={15} />{retryLabel}</button>}
     </div>
