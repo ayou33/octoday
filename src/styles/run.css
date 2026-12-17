@@ -370,7 +370,7 @@
 }
 .execution-records-body { display: grid; gap: 4px; padding: 12px 14px 14px; }
 .run-overview-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
-.run-overview h3 { margin: 0; font-size: 14px; letter-spacing: -.005em; }
+.run-overview h3 { margin: 0; font-size: 14px; }
 .run-evidence-summary {
   display: grid;
   gap: var(--run-content-gap);
@@ -707,7 +707,7 @@ button.run-evidence-card-action:focus-visible { outline: 2px solid var(--brand-6
 
 .markdown { font-size: 13.5px; line-height: 1.7; overflow-wrap: anywhere; }
 .output-viewport .markdown > * + * { margin-top: var(--run-content-gap); }
-.markdown h1, .markdown h2, .markdown h3 { margin-top: 14px; letter-spacing: -.01em; }
+.markdown h1, .markdown h2, .markdown h3 { margin-top: 14px; }
 .markdown h1 { font-size: 20px; }
 .markdown h2 { font-size: 16px; }
 .markdown h3 { font-size: 14px; }
