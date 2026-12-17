@@ -10,7 +10,7 @@ export const isDerivedPlan = (item: CalendarPlan) => !!(item.iterationId || item
 
 export const earliestDate = '0001-01-01'
 export const latestDate = '9999-12-31'
-export const weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+export const weekdays = ['plans.mon', 'plans.tue', 'plans.wed', 'plans.thu', 'plans.fri', 'plans.sat', 'plans.sun'] as const
 export const planLaneHeight = 26
 
 const dayMs = 86_400_000

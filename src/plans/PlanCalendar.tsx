@@ -1,8 +1,11 @@
+import { planStatusLabels } from '../i18n/labels.ts'
+import { tr } from '../i18n/index.ts'
 import { Fragment, useId, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { Plus } from 'lucide-react'
 import type { PlanDayMark } from '../../shared/contracts.ts'
-import { isPlanOverdue, planDateError, planStatusLabels } from '../../shared/plans.ts'
+import { planDateError } from '../i18n/plan-validation.ts'
+import { isPlanOverdue } from '../../shared/plans.ts'
 import type { PlanDates } from '../../shared/plans.ts'
 import { PlanStatusIcon } from '../components/PlanStatusIcon.tsx'
 import { calendarWeeks, layoutWeek, planLaneHeight, shiftPlan, weekdays, byPlanOrder } from './plan-calendar.ts'
@@ -140,7 +143,7 @@ export function PlanCalendar({ month, today, items, movingId, marksByDate, onAdd
       suppressClick.current = true
       cancel()
     }}>
-    <div className="plan-weekdays">{weekdays.map(day => <span key={day}>{day}</span>)}</div>
+    <div className="plan-weekdays">{weekdays.map(day => <span key={day}>{tr(day)}</span>)}</div>
     {weeks.map(({ days, segments, lanes }) => <div className="plan-week" key={days.find(Boolean)}
       style={{ '--plan-lanes': Math.max(1, lanes) } as CSSProperties}>
       {days.map((date, column) => {
@@ -153,21 +156,21 @@ export function PlanCalendar({ month, today, items, movingId, marksByDate, onAdd
         const past = date < today
         const outside = date.startsWith(month) ? '' : ' outside-month'
         const dayClass = `plan-day${weekend}${sunday}${outside}${past ? ' past' : ''}${rangePreview ? ' move-preview' : ''}${dropTarget ? ' drop-target' : ''}`
-        const label = `在 ${date} 添加计划项`
+        const label = tr('plans.addItemOn', { date })
         const marks = marksByDate.get(date) ?? []
         return <Fragment key={date}>
           {onAdd ? <button className={dayClass}
-            style={style} type="button" data-date={date} aria-label={label} title={`${label}，拖动可框选日期`}
+            style={style} type="button" data-date={date} aria-label={label} title={label + tr('plans.dragToSelectDates')}
             onPointerDown={event => begin(event, { kind: 'select' }, date)}
             onClick={event => { if (!suppressClick.current || event.detail === 0) onAdd(date) }}>
             <Plus className="plan-day-add" size={13} aria-hidden="true" />
           </button> : <span className={dayClass} style={style} data-date={date} aria-hidden="true" />}
           <div className={`plan-date-header${outside}${past ? ' past' : ''}`} style={style}>
-            <button className="plan-date-trigger" type="button" aria-label={`标记日期 ${date}`}
+            <button className="plan-date-trigger" type="button" aria-label={tr('plans.mark', { date })}
               aria-description={marks.length ? marks.map(mark => mark.label).join('、') : undefined}
               aria-current={date === today ? 'date' : undefined} onPointerDown={onAdd ? event => begin(event, { kind: 'select' }, date) : undefined}
               onClick={event => { if (!suppressClick.current || event.detail === 0) onMarkDate(date) }}>
-              <time dateTime={date} title={date}>{date === today ? '今' : Number(date.slice(8))}</time>
+              <time dateTime={date} title={date}>{date === today ? tr('plans.todayShort') : Number(date.slice(8))}</time>
               {marks.map((mark, index) => <PlanMarkChip key={index} mark={mark}
                 onPointerEnter={event => {
                   if (event.pointerType !== 'touch') showTooltip(event.currentTarget, mark.notes)
@@ -177,15 +180,15 @@ export function PlanCalendar({ month, today, items, movingId, marksByDate, onAdd
         </Fragment>
       })}
       {segments.map(({ item, start, end, lane, startsBefore, endsAfter }) => {
-        const notes = [item.notes, item.postponementNote && `延期说明：${item.postponementNote}`, item.sourceSummary].filter(Boolean).join('\n\n')
-        const range = item.startDate === item.endDate ? item.startDate : `${item.startDate} 至 ${item.endDate}`
+        const notes = [item.notes, item.postponementNote && tr('plans.delay', { note: item.postponementNote }), item.sourceSummary].filter(Boolean).join('\n\n')
+        const range = item.startDate === item.endDate ? item.startDate : tr('plans.to', { start: item.startDate, end: item.endDate })
         const overdue = isPlanOverdue(item, today)
-        const status = overdue ? '已逾期' : planStatusLabels[item.status]
+        const status = overdue ? tr('plans.overdue') : planStatusLabels[item.status]
         const tooltipKey = `${item.id}-${days.find(Boolean)}`
         const inactive = preview?.id === item.id || movingId === item.id || orderPreview?.id === item.id
         return <button key={item.id} type="button" className={`plan-event plan-status--${item.status}${overdue ? ' plan-overdue' : ''}${inactive ? ' moving' : ''}${orderPreview?.id === item.id ? ' reordering' : ''}${startsBefore ? ' continues-from' : ''}${endsAfter ? ' continues-to' : ''}`}
           style={{ gridColumn: `${start + 1} / ${end + 2}`, gridRow: lane + 2, ...(orderPreview?.id === item.id && { transform: `translateY(${orderPreview.dy}px)` }) }}
-          aria-label={`编辑计划项 ${item.name}，${range}，${status}`}
+          aria-label={tr('plans.edit', { name: item.name, range, status })}
           aria-describedby={tooltip?.key === tooltipKey ? tooltipId : undefined} aria-keyshortcuts="Shift+F10"
           onPointerEnter={event => { if (event.pointerType !== 'touch') showTooltip(event.currentTarget, notes, tooltipKey) }}
           onPointerLeave={event => hideTooltip(event.currentTarget)}

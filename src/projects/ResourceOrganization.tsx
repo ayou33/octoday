@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import type { Resource } from '../../shared/contracts.ts'
 import { effectiveFacts, factConflicts, linkError, resourceIssues, retired } from '../../shared/facts.ts'
@@ -6,7 +7,7 @@ import { request, read } from '../api.ts'
 import { Check, DisclosureSummary, Field } from '../components/ui.tsx'
 
 function label(item: Resource) {
-  return (item.iterationId ? '迭代' : '项目') + ' · ' + item.name
+  return (item.iterationId ? tr('projects.iteration') : tr('projects.project')) + ' · ' + item.name
 }
 
 export function ResourceFields({ item, resources, change }: {
@@ -19,48 +20,48 @@ export function ResourceFields({ item, resources, change }: {
   const conflicts = item.factStatus && factConflicts(effectiveFacts([...others, item]))
   const options = others.slice().sort((a, b) => Number(!!item.module && b.module === item.module) - Number(!!item.module && a.module === item.module))
   return <>
-    {item.factStatus && <Field label="事实标识" detail="同一条要求的不同版本填同一个标识。都留空时，系统按业务模块和名称匹配。">
-      <input maxLength={150} value={item.factKey ?? ''} placeholder="如 payment.timeout"
+    {item.factStatus && <Field label={tr('projects.factId')} detail={tr('projects.useTheSameIdForVersions')}>
+      <input maxLength={150} value={item.factKey ?? ''} placeholder={tr('projects.eGPaymentTimeout')}
         onChange={e => change({ ...item, factKey: e.target.value || undefined })} />
     </Field>}
-    {item.factStatus === 'confirmed' && <Field label="明确替代" detail="选择旧要求。当前阶段能同时使用新旧两条时，以新要求为准，旧要求仅供查阅。">
+    {item.factStatus === 'confirmed' && <Field label={tr('projects.supersedes')} detail={tr('projects.replacementHint')}>
       <select value={item.replacesId ?? ''} onChange={e => change({ ...item, replacesId: e.target.value || undefined })}>
-        <option value="">不替代其他事实</option>
-        {item.replacesId && !candidates.some(other => other.id === item.replacesId) && <option value={item.replacesId}>原事实已移除或停用</option>}
+        <option value="">{tr('projects.noReplacement')}</option>
+        {item.replacesId && !candidates.some(other => other.id === item.replacesId) && <option value={item.replacesId}>{tr('projects.originalFactRemovedOrDisabled')}</option>}
         {candidates.map(other => <option key={other.id} value={other.id}>{label(other)} · {other.value.slice(0, 40)}</option>)}
       </select>
     </Field>}
     {error && <p role="alert" className="scope-conflict">{error}</p>}
-    {item.factStatus !== 'conflict' && conflicts && conflicts.has(item.id) && <p className="scope-conflict">同一条要求有不同说法，请核对后再决定用哪一条。</p>}
+    {item.factStatus !== 'conflict' && conflicts && conflicts.has(item.id) && <p className="scope-conflict">{tr('projects.conflictingFacts')}</p>}
     <details className="resource-detail resource-organization">
       <DisclosureSummary>
-        <span className="resource-organization-title">业务模块与关联</span>
+        <span className="resource-organization-title">{tr('projects.moduleAndLinks')}</span>
         <span className="resource-organization-meta">
-          <span title={item.module}>{item.module || '未设置模块'}</span>
-          <span>· {linked.length} 项关联</span>
+          <span title={item.module}>{item.module || tr('projects.noModule')}</span>
+          <span>· {linked.length} {tr('projects.links')}</span>
         </span>
       </DisclosureSummary>
       <div className="resource-organization-body">
         <div className="form-columns">
-          <Field label="业务模块" detail="同模块要素优先列出"><input maxLength={150} placeholder="如 奖励领取" value={item.module ?? ''}
+          <Field label={tr('experiences.moduleField')} detail={tr('projects.listSameModuleResourcesFirst')}><input maxLength={150} placeholder={tr('projects.eGRewards')} value={item.module ?? ''}
             onChange={e => change({ ...item, module: e.target.value || undefined })} /></Field>
-          <Field label="业务标签" detail="用逗号分隔，最多 20 个"><input value={item.tags?.join('，') ?? ''}
-            placeholder="如 金币，余额刷新" onChange={e => change({ ...item, tags: e.target.value.split(/[,，]/) })} /></Field>
+          <Field label={tr('projects.tags')} detail={tr('projects.upTo20CommaSeparated')}><input value={item.tags?.join('，') ?? ''}
+            placeholder={tr('projects.eGCoinsBalance')} onChange={e => change({ ...item, tags: e.target.value.split(/[,，]/) })} /></Field>
         </div>
-        <div className="resource-links" role="group" aria-label="关联要素">
+        <div className="resource-links" role="group" aria-label={tr('projects.relatedResources')}>
           <div className="resource-links-head">
-            <strong>关联要素</strong>
-            <span className="chip">{linked.length ? `已选 ${linked.length} 项` : `${options.length} 项可选`}</span>
+            <strong>{tr('projects.relatedResources')}</strong>
+            <span className="chip">{linked.length ? tr('projects.selectedCount', { count: linked.length }) : tr('projects.choiceCount', { count: options.length })}</span>
           </div>
-          <p className="caption resource-links-note">关联只影响已授权资料的排序，不会扩大阶段范围。</p>
+          <p className="caption resource-links-note">{tr('projects.linkPermissionsHint')}</p>
           {options.length ? <ul className="resource-links-list">
             {options.map(other => <li key={other.id}><Check checked={linked.includes(other.id)}
               onChange={on => change({ ...item, relatedIds: on ? [...linked, other.id] : linked.filter(id => id !== other.id) })}>
               {label(other)}{other.module && ' · ' + other.module}
             </Check></li>)}
-          </ul> : <p className="caption resource-links-empty">暂无可关联的其他要素。</p>}
+          </ul> : <p className="caption resource-links-empty">{tr('projects.noOtherResourcesAvailable')}</p>}
           {linked.some(id => !others.some(other => other.id === id)) && <button type="button" className="button compact"
-            onClick={() => change({ ...item, relatedIds: linked.filter(id => others.some(other => other.id === id)) })}>清理失效关联</button>}
+            onClick={() => change({ ...item, relatedIds: linked.filter(id => others.some(other => other.id === id)) })}>{tr('projects.removeInvalidLinks')}</button>}
         </div>
       </div>
     </details>
@@ -69,15 +70,18 @@ export function ResourceFields({ item, resources, change }: {
 
 function Availability({ item }: { item: Resource }) {
   const [status, setStatus] = useState('')
+  const [checking, setChecking] = useState(false)
   async function check() {
-    setStatus('检查中…')
+    setChecking(true)
+    setStatus(tr('config.checkingProgress'))
     try {
       const result = await request<{ available: boolean }>('/resource-health/' + encodeURIComponent(item.id), 'POST', {}, AbortSignal.timeout(15000))
-      setStatus(result.available ? '可用' : item.kind === 'file' ? '请检查本地路径' : '请检查地址、权限或账户')
-    } catch { setStatus('检查失败，请重试') }
+      setStatus(result.available ? tr('projects.available') : item.kind === 'file' ? tr('projects.checkTheLocalPath') : tr('projects.checkUrlPermissionsOrAccount'))
+    } catch { setStatus(tr('projects.checkFailedTryAgain')) }
+    finally { setChecking(false) }
   }
-  return <li><strong>{label(item)}</strong><div className="action-row"><button type="button" className="button compact" disabled={status === '检查中…'} onClick={check}>
-    {item.kind === 'file' ? '检查路径' : '试读在线正文'}</button> {status && <span role="status">{status}</span>}</div></li>
+  return <li><strong>{label(item)}</strong><div className="action-row"><button type="button" className="button compact" disabled={checking} onClick={check}>
+    {item.kind === 'file' ? tr('projects.checkPath') : tr('projects.testContentAccess')}</button> {status && <span role="status">{status}</span>}</div></li>
 }
 
 function RecentUsage({ resources, iterationId }: { resources: Resource[]; iterationId?: string }) {
@@ -91,12 +95,11 @@ function RecentUsage({ resources, iterationId }: { resources: Resource[]; iterat
       .catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => controller.abort()
   }, [projectId, iterationId])
-  if (!report?.tracked) return <p>{failed ? '近期记录读取失败' : report ? '暂无资料使用记录' : '正在核对近期记录…'}</p>
+  if (!report?.tracked) return <p>{failed ? tr('projects.couldNotLoadRecentRecords') : report ? tr('projects.noUsageHistory') : tr('projects.checkingRecentRecords')}</p>
   const observed = new Set(report.observed)
   const missing = effectiveFacts(resources).filter(item => !retired(item) && !observed.has(item.id))
-  return <p>最近 {report.tasks} 条已结束记录中，{report.tracked} 次尝试有追踪数据。
-    {missing.length ? '未观察到正文发送、会话继承或成功查阅的要素有 ' + missing.map(label).join('、') + '。' : '每项有效资料均有记录。'}
-    直接读取工作区文件无法统计。</p>
+  return <p>{tr('experiences.recent')} {report.tasks} {tr('projects.completedRecords')}{report.tracked} {tr('projects.attemptsWithTrackingData')} {missing.length ? tr('projects.missingReadEvidence') + ' ' + missing.map(label).join('、') + '。' : tr('projects.allActiveResourcesHaveRecords')}
+    {tr('projects.terminalReadLimit')}</p>
 }
 
 export function ResourceHealth({ resources, frozen, iterationId }: { resources: Resource[]; frozen: boolean; iterationId?: string }) {
@@ -104,15 +107,15 @@ export function ResourceHealth({ resources, frozen, iterationId }: { resources: 
   const issues = open ? resourceIssues(resources) : []
   const checkable = !frozen && open ? resources.filter(item => item.kind === 'file' || (item.kind === 'url' && item.fetch)) : []
   return <details className="project-disclosure resource-health" onToggle={event => setOpen(event.currentTarget.open)}>
-    <DisclosureSummary>要素检查 · {resources.length} 项{iterationId && '（含项目要素）'}
-      {open && <span className="chip">{issues.length ? issues.length + ' 条建议' : '未发现配置问题'}</span>}
+    <DisclosureSummary>{tr('projects.resourceChecks')} {resources.length} {tr('experiences.items')}{iterationId && tr('projects.includingProjectResources')}
+      {open && <span className="chip">{issues.length ? issues.length + ' ' + tr('projects.suggestions') : tr('projects.noIssuesFound')}</span>}
     </DisclosureSummary>
     {open && <div className="resource-health-body">
       {!!issues.length && <ul>{issues.map(({ item, message }) => <li key={item.id + message}>
         <strong>{iterationId ? label(item) : item.name}</strong><span>{message}</span>
       </li>)}</ul>}
       {!!checkable.length && <>
-        {checkable.some(item => item.kind === 'url') && <p>在线正文只在点击试读时访问。</p>}
+        {checkable.some(item => item.kind === 'url') && <p>{tr('projects.onlineContentIsAccessedOnlyWhen')}</p>}
         <ul>{checkable.map(item => <Availability key={JSON.stringify([item.id, item.value, item.accountId])} item={item} />)}</ul>
       </>}
       {!frozen && <RecentUsage resources={resources} iterationId={iterationId} />}

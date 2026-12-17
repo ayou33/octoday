@@ -1,9 +1,11 @@
+import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import { Cable } from 'lucide-react'
 import type { Iteration, Project } from '../../shared/contracts.ts'
 import { workspaceMcpInstruction } from '../../shared/workspaces.ts'
 import type { WorkspaceSharing } from '../../shared/workspaces.ts'
 import { request } from '../api.ts'
+import { serverMessage } from '../i18n/server-errors.ts'
 import { Dialog, DisclosureSummary, ErrorLine, Field, message } from '../components/ui.tsx'
 
 type Connection = { config: object; cursorHooks: object }
@@ -11,7 +13,7 @@ type Connection = { config: object; cursorHooks: object }
 export function WorkspaceSharingButton({ project, iterations }: { project: Project; iterations: Iteration[] }) {
   const [open, setOpen] = useState(false)
   return <>
-    <button type="button" className="button" onClick={() => setOpen(true)}><Cable size={15} />共享上下文</button>
+    <button type="button" className="button" onClick={() => setOpen(true)}><Cable size={15} />{tr('projects.sharedContext')}</button>
     {open && <WorkspaceSharingDialog project={project} iterations={iterations} close={() => setOpen(false)} />}
   </>
 }
@@ -55,7 +57,7 @@ function WorkspaceSharingDialog({ project, iterations, close }: { project: Proje
       const iterationId = iteration === 'auto' ? undefined : iteration === 'project' ? null : iteration
       const value = await request<WorkspaceSharing>(path, 'PUT', { directory, iterationId })
       setSharing(value)
-      setStatus('已保存工作区设置')
+      setStatus(tr('projects.workspaceSettingsSaved'))
       if (connect) {
         setConnection(await request<Connection>(`${path}/connection`, 'POST', { directory }))
         setSharing({ ...value, mcpEnabled: true })
@@ -71,7 +73,7 @@ function WorkspaceSharingDialog({ project, iterations, close }: { project: Proje
       await request(`${path}/connection`, 'DELETE')
       setSharing(value => value && { ...value, mcpEnabled: false })
       setConnection(undefined)
-      setStatus('已撤销此项目的 MCP 连接')
+      setStatus(tr('projects.projectMcpConnectionRevoked'))
     } catch (error) { setError(message(error)) }
     finally { setBusy(false) }
   }
@@ -83,7 +85,7 @@ function WorkspaceSharingDialog({ project, iterations, close }: { project: Proje
     try {
       const automatic = await request<NonNullable<WorkspaceSharing['automatic']>>(`${path}/automatic`, 'PUT', { enabled })
       setSharing(value => value && { ...value, automatic })
-      setStatus(enabled ? '已重新检查项目级 MCP 配置' : '已停用自动接入')
+      setStatus(enabled ? tr('projects.projectMcpSettingsChecked') : tr('projects.automaticSetupDisabled'))
     } catch (error) { setError(message(error)) }
     finally { setBusy(false) }
   }
@@ -92,53 +94,53 @@ function WorkspaceSharingDialog({ project, iterations, close }: { project: Proje
   const configs = automatic?.results.filter(item => item.directory === directory) ?? []
   const issues = configs.filter(item => item.issue)
 
-  return <Dialog wide title="共享上下文" note="为当前项目的各个工作区选择迭代。OctoDay 和外部 GUI 会读取同一份项目资料。" onClose={close}>
+  return <Dialog wide title={tr('projects.sharedContext')} note={tr('projects.workspaceSharingHint')} onClose={close}>
     <div className="dialog-body">
       {sharing ? <>
-        <Field label="工作区"><select value={directory} disabled={busy} onChange={event => select(event.target.value)}>
+        <Field label={tr('workspace.workspace')}><select value={directory} disabled={busy} onChange={event => select(event.target.value)}>
           {sharing.workspaces.map(item => <option value={item.directory} key={item.directory}>{item.directory}</option>)}
         </select></Field>
-        <Field label="共享迭代"><select value={iteration} disabled={busy} onChange={event => { setIteration(event.target.value); setStatus('') }}>
-          <option value="auto">自动使用已激活的迭代</option>
-          <option value="project">只使用项目资料</option>
-          {!availableIteration && <option value={iteration}>原关联迭代不可用</option>}
+        <Field label={tr('projects.sharedIteration')}><select value={iteration} disabled={busy} onChange={event => { setIteration(event.target.value); setStatus('') }}>
+          <option value="auto">{tr('projects.followActiveIteration')}</option>
+          <option value="project">{tr('projects.projectOnly')}</option>
+          {!availableIteration && <option value={iteration}>{tr('projects.missingLinkedIteration')}</option>}
           {iterations.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select></Field>
-        <p className="caption">保存后，OctoDay 新建任务默认使用这个工作区。各工作区的迭代关联独立保存。</p>
+        <p className="caption">{tr('projects.newOctodayTasksDefaultToThis')}</p>
         {automatic && <>
           <div className="action-row">
-            <strong>项目级 MCP</strong>
-            {automatic.enabled && <button type="button" className="button compact" disabled={busy} onClick={() => void setAutomatic(true)}>重新检查</button>}
+            <strong>{tr('projects.projectMcp')}</strong>
+            {automatic.enabled && <button type="button" className="button compact" disabled={busy} onClick={() => void setAutomatic(true)}>{tr('tasks.checkAgain')}</button>}
             <button type="button" className="button compact" disabled={busy} onClick={() => void setAutomatic(!automatic.enabled)}>
-              {automatic.enabled ? '停用自动接入' : '启用自动接入'}
+              {automatic.enabled ? tr('projects.disableAutomaticSetup') : tr('projects.enableAutomaticSetup')}
             </button>
           </div>
           {automatic.enabled && <p className="caption">{configs.length && !issues.length
-            ? '已配置 Cursor 和 Claude Code。首次打开工作区时，按客户端提示启用。'
-            : 'OctoDay 会定期检查工作区配置。'}</p>}
-          {issues.map(item => <ErrorLine key={item.file} text={[item.file, item.issue].filter(Boolean).join(' · ')} />)}
+            ? tr('projects.autoSetupComplete')
+            : tr('projects.setupCheckHint')}</p>}
+          {issues.map(item => <ErrorLine key={item.file} text={[item.file, serverMessage(item.issue ?? '')].filter(Boolean).join(' · ')} />)}
         </>}
         {connection && <>
-          <Field label="本机 MCP 配置" detail="合并到 GUI 的用户级配置并启用此连接。连接密钥请保留在本机。">
+          <Field label={tr('projects.localMcpSettings')} detail={tr('projects.mergeIntoUserSettingsAndEnable')}>
             <textarea className="mono" readOnly rows={9} value={JSON.stringify(connection.config, null, 2)} onFocus={event => event.target.select()} />
           </Field>
-          <details className="optional-fields"><DisclosureSummary>配置自动加载</DisclosureSummary><div className="optional-body">
-            <Field label="Cursor 会话钩子" detail="将配置合并到此工作区的 .cursor/hooks.json，会话建立时自动读取简报。">
+          <details className="optional-fields"><DisclosureSummary>{tr('projects.automaticLoading')}</DisclosureSummary><div className="optional-body">
+            <Field label={tr('projects.cursorSessionHook')} detail={tr('projects.mergeIntoCursorHooksJsonTo')}>
               <textarea className="mono" readOnly rows={7} value={JSON.stringify(connection.cursorHooks, null, 2)} onFocus={event => event.target.select()} />
             </Field>
-            <Field label="项目指令" detail="将此规则加入项目指令，已有会话也能按任务刷新资料。">
+            <Field label={tr('projects.projectInstructions')} detail={tr('projects.addThisRuleToRefreshContext')}>
               <textarea readOnly rows={3} value={workspaceMcpInstruction} onFocus={event => event.target.select()} />
             </Field>
           </div></details>
         </>}
-      </> : !error && <p className="caption" role="status">正在读取工作区…</p>}
+      </> : !error && <p className="caption" role="status">{tr('projects.loadingWorkspace')}</p>}
       <ErrorLine text={error} />
       {status && <p className="caption" role="status">{status}</p>}
     </div>
     <div className="dialog-footer action-row">
-      {sharing?.mcpEnabled && <button type="button" className="button" disabled={busy} onClick={() => void revoke()}>撤销手动 MCP 连接</button>}
-      <button type="button" className="button" disabled={busy || !sharing || !availableIteration} onClick={() => void save(false)}>保存工作区设置</button>
-      <button type="button" className="button" disabled={busy || !sharing || !availableIteration} onClick={() => void save(true)}>生成 MCP 配置</button>
+      {sharing?.mcpEnabled && <button type="button" className="button" disabled={busy} onClick={() => void revoke()}>{tr('projects.revokeManualMcpConnection')}</button>}
+      <button type="button" className="button" disabled={busy || !sharing || !availableIteration} onClick={() => void save(false)}>{tr('projects.saveWorkspaceSettings')}</button>
+      <button type="button" className="button" disabled={busy || !sharing || !availableIteration} onClick={() => void save(true)}>{tr('projects.generateMcpConfiguration')}</button>
     </div>
   </Dialog>
 }

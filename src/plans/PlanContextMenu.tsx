@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
@@ -5,7 +6,8 @@ import { Check, CalendarClock, Play, Trash2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { isDerivedPlan } from './plan-calendar.ts'
 import type { CalendarPlan } from './plan-calendar.ts'
-import { isPlanOverdue, planCompleteBlockedReason, planStartBlockedReason } from '../../shared/plans.ts'
+import { planCompleteBlockedReason, planStartBlockedReason } from '../i18n/plan-validation.ts'
+import { isPlanOverdue } from '../../shared/plans.ts'
 
 export type PlanAction = 'start' | 'postpone' | 'complete' | 'delete'
 export type PlanMenuPoint = { x: number; y: number }
@@ -64,13 +66,13 @@ export function PlanContextMenu({ item, point, today, onAction, onClose }: {
   }
 
   const actions: { action: PlanAction; label: string; Icon: LucideIcon; reason?: string; danger?: boolean }[] = [
-    { action: 'start', label: '开始', Icon: Play, reason: startReason },
-    ...(overdue ? [{ action: 'postpone' as const, label: '延期到今天', Icon: CalendarClock }] : []),
-    { action: 'complete', label: '完成', Icon: Check, reason: completeReason },
-    { action: 'delete', label: '删除', Icon: Trash2, danger: true, reason: isDerivedPlan(item) ? '关联计划不能从月历删除' : undefined },
+    { action: 'start', label: tr('plans.start'), Icon: Play, reason: startReason },
+    ...(overdue ? [{ action: 'postpone' as const, label: tr('plans.extendToToday'), Icon: CalendarClock }] : []),
+    { action: 'complete', label: tr('plans.done'), Icon: Check, reason: completeReason },
+    { action: 'delete', label: tr('tasks.delete'), Icon: Trash2, danger: true, reason: isDerivedPlan(item) ? tr('plans.linkedPlansCannotBeDeletedFrom') : undefined },
   ]
 
-  return createPortal(<div ref={ref} className="plan-context-menu" role="menu" aria-label="计划操作"
+  return createPortal(<div ref={ref} className="plan-context-menu" role="menu" aria-label={tr('plans.planActions')}
     style={{ left: point.x, top: point.y }} onKeyDown={navigate} onContextMenu={event => event.preventDefault()}>
     {actions.map(({ action, label, Icon, reason, danger }) => <button key={action} type="button" role="menuitem"
       className={danger ? 'is-danger' : undefined} disabled={!!reason} title={reason || undefined} onClick={() => onAction(action)}>

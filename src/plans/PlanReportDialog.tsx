@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Download } from 'lucide-react'
@@ -32,20 +33,20 @@ export function PlanReportDialog({ catalog, month, today, initialIteration, clos
     setUploading(true)
     try {
       const format = /\.xlsx$/i.test(file.name) ? 'xlsx' : 'markdown'
-      if (!/\.(xlsx|md)$/i.test(file.name) || !file.size) throw new Error('请选择有效的 .xlsx 或 .md 模板')
+      if (!/\.(xlsx|md)$/i.test(file.name) || !file.size) throw new Error(tr('plans.chooseAValidXlsxOrMd'))
       let value: string
       if (format === 'xlsx') {
-        if (file.size > maxPlanWorkbookBytes) throw new Error('Excel 模板不能超过 1 MB')
+        if (file.size > maxPlanWorkbookBytes) throw new Error(tr('plans.excelTemplatesCannotExceed1Mb'))
         value = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader()
           reader.onload = () => resolve(String(reader.result).split(',')[1])
-          reader.onerror = () => reject(new Error('无法读取 Excel 模板'))
+          reader.onerror = () => reject(new Error(tr('plans.cannotReadExcelTemplate')))
           reader.readAsDataURL(file)
         })
       } else {
-        if (file.size > 160_000) throw new Error('Markdown 模板不能超过 160 KB')
+        if (file.size > 160_000) throw new Error(tr('plans.markdownSizeLimit'))
         value = (await file.text()).trim()
-        if (!value || value.length > 40_000) throw new Error('模板正文须为 1 至 40000 个字符')
+        if (!value || value.length > 40_000) throw new Error(tr('plans.templateMustContain1To40'))
       }
       if (version === uploadVersion.current) setUploaded({ name: file.name, value, format })
     } catch (error) {
@@ -84,34 +85,34 @@ export function PlanReportDialog({ catalog, month, today, initialIteration, clos
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  return <Dialog title="导出任务总结" wide onClose={close}>
+  return <Dialog title={tr('plans.exportSummary')} wide onClose={close}>
     <form className="edit-form" onSubmit={submit} onChange={() => setReport(undefined)}>
       <div className="dialog-body">
-        <Field label="统计范围"><select value={preset} disabled={busy} onChange={event => {
+        <Field label={tr('plans.dateRange')}><select value={preset} disabled={busy} onChange={event => {
           const value = event.target.value as PlanReportPreset
           setPreset(value)
           if (value !== 'custom') setDates(planReportDates(value, today, month))
         }}>
-          <option value="week">本周截至今天</option><option value="previous-week">上周</option>
-          <option value="month">当前查看月份</option><option value="custom">自定义日期</option>
+          <option value="week">{tr('plans.weekToDate')}</option><option value="previous-week">{tr('plans.lastWeek')}</option>
+          <option value="month">{tr('plans.displayedMonth')}</option><option value="custom">{tr('plans.customDates')}</option>
         </select></Field>
         <div className="form-columns">
-          <Field label="开始日期"><input type="date" value={dates.startDate} required readOnly={preset !== 'custom'} disabled={busy}
+          <Field label={tr('components.startDate')}><input type="date" value={dates.startDate} required readOnly={preset !== 'custom'} disabled={busy}
             onChange={event => setDates({ ...dates, startDate: event.target.value })} /></Field>
-          <Field label="结束日期"><input type="date" value={dates.endDate} required min={dates.startDate} readOnly={preset !== 'custom'} disabled={busy}
+          <Field label={tr('components.endDate')}><input type="date" value={dates.endDate} required min={dates.startDate} readOnly={preset !== 'custom'} disabled={busy}
             onChange={event => setDates({ ...dates, endDate: event.target.value })} /></Field>
-          <Field label="项目"><select value={filter.projectId} disabled={busy} onChange={event => setFilter({ projectId: event.target.value, iterationId: '' })}>
-            <option value="">全部项目</option>{catalog.projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          <Field label={tr('projects.project')}><select value={filter.projectId} disabled={busy} onChange={event => setFilter({ projectId: event.target.value, iterationId: '' })}>
+            <option value="">{tr('plans.allProjects')}</option>{catalog.projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></Field>
-          <Field label="迭代"><select value={filter.iterationId} disabled={busy} onChange={event => setFilter({ ...filter, iterationId: event.target.value })}>
-            <option value="">全部迭代及项目直属任务</option>{catalog.iterations.filter(item => !filter.projectId || item.projectId === filter.projectId)
+          <Field label={tr('projects.iteration')}><select value={filter.iterationId} disabled={busy} onChange={event => setFilter({ ...filter, iterationId: event.target.value })}>
+            <option value="">{tr('plans.allProjectTasks')}</option>{catalog.iterations.filter(item => !filter.projectId || item.projectId === filter.projectId)
               .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></Field>
         </div>
         <details className="optional-fields">
-          <DisclosureSummary>高级选项{uploaded && <span className="chip">自定义模板</span>}{executorId && <span className="chip">使用总结执行器</span>}</DisclosureSummary>
+          <DisclosureSummary>{tr('plans.advanced')}{uploaded && <span className="chip">{tr('plans.customTemplate')}</span>}{executorId && <span className="chip">{tr('plans.useSummaryExecutor')}</span>}</DisclosureSummary>
           <div className="optional-body">
-            <Field label="上传模板（可选）" detail={`支持 Excel 或 Markdown。可用占位符 ${planReportFields.map(key => `{{${key}}}`).join('、')}`}>
+            <Field label={tr('plans.uploadTemplateOptional')} detail={tr('plans.formats', { fields: planReportFields.map(key => `{{${key}}}`).join('、') })}>
               <input type="file" accept={`.xlsx,${planWorkbookMime},.md,text/markdown`} disabled={busy} onChange={event => void upload(event.target.files?.[0])} />
             </Field>
             {uploaded && <div className="action-row"><span className="caption">{uploaded.name}</span>
@@ -120,26 +121,26 @@ export function PlanReportDialog({ catalog, month, today, initialIteration, clos
                 if (file) file.value = ''
                 setReport(undefined)
                 void upload()
-              }}>使用内置 Excel 模板</button></div>}
-            <Field label="总结执行器（可选）" detail="选择执行器后，会发送任务名称、状态和验收结果以生成摘要。">
+              }}>{tr('plans.useBuiltInExcelTemplate')}</button></div>}
+            <Field label={tr('plans.summaryExecutorOptional')} detail={tr('plans.summaryDisclosure')}>
               <select value={executorId} disabled={busy} onChange={event => setExecutorId(event.target.value)}>
-                <option value="">直接使用任务记录</option><ExecutorOptions catalog={catalog} purpose="optimization" />
+                <option value="">{tr('plans.useTaskRecordsDirectly')}</option><ExecutorOptions catalog={catalog} purpose="optimization" />
               </select>
             </Field>
-            {executorId && <Field label="总结提示词（可选）">
+            {executorId && <Field label={tr('plans.summaryPromptOptional')}>
               <textarea rows={3} maxLength={maxOptimizationInput} value={summaryPrompt} disabled={busy}
-                placeholder="例如：按项目归纳成果，突出未解决的阻塞和下一步。" onChange={event => setSummaryPrompt(event.target.value)} />
+                placeholder={tr('plans.summaryExample')} onChange={event => setSummaryPrompt(event.target.value)} />
             </Field>}
           </div>
         </details>
         <ErrorLine text={error} />
         {report?.warning && <p className="caption" role="status">{report.warning}</p>}
-        {report && <Field label="内容预览"><textarea className="mono" readOnly rows={12} value={report.markdown} /></Field>}
+        {report && <Field label={tr('plans.preview')}><textarea className="mono" readOnly rows={12} value={report.markdown} /></Field>}
       </div>
       <div className="dialog-footer">
-        <button type="button" className="button" onClick={close}>关闭</button>
-        <button type="submit" className="button" disabled={busy || uploading}>{busy ? '正在生成…' : '生成预览'}</button>
-        <button type="button" className="button primary" disabled={!report || busy} onClick={download}><Download size={15} />{uploaded?.format === 'markdown' ? '下载 Markdown' : '下载 Excel'}</button>
+        <button type="button" className="button" onClick={close}>{tr('common.close')}</button>
+        <button type="submit" className="button" disabled={busy || uploading}>{busy ? tr('plans.generating') : tr('plans.generatePreview')}</button>
+        <button type="button" className="button primary" disabled={!report || busy} onClick={download}><Download size={15} />{uploaded?.format === 'markdown' ? tr('plans.downloadMarkdown') : tr('plans.downloadExcel')}</button>
       </div>
     </form>
   </Dialog>

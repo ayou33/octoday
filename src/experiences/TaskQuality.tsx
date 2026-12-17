@@ -1,5 +1,7 @@
+import { tr, currentLocale } from '../i18n/index.ts'
+import { causeLabels } from '../i18n/labels.ts'
 import { StrategyDashboard } from './StrategyDashboard.tsx'
-import { causeLabels, reviewCauses } from '../../shared/task-review.ts'
+import { reviewCauses } from '../../shared/task-review.ts'
 import { RefreshCw } from 'lucide-react'
 import { DisclosureSummary } from '../components/ui.tsx'
 import { useEffect, useState } from 'react'
@@ -11,7 +13,7 @@ function rate(label: string, count: number, total: number) {
 }
 
 function average(label: string, total: number, count: number, unit: string) {
-  return { label, value: count ? Math.round(total / count).toLocaleString() + ' ' + unit : '', sample: count + ' 次' }
+  return { label, value: count ? Math.round(total / count).toLocaleString(currentLocale().locale) + ' ' + unit : '', sample: count + ' ' + tr('experiences.times') }
 }
 
 export function TaskQuality({ projectId, iterationId }: { projectId: string; iterationId?: string }) {
@@ -31,32 +33,31 @@ export function TaskQuality({ projectId, iterationId }: { projectId: string; ite
     return () => controller.abort()
   }, [projectId, iterationId, open, version])
   const metrics = report && [
-    rate('类型推测覆盖', report.inferred, report.goals),
-    rate('类型一致率', report.matched, report.predicted),
-    rate('首次人工验收通过', report.firstPassed, report.firstReviewed),
-    rate('人工验收覆盖', report.reviewed, report.reviews),
-    rate('测试命令通过', report.passedTests, report.tests),
-    rate('关键资料返回正文', report.read, report.critical),
-    average('平均准备耗时', report.preparationMs, report.measured, '毫秒'),
-    average('平均提示词长度', report.promptChars, report.measured, '字符'),
+    rate(tr('experiences.typePredictionCoverage'), report.inferred, report.goals),
+    rate(tr('experiences.typeAgreement'), report.matched, report.predicted),
+    rate(tr('experiences.firstManualPass'), report.firstPassed, report.firstReviewed),
+    rate(tr('experiences.manualReviewCoverage'), report.reviewed, report.reviews),
+    rate(tr('experiences.testPassRate'), report.passedTests, report.tests),
+    rate(tr('experiences.keyContentReturned'), report.read, report.critical),
+    average(tr('experiences.averagePreparation'), report.preparationMs, report.measured, tr('experiences.ms')),
+    average(tr('experiences.averagePromptLength'), report.promptChars, report.measured, tr('experiences.characters')),
   ]
   const available = metrics?.filter(item => item.value)
   const missing = metrics?.filter(item => !item.value)
   return <details className="panel task-quality" onToggle={event => setOpen(event.currentTarget.open)}>
-    <DisclosureSummary>任务质量评估</DisclosureSummary>
+    <DisclosureSummary>{tr('experiences.taskQuality')}</DisclosureSummary>
     <div className="quality-body">
       <div className="quality-toolbar">
         <div className="quality-counts">
           {report?.tasks ? <>
-            <span><b>{report.tasks}</b> 条记录</span>
-            <span><b>{report.chains}</b> 条任务链</span>
-            <span><b>{report.retries}</b> 次阶段重试</span>
-            <span><b>{report.followups}</b> 次指定验收项续改</span>
-          </> : failed ? <span role="alert">评估读取失败</span> : <span role="status">{report ? '暂无执行记录' : '正在统计…'}</span>}
+            <span><b>{report.tasks}</b> {tr('experiences.records')}</span>
+            <span><b>{report.chains}</b> {tr('experiences.taskChains')}</span>
+            <span><b>{report.retries}</b> {tr('experiences.stageRetries')}</span>
+            <span><b>{report.followups}</b> {tr('experiences.targetedFollowUps')}</span>
+          </> : failed ? <span role="alert">{tr('experiences.failedToLoadAssessment')}</span> : <span role="status">{report ? tr('experiences.noExecutions') : tr('experiences.calculating')}</span>}
         </div>
         <button type="button" className="button compact" disabled={!report && !failed} onClick={() => refresh(n => n + 1)}>
-          <RefreshCw size={14} aria-hidden="true" />刷新统计
-        </button>
+          <RefreshCw size={14} aria-hidden="true" />{tr('experiences.refreshMetrics')} </button>
       </div>
       {!!report?.tasks && <>
         {!!available?.length && <dl className="quality-metrics">
@@ -64,72 +65,66 @@ export function TaskQuality({ projectId, iterationId }: { projectId: string; ite
             <dt>{label}</dt><dd><strong>{value}</strong><span>{sample}</span></dd>
           </div>)}
         </dl>}
-        {!!missing?.length && <p className="caption quality-empty">暂无样本 · {missing.map(item => item.label).join('、')}</p>}
+        {!!missing?.length && <p className="caption quality-empty">{tr('experiences.sampleUnavailable')} {missing.map(item => item.label).join('、')}</p>}
         {!!report.tracked && <p className="quality-counts">
-          <span>阶段尝试 {report.tracked} 次</span><span>需求冲突提示 {report.conflicts} 次</span>
-          <span>读取失败 {report.failed} 次</span><span>重复读取同页 {report.repeatedPages} 次</span>
+          <span>{tr('experiences.stageAttempts')} {report.tracked} {tr('experiences.times')}</span><span>{tr('experiences.requirementConflicts')} {report.conflicts} {tr('experiences.times')}</span>
+          <span>{tr('config.readFailed')} {report.failed} {tr('experiences.times')}</span><span>{tr('experiences.repeatedPageReads')} {report.repeatedPages} {tr('experiences.times')}</span>
         </p>}
       </>}
       {report?.strategy && <StrategyDashboard projectId={projectId} data={report.strategy} changed={setting =>
         setReport(current => current && { ...current, strategy: { ...current.strategy, setting } })} />}
       {!!report?.tasks && report.outcomes && <details className="quality-notes">
-        <DisclosureSummary>实际结果 · 验收依据与经验反馈</DisclosureSummary>
-        {report.outcomes.linked ? <p>关联依据的 {report.outcomes.linked} 项验收中，{report.outcomes.delivered} 项有正文或节选送达记录，
-          {report.outcomes.evidence} 项关联了变更文件或测试结果。送达不代表已采纳。</p> : <p>暂无关联依据的验收项。</p>}
-        <p>经验反馈 · 有帮助 {report.outcomes.helpful} 次，不适用 {report.outcomes.inapplicable} 次。每条经验每个任务版本计一次。</p>
-        <p>人工标记 · {reviewCauses.filter(key => report.outcomes.causes[key]).map(key =>
-          causeLabels[key] + ' ' + report.outcomes.causes[key] + ' 项').join('、') || '暂无未通过原因'}</p>
+        <DisclosureSummary>{tr('experiences.outcomesEvidenceAndFeedback')}</DisclosureSummary>
+        {report.outcomes.linked ? <p>{tr('experiences.of')} {report.outcomes.linked} {tr('experiences.checksWithReferences')}{report.outcomes.delivered} {tr('experiences.receivedTextOrExcerptsAnd')} {report.outcomes.evidence} {tr('experiences.evidenceDeliveryHint')}</p> : <p>{tr('experiences.noChecksWithReferences')}</p>}
+        <p>{tr('experiences.lessonFeedbackHelpful')} {report.outcomes.helpful} {tr('experiences.negativeFeedbackCount')} {report.outcomes.inapplicable} {tr('experiences.countedOncePerLessonPerTask')}</p>
+        <p>{tr('experiences.manualLabels')} {reviewCauses.filter(key => report.outcomes.causes[key]).map(key =>
+          causeLabels[key] + ' ' + report.outcomes.causes[key] + ' ' + tr('experiences.items')).join('、') || tr('experiences.noFailureCauses')}</p>
         {([2, 3] as const).map(version => {
           const group = report.outcomes.versions[version]
-          return <p key={version}>策略 V{version} · {group.tasks} 条任务，{group.retries} 次阶段重试，
-            {group.first ? '首次验收通过 ' + group.passed + ' / ' + group.first + ' 项' : '暂无首次验收样本'}</p>
+          return <p key={version}>{tr('experiences.policyV')}{version} · {group.tasks} {tr('experiences.tasks')}{group.retries} {tr('experiences.retryCount')} {group.first ? tr('experiences.firstReviewPass') + ' ' + group.passed + ' / ' + group.first + ' ' + tr('experiences.items') : tr('experiences.noInitialReviews')}</p>
         })}
-        <p>按执行时记录的策略版本分组，排除指定验收项续改、无版本和混用多个版本的任务。首次验收排除标为新增需求的项。各组任务不同，不能据此判断因果。</p>
+        <p>{tr('experiences.policyComparisonHint')}</p>
       </details>}
       {!!report?.tasks && report.learning && <details className="quality-notes">
-        <DisclosureSummary>学习效果 · {report.learning.rules.length} 个经验版本 · {report.learning.materials.length} 项要素</DisclosureSummary>
-        <p>按任务链去重统计读取和重复问题。首次验收排除指定验收项续改和新增需求。共同出现不代表经验导致了结果。</p>
+        <DisclosureSummary>{tr('experiences.learningOutcomes')} {report.learning.rules.length} {tr('experiences.lessonVersions')} {report.learning.materials.length} {tr('experiences.resources')}</DisclosureSummary>
+        <p>{tr('experiences.readsAndRepeatedIssuesCountOnce')}</p>
         <div className="learning-results">
-          <div><strong>未通过原因与复验</strong>
+          <div><strong>{tr('experiences.failuresAndRetests')}</strong>
             {reviewCauses.map(cause => {
               const row = report.learning.outcomes[cause]
-              return row && <div key={cause}>{causeLabels[cause]}<small>首次未通过 {row.failed} 项 · 指定续改 {row.followups} 项 · 目前通过 {row.corrected} 项</small></div>
+              return row && <div key={cause}>{causeLabels[cause]}<small>{tr('experiences.failedInitially')} {row.failed} {tr('experiences.reviewFollowUps')} {row.followups} {tr('experiences.nowPassing')} {row.corrected} {tr('experiences.items')}</small></div>
             })}
-            {!Object.keys(report.learning.outcomes).length && <small>暂无标明原因的首次未通过记录</small>}
+            {!Object.keys(report.learning.outcomes).length && <small>{tr('experiences.noInitialFailuresWithRecordedCauses')}</small>}
           </div>
-          <div><strong>经验与验收</strong>
+          <div><strong>{tr('experiences.lessonsAndReviews')}</strong>
             {report.learning.rules.map(row => <div key={row.id + ':' + row.revision}>
-              {row.label}<small>版本 {row.revision} · {row.tasks} 次任务 · {row.chains} 条任务链
-                {row.first ? ' · 首次通过 ' + row.passed + ' / ' + row.first + ' 项' : ' · 暂无首次验收'}
-                {row.cause && ' · 单独使用时「' + causeLabels[row.cause] + '」涉及 ' + row.repeated + ' 条同类任务链'}</small>
+              {row.label}<small>{tr('about.version')} {row.revision} · {row.tasks} {tr('experiences.lessonTaskCount')} {row.chains} {tr('experiences.taskChains')} {row.first ? ' ' + tr('experiences.lessonFirstPass') + ' ' + row.passed + ' / ' + row.first + ' ' + tr('experiences.items') : ' ' + tr('experiences.noInitialReview')}
+                {row.cause && ' ' + tr('experiences.usedAlone') + causeLabels[row.cause] + tr('experiences.involved') + ' ' + row.repeated + ' ' + tr('experiences.similarChains')}</small>
             </div>)}
-            {!report.learning.rules.length && <small>暂无使用记录</small>}
+            {!report.learning.rules.length && <small>{tr('experiences.noUsageRecords')}</small>}
           </div>
-          <div><strong>要素使用情况</strong>
+          <div><strong>{tr('experiences.resourceUsage')}</strong>
             {report.learning.materials.map(row => <div key={row.id}>
-              {row.label || '已移除的要素'}<small>读取正文 {row.reads} 条链 · 读取且关联验收通过 {row.passed} 条链 · 漏核对 {row.missed} 条链</small>
+              {row.label || tr('experiences.removedResource')}<small>{tr('experiences.contentRead')} {row.reads} {tr('experiences.chainsReadAndAccepted')} {row.passed} {tr('experiences.chainsMissed')} {row.missed} {tr('experiences.chains')}</small>
             </div>)}
-            {!report.learning.materials.length && <small>暂无正文读取或漏核对记录</small>}
+            {!report.learning.materials.length && <small>{tr('experiences.noContentReadsOrMissedChecks')}</small>}
           </div>
         </div>
       </details>}
       {!!report?.goals && report.replay && <details className="quality-notes">
-        <DisclosureSummary>离线回放 · 旧规则与当前规则</DisclosureSummary>
-        <p>可推测类型的目标从 {report.replay.oldInferred} 条变为 {report.inferred} 条，共 {report.goals} 条。推测结果变化 {report.replay.changed} 条。</p>
-        <p>{report.labeled ? <>以全部 {report.labeled} 条指定内置类型的记录为准，一致数从 {report.replay.oldMatched} 变为 {report.matched}，
-          新增一致 {report.replay.gained} 条，失去一致 {report.replay.lost} 条。未推测出类型也计入分母。</> : '暂无指定内置类型的记录。'}</p>
-        <p>{report.replay.readItems ? <>在 {report.replay.rankings} 次尝试中，返回过正文的 {report.replay.readItems} 项资料，
-          仅按名称排序进入前五的数量从 {report.replay.oldTop} 变为 {report.replay.newTop}。</> : '暂无可比较的资料读取样本。'}</p>
-        <p>两版使用相同的目标前 4,000 字。资料比较仅统计候选超过 5 项且有正文读取的非手写尝试，每次按资料去重。
-          不读取原文、不执行任务。指定类型和读取行为仅供参考，不能证明交付正确。</p>
+        <DisclosureSummary>{tr('experiences.replayTitle')}</DisclosureSummary>
+        <p>{tr('experiences.classifiableGoalsChangedFrom')} {report.replay.oldInferred} {tr('experiences.to')} {report.inferred} {tr('experiences.outOf')} {report.goals} {tr('experiences.predictionsChangedFor')} {report.replay.changed} {tr('experiences.recordCountEnd')}</p>
+        <p>{report.labeled ? <>{tr('experiences.across')} {report.labeled} {tr('experiences.recordsWithAssignedBuiltInTypes')} {report.replay.oldMatched} {tr('experiences.comparisonTo')} {report.matched}{tr('experiences.agreementGained')} {report.replay.gained} {tr('experiences.agreementLost')} {report.replay.lost} {tr('experiences.unclassifiedRecordsAreIncluded')}</> : tr('experiences.noAssignedBuiltInTypes')}</p>
+        <p>{report.replay.readItems ? <>{tr('experiences.readSamplePrefix')} {report.replay.rankings} {tr('experiences.attemptsAnd')} {report.replay.readItems} {tr('experiences.resourcesReadTopFiveMatchesBy')} {report.replay.oldTop} {tr('experiences.comparisonTo')} {report.replay.newTop}。</> : tr('experiences.noComparableReads')}</p>
+        <p>{tr('experiences.bothVersionsUseTheSameFirst')}</p>
       </details>}
       <details className="quality-notes">
-        <DisclosureSummary>统计说明 · {iterationId ? '本迭代' : '本项目（含迭代）'}最近 100 条</DisclosureSummary>
-        <p>按更新时间选取已结束、未归档的执行记录。补充消息不单独计数，旧记录缺少的指标不计入分母。</p>
-        <p>类型推测只回放目标前 4,000 字，不含纯图片任务。一致率只比较已指定内置类型{report?.labeled ? '的 ' + report.labeled + ' 条记录' : '的记录'}中可推测的部分。指定类型可能来自默认设置。</p>
-        <p>首次验收只统计有首次结论的原验收项，排除新增需求。验收覆盖按每次任务分别统计{report?.reviews ? '，其中 ' + report.passed + ' 项通过' : ''}。测试通过仅代表退出码为零。</p>
-        <p>准备耗时包含阶段开始到首次提交前的等待，提示词长度只统计正文。</p>
-        <p>资料读取按阶段尝试逐项统计，重复读取指同一入口重复返回相同页码。{report?.critical ? '另有 ' + report.sent + ' 项随提示词全文发送，可能与详情读取重叠。' : ''}无法判断是否理解或采纳。</p>
+        <DisclosureSummary>{tr('experiences.method')} {iterationId ? tr('experiences.thisIteration') : tr('experiences.projectWithIterations')}{tr('experiences.last100')}</DisclosureSummary>
+        <p>{tr('experiences.samplingHint')}</p>
+        <p>{tr('experiences.replayUsesTheFirst4000')}{report?.labeled ? tr('experiences.labeledCountPrefix') + ' ' + report.labeled + ' ' + tr('experiences.records') : tr('experiences.labeledCountSuffix')}{tr('experiences.typeAgreementHint')}</p>
+        <p>{tr('experiences.reviewSampleHint')}{report?.reviews ? tr('experiences.including') + ' ' + report.passed + ' ' + tr('experiences.passed') : ''}{tr('experiences.passingTestsOnlyMeansExitCode')}</p>
+        <p>{tr('experiences.preparationHint')}</p>
+        <p>{tr('experiences.readCountingHint')}{report?.critical ? tr('experiences.another') + ' ' + report.sent + ' ' + tr('experiences.wereSentInFullAndMay') : ''}{tr('experiences.usageDisclaimer')}</p>
       </details>
     </div>
   </details>

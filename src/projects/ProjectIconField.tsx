@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useRef, useState } from 'react'
 import { Folder, ImagePlus, RotateCcw } from 'lucide-react'
 import type { Project } from '../../shared/contracts.ts'
@@ -34,11 +35,11 @@ export function ProjectIconField({ projectId, value, onChange }: {
     setError('')
     if (!file) return
     if (!projectIconTypes.includes(file.type as ProjectIconImageType)) {
-      setError('请选择 PNG、JPEG、WebP 或 SVG 图片')
+      setError(tr('projects.chooseAPngJpegWebpOr'))
       return
     }
     if (file.size > maxProjectIconBytes) {
-      setError('项目图标最大 1 MB')
+      setError(tr('projects.projectIconsMustBe1Mb'))
       return
     }
     try {
@@ -59,7 +60,7 @@ export function ProjectIconField({ projectId, value, onChange }: {
     }
   }
 
-  return <Field label="项目图标">
+  return <Field label={tr('projects.projectIcon')}>
     <div className="project-icon-field">
       <div className="project-icon-preview" aria-hidden="true">
         {value.previewUrl ? <img className="project-icon-image" src={value.previewUrl} alt="" />
@@ -70,7 +71,7 @@ export function ProjectIconField({ projectId, value, onChange }: {
       </div>
       <div className="project-icon-controls">
         <label className="project-icon-emoji-input">
-          <input maxLength={16} placeholder="Emoji: 例如 🐙" value={emoji} onChange={event => {
+          <input maxLength={16} placeholder={tr('projects.emojiEG')} value={emoji} onChange={event => {
             setError('')
             const next = normalizeProjectEmoji(event.target.value)
             if (!event.target.value.trim()) return clearPreview({ icon: undefined })
@@ -79,14 +80,12 @@ export function ProjectIconField({ projectId, value, onChange }: {
         </label>
         <div className="project-icon-actions">
           <button type="button" className="button compact" data-file-picker onClick={() => input.current?.click()}>
-            <ImagePlus size={15} aria-hidden="true" />选择图片
-          </button>
+            <ImagePlus size={15} aria-hidden="true" />{tr('projects.chooseImage')} </button>
           <button type="button" className="button compact" disabled={!value.icon && !value.iconImage}
             onClick={() => { setError(''); clearPreview({ icon: undefined }) }}>
-            <RotateCcw size={15} aria-hidden="true" />恢复默认
-          </button>
+            <RotateCcw size={15} aria-hidden="true" />{tr('projects.reset')} </button>
         </div>
-        <p className="caption">未设置时使用文件夹图标。Emoji 与图片互斥，图片最大 1 MB（PNG / JPEG / WebP / SVG）。</p>
+        <p className="caption">{tr('projects.defaultsToAFolderChooseAn')}</p>
         {error && <p className="error-text">{error}</p>}
       </div>
       <input ref={input} type="file" accept={projectIconTypes.join(',')} hidden

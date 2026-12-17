@@ -1,8 +1,11 @@
+import { planStatusLabels } from '../i18n/labels.ts'
+import { currentLocale, tr } from '../i18n/index.ts'
 import { useConfigSave } from '../components/ConfigConflict.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarRange, ChevronLeft, ChevronRight, Download, Plus, Settings2 } from 'lucide-react'
 import type { Catalog, PlanCalendarData } from '../../shared/contracts.ts'
-import { isPlanOverdue, localPlanDate, planCompleteBlockedReason, planStartBlockedReason, planStatuses, planStatusLabels, scheduledPlanStatus, taskPlanSnapshot } from '../../shared/plans.ts'
+import { planCompleteBlockedReason, planStartBlockedReason } from '../i18n/plan-validation.ts'
+import { isPlanOverdue, localPlanDate, planStatuses, scheduledPlanStatus, taskPlanSnapshot } from '../../shared/plans.ts'
 import type { PlanDates, PlanScheduleChange } from '../../shared/plans.ts'
 import { read, request, saveConfig, updateTaskSchedule } from '../api.ts'
 import { pollVisible } from '../poll-visible.ts'
@@ -23,7 +26,9 @@ import '../styles/plans.css'
 
 const earliestMonth = earliestDate.slice(0, 7)
 const latestMonth = latestDate.slice(0, 7)
-const planMonthLabel = (month: string) => `${Number(month.slice(0, 4))} 年 ${Number(month.slice(5))} 月`
+const monthName = (month: number) => currentLocale().month === 'short'
+  ? new Intl.DateTimeFormat(currentLocale().locale, { month: 'short' }).format(new Date(2000, month - 1, 1)) : month
+const planMonthLabel = (month: string) => tr('plans.yearMonth', { year: Number(month.slice(0, 4)), month: monthName(Number(month.slice(5))) })
 type WheelBehavior = 'scroll' | 'month' | 'reverse-month'
 
 function savedWheelBehavior(): WheelBehavior {
@@ -214,7 +219,7 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
     try {
       await request('/plans/order', 'POST', { date: item.startDate, ids })
       invalidateCalendar(value => value + 1)
-    } catch (error) { setError('调整计划顺序失败。' + message(error)) }
+    } catch (error) { setError(tr('plans.couldNotReorderPlans') + message(error)) }
     finally { setMovingId('') }
   }
 
@@ -229,7 +234,7 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
     try {
       await updatePlan(item, patch)
     }
-    catch (error) { setError('调整计划日期失败。' + message(error)) }
+    catch (error) { setError(tr('plans.couldNotReschedule') + message(error)) }
     finally { setMovingId('') }
   }
 
@@ -243,7 +248,7 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
     }
     const reason = action === 'start' ? planStartBlockedReason(target) : action === 'complete' ? planCompleteBlockedReason(target) : ''
     if (reason) { setError(reason); return }
-    if (action === 'delete' && (isDerivedPlan(target) || !window.confirm('删除计划项「' + target.name + '」？'))) return
+    if (action === 'delete' && (isDerivedPlan(target) || !window.confirm(tr('plans.delete', { name: target.name })))) return
     setActingId(target.id)
     setError('')
     try {
@@ -260,48 +265,48 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
 
   return <>
     {dialog}
-    <SectionHeading title="任务排期">
-      <button className="button" type="button" onClick={() => setReport({})}><Download size={17} />导出任务总结</button>
+    <SectionHeading title={tr('plans.schedule')}>
+      <button className="button" type="button" onClick={() => setReport({})}><Download size={17} />{tr('plans.exportSummary')}</button>
       <button className="button primary" type="button" disabled={!calendar || !!movingId}
-        onClick={() => add(month === today.slice(0, 7) ? today : `${month}-01`)}><Plus size={17} />添加计划项</button>
+        onClick={() => add(month === today.slice(0, 7) ? today : `${month}-01`)}><Plus size={17} />{tr('plans.addItem')}</button>
     </SectionHeading>
     {error && <ErrorLine text={error} />}
-    {calendar && calendarError && <ErrorLine text={`刷新月历失败。${calendarError}`} />}
-    <section className="panel" aria-label="任务排期月历" ref={calendarPanel}>
+    {calendar && calendarError && <ErrorLine text={tr('plans.couldNotRefreshCalendar') + calendarError} />}
+    <section className="panel" aria-label={tr('plans.taskCalendar')} ref={calendarPanel}>
       <div className="panel-header plan-toolbar">
         <div className="plan-month-controls">
-          <button className="icon-button" type="button" aria-label="上个月" title="上个月" disabled={month === earliestMonth}
+          <button className="icon-button" type="button" aria-label={tr('plans.previousMonth')} title={tr('plans.previousMonth')} disabled={month === earliestMonth}
             onClick={() => setMonth(moveMonth(month, -1))}><ChevronLeft size={17} /></button>
           <span className="plan-month-wrap" ref={monthWrap}>
-            <button className="plan-month" type="button" aria-label="查看月份" aria-haspopup="dialog" aria-expanded={monthPicker}
+            <button className="plan-month" type="button" aria-label={tr('plans.viewMonths')} aria-haspopup="dialog" aria-expanded={monthPicker}
               onClick={() => { setPickerYear(Number(month.slice(0, 4))); setMonthPicker(true) }}>{planMonthLabel(month)}</button>
-            {monthPicker && <div className="plan-month-popover" role="dialog" aria-label="选择月份">
+            {monthPicker && <div className="plan-month-popover" role="dialog" aria-label={tr('plans.chooseMonth')}>
               <div className="plan-month-popover-head">
-                <button className="icon-button" type="button" aria-label="上一年" title="上一年" disabled={pickerYear <= 1}
+                <button className="icon-button" type="button" aria-label={tr('plans.previousYear')} title={tr('plans.previousYear')} disabled={pickerYear <= 1}
                   onClick={() => setPickerYear(year => Math.max(1, year - 1))}><ChevronLeft size={15} /></button>
-                <input type="number" aria-label="年份" step={1} min={1} max={9999} value={Number.isNaN(pickerYear) ? '' : pickerYear}
+                <input type="number" aria-label={tr('plans.year')} step={1} min={1} max={9999} value={Number.isNaN(pickerYear) ? '' : pickerYear}
                   onChange={event => setPickerYear(event.target.valueAsNumber)} />
-                <button className="icon-button" type="button" aria-label="下一年" title="下一年" disabled={pickerYear >= 9999}
+                <button className="icon-button" type="button" aria-label={tr('plans.nextYear')} title={tr('plans.nextYear')} disabled={pickerYear >= 9999}
                   onClick={() => setPickerYear(year => Math.min(9999, year + 1))}><ChevronRight size={15} /></button>
               </div>
               <div className="plan-month-grid">{Array.from({ length: 12 }, (_, index) => {
                 const value = `${String(pickerYear).padStart(4, '0')}-${String(index + 1).padStart(2, '0')}`
                 return <button key={value} type="button" aria-pressed={value === month} autoFocus={value === month}
                   disabled={!Number.isInteger(pickerYear) || value < earliestMonth || value > latestMonth}
-                  onClick={() => { setMonth(value); setMonthPicker(false) }}>{index + 1} 月</button>
+                  onClick={() => { setMonth(value); setMonthPicker(false) }}>{tr('plans.month', { month: monthName(index + 1) })}</button>
               })}</div>
             </div>}
           </span>
-          <button className="icon-button" type="button" aria-label="下个月" title="下个月" disabled={month === latestMonth}
+          <button className="icon-button" type="button" aria-label={tr('plans.nextMonth')} title={tr('plans.nextMonth')} disabled={month === latestMonth}
             onClick={() => setMonth(moveMonth(month, 1))}><ChevronRight size={17} /></button>
           <button className={`button compact plan-month-now${month === today.slice(0, 7) ? '' : ' is-away'}`} type="button"
-            title="回到本月" onClick={() => setMonth(today.slice(0, 7))}>本月</button>
-          <button className="icon-button" type="button" aria-label="月历设置" title="月历设置" aria-haspopup="dialog"
+            title={tr('plans.goToCurrentMonth')} onClick={() => setMonth(today.slice(0, 7))}>{tr('plans.thisMonth')}</button>
+          <button className="icon-button" type="button" aria-label={tr('plans.calendarSettings')} title={tr('plans.calendarSettings')} aria-haspopup="dialog"
             onClick={() => setCalendarSettings(true)}><Settings2 size={16} aria-hidden="true" /></button>
         </div>
-        <ul className="plan-legend" aria-label="计划状态">{planStatuses.map(status => {
+        <ul className="plan-legend" aria-label={tr('projects.scheduleStatus')}>{planStatuses.map(status => {
           return <li className={`plan-status--${status}`} key={status}><PlanStatusIcon status={status} />{planStatusLabels[status]}</li>
-        })}<li className="plan-status--overdue"><PlanStatusIcon status="overdue" />已逾期</li></ul>
+        })}<li className="plan-status--overdue"><PlanStatusIcon status="overdue" />{tr('plans.overdue')}</li></ul>
       </div>
       {calendar ? <PlanCalendar key={month} month={month} today={today} items={calendarItems} movingId={movingId} marksByDate={marksByDate}
         onAdd={add} onMarkDate={setMarkDate} onReorder={(item, targetIndex) => void reorder(item, targetIndex)}
@@ -310,20 +315,20 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
           setEditing({ item })
         }} onMove={(item, dates) => void move(item, dates)}
         onContextMenu={(item, point) => { if (!movingId) setMenu({ item, ...point }) }} /> :
-        calendarError ? <Empty icon={CalendarRange} title="无法读取月历" action={<button className="button" type="button" onClick={() => {
+        calendarError ? <Empty icon={CalendarRange} title={tr('plans.couldNotLoadCalendar')} action={<button className="button" type="button" onClick={() => {
           setCalendarFailure(undefined); invalidateCalendar(value => value + 1)
-        }}>重试</button>}>{calendarError}</Empty> : <div className="loading" role="status">正在读取月历…</div>}
+        }}>{tr('plans.retry')}</button>}>{calendarError}</Empty> : <div className="loading" role="status">{tr('plans.loadingCalendar')}</div>}
     </section>
-    {calendarSettings && <Dialog title="月历设置" onClose={() => setCalendarSettings(false)}>
+    {calendarSettings && <Dialog title={tr('plans.calendarSettings')} onClose={() => setCalendarSettings(false)}>
       <div className="dialog-body">
-        <Field label="月历滚轮" detail="设置自动保存在当前浏览器。"><select value={wheelBehavior}
+        <Field label={tr('plans.mouseWheel')} detail={tr('plans.savedAutomaticallyInThisBrowser')}><select value={wheelBehavior}
           onChange={event => setWheelBehavior(event.target.value as WheelBehavior)}>
-          <option value="scroll">滚动页面</option>
-          <option value="month">切换月份（向下滚到下个月）</option>
-          <option value="reverse-month">反向切换月份（向下滚到上个月）</option>
+          <option value="scroll">{tr('plans.scrollPage')}</option>
+          <option value="month">{tr('plans.changeMonthDownForNext')}</option>
+          <option value="reverse-month">{tr('plans.reverseDirectionDownForPrevious')}</option>
         </select></Field>
       </div>
-      <div className="dialog-footer"><button type="button" className="button" onClick={() => setCalendarSettings(false)}>完成</button></div>
+      <div className="dialog-footer"><button type="button" className="button" onClick={() => setCalendarSettings(false)}>{tr('plans.done')}</button></div>
     </Dialog>}
     {planIteration && <IterationPlanDialog key={planIteration.id} iteration={planIteration} close={() => setPlanIterationId('')}
       onReport={() => { setPlanIterationId(''); setReport({ iterationId: planIteration.id }) }} />}

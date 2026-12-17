@@ -1,6 +1,8 @@
+import { tr } from '../i18n/index.ts'
+import { agentGuideModeLabels } from '../i18n/labels.ts'
 import { useState } from 'react'
 import { FolderOpen, Pencil } from 'lucide-react'
-import { agentGuideModeLabels, agentGuideModes, agentGuideTextLimit } from '../../shared/agent-guides.ts'
+import { agentGuideModes, agentGuideTextLimit } from '../../shared/agent-guides.ts'
 import type { Iteration, Project } from '../../shared/contracts.ts'
 import { request } from '../api.ts'
 import { DirectoryPicker } from '../components/DirectoryPicker.tsx'
@@ -14,18 +16,18 @@ export function AgentGuidePanel({ project, iteration, frozen, refresh }: {
 }) {
   const owner = iteration ?? project
   const guide = owner.agentGuide
-  const title = iteration ? '迭代 Agent 指引' : '项目 Agent 指引'
+  const title = iteration ? tr('projects.iterationAgentGuide') : tr('projects.projectAgentGuide')
   const [editing, setEditing] = useState<{ guide: typeof guide; directory: string }>()
   return <section className="panel">
-    <div className="panel-header"><div><h2>{title}</h2><p>{iteration ? '说明本期范围、例外和验收。' : '说明项目的长期约定、执行边界和验证方式。'}</p></div>
+    <div className="panel-header"><div><h2>{title}</h2><p>{iteration ? tr('projects.iterationGuideHint') : tr('projects.projectGuideHint')}</p></div>
       {!frozen && <button className="button" onClick={() => setEditing({ guide, directory: project.directory })}>
-        <Pencil size={15} />{guide ? '编辑指引' : '添加指引'}
+        <Pencil size={15} />{guide ? tr('projects.editGuide') : tr('projects.addGuide')}
       </button>}
     </div>
     {guide ? <div className="scope-body">
-      <p className="caption">{agentGuideModeLabels[guide.mode]} · {guide.share === 'local' ? '仅工作台本机执行器' : '允许用于厂商 API 和共享工作区'}</p>
-      <details className="event-item"><summary>{guide.path ? '查看指引文件路径' : '查看指引正文'}</summary><pre>{guide.path ?? guide.text}</pre></details>
-    </div> : <div className="panel-note">暂无指引，任务沿用当前的要素设置。</div>}
+      <p className="caption">{agentGuideModeLabels[guide.mode]} · {guide.share === 'local' ? tr('projects.localExecutorsOnly') : tr('projects.guideSharing')}</p>
+      <details className="event-item"><summary>{guide.path ? tr('projects.viewGuidePath') : tr('projects.viewGuideText')}</summary><pre>{guide.path ?? guide.text}</pre></details>
+    </div> : <div className="panel-note">{tr('projects.noGuideHint')}</div>}
     {editing && <AgentGuideEditor guide={editing.guide} directory={editing.directory} title={title} close={() => setEditing(undefined)} save={async draft => {
       await request(`/config/${iteration ? 'iterations' : 'projects'}/${encodeURIComponent(owner.id)}/agent-guide`, 'PUT', { guide: draft, expectedGuide: editing.guide ?? null, expectedDirectory: editing.directory })
       await refresh()
@@ -44,38 +46,38 @@ function AgentGuideEditor({ guide, directory, title, save, close }: {
   const [text, setText] = useState(guide?.text ?? '')
   const [picking, setPicking] = useState(false)
 
-  return <><Dialog title={`编辑${title}`} onClose={close} wide>
+  return <><Dialog title={tr('projects.editGuideTitle', { name: title })} onClose={close} wide>
     <EditForm onClose={close} onSubmit={() => {
       if (source === 'file') return save(path ? { mode, share, path } : null)
       return save(text.trim() ? { mode, share, text } : null)
     }}>
-      <Field label="同级资料使用方式" detail={mode === 'guide-first'
-        ? '同级要素默认按需读取。任务或流水线阶段可明确追加所需的原始要素。'
-        : '任务使用指引，并按现有规则使用同级要素。'}>
+      <Field label={tr('projects.resourcesAtThisLevel')} detail={mode === 'guide-first'
+        ? tr('projects.resourcesAreReadOnDemandTasks')
+        : tr('projects.tasksUseThisGuideAndResources')}>
         <select value={mode} onChange={event => setMode(event.target.value as Guide['mode'])}>
           {agentGuideModes.map(mode => <option value={mode} key={mode}>{agentGuideModeLabels[mode]}</option>)}
         </select>
       </Field>
-      <Field label="指引来源">
+      <Field label={tr('projects.guideSource')}>
         <select value={source} onChange={event => setSource(event.target.value)}>
-          <option value="text">直接填写正文</option><option value="file">引用工作区文件</option>
+          <option value="text">{tr('projects.enterText')}</option><option value="file">{tr('projects.workspaceFile')}</option>
         </select>
       </Field>
       {source === 'file' ? <>
         <div className="directory-address">
-          <input className="mono" aria-label="指引文件路径" readOnly value={path} placeholder="选择项目内的 Markdown 或文本文件" />
-          <button type="button" className="button" onClick={() => setPicking(true)}><FolderOpen size={16} />选择文件</button>
-          {path && <button type="button" className="button" onClick={() => setPath('')}>清除</button>}
+          <input className="mono" aria-label={tr('projects.guidePath')} readOnly value={path} placeholder={tr('projects.chooseAMarkdownOrTextFile')} />
+          <button type="button" className="button" onClick={() => setPicking(true)}><FolderOpen size={16} />{tr('projects.chooseFile')}</button>
+          {path && <button type="button" className="button" onClick={() => setPath('')}>{tr('projects.clear')}</button>}
         </div>
-        <p className="caption">保存工作区相对路径。任务执行时读取当前文件，清除路径并保存可移除指引。</p>
-      </> : <Field label="指引正文（Markdown）" detail={guide ? '清空正文并保存可移除指引。' : undefined}>
+        <p className="caption">{tr('projects.aRelativePathIsSavedTasks')}</p>
+      </> : <Field label={tr('projects.guideMarkdown')} detail={guide ? tr('projects.clearTheTextAndSaveTo') : undefined}>
         <textarea rows={12} maxLength={agentGuideTextLimit} value={text} onChange={event => setText(event.target.value)} />
       </Field>}
       <Check checked={share === 'shared'} onChange={value => setShare(value ? 'shared' : 'local')}
-        detail="指引正文需要遵守其中引用资料的共享范围。关闭后仅由 OctoDay 的本机执行器使用。">允许用于厂商 API 和共享工作区</Check>
+        detail={tr('projects.guideSharingHint')}>{tr('projects.guideSharing')}</Check>
     </EditForm>
   </Dialog>
-    {picking && <DirectoryPicker fileMode title="选择指引文件" initial={filePickerStart(directory, path)} projectDirectory={directory}
+    {picking && <DirectoryPicker fileMode title={tr('projects.chooseGuideFile')} initial={filePickerStart(directory, path)} projectDirectory={directory}
       close={() => setPicking(false)} select={value => {
         if (value.replaceAll('\\', '/') !== filePickerStart(directory, path).replaceAll('\\', '/')) setShare('local')
         setPath(value)

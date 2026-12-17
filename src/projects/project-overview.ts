@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import type { Iteration, Project } from '../../shared/contracts.ts'
 import { isPlanOverdue } from '../../shared/plans.ts'
 import type { PlanSchedule, ScheduledTaskBrief } from '../../shared/plans.ts'
@@ -45,10 +46,10 @@ export function projectOverview(projects: Project[], iterations: Iteration[], ta
 }
 
 export function projectDeadlineLabel(deadline: Pick<PlanSchedule, 'endDate' | 'status'>, today: string) {
-  if (deadline.status === 'done') return { label: '已完成', priority: 'done' }
+  if (deadline.status === 'done') return { label: tr('common.completed'), priority: 'done' }
   const days = (Date.parse(deadline.endDate) - Date.parse(today)) / 86_400_000
-  if (isPlanOverdue(deadline, today)) return { label: `逾期+${-days}`, priority: 'overdue' }
-  if (days === 0) return { label: '今日', priority: 'today' }
-  if (days === 1) return { label: '明日', priority: 'tomorrow' }
+  if (isPlanOverdue(deadline, today)) return { label: tr('common.overdueDays', { days: -days }), priority: 'overdue' }
+  if (days === 0) return { label: tr('projects.today'), priority: 'today' }
+  if (days === 1) return { label: tr('projects.tomorrow'), priority: 'tomorrow' }
   return { label: deadline.endDate, priority: 'date' }
 }

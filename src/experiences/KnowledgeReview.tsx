@@ -1,7 +1,9 @@
+import { tr } from '../i18n/index.ts'
+import { experienceStatusLabels } from '../i18n/labels.ts'
 import { useEffect, useMemo, useState } from 'react'
 import type { Catalog } from '../../shared/contracts.ts'
 import type { ProjectExperience } from '../../shared/project-experiences.ts'
-import { experienceStatusLabels, experienceTextLimit } from '../../shared/project-experiences.ts'
+import { experienceTextLimit } from '../../shared/project-experiences.ts'
 import type { Advice } from '../../shared/knowledge.ts'
 import { materialAdvice, ruleRelation, ruleSignature, sameScope } from '../../shared/knowledge.ts'
 import type { LearningReport, QualityReport } from '../../shared/task-quality.ts'
@@ -36,27 +38,27 @@ export function KnowledgeReview({ catalog, items, scope, edit, reload }: {
   const pairs = useMemo(() => open ? compare(items) : [], [items, open])
   const needsReview = items.filter(item => item.status === 'active' && item.feedback.inapplicable >= 2 &&
     item.feedback.inapplicable > item.feedback.helpful)
-  const projectName = (item: ProjectExperience) => catalog.projects.find(p => p.id === item.projectId)?.name || '跨项目'
+  const projectName = (item: ProjectExperience) => catalog.projects.find(p => p.id === item.projectId)?.name || tr('experiences.acrossProjects')
   return <details className="knowledge-review" onToggle={event => setOpen(event.currentTarget.open)}>
-    <DisclosureSummary>知识更新建议</DisclosureSummary>
+    <DisclosureSummary>{tr('experiences.knowledgeSuggestions')}</DisclosureSummary>
     {open && <div className="stack">
-      <p className="caption">按当前范围检查待确认和已启用的内容。文字相近、数字或否定词不同只作提示，处理前请核对来源。</p>
+      <p className="caption">{tr('experiences.reviewSuggestionsHint')}</p>
       {pairs.map(pair => <div className="knowledge-item" key={pair.first.id + pair.second.id}>
-        <strong>{pair.relation === 'conflict' ? '可能冲突' : '内容相似'} · {projectName(pair.first)}</strong>
+        <strong>{pair.relation === 'conflict' ? tr('experiences.possibleConflict') : tr('experiences.similarContent')} · {projectName(pair.first)}</strong>
         {[pair.first, pair.second].map(item => <div className="knowledge-line" key={item.id}>
-          <span>{item.text}</span><button className="button compact" onClick={() => edit(item)}>核对{experienceStatusLabels[item.status]}项</button>
+          <span>{item.text}</span><button className="button compact" onClick={() => edit(item)}>{tr('experiences.compare')}{experienceStatusLabels[item.status]}{tr('experiences.items')}</button>
         </div>)}
         {pair.relation === 'similar' && pair.first.knowledge !== 'fact' &&
-          <button className="button compact" onClick={() => setMerge(pair)}>对比并合并</button>}
+          <button className="button compact" onClick={() => setMerge(pair)}>{tr('experiences.compareAndMerge')}</button>}
       </div>)}
       {needsReview.map(item => <div key={item.id} className="knowledge-item">
-        <strong>建议缩小适用范围或停用 · {projectName(item)}</strong>
-        <div className="knowledge-line"><span>{item.feedback.inapplicable} 次不适用 · {item.text}</span>
-          <button className="button compact" onClick={() => edit(item)}>复核记忆</button></div>
+        <strong>{tr('experiences.narrowScopeSuggestion')} {projectName(item)}</strong>
+        <div className="knowledge-line"><span>{item.feedback.inapplicable} {tr('experiences.rejectionCount')} {item.text}</span>
+          <button className="button compact" onClick={() => edit(item)}>{tr('experiences.reviewMemory')}</button></div>
       </div>)}
-      {!pairs.length && !needsReview.length && <p className="caption">暂无相似、冲突或负反馈较多的记忆。</p>}
+      {!pairs.length && !needsReview.length && <p className="caption">{tr('experiences.noReviewSuggestions')}</p>}
       {scope && scope !== 'all' ? <MaterialAdvice key={scope} projectId={scope} catalog={catalog} reload={reload} />
-        : <p className="caption">在上方选择具体项目，可检查要素关联、关键资料与过期风险。</p>}
+        : <p className="caption">{tr('experiences.selectAProjectToCheckLinks')}</p>}
     </div>}
     {merge && <MergeDialog pair={merge} close={() => setMerge(undefined)} reload={reload} />}
   </details>
@@ -64,18 +66,18 @@ export function KnowledgeReview({ catalog, items, scope, edit, reload }: {
 
 function MergeDialog({ pair: { first, second }, close, reload }: { pair: Pair; close: () => void; reload: () => Promise<void> }) {
   const [text, setText] = useState(first.text)
-  return <Dialog title="合并记忆" onClose={close}>
-    <EditForm onClose={close} submitLabel="确认合并" onSubmit={async () => {
+  return <Dialog title={tr('experiences.mergeMemories')} onClose={close}>
+    <EditForm onClose={close} submitLabel={tr('experiences.confirmMerge')} onSubmit={async () => {
       await request('/experiences/' + first.id + '/merge', 'POST', { revision: first.revision, otherId: second.id, otherRevision: second.revision, text })
       await reload()
       close()
     }}>
-      <p>第一条保留为「{experienceStatusLabels[first.status]}」并生成新版本，第二条停用。合并保留双方来源，旧反馈不计入新版本。</p>
+      <p>{tr('experiences.keepTheFirstAs')}{experienceStatusLabels[first.status]}{tr('experiences.withANewVersionAndDisable')}</p>
       {[first, second].map(item => <div className="knowledge-item" key={item.id}>
-        <strong>{experienceStatusLabels[item.status]} · {item.sources.length} 条来源</strong>
+        <strong>{experienceStatusLabels[item.status]} · {item.sources.length} {tr('experiences.sources')}</strong>
         <p>{item.text}</p>{item.guideNote && <p>{item.guideNote}</p>}
       </div>)}
-      <Field label="合并后正文" detail="默认保留第一条，请补充第二条中的有效信息。">
+      <Field label={tr('experiences.mergedText')} detail={tr('experiences.startsWithTheFirstEntryAdd')}>
         <textarea required rows={5} value={text} maxLength={experienceTextLimit} onChange={e => setText(e.target.value)} />
       </Field>
     </EditForm>
@@ -86,16 +88,16 @@ export function FactDialog({ item, close, reload }: { item: ProjectExperience; c
   const [name, setName] = useState('')
   const [key, setKey] = useState('')
   const [text, setText] = useState(item.text)
-  return <Dialog title="转为待确认要素" onClose={close}>
-    <EditForm onClose={close} submitLabel="创建待确认要素" onSubmit={async () => {
+  return <Dialog title={tr('experiences.convertToPendingResource')} onClose={close}>
+    <EditForm onClose={close} submitLabel={tr('experiences.createPendingResource')} onSubmit={async () => {
       await request('/experiences/' + item.id + '/fact', 'POST', { revision: item.revision, name, factKey: key.trim() || undefined, text })
       await reload()
       close()
     }}>
-      <p>在原{item.iterationId ? '迭代' : '项目'}新增「需求」文本要素，不替换已有要求。默认排除厂商 API 发送。原建议移入「已忽略」保留来源。</p>
-      <Field label="要素名称"><input required value={name} maxLength={150} onChange={e => setName(e.target.value)} /></Field>
-      <Field label="事实标识（可选）" detail="同一事项使用相同标识，便于后续核对冲突。"><input value={key} maxLength={150} onChange={e => setKey(e.target.value)} /></Field>
-      <Field label="业务事实"><textarea required rows={5} value={text} maxLength={experienceTextLimit} onChange={e => setText(e.target.value)} /></Field>
+      <p>{tr('experiences.createPendingHint', { scope: item.iterationId ? tr('projects.iteration') : tr('projects.project') })}</p>
+      <Field label={tr('projects.resourceName')}><input required value={name} maxLength={150} onChange={e => setName(e.target.value)} /></Field>
+      <Field label={tr('experiences.factIdOptional')} detail={tr('experiences.useTheSameIdForThe')}><input value={key} maxLength={150} onChange={e => setKey(e.target.value)} /></Field>
+      <Field label={tr('labels.businessFacts')}><textarea required rows={5} value={text} maxLength={experienceTextLimit} onChange={e => setText(e.target.value)} /></Field>
     </EditForm>
   </Dialog>
 }
@@ -114,7 +116,7 @@ function MaterialAdvice({ projectId, catalog, reload }: { projectId: string; cat
     (!item.iterationId || catalog.iterations.some(i => i.id === item.iterationId && !i.archivedAt)))
   const rows = report ? materialAdvice(resources, report) : []
   async function apply({ item, change, title }: Advice) {
-    if (!change || !window.confirm('将修改「' + item.name + '」。' + title + '，确认应用？')) return
+    if (!change || !window.confirm(tr('experiences.confirmUpdate', { name: item.name, title }))) return
     setBusy(true)
     setError('')
     try {
@@ -124,15 +126,15 @@ function MaterialAdvice({ projectId, catalog, reload }: { projectId: string; cat
     finally { setBusy(false) }
   }
   return <>
-    <strong>要素整理 · 最近 100 条已结束记录</strong>
+    <strong>{tr('experiences.recentResourceReview')}</strong>
     <ErrorLine text={error} />
-    {!rows.length && !error && <p className="caption">{report ? '暂无要素更新建议。' : '正在检查要素…'}</p>}
+    {!rows.length && !error && <p className="caption">{report ? tr('experiences.noResourceSuggestions') : tr('experiences.checkingResources')}</p>}
     {rows.map((row, index) => <div className="knowledge-item" key={index}>
       <strong>{row.item.name} · {row.title}</strong>
       <p className="caption">{row.detail}</p>
       <div className="action-row">
-        <a href={pageHash('projects', projectId, row.item.iterationId) + '?section=elements'}>查看要素</a>
-        {row.change && <button className="button compact" disabled={busy} onClick={() => void apply(row)}>应用建议</button>}
+        <a href={pageHash('projects', projectId, row.item.iterationId) + '?section=elements'}>{tr('experiences.viewResource')}</a>
+        {row.change && <button className="button compact" disabled={busy} onClick={() => void apply(row)}>{tr('experiences.applySuggestion')}</button>}
       </div>
     </div>)}
   </>

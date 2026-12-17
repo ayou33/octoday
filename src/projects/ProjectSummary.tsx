@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import type { ReactNode } from 'react'
 import { Archive, ArchiveRestore, ArrowLeft, CheckCircle2, ChevronDown, Milestone, Plus, Terminal, Trash2 } from 'lucide-react'
 import type { Iteration, IterationAction, Project, ProjectAction } from '../../shared/contracts.ts'
@@ -11,14 +12,13 @@ import { projectDeadlineLabel } from './project-overview.ts'
 export function ScheduleDeadline({ schedule, today }: { schedule: Pick<PlanSchedule, 'endDate' | 'status'>; today: string }) {
   const { label, priority } = projectDeadlineLabel(schedule, today)
   return <time className="project-deadline" data-priority={priority} dateTime={schedule.endDate}
-    title={`${priority === 'done' ? '迭代原截止' : '最近截止'} ${schedule.endDate}`}>{label}</time>
+    title={`${priority === 'done' ? tr('projects.originalDeadline') : tr('projects.nextDeadline')} ${schedule.endDate}`}>{label}</time>
 }
 
 export function NewTaskActions({ create, readOnly, primary = false }: { create: () => void; readOnly: () => void; primary?: boolean }) {
   return <div className="new-task-actions">
     <button type="button" className={`button compact${primary ? ' primary' : ''}`} onClick={create}>
-      <Plus size={15} aria-hidden="true" />新建任务
-    </button>
+      <Plus size={15} aria-hidden="true" />{tr('tasks.create')} </button>
     <details className="new-task-options" onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
     }} onKeyDown={event => {
@@ -26,7 +26,7 @@ export function NewTaskActions({ create, readOnly, primary = false }: { create: 
       event.currentTarget.open = false
       event.currentTarget.querySelector('summary')?.focus()
     }}>
-      <summary className="button compact disclosure-summary" aria-label="新建任务快捷选项" title="新建任务快捷选项">
+      <summary className="button compact disclosure-summary" aria-label={tr('projects.quickTaskOptions')} title={tr('projects.quickTaskOptions')}>
         <ChevronDown size={15} aria-hidden="true" />
       </summary>
       <div className="new-task-options-panel">
@@ -35,7 +35,7 @@ export function NewTaskActions({ create, readOnly, primary = false }: { create: 
           options.open = false
           options.querySelector('summary')?.focus()
           readOnly()
-        }}>运行只读任务</button>
+        }}>{tr('projects.runReadOnlyTask')}</button>
       </div>
     </details>
   </div>
@@ -49,7 +49,7 @@ export function IterationSummary({ iteration, project, projectArchived, frozen, 
   const archived = !!iteration.archivedAt
   return <section className="panel project-summary iteration-summary"><div className="section-icon"><Milestone size={21} /></div><div className="project-info">
     <div className="action-row">
-      <h2>{iteration.name}</h2><span className="chip">{archived ? '单独归档' : projectArchived ? '随项目归档' : iteration.active ? '已激活' : '未激活'}</span>
+      <h2>{iteration.name}</h2><span className="chip">{archived ? tr('projects.archivedSeparately') : projectArchived ? tr('projects.archivedWithProject') : iteration.active ? tr('projects.active') : tr('projects.inactive')}</span>
       {iteration.schedule && <ScheduleDeadline schedule={iteration.schedule} today={today} />}
     </div><p>{project.name}</p>
     {iteration.schedule && <ScheduleDates {...iteration.schedule} />}
@@ -57,15 +57,15 @@ export function IterationSummary({ iteration, project, projectArchived, frozen, 
   </div>
     <div className="project-summary-actions">
       <div className="action-row">
-        <button type="button" className="button compact" onClick={onBack}><ArrowLeft size={15} />返回项目</button>
+        <button type="button" className="button compact" onClick={onBack}><ArrowLeft size={15} />{tr('projects.backToProject')}</button>
         {archived && !projectArchived && <button className="button compact" type="button" disabled={iterationBusy}
-          onClick={() => void onChangeIteration(iteration, 'restore')}><ArchiveRestore size={15} />恢复迭代</button>}
+          onClick={() => void onChangeIteration(iteration, 'restore')}><ArchiveRestore size={15} />{tr('projects.restoreIteration')}</button>}
         {!frozen && !iteration.active && <button className="button compact" type="button" disabled={iterationBusy}
-          onClick={() => void onChangeIteration(iteration, 'activate')}><CheckCircle2 size={15} />激活迭代</button>}
+          onClick={() => void onChangeIteration(iteration, 'activate')}><CheckCircle2 size={15} />{tr('projects.activateIteration')}</button>}
         {taskActions}
       </div>
-      {!frozen && <ItemActions name={iteration.name} onEdit={onEdit} deletePrompt={`删除迭代「${iteration.name}」及其要素？`} onDelete={onDelete}>
-        <button className="icon-button" type="button" aria-label="归档迭代" title="归档迭代" disabled={iterationBusy}
+      {!frozen && <ItemActions name={iteration.name} onEdit={onEdit} deletePrompt={tr('common.deleteIterationAndItsResources', { name: iteration.name })} onDelete={onDelete}>
+        <button className="icon-button" type="button" aria-label={tr('projects.archiveIteration')} title={tr('projects.archiveIteration')} disabled={iterationBusy}
           onClick={() => void onChangeIteration(iteration, 'archive')}><Archive size={15} aria-hidden="true" /></button>
       </ItemActions>}
     </div></section>
@@ -77,11 +77,11 @@ export function ProjectSummary({ project, projectArchived, projectBusy, activeIt
 }) {
   const projectArchivedAt = project.archivedAt
   return <section className="panel project-summary"><div className="section-icon"><ProjectIcon project={project} size={21} /></div><div className="project-info">
-    <div className="action-row"><h2>{project.name}</h2>{projectArchived && <span className="chip">已归档</span>}</div><p className="mono path">{project.directory}</p>
+    <div className="action-row"><h2>{project.name}</h2>{projectArchived && <span className="chip">{tr('common.archived')}</span>}</div><p className="mono path">{project.directory}</p>
     {!projectArchived && <div className="project-current-iteration">
-      <span className="caption">当前迭代</span>
+      <span className="caption">{tr('projects.currentIteration')}</span>
       {activeIteration ? <><a href={pageHash('projects', project.id, activeIteration.id)}>{activeIteration.name}</a>
-        {activeIteration.schedule && <ScheduleDeadline schedule={activeIteration.schedule} today={today} />}</> : <span className="muted">暂无激活迭代</span>}
+        {activeIteration.schedule && <ScheduleDeadline schedule={activeIteration.schedule} today={today} />}</> : <span className="muted">{tr('projects.noActiveIteration')}</span>}
     </div>}
     {project.testCommand && <div className="command-chip mono"><Terminal size={14} />{[project.testCommand.program, ...project.testCommand.args].join(' ')}</div>}
   </div>
@@ -90,15 +90,14 @@ export function ProjectSummary({ project, projectArchived, projectBusy, activeIt
         {taskActions}
         {projectArchivedAt && <>
           <button className="button compact" type="button" disabled={projectBusy}
-            onClick={() => void onChangeProject(project, 'restore')}><ArchiveRestore size={15} aria-hidden="true" />恢复项目</button>
+            onClick={() => void onChangeProject(project, 'restore')}><ArchiveRestore size={15} aria-hidden="true" />{tr('projects.restoreProject')}</button>
           <button className="button compact danger" type="button" disabled={projectBusy}
             onClick={onDelete}>
-            <Trash2 size={15} aria-hidden="true" />删除项目
-          </button>
+            <Trash2 size={15} aria-hidden="true" />{tr('projects.deleteProject')} </button>
         </>}
       </div>
       {!projectArchived && <ItemActions name={project.name} onEdit={onEdit}>
-        <button className="icon-button" type="button" aria-label="归档项目" title="归档项目" disabled={projectBusy}
+        <button className="icon-button" type="button" aria-label={tr('projects.archiveProject')} title={tr('projects.archiveProject')} disabled={projectBusy}
           onClick={() => void onChangeProject(project, 'archive')}><Archive size={15} aria-hidden="true" /></button>
       </ItemActions>}
     </div>

@@ -1,7 +1,9 @@
+import { tr } from '../i18n/index.ts'
+import { attentionLabels } from '../i18n/labels.ts'
 import type { Iteration } from '../../shared/contracts.ts'
 import { isPlanOverdue } from '../../shared/plans.ts'
 import type { ScheduledTaskBrief } from '../../shared/plans.ts'
-import { attentionLabels, taskAttentionPath } from '../../shared/task-review.ts'
+import { taskAttentionPath } from '../../shared/task-review.ts'
 import type { TaskAttention } from '../../shared/task-review.ts'
 import { pageHash } from '../routes.ts'
 
@@ -21,12 +23,12 @@ export function projectActions({ projectId, iterationId, iterations, tasks, atte
   }
   if (!iterationId) for (const task of tasks) {
     if (task.projectId !== projectId || !task.runId || !isPlanOverdue(task, today)) continue
-    add('已逾期', { key: task.runId, title: task.title || '项目任务', detail: task.endDate, href: pageHash('runs', task.runId) + '?records=1' })
+    add(tr('plans.overdue'), { key: task.runId, title: task.title || tr('projects.projectTasks'), detail: task.endDate, href: pageHash('runs', task.runId) + '?records=1' })
   }
   for (const iteration of iterations) {
     if (iteration.projectId !== projectId || iteration.archivedAt || (iterationId && iteration.id !== iterationId)) continue
     if (!iteration.schedule || !isPlanOverdue(iteration.schedule, today)) continue
-    add('已逾期', { key: iteration.id, title: '迭代 · ' + iteration.name, detail: iteration.schedule.endDate,
+    add(tr('plans.overdue'), { key: iteration.id, title: tr('projects.iterationPrefix') + ' ' + iteration.name, detail: iteration.schedule.endDate,
       iteration, href: pageHash('projects', projectId, iteration.id) })
   }
   return [...groups]

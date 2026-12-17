@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { ChevronRight, Inbox } from 'lucide-react'
 import type { Iteration, Project, RecentProjectTasks } from '../../shared/contracts.ts'
 import type { ScheduledTaskBrief } from '../../shared/plans.ts'
@@ -11,7 +12,7 @@ export function ProjectOverviewList({ openProjects, iterations, taskPlanBrief, a
   openProjects: Project[]; iterations: Iteration[]; taskPlanBrief: ScheduledTaskBrief[]; attention?: TaskAttention[]
   overviewTasks: RecentProjectTasks; today: string; startTask: (project: Project, iteration?: Iteration, firstReadOnly?: boolean) => void
 }) {
-  return <section className="panel project-overview" aria-label="项目总览">
+  return <section className="panel project-overview" aria-label={tr('projects.projectOverview')}>
     <ul className="project-overview-list">{projectOverview(openProjects, iterations, taskPlanBrief, attention).map(({ project, iteration, deadline, pending }) => {
       const schedule = deadline ?? (iteration?.schedule?.status === 'done' ? iteration.schedule : undefined)
       const tasks = overviewTasks[project.id]
@@ -26,18 +27,18 @@ export function ProjectOverviewList({ openProjects, iterations, taskPlanBrief, a
               </a>}
             </div>
           </div>
-          {schedule ? <ScheduleDeadline schedule={schedule} today={today} /> : <span className="project-deadline" data-priority="unscheduled">暂无排期</span>}
+          {schedule ? <ScheduleDeadline schedule={schedule} today={today} /> : <span className="project-deadline" data-priority="unscheduled">{tr('projects.unscheduled')}</span>}
           <div className="project-overview-actions">
             <a className="button compact" href={attentionHash({ projectId: project.id })}
-              aria-label={`${project.name}待我处理${pending ? `，${pending} 项` : ''}`}>
-              <Inbox size={15} aria-hidden="true" />待我处理{pending > 0 && <span className="chip">{pending}</span>}
+              aria-label={tr('common.inboxFor', { name: project.name }) + (pending ? tr('common.itemCount', { total: pending }) : '')}>
+              <Inbox size={15} aria-hidden="true" />{tr('workspace.inbox')}{pending > 0 && <span className="chip">{pending}</span>}
             </a>
             <NewTaskActions primary create={() => startTask(project)} readOnly={() => startTask(project, undefined, true)} />
           </div>
         </div>
         {!!tasks?.length && <div className="project-overview-activity">
-          <span aria-hidden="true">最近任务</span>
-          <ul aria-label={`${project.name}的最近任务`}>{tasks.map(task =>
+          <span aria-hidden="true">{tr('projects.recentTasks')}</span>
+          <ul aria-label={tr('common.recentTasksFor', { name: project.name })}>{tasks.map(task =>
             <li key={task.runId}>
               <a className="ellipsis" href={pageHash('runs', task.runId)} title={task.title}>{task.title}</a>
             </li>)}</ul>
