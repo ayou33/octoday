@@ -19,6 +19,7 @@ import type { RichImage, RichTextValue } from './RichTextContent.tsx'
 import { InstructionMenu } from './InstructionMenu.tsx'
 import { InstructionPreview } from './InstructionPreview.tsx'
 import { flattenInstructionGroups, instructionDeletion, instructionMenuGroups, slashQuery } from './instruction-menu.ts'
+import { pastedImageUrl } from './image-url.ts'
 import { ErrorLine } from '../components/ui.tsx'
 
 const schema = new Schema({ nodes: {
@@ -97,7 +98,6 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
   const dismissedRef = useRef<string | null>(null)
   const selectRef = useRef<(name: string) => void>(() => {})
   useLayoutEffect(() => {
-    const blobUrls = new Set<string>()
     const closeMenu = () => {
       menuRef.current = null
       setMenu(null)
@@ -250,11 +250,7 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
         const { state } = view
         const retained = documentValue(state.tr.deleteSelection().doc).images.length
         if (retained + files.length > maxGoalImages) { setError(tr('tasks.imageLimit', { limit: maxGoalImages })); return true }
-        const nodes = files.map(file => {
-          const src = URL.createObjectURL(file)
-          blobUrls.add(src)
-          return schema.nodes.image.create({ id: crypto.randomUUID(), src, file })
-        })
+        const nodes = files.map(file => schema.nodes.image.create({ id: crypto.randomUUID(), src: pastedImageUrl(file), file }))
         if (text) nodes.unshift(schema.text(text))
         if (nodes.length) view.dispatch(state.tr.replaceSelection(new Slice(Fragment.fromArray(nodes), 0, 0)).scrollIntoView())
         return true
@@ -274,7 +270,7 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
     })
     editor.current = view
     if (autoFocus) view.focus()
-    return () => { editor.current = null; view.destroy(); blobUrls.forEach(url => URL.revokeObjectURL(url)) }
+    return () => { editor.current = null; view.destroy() }
   }, [autoFocus, compact, hideHint, id, placeholder])
 
   useLayoutEffect(() => {

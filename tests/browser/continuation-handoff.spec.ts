@@ -94,6 +94,65 @@ test('快捷续改选择交接时打开执行器步骤并保留输入', { timeou
   assert.deepEqual(errors, [])
 })
 
+test('继续修改的交接步骤和返回后保留粘贴图片', { timeout: 45_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  const cursor = await app.api<Engine>('/config/engines/cursor-default', 'PUT',
+    { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '交接图片项目', directory: h.project })
+  const parent = await waitForRun(app.api, (await app.api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: cursor.id, goal: '原任务',
+  })).id, 'succeeded')
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto(`${app.baseUrl}/#/runs/${parent.id}`)
+  await page.getByRole('button', { name: '继续修改', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '继续修改', exact: true })
+  const goal = dialog.getByRole('textbox', { name: '任务目标', exact: true })
+  await goal.fill('FIXTURE_GOAL_IMAGE')
+  await goal.evaluate(async field => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 4
+    canvas.height = 4
+    const png = await new Promise<Blob>(resolve => canvas.toBlob(blob => resolve(blob!)))
+    const clipboardData = new DataTransfer()
+    clipboardData.items.add(new File([png], 'image.png', { type: 'image/png' }))
+    field.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+  })
+  const editorImage = goal.getByRole('img', { name: '任务图片', exact: true })
+  assert.equal(await editorImage.evaluate(async img => {
+    await (img as HTMLImageElement).decode()
+    return (img as HTMLImageElement).naturalWidth > 0
+  }), true)
+  await dialog.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
+  const handoff = page.getByRole('dialog', { name: '用交接摘要开启新会话', exact: true })
+  const handoffImage = handoff.locator('.handoff-goal').getByRole('img', { name: '任务图片', exact: true })
+  assert.equal(await handoffImage.evaluate(async img => {
+    await (img as HTMLImageElement).decode()
+    return (img as HTMLImageElement).naturalWidth > 0
+  }), true)
+  await page.keyboard.press('Escape')
+  const returned = page.getByRole('dialog', { name: '继续修改', exact: true })
+  const restoredGoal = returned.getByRole('textbox', { name: '任务目标', exact: true })
+  assert.equal(await restoredGoal.getByRole('img', { name: '任务图片', exact: true }).evaluate(async img => {
+    await (img as HTMLImageElement).decode()
+    return (img as HTMLImageElement).naturalWidth > 0
+  }), true)
+  assert.equal(await restoredGoal.getByText('FIXTURE_GOAL_IMAGE', { exact: true }).count(), 1)
+  await returned.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
+  const switched = page.getByRole('dialog', { name: '用交接摘要开启新会话', exact: true })
+  const before = page.url()
+  await switched.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
+  await page.waitForURL(url => url.hash !== new URL(before).hash)
+  const nextId = new URL(page.url()).hash.split('/').at(-1)!
+  const next = await waitForRun(app.api, nextId, 'succeeded')
+  assert.equal(next.continuation?.parentId, parent.id)
+  assert.equal(next.goal, 'FIXTURE_GOAL_IMAGE')
+  assert.equal(next.goalImages?.length, 1)
+  assert.deepEqual(errors, [])
+})
+
 test('只读续改的交接步骤先限制只读执行器并在允许写入后放开', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const cursor = await app.api<Engine>('/config/engines/cursor-default', 'PUT',
