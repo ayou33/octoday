@@ -11,7 +11,7 @@ test('新建任务输入框支持 / 菜单、命令标记和展开预览', { tim
   await app.api('/config/instructions', 'POST', {
     name: 'review', description: '按项目规范检查', body: '按项目规范审查 {{input}}', scope: 'project', projectId: project.id, enabled: true,
   })
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
@@ -78,7 +78,7 @@ test('追加消息单行输入支持 / 菜单和展开预览', { timeout: 45_000
   const project = await app.api<Project>('/config/projects', 'POST', { name: '追加输入项目', directory: h.project })
   const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: engine.id, goal: 'REQUEST_INPUT' })
   await waitForRun(app.api, run.id, 'waiting_approval')
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
   await page.goto(`${app.baseUrl}/#/runs/${run.id}`)
   const form = page.getByRole('form', { name: '引导当前执行' })
@@ -106,7 +106,7 @@ test('继续修改和只读首任务弹窗共用 / 菜单与展开预览', { tim
   const project = await app.api<Project>('/config/projects', 'POST', { name: '续改输入项目', directory: h.project })
   const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: engine.id, goal: '完成原任务' })
   await waitForRun(app.api, run.id, 'succeeded')
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
   await page.goto(`${app.baseUrl}/#/runs/${run.id}`)
   await page.getByRole('button', { name: '继续修改', exact: true }).click()

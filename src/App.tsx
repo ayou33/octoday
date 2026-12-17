@@ -1,3 +1,7 @@
+import { useTranslation } from 'react-i18next'
+import { defaultPreferences } from '../shared/preferences.ts'
+import { serverMessage } from './i18n/server-errors.ts'
+import { browserLanguage, currentLocale, tr } from './i18n/index.ts'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, Inbox, Settings, Settings2, Sparkle } from 'lucide-react'
 import type { Iteration, Project, Run } from '../shared/contracts.ts'
@@ -37,8 +41,8 @@ const workspacePages: Page[] = ['projects', 'runs', 'plans', 'experiences']
 const supportPages: Page[] = ['help', 'about']
 const catalogFreePages = new Set<Page>(['help', 'about'])
 const navigationGroups = [
-  { label: '执行配置', icon: Settings2, pages: ['settings', 'accounts', 'templates', 'commands', 'prompts'] },
-  { label: '系统设置', icon: Settings, pages: ['preferences', 'storage'] },
+  { get label() { return tr('workspace.execution') }, icon: Settings2, pages: ['settings', 'accounts', 'templates', 'commands', 'prompts'] },
+  { get label() { return tr('workspace.system') }, icon: Settings, pages: ['preferences', 'storage'] },
 ] satisfies { label: string; icon: typeof Settings; pages: Page[] }[]
 
 function revealLink(link: Element | null) {
@@ -48,7 +52,8 @@ function revealLink(link: Element | null) {
 function NavigationGroup({ group, page, renderLink }: {
   group: typeof navigationGroups[number]; page: Page; renderLink: (page: Page) => React.ReactNode
 }) {
-  const { label, icon: Icon, pages } = group
+  const { icon: Icon, pages } = group
+  const label = group.label
   const id = useId()
   const links = useRef<HTMLDivElement>(null)
   const active = pages.some(item => item === page)
@@ -77,6 +82,21 @@ export function App() {
   }, [route.page, route.id, route.iterationId])
   const { catalog, preferences, running, runningCount, pendingExperiences, service, serviceError, briefing, taskPlanBrief,
     catalogError, preferencesError, experienceError, activityError, planError, refresh, refreshStatus, acceptPreferences, markRunning } = useWorkspaceData()
+  const { i18n } = useTranslation()
+  useLayoutEffect(() => {
+    const language = preferences.language ?? defaultPreferences.language
+    const apply = () => { void i18n.changeLanguage(language === 'auto' ? browserLanguage() : language) }
+    apply()
+    if (language === 'auto') {
+      window.addEventListener('languagechange', apply)
+      return () => window.removeEventListener('languagechange', apply)
+    }
+  }, [i18n, preferences.language])
+  const locale = currentLocale()
+  useLayoutEffect(() => {
+    document.documentElement.lang = locale.value
+    document.title = locale.title
+  }, [locale])
   const attention = useTaskAttention(preferences.dataDirectory, service === 'ready')
   const usesCatalog = !catalogFreePages.has(route.page)
   const projectId = route.page === 'projects' ? landingProjectId(catalog.projects, route.id) : ''
@@ -109,10 +129,10 @@ export function App() {
     const iteration = catalog.iterations.find(item => item.id === parent.iteration?.id)
     const project = catalog.projects.find(item => item.id === parent.project.id)
     if (!project || (parent.iteration && !iteration)) {
-      throw new Error('来源项目或迭代已删除，无法继续修改')
+      throw new Error(tr('workspace.sourceDeleted'))
     }
-    if (project.archivedAt) throw new Error('请先恢复归档项目')
-    if (iteration?.archivedAt) throw new Error('请先恢复归档迭代')
+    if (project.archivedAt) throw new Error(tr('workspace.restoreTheArchivedProjectFirst'))
+    if (iteration?.archivedAt) throw new Error(tr('workspace.restoreIterationRequired'))
     setTaskTarget({ projectId: parent.project.id, iterationId: parent.iteration?.id, parent, reviewItem, handoffOnly })
   }
 
@@ -123,7 +143,7 @@ export function App() {
   async function newTask(project: Project, iteration?: Iteration, firstReadOnly = false) {
     const from = window.location.hash
     setError('')
-    if (project.archivedAt) { setError('请先恢复归档项目'); return }
+    if (project.archivedAt) { setError(tr('workspace.restoreTheArchivedProjectFirst')); return }
     try {
       const selected = await request<Partial<WorkspaceOption>>(`/workspaces/${encodeURIComponent(project.id)}/default`)
       if (window.location.hash !== from) return
@@ -145,25 +165,26 @@ export function App() {
 
   // 面包屑除最后一级外都可以点击回到对应层级。
   const crumbs: { label: string; href?: string }[] = [
-    { label: '工作区', href: '#/projects' },
+    { label: tr('workspace.workspace'), href: '#/projects' },
     { label: pages[route.page].label, href: route.attention ? attentionHash(route.attention)
       : historyScope ? taskHistoryHash(historyScope) : pageHash(route.page) },
     ...(project ? [{ label: project.name, href: pageHash('projects', project.id) }] : []),
     ...(project && iteration ? [{ label: iteration.name, href: pageHash('projects', project.id, iteration.id) }] : []),
-    ...(route.page === 'runs' && route.id ? [{ label: '任务详情' }] : []),
+    ...(route.page === 'runs' && route.id ? [{ label: tr('workspace.taskDetails') }] : []),
   ]
 
   function navLink(page: Page) {
-    const { label, icon: Icon } = pages[page]
+    const { icon: Icon } = pages[page]
+    const label = pages[page].label
     const live = page === 'runs' && running
     const active = route.page === page
     const badge = page === 'experiences' && pendingExperiences > 0
-      ? { count: pendingExperiences, title: `${pendingExperiences} 条待确认记忆`, prefix: '+' as const }
+      ? { count: pendingExperiences, title: tr('common.memoriesPendingReview', { total: pendingExperiences }), prefix: '+' as const }
       : page === 'runs' && runningCount > 0
-        ? { count: runningCount, title: `${runningCount} 个执行中任务`, prefix: '' as const }
+        ? { count: runningCount, title: tr('common.runningTasks', { total: runningCount }), prefix: '' as const }
         : undefined
     return <a key={page} ref={active ? revealLink : undefined} href={pageHash(page)} aria-current={active ? 'page' : undefined}
-      aria-label={badge ? `${label}，${badge.title}` : undefined} className={active ? 'active' : ''}>
+      aria-label={badge ? tr('common.navigationBadge', { label, badge: badge.title }) : undefined} className={active ? 'active' : ''}>
       {live ? <Sparkle size={18} strokeWidth={1.8} className="nav-running-sparkle" aria-hidden="true" />
         : <Icon size={18} strokeWidth={1.8} />}
       <span>{label}{badge && <span className="nav-badge" title={badge.title}>{badge.prefix}{badge.count}</span>}</span>
@@ -171,17 +192,17 @@ export function App() {
   }
 
   return <div className="app">
-    <aside className="sidebar"><a className="brand" href="#/projects"><img className="brand-logo" src="/octoday-logo.svg" alt="OctoDay 星期八" width={169} height={40} /></a>
-      <nav aria-label="工作区">
+    <aside className="sidebar"><a className="brand" href="#/projects"><img className="brand-logo" src="/octoday-logo.svg" alt={tr('workspace.octoday')} width={169} height={40} /></a>
+      <nav aria-label={tr('workspace.workspace')}>
         <div className="nav-main">
-          <div className="nav-label">工作区</div>
+          <div className="nav-label">{tr('workspace.workspace')}</div>
           <div className="workbench-links">{workspacePages.map(navLink)}</div>
           {navigationGroups.map(group => <NavigationGroup key={group.label} group={group} page={route.page} renderLink={navLink} />)}
         </div>
         <div className="nav-support">{supportPages.map(navLink)}</div>
       </nav>
       <div className="sidebar-footer">
-        <div className="service-indicator"><i data-status={service} aria-hidden="true" /><div><strong>{service === 'ready' ? '本机服务在线' : service === 'loading' ? '正在连接' : '本机服务未连接'}</strong><small>本地数据</small></div></div>
+        <div className="service-indicator"><i data-status={service} aria-hidden="true" /><div><strong>{service === 'ready' ? tr('workspace.localServiceOnline') : service === 'loading' ? tr('workspace.connecting') : tr('workspace.localServiceOffline')}</strong><small>{tr('workspace.localData')}</small></div></div>
       </div>
     </aside>
     <div className="workspace"><header className="topbar"><div className="crumbs">{crumbs.map((crumb, index) =>
@@ -190,23 +211,23 @@ export function App() {
         {crumb.href && index < crumbs.length - 1 ? <a href={crumb.href}>{crumb.label}</a> : <strong>{crumb.label}</strong>}
       </Fragment>)}</div>
       <div className="topbar-actions">{briefing ? <PlanBrief briefing={briefing} />
-        : planError && <a className="button compact plan-brief-fallback" href="#/plans" title={planError}>排期摘要暂不可用</a>}
+        : planError && <a className="button compact plan-brief-fallback" href="#/plans" title={serverMessage(planError)}>{tr('workspace.scheduleUnavailable')}</a>}
         <a className="button compact" aria-current={route.attention && !route.id ? 'page' : undefined} href={attentionHash()}>
-          <Inbox size={16} aria-hidden="true" />待我处理{attention?.items && <span className="chip">{attention.items.length}</span>}
+          <Inbox size={16} aria-hidden="true" />{tr('workspace.inbox')}{attention?.items && <span className="chip">{attention.items.length}</span>}
         </a>
         {preferences.dataDirectory && <TaskNotifications key={preferences.dataDirectory} dataDirectory={preferences.dataDirectory} />}
       </div></header>
       <main ref={viewport} className="workspace-scroll">
         <div className={`main-content${route.page === 'runs' && route.id ? ' run-main' : ''}${route.page === 'preferences' || route.page === 'prompts' || route.page === 'commands' || route.page === 'storage' ? ' preferences-main' : ''}`}>
           <ErrorLine text={error || serviceError} />
-          {usesCatalog && catalogError && <ErrorLine text={`读取项目与配置失败。${catalogError}`} />}
-          {route.page === 'plans' && planError && <ErrorLine text={`刷新排期摘要失败。${planError}`} />}
-          {route.page === 'experiences' && experienceError && <ErrorLine text={`刷新待确认记忆数失败。${experienceError}`} />}
-          {route.page === 'runs' && activityError && <ErrorLine text={`刷新工作台执行状态失败。${activityError}`} />}
-          {route.page === 'preferences' && preferencesError && <ErrorLine text={`读取偏好失败。${preferencesError}`} />}
-          {service === 'loading' ? <div className="loading" role="status">正在连接工作台…</div>
+          {usesCatalog && catalogError && <ErrorLine text={`${tr('common.couldNotLoadProjectsAndSettings')}${catalogError}`} />}
+          {route.page === 'plans' && planError && <ErrorLine text={`${tr('common.couldNotRefreshTheSchedule')}${serverMessage(planError)}`} />}
+          {route.page === 'experiences' && experienceError && <ErrorLine text={`${tr('common.couldNotRefreshPendingMemories')}${serverMessage(experienceError)}`} />}
+          {route.page === 'runs' && activityError && <ErrorLine text={`${tr('common.couldNotRefreshTaskActivity')}${serverMessage(activityError)}`} />}
+          {route.page === 'preferences' && preferencesError && <ErrorLine text={`${tr('common.couldNotLoadPreferences')}${preferencesError}`} />}
+          {service === 'loading' ? <div className="loading" role="status">{tr('workspace.connectingToWorkspace')}</div>
             : usesCatalog && catalogError === undefined && service === 'ready' && route.page !== 'runs'
-              ? <div className="loading" role="status">正在读取项目与配置…</div>
+              ? <div className="loading" role="status">{tr('workspace.loadingProjectsAndSettings')}</div>
               : <PageBoundary key={route.page} label={pages[route.page].label}>
             {route.page === 'projects' && <ProjectsView catalog={catalog} refresh={refresh} projectId={projectId} projectLanding={!route.id} iterationId={route.iterationId}
               taskPlanBrief={taskPlanBrief} overviewTasks={overviewTasks} attention={attention.items} focusElements={route.focusElements} select={(id, iterationId) => go('projects', id, iterationId)}
@@ -218,7 +239,7 @@ export function App() {
               }} />}
             {route.page === 'experiences' && <ExperiencesView key={preferences.dataDirectory + ':' + route.id} initialProject={route.id} catalog={catalog} refresh={refresh} taskRunning={running} />}
             {route.page === 'runs' && <>
-              {route.id && route.attention && <a className="button compact attention-return" href={attentionHash(route.attention)}>返回待我处理</a>}
+              {route.id && route.attention && <a className="button compact attention-return" href={attentionHash(route.attention)}>{tr('workspace.backToInbox')}</a>}
               {route.id && <RunView key={`${route.id}-${runVersion}`} id={route.id} followOutput={preferences.followOutput} setArchived={setArchived} onContinue={continueTask} onEdit={editTask}
                 onNewTask={run => setTaskTarget({ projectId: run.project.id, iterationId: run.iteration?.id, workspaceDirectory: run.workspaceDirectory, chooseProjectScope: true })} optimizer={catalog.promptOptimizer} catalog={catalog}
                 onScheduleSaved={refreshStatus}

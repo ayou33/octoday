@@ -1,9 +1,11 @@
+import { taskTypeDefinition, themeOptions } from '../i18n/labels.ts'
+import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Check as CheckIcon, CheckCircle2, Monitor, Moon, Sun } from 'lucide-react'
-import { taskTypeDefinition } from '../../shared/context.ts'
+
 import type { Catalog } from '../../shared/contracts.ts'
-import { defaultPreferences, sessionWaitLimits, themeOptions } from '../../shared/preferences.ts'
+import { defaultPreferences, languageOptions, sessionWaitLimits } from '../../shared/preferences.ts'
 import type { Preferences } from '../../shared/preferences.ts'
 import { request } from '../api.ts'
 import { applyTheme, watchSystemTheme } from './theme.ts'
@@ -15,7 +17,7 @@ export function PreferencesView({ preferences, catalog, onSave }: {
   preferences: Preferences; catalog: Catalog; onSave: (preferences: Preferences) => void
 }) {
   const [draft, setDraft] = useState<Preferences>(() => ({
-    ...preferences, theme: preferences.theme ?? 'auto', sessionWaitSeconds: preferences.sessionWaitSeconds ?? defaultPreferences.sessionWaitSeconds,
+    ...preferences, language: preferences.language ?? defaultPreferences.language, theme: preferences.theme ?? 'auto', sessionWaitSeconds: preferences.sessionWaitSeconds ?? defaultPreferences.sessionWaitSeconds,
     defaultEngineId: hasExecutor(catalog, preferences.defaultEngineId) ? preferences.defaultEngineId : '',
   }))
   const [busy, setBusy] = useState(false)
@@ -47,8 +49,9 @@ export function PreferencesView({ preferences, catalog, onSave }: {
     setSaved(false)
     try {
       const result = await request<Preferences>('/preferences', 'PUT', draft)
-      if (!result.theme) throw new Error('当前 OctoDay 服务版本较旧，请重启服务后再保存主题。')
-      if (result.sessionWaitSeconds === undefined) throw new Error('当前 OctoDay 服务版本较旧，请重启服务后再保存会话响应等待时间。')
+      if (!result.theme) throw new Error(tr('preferences.themeUpgradeRequired'))
+      if (result.sessionWaitSeconds === undefined) throw new Error(tr('preferences.timeoutUpgradeRequired'))
+      if (!result.language && draft.language !== defaultPreferences.language) throw new Error(tr('preferences.languageUpgradeRequired'))
       setDraft(result)
       onSave(result)
       setSaved(true)
@@ -57,11 +60,17 @@ export function PreferencesView({ preferences, catalog, onSave }: {
   }
 
   return <>
-    <SectionHeading title="偏好设置" description="管理外观和工作台的默认行为。" />
+    <SectionHeading title={tr('preferences.preferences')} description={tr('preferences.pageDescription')} />
     <form className="stack" onSubmit={submit}>
-      <section className="panel"><div className="panel-header"><div><h2>外观</h2><p>选择工作台主题。跟随系统时会随操作系统自动切换，保存后保留。</p></div></div>
+      <section className="panel"><div className="panel-header"><div><h2>{tr('preferences.appearance')}</h2><p>{tr('preferences.chooseAThemeSystemFollowsYour')}</p></div></div>
         <div className="preference-fields">
-          <div className="theme-options" role="radiogroup" aria-label="主题">
+          <Field label={tr('preferences.language')} detail={tr('preferences.languageHint')}>
+            <select value={draft.language} disabled={busy} onChange={event => edit({ language: event.target.value as Preferences['language'] })}>
+              <option value="auto">{tr('preferences.followBrowser')}</option>
+              {languageOptions.map(({ value, name }) => <option key={value} value={value}>{name}</option>)}
+            </select>
+          </Field>
+          <div className="theme-options" role="radiogroup" aria-label={tr('preferences.theme')}>
             {themeOptions.map(({ value, label, hint }) => {
               const Icon = themeIcons[value]
               const active = draft.theme === value
@@ -73,33 +82,33 @@ export function PreferencesView({ preferences, catalog, onSave }: {
               </button>
             })}
           </div>
-          {themeStale && <p className="caption">当前 OctoDay 服务版本较旧，未返回主题设置。请重启服务后再保存主题。</p>}
+          {themeStale && <p className="caption">{tr('preferences.thisServiceDidNotReturnA')}</p>}
         </div>
       </section>
-      <section className="panel"><div className="panel-header"><h2>默认偏好</h2></div>
+      <section className="panel"><div className="panel-header"><h2>{tr('preferences.defaults')}</h2></div>
         <div className="preference-fields">
           <div className="form-columns">
-            <Field label="默认执行器"><select value={draft.defaultEngineId} disabled={busy} onChange={event => edit({ defaultEngineId: event.target.value })}>
-              <option value="">自动选择本机可用引擎</option><ExecutorOptions catalog={catalog} />
+            <Field label={tr('preferences.defaultExecutor')}><select value={draft.defaultEngineId} disabled={busy} onChange={event => edit({ defaultEngineId: event.target.value })}>
+              <option value="">{tr('preferences.automaticEngine')}</option><ExecutorOptions catalog={catalog} />
             </select></Field>
-            <Field label="默认任务类型" detail={taskTypeDefinition(draft.defaultTaskType)?.hint}><select value={draft.defaultTaskType} disabled={busy} onChange={event => edit({ defaultTaskType: event.target.value as Preferences['defaultTaskType'] })}>
-              <option value="">由 Agent 根据目标判断</option><TaskTypeOptions />
+            <Field label={tr('preferences.defaultTaskType')} detail={taskTypeDefinition(draft.defaultTaskType)?.hint ?? ''}><select value={draft.defaultTaskType} disabled={busy} onChange={event => edit({ defaultTaskType: event.target.value as Preferences['defaultTaskType'] })}>
+              <option value="">{tr('preferences.letTheAgentDecideBasedOn')}</option><TaskTypeOptions />
             </select></Field>
           </div>
-          <Field label="会话响应等待时间（秒）" detail="用于本机任务创建、恢复或分支会话。默认 60 秒。"><input type="number" required
+          <Field label={tr('preferences.sessionTimeoutSeconds')} detail={tr('preferences.sessionTimeoutHint')}><input type="number" required
             min={sessionWaitLimits.min} max={sessionWaitLimits.max} step={1} disabled={busy}
             value={Number.isNaN(draft.sessionWaitSeconds) ? '' : draft.sessionWaitSeconds}
             onChange={event => edit({ sessionWaitSeconds: event.target.valueAsNumber })} /></Field>
-          <Field label="最近任务显示数量" detail="用于项目页和迭代页。默认显示 5 条。"><input type="number" required min={1} max={30} step={1} disabled={busy}
+          <Field label={tr('preferences.recentTasksToShow')} detail={tr('preferences.projectAndIterationPagesShow5')}><input type="number" required min={1} max={30} step={1} disabled={busy}
             value={Number.isNaN(draft.recentTaskLimit) ? '' : draft.recentTaskLimit} onChange={event => edit({ recentTaskLimit: event.target.valueAsNumber })} /></Field>
-          <Check checked={draft.followOutput} onChange={followOutput => { if (!busy) edit({ followOutput }) }}>打开任务时跟随最新输出</Check>
+          <Check checked={draft.followOutput} onChange={followOutput => { if (!busy) edit({ followOutput }) }}>{tr('preferences.followOutput')}</Check>
         </div>
       </section>
       <ErrorLine text={error} />
       <div className="preference-actions">
-        {saved && <span className="preference-saved" role="status"><CheckCircle2 size={16} />已保存</span>}
-        <button type="button" className="button" disabled={busy} onClick={() => edit({ ...defaultPreferences, dataDirectory: draft.dataDirectory })}>恢复默认偏好</button>
-        <button className="button primary" disabled={busy}>{busy ? '正在保存…' : '保存配置'}</button>
+        {saved && <span className="preference-saved" role="status"><CheckCircle2 size={16} />{tr('common.saved')}</span>}
+        <button type="button" className="button" disabled={busy} onClick={() => edit({ ...defaultPreferences, dataDirectory: draft.dataDirectory })}>{tr('preferences.restoreDefaults')}</button>
+        <button className="button primary" disabled={busy}>{busy ? tr('preferences.saving') : tr('preferences.saveSettings')}</button>
       </div>
     </form>
   </>

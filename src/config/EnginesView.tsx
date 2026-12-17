@@ -1,3 +1,5 @@
+import { serverMessage } from '../i18n/server-errors.ts'
+import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
 import { Cable, CircleCheck, CircleDashed, CircleHelp, CircleX, LoaderCircle, LogIn, Plus, Terminal, TriangleAlert, Unplug } from 'lucide-react'
 import { engineGuides, engineHealthStatus, engineProviders } from '../../shared/engines.ts'
@@ -13,10 +15,10 @@ import type { Props } from '../components/config.tsx'
 type EngineCheck = EngineHealth | { error: string } | 'loading'
 
 const engineStatuses = {
-  idle: { label: '尚未检查', icon: CircleDashed }, loading: { label: '检查中', icon: LoaderCircle },
-  missing: { label: '未找到 CLI', icon: CircleX }, disconnected: { label: '连接失败', icon: Unplug },
-  login: { label: '待登录', icon: LogIn }, unknown: { label: '认证待确认', icon: CircleHelp },
-  ready: { label: '已就绪', icon: CircleCheck }, error: { label: '检查失败', icon: TriangleAlert },
+  idle: { get label() { return tr('config.notChecked') }, icon: CircleDashed }, loading: { get label() { return tr('config.checking') }, icon: LoaderCircle },
+  missing: { get label() { return tr('config.cliMissing') }, icon: CircleX }, disconnected: { get label() { return tr('config.connectionFailed') }, icon: Unplug },
+  login: { get label() { return tr('config.signInRequired') }, icon: LogIn }, unknown: { get label() { return tr('config.authenticationUnconfirmed') }, icon: CircleHelp },
+  ready: { get label() { return tr('config.ready') }, icon: CircleCheck }, error: { get label() { return tr('config.checkFailed') }, icon: TriangleAlert },
 }
 
 function engineStatus(check: EngineCheck | undefined): keyof typeof engineStatuses {
@@ -29,17 +31,17 @@ function engineStatus(check: EngineCheck | undefined): keyof typeof engineStatus
 function CursorModelField({ model, onChange }: { model: string; onChange: (model: string) => void }) {
   const [selection, setSelection] = useState(() => !model ? 'default' : model.toLowerCase() === 'auto' ? 'auto' : 'custom')
   return <>
-    <Field label="模型" detail="Auto 由 Cursor 为任务选择模型。沿用默认模型时使用 CLI 当前的模型设置。">
+    <Field label={tr('config.model')} detail={tr('config.autoLetsCursorChoosePerTask')}>
       <select value={selection} onChange={event => {
         setSelection(event.target.value)
         onChange(event.target.value === 'auto' ? 'auto' : '')
       }}>
-        <option value="default">沿用 Cursor CLI 默认模型</option>
-        <option value="auto">Auto（由 Cursor 自动选择）</option>
-        <option value="custom">自定义模型 ID</option>
+        <option value="default">{tr('config.cursorCliDefault')}</option>
+        <option value="auto">{tr('config.autoChosenByCursor')}</option>
+        <option value="custom">{tr('config.customModelId')}</option>
       </select>
     </Field>
-    {selection === 'custom' && <Field label="模型 ID"><input required className="mono" value={model} onChange={event => onChange(event.target.value)} /></Field>}
+    {selection === 'custom' && <Field label={tr('config.modelId')}><input required className="mono" value={model} onChange={event => onChange(event.target.value)} /></Field>}
   </>
 }
 
@@ -71,21 +73,21 @@ function EngineRow({ engine, local, projectId, refresh, onEdit, onDelete }: {
   const authExecutable = guide.authExecutable ? health?.authExecutable : executable
   const codexHome = health?.codexHome ?? local?.codexHome
   const diagnostics = health && [
-    { name: 'CLI', label: health.installed ? '已找到' : '未找到', tone: health.installed ? 'ready' : 'missing' },
-    { name: '协议', label: health.connected ? '已连接' : health.installed ? '连接失败' : '待检查', tone: health.connected ? 'ready' : health.installed ? 'disconnected' : 'idle' },
-    { name: '认证', label: health.auth === 'ready' ? '已认证' : health.auth === 'required' ? '需要登录' : health.connected ? '待确认' : '待检查',
+    { name: 'CLI', label: health.installed ? tr('config.found') : tr('tasks.notFound'), tone: health.installed ? 'ready' : 'missing' },
+    { name: tr('config.protocol'), label: health.connected ? tr('config.connected') : health.installed ? tr('config.connectionFailed') : tr('config.pendingCheck'), tone: health.connected ? 'ready' : health.installed ? 'disconnected' : 'idle' },
+    { name: tr('config.authentication'), label: health.auth === 'ready' ? tr('config.authenticated') : health.auth === 'required' ? tr('tasks.requiresSignIn') : health.connected ? tr('labels.pending') : tr('config.pendingCheck'),
       tone: health.auth === 'ready' ? 'ready' : health.auth === 'required' ? 'login' : health.connected ? 'unknown' : 'idle' },
-    ...(health.projectId ? [{ name: '项目会话', label: health.sessionReady ? '配置已应用' : health.sessionReady === false ? '检查失败' : '待检查',
+    ...(health.projectId ? [{ name: tr('config.projectSession'), label: health.sessionReady ? tr('config.settingsApplied') : health.sessionReady === false ? tr('config.checkFailed') : tr('config.pendingCheck'),
       tone: health.sessionReady ? 'ready' : health.sessionReady === false ? 'error' : 'idle' }] : []),
   ]
-  const note = check && check !== 'loading' && 'error' in check ? check.error : health?.message
+  const note = check && check !== 'loading' && 'error' in check ? check.error : health?.message && serverMessage(health.message)
   return <article className="settings-row" aria-label={engine.name}>
     <div className="list-row engine-row"><div className="list-icon"><Terminal size={17} /></div><div className="list-description">
       <strong><span>{engine.name}</span>{engine.name !== guide.name && <span className="chip">{guide.name}</span>}
         <span className={`engine-badge engine-tone-${status}`} role="status"><Icon size={14} aria-hidden="true" />{label}</span></strong>
-      <div className="ellipsis muted">{guide.model === 'cursor' && engine.model.toLowerCase() === 'auto' ? 'Auto' : engine.model || 'CLI 默认模型'} · {modes[engine.mode]} · {executable ? '已发现本机 CLI' : engine.executable || '自动查找 CLI'}</div></div>
+      <div className="ellipsis muted">{guide.model === 'cursor' && engine.model.toLowerCase() === 'auto' ? 'Auto' : engine.model || tr('config.cliDefaultModel')} · {modes[engine.mode]} · {executable ? tr('config.localCliFound') : engine.executable || tr('config.detectCli')}</div></div>
       <div className="action-row engine-actions">
-        <button className="button compact" disabled={status === 'loading'} onClick={() => { void inspect() }}>{status === 'loading' ? '检查中…' : '检查连接'}</button>
+        <button className="button compact" disabled={status === 'loading'} onClick={() => { void inspect() }}>{status === 'loading' ? tr('config.checkingProgress') : tr('config.checkConnection')}</button>
         <ItemActions name={engine.name} onEdit={onEdit} onDelete={onDelete} />
       </div>
     </div>
@@ -97,13 +99,13 @@ function EngineRow({ engine, local, projectId, refresh, onEdit, onDelete }: {
       {health?.workingDirectory && <p className="mono path" title={health.workingDirectory}>{health.workingDirectory}</p>}
       {executable && <p className="mono path">{[health?.version, executable].filter(Boolean).join(' · ')}</p>}
       <details className="engine-guide" open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
-        <DisclosureSummary>连接指引</DisclosureSummary>
+        <DisclosureSummary>{tr('config.connectionHelp')}</DisclosureSummary>
         <div className="engine-guide-body">
           <p>{guide.setup}</p>
-          <p>已登录时可先核对下方命令是否使用同一个 CLI 和系统账户。若刚修改 PATH，请从已更新环境的终端重启工作台。</p>
-          {guide.status && <EngineCommand key={`${authExecutable}-${codexHome}-status`} label="查看状态" command={guide.status} executable={authExecutable} codexHome={codexHome} />}
-          <EngineCommand key={`${authExecutable}-${codexHome}-login`} label="在终端登录" command={guide.login} executable={authExecutable} codexHome={codexHome} />
-          <ExternalLink href={guide.docs}>安装与连接文档</ExternalLink>
+          <p>{tr('config.ifSignedInCheckTheCli')}</p>
+          {guide.status && <EngineCommand key={`${authExecutable}-${codexHome}-status`} label={tr('config.viewStatus')} command={guide.status} executable={authExecutable} codexHome={codexHome} />}
+          <EngineCommand key={`${authExecutable}-${codexHome}-login`} label={tr('tasks.signInFromATerminal')} command={guide.login} executable={authExecutable} codexHome={codexHome} />
+          <ExternalLink href={guide.docs}>{tr('config.setupGuide')}</ExternalLink>
         </div>
       </details>
     </div>
@@ -120,41 +122,41 @@ export function EnginesView({ catalog, refresh }: Props) {
   const engineRow = ({ engine, local }: (typeof choices)[number]) => <EngineRow engine={engine} local={local} projectId={projectId} refresh={refresh}
     key={JSON.stringify([engine, local?.executable, projectId])} onEdit={() => setEngineEdit(engine)} onDelete={() => remove('engines', engine.id, refresh)} />
   return <>
-    <SectionHeading title="引擎与 API" description="配置本地 Agent、厂商 API 和任务授权。" />
+    <SectionHeading title={tr('common.enginesApis')} description={tr('config.enginesDescription')} />
     <div className="stack">
-      <section className="panel"><div className="panel-header"><div className="icon-heading"><div className="section-icon"><Cable size={20} /></div><div><h2>本地 Agent</h2><p>已就绪和已安装的引擎优先显示。点击「检查连接」查看 CLI、协议和认证状态。</p></div></div><button className="button" onClick={() => setEngineEdit(blankEngine)}><Plus size={16} />添加配置</button></div>
-        {!!catalog.projects.length && <div className="preference-fields"><Field label="连接检查目录" detail="选择项目后，会在其工作目录验证会话启动、模型和运行模式。">
+      <section className="panel"><div className="panel-header"><div className="icon-heading"><div className="section-icon"><Cable size={20} /></div><div><h2>{tr('common.localAgents')}</h2><p>{tr('config.engineOrderHint')}</p></div></div><button className="button" onClick={() => setEngineEdit(blankEngine)}><Plus size={16} />{tr('config.addConfiguration')}</button></div>
+        {!!catalog.projects.length && <div className="preference-fields"><Field label={tr('config.testDirectory')} detail={tr('config.chooseAProjectToVerifySession')}>
           <select value={projectId} onChange={event => setSelectedProject(event.target.value)}>
-            <option value="">工作台目录</option>{catalog.projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
+            <option value="">{tr('config.workspaceDirectory')}</option>{catalog.projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
           </select>
         </Field></div>}
         {choices.filter(({ local }) => local?.executable !== null).map(engineRow)}
         {missing.length > 0 && <details className="missing-engines">
-          <DisclosureSummary>未找到 CLI 的引擎 <span className="chip">{missing.length}</span></DisclosureSummary>
+          <DisclosureSummary>{tr('config.enginesWithMissingClis')} <span className="chip">{missing.length}</span></DisclosureSummary>
           {missing.map(engineRow)}
         </details>}
-        {!catalog.engines.length && <Empty icon={Cable} title="暂无 Agent 配置" />}
+        {!catalog.engines.length && <Empty icon={Cable} title={tr('config.noAgentsConfigured')} />}
       </section>
       <ModelApisPanel profiles={catalog.modelApis ?? []} refresh={refresh} />
     </div>
-    {engineEdit && editingGuide && <Editor kind="engines" value={engineEdit} close={() => setEngineEdit(null)} refresh={refresh} title={engineEdit.id ? '编辑 Agent 配置' : '添加 Agent 配置'}>
-      <Field label="配置名称"><input required value={engineEdit.name} onChange={event => setEngineEdit({ ...engineEdit, name: event.target.value })} /></Field>
-      <div className="form-columns"><Field label="引擎"><select value={engineEdit.provider} onChange={event => setEngineEdit({ ...engineEdit, provider: event.target.value as Engine['provider'], executable: '', model: '', inferenceLocation: undefined })}>
+    {engineEdit && editingGuide && <Editor kind="engines" value={engineEdit} close={() => setEngineEdit(null)} refresh={refresh} title={engineEdit.id ? tr('config.editAgent') : tr('config.addAgent')}>
+      <Field label={tr('config.configurationName')}><input required value={engineEdit.name} onChange={event => setEngineEdit({ ...engineEdit, name: event.target.value })} /></Field>
+      <div className="form-columns"><Field label={tr('config.engine')}><select value={engineEdit.provider} onChange={event => setEngineEdit({ ...engineEdit, provider: event.target.value as Engine['provider'], executable: '', model: '', inferenceLocation: undefined })}>
         {engineProviders.map(provider => <option key={provider} value={provider}>{engineGuides[provider].name}</option>)}
-      </select></Field><Field label="默认运行模式"><select value={engineEdit.mode} onChange={event => setEngineEdit({ ...engineEdit, mode: event.target.value as Engine['mode'] })}>
+      </select></Field><Field label={tr('config.defaultMode')}><select value={engineEdit.mode} onChange={event => setEngineEdit({ ...engineEdit, mode: event.target.value as Engine['mode'] })}>
         {Object.entries(modes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select></Field></div>
-      <Field label="默认授权模式" detail="处理引擎提交给工作台的工具权限请求。自动允许适用于引擎提供的单次授权。">
+      <Field label={tr('config.defaultApprovalMode')} detail={tr('config.appliesToToolRequestsSentBy')}>
         <select value={engineEdit.approvalMode ?? 'manual'} onChange={event => setEngineEdit({ ...engineEdit, approvalMode: event.target.value as ApprovalMode })}><ApprovalOptions /></select>
       </Field>
-      <Field label="CLI 路径或命令名" detail={`留空时自动查找。${editingGuide.setup}`}><input className="mono" placeholder={editingGuide.commands[0]} value={engineEdit.executable} onChange={event => setEngineEdit({ ...engineEdit, executable: event.target.value })} /></Field>
-      <ExternalLink href={editingGuide.docs}>安装与连接文档</ExternalLink>
+      <Field label={tr('config.cliPathOrCommand')} detail={tr('config.autoDetect', { hint: editingGuide.setup })}><input className="mono" placeholder={editingGuide.commands[0]} value={engineEdit.executable} onChange={event => setEngineEdit({ ...engineEdit, executable: event.target.value })} /></Field>
+      <ExternalLink href={editingGuide.docs}>{tr('config.setupGuide')}</ExternalLink>
       {editingGuide.model === 'cursor' ? <CursorModelField model={engineEdit.model} onChange={model => setEngineEdit({ ...engineEdit, model })} />
-        : <Field label="模型 ID" detail="留空使用引擎默认模型。"><input className="mono" value={engineEdit.model} onChange={event => setEngineEdit({ ...engineEdit, model: event.target.value })} /></Field>}
-      <Field label="经验提炼的推理去向" detail="仅在确认模型和工具都在本机处理数据时选择本地推理。"><select value={engineEdit.inferenceLocation ?? 'cloud'}
+        : <Field label={tr('config.modelId')} detail={tr('config.leaveBlankForTheDefaultModel')}><input className="mono" value={engineEdit.model} onChange={event => setEngineEdit({ ...engineEdit, model: event.target.value })} /></Field>}
+      <Field label={tr('config.whereLessonsAreGenerated')} detail={tr('config.chooseLocalOnlyIfBothThe')}><select value={engineEdit.inferenceLocation ?? 'cloud'}
         onChange={event => setEngineEdit({ ...engineEdit, inferenceLocation: event.target.value === 'local' ? 'local' : 'cloud' })}>
-        <option value="cloud">云端推理或去向未知</option>
-        <option value="local">本地推理</option>
+        <option value="cloud">{tr('config.cloudOrUnknown')}</option>
+        <option value="local">{tr('config.localInference')}</option>
       </select></Field>
     </Editor>}
   </>

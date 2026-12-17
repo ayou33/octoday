@@ -1,3 +1,6 @@
+import { presetFixInstruction } from '../../shared/instructions.ts'
+import { serverMessage } from '../i18n/server-errors.ts'
+import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import { Ban, BookOpen, ChevronRight, ExternalLink, FolderOpen, Monitor, Plus, Power, RefreshCw, SquareSlash, User, Wrench } from 'lucide-react'
 import type { Instruction, InstructionChoice, Project, Skill, SkillSourceStatus } from '../../shared/contracts.ts'
@@ -16,7 +19,7 @@ const blankInstruction = (): Instruction => ({
 })
 
 const sourceStatusLabels: Record<SkillSourceState, string> = {
-  ok: '正常', missing: '目录不存在', error: '读取失败', disabled: '已停用',
+  get ok() { return tr('config.ok') }, get missing() { return tr('config.directoryMissing') }, get error() { return tr('config.readFailed') }, get disabled() { return tr('labels.disabled') },
 }
 
 type CommandsTab = 'instructions' | 'skills' | 'mcp'
@@ -67,7 +70,7 @@ export function CommandsView({ catalog, refresh }: Props) {
   const projects = catalog.projects
   const skills = catalog.skills ?? []
   const skillSources = catalog.skillSources ?? []
-  const projectName = (id?: string) => projects.find(project => project.id === id)?.name ?? '已删除项目'
+  const projectName = (id?: string) => projects.find(project => project.id === id)?.name ?? tr('config.deletedProject')
   const inScope = (itemScope: 'global' | 'project', projectId?: string) =>
     scope === 'all' || (scope === 'global' ? itemScope === 'global' : projectId === scope)
   const visible = catalog.instructions.filter(item => inScope(item.scope, item.projectId))
@@ -75,7 +78,7 @@ export function CommandsView({ catalog, refresh }: Props) {
   const sourceErrors = skillSources.filter(source => source.status === 'error')
   const choices: InstructionChoice[] = [...catalog.instructions, ...skills]
   const conflictContexts = [
-    { id: 'global', label: '全局', conflicts: instructionConflicts(choices, undefined) },
+    { id: 'global', label: tr('config.global'), conflicts: instructionConflicts(choices, undefined) },
     ...projects.map(project => ({
       id: project.id, label: project.name,
       conflicts: instructionConflicts(choices, project.id).filter(conflict =>
@@ -84,12 +87,12 @@ export function CommandsView({ catalog, refresh }: Props) {
   ].filter(context => context.conflicts.length > 0)
   const skillScopeLabel = (item: Skill) => {
     if (skillProjectScoped(item)) return projectName(item.projectId)
-    return item.level === 'manual' ? '系统' : '用户'
+    return item.level === 'manual' ? tr('config.system') : tr('config.user')
   }
   const choiceLabel = (item: InstructionChoice) => {
-    if (isSkill(item)) return `${item.title || item.name}（${skillScopeLabel(item)}技能 · ${item.path}）`
-    if (item.builtin) return `${item.name}（内置指令）`
-    return `${item.name}（${instructionScope(item) === 'project' ? `${projectName(item.projectId)} · 项目指令` : '全局指令'}）`
+    if (isSkill(item)) return tr('config.skillSource', { name: item.title || item.name, scope: skillScopeLabel(item), source: item.path })
+    if (item.builtin) return tr('config.builtInName', { name: item.name })
+    return `${item.name}（${instructionScope(item) === 'project' ? tr('config.projectCommand', { project: projectName(item.projectId) }) : tr('config.globalCommands')}）`
   }
   const skillGroups = (() => {
     const groups = new Map<string, SkillGroup>()
@@ -104,7 +107,7 @@ export function CommandsView({ catalog, refresh }: Props) {
       }
       groups.set(key, {
         key,
-        label: projectScoped ? project?.name ?? '已删除项目' : skill.level === 'user' ? '用户' : '系统',
+        label: projectScoped ? project?.name ?? tr('config.deletedProject') : skill.level === 'user' ? tr('config.user') : tr('config.system'),
         kind: projectScoped ? 'project' : skill.level === 'user' ? 'user' : 'system',
         ...(project ? { project } : {}),
         skills: [skill],
@@ -125,7 +128,7 @@ export function CommandsView({ catalog, refresh }: Props) {
         continue
       }
       groups.set(key, {
-        key, label: projectScoped ? project?.name ?? '已删除项目' : '全局',
+        key, label: projectScoped ? project?.name ?? tr('config.deletedProject') : tr('config.global'),
         ...(project ? { project } : {}), instructions: [item],
       })
     }
@@ -146,7 +149,7 @@ export function CommandsView({ catalog, refresh }: Props) {
       const existing = groups.get(key)
       if (existing) existing.sources.push(source)
       else groups.set(key, {
-        key, label: source.projectId ? projectName(source.projectId) : '全局与用户目录',
+        key, label: source.projectId ? projectName(source.projectId) : tr('config.globalAndUserDirectories'),
         ...(source.projectId ? { projectId: source.projectId } : {}), sources: [source],
       })
     }
@@ -170,86 +173,86 @@ export function CommandsView({ catalog, refresh }: Props) {
   async function addSource() {
     if (!sourceDraft) return
     const value = sourceDraft.path.trim()
-    if (!value) throw new Error('请输入扫描目录路径')
-    if (!absolutePath(value)) throw new Error('请输入绝对路径，例如 /path/to/skills 或 C:\\path\\to\\skills')
+    if (!value) throw new Error(tr('config.enterAScanDirectory'))
+    if (!absolutePath(value)) throw new Error(tr('config.enterAnAbsolutePathEG'))
     await request('/skills/sources', 'POST', { path: value, projectId: sourceDraft.projectId || null })
     await refresh()
     setSourceDraft(null)
   }
 
   return <>
-    <SectionHeading title="指令与技能" description="管理可复用的 / 指令与提示词片段，并查看按来源分组的本地技能。" />
+    <SectionHeading title={tr('common.commandsSkills')} description={tr('config.commandsDescription')} />
     <div className="stack commands-view">
-      <div className="commands-tabs" role="tablist" aria-label="指令与技能分类">
+      <div className="commands-tabs" role="tablist" aria-label={tr('config.commandAndSkillCategories')}>
         {([
-          { key: 'instructions', label: '指令' },
-          { key: 'skills', label: '技能' },
-          { key: 'mcp', label: 'MCP（待开发）' },
+          { key: 'instructions', label: tr('config.commands') },
+          { key: 'skills', label: tr('config.skills') },
+          { key: 'mcp', label: tr('config.mcpPlanned') },
         ] as const).map(item => <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className={tab === item.key ? 'active' : undefined}
           onClick={() => setTab(item.key)}>{item.label}</button>)}
       </div>
       {tab === 'instructions' && <section className="skill-groups-section instruction-groups-section">
         <div className="commands-toolbar skill-groups-toolbar">
-          <p className="caption">通过 /名称 引用提示词正文，支持 {instructionInputPlaceholder} 占位符和同一行参数。</p>
+          <p className="caption">{tr('config.useNameToInsertAPrompt')} {instructionInputPlaceholder} {tr('config.commandArgumentsHint')}</p>
           <div className="action-row instruction-toolbar-actions">
             {catalog.instructions.length > 0 && <div className="commands-filter">
-              <label htmlFor="commands-scope">显示范围</label>
+              <label htmlFor="commands-scope">{tr('config.scope')}</label>
               <select id="commands-scope" value={scope} onChange={event => setScope(event.target.value)}>
-                <option value="all">全部指令</option>
-                <option value="global">全局</option>
+                <option value="all">{tr('config.allCommands')}</option>
+                <option value="global">{tr('config.global')}</option>
                 {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
               </select>
             </div>}
-            <button type="button" className="button primary" onClick={() => setEdit(blankInstruction())}><Plus size={17} />新建指令</button>
+            <button type="button" className="button primary" onClick={() => setEdit(blankInstruction())}><Plus size={17} />{tr('config.newCommand')}</button>
           </div>
         </div>
         {instructionGroups.map(group => <section className="panel skill-group instruction-group" key={group.key}>
           <div className="skill-group-header">
             {group.project ? <ProjectIcon project={group.project} size={16} /> : <SquareSlash size={15} aria-hidden="true" />}
             <h2>{group.label}</h2>
-            <span className="caption">{group.instructions.length} 条指令</span>
+            <span className="caption">{group.instructions.length} {tr('config.commandCount')}</span>
           </div>
           {group.instructions.map(item => <InstructionRow key={item.id} item={item} onEdit={() => setEdit(item)} refresh={refresh} />)}
         </section>)}
-        {!catalog.instructions.length && <section className="panel"><Empty icon={SquareSlash} title="还没有自定义指令"
-          action={<button type="button" className="button" onClick={() => setEdit(blankInstruction())}>新建指令</button>}>
-          创建后可在任务目标中通过 /名称 引用。</Empty></section>}
-        {!visible.length && catalog.instructions.length > 0 && <p className="caption">当前范围内没有指令。</p>}
+        {!catalog.instructions.length && <section className="panel"><Empty icon={SquareSlash} title={tr('config.noCustomCommands')}
+          action={<button type="button" className="button" onClick={() => setEdit(blankInstruction())}>{tr('config.newCommand')}</button>}>
+          {tr('config.createACommandAndTypeName')}</Empty></section>}
+        {!visible.length && catalog.instructions.length > 0 && <p className="caption">{tr('config.noCommandsInThisScope')}</p>}
       </section>}
       {tab === 'skills' && <section className="skill-groups-section">
         <div className="commands-toolbar skill-groups-toolbar">
-          <p className="caption">按用户、系统和项目分组；停用后不会出现在新的 / 输入中。</p>
+          <p className="caption">{tr('config.groupedByUserSystemAndProject')}</p>
           <div className="action-row">
-            <button type="button" className="button compact" onClick={() => setManageSources(true)}><FolderOpen size={15} />管理目录</button>
+            <button type="button" className="button compact" onClick={() => setManageSources(true)}><FolderOpen size={15} />{tr('config.manageDirectories')}</button>
             <button type="button" className="button compact" disabled={refreshing} onClick={() => void refreshScan()}>
-              <RefreshCw size={15} />{refreshing ? '正在扫描…' : '刷新扫描'}
+              <RefreshCw size={15} />{refreshing ? tr('config.scanning') : tr('config.rescan')}
             </button>
           </div>
         </div>
         {refreshError && <ErrorLine text={refreshError} />}
-        {!!sourceErrors.length && <p className="caption">部分扫描目录无法访问：{sourceErrors.map(source => `${source.path}（${source.error ?? '读取失败'}）`).join('；')}</p>}
+        {!!sourceErrors.length && <p className="caption">{tr('config.inaccessibleDirectories')}{sourceErrors.map(source => `${source.path}（${source.error ? serverMessage(source.error) : tr('config.readFailed')}）`).join('；')}</p>}
         {skillGroups.map(group => <section className="panel skill-group" key={group.key}>
           <div className="skill-group-header">
             {group.kind === 'project' ? <ProjectIcon project={group.project} size={16} />
               : group.kind === 'user' ? <User size={15} aria-hidden="true" /> : <Monitor size={15} aria-hidden="true" />}
             <h2>{group.label}</h2>
-            <span className="caption">{group.skills.length} 个技能</span>
+            <span className="caption">{group.skills.length} {tr('config.skillCount')}</span>
           </div>
           {group.skills.map(item => <SkillRow key={item.id} item={item} onPreview={() => setPreviewSkill(item)} refresh={refresh} />)}
         </section>)}
-        {!skills.length && <section className="panel"><Empty icon={BookOpen} title="还没有发现本机技能"
-          action={<button type="button" className="button" onClick={() => setManageSources(true)}>管理目录</button>}>
-          在常用技能目录中放置包含 SKILL.md 的子目录后刷新扫描，或在「管理目录」中登记其他目录。</Empty></section>}
+        {!skills.length && <section className="panel"><Empty icon={BookOpen} title={tr('config.noLocalSkillsFound')}
+          action={<button type="button" className="button" onClick={() => setManageSources(true)}>{tr('config.manageDirectories')}</button>}>
+          {tr('config.addASubdirectoryWithSkillMd')}</Empty></section>}
       </section>}
       {tab === 'mcp' && <section className="panel">
-        <Empty icon={Wrench} title="MCP 功能待开发">后续可在这里管理 MCP 服务和连接。</Empty>
+        <Empty icon={Wrench} title={tr('config.mcpSupportPlanned')}>{tr('config.mcpPlaceholder')}</Empty>
       </section>}
       {tab !== 'mcp' && <section className="panel">
         {conflictContexts.length > 0 ? <>
           <div className="panel-header">
             <div>
-              <h2>同名冲突</h2>
-              <p>同名条目只生效优先级最高的一项，其余条目被覆盖。</p>
+              <h2>{tr('config.nameConflicts')}</h2>
+              <p>{tr('config.conflictPriority')}</p>
             </div>
           </div>
           {conflictContexts.map(context => <div className="conflict-group" key={context.id}>
@@ -257,60 +260,60 @@ export function CommandsView({ catalog, refresh }: Props) {
             {context.conflicts.map(conflict => <article className="settings-row conflict-row" key={`${context.id}:${conflict.name}`}>
               <div className="list-description">
                 <strong className="mono">/{conflict.name}</strong>
-                <div><span className="chip ok">生效</span> {choiceLabel(conflict.winner)}</div>
-                <div><span className="chip warn">被覆盖</span> {conflict.shadowed.map(choiceLabel).join('、')}</div>
+                <div><span className="chip ok">{tr('config.active')}</span> {choiceLabel(conflict.winner)}</div>
+                <div><span className="chip warn">{tr('config.overridden')}</span> {conflict.shadowed.map(choiceLabel).join('、')}</div>
               </div>
             </article>)}
           </div>)}
         </> : <details className="commands-fold">
           <summary className="commands-fold-summary">
             <ChevronRight className="disclosure-chevron" size={15} aria-hidden="true" />
-            <h2>同名冲突</h2>
-            <span className="chip ok">无冲突</span>
-            <span className="caption">展开查看说明</span>
+            <h2>{tr('config.nameConflicts')}</h2>
+            <span className="chip ok">{tr('config.noConflicts')}</span>
+            <span className="caption">{tr('config.showDescription')}</span>
           </summary>
           <div className="commands-fold-body">
-            <p className="caption">展示全局和各项目中同名指令或技能的解析结果；生效项按优先级选出，其余条目被覆盖。</p>
-            <p className="caption">当前没有同名冲突。</p>
+            <p className="caption">{tr('config.conflictDescription')}</p>
+            <p className="caption">{tr('config.noNameConflicts')}</p>
           </div>
         </details>}
       </section>}
     </div>
     {edit && <Editor kind="instructions" value={edit} close={() => setEdit(null)} refresh={refresh}
-      title={edit.id ? '编辑指令' : '新建指令'} prepare={() => {
+      title={edit.id ? tr('config.editCommand') : tr('config.newCommand')} prepare={() => {
         const value = { ...edit, projectId: edit.scope === 'project' ? edit.projectId : undefined }
         const error = instructionError(value)
         if (error) throw new Error(error)
         return value
       }}>
-      <Field label="适用范围">
+      <Field label={tr('config.commandScope')}>
         <select value={edit.scope === 'project' ? edit.projectId ?? '' : 'global'} onChange={event => {
           const value = event.target.value
           setEdit({ ...edit, scope: value === 'global' ? 'global' : 'project', projectId: value === 'global' ? undefined : value })
         }}>
-          <option value="global">全局</option>
+          <option value="global">{tr('config.global')}</option>
           {activeProjects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
         </select>
       </Field>
-      <Field label="指令名称" detail="在输入框中输入 / 后的名称，只能使用小写字母、数字和连字符。">
-        <input required maxLength={instructionNameMaxLength} className="mono" placeholder="例如 fix" value={edit.name}
+      <Field label={tr('config.commandName')} detail={tr('config.commandNameHint')}>
+        <input required maxLength={instructionNameMaxLength} className="mono" placeholder={tr('config.eGFix')} value={edit.name}
           onChange={event => setEdit({ ...edit, name: event.target.value })} />
       </Field>
-      <Field label="说明" detail="在指令菜单中展示，可留空。">
+      <Field label={tr('projects.resourceDescription')} detail={tr('config.optionalTextShownInTheMenu')}>
         <input maxLength={instructionDescriptionMaxLength} value={edit.description}
           onChange={event => setEdit({ ...edit, description: event.target.value })} />
       </Field>
-      <Field label="提示词正文" detail={`发送时展开为完整正文，最多 ${instructionBodyMaxLength} 字符。可插入一次 ${instructionInputPlaceholder} 占位符替换为同一行参数；没有占位符时参数会追加在正文后。`}>
+      <Field label={tr('config.promptBody')} detail={tr('config.commandHint', { limit: instructionBodyMaxLength, token: instructionInputPlaceholder })}>
         <textarea rows={8} value={edit.body} onChange={event => setEdit({ ...edit, body: event.target.value })} />
       </Field>
-      <Check checked={edit.enabled} onChange={enabled => setEdit({ ...edit, enabled })}>启用这条指令</Check>
-      {edit.builtin && <p className="caption">内置预置指令，可修改、停用或删除。</p>}
+      <Check checked={edit.enabled} onChange={enabled => setEdit({ ...edit, enabled })}>{tr('config.enableCommand')}</Check>
+      {edit.builtin && <p className="caption">{tr('config.builtInCommandYouCanEdit')}</p>}
     </Editor>}
-    {manageSources && <Dialog title="扫描目录" onClose={() => setManageSources(false)}>
+    {manageSources && <Dialog title={tr('config.scanDirectories')} onClose={() => setManageSources(false)}>
       <div className="dialog-body source-manager">
         <div className="source-manager-toolbar">
-          <p className="caption">仅显示扫描到技能的目录；手动登记的目录会保留以便停用或移除。</p>
-          <button type="button" className="button primary" onClick={() => setSourceDraft({ path: '', projectId: '' })}><Plus size={17} />登记目录</button>
+          <p className="caption">{tr('config.scanVisibilityHint')}</p>
+          <button type="button" className="button primary" onClick={() => setSourceDraft({ path: '', projectId: '' })}><Plus size={17} />{tr('config.addDirectory')}</button>
         </div>
         {sourceGroups.map(group => {
           const summary = sourceSummary(group.sources)
@@ -318,44 +321,43 @@ export function CommandsView({ catalog, refresh }: Props) {
             <div className="source-group-header">
               <div className="source-group-title">
                 <strong>{group.label}</strong>
-                <span className="chip">{group.projectId ? '项目' : '全局'}</span>
-                {summary.counts.ok > 0 && <span className="chip ok">正常 {summary.counts.ok}</span>}
-                {summary.counts.error > 0 && <span className="chip danger">读取失败 {summary.counts.error}</span>}
-                {summary.counts.disabled > 0 && <span className="chip">已停用 {summary.counts.disabled}</span>}
+                <span className="chip">{group.projectId ? tr('projects.project') : tr('config.global')}</span>
+                {summary.counts.ok > 0 && <span className="chip ok">{tr('config.ok')} {summary.counts.ok}</span>}
+                {summary.counts.error > 0 && <span className="chip danger">{tr('config.readFailed')} {summary.counts.error}</span>}
+                {summary.counts.disabled > 0 && <span className="chip">{tr('labels.disabled')} {summary.counts.disabled}</span>}
               </div>
-              <div className="caption source-group-meta">{group.sources.length} 个目录 · {summary.skills} 个技能 · 最近扫描 {dateTime(summary.latest)}</div>
+              <div className="caption source-group-meta">{group.sources.length} {tr('config.directories')} {summary.skills} {tr('config.skillsLastScan')} {dateTime(summary.latest)}</div>
             </div>
             {group.sources.map(source => <SourceRow key={source.id} source={source} foundSkills={sourceSkills.get(source.id) ?? []} refresh={refresh} />)}
           </div>
         })}
-        {!sourceGroups.length && <Empty icon={FolderOpen} title="没有扫描到技能的目录">
-          在「登记目录」中添加包含 SKILL.md 的技能目录。
-        </Empty>}
+        {!sourceGroups.length && <Empty icon={FolderOpen} title={tr('config.noDirectoriesWithSkills')}>
+          {tr('config.addSkillDirectoryHint')} </Empty>}
       </div>
     </Dialog>}
-    {sourceDraft && <Dialog title="登记扫描目录" onClose={() => setSourceDraft(null)}>
-      <EditForm onClose={() => setSourceDraft(null)} onSubmit={addSource} submitLabel="登记目录">
+    {sourceDraft && <Dialog title={tr('config.registerScanDirectory')} onClose={() => setSourceDraft(null)}>
+      <EditForm onClose={() => setSourceDraft(null)} onSubmit={addSource} submitLabel={tr('config.addDirectory')}>
         <div className="field">
-          <label htmlFor="skill-source-path">目录路径</label>
+          <label htmlFor="skill-source-path">{tr('config.directoryPath')}</label>
           <div className="directory-address">
-            <input id="skill-source-path" className="mono" required placeholder="例如 C:\skills 或 /home/me/skills" value={sourceDraft.path}
+            <input id="skill-source-path" className="mono" required placeholder={tr('config.eGCSkillsOrHome')} value={sourceDraft.path}
               onChange={event => setSourceDraft({ ...sourceDraft, path: event.target.value })} />
-            <button type="button" className="button" onClick={() => setPickingSource(true)}><FolderOpen size={16} />选择目录</button>
+            <button type="button" className="button" onClick={() => setPickingSource(true)}><FolderOpen size={16} />{tr('projects.browse')}</button>
           </div>
-          <small>填写包含技能子目录的绝对路径，每个技能目录需要包含 SKILL.md 文件。</small>
+          <small>{tr('config.enterAnAbsolutePathEachSkill')}</small>
         </div>
         <div className="field">
-          <label htmlFor="skill-source-project">关联项目</label>
+          <label htmlFor="skill-source-project">{tr('config.linkProject')}</label>
           <select id="skill-source-project" value={sourceDraft.projectId}
             onChange={event => setSourceDraft({ ...sourceDraft, projectId: event.target.value })}>
-            <option value="">不关联（所有项目可用）</option>
+            <option value="">{tr('config.noneAvailableToAllProjects')}</option>
             {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
           </select>
-          <small>关联后该目录中的技能仅在对应项目中解析，并优先于全局技能；不关联时所有项目可用。</small>
+          <small>{tr('config.linkedSkillsAreAvailableOnlyTo')}</small>
         </div>
       </EditForm>
     </Dialog>}
-    {sourceDraft && pickingSource && <DirectoryPicker title="选择扫描目录" initial={sourceDraft.path}
+    {sourceDraft && pickingSource && <DirectoryPicker title={tr('config.chooseScanDirectory')} initial={sourceDraft.path}
       projectDirectory={sourceDraft.projectId ? projects.find(project => project.id === sourceDraft.projectId)?.directory : undefined}
       close={() => setPickingSource(false)} select={path => {
         setSourceDraft(current => current ? { ...current, path } : current)
@@ -391,38 +393,38 @@ function SkillPreviewDialog({ skill, scopeLabel, close }: { skill: Skill; scopeL
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [skill.id])
-  return <Dialog title="技能预览" onClose={close}>
+  return <Dialog title={tr('config.skillPreview')} onClose={close}>
     <div className="dialog-body">
       <div className="skill-preview">
         <div className="skill-preview-heading">
           <span className="mono">{skill.name}</span>
           {skill.title && skill.title !== skill.name && <span>{skill.title}</span>}
           <span className="chip">{scopeLabel}</span>
-          {skill.level === 'manual' && <span className="chip">手动</span>}
-          {!skill.enabled && <span className="chip">已停用</span>}
+          {skill.level === 'manual' && <span className="chip">{tr('config.manual')}</span>}
+          {!skill.enabled && <span className="chip">{tr('labels.disabled')}</span>}
         </div>
         <div className="skill-preview-section">
-          <span className="caption">说明</span>
-          <pre className="skill-preview-description">{skill.description || '未提供说明'}</pre>
-          {skillPromptDescription(skill.description).truncated && <p className="caption">展开时说明最多保留 {skillDescriptionMaxLength} 字符，超出部分会截断并在输入框预览中提示。</p>}
+          <span className="caption">{tr('projects.resourceDescription')}</span>
+          <pre className="skill-preview-description">{skill.description || tr('config.noDescription')}</pre>
+          {skillPromptDescription(skill.description).truncated && <p className="caption">{tr('config.descriptionLimitPrefix')} {skillDescriptionMaxLength} {tr('config.descriptionLimitSuffix')}</p>}
         </div>
         <div className="skill-preview-section">
-          <span className="caption">源路径</span>
+          <span className="caption">{tr('config.sourcePath')}</span>
           <div className="skill-preview-path">
             <span>{skill.path}</span>
-            <button type="button" className="icon-button" disabled={opening} aria-label="用系统默认应用打开"
-              title="用系统默认应用打开" onClick={() => void openSkillFile()}>
+            <button type="button" className="icon-button" disabled={opening} aria-label={tr('config.openWithDefaultApp')}
+              title={tr('config.openWithDefaultApp')} onClick={() => void openSkillFile()}>
               <ExternalLink size={15} />
             </button>
           </div>
           {openError && <ErrorLine text={openError} />}
         </div>
         <div className="skill-preview-section">
-          <span className="caption">技能全文</span>
-          {loading ? <p className="caption">正在读取技能全文…</p>
+          <span className="caption">{tr('config.fullSkillText')}</span>
+          {loading ? <p className="caption">{tr('config.loadingSkill')}</p>
             : error ? <ErrorLine text={error} />
-              : <pre className="skill-preview-content">{content || '（文件为空）'}</pre>}
-          <p className="caption">上方全文仅供本地预览；引用该技能时只注入名称、说明和源路径，发送时仍不内联 SKILL.md 正文，需要时由 Agent 按路径读取。</p>
+              : <pre className="skill-preview-content">{content || tr('config.emptyFile')}</pre>}
+          <p className="caption">{tr('config.skillPreviewHint')}</p>
         </div>
       </div>
     </div>
@@ -444,8 +446,9 @@ function InstructionRow({ item, onEdit, refresh }: {
     } catch (error) { setError(message(error)) }
     finally { setBusy(false) }
   }
-  return <article className="settings-row skill-card instruction-card" title={`${item.description || item.name} · 点击编辑`}
-    role="button" tabIndex={0} aria-label={`编辑 /${item.name}`} onClick={onEdit}
+  const description = item.builtin && item.description === presetFixInstruction.description ? tr('config.fixDescription') : item.description
+  return <article className="settings-row skill-card instruction-card" title={tr('config.editHint', { name: description || item.name })}
+    role="button" tabIndex={0} aria-label={tr('config.editCommandLabel', { name: item.name })} onClick={onEdit}
     onKeyDown={event => {
       if (event.target !== event.currentTarget) return
       if (event.key === 'Enter' || event.key === ' ') {
@@ -458,20 +461,20 @@ function InstructionRow({ item, onEdit, refresh }: {
       <div className="list-description">
         <strong>
           <span className="mono">{item.name}</span>
-          {item.builtin && <span className="chip">内置</span>}
-          {!item.enabled && <span className="chip">已停用</span>}
+          {item.builtin && <span className="chip">{tr('config.builtIn')}</span>}
+          {!item.enabled && <span className="chip">{tr('labels.disabled')}</span>}
         </strong>
-        {item.description && <div className="ellipsis muted">{item.description}</div>}
+        {description && <div className="ellipsis muted">{description}</div>}
       </div>
-      <button type="button" className="icon-button" disabled={busy} aria-label={item.enabled ? '停用' : '启用'}
-        title={`${item.enabled ? '停用' : '启用'} /${item.name}`}
+      <button type="button" className="icon-button" disabled={busy} aria-label={item.enabled ? tr('config.disable') : tr('config.enable')}
+        title={`${item.enabled ? tr('config.disable') : tr('config.enable')} /${item.name}`}
         onClick={event => { event.stopPropagation(); void toggle() }}
         onKeyDown={event => event.stopPropagation()}>
         {item.enabled ? <Ban size={16} /> : <Power size={16} />}
       </button>
       <div className="action-row" onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
         <ItemActions name={`/${item.name}`} onDelete={() => remove('instructions', item.id, refresh)}
-          deletePrompt={`删除指令「/${item.name}」？删除后无法恢复。`} />
+          deletePrompt={tr('config.deleteCommand', { name: item.name })} />
       </div>
     </div>
     {error && <div className="skill-card-error"><ErrorLine text={error} /></div>}
@@ -493,8 +496,8 @@ function SkillRow({ item, onPreview, refresh }: {
     } catch (error) { setError(message(error)) }
     finally { setBusy(false) }
   }
-  return <article className="settings-row skill-card" title={`${item.path} · 点击预览`} role="button" tabIndex={0}
-    aria-label={`打开 ${item.name}`} onClick={onPreview}
+  return <article className="settings-row skill-card" title={tr('config.previewHint', { name: item.path })} role="button" tabIndex={0}
+    aria-label={tr('config.openSource', { name: item.name })} onClick={onPreview}
     onKeyDown={event => {
       if (event.target !== event.currentTarget) return
       if (event.key === 'Enter' || event.key === ' ') {
@@ -508,14 +511,14 @@ function SkillRow({ item, onPreview, refresh }: {
         <strong>
           <span className="mono">{item.name}</span>
           {item.title && item.title !== item.name && <span>{item.title}</span>}
-          {item.level === 'manual' && <span className="chip">手动</span>}
-          {skillPromptDescription(item.description).truncated && <span className="chip warn">说明将截断</span>}
-          {!item.enabled && <span className="chip">已停用</span>}
+          {item.level === 'manual' && <span className="chip">{tr('config.manual')}</span>}
+          {skillPromptDescription(item.description).truncated && <span className="chip warn">{tr('config.descriptionWillBeTruncated')}</span>}
+          {!item.enabled && <span className="chip">{tr('labels.disabled')}</span>}
         </strong>
         {item.description && <div className="ellipsis muted">{item.description}</div>}
       </div>
-      <button type="button" className="icon-button" disabled={busy} aria-label={item.enabled ? '停用' : '启用'}
-        title={`${item.enabled ? '停用' : '启用'} ${item.name}`}
+      <button type="button" className="icon-button" disabled={busy} aria-label={item.enabled ? tr('config.disable') : tr('config.enable')}
+        title={`${item.enabled ? tr('config.disable') : tr('config.enable')} ${item.name}`}
         onClick={event => { event.stopPropagation(); void toggle() }}
         onKeyDown={event => event.stopPropagation()}>
         {item.enabled ? <Ban size={16} /> : <Power size={16} />}
@@ -542,7 +545,7 @@ function SourceRow({ source, foundSkills, refresh }: {
   }
   async function removeSource() {
     if (busy) return
-    if (!window.confirm(`移除扫描目录「${source.path}」？其中的技能会立即从列表中移除。`)) return
+    if (!window.confirm(tr('config.removeSource', { path: source.path }))) return
     setBusy(true)
     setError('')
     try {
@@ -558,19 +561,19 @@ function SourceRow({ source, foundSkills, refresh }: {
       <div className="list-description">
         <strong>
           <span className="mono">{source.path}</span>
-          <span className="chip">{source.kind === 'manual' ? '手动' : '自动'}</span>
+          <span className="chip">{source.kind === 'manual' ? tr('config.manual') : tr('config.automatic')}</span>
           <span className={`chip${status === 'ok' ? ' ok' : status === 'error' ? ' danger' : status === 'missing' ? ' warn' : ''}`}>{sourceStatusLabels[status]}</span>
         </strong>
         {foundSkills.length > 0 && <div className="source-skill-list">
           {foundSkills.map(skill => <span className="chip mono" key={skill.id} title={skill.title || skill.name}>{skill.name}</span>)}
         </div>}
-        <div className="caption">{source.count} 个技能 · 最近扫描 {dateTime(source.checkedAt)}</div>
-        {source.error && <div className="muted">{source.error}</div>}
+        <div className="caption">{source.count} {tr('config.skillsLastScan')} {dateTime(source.checkedAt)}</div>
+        {source.error && <div className="muted">{serverMessage(source.error)}</div>}
         {error && <ErrorLine text={error} />}
       </div>
       {source.kind === 'manual' && <div className="action-row engine-actions">
-        <button type="button" className="button compact" disabled={busy} onClick={() => void toggle()}>{source.enabled ? '停用' : '启用'}</button>
-        <button type="button" className="button compact" disabled={busy} onClick={() => void removeSource()}>移除</button>
+        <button type="button" className="button compact" disabled={busy} onClick={() => void toggle()}>{source.enabled ? tr('config.disable') : tr('config.enable')}</button>
+        <button type="button" className="button compact" disabled={busy} onClick={() => void removeSource()}>{tr('config.remove')}</button>
       </div>}
     </div>
   </article>

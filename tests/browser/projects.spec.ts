@@ -25,7 +25,7 @@ test('项目页支持迭代激活归档，最近任务按会话归并并打开�
   const preferences = await api<object>('/preferences')
   await api('/preferences', 'PUT', { ...preferences, recentTaskLimit: 2 })
 
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 390, height: 844 } })
   page.setDefaultTimeout(8_000)
   await page.goto(`${app.baseUrl}/#/projects/${project.id}`)
   const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
@@ -115,7 +115,7 @@ test('项目页配置上下文共享后，新建任务自动沿用当前迭代',
   const project = await app.api<Project>('/config/projects', 'POST', { name: '共享项目', directory: h.project })
   await app.api('/config/iterations', 'POST', { projectId: project.id, name: '其他迭代' })
   const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '共享迭代样例' })
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 390, height: 844 } })
   page.setDefaultTimeout(8_000)
   await page.goto(`${app.baseUrl}/#/projects/${project.id}`)
   await page.getByRole('button', { name: '共享上下文', exact: true }).click()

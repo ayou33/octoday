@@ -39,7 +39,7 @@ test('在项目和迭代中配置资料、启动任务并使用流水线', { tim
     stage('需求确认', { engineId: engine.id, prompt: 'REQUEST_INPUT', advance: 'manual' }),
     stage('执行测试', { kind: 'test' }),
   ] })
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(10_000)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))

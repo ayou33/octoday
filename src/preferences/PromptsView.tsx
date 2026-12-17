@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { CheckCircle2 } from 'lucide-react'
@@ -10,7 +11,7 @@ import { Check, ErrorLine, ExecutorOptions, Field, hasExecutor, message, Section
 
 export function PromptsView({ catalog, refresh }: { catalog: Catalog; refresh: () => Promise<void> }) {
   return <>
-    <SectionHeading title="提示词" description="管理提示词模板和提示词优化执行器。" />
+    <SectionHeading title={tr('common.prompts')} description={tr('preferences.promptPageDescription')} />
     <PromptTemplates catalog={catalog} />
     <OptimizerPreferences catalog={catalog} refresh={refresh} />
   </>
@@ -36,20 +37,20 @@ function OptimizerPreferences({ catalog, refresh }: { catalog: Catalog; refresh:
     finally { setBusy(false) }
   }
   return <form className="panel" onSubmit={save} onChange={() => setSaved(false)}>
-    <div className="panel-header"><div><h2>提示词优化</h2><p>为新任务目标和 Agent 提示词选择生成优化建议的执行器。</p></div></div>
+    <div className="panel-header"><div><h2>{tr('preferences.promptOptimization')}</h2><p>{tr('preferences.optimizerHint')}</p></div></div>
     <div className="preference-fields">
       <fieldset disabled={busy} className="optimizer-fields">
-        <Check checked={draft.enabled} onChange={enabled => setDraft({ ...draft, enabled })}>启用提示词优化</Check>
-        {draft.enabled && <Field label="优化执行器" detail="执行器的模型和密钥在「引擎与 API」中管理。">
+        <Check checked={draft.enabled} onChange={enabled => setDraft({ ...draft, enabled })}>{tr('preferences.enablePromptOptimization')}</Check>
+        {draft.enabled && <Field label={tr('preferences.optimizer')} detail={tr('preferences.manageModelsAndKeysInEngines')}>
           <select required value={executorId} onChange={event => setDraft({ ...draft, executorId: event.target.value })}>
-            <option value="">选择执行器</option><ExecutorOptions catalog={catalog} purpose="optimization" />
+            <option value="">{tr('preferences.chooseExecutor')}</option><ExecutorOptions catalog={catalog} purpose="optimization" />
           </select>
         </Field>}
       </fieldset>
       <ErrorLine text={error} />
       <div className="preference-actions">
-        {saved && <span className="preference-saved" role="status"><CheckCircle2 size={16} />提示词优化已保存</span>}
-        <button className="button primary" disabled={busy || (draft.enabled && !executorId)}>{busy ? '正在保存…' : '保存提示词配置'}</button>
+        {saved && <span className="preference-saved" role="status"><CheckCircle2 size={16} />{tr('preferences.optimizerSaved')}</span>}
+        <button className="button primary" disabled={busy || (draft.enabled && !executorId)}>{busy ? tr('preferences.saving') : tr('preferences.savePromptSettings')}</button>
       </div>
     </div>
   </form>

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { Fragment as ReactFragment, useState } from 'react'
 import { inlineParts } from '../../shared/goal-images.ts'
 import type { InlineImage } from '../../shared/goal-images.ts'
@@ -20,11 +21,11 @@ export function RichTextContent({ value }: { value: RichTextValue }) {
   return <>
     <div className={value.images.length ? 'rich-content has-media' : 'rich-content'}>{inlineParts(value.text, value.images).map((part, index) => {
       if (typeof part !== 'string') return <a className="rich-image" key={part.id} href={part.src} target="_blank" rel="noreferrer"
-        aria-label="预览任务图片" title="点击预览" onClick={event => {
+        aria-label={tr('richText.previewTaskImage')} title={tr('richText.clickToPreview')} onClick={event => {
           if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
           event.preventDefault()
           setPreview(part.src)
-        }}><img src={part.src} alt="任务图片" /></a>
+        }}><img src={part.src} alt={tr('richText.taskImage')} /></a>
       let start = 0
       const nodes = links(part).map(link => {
         const before = part.slice(start, link.start)

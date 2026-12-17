@@ -6,7 +6,7 @@ import { browserHarness } from '../support.ts'
 test('指令与技能页创建、编辑、停用、删除全局和项目指令', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const project = await app.api<Project>('/config/projects', 'POST', { name: '指令项目', directory: h.project })
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
   await page.goto(app.baseUrl + '/#/commands')
   await page.getByRole('heading', { name: '指令与技能' }).waitFor()

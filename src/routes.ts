@@ -1,21 +1,22 @@
+import { tr } from './i18n/index.ts'
 import { BookOpen, Cable, CalendarRange, Database, Folder, GitFork, Info, KeyRound, LifeBuoy, Settings, Sparkles, SquareSlash, WandSparkles } from 'lucide-react'
 import { attentionLabels } from '../shared/task-review.ts'
 import type { TaskAttentionKind } from '../shared/task-review.ts'
 
 export const pages = {
-  projects: { label: '项目与迭代', icon: Folder },
-  runs: { label: '任务记录', icon: Sparkles },
-  experiences: { label: '记忆与学习', icon: BookOpen },
-  plans: { label: '计划', icon: CalendarRange },
-  settings: { label: '引擎与 API', icon: Cable },
-  templates: { label: '流水线模板', icon: GitFork },
-  commands: { label: '指令与技能', icon: SquareSlash },
-  accounts: { label: '资源账户', icon: KeyRound },
-  prompts: { label: '提示词', icon: WandSparkles },
-  preferences: { label: '偏好设置', icon: Settings },
-  storage: { label: '存储', icon: Database },
-  help: { label: '帮助', icon: LifeBuoy },
-  about: { label: '关于', icon: Info },
+  projects: { get label() { return tr('workspace.projects') }, icon: Folder },
+  runs: { get label() { return tr('tasks.history') }, icon: Sparkles },
+  experiences: { get label() { return tr('common.memory') }, icon: BookOpen },
+  plans: { get label() { return tr('common.plans') }, icon: CalendarRange },
+  settings: { get label() { return tr('common.enginesApis') }, icon: Cable },
+  templates: { get label() { return tr('common.pipelines') }, icon: GitFork },
+  commands: { get label() { return tr('common.commandsSkills') }, icon: SquareSlash },
+  accounts: { get label() { return tr('common.accounts') }, icon: KeyRound },
+  prompts: { get label() { return tr('common.prompts') }, icon: WandSparkles },
+  preferences: { get label() { return tr('preferences.preferences') }, icon: Settings },
+  storage: { get label() { return tr('common.storage') }, icon: Database },
+  help: { get label() { return tr('common.help') }, icon: LifeBuoy },
+  about: { get label() { return tr('common.about') }, icon: Info },
 }
 export type Page = keyof typeof pages
 export type TaskHistoryScope = { projectId: string; iterationId?: string; archived?: true }

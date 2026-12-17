@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
@@ -7,7 +8,7 @@ import { request } from '../api.ts'
 import { Dialog, EditForm, ErrorLine, message } from './ui.tsx'
 
 export type Props = { catalog: Catalog; refresh: () => Promise<void> }
-export const modes = { agent: 'Agent · 开发', plan: 'Plan · 规划', ask: 'Ask · 只读' }
+export const modes = { get agent() { return tr('components.agentDevelop') }, get plan() { return tr('components.planDesign') }, get ask() { return tr('components.askReadOnly') } }
 export const blankProject: Project = { id: '', name: '', description: '', directory: '', testCommand: null }
 export const blankEngine: Engine = { id: '', name: '', provider: 'cursor', executable: '', model: '', mode: 'agent' }
 export const blankStage: Stage = { name: '', kind: 'agent', prompt: '', engineId: '', mode: '', resourceIds: [], allResources: true, advance: 'auto', testCommand: null, analyzeTest: false }
@@ -31,7 +32,7 @@ export function filePickerStart(directory: string, file: string) {
 
 export function commandOrNull(command: TestCommand | null) {
   if (!command?.program.trim()) {
-    if (command?.args.some(arg => arg.trim())) throw new Error('填写测试参数后需要提供测试程序')
+    if (command?.args.some(arg => arg.trim())) throw new Error(tr('common.testProgramRequired'))
     return null
   }
   return { ...command, args: command.args.filter(arg => arg.length > 0) }
@@ -53,9 +54,9 @@ export function ItemActions({ onEdit, onDelete, name, deletePrompt, children }: 
   const [error, setError] = useState('')
   return <div className="item-actions"><ErrorLine text={error} />
     {children}
-    {onEdit && <button className="icon-button" type="button" aria-label={`编辑${name}`} title="编辑" onClick={onEdit}><Pencil size={15} /></button>}
-    {onDelete && <button className="icon-button danger-icon" type="button" aria-label={`删除${name}`} title="删除" onClick={() => {
-      if (window.confirm(deletePrompt ?? `删除配置「${name}」？`)) void onDelete().catch(error => setError(message(error)))
+    {onEdit && <button className="icon-button" type="button" aria-label={tr('common.edit', { name })} title={tr('tasks.edit')} onClick={onEdit}><Pencil size={15} /></button>}
+    {onDelete && <button className="icon-button danger-icon" type="button" aria-label={tr('common.delete', { name })} title={tr('tasks.delete')} onClick={() => {
+      if (window.confirm(deletePrompt ?? tr('common.confirmDeleteConfig', { name }))) void onDelete().catch(error => setError(message(error)))
     }}><Trash2 size={15} /></button>}
   </div>
 }

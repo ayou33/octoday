@@ -1,3 +1,5 @@
+import { promptLabel, promptVariables } from '../i18n/catalog.ts'
+import { tr, currentLocale } from '../i18n/index.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import type { PromptTemplateDetail, PromptTemplateVersion } from '../../shared/prompt-templates.ts'
@@ -6,16 +8,16 @@ import type { PromptOptimizerSettings } from '../../shared/prompt-optimizer.ts'
 import { request } from '../api.ts'
 import { Dialog, EditForm, ErrorLine, Field, message } from '../components/ui.tsx'
 
-const sourceLabels = { builtin: '内置', global: '全局', project: '项目', trial: '单次试用' }
-export const sourceDescriptions = { builtin: '系统默认', global: '全局默认', project: '项目专用', trial: '单次试用' }
+const sourceLabels = { get builtin() { return tr('config.builtIn') }, get global() { return tr('config.global') }, get project() { return tr('projects.project') }, get trial() { return tr('preferences.oneTimeTrial') } }
+export const sourceDescriptions = { get builtin() { return tr('preferences.systemDefault') }, get global() { return tr('preferences.globalDefault') }, get project() { return tr('preferences.projectOverride') }, get trial() { return tr('preferences.oneTimeTrial') } }
 const taskTemplateNotes: Record<string, string> = {
-  'task-fresh': 'Agent 在新会话开始时，会收到这份提示词。',
-  'task-resume': 'Agent 在原会话继续修改时，会收到这份提示词。',
-  'task-test': '测试执行完毕后，Agent 按这份提示词解读结果。',
-  'api-agent': '使用厂商 API 执行任务时，这份提示词用于说明 Agent 的角色和工作方式。',
+  get 'task-fresh'() { return tr('preferences.sentToTheAgentAtThe') },
+  get 'task-resume'() { return tr('preferences.resumePromptHint') },
+  get 'task-test'() { return tr('preferences.usedToInterpretCompletedTests') },
+  get 'api-agent'() { return tr('preferences.definesTheAgentRoleAndWorkflow') },
 }
 
-const automaticContent = (label: string) => `{{自动填入 ${label}}}`
+const automaticContent = (label: string) => `{{${tr('config.variablePrefix')} ${label}}}`
 const variableReference = /{{\s*([\w-]+)\s*}}/g
 export const formatPromptBody = (body: string, labels: Record<string, string> = {}) => body.replace(variableReference,
   (match, key: string) => Object.hasOwn(labels, key) ? automaticContent(labels[key]) : match)
@@ -52,9 +54,9 @@ export function PromptTemplateEditor({ id, projectId, projectName, version, outp
   const path = promptTemplatePath(id, scope)
   const definition = detail?.definition
   const validation = definition && promptTemplateError(definition, body)
-  const variableLabels = definition?.variables ?? {}
+  const variableLabels = promptVariables(definition?.variables)
   const variables = Object.entries(variableLabels)
-  const labelsToKeys = new Map(variables.map(([key, label]) => [label, key]))
+  const labelsToKeys = new Map(variables.map(([key, label]) => [automaticContent(label), key]))
   const display = (text: string) => showSource ? text : formatPromptBody(text, variableLabels)
   const editableBody = display(body)
   const baseline = version ?? detail?.effective
@@ -62,9 +64,9 @@ export function PromptTemplateEditor({ id, projectId, projectName, version, outp
     [key, key === 'protocol' ? definition?.contract ?? '' : `【${label}】`])))
   const usedVariables = new Set([...body.matchAll(variableReference)].map(match => match[1]))
   const missingVariables = variables.filter(([key]) => !usedVariables.has(key))
-  const scopeName = projectName ?? '当前项目'
-  const scopeNote = scope ? `保存后用于「${scopeName}」后续使用此模板的任务。`
-    : definition?.project ? '保存后用于没有专用设置的项目。' : '保存后用于下次使用此功能。'
+  const scopeName = projectName ?? tr('preferences.currentProject')
+  const scopeNote = scope ? tr('preferences.projectDefault', { project: scopeName })
+    : definition?.project ? tr('preferences.inheritedDefaultHint') : tr('preferences.appliesNextTimeYouUseThis')
 
   useEffect(() => {
     let active = true
@@ -92,8 +94,8 @@ export function PromptTemplateEditor({ id, projectId, projectName, version, outp
     const result = await request<PromptTemplateDetail>(path, 'PUT', { ...change, expected: detail.effective.id })
     setDetail(result)
     setBody(result.effective.body)
-    setSaved('activate' in change ? `已恢复使用${sourceDescriptions[result.effective.source]}提示词`
-      : scope ? `已保存为「${scopeName}」的默认提示词` : '已保存为全局默认提示词')
+    setSaved('activate' in change ? tr('preferences.restored', { source: sourceDescriptions[result.effective.source] })
+      : scope ? tr('preferences.savedProjectPrompt', { project: scopeName }) : tr('preferences.savedAsGlobalDefault'))
     onSaved?.()
   }
 
@@ -103,8 +105,8 @@ export function PromptTemplateEditor({ id, projectId, projectName, version, outp
   }
 
   function changeBody(text: string) {
-    setDraft(showSource ? text : text.replace(/{{自动填入 ([^{}]+)}}/g, (match, label: string) => {
-      const key = labelsToKeys.get(label)
+    setDraft(showSource ? text : text.replace(/{{[^{}]+}}/g, match => {
+      const key = labelsToKeys.get(match)
       return key ? `{{${key}}}` : match
     }))
   }
@@ -126,101 +128,100 @@ export function PromptTemplateEditor({ id, projectId, projectName, version, outp
     })
   }
 
-  return <Dialog wide title={definition ? `编辑提示词 · ${definition.label}` : '编辑提示词'} note={taskTemplateNotes[id]}
+  return <Dialog wide title={definition ? tr('preferences.editorTitle', { name: promptLabel(definition) }) : tr('preferences.editPrompt')} note={taskTemplateNotes[id]}
     onClose={() => { if (!busy) close() }}>
-    <EditForm onClose={() => { if (!busy) close() }} submitLabel={scope ? '保存为项目默认' : '保存为全局默认'} submitDisabled={!detail || !!validation || busy}
+    <EditForm onClose={() => { if (!busy) close() }} submitLabel={scope ? tr('preferences.saveAsProjectDefault') : tr('preferences.saveAsGlobalDefault')} submitDisabled={!detail || !!validation || busy}
       onSubmit={() => act(() => save({ body }))} onSave={trial ? () => act(() => trial(body)) : undefined}
-      saveLabel="试用并重试一次" saveDisabled={!detail || !!validation || busy}>
+      saveLabel={tr('preferences.tryAndRetryOnce')} saveDisabled={!detail || !!validation || busy}>
       {detail && <>
         <div className="prompt-editor-scope">
-          {version && projectId && <Field label="保存到"><select value={scope} disabled={busy} onChange={event => {
+          {version && projectId && <Field label={tr('preferences.saveTo')}><select value={scope} disabled={busy} onChange={event => {
             setDetail(undefined)
             setScope(event.target.value)
             setSaved('')
           }}>
-            <option value={projectId}>{scopeName}</option><option value="">全局</option>
+            <option value={projectId}>{scopeName}</option><option value="">{tr('config.global')}</option>
           </select></Field>}
           <p>{scopeNote}</p>
         </div>
-        <Field label="提示词正文" detail={variables.length ? '可直接添加给 Agent 的要求。标有「自动填入」的内容会在执行时替换成任务资料。' : undefined}>
+        <Field label={tr('config.promptBody')} detail={variables.length ? tr('preferences.templateEditingHint') : undefined}>
           <textarea ref={editor} rows={10} required value={editableBody} disabled={busy} onChange={event => changeBody(event.target.value)} />
         </Field>
         {validation && <ErrorLine text={display(validation)} />}
-        {trial && <p className="caption">「试用并重试一次」会立即开始重试，草稿只用于这次尝试。</p>}
+        {trial && <p className="caption">{tr('preferences.trialWarning')}</p>}
         <details className="event-item">
-          <summary>预览 Agent 会收到什么</summary>
+          <summary>{tr('preferences.previewWhatTheAgentReceives')}</summary>
           <div className="stack prompt-template-content">
             {renderForAttempt && <button type="button" disabled={!!validation || busy} className="button compact"
-              onClick={() => void act(async () => setRendered({ body, text: await renderForAttempt(body) }))}>用本任务资料预览</button>}
-            {rendered?.body === body ? <Field label="本任务预览"><textarea rows={10} readOnly value={rendered.text} /></Field>
-              : <Field label={definition?.variables?.protocol ? "示例预览（展示全部工具，执行时按授权提供）" : "示例预览"}><textarea rows={8} readOnly value={preview} /></Field>}
-            {rendered?.body === body && <p className="caption">在线资料显示读取入口，测试结果以退出码表示。</p>}
-            {definition?.contract && !definition.variables?.protocol && <Field label="同时发送的内置规则">
+              onClick={() => void act(async () => setRendered({ body, text: await renderForAttempt(body) }))}>{tr('preferences.previewWithTaskData')}</button>}
+            {rendered?.body === body ? <Field label={tr('preferences.taskPreview')}><textarea rows={10} readOnly value={rendered.text} /></Field>
+              : <Field label={definition?.variables?.protocol ? tr('preferences.exampleWithAllToolsActualTools') : tr('preferences.examplePreview')}><textarea rows={8} readOnly value={preview} /></Field>}
+            {rendered?.body === body && <p className="caption">{tr('preferences.previewLimitations')}</p>}
+            {definition?.contract && !definition.variables?.protocol && <Field label={tr('preferences.includedBuiltInRules')}>
               <textarea rows={4} readOnly value={definition.contract} />
             </Field>}
           </div>
         </details>
         {variables.length > 0 && <details className="event-item">
-          <summary>自动填入的内容</summary>
+          <summary>{tr('preferences.automaticFields')}</summary>
           <div className="stack prompt-template-content">
-            <p className="caption">每项可插入一次。带「必需」的内容要保留在正文中。</p>
+            <p className="caption">{tr('preferences.insertEachFieldOnceKeepRequired')}</p>
             <div className="action-row">
               {missingVariables.map(([key, label]) => <button type="button" key={key} className="button compact" disabled={busy}
-                onClick={() => insertVariable(key)}>插入{label}{definition?.required?.includes(key) && '（必需）'}</button>)}
-              {!missingVariables.length && <span className="caption">所有可用内容已在正文中。</span>}
+                onClick={() => insertVariable(key)}>{tr('preferences.insert')}{label}{definition?.required?.includes(key) && tr('preferences.required')}</button>)}
+              {!missingVariables.length && <span className="caption">{tr('preferences.allFieldsAreAlreadyIncluded')}</span>}
             </div>
             <button type="button" className="button compact" disabled={busy}
-              onClick={() => setShowSource(value => !value)}>{showSource ? '显示中文名称' : '显示变量代码'}</button>
+              onClick={() => setShowSource(value => !value)}>{showSource ? tr('preferences.showChineseLabels') : tr('preferences.showVariableCodes')}</button>
           </div>
         </details>}
         <details className="event-item">
-          <summary>使用以前的版本</summary>
+          <summary>{tr('preferences.previousVersions')}</summary>
           <div className="stack prompt-template-content">
-            <p className="caption">当前默认使用{sourceDescriptions[detail.effective.source]}提示词。{version && `参考任务使用的是${sourceDescriptions[version.source]}提示词。`}</p>
+            <p className="caption">{tr('preferences.currentDefault')}{sourceDescriptions[detail.effective.source]}{tr('preferences.prompt')}{version && tr('preferences.referencePrompt', { source: sourceDescriptions[version.source] })}</p>
             {detail.history.map(item => <div key={item.id} className="action-row">
-              <span>{item.savedAt ? new Date(item.savedAt).toLocaleString() : promptVersionLabel(item)}{item.id === detail.activeId && '（当前版本）'}</span>
-              <button type="button" className="button compact" disabled={busy} onClick={() => setDraft(item.body)}>载入到编辑框</button>
+              <span>{item.savedAt ? new Date(item.savedAt).toLocaleString(currentLocale().locale) : promptVersionLabel(item)}{item.id === detail.activeId && tr('preferences.current')}</span>
+              <button type="button" className="button compact" disabled={busy} onClick={() => setDraft(item.body)}>{tr('preferences.loadIntoEditor')}</button>
             </div>)}
             <button type="button" className="button compact" disabled={busy} onClick={() => setDraft(detail.definition.body)}>
-              载入系统默认正文
-            </button>
+              {tr('preferences.loadBuiltInText')} </button>
             {detail.activeId && <button type="button" className="button compact" disabled={busy} onClick={() => void act(() => save({ activate: null }))}>
-              {scope ? `取消项目专用设置，改用${sourceDescriptions[detail.inherited.source]}` : '恢复系统默认'}
+              {scope ? tr('preferences.resetOverride', { source: sourceDescriptions[detail.inherited.source] }) : tr('preferences.restoreSystemDefault')}
             </button>}
           </div>
         </details>
         {baseline && body !== baseline.body && <details className="event-item">
-          <summary>对照修改前后</summary>
+          <summary>{tr('preferences.compareChanges')}</summary>
           <div className="form-columns prompt-template-content">
-            <Field label="修改前"><textarea rows={7} readOnly value={display(baseline.body)} /></Field>
-            <Field label="修改后"><textarea rows={7} readOnly value={editableBody} /></Field>
+            <Field label={tr('preferences.before')}><textarea rows={7} readOnly value={display(baseline.body)} /></Field>
+            <Field label={tr('preferences.after')}><textarea rows={7} readOnly value={editableBody} /></Field>
           </div>
         </details>}
         {optimizer?.enabled && <details className="event-item">
-          <summary><Sparkles size={15} /> 让 AI 帮我改</summary>
+          <summary><Sparkles size={15} /> {tr('preferences.improveWithAi')}</summary>
           <div className="stack prompt-template-content">
-          <Field label="希望怎样改进"><textarea rows={3} maxLength={2000} value={feedback} disabled={busy}
+          <Field label={tr('preferences.whatShouldChange')}><textarea rows={3} maxLength={2000} value={feedback} disabled={busy}
             onChange={event => setFeedback(event.target.value)} /></Field>
-          {output && <><Field label="从本次输出选择片段"><textarea rows={5} readOnly value={output.slice(0, 12000)}
+          {output && <><Field label={tr('preferences.selectOutputExcerpt')}><textarea rows={5} readOnly value={output.slice(0, 12000)}
             onSelect={event => setSelectedOutput(event.currentTarget.value.slice(event.currentTarget.selectionStart, event.currentTarget.selectionEnd).slice(0, 3000))} /></Field>
-            <button type="button" className="button compact" disabled={!selectedOutput || busy} onClick={() => setExample(selectedOutput)}>引用选中片段</button></>}
-          <Field label="随反馈发送的示例（可选）"><textarea rows={3} maxLength={3000} value={example} disabled={busy}
+            <button type="button" className="button compact" disabled={!selectedOutput || busy} onClick={() => setExample(selectedOutput)}>{tr('preferences.quoteSelection')}</button></>}
+          <Field label={tr('preferences.feedbackExample')}><textarea rows={3} maxLength={3000} value={example} disabled={busy}
             onChange={event => setExample(event.target.value)} /></Field>
           <button type="button" className="button compact" disabled={busy || !feedback.trim()} onClick={() => void act(async () => {
             setSuggestion('')
             const result = await request<{ body: string }>(`${base}/suggest`, 'POST', { body, feedback, example, executorId: optimizer.executorId })
             setSuggestion(result.body)
-          })}>{busy ? '处理中…' : '生成优化建议'}</button>
-          <p className="caption">模板正文、反馈和示例会发送给 {optimizer.executorName ?? '已配置的优化执行器'}。</p>
+          })}>{busy ? tr('preferences.processing') : tr('preferences.generateSuggestions')}</button>
+          <p className="caption">{tr('preferences.feedbackRecipient')} {optimizer.executorName ?? tr('preferences.theConfiguredOptimizer')}。</p>
           {suggestion && <>
-            <Field label="当前草稿"><textarea rows={7} readOnly value={editableBody} /></Field>
-            <Field label="优化建议"><textarea rows={7} readOnly value={display(suggestion)} /></Field>
-            <button type="button" className="button compact" disabled={busy} onClick={() => { setDraft(suggestion); setSuggestion('') }}>用建议替换草稿</button>
+            <Field label={tr('preferences.currentDraft')}><textarea rows={7} readOnly value={editableBody} /></Field>
+            <Field label={tr('tasks.optimizationSuggestions')}><textarea rows={7} readOnly value={display(suggestion)} /></Field>
+            <button type="button" className="button compact" disabled={busy} onClick={() => { setDraft(suggestion); setSuggestion('') }}>{tr('preferences.replaceDraft')}</button>
           </>}
           </div>
         </details>}
       </>}
-      {!detail && !error && <p className="caption" role="status">正在读取提示词…</p>}
+      {!detail && !error && <p className="caption" role="status">{tr('preferences.loadingPrompt')}</p>}
       <ErrorLine text={error} />
       {saved && <p className="caption" role="status">{saved}</p>}
     </EditForm>

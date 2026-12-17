@@ -19,7 +19,7 @@ test('任务记录分组显示项目图标并可打开项目或迭代', { timeou
     engineId: 'cursor-default', goal: '分组任务', start: false,
   })
 
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
   await page.goto(`${app.baseUrl}/#/runs`)
   await page.getByRole('heading', { name: '任务记录', exact: true }).waitFor()
@@ -80,7 +80,7 @@ test('任务类型和排期状态使用分层文字颜色，并同步到项目�
     requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '未排期任务', readOnly: true, start: false,
   })
 
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
   await page.goto(`${app.baseUrl}/#/runs`)
   await page.getByRole('heading', { name: '任务记录', exact: true }).waitFor()

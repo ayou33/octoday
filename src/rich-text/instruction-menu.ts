@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { parseInstructionCommands, resolveInstruction } from '../../shared/instructions.ts'
 import type { InstructionChoice } from '../../shared/contracts.ts'
 import { isSkill } from '../../shared/skills.ts'
@@ -19,10 +20,10 @@ export function matchingInstructions(items: readonly InstructionChoice[], query:
 }
 
 function groupKey(item: InstructionChoice) {
-  if (isSkill(item)) return { key: 'skill', label: '本机技能' } as const
-  if (item.builtin) return { key: 'builtin', label: '内置指令' } as const
-  if (item.scope === 'project') return { key: 'project', label: '项目指令' } as const
-  return { key: 'global', label: '全局指令' } as const
+  if (isSkill(item)) return { key: 'skill', label: tr('richText.localSkills') } as const
+  if (item.builtin) return { key: 'builtin', label: tr('richText.builtInCommands') } as const
+  if (item.scope === 'project') return { key: 'project', label: tr('projects.projectInstructions') } as const
+  return { key: 'global', label: tr('config.globalCommands') } as const
 }
 
 export function instructionMenuGroups(items: readonly InstructionChoice[], query: string): InstructionMenuGroup[] {

@@ -1,3 +1,5 @@
+import { promptLabel, promptVariables } from '../i18n/catalog.ts'
+import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import { Pencil } from 'lucide-react'
 import type { Catalog } from '../../shared/contracts.ts'
@@ -26,32 +28,32 @@ export function PromptTemplates({ catalog }: { catalog: Catalog }) {
   }, [])
 
   return <section className="panel" id="prompt-templates">
-    <div className="panel-header"><div><h2>提示词模板</h2><p>编辑内置提示词，为特定项目设置版本，或恢复已保存的版本。</p></div></div>
+    <div className="panel-header"><div><h2>{tr('preferences.promptTemplates')}</h2><p>{tr('preferences.editBuiltInPromptsSetProject')}</p></div></div>
     <div className="preference-fields stack">
       <ErrorLine text={error} />
       {definitions ? <>
         <div className="prompt-template-controls">
-          <Field label="配置范围"><select value={project} onChange={event => {
+          <Field label={tr('preferences.scope')}><select value={project} onChange={event => {
             if (selected) setEditing(selected.id)
             setProject(event.target.value)
           }}>
-            <option value="">全局</option>
+            <option value="">{tr('config.global')}</option>
             {projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></Field>
-          <Field label="提示词模板"><select value={selected?.id ?? ''} disabled={!selected} onChange={event => setEditing(event.target.value)}>
-            {!selected && <option value="">没有可用模板</option>}
-            {[...new Set(available.map(item => item.group))].map(group => <optgroup label={group} key={group}>
-              {available.filter(item => item.group === group).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+          <Field label={tr('preferences.promptTemplates')}><select value={selected?.id ?? ''} disabled={!selected} onChange={event => setEditing(event.target.value)}>
+            {!selected && <option value="">{tr('preferences.noTemplates')}</option>}
+            {[...new Set(available.map(item => item.group))].map(group => <optgroup label={group === '任务执行' ? tr('run.taskExecution') : group === 'AI 功能' ? tr('config.aiFeatures') : tr('tasks.type')} key={group}>
+              {available.filter(item => item.group === group).map(item => <option key={item.id} value={item.id}>{promptLabel(item)}</option>)}
             </optgroup>)}
           </select></Field>
           {selected && <OpenPromptTemplate id={selected.id} project={project} onSaved={() => setRevision(value => value + 1)}
             projectName={projects.find(item => item.id === project)?.name} optimizer={catalog.promptOptimizer} />}
         </div>
         {selected && <details className="event-item" open>
-          <summary>当前模板预览</summary>
+          <summary>{tr('preferences.previewCurrentTemplate')}</summary>
           <PromptTemplatePreview key={`${project}:${selected.id}:${revision}`} id={selected.id} project={project} />
         </details>}
-      </> : !error && <p className="caption">正在读取提示词模板…</p>}
+      </> : !error && <p className="caption">{tr('preferences.loadingTemplates')}</p>}
     </div>
   </section>
 }
@@ -67,11 +69,11 @@ function PromptTemplatePreview({ id, project }: { id: string; project: string })
     return () => controller.abort()
   }, [id, project])
   if (!detail) return <div className="prompt-template-content">
-    {error ? <ErrorLine text={error} /> : <p className="caption" role="status">正在读取模板正文…</p>}
+    {error ? <ErrorLine text={error} /> : <p className="caption" role="status">{tr('preferences.loadingTemplateText')}</p>}
   </div>
   return <>
-    <p className="caption prompt-template-content">当前使用{sourceDescriptions[detail.effective.source]}提示词</p>
-    <pre tabIndex={0} aria-label="当前模板正文">{formatPromptBody(detail.effective.body, detail.definition.variables)}</pre>
+    <p className="caption prompt-template-content">{tr('preferences.inUse')}{sourceDescriptions[detail.effective.source]}{tr('common.prompts')}</p>
+    <pre tabIndex={0} aria-label={tr('preferences.currentTemplate')}>{formatPromptBody(detail.effective.body, promptVariables(detail.definition.variables))}</pre>
   </>
 }
 
@@ -80,7 +82,7 @@ function OpenPromptTemplate({ id, project, projectName, optimizer, onSaved }: {
 }) {
   const [open, setOpen] = useState(false)
   return <>
-    <button type="button" className="button" onClick={() => setOpen(true)}><Pencil size={15} />编辑提示词</button>
+    <button type="button" className="button" onClick={() => setOpen(true)}><Pencil size={15} />{tr('preferences.editPrompt')}</button>
     {open && <PromptTemplateEditor id={id} projectId={project || undefined} projectName={projectName} optimizer={optimizer}
       onSaved={onSaved} close={() => setOpen(false)} />}
   </>

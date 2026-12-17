@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { createPortal } from 'react-dom'
 import { Dialog } from '../components/ui.tsx'
 
@@ -5,8 +6,8 @@ import { Dialog } from '../components/ui.tsx'
 export function RichImagePreview({ src, onClose }: { src: string | null; onClose: () => void }) {
   if (!src) return null
   return createPortal(
-    <Dialog title="图片预览" note="按 Esc 关闭" wide onClose={onClose}>
-      <div className="rich-image-preview"><img src={src} alt="任务图片预览" /></div>
+    <Dialog title={tr('richText.imagePreview')} note={tr('richText.pressEscToClose')} wide onClose={onClose}>
+      <div className="rich-image-preview"><img src={src} alt={tr('richText.taskImagePreview')} /></div>
     </Dialog>,
     document.body,
   )

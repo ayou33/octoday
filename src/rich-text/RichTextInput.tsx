@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { links } from './links.ts'
 import { RichImagePreview } from './RichImagePreview.tsx'
@@ -26,7 +27,7 @@ const schema = new Schema({ nodes: {
   image: { inline: true, group: 'inline', atom: true, draggable: false,
     attrs: { id: {}, src: {}, file: { default: null } },
     toDOM: node => ['span', { class: 'rich-image', contenteditable: 'false' },
-      ['img', { src: node.attrs.src, alt: '任务图片', draggable: 'false', title: '点击预览' }]] },
+      ['img', { src: node.attrs.src, alt: tr('richText.taskImage'), draggable: 'false', title: tr('richText.clickToPreview') }]] },
 } })
 
 function documentFrom(value: RichTextValue) {
@@ -172,18 +173,18 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
       attributes: { ...(autoFocus && { autofocus: '' }), role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': id,
         ...(hideHint ? {} : { 'aria-describedby': id + '-hint' }),
         'data-placeholder': placeholder, 'aria-placeholder': placeholder, class: `rich-input${compact ? ' rich-input--compact' : ''}` },
-      dispatchTransaction(tr) {
-        const next = view.state.apply(tr)
-        if (tr.docChanged) {
+      dispatchTransaction(transaction) {
+        const next = view.state.apply(transaction)
+        if (transaction.docChanged) {
           const nextValue = documentValue(next.doc)
           if (nextValue.text.length > latest.current.maxLength) {
-            setError(`最多可输入 ${latest.current.maxLength} 个字符`)
+            setError(tr('richText.characterLimit', { limit: latest.current.maxLength }))
             return
           }
           latest.current.onChange(nextValue)
           setError('')
         }
-        const skipMenu = !!tr.getMeta('skipInstructionMenu')
+        const skipMenu = !!transaction.getMeta('skipInstructionMenu')
         view.updateState(next)
         if (!skipMenu) updateMenu(view, next)
       },
@@ -244,11 +245,11 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
           if (file) files.push(file)
         }
         const text = (clipboard.getData('text/plain') || clipboard.getData('text/uri-list') || (files.length ? '' : slice.content.textBetween(0, slice.size, '\n'))).replace(/\r\n?/g, '\n')
-        if (files.some(file => !goalImageTypes.some(type => type === file.type))) { setError('请粘贴 PNG、JPEG 或 WebP 图片'); return true }
-        if (files.some(file => file.size > maxGoalImageBytes)) { setError('每张图片最大 3 MB'); return true }
+        if (files.some(file => !goalImageTypes.some(type => type === file.type))) { setError(tr('richText.pasteAPngJpegOrWebp')); return true }
+        if (files.some(file => file.size > maxGoalImageBytes)) { setError(tr('richText.maximum3MbPerImage')); return true }
         const { state } = view
         const retained = documentValue(state.tr.deleteSelection().doc).images.length
-        if (retained + files.length > maxGoalImages) { setError(`最多可添加 ${maxGoalImages} 张图片`); return true }
+        if (retained + files.length > maxGoalImages) { setError(tr('tasks.imageLimit', { limit: maxGoalImages })); return true }
         const nodes = files.map(file => {
           const src = URL.createObjectURL(file)
           blobUrls.add(src)
@@ -300,7 +301,7 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
         onSelect={item => selectRef.current(item.name)}
         onHover={index => { activeRef.current = index; setActiveIndex(index) }} />}
     </div>
-    {!hideHint && <small id={id + '-hint'}>可粘贴图片，点击图片可预览，也可用退格或 Delete 删除；输入 / 可引用指令；按住 Ctrl 或 ⌘ 点击链接可打开。</small>}
+    {!hideHint && <small id={id + '-hint'}>{tr('richText.pasteImagesClickToPreviewOr')}</small>}
     <ErrorLine text={error} />
     {instructions !== undefined && <InstructionPreview host={host} text={value.text} instructions={instructions} projectId={projectId} />}
     <RichImagePreview src={preview} onClose={() => { setPreview(null); editor.current?.focus() }} />

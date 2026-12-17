@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { inputCaret, useInstructionPopover } from './useInstructionPopover.ts'
 import { useLayoutEffect, useMemo, useState, type RefObject } from 'react'
 import { parseInstructionCommands, resolveInstruction, snapshotInstructions } from '../../shared/instructions.ts'
@@ -66,25 +67,25 @@ export function InstructionPreview({ text, instructions, projectId, className, h
   }, [host, panel, snapshot])
   if (!anchor && !unknown.length) return null
   return <div className={`instruction-preview${className ? ' ' + className : ''}`}>
-    {!!unknown.length && <span>未注册的 {unknown.join('、')} 将按普通文本发送。</span>}
+    {!!unknown.length && <span>{tr('richText.unregisteredCommand')} {unknown.join('、')} {tr('richText.willBeSentAsPlainText')}</span>}
     {anchor && <div ref={panel} popover="manual" className="instruction-preview-body" onMouseLeave={() => setAnchor(null)}>
       {!!snapshot.instructions.length && <ul className="instruction-preview-list">
         {snapshot.instructions.map((item, index) => <li key={`${item.start}-${item.name}-${index}`}>
           <div className="instruction-preview-heading">
-            <strong>{item.source === 'skill' ? `技能 ${item.name}` : `/${item.name}`}</strong>
+            <strong>{item.source === 'skill' ? tr('richText.skillName', { name: item.name }) : `/${item.name}`}</strong>
             {item.source === 'skill' && item.title && item.title !== item.name && <span>{item.title}</span>}
           </div>
-          {item.args && <span className="instruction-preview-args">参数：{item.args}</span>}
-          <pre className="instruction-preview-body-text">{item.body || (item.source === 'skill' ? '未提供说明' : '')}</pre>
+          {item.args && <span className="instruction-preview-args">{tr('richText.arguments')}{item.args}</span>}
+          <pre className="instruction-preview-body-text">{item.body || (item.source === 'skill' ? tr('config.noDescription') : '')}</pre>
           {item.source === 'skill' && <>
-            <span className="instruction-preview-args">源路径：{item.path}</span>
-            {item.truncated && <p className="instruction-preview-hint">说明超长，已截断。</p>}
+            <span className="instruction-preview-args">{tr('richText.source')}{item.path}</span>
+            {item.truncated && <p className="instruction-preview-hint">{tr('richText.descriptionTruncated')}</p>}
             {item.pathReadable !== true && <p className="instruction-preview-hint">{skillPathUnavailableNote}</p>}
           </>}
         </li>)}
       </ul>}
       {!!snapshot.instructions.length && <div className="instruction-preview-final">
-        <span>最终注入正文</span>
+        <span>{tr('richText.textSentToTheAgent')}</span>
         <pre>{snapshot.injected}</pre>
       </div>}
     </div>}

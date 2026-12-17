@@ -12,7 +12,7 @@ test('长输出中出现授权请求时保持阅读位置，授权卡在消息�
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id,
     engineId: 'cursor-default', goal: 'REQUEST_INPUT FIXTURE_SCROLL_APPROVAL', approvalMode: 'manual' })
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8500)
   await page.goto(app.baseUrl + '/#/runs/' + run.id)
   const viewport = page.getByRole('region', { name: '执行输出' })

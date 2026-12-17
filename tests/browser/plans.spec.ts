@@ -6,7 +6,7 @@ import { browserHarness } from '../support.ts'
 test('月历保留日期标记和已有计划操作，隐藏新建入口', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
 
-  const page = await browser.newPage({ viewport: { width: 1280, height: 1100 }, timezoneId: 'Asia/Shanghai' })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 1100 }, timezoneId: 'Asia/Shanghai' })
   page.setDefaultTimeout(5_000)
   // Use a future November whose last week also displays the first six days of December.
   const firstYear = new Date().getFullYear() + 1

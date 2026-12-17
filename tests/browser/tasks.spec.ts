@@ -18,7 +18,7 @@ test('任务文字回复保留草稿并支持重试，执行中可以发送引�
   const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: engine.id, goal: 'FIXTURE_TEXT_CONFIRMATION' })
   const waiting = await waitForRun(app.api, run.id, 'waiting_input', value => value.pending.length === 2)
   const [detailsId, secretId] = waiting.pending.map(item => item.id)
-  const page = await browser.newPage({ viewport: { width: 390, height: 580 }, isMobile: true, hasTouch: true })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 390, height: 580 }, isMobile: true, hasTouch: true })
   page.setDefaultTimeout(5_000)
   let sent = 0
   await page.route(`**/api/runs/${run.id}/interactions/${encodeURIComponent(detailsId)}`, async route => {
@@ -99,7 +99,7 @@ test('保存和编辑任务提示词后启动，并在浏览器批准 API 写入
   const project = await app.api<Project>('/config/projects', 'POST', { name: '保存任务项目', directory: h.project })
   await app.api('/model-apis/deepseek', 'PUT', { model: 'deepseek-flash', apiKey: 'fixture-deepseek-key' })
   await app.api('/prompt-optimizer', 'PUT', { enabled: true, executorId: 'api:deepseek' })
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(10_000)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))

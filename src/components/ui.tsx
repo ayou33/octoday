@@ -1,18 +1,28 @@
+import { taskTypeDefinition, taskTypeGroups, taskTypes, statusLabels, approvalLabels } from '../i18n/labels.ts'
+import { serverMessage } from '../i18n/server-errors.ts'
+import { currentLocale, tr } from '../i18n/index.ts'
 import { Children, cloneElement, isValidElement, useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { AlertCircle, ArrowUpRight, ChevronRight, CircleCheck, CircleDashed, CirclePause, CircleX, Clock, MessageSquare, ShieldCheck, Sparkle, Square, TriangleAlert, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { taskTypeGroups, taskTypes } from '../../shared/context.ts'
-import { statusLabels } from '../../shared/contracts.ts'
+
+
 import { supportsApiPurpose } from '../../shared/prompt-optimizer.ts'
-import { approvalLabels, approvalModes } from '../../shared/engines.ts'
+import { approvalModes } from '../../shared/engines.ts'
 import type { Catalog, Engine, EngineAvailability, RunStatus, TestCommand } from '../../shared/contracts.ts'
 
 export const message = (error: unknown) => error instanceof Error ? error.message : String(error)
-const dateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
-const fixedDateFormat = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-export const dateTime = (date: string, format: 'default' | 'fixed' = 'default') =>
-  (format === 'fixed' ? fixedDateFormat : dateFormat).format(new Date(date))
+function dateFormats(locale: string) {
+  const dateFormat = new Intl.DateTimeFormat(locale, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+  const fixedDateFormat = new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  return { default: dateFormat, fixed: fixedDateFormat }
+}
+const dates = new Map<string, ReturnType<typeof dateFormats>>()
+export function dateTime(date: string, format: 'default' | 'fixed' = 'default') {
+  const { locale } = currentLocale()
+  if (!dates.has(locale)) dates.set(locale, dateFormats(locale))
+  return dates.get(locale)![format].format(new Date(date))
+}
 export function formatDuration(ms?: number, format: 'text' | 'clock' = 'text') {
   if (ms === undefined) return ''
   const seconds = Math.max(0, Math.round(ms / 1000))
@@ -20,9 +30,9 @@ export function formatDuration(ms?: number, format: 'text' | 'clock' = 'text') {
   if (format === 'clock') {
     return [Math.floor(minutes / 60), minutes % 60, seconds % 60].map(part => String(part).padStart(2, '0')).join(':')
   }
-  if (seconds < 60) return `${seconds} 秒`
-  if (minutes < 60) return `${minutes} 分 ${seconds % 60} 秒`
-  return `${Math.floor(minutes / 60)} 小时 ${minutes % 60} 分`
+  if (seconds < 60) return tr('common.seconds', { s: seconds })
+  if (minutes < 60) return tr('common.minutesSeconds', { m: minutes, s: seconds % 60 })
+  return tr('common.hoursMinutes', { h: Math.floor(minutes / 60), m: minutes % 60 })
 }
 
 const statusIcons: Record<RunStatus, LucideIcon> = {
@@ -33,13 +43,13 @@ const statusIcons: Record<RunStatus, LucideIcon> = {
 
 export function Status({ status, announce, blocker, label = statusLabels[status] }: { status: RunStatus; blocker?: string; announce?: boolean; label?: string }) {
   if (blocker && status === 'succeeded') return <span className="status status--interrupted" title={blocker} role={announce ? 'status' : undefined}>
-    <TriangleAlert size={12} aria-hidden="true" />执行受阻</span>
+    <TriangleAlert size={12} aria-hidden="true" />{tr('common.blocked')}</span>
   const Icon = statusIcons[status]
   return <span className={`status status--${status}`} role={announce ? 'status' : undefined}><Icon size={12} aria-hidden="true" />{label}</span>
 }
 
 export function ErrorLine({ text }: { text: string }) {
-  return text ? <div className="error-line" role="alert"><AlertCircle size={16} /><span>{text}</span></div> : null
+  return text ? <div className="error-line" role="alert"><AlertCircle size={16} /><span>{serverMessage(text)}</span></div> : null
 }
 
 export function DisclosureSummary({ children }: { children: ReactNode }) {
@@ -65,6 +75,12 @@ export function Field({ label, detail, children }: { label: string; detail?: str
   return <label className="field"><span id={id}>{label}</span>{controls}{detail && <small id={`${id}-hint`}>{detail}</small>}</label>
 }
 
+export function displayTaskType(type?: string) {
+  if (!type) return tr('tasks.automatic')
+  const definition = taskTypeDefinition(type)
+  return definition ? definition.label : type
+}
+
 export function TaskTypeOptions() {
   return taskTypeGroups.map(group => <optgroup label={group.label} key={group.label}>
     {group.types.map(type => <option key={type} value={type}>{taskTypes[type].label}</option>)}
@@ -72,7 +88,7 @@ export function TaskTypeOptions() {
 }
 
 export function ApprovalOptions({ inherit = false }: { inherit?: boolean }) {
-  return <>{inherit && <option value="">沿用引擎配置</option>}{approvalModes.map(mode => <option key={mode} value={mode}>{approvalLabels[mode]}</option>)}</>
+  return <>{inherit && <option value="">{tr('common.useEngineSettings')}</option>}{approvalModes.map(mode => <option key={mode} value={mode}>{approvalLabels[mode]}</option>)}</>
 }
 
 export function engineChoices(engines: Engine[], availability?: EngineAvailability[]) {
@@ -88,8 +104,8 @@ export function engineChoices(engines: Engine[], availability?: EngineAvailabili
 
 export function EngineOptions({ engines, availability }: { engines: Engine[]; availability?: EngineAvailability[] }) {
   return engineChoices(engines, availability).map(({ engine, local }) => <option key={engine.id} value={engine.id}>{engine.name}{
-    local?.health?.auth === 'ready' ? ' · 已就绪' : local?.health?.auth === 'required' ? ' · 待登录'
-      : local?.health && !local.health.connected && local.executable ? ' · 连接失败' : local && !local.executable ? ' · 未找到 CLI' : ''}</option>)
+    local?.health?.auth === 'ready' ? ' ' + tr('common.engineReady') : local?.health?.auth === 'required' ? ' ' + tr('common.signInRequired')
+      : local?.health && !local.health.connected && local.executable ? ' ' + tr('common.connectionFailed') : local && !local.executable ? ' ' + tr('common.cliMissing') : ''}</option>)
 }
 
 export function hasExecutor(catalog: Catalog, id: string, purpose: 'execution' | 'optimization' = 'execution') {
@@ -99,8 +115,8 @@ export function hasExecutor(catalog: Catalog, id: string, purpose: 'execution' |
 export function ExecutorOptions({ catalog, purpose = 'execution' }: { catalog: Catalog; purpose?: 'execution' | 'optimization' }) {
   const apis = catalog.modelApis?.filter(api => api.hasApiKey && supportsApiPurpose(api, purpose)) ?? []
   return <>
-    {catalog.engines.length > 0 && <optgroup label="本地 Agent"><EngineOptions engines={catalog.engines} availability={catalog.engineAvailability} /></optgroup>}
-    {apis.length > 0 && <optgroup label="厂商 API">{apis.map(api => <option key={api.id} value={api.id}>{api.name}</option>)}</optgroup>}
+    {catalog.engines.length > 0 && <optgroup label={tr('common.localAgents')}><EngineOptions engines={catalog.engines} availability={catalog.engineAvailability} /></optgroup>}
+    {apis.length > 0 && <optgroup label={tr('common.providerApis')}>{apis.map(api => <option key={api.id} value={api.id}>{api.name}</option>)}</optgroup>}
   </>
 }
 
@@ -163,14 +179,14 @@ export function Dialog({ title, note, onClose, children, wide }: { title: string
     event.stopPropagation()
     if (!event.repeat) onClose()
   }}>
-    <div className="dialog-header"><div><h2 id={titleId}>{title}</h2>{note && <p>{note}</p>}</div><button type="button" className="icon-button" aria-label="关闭" onClick={onClose}><X size={19} /></button></div>
+    <div className="dialog-header"><div><h2 id={titleId}>{title}</h2>{note && <p>{note}</p>}</div><button type="button" className="icon-button" aria-label={tr('common.close')} onClick={onClose}><X size={19} /></button></div>
     {children}
   </dialog>
 }
 
 type FormShortcut = 'Control+Enter' | 'Control+Shift+Enter'
 
-export function EditForm({ onSubmit, onSave, onClose, children, submitLabel = '保存配置', saveLabel = '保存', submitDisabled = false, saveDisabled = false, shortcuts }: {
+export function EditForm({ onSubmit, onSave, onClose, children, submitLabel = tr('preferences.saveSettings'), saveLabel = tr('common.save'), submitDisabled = false, saveDisabled = false, shortcuts }: {
   onSubmit: () => Promise<void>; onSave?: () => Promise<void>; onClose: () => void; children: ReactNode
   submitLabel?: string; saveLabel?: string; submitDisabled?: boolean; saveDisabled?: boolean
   shortcuts?: { submit?: FormShortcut; save?: FormShortcut }
@@ -201,19 +217,19 @@ export function EditForm({ onSubmit, onSave, onClose, children, submitLabel = '�
     if (!event.repeat) button?.click()
   })}>
     <div className="dialog-body">{children}<ErrorLine text={error} /></div>
-    <div className="dialog-footer"><button type="button" className="button" onClick={onClose}>取消</button>
+    <div className="dialog-footer"><button type="button" className="button" onClick={onClose}>{tr('common.cancel')}</button>
       {onSave && <button ref={saveButton} type="button" className="button" aria-keyshortcuts={shortcuts?.save}
-        disabled={busy || saveDisabled} onClick={() => void invoke(onSave)}>{busy ? '正在提交…' : saveLabel}</button>}
+        disabled={busy || saveDisabled} onClick={() => void invoke(onSave)}>{busy ? tr('common.submitting') : saveLabel}</button>}
       <button ref={submitButton} className="button primary" aria-keyshortcuts={shortcuts?.submit}
-        disabled={busy || submitDisabled}>{busy ? '正在提交…' : submitLabel}</button></div>
+        disabled={busy || submitDisabled}>{busy ? tr('common.submitting') : submitLabel}</button></div>
   </form>
 }
 
 export function CommandFields({ value, onChange }: { value: TestCommand | null; onChange: (command: TestCommand | null) => void }) {
   return <div className="form-columns">
-    <Field label="测试程序" detail="填写可执行文件或 PATH 中的命令，例如 pnpm。"><input className="mono" placeholder="pnpm" value={value?.program ?? ''}
+    <Field label={tr('common.testProgram')} detail={tr('common.enterAnExecutableOrACommand')}><input className="mono" placeholder="pnpm" value={value?.program ?? ''}
       onChange={event => onChange({ program: event.target.value, args: value?.args ?? [] })} /></Field>
-    <Field label="命令参数" detail="每行一个参数，含空格的参数可直接写在同一行。"><textarea className="mono" rows={2} placeholder={'test\n--run'} value={value?.args.join('\n') ?? ''}
+    <Field label={tr('common.arguments')} detail={tr('common.enterOneArgumentPerLineKeep')}><textarea className="mono" rows={2} placeholder={'test\n--run'} value={value?.args.join('\n') ?? ''}
       onChange={event => onChange({ program: value?.program ?? '', args: event.target.value.split('\n') })} /></Field>
   </div>
 }

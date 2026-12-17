@@ -16,7 +16,7 @@ test('技能页只读展示、预览、启停，输入框菜单发现并插入�
   await writeSkill(h.project, '.claude/skills', 'project-skill', '---\nname: project-skill\ntitle: 项目技能\ndescription: 项目技能说明\n---\nSECRET_PROJECT_BODY')
   await writeSkill(join(h.dir, 'skills-home'), '.agents/skills', 'user-skill', '---\nname: user-skill\ndescription: 用户技能说明\n---\nSECRET_USER_BODY')
   const project = await app.api<Project>('/config/projects', 'POST', { name: '技能页面项目', directory: h.project })
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))

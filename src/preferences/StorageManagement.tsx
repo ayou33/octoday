@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import { storageCleanupKinds } from '../../shared/storage-management.ts'
 import type { ProjectStorageReport, StorageBackupResult, StorageCleanupKind, StorageCleanupResult, StorageCompactResult, StorageUsage } from '../../shared/storage-management.ts'
@@ -6,8 +7,8 @@ import { Check, ErrorLine, message } from '../components/ui.tsx'
 import { DirectoryPicker } from '../components/DirectoryPicker.tsx'
 
 const cleanupOptions = {
-  'native-events': { label: '原始调试日志', detail: '移除「原始事件」里的调试记录，保留会话轮次和用量事件。' },
-  'file-previews': { label: '文件差异预览', detail: '移除保存的文本差异，保留文件名和变更类型。' },
+  'native-events': { get label() { return tr('preferences.rawDebugLogs') }, get detail() { return tr('preferences.removeDebugEntriesFromRawEvents') } },
+  'file-previews': { get label() { return tr('preferences.diffPreviews') }, get detail() { return tr('preferences.diffCleanupHint') } },
 } satisfies Record<StorageCleanupKind, { label: string; detail: string }>
 
 function formatBytes(bytes: number) {
@@ -44,22 +45,22 @@ function BackupActions({ dataDirectory, disabled }: { dataDirectory: string; dis
   }
 
   return <div className="preference-fields">
-    <strong>备份与恢复</strong>
-    <p className="caption">备份包含数据、偏好和本机保存的凭据密钥。恢复会校验备份并在所选位置生成独立副本。</p>
+    <strong>{tr('preferences.backupAndRestore')}</strong>
+    <p className="caption">{tr('preferences.backupDescription')}</p>
     <div className="preference-actions">
-      <button type="button" className="button" disabled={disabled || !!busy} onClick={() => setPicker('backup')}>创建备份</button>
-      <button type="button" className="button" disabled={disabled || !!busy} onClick={() => setPicker('source')}>准备恢复副本</button>
+      <button type="button" className="button" disabled={disabled || !!busy} onClick={() => setPicker('backup')}>{tr('preferences.createBackup')}</button>
+      <button type="button" className="button" disabled={disabled || !!busy} onClick={() => setPicker('source')}>{tr('preferences.prepareRestoredCopy')}</button>
     </div>
-    {busy && <p className="caption" role="status">{busy === 'backup' ? '正在创建并检查备份…' : '正在校验备份并准备恢复副本…'}</p>}
+    {busy && <p className="caption" role="status">{busy === 'backup' ? tr('preferences.creatingAndVerifyingBackup') : tr('preferences.checkingBackupAndPreparingACopy')}</p>}
     <ErrorLine text={error} />
     {result && <div role="status">
-      <strong>{result.action === 'backup' ? '备份已创建并通过检查' : '恢复副本已通过检查'}</strong>
+      <strong>{result.action === 'backup' ? tr('preferences.backupCreatedAndVerified') : tr('preferences.restoredCopyVerified')}</strong>
       <p className="mono path">{result.value.directory}</p>
-      <p className="caption">{result.value.counts.projects} 个项目 · {result.value.counts.runs} 条任务 · {result.value.counts.templates} 个流水线模板 · {result.value.counts.credentials} 项凭据</p>
-      {result.action === 'restore-copy' && <p className="caption">要用此副本启动工作台，请将 OCTODAY_PREFERENCES_FILE 指向 <code>{result.value.preferencesFile}</code>。</p>}
+      <p className="caption">{result.value.counts.projects} {tr('preferences.projects')} {result.value.counts.runs} {tr('preferences.tasks')} {result.value.counts.templates} {tr('preferences.pipelines')} {result.value.counts.credentials} {tr('preferences.credentials')}</p>
+      {result.action === 'restore-copy' && <p className="caption">{tr('preferences.toStartWithThisCopySet')} <code>{result.value.preferencesFile}</code>。</p>}
     </div>}
     {picker && <DirectoryPicker key={picker} initial={dataDirectory}
-      title={picker === 'source' ? '选择要恢复的备份目录' : picker === 'backup' ? '选择备份存放位置' : '选择恢复副本存放位置'}
+      title={picker === 'source' ? tr('preferences.chooseBackupToRestore') : picker === 'backup' ? tr('preferences.chooseBackupDestination') : tr('preferences.chooseRestoreDestination')}
       close={() => setPicker(undefined)} select={directory => void choose(directory)} />}
   </div>
 }
@@ -94,7 +95,7 @@ export function StorageManagement({ disabled, taskRunning }: { disabled: boolean
   async function manage(action: 'clean' | 'compact') {
     if (unavailable || !usage) return
     if (action === 'clean' && (!kinds.length || !window.confirm(
-      `清理已结束任务的${kinds.map(kind => `「${cleanupOptions[kind].label}」`).join('、')}？清理后无法恢复。`))) return
+      tr('preferences.confirmCleanup', { selection: kinds.map(kind => `「${cleanupOptions[kind].label}」`).join('、') })))) return
     if (action === 'compact' && taskRunning) return
     setBusy(action)
     setError('')
@@ -105,30 +106,30 @@ export function StorageManagement({ disabled, taskRunning }: { disabled: boolean
         const cleaned = await request<StorageCleanupResult>('/storage', 'POST', { ...target, action, kinds })
         setUsage(cleaned.usage)
         setSelected([])
-        setResult(cleaned.deleted ? '已清理所选数据。空闲页可复用，也可以手动回收。' : '所选数据已清理。')
+        setResult(cleaned.deleted ? tr('preferences.selectedDataClearedFreePagesCan') : tr('preferences.selectedDataCleared'))
       } else {
         const compacted = await request<StorageCompactResult>('/storage', 'POST', { ...target, action })
         setUsage(compacted.usage)
         const freed = usage.databaseBytes + usage.walBytes - compacted.usage.databaseBytes - compacted.usage.walBytes
-        setResult(compacted.checkpointPending ? '数据库已整理，写入日志仍被占用，稍后可再试。'
-          : freed > 0 ? `已回收 ${formatBytes(freed)}。` : '整理完成，磁盘占用未减少。')
+        setResult(compacted.checkpointPending ? tr('preferences.databaseCompactedTheWriteLogIs')
+          : freed > 0 ? tr('preferences.reclaimed', { size: formatBytes(freed) }) : tr('preferences.compactNoSavings'))
       }
     } catch (error) { setError(message(error)) }
     finally { setBusy(undefined) }
   }
 
   return <section className="panel" aria-labelledby="storage-management-title">
-    <div className="panel-header"><div><h2 id="storage-management-title">存储管理</h2>
-      <p>查看当前数据库的占用，手动清理已结束任务的可选数据。</p></div></div>
+    <div className="panel-header"><div><h2 id="storage-management-title">{tr('preferences.storageManagement')}</h2>
+      <p>{tr('preferences.storageDescription')}</p></div></div>
     <div className="preference-fields">
       {usage && <>
         <dl className="storage-usage">
-          <div><dt>数据库</dt><dd>{formatBytes(usage.databaseBytes)}</dd></div>
-          <div><dt>写入日志（WAL）</dt><dd>{formatBytes(usage.walBytes)}</dd></div>
-          <div><dt>数据库内可复用空间</dt><dd>{formatBytes(usage.reusableBytes)}</dd></div>
+          <div><dt>{tr('preferences.database')}</dt><dd>{formatBytes(usage.databaseBytes)}</dd></div>
+          <div><dt>{tr('preferences.writeAheadLogWal')}</dt><dd>{formatBytes(usage.walBytes)}</dd></div>
+          <div><dt>{tr('preferences.reusableSpace')}</dt><dd>{formatBytes(usage.reusableBytes)}</dd></div>
         </dl>
         <ProjectUsage key={revision + ':' + result} directory={usage.dataDirectory} disabled={unavailable} />
-        <fieldset className="storage-cleanup-options" aria-label="可清理的数据" disabled={unavailable}>
+        <fieldset className="storage-cleanup-options" aria-label={tr('preferences.removableData')} disabled={unavailable}>
           {storageCleanupKinds.map(kind => {
             const { label, detail } = cleanupOptions[kind]
             return <Check key={kind} disabled={!usage.cleanup[kind].records}
@@ -138,21 +139,21 @@ export function StorageManagement({ disabled, taskRunning }: { disabled: boolean
             </Check>
           })}
         </fieldset>
-        {kinds.length > 0 && <p role="status">已选数据约 {formatBytes(kinds.reduce((sum, kind) => sum + usage.cleanup[kind].bytes, 0))}，清理范围为全部项目。</p>}
-        <p className="caption">任务正文、结果和配置会保留。清理项显示的是数据大小，实际回收空间以整理后的占用为准。</p>
-        {taskRunning && <p className="caption">任务结束后可以回收磁盘空间。</p>}
+        {kinds.length > 0 && <p role="status">{tr('preferences.selectedData')} {formatBytes(kinds.reduce((sum, kind) => sum + usage.cleanup[kind].bytes, 0))}{tr('preferences.acrossAllProjects')}</p>}
+        <p className="caption">{tr('preferences.cleanupRetentionHint')}</p>
+        {taskRunning && <p className="caption">{tr('preferences.compactAfterTasks')}</p>}
       </>}
       <ErrorLine text={error} />
       <div className="preference-actions">
         {(result || loading || busy) && <span className="caption storage-status" role="status">
-          {loading ? '正在读取存储占用…' : busy === 'clean' ? '正在清理…' : busy === 'compact' ? '正在回收磁盘空间…' : result}
+          {loading ? tr('preferences.loadingUsage') : busy === 'clean' ? tr('preferences.clearing') : busy === 'compact' ? tr('preferences.reclaimingSpace') : result}
         </span>}
-        <button type="button" className="button" disabled={unavailable} onClick={reload}>刷新占用</button>
+        <button type="button" className="button" disabled={unavailable} onClick={reload}>{tr('preferences.refreshUsage')}</button>
         {usage && <>
           <button type="button" className="button" disabled={unavailable || taskRunning}
-            onClick={() => void manage('compact')}>回收磁盘空间</button>
+            onClick={() => void manage('compact')}>{tr('preferences.reclaimSpace')}</button>
           <button type="button" className="button danger" disabled={unavailable || !kinds.length}
-            onClick={() => void manage('clean')}>清理所选</button>
+            onClick={() => void manage('clean')}>{tr('preferences.clearSelected')}</button>
         </>}
       </div>
     </div>
@@ -169,7 +170,7 @@ function ProjectUsage({ directory, disabled }: { directory: string; disabled: bo
     setError('')
     try {
       const data = await request<ProjectStorageReport>('/storage/projects')
-      if (data.dataDirectory !== directory) throw new Error('数据目录已切换，请刷新占用')
+      if (data.dataDirectory !== directory) throw new Error(tr('preferences.storageChanged'))
       setReport(data)
     } catch (error) { setError(message(error)) }
     finally { setBusy(false) }
@@ -178,17 +179,17 @@ function ProjectUsage({ directory, disabled }: { directory: string; disabled: bo
   const columns = ['records', 'logs', 'images', 'previews', 'total'] as const
   return <div>
     <button type="button" className="button compact" disabled={busy || disabled} onClick={() => void analyze()}>
-      {busy ? '正在统计…' : projects ? '重新分析项目占用' : '分析项目占用'}
+      {busy ? tr('experiences.calculating') : projects ? tr('preferences.reanalyzeProjects') : tr('preferences.analyzeProjects')}
     </button>
     <ErrorLine text={error} />
     {projects && (projects.length ? <>
-      <p className="caption">包含归档任务，按保存的内容大小估算，不含配置、检索索引和数据库空闲页。图片包括任务图片和验收截图。</p>
-      <div className="storage-projects"><table aria-label="各项目任务数据占用">
-        <thead><tr><th>项目</th><th>任务记录</th><th>执行日志</th><th>图片</th><th>差异预览</th><th>合计</th></tr></thead>
-        <tbody>{projects.map(row => <tr key={row.id}><th scope="row">{row.name} · {row.tasks} 项</th>
+      <p className="caption">{tr('preferences.usageEstimateHint')}</p>
+      <div className="storage-projects"><table aria-label={tr('preferences.taskStorageByProject')}>
+        <thead><tr><th>{tr('projects.project')}</th><th>{tr('tasks.history')}</th><th>{tr('preferences.executionLogs')}</th><th>{tr('preferences.images')}</th><th>{tr('preferences.diffSize')}</th><th>{tr('preferences.total')}</th></tr></thead>
+        <tbody>{projects.map(row => <tr key={row.id}><th scope="row">{row.name} · {row.tasks} {tr('experiences.items')}</th>
           {columns.map(key => <td key={key}>{formatBytes(row[key])}</td>)}</tr>)}</tbody>
-        <tfoot><tr><th scope="row">全部项目</th>{columns.map(key => <td key={key}>{formatBytes(projects.reduce((sum, row) => sum + row[key], 0))}</td>)}</tr></tfoot>
+        <tfoot><tr><th scope="row">{tr('plans.allProjects')}</th>{columns.map(key => <td key={key}>{formatBytes(projects.reduce((sum, row) => sum + row[key], 0))}</td>)}</tr></tfoot>
       </table></div>
-    </> : <p className="caption">暂无任务数据。</p>)}
+    </> : <p className="caption">{tr('preferences.noTaskData')}</p>)}
   </div>
 }

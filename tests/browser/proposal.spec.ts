@@ -9,7 +9,7 @@ test('普通回复不显示方案卡片，明确标记的方案保留实施主�
   const { api } = app
   const project = await api<Project>('/config/projects', 'POST', { name: '方案交互', directory: h.project })
   await api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
   for (const marked of [false, true]) {
     const run = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id,
@@ -57,7 +57,7 @@ test('原生方案一次批准衔接实施，拒绝和已自行执行不重复�
   const { api } = app
   const project = await api<Project>('/config/projects', 'POST', { name: '原生方案', directory: h.project })
   await api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
   for (const scenario of ['approve', 'reject', 'NATIVE_EXECUTES', 'write']) {
     const write = scenario === 'write'
@@ -102,7 +102,7 @@ test('排队消息先处理，核对原方案后才能从卡片继续实施', { 
     engineId: 'cursor-default', goal: 'FIXTURE_NATIVE_PLAN QUEUE', readOnly: true })
   await waitForRun(api, run.id, 'waiting_approval')
   await api('/runs/' + run.id + '/followup', 'POST', { text: '先核对变更范围', delivery: 'next' })
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
   await page.goto(app.baseUrl + '/#/runs/' + run.id)
   await page.getByText(/已有排队消息/).first().waitFor()

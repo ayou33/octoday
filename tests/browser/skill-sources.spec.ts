@@ -26,7 +26,7 @@ test('技能分组、目录管理与冲突提示', { timeout: 60_000 }, async t 
     scope: 'project', projectId: project.id, enabled: true,
   })
 
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))

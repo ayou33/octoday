@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Check, Copy } from 'lucide-react'
@@ -59,6 +60,6 @@ export function CopyButton({ text, label, children, className = 'button', title,
       disabled={disabled || pending} onClick={() => void copy()}>
       {iconAfter && content}<Icon size={iconSize} aria-hidden="true" />{!iconAfter && content}
     </button>
-    <span className="copy-feedback" role="status">{copied ? '已复制' : ''}</span>
+    <span className="copy-feedback" role="status">{copied ? tr('components.copied') : ''}</span>
   </>
 }

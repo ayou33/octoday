@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
 import { CopyButton } from './CopyButton.tsx'
 
@@ -13,8 +14,8 @@ export function EngineCommand({ label, command, executable, codexHome }: {
   const text = profile + invoke
 
   return <div className="engine-command"><span>{label}</span><code>{text}</code>
-    <CopyButton className="button compact" label="复制命令" text={text} onStart={() => setCopyError('')}
-      onError={() => setCopyError('请选择命令文本复制')} />
+    <CopyButton className="button compact" label={tr('components.copyCommand')} text={text} onStart={() => setCopyError('')}
+      onError={() => setCopyError(tr('components.selectTheCommandToCopyIt'))} />
     {copyError && <span className="caption" role="status">{copyError}</span>}
   </div>
 }
