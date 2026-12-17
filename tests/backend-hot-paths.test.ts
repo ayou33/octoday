@@ -308,6 +308,16 @@ test('最近任务接口返回同范围内最新一轮，保留历史归并、�
   assert.equal(store.runPage({ projectId: project.id, limit: 2, archived: false }).records[1].runs.length, 2)
   await assert.rejects(api(deps, req, res, new URL('http://localhost/api/runs/recent-groups?limit=2'),
     ['api', 'runs', 'recent-groups']), /projectId/)
+  let overviewStatus: number | undefined
+  let overviewResult: Record<string, unknown[]> | undefined
+  const overviewRes = { writeHead(code: number) { overviewStatus = code }, end(body: string) { overviewResult = JSON.parse(body) } } as ServerResponse
+  await api(deps, req, overviewRes, new URL('http://localhost/api/runs/recent-groups?scope=overview'), ['api', 'runs', 'recent-groups'])
+  assert.equal(overviewStatus, 200)
+  assert.deepEqual(overviewResult, {})
+  await api(deps, req, overviewRes, new URL('http://localhost/api/runs/recent-groups?scope=overview&limit=30'), ['api', 'runs', 'recent-groups'])
+  assert.equal(overviewStatus, 200)
+  await assert.rejects(api(deps, req, overviewRes, new URL('http://localhost/api/runs/recent-groups?scope=overview&limit=31'),
+    ['api', 'runs', 'recent-groups']))
 })
 
 test('新项目的自动接入选择在首次工作区刷新前生效', async t => {

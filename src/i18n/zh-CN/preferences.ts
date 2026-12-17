@@ -92,7 +92,7 @@ export default {
   previewWithTaskData: "用本任务资料预览",
   previousVersions: "使用以前的版本",
   processing: "处理中…",
-  projectAndIterationPagesShow5: "用于项目页和迭代页。默认显示 5 条。",
+  projectAndIterationPagesShow5: "用于项目概览、项目页和迭代页。默认显示 5 条。",
   projectDefault: "保存后用于「{{project}}」后续使用此模板的任务。",
   projectOverride: "项目专用",
   projects: "个项目 ·",

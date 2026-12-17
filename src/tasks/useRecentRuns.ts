@@ -11,8 +11,8 @@ export function useRecentRuns(projectId: string, iterationId: string, limit: num
   return useRecentRunData(query, dataDirectory, emptyRuns)
 }
 
-export function useRecentProjectTasks(enabled: boolean, dataDirectory: string) {
-  return useRecentRunData(enabled ? 'scope=overview&limit=5' : '', dataDirectory, emptyProjectTasks)
+export function useRecentProjectTasks(enabled: boolean, limit: number, dataDirectory: string) {
+  return useRecentRunData(enabled ? `scope=overview&limit=${limit}` : '', dataDirectory, emptyProjectTasks)
 }
 
 function useRecentRunData<T>(query: string, dataDirectory: string, empty: T) {

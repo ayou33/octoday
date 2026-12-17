@@ -102,7 +102,7 @@ export function App() {
   const projectId = route.page === 'projects' ? landingProjectId(catalog.projects, route.id) : ''
   const runs = useRecentRuns(projectId, route.iterationId, preferences.recentTaskLimit, preferences.dataDirectory)
   const overviewTasks = useRecentProjectTasks(route.page === 'projects' && !projectId && catalog.projects.some(project => !project.archivedAt),
-    preferences.dataDirectory)
+    preferences.recentTaskLimit, preferences.dataDirectory)
   const [error, setError] = useState('')
   const [runVersion, setRunVersion] = useState(0)
   const [taskTarget, setTaskTarget] = useState<{ projectId: string; iterationId?: string; workspaceDirectory?: string; chooseProjectScope?: boolean

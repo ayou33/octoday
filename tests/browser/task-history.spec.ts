@@ -79,6 +79,8 @@ test('任务类型和排期状态使用分层文字颜色，并同步到项目�
   await api<Run>('/runs', 'POST', {
     requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '未排期任务', readOnly: true, start: false,
   })
+  const preferences = await api<object>('/preferences')
+  await api('/preferences', 'PUT', { ...preferences, recentTaskLimit: 2 })
 
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
@@ -177,6 +179,15 @@ test('任务类型和排期状态使用分层文字颜色，并同步到项目�
   const unscheduledDeadline = await deadlineColor('空排期项目')
   assert.equal(unscheduledDeadline.priority, 'unscheduled')
   assert.equal(unscheduledDeadline.color, statuses.unscheduled.color)
+  const overviewTasks = overviewRow('颜色项目').getByRole('list', { name: '颜色项目的最近任务' })
+  await overviewTasks.waitFor()
+  // 偏好加载前先用默认值渲染，等待配置生效后刷新为 2 条
+  await page.waitForFunction(() => {
+    const row = [...document.querySelectorAll('li.project-overview-row')]
+      .find(item => item.querySelector('a.project-overview-project')?.textContent === '颜色项目')
+    return row?.querySelectorAll('.project-overview-activity li').length === 2
+  })
+  assert.equal(await overviewTasks.locator('li').count(), 2)
 
   await page.goto(`${app.baseUrl}/#/projects/${project.id}/iterations/${done.id}`)
   await page.locator('.iteration-summary').waitFor()

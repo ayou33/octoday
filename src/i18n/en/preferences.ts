@@ -94,7 +94,7 @@ export default {
   previewWithTaskData: "Preview with task data",
   previousVersions: "Previous versions",
   processing: "Processing…",
-  projectAndIterationPagesShow5: "Project and iteration pages show 5 tasks by default.",
+  projectAndIterationPagesShow5: "Used on the project overview, project and iteration pages. 5 tasks by default.",
   projectDefault: "Future tasks in “{{project}}” will use this template.",
   projectOverride: "Project override",
   projects: "projects ·",

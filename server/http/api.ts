@@ -669,7 +669,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       }
       if (id === 'recent-groups') {
         if (params.has('scope')) {
-          const query = z.object({ scope: z.literal('overview'), limit: z.coerce.number().int().min(1).max(5).default(3) })
+          const query = z.object({ scope: z.literal('overview'), limit: z.coerce.number().int().min(1).max(30).default(5) })
             .parse(Object.fromEntries(params))
           return send(res, store.recentProjectTasks(query.limit))
         }

@@ -59,7 +59,7 @@ The UI calls the local server via same-origin `/api`. Common routes are listed b
 | `DELETE /api/runs/:id` | Delete a never-started run (JSON `revision`), or an archived conversation (JSON `archivedAt`; batch via `DELETE /api/runs` with a `runs` array) |
 | `GET /api/runs/page`, `GET /api/runs/:id/related` | Paginate task history and fetch the current follow-up chain |
 | `GET /api/runs/recent-groups?projectId=…&iterationId=…&limit=…` | List recent task groups for a project or iteration. Each group includes the source, the latest matching task, and the fork count. The iteration is optional and the default limit is five groups |
-| `GET /api/runs/recent-groups?scope=overview&limit=3` | Fetch recent tasks for all unarchived projects in one request, grouped by project ID. Entries contain the title and latest run ID. The default is three per project, with a maximum of five |
+| `GET /api/runs/recent-groups?scope=overview&limit=5` | Fetch recent tasks for all unarchived projects in one request, grouped by project ID. Entries contain the title and latest run ID. The default is five per project, with a maximum of 30 |
 | `GET /api/plans/calendar?startDate=…&endDate=…` | Read manual plans, scheduled iterations, project tasks, date marks, and the relevant same-day ordering in one response |
 | `GET /api/plans/task-candidates?projectId=…` | Page through unscheduled project-level task roots. Supports `query` and `cursor` |
 | `POST /api/plans/tasks/:id`, `POST /api/plans/iterations/:id` | Set the initial schedule in place using a project ID, start and end dates, status, and optional notes. Returns 409 when a schedule already exists |
