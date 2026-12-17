@@ -595,8 +595,9 @@ export default function HelpContent() {
         <section className="help-subsection">
           <h3>Prompt text and arguments</h3>
           <ul className="help-list">
-            <li>Commands expand to full prompt text. Include the <code>{'{{input}}'}</code> placeholder once to replace it with the rest of the line after <code>/name</code>. Without arguments the placeholder disappears.</li>
+            <li>Commands expand to full prompt text. Include the <code>{'{{input}}'}</code> placeholder once to replace it with the arguments after <code>/name</code>. Without arguments the placeholder disappears.</li>
             <li>Without <code>{'{{input}}'}</code>, arguments follow the body after a blank line. Only the current line contributes arguments, never the next.</li>
+            <li>Arguments run from after <code>/name</code> until the line end, the next enabled command or an inline image. Text on the same line after an image becomes regular message text. Mentioning another enabled command cuts the arguments there. Skills occupy only <code>/name</code> and do not treat the rest of the line as arguments.</li>
           </ul>
         </section>
         <section className="help-subsection">
@@ -604,7 +605,7 @@ export default function HelpContent() {
           <ul className="help-list">
             <li>Type <code>/</code> at line start or after whitespace to open a menu near the caret. It opens upward if space below is limited. Entries group by project commands, global commands, local skills and built-ins. Filter by name, description or skill title. Use arrows to select, Enter or Tab to insert and Esc to close. Chinese input method composition suppresses the menu.</li>
             <li>Inserted commands remain tokens in the body. Enter arguments on the same line. Backspace after a token or Delete before it removes the command and retains arguments. New tasks, continuations, read-only tasks and the composer support <code>/</code> commands.</li>
-            <li>Hover over a command to preview its match and injected text. Moving away closes it. Skills show source paths and warnings for truncation or possible access issues. Unknown <code>/xxx</code> passes through as plain text with a notice below the input.</li>
+            <li>Hover over a command or its highlighted arguments to preview the match and injected text. Moving away closes it. In rich text inputs arguments share the command background color, and hovering them notes that all highlighted text is treated as arguments. Skills show source paths and warnings for truncation or possible access issues. Unknown <code>/xxx</code> passes through as plain text with a notice below the input; unregistered text inside arguments is not reported.</li>
             <li>Tasks and additional messages place commands in a separate emphasis and additions section. Optional skills have their own section. Goals and messages retain text and links following skill tokens. Additional messages with skills use a separate user message section. Snapshots retain original input.</li>
             <li>Skills offer optional methods. Executors decide based on goals and materials. They may skip unrelated skills or missing prerequisites without asking or interrupting solely because a skill was selected.</li>
             <li>Every task and additional message saves its expansion snapshot. Editing, disabling or deleting commands leaves existing tasks, history and retries unchanged. Editing an unstarted task regenerates its snapshot at start using current definitions. Resolution occurs once on sending. Later edits cannot change sent content.</li>

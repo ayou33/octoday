@@ -73,27 +73,137 @@ export function instructionError(input: Pick<InstructionFields, 'name' | 'descri
   return instructionPlaceholderError(input.body)
 }
 
-export type ParsedInstructionCommand = { name: string; args: string; start: number; end: number; raw: string }
+export type ParsedInstructionCommand = {
+  name: string
+  args: string
+  start: number
+  end: number
+  raw: string
+  argsStart: number
+  argsEnd: number
+}
 
-const commandPattern = /(^|[ \t\r\n])\/([a-z0-9]+(?:-[a-z0-9]+)*)(?=[ \t]|\r?\n|$)/g
+// Inline images split arguments like a line boundary. Masks use the same character ProseMirror
+// uses for atomic leaf text so deletion positions and parsed positions share one representation.
+export const instructionBoundary = '\uFFFC'
+const commandPattern = /(^|[ \t\r\n\uFFFC])\/([a-z0-9]+(?:-[a-z0-9]+)*)(?=[ \t]|\r?\n|\uFFFC|$)/g
+const argumentSpace = /[ \t\r]/
+
+type CommandToken = { name: string; start: number; nameEnd: number; lineEnd: number }
+
+function isBoundary(character: string | undefined) {
+  return character === '\n' || character === instructionBoundary
+}
 
 function lineEnd(text: string, from: number) {
-  const newline = text.indexOf('\n', from)
-  const end = newline === -1 ? text.length : newline
+  let boundary = -1
+  for (let index = from; index < text.length; index++) {
+    if (isBoundary(text[index])) { boundary = index; break }
+  }
+  const end = boundary === -1 ? text.length : boundary
   return end > from && text[end - 1] === '\r' ? end - 1 : end
 }
 
-export function parseInstructionCommands(text: string): ParsedInstructionCommand[] {
-  const commands: ParsedInstructionCommand[] = []
+function maskImageOffsets(text: string, offsets: readonly number[] = []) {
+  if (!offsets.length) return { text, original: (index: number) => Math.min(index, text.length) }
+  const characters: string[] = []
+  const positions: number[] = []
+  let start = 0
+  for (const offset of offsets) {
+    const end = Math.min(text.length, Math.max(start, offset))
+    for (let index = start; index < end; index++) {
+      characters.push(text[index]!)
+      positions.push(index)
+    }
+    characters.push(instructionBoundary)
+    positions.push(end)
+    start = end
+  }
+  for (let index = start; index < text.length; index++) {
+    characters.push(text[index]!)
+    positions.push(index)
+  }
+  return {
+    text: characters.join(''),
+    original: (index: number) => index >= positions.length ? text.length : positions[index]!,
+  }
+}
+
+function scanCommandTokens(text: string): CommandToken[] {
+  const tokens: CommandToken[] = []
   for (const match of text.matchAll(commandPattern)) {
-    const boundary = match[1]
-    const name = match[2]
+    const boundary = match[1] ?? ''
+    const name = match[2] ?? ''
     const start = match.index! + boundary.length
     const nameEnd = start + 1 + name.length
-    const end = lineEnd(text, nameEnd)
-    commands.push({ name, args: text.slice(nameEnd, end).trim(), start, end, raw: text.slice(start, end) })
+    tokens.push({ name, start, nameEnd, lineEnd: lineEnd(text, nameEnd) })
   }
-  return commands
+  return tokens
+}
+
+function originalCommand(original: string, map: (index: number) => number, masked: string, token: CommandToken, cutoff: number): ParsedInstructionCommand {
+  let argsStart = token.nameEnd
+  let argsEnd = Math.min(cutoff, token.lineEnd)
+  while (argsStart < argsEnd && argumentSpace.test(masked[argsStart]!)) argsStart++
+  while (argsEnd > argsStart && argumentSpace.test(masked[argsEnd - 1]!)) argsEnd--
+  const hasArgs = argsEnd > argsStart
+  const start = map(token.start)
+  const end = map(hasArgs ? argsEnd : token.nameEnd)
+  const argsStartAt = map(hasArgs ? argsStart : token.nameEnd)
+  const argsEndAt = map(hasArgs ? argsEnd : token.nameEnd)
+  return {
+    name: token.name,
+    args: hasArgs ? original.slice(argsStartAt, argsEndAt) : '',
+    start,
+    end,
+    raw: original.slice(start, end),
+    argsStart: argsStartAt,
+    argsEnd: argsEndAt,
+  }
+}
+
+export function parseInstructionCommands(text: string, imageOffsets: readonly number[] = []): ParsedInstructionCommand[] {
+  const masked = maskImageOffsets(text, imageOffsets)
+  return scanCommandTokens(masked.text).map(token => originalCommand(text, masked.original, masked.text, token, token.lineEnd))
+}
+
+export type InstructionCommand<T extends InstructionCandidate> = ParsedInstructionCommand & { instruction: T }
+
+// Arguments end at the line boundary, an inline image, or the next resolved command on the same line.
+export function resolveInstructionCommands<T extends InstructionCandidate>(
+  text: string, instructions: readonly T[], projectId?: string, imageOffsets: readonly number[] = [],
+): InstructionCommand<T>[] {
+  if (!instructions.length) return []
+  const masked = maskImageOffsets(text, imageOffsets)
+  const tokens = scanCommandTokens(masked.text).flatMap(token => {
+    const instruction = resolveInstruction(token.name, instructions, projectId)
+    return instruction ? [{ token, instruction }] : []
+  })
+  return tokens.map(({ token, instruction }, index) => {
+    if (instruction.kind === 'skill') {
+      const start = masked.original(token.start)
+      const end = masked.original(token.nameEnd)
+      return { name: token.name, args: '', start, end, raw: text.slice(start, end), argsStart: end, argsEnd: end, instruction }
+    }
+    const next = tokens[index + 1]?.token
+    const cutoff = next && next.start >= token.nameEnd && next.start <= token.lineEnd ? next.start : token.lineEnd
+    return { ...originalCommand(text, masked.original, masked.text, token, cutoff), instruction }
+  })
+}
+
+export function unknownInstructionCommands<T extends InstructionCandidate>(
+  text: string, instructions: readonly T[], projectId?: string, imageOffsets: readonly number[] = [],
+): ParsedInstructionCommand[] {
+  const argumentSpans = resolveInstructionCommands(text, instructions, projectId, imageOffsets)
+    .filter(item => item.instruction.kind !== 'skill' && item.args)
+    .map(item => [item.argsStart, item.argsEnd] as const)
+  const masked = maskImageOffsets(text, imageOffsets)
+  return scanCommandTokens(masked.text).flatMap(token => {
+    if (resolveInstruction(token.name, instructions, projectId)) return []
+    const command = originalCommand(text, masked.original, masked.text, token, token.lineEnd)
+    if (argumentSpans.some(([start, end]) => command.start >= start && command.start < end)) return []
+    return [command]
+  })
 }
 
 export type InstructionCandidate = {
@@ -200,21 +310,15 @@ export type InstructionInvocation<T extends InstructionCandidate> = ParsedInstru
 }
 
 export function parseInstructionInvocations<T extends InstructionCandidate>(
-  text: string, instructions: readonly T[], projectId?: string,
+  text: string, instructions: readonly T[], projectId?: string, imageOffsets: readonly number[] = [],
 ): InstructionInvocation<T>[] {
-  const commands = parseInstructionCommands(text).flatMap(command => {
-    const instruction = resolveInstruction(command.name, instructions, projectId)
-    return instruction ? [{ command, instruction }] : []
-  })
-  const markers = commands.flatMap(({ command, instruction }) => instruction.kind === 'skill' ? [skillMarker(command)] : [])
-  return commands.flatMap(({ command, instruction }) => {
+  return resolveInstructionCommands(text, instructions, projectId, imageOffsets).map(command => {
+    const { instruction } = command
     if (instruction.kind === 'skill') {
       const { text: body, truncated } = skillPromptDescription(instruction.description ?? '')
-      return [{ ...command, instruction, body, truncated }]
+      return { ...command, instruction, body, truncated }
     }
-    const start = command.start + 1 + command.name.length
-    const args = markers.length ? withoutSkillMarkers(text.slice(start, command.end), markers, start).trim() : command.args
-    return [{ ...command, args, instruction, body: expandInstructionBody(instruction.body ?? '', args) }]
+    return { ...command, instruction, body: expandInstructionBody(instruction.body ?? '', command.args) }
   })
 }
 
@@ -281,9 +385,9 @@ export function formatInstructionSection(instructions: readonly ExpandedInstruct
 }
 
 export function snapshotInstructions(
-  text: string, instructions: readonly InstructionCandidate[], projectId?: string,
+  text: string, instructions: readonly InstructionCandidate[], projectId?: string, imageOffsets: readonly number[] = [],
 ): InstructionSnapshot {
-  const expanded = expandInstructions(text, instructions, projectId)
+  const expanded = expandInstructions(text, instructions, projectId, imageOffsets)
   const section = formatInstructionSection(expanded.instructions)
   const skillMarkers = expanded.instructions.filter(item => item.source === 'skill').map(skillMarker)
   const message = skillMarkers.length ? withoutSkillMarkers(text, skillMarkers).trim() : text
@@ -298,9 +402,9 @@ export function snapshotInstructions(
 }
 
 export function expandInstructions<T extends InstructionCandidate>(
-  text: string, instructions: readonly T[], projectId?: string,
+  text: string, instructions: readonly T[], projectId?: string, imageOffsets: readonly number[] = [],
 ) {
-  const invocations = parseInstructionInvocations(text, instructions, projectId)
+  const invocations = parseInstructionInvocations(text, instructions, projectId, imageOffsets)
   let cursor = 0
   let remainingText = ''
   for (const invocation of invocations) {

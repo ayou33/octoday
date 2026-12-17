@@ -22,17 +22,19 @@ export function skillReadableForStages(project: Project, stages: readonly StageS
 }
 
 export function instructionSnapshot(store: Store, project: Project, text: string | undefined,
-  skills: readonly Skill[] = [], stages: readonly StageSnapshot[] = [], apiFiles?: boolean): InstructionSnapshot {
+  skills: readonly Skill[] = [], stages: readonly StageSnapshot[] = [], apiFiles?: boolean,
+  images: readonly { offset: number }[] = []): InstructionSnapshot {
   const candidates = [
     ...store.listConfig('instructions'),
     ...skills.map(skill => ({ ...skill, pathReadable: skillReadableForStages(project, stages, skill, apiFiles) })),
   ]
-  return snapshotInstructions(text ?? '', candidates, project.id)
+  return snapshotInstructions(text ?? '', candidates, project.id, images.map(image => image.offset))
 }
 
 export function taskInstructionSnapshot(store: Store, project: Project, text: string | undefined,
-  skills: readonly Skill[] = [], stages: readonly StageSnapshot[] = [], apiFiles?: boolean) {
-  const snapshot = instructionSnapshot(store, project, text, skills, stages, apiFiles)
+  skills: readonly Skill[] = [], stages: readonly StageSnapshot[] = [], apiFiles?: boolean,
+  images: readonly { offset: number }[] = []) {
+  const snapshot = instructionSnapshot(store, project, text, skills, stages, apiFiles, images)
   return snapshot.instructions.length ? snapshot : undefined
 }
 

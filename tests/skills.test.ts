@@ -140,7 +140,9 @@ test('混合输入按用途分组，技能标记不会进入指令参数或任�
     { name: 'inspect', enabled: true, kind: 'skill', path: '/tools/inspect/SKILL.md', description: '检查页面' },
   ])
   assert.equal(snapshot.original, text)
-  assert.ok(snapshot.section.startsWith('## 本次指令（强调与补充）\n- /review：核对 页面 https://example.com/a\n\n## 可选技能\n'))
+  assert.equal(snapshot.instructions[0]?.args, '')
+  assert.ok(snapshot.section.startsWith('## 本次指令（强调与补充）\n- /review：核对\n\n## 可选技能\n'))
+  assert.ok(snapshot.section.includes('技能 inspect：检查页面'))
   assert.ok(snapshot.injected.endsWith('## 用户消息\n/review 页面 https://example.com/a\n/unknown 保留'))
   assert.doesNotMatch(snapshot.injected, /\/inspect /)
   const split = text.indexOf('/inspect')

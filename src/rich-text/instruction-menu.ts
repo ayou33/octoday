@@ -1,6 +1,6 @@
 import { tr } from '../i18n/index.ts'
 import { instructionDisplayDescription } from '../i18n/labels.ts'
-import { parseInstructionCommands, resolveInstruction } from '../../shared/instructions.ts'
+import { resolveInstructionCommands } from '../../shared/instructions.ts'
 import type { InstructionChoice } from '../../shared/contracts.ts'
 import { isSkill } from '../../shared/skills.ts'
 
@@ -46,10 +46,9 @@ export function instructionDeletion(text: string, cursor: number, event: Keyboar
   instructions: readonly InstructionChoice[], projectId?: string) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
     (event.key !== 'Backspace' && event.key !== 'Delete')) return
-  for (const { start, name } of parseInstructionCommands(text)) {
+  for (const { start, name } of resolveInstructionCommands(text, instructions, projectId)) {
     const end = start + name.length + 1
     const to = end + Number(text[end] === ' ')
-    if ((event.key === 'Delete' ? cursor === start : cursor === end || cursor === to)
-      && resolveInstruction(name, instructions, projectId)) return { start, to }
+    if (event.key === 'Delete' ? cursor === start : cursor === end || cursor === to) return { start, to }
   }
 }

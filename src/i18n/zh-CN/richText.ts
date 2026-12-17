@@ -1,5 +1,6 @@
 export default {
   arguments: "参数：",
+  argumentsHighlightHint: "高亮内容将全部作为参数。",
   builtInCommands: "内置指令",
   characterLimit: "最多可输入 {{limit}} 个字符",
   clickToPreview: "点击预览",

@@ -89,9 +89,10 @@ export class Workflow {
     this.skills = skills ?? defaultSkillCatalog
   }
 
-  private async taskSnapshot(project: Project, text: string | undefined, stages: readonly StageSnapshot[], apiFiles?: boolean) {
+  private async taskSnapshot(project: Project, text: string | undefined, stages: readonly StageSnapshot[], apiFiles?: boolean,
+    images: readonly { offset: number }[] = []) {
     const skills = await this.skills.forProject(this.store, project)
-    return taskInstructionSnapshot(this.store, project, text, skills, stages, apiFiles)
+    return taskInstructionSnapshot(this.store, project, text, skills, stages, apiFiles, images)
   }
 
   private async followupSnapshot(project: Project, text: string, stage: StageSnapshot | undefined, apiFiles?: boolean) {
@@ -312,7 +313,7 @@ export class Workflow {
     const planStartDate = parent || iterationId ? undefined : input.planStartDate ?? undefined
     validateTaskPlan(dueDate, planStartDate)
     const apiFiles = input.apiFiles ?? parent?.apiFiles
-    const instructionSnapshot = await this.taskSnapshot(project, input.goal, stages, apiFiles)
+    const instructionSnapshot = await this.taskSnapshot(project, input.goal, stages, apiFiles, goalImages)
     const duplicateAfterSnapshot = this.store.getRun(input.requestId)
     if (duplicateAfterSnapshot) return duplicateAfterSnapshot
     if (this.closing) throw HttpError.coded(503, 'shutdown')
@@ -386,7 +387,7 @@ export class Workflow {
       ? (input.planStartDate === undefined ? retainedStart : input.planStartDate ?? undefined) : undefined
     if (directPlan) validateTaskPlan(dueDate, planStartDate ?? input.planStartDate)
     const taskPlan = dueDate && (run.taskPlan || planStartDate) ? { ...run.taskPlan, startDate: planStartDate } : undefined
-    const instructionSnapshot = await this.taskSnapshot(project, input.goal, stages, input.apiFiles)
+    const instructionSnapshot = await this.taskSnapshot(project, input.goal, stages, input.apiFiles, input.goalImages ?? run.goalImages)
     if (this.requireEditableRun(id).revision !== run.revision) throw HttpError.coded(409, 'task_status_changed')
     requireActiveProject(this.store, project.id)
     const updated: Run = {
@@ -449,7 +450,7 @@ export class Workflow {
     const { run, stage } = this.requirePromptStage(id, stageIndex)
     const latest = latestContext(this.store, run)
     const instructionSnapshot = canEditTask(run)
-      ? await this.taskSnapshot({ ...latest.project, directory: run.project.directory }, run.goal, latest.stages, run.apiFiles)
+      ? await this.taskSnapshot({ ...latest.project, directory: run.project.directory }, run.goal, latest.stages, run.apiFiles, run.goalImages)
       : run.instructionSnapshot
     const { freshAssembly, resumePrompt, resumeContext, useResume, parent, shareHandoff } = await preparePrompts(this.store, this.origin,
       { ...run, ...latest, stageIndex, instructionSnapshot }, latest.stages[stageIndex], AbortSignal.timeout(15_000),
@@ -466,7 +467,7 @@ export class Workflow {
     const editable = canEditTask(run)
     const latest = editable ? latestContext(this.store, run) : undefined
     const instructionSnapshot = latest
-      ? await this.taskSnapshot({ ...latest.project, directory: run.project.directory }, run.goal, latest.stages, run.apiFiles)
+      ? await this.taskSnapshot({ ...latest.project, directory: run.project.directory }, run.goal, latest.stages, run.apiFiles, run.goalImages)
       : undefined
     const snapshot = latest
       ? { ...run, ...latest, stageIndex, instructionSnapshot }
@@ -546,7 +547,7 @@ export class Workflow {
       throw HttpError.coded(409, 'materials_changed')
     }
     if (this.closing) throw HttpError.coded(503, 'shutdown')
-    const instructionSnapshot = await this.taskSnapshot(project, run.goal, latest.stages, run.apiFiles)
+    const instructionSnapshot = await this.taskSnapshot(project, run.goal, latest.stages, run.apiFiles, run.goalImages)
     if (this.requireEditableRun(id).revision !== run.revision || JSON.stringify(latest) !== JSON.stringify(latestContext(this.store, run))) {
       throw HttpError.coded(409, 'materials_changed')
     }

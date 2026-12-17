@@ -2,6 +2,7 @@ import type zh from '../zh-CN/richText.ts'
 
 export default {
   arguments: "Arguments ·",
+  argumentsHighlightHint: "All highlighted text is treated as arguments.",
   builtInCommands: "Built-in commands",
   characterLimit: "Maximum {{limit}} characters",
   clickToPreview: "Click to preview",

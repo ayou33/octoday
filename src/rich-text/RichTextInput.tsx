@@ -12,7 +12,7 @@ import { history, redo, undo } from 'prosemirror-history'
 import 'prosemirror-view/style/prosemirror.css'
 import '../styles/rich-text.css'
 import { goalImageTypes, inlineParts, maxGoalImageBytes, maxGoalImages } from '../../shared/goal-images.ts'
-import { parseInstructionCommands, resolveInstruction } from '../../shared/instructions.ts'
+import { resolveInstructionCommands } from '../../shared/instructions.ts'
 import type { InstructionChoice } from '../../shared/contracts.ts'
 import { isSkill } from '../../shared/skills.ts'
 import type { RichImage, RichTextValue } from './RichTextContent.tsx'
@@ -61,17 +61,17 @@ function commandDecorations(doc: EditorNode, instructions: readonly InstructionC
   let previous = ''
   doc.forEach((node, pos) => {
     if (!node.text) {
-      previous = '￼'
+      previous = '\n'
       return
     }
     const beforeWhitespace = previous === '' || /\s/.test(previous)
-    for (const command of parseInstructionCommands(node.text)) {
+    for (const command of resolveInstructionCommands(node.text, instructions, projectId)) {
       if (command.start === 0 && !beforeWhitespace) continue
-      const instruction = resolveInstruction(command.name, instructions, projectId)
-      if (!instruction) continue
-      decorations.push(Decoration.inline(pos + command.start, pos + command.start + 1 + command.name.length, {
-        class: 'rich-command',
-      }))
+      const nameEnd = command.start + 1 + command.name.length
+      decorations.push(Decoration.inline(pos + command.start, pos + nameEnd, { class: 'rich-command' }))
+      if (!isSkill(command.instruction) && command.args && command.argsEnd > command.argsStart) {
+        decorations.push(Decoration.inline(pos + command.argsStart, pos + command.argsEnd, { class: 'rich-command-args' }))
+      }
     }
     previous = node.text.slice(-1)
   })
@@ -299,7 +299,7 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
     </div>
     {!hideHint && <small id={id + '-hint'}>{tr('richText.pasteImagesClickToPreviewOr')}</small>}
     <ErrorLine text={error} />
-    {instructions !== undefined && <InstructionPreview host={host} text={value.text} instructions={instructions} projectId={projectId} />}
+    {instructions !== undefined && <InstructionPreview host={host} text={value.text} images={value.images} instructions={instructions} projectId={projectId} />}
     <RichImagePreview src={preview} onClose={() => { setPreview(null); editor.current?.focus() }} />
   </div>
 }

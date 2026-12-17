@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import type { Instruction, Project } from '../shared/contracts.ts'
-import { expandInstructionBody, expandInstructions, instructionError, parseInstructionCommands, presetAssessInstruction, presetDeployInstruction, presetFixInstruction, resolveInstruction, effectiveInstructions, snapshotInstructions } from '../shared/instructions.ts'
+import { expandInstructionBody, expandInstructions, instructionError, parseInstructionCommands, presetAssessInstruction, presetDeployInstruction, presetFixInstruction, resolveInstruction, effectiveInstructions, snapshotInstructions, unknownInstructionCommands } from '../shared/instructions.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
 import { Store } from '../server/storage/index.ts'
 import { initializeStorage } from '../server/storage/migrations.ts'
@@ -68,6 +68,68 @@ test('参数替换占位符或追加在正文后，仅取同一行剩余内容',
   assert.equal(expandInstructionBody('保持工作区整洁。'), '保持工作区整洁。')
   const lines = parseInstructionCommands('/fix 第一行\n第二行不传入')
   assert.equal(lines[0]?.args, '第一行')
+  const spaced = parseInstructionCommands('/fix  abc def  ')
+  assert.deepEqual(
+    spaced.map(item => [item.args, item.argsStart, item.argsEnd, item.end, item.raw]),
+    [['abc def', 6, 13, 13, '/fix  abc def']],
+  )
+})
+
+test('同行多个已解析指令互不重叠，未注册指令保留在参数中', () => {
+  const definitions = [
+    { id: 'fix', name: 'fix', description: '', body: '修复：{{input}}', scope: 'global' as const, enabled: true },
+    { id: 'review', name: 'review', description: '', body: '审查：{{input}}', scope: 'global' as const, enabled: true },
+  ]
+  const expanded = expandInstructions('/fix 甲 /review 乙', definitions)
+  assert.deepEqual(expanded.instructions.map(item => [item.name, item.args, item.body]), [
+    ['fix', '甲', '修复：甲'],
+    ['review', '乙', '审查：乙'],
+  ])
+  assert.ok(expanded.instructions[0]!.end <= expanded.instructions[1]!.start)
+  assert.equal(expanded.remainingText, '')
+  const repeated = expandInstructions('/fix 甲 /fix 乙', definitions)
+  assert.deepEqual(repeated.instructions.map(item => [item.name, item.args]), [['fix', '甲'], ['fix', '乙']])
+  const unknown = expandInstructions('/fix 先 /plan 一下', definitions)
+  assert.deepEqual(unknown.instructions.map(item => [item.name, item.args]), [['fix', '先 /plan 一下']])
+  assert.deepEqual(unknownInstructionCommands('/fix 参考 /nope 写法', definitions).map(item => item.name), [])
+  assert.deepEqual(unknownInstructionCommands('/fix 甲\n/nope 乙', definitions).map(item => item.name), ['nope'])
+})
+
+test('技能只占用名称标记并终止前一个指令的参数', () => {
+  const skill = {
+    id: 'skill', kind: 'skill' as const, name: 'check', title: '检查', description: '检查页面',
+    path: '/p/check/SKILL.md', level: 'user' as const, enabled: true, pathReadable: true,
+  }
+  const fix = { id: 'fix', name: 'fix', description: '', body: '修复：{{input}}', scope: 'global' as const, enabled: true }
+  const expanded = expandInstructions('/fix 甲 /check 说明内容\n后续', [fix, skill])
+  assert.deepEqual(expanded.instructions.map(item => [item.name, item.args, item.body]), [
+    ['fix', '甲', '修复：甲'],
+    ['check', '', '检查页面'],
+  ])
+  assert.equal(expanded.remainingText, '说明内容\n后续')
+  const snapshot = snapshotInstructions('/check 说明内容', [skill])
+  assert.ok(snapshot.injected.endsWith('## 用户消息\n说明内容'))
+})
+
+test('内联图片终止参数解析并作为指令边界', () => {
+  const definitions = [
+    { id: 'fix', name: 'fix', description: '', body: '修复：{{input}}', scope: 'global' as const, enabled: true },
+    { id: 'review', name: 'review', description: '', body: '审查：{{input}}', scope: 'global' as const, enabled: true },
+  ]
+  const cut = expandInstructions('/fix abcdef', definitions, undefined, [8])
+  assert.deepEqual(cut.instructions.map(item => [item.name, item.args]), [['fix', 'abc']])
+  assert.equal(cut.remainingText, 'def')
+  const span = parseInstructionCommands('/fix abcdef', [8])
+  assert.deepEqual(span.map(item => [item.args, item.argsStart, item.argsEnd, item.raw]), [['abc', 5, 8, '/fix abc']])
+  const snapshot = snapshotInstructions('/fix abcdef', definitions, undefined, [8])
+  assert.match(snapshot.section, /- \/fix：修复：abc/)
+  assert.doesNotMatch(snapshot.section, /def/)
+  const splitName = expandInstructions('/fix abc', definitions, undefined, [2])
+  assert.equal(splitName.instructions.length, 0)
+  const after = expandInstructions('/fix abc/review x', definitions, undefined, [8])
+  assert.deepEqual(after.instructions.map(item => [item.name, item.args]), [['fix', 'abc'], ['review', 'x']])
+  const plain = expandInstructions('/fix abc/review x', definitions)
+  assert.deepEqual(plain.instructions.map(item => [item.name, item.args]), [['fix', 'abc/review x']])
 })
 
 test('存储预置 /fix、/deploy 和 /assess，并校验同范围重名、内置标记、迁移和归档项目', t => {
@@ -180,6 +242,31 @@ test('展开快照记录原始文本、命中条目和最终注入章节', () =>
   assert.equal(snapshot.instructions[1]?.body, '检查 登录页 风险')
   assert.equal(snapshot.section, `## 本次指令（强调与补充）\n- /fix：${presetFixInstruction.body}\n- /review：检查 登录页 风险`)
   assert.equal(snapshot.injected, `${snapshot.section}\n\n${text}`)
+})
+
+test('预览、保存任务和任务提示词按图片偏移截断指令参数', { timeout: 30000 }, async t => {
+  const h = await harness()
+  const store = new Store(':memory:')
+  const workflow = new Workflow(store, () => defaultPreferences, () => '')
+  t.after(async () => { await workflow.close(); store.close(); await h.cleanup() })
+  const project = store.saveConfig('projects', { name: '图片指令项目', directory: h.project, description: '', testCommand: null })
+  const engine = store.saveConfig('engines', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
+  store.saveInstruction({
+    ...presetFixInstruction, name: 'review', description: '', body: '检查 {{input}} 风险',
+    scope: 'project', projectId: project.id, enabled: true,
+  })
+  const image = {
+    id: randomUUID(), offset: 11,
+    content: { mimeType: 'image/png' as const, data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=' },
+  }
+  const input = { requestId: randomUUID(), projectId: project.id, engineId: engine.id, brief: '', goal: '/review abcdef', goalImages: [image] }
+  const preview = await workflow.previewNewTask(input, 0)
+  assert.match(preview.text, /## 本次指令（强调与补充）\n- \/review：检查 abc 风险/)
+  assert.doesNotMatch(preview.text, /检查 abcdef/)
+  const saved = await workflow.dispatch({ ...input, start: false })
+  assert.match(saved.instructionSnapshot?.section ?? '', /检查 abc 风险/)
+  const savedPreview = await workflow.previewPrompt(saved.id, 0)
+  assert.match(savedPreview.text, /检查 abc 风险/)
 })
 
 test('任务提示词在目标前注入本次指令并保存快照，已保存任务开始和重试沿用规则', { timeout: 30000 }, async t => {

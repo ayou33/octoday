@@ -120,6 +120,13 @@
   border-radius: 4px;
   font-weight: 600;
 }
+.rich-command-args {
+  padding: 1px 3px;
+  background: var(--brand-tint);
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 
 .instruction-menu, .instruction-preview-body {
   position: fixed;
