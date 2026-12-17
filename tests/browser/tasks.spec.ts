@@ -208,9 +208,27 @@ test('保存和编辑任务提示词后启动，并在浏览器批准 API 写入
   await page.getByRole('button', { name: '保存任务项目', exact: true }).click()
   await page.getByRole('button', { name: '新建任务', exact: true }).click()
   await dialog.getByLabel('任务目标', { exact: true }).fill('FIXTURE_WRITE_API')
+  const executionSummary = dialog.locator('details.execution-settings > summary')
+  await executionSummary.getByText('自动选择执行器', { exact: true }).waitFor()
+  const engineLabel = executionSummary.locator('.composer-engine')
+  const automaticEngineColor = await engineLabel.evaluate(node => getComputedStyle(node).color)
   await dialog.getByText('执行设置（可选）', { exact: true }).click()
   await dialog.getByLabel('执行器', { exact: true }).selectOption('api:deepseek')
+  await executionSummary.getByText('DeepSeek · deepseek-flash', { exact: true }).waitFor()
   await dialog.getByLabel('目标验收', { exact: true }).selectOption('changes')
+  await executionSummary.click()
+  await executionSummary.getByText('DeepSeek · deepseek-flash', { exact: true }).waitFor()
+  const explicitEngineStyle = await engineLabel.evaluate(node => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--brand-ink)'
+    node.parentElement!.append(probe)
+    const brandColor = getComputedStyle(probe).color
+    probe.remove()
+    return { brandColor, color: getComputedStyle(node).color, fits: node.scrollWidth <= node.clientWidth }
+  })
+  assert.notEqual(explicitEngineStyle.color, automaticEngineColor)
+  assert.equal(explicitEngineStyle.color, explicitEngineStyle.brandColor)
+  assert.equal(explicitEngineStyle.fits, true)
   await dialog.getByText(/厂商 API 资料发送范围/).click()
   await dialog.getByRole('checkbox', { name: '允许 API 浏览及修改项目工作区' }).waitFor()
   await dialog.getByRole('button', { name: '开始任务', exact: true }).click()

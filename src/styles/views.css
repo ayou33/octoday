@@ -983,7 +983,10 @@ html:has(:is(dialog:modal, [role="dialog"], .plan-context-menu, :popover-open, .
   padding-block: 10px;
   flex-wrap: wrap;
 }
-.composer-engine { margin-inline-start: auto; max-width: 46%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.execution-settings > .disclosure-summary { display: flex; align-items: center; gap: 4px; }
+.composer-engine-label { flex: none; }
+.composer-engine { flex: 0 1 auto; min-width: 0; margin-inline-start: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.composer-engine.is-explicit { color: var(--brand-ink); }
 .dialog-body:has(> .composer-layout) {
   flex: 1 1 auto;
   min-height: 0;
@@ -1048,6 +1051,7 @@ html:has(:is(dialog:modal, [role="dialog"], .plan-context-menu, :popover-open, .
   .composer-main > .form-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .composer-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .composer-options > :not(.optional-fields:not([open])) { grid-column: 1 / -1; }
+  .composer-options > .execution-settings { grid-column: 1 / -1; }
 }
 .preference-fields { display: grid; gap: 16px; padding: 0 20px 20px; }
 .storage-usage { display: grid; grid-template-columns: repeat(auto-fit, minmax(134px, 1fr)); gap: 12px; margin: 0; }

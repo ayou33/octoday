@@ -70,6 +70,8 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
     approvalMode: 'auto-deny' as const, extraResourceIds: undefined,
   } : { readOnly: false, engineId: form.engineId, templateId: form.templateId, acceptance: form.acceptance,
     approvalMode: form.approvalMode, extraResourceIds: form.extraResourceIds }
+  const displayedEngine = readOnly ? readEngine : choices.find(({ engine }) => engine.id === execution.engineId)?.engine
+  const executorLabel = displayedEngine?.name ?? (readOnly ? tr('tasks.chooseAnExecutor') : tr('tasks.chooseAutomatically'))
   const template = catalog.templates.find(item => item.id === execution.templateId)
   const defaultId = execution.engineId || (readOnly ? '' : preferredEngine)
   const stages = template ? template.stages.filter(stage => stage.kind === 'agent' || stage.analyzeTest)
@@ -258,7 +260,7 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
             disabled={!!run?.continuation && !!(run.readOnly || run.continuation.write)}
             detail={tr('tasks.readOnlyTasksCanRunIn')}>{tr('tasks.readOnlyTask')}</Check>
           {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
-          <details className="optional-fields"><DisclosureSummary>{tr('tasks.executionSettingsOptional')} {readOnly && <span className="composer-engine">{readEngine?.name ?? tr('tasks.chooseAnExecutor')}</span>}
+          <details className="optional-fields execution-settings"><DisclosureSummary><span className="composer-engine-label">{tr('tasks.executionSettingsOptional')}</span><span className={displayedEngine ? 'composer-engine is-explicit' : 'composer-engine'} title={executorLabel}>{executorLabel}</span>
           </DisclosureSummary><div className="optional-body">
             <Field label={tr('tasks.executor')}><select value={execution.engineId} onChange={event => setForm({ ...form, engineId: event.target.value })}>
               {readOnly ? <>
