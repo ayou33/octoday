@@ -2,7 +2,7 @@ import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { experienceStatusLabels, knowledgeLabels } from '../i18n/labels.ts'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Check as SelectedIcon } from 'lucide-react'
+import { Check as SelectedIcon, Ban, EyeOff, FilePlus2, Pencil, Trash2 } from 'lucide-react'
 import type { Catalog } from '../../shared/contracts.ts'
 import { usesCloudInference } from '../../shared/contracts.ts'
 import { displayTaskType } from '../components/ui.tsx'
@@ -126,7 +126,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
       </section>
       <section className="panel">
         <div className="panel-header"><h2>{tr('experiences.memoryLibrary')}</h2>
-          <div className="action-row">
+          <div className="action-row experience-library-tools">
           <select aria-label={tr('experiences.filterMemoryTypes')} value={kind} onChange={event => setKind(event.target.value)}>
             <option value="">{tr('experiences.allTypes')}</option>
             {Object.entries(knowledgeLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
@@ -135,7 +135,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
             <option value="all">{tr('tasks.allFields')}</option><option value="">{tr('experiences.acrossProjects')}</option>
             {catalog.projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
           </select>
-          <button className="button compact primary" onClick={() => setCreating(true)}>{tr('experiences.addMemory')}</button>
+          <button className="button primary" onClick={() => setCreating(true)}>{tr('experiences.addMemory')}</button>
           </div>
         </div>
         <div className="scope-body">
@@ -145,49 +145,69 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
           <KnowledgeReview scope={scope} items={scoped} catalog={catalog} edit={setEditing} reload={reload} />
           <ErrorLine text={error} />
           {!visible.length && !error && <p className="caption">{items ? tr('experiences.emptyScope', { scope: experienceStatusLabels[filter] }) : tr('experiences.loadingMemories')}</p>}
-          {visible.map(item => <article className="event-item" key={item.id}><div className="scope-body">
-            <div className="action-row">
-              <span className="chip">{item.projectId ? catalog.projects.find(project => project.id === item.projectId)?.name ?? tr('projects.project') : tr('experiences.acrossProjects')}</span>
-              {item.iterationId && <span className="chip">{catalog.iterations.find(iteration => iteration.id === item.iterationId)?.name ?? tr('projects.iteration')}</span>}
-              <span className="chip">{item.taskType ? displayTaskType(item.taskType) : tr('components.allTaskTypes')}</span>
-              <span className="chip">{knowledgeLabels[item.knowledge ?? 'practice']}</span>
-              <span className="caption">{item.feedback.helpful} {tr('experiences.helpful')} {item.feedback.inapplicable} {tr('experiences.notApplicable')}</span>
-            </div>
-            <div className="experience-text">{item.text}</div>
-            {(item.module || item.stageName || item.trigger || item.exclude) && <p className="caption">
-              {[item.module && tr('experiences.module') + ' ' + item.module, item.stageName && tr('config.stage') + ' ' + item.stageName,
-                item.trigger && tr('experiences.triggers') + ' ' + item.trigger, item.exclude && tr('experiences.exclusions') + ' ' + item.exclude].filter(Boolean).join(' · ')}
-            </p>}
-            {item.guideNote && <p className="caption">{item.guideNote}</p>}
-            {!!item.previousDecisions?.length && <details className="resource-detail"><DisclosureSummary>{tr('experiences.supersededDecisions')} {item.previousDecisions.length} {tr('experiences.entries')}</DisclosureSummary>
-              {item.previousDecisions.map((entry, index) => <p className="experience-text" key={index}>{dateTime(entry.replacedAt)} · {entry.text}</p>)}
-            </details>}
-            {!!item.sources.length && <details className="resource-detail"><DisclosureSummary>{tr('experiences.source')} {item.sources.length} {tr('experiences.entries')}</DisclosureSummary>
-              {item.sources.map(source => {
-                const turnId = source.turnId ?? (source.turn ? `${source.runId}-${source.turn}` : undefined)
-                return <div className="scope-body" key={`${source.runId}:${source.seq ?? turnId ?? 'goal'}`}>
-                  <div className="action-row">
-                    <a href={source.reviewItemId ? deliveryPath(source.runId, source.reviewItemId) : `${pageHash('runs', source.runId)}${turnId ? `?turn=${encodeURIComponent(turnId)}` : '?records'}`}>{source.title}{source.field && (source.field === 'input' ? ' ' + tr('experiences.goal') : ' ' + tr('experiences.result'))}</a>
-                    {source.verification && <span className="caption">{verificationLabels[source.verification]}</span>}
-                  </div>
-                  <blockquote className="experience-text">{source.text}</blockquote>
+          {visible.map(item => <article className="experience-card" key={item.id}>
+            <header className="experience-card-head">
+              <div className="experience-card-tags">
+                <span className="chip">{item.projectId ? catalog.projects.find(project => project.id === item.projectId)?.name ?? tr('projects.project') : tr('experiences.acrossProjects')}</span>
+                {item.iterationId && <span className="chip">{catalog.iterations.find(iteration => iteration.id === item.iterationId)?.name ?? tr('projects.iteration')}</span>}
+                <span className="chip">{item.taskType ? displayTaskType(item.taskType) : tr('components.allTaskTypes')}</span>
+                <span className="chip">{knowledgeLabels[item.knowledge ?? 'practice']}</span>
+              </div>
+              <div className="experience-card-tools">
+                <span className="experience-card-feedback">{item.feedback.helpful} {tr('experiences.helpful')} {item.feedback.inapplicable} {tr('experiences.notApplicable')}</span>
+                <div className="experience-card-actions">
+                  {item.knowledge === 'fact' && item.status === 'pending' &&
+                    <button type="button" className="icon-button" disabled={busy} aria-label={tr('experiences.convertToPendingResource')}
+                      title={tr('experiences.convertToPendingResource')} onClick={() => setFact(item)}><FilePlus2 size={15} /></button>}
+                  {!item.mergedInto && !item.factResourceId && <button type="button" className="icon-button" disabled={busy}
+                    aria-label={item.status === 'pending' ? tr('experiences.review') : tr('tasks.edit')}
+                    title={item.status === 'pending' ? tr('experiences.review') : tr('tasks.edit')} onClick={() => setEditing(item)}><Pencil size={15} /></button>}
+                  {item.status === 'active' && <button type="button" className="icon-button" disabled={busy}
+                    aria-label={tr('config.disable')} title={tr('config.disable')}
+                    onClick={() => void update(item, 'disabled').catch(error => setError(message(error)))}><Ban size={15} /></button>}
+                  {item.status === 'pending' && <button type="button" className="icon-button" disabled={busy}
+                    aria-label={tr('experiences.ignore')} title={tr('experiences.ignore')}
+                    onClick={() => void update(item, 'dismissed').catch(error => setError(message(error)))}><EyeOff size={15} /></button>}
+                  {item.status !== 'active' && <button type="button" className="icon-button danger-icon" disabled={busy}
+                    aria-label={tr('experiences.deleteMemory')} title={tr('experiences.deleteMemory')}
+                    onClick={() => void remove(item)}><Trash2 size={15} /></button>}
                 </div>
-              })}
+              </div>
+            </header>
+            <div className="experience-text experience-card-text">{item.text}</div>
+            {(item.module || item.stageName || item.trigger || item.exclude) && <div className="experience-card-conditions">
+              {item.module && <span><strong>{tr('experiences.module')}</strong>{item.module}</span>}
+              {item.stageName && <span><strong>{tr('config.stage')}</strong>{item.stageName}</span>}
+              {item.trigger && <span><strong>{tr('experiences.triggers')}</strong>{item.trigger}</span>}
+              {item.exclude && <span><strong>{tr('experiences.exclusions')}</strong>{item.exclude}</span>}
+            </div>}
+            {item.guideNote && <p className="experience-card-note">{item.guideNote}</p>}
+            {!!item.previousDecisions?.length && <details className="resource-detail experience-card-disclosure">
+              <DisclosureSummary>{tr('experiences.supersededDecisions')} {item.previousDecisions.length} {tr('experiences.entries')}</DisclosureSummary>
+              <div className="experience-card-history">
+                {item.previousDecisions.map((entry, index) => <p className="experience-text" key={index}><span>{dateTime(entry.replacedAt)}</span> {entry.text}</p>)}
+              </div>
             </details>}
-            <div className="action-row">
+            {!!item.sources.length && <details className="resource-detail experience-card-disclosure">
+              <DisclosureSummary>{tr('experiences.source')} {item.sources.length} {tr('experiences.entries')}</DisclosureSummary>
+              <div className="experience-card-sources">
+                {item.sources.map(source => {
+                  const turnId = source.turnId ?? (source.turn ? `${source.runId}-${source.turn}` : undefined)
+                  return <div className="experience-source" key={`${source.runId}:${source.seq ?? turnId ?? 'goal'}`}>
+                    <div className="experience-source-head">
+                      <a href={source.reviewItemId ? deliveryPath(source.runId, source.reviewItemId) : `${pageHash('runs', source.runId)}${turnId ? `?turn=${encodeURIComponent(turnId)}` : '?records'}`}>{source.title}{source.field && (source.field === 'input' ? ' ' + tr('experiences.goal') : ' ' + tr('experiences.result'))}</a>
+                      {source.verification && <span className="caption">{verificationLabels[source.verification]}</span>}
+                    </div>
+                    <blockquote className="experience-text">{source.text}</blockquote>
+                  </div>
+                })}
+              </div>
+            </details>}
+            {(item.factResourceId || item.mergedInto) && <footer className="experience-card-footer">
               {item.factResourceId && <a href={pageHash('projects', item.projectId, item.iterationId) + '?section=elements'}>{tr('experiences.convertedViewResource')}</a>}
               {item.mergedInto && <span className="caption">{tr('experiences.mergedIntoAnotherMemory')}</span>}
-              {item.knowledge === 'fact' && item.status === 'pending' &&
-                <button className="button compact primary" disabled={busy} onClick={() => setFact(item)}>{tr('experiences.convertToPendingResource')}</button>}
-              {!item.mergedInto && !item.factResourceId && <button className="button compact" disabled={busy} onClick={() => setEditing(item)}>{item.status === 'pending' ? tr('experiences.review') : tr('tasks.edit')}</button>}
-              {item.status === 'active' && <button className="button compact" disabled={busy}
-                onClick={() => void update(item, 'disabled').catch(error => setError(message(error)))}>{tr('config.disable')}</button>}
-              {item.status === 'pending' && <button className="button compact" disabled={busy}
-                onClick={() => void update(item, 'dismissed').catch(error => setError(message(error)))}>{tr('experiences.ignore')}</button>}
-              {item.status !== 'active' && <button type="button" className="button compact danger" disabled={busy}
-                onClick={() => void remove(item)}>{tr('experiences.deleteMemory')}</button>}
-            </div>
-          </div></article>)}
+            </footer>}
+          </article>)}
         </div>
       </section>
     </div>
