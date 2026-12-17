@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts'
 import { ArrowDown, ArrowUp, Search, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
@@ -90,9 +91,9 @@ export function HelpSearch() {
     else if (matches.length) setIndex(current => (current + step + matches.length) % matches.length)
   }
 
-  return <div role="search" aria-label="帮助文档" className="panel help-search">
+  return <div role="search" aria-label={tr('help.helpArticles')} className="panel help-search">
     <Search size={17} aria-hidden="true" />
-    <input ref={input} type="search" aria-label="搜索帮助" placeholder="搜索帮助" value={query}
+    <input ref={input} type="search" aria-label={tr('help.searchHelp')} placeholder={tr('help.searchHelp')} value={query}
       onChange={event => {
         if ((event.nativeEvent as InputEvent).isComposing) setQuery(event.target.value)
         else search(event.target.value)
@@ -106,9 +107,9 @@ export function HelpSearch() {
         }
         if (event.key === 'Escape') search('')
       }} />
-    <span role="status">{query.trim() && (matches.length ? `${index + 1} / ${matches.length}` : '无匹配')}</span>
-    <button type="button" className="icon-button" aria-label="上一处" title="上一处 (Shift+Enter)" disabled={!matches.length} onClick={() => move(-1)}><ArrowUp size={16} /></button>
-    <button type="button" className="icon-button" aria-label="下一处" title="下一处 (Enter)" disabled={!matches.length} onClick={() => move(1)}><ArrowDown size={16} /></button>
-    {query && <button type="button" className="icon-button" aria-label="清空搜索" title="清空搜索 (Esc)" onClick={() => { search(''); input.current?.focus() }}><X size={16} /></button>}
+    <span role="status">{query.trim() && (matches.length ? `${index + 1} / ${matches.length}` : tr('help.noMatches'))}</span>
+    <button type="button" className="icon-button" aria-label={tr('help.previous')} title={tr('help.previousShiftEnter')} disabled={!matches.length} onClick={() => move(-1)}><ArrowUp size={16} /></button>
+    <button type="button" className="icon-button" aria-label={tr('help.next')} title={tr('help.nextEnter')} disabled={!matches.length} onClick={() => move(1)}><ArrowDown size={16} /></button>
+    {query && <button type="button" className="icon-button" aria-label={tr('help.clearSearch')} title={tr('help.clearSearchEsc')} onClick={() => { search(''); input.current?.focus() }}><X size={16} /></button>}
   </div>
 }

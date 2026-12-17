@@ -17,6 +17,14 @@
 - 使用 `pnpm build` 检查类型和构建。可用 `node --test` 执行所改模块的纯逻辑测试，例如 `tests/run-summary.test.ts`、`tests/run-text.test.ts` 和 `tests/plan-summary.test.ts`。
 - `pnpm test` 和 `pnpm test:browser` 都包含通过 [测试辅助函数](tests/support.ts) 启动临时 OctoDay 服务的集成测试。满足上述隔离条件时，Agent 可自行运行这两类测试并清理测试实例。
 
+## 界面国际化
+
+- 新增或修改界面文案时使用 `src/i18n/index.ts` 的 `tr('tasks.create')`。Key 按业务模块和用途命名，使用稳定的英文 camelCase。禁止用中文原文、翻译结果、序号或用户输入作 Key。同义通用操作复用 `common`，不同语境分别命名。仅修改措辞时保留 Key。
+- `src/i18n/zh-CN/` 是回退语言和类型基准，默认跟随浏览器语言偏好顺序，手动选择优先。各语言帮助须逐节同步完整内容，保留步骤、示例、表格和限制条件。`src/i18n/en/` 按模块同步维护。完整句子使用具名 `{{name}}` 插值，确保两种语言变量一致。按钮、空状态、错误、提示、无障碍名称和帮助均须覆盖。日期、数量和时长按语言格式化。
+- 在渲染时读取翻译。服务端优先使用 `HttpError.coded`，动态值通过 `params` 传递。共享枚举、接口错误码通过前端映射显示，保留用户输入、历史输出、执行提示词、持久化值和 API 协议原值。禁止把翻译结果作为业务判断条件或插入 HTML。
+- 新语言在 `shared/preferences.ts` 的 `languageOptions` 注册语言标识、原生名称和区域格式，按 `src/i18n/<语言标识>/` 放置模块、`index.ts` 和 `HelpContent.tsx`。在 `src/i18n/index.ts` 注册词表，在 `src/help/HelpView.tsx` 注册帮助加载器。语言选项和服务端校验从同一清单派生。
+- 运行 `pnpm build` 和 `node --test tests/i18n.test.ts tests/browser/language.spec.ts`，核对中英文切换、刷新、窄屏布局和用户内容保留。
+
 ## 按功能定位代码
 
 | 功能 | 首先查看 |
@@ -40,4 +48,4 @@
 
 ## 功能更新必须同步帮助文档
 
-每次新增、修改或移除功能，都必须在同一次改动中同步更新应用内「帮助」（[`src/help/HelpView.tsx`](src/help/HelpView.tsx)）。更新相关章节，确保入口名称、操作步骤、默认行为和适用条件与实际功能一致。功能和帮助文档都更新后，才算完成本次功能改动。
+每次新增、修改或移除功能，都必须在同一次改动中同步更新应用内「帮助」。入口和目录见 [HelpView.tsx](src/help/HelpView.tsx)，各语言正文见 [简体中文](src/i18n/zh-CN/HelpContent.tsx) 和 [English](src/i18n/en/HelpContent.tsx)。更新相关章节，确保入口名称、操作步骤、默认行为和适用条件与实际功能一致。功能和帮助文档都更新后，才算完成本次功能改动。

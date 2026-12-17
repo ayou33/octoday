@@ -1,0 +1,890 @@
+import { BookOpen, Cable, CalendarRange, Database, FolderKanban, GitBranch, GitFork, KeyRound, Lightbulb, ListTodo, Network, PlayCircle, Rocket, Sparkles, SquareSlash } from 'lucide-react'
+import { factStatuses } from '../../../shared/facts.ts'
+import { factDescriptions, factLabels, promptContextLabels } from '../labels.ts'
+import { DisclosureSummary } from '../../components/ui.tsx'
+
+export default function HelpContent() {
+  return <>
+    <section className="panel help-section" id="help-start" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Rocket size={20} /></div>
+        <div><h2>Quick start</h2><p>Register a project and run a read-only task to check the connection between OctoDay and your agent.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <p className="help-text">The executor runs your task. OctoDay helps you confirm the goal, understand what happens, use the results and pick up where you left off.</p>
+          <h3>Run the workbench</h3>
+          <ul className="help-list">
+            <li>Install Node.js 24 or later and pnpm locally. On first use, run <code>pnpm install</code> in the OctoDay repository root to install dependencies. Run <code>pnpm octoday</code> (or <code>yarn octoday</code>) to build and serve, or <code>pnpm octoday dev</code> for development. To serve a separate build, run <code>pnpm build</code> followed by <code>pnpm octoday start</code>.</li>
+            <li>Press <kbd>Ctrl+C</kbd> in the interactive terminal to stop the service. If tasks are running, waiting or queued, confirm with <kbd>Y</kbd> to interrupt them and exit. Press <kbd>N</kbd> or wait 10 seconds to cancel. With no pending work the service exits immediately.</li>
+            <li>The default address is <code>http://127.0.0.1:4317</code>, accessible only on this computer. Set <code>OCTODAY_PORT</code> to change the port.</li>
+            <li>The main pane scrolls independently, keeping navigation and the top bar visible. Switching pages, projects or iterations returns to the top. Dialogs pause background scrolling.</li>
+            <li>The OctoDay logo above the menu and the browser tab share a bright blue calendar icon with an 8. Click the logo to return to Projects &amp; iterations. The desktop sidebar footer opens Help and About. About includes product details, version and font licenses.</li>
+            <li>Projects &amp; iterations, Task history, Plans and Memory &amp; learning stay visible. Execution and System start collapsed. Expand them independently or open a page to expand its group automatically. On narrow screens swipe across the top menu for all entries, including Help and About.</li>
+            <li>Upgrades retain your local database, preferences and MCP connections. New installations use <code>.octoday/</code> and <code>.octoday.preferences.json</code> by default. Legacy startup scripts and <code>FRONT_DAY_*</code> environment variables still work.</li>
+            <li>Read-only tasks default to local Codex. You can configure a provider API for tasks in Engines &amp; APIs and select it manually. You can also choose a local engine marked “Read-only access cannot be guaranteed”. Review the warning before submitting.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Run your first read-only task</h3>
+          <p className="help-text">From the project overview, project details or iteration details, open the menu beside New task and choose Run read-only task. Check the working directory and task scope, then choose an executor configuration. Changing executors or checking again preserves the goal and attachments.</p>
+          <ul className="help-list">
+            <li><strong>Local Codex</strong> The first Codex configuration is selected by default. Install and sign in to Codex CLI under the system account running OctoDay. Wait for the read-only sandbox session check to pass. Task content and code read may reach the connected model service.</li>
+            <li><strong>Provider API</strong> Select this manually. Save an API key, enable task execution and allow provider API access to the project workspace in project settings. The local check verifies configuration and key access without contacting the model. Once started, the provider receives task content, project context and files read on demand. OctoDay permits reads and rejects writes and patches.</li>
+          </ul>
+          <p className="help-text">After the check passes, edit the goal and click Start read-only task. These tasks deny additional permissions, skip project test commands and skip automatic reads of registered online resources. Review output and file evidence in the execution view.</p>
+        </section>
+        <section className="help-subsection">
+          <h3>Everyday workflow</h3>
+          <ol className="help-steps">
+            <li><div><strong>Register a project</strong><p>Choose a local directory and enter a name in Projects &amp; iterations. Use either an emoji or a local image (PNG, JPEG, WebP or SVG up to 1 MB) as the icon. The default is a folder. Add background (scope, conventions, constraints and acceptance criteria) and a test command to reuse automatically in new project tasks.</p></div></li>
+            <li><div><strong>Add resources</strong><p>Organize requirements, designs, APIs, standards and tests as text, URLs, local files or folders. Add parsing instructions as needed.</p></div></li>
+            <li><div><strong>Configure an executor</strong><p>Expand Execution in global navigation. Check local engines or add and test provider APIs in Engines &amp; APIs. This group also contains resource accounts, pipeline templates, instructions and skills, and prompts. Preferences and Storage are under System.</p></div></li>
+            <li><div><strong>Create a task</strong><p>Click New task on a project or iteration card. On wide screens enter the goal on the left and select the task type on the right. Expand acceptance and execution settings as needed. Specify an executor, permission mode or pipeline template. An available local engine is chosen automatically by default.</p><p>Add resource and New task stack vertically on narrow screens. Scroll long forms while the bottom actions stay visible. Background scrolling resumes when the last dialog closes.</p></div></li>
+            <li><div><strong>Follow execution</strong><p>Task details show messages, tool calls and test results live. Approvals, questions and stage gates pause execution for your input.</p></div></li>
+          </ol>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-projects" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><FolderKanban size={20} /></div>
+        <div><h2>Projects, iterations and resources</h2><p>Projects hold long-term background and shared resources. Iterations define the current scope.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Concurrent edits when saving</h3>
+          <p className="help-text">When you save a project, iteration, resource, pipeline template, local agent configuration or regular plan item, OctoDay compares it with the version you opened. Changes to separate fields merge automatically. For each conflicting field choose your input or the latest saved value. Cancel saving to keep editing. Project background fields, iteration schedules and template stages each count as a single unit. Conflicting calendar edits to an iteration schedule prompt a review. When editing agent guidance separately, changes to the guidance or project directory block saving and preserve your input.</p>
+          <h3>Project background and test command</h3>
+          <p className="help-text">Select Edit project background on the project page. Save once to apply it automatically to new tasks in this project. All fields are optional. The agent explores the working directory for missing details.</p>
+          <div className="help-table-wrap">
+            <table className="help-table">
+              <thead><tr><th scope="col">Field</th><th scope="col">What to enter</th></tr></thead>
+              <tbody>
+                <tr><td>Description</td><td>What the project does and who uses it.</td></tr>
+                <tr><td>Scope</td><td>Business areas and modules covered, including explicit exclusions.</td></tr>
+                <tr><td>Technology and conventions</td><td>Stack, directory entry points, coding and collaboration conventions.</td></tr>
+                <tr><td>Constraints and boundaries</td><td>Compatibility, permissions, data and behavior to preserve.</td></tr>
+                <tr><td>Acceptance and verification</td><td>Acceptance criteria, test methods and expected results.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="help-text">Set a test command when registering a project. Template test stages and Run project tests use it. Leave a stage command blank to inherit it.</p>
+        </section>
+        <section className="help-subsection">
+          <h3>Iterations and task ownership</h3>
+          <ul className="help-list">
+            <li>Opening Projects &amp; iterations from the main menu shows the project overview when several projects are unarchived. Projects sort by earliest unfinished deadline, with unscheduled projects last. Deadlines show days overdue, Today, Tomorrow or a date, using calendar overdue rules. A completed current iteration with no unfinished schedules shows Completed. These deadlines are separate from task status. Color and weight emphasize overdue items most, then today, tomorrow, explicit dates, completed and finally unscheduled items.</li>
+            <li>Click the project name beside its icon or the current iteration name after the arrow to open details. Replace the default folder with an emoji or image (PNG, JPEG, WebP or SVG up to 1 MB) at registration or when editing. Archived projects retain the archive icon in the sidebar. Recent tasks lists up to five tasks, excluding archived tasks and those in archived iterations. Each conversation appears once. Click its underlined title for the latest round. Actions sit on the right or below on narrow screens. New task uses the default workspace and iteration. Open Needs attention for pending project actions.</li>
+            <li>Open the active iteration at the top of project details. Both project and iteration details show recent tasks and pending actions in scope at the top. Background, resources, sharing and iteration management follow. Switch iterations across projects on the left. On narrow screens expand Switch project or iteration.</li>
+            <li>With one unarchived project the menu opens it directly. With none, Register project takes priority. Links from tasks, plans and other pages open their target project or iteration directly.</li>
+            <li>Iterations on the left lists open iterations by project, active first. Click any to open it.</li>
+            <li>Scheduled iterations show start and end dates in details, using one date for a single day and the same format as the task overview. The deadline remains next to the title. Open Edit iteration to change dates.</li>
+            <li>Maintain current requirements, designs, APIs and acceptance materials on the iteration page. Tasks created from its card inherit both project and iteration materials. The top actions include Back to project, New task and activation or restoration when applicable. The second group only shows archive, edit and delete icons. Pipeline stages can select their own resources.</li>
+            <li>Each project can have one active iteration. Creating an iteration activates it automatically if none is active.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Add and classify resources</h3>
+          <ul className="help-list">
+            <li>Project resources and Iteration resources show counts beside their headings and start collapsed. Expand to see four columns of cards, fewer in narrower areas. Saving a new resource or opening one from task context expands the cards automatically.</li>
+            <li>Click Add resource at the appropriate level and choose text, URL or local path. On wide screens enter content and notes on the left. Set key material, business module and relationships on the right. Use relative paths inside the project and absolute local paths outside it.</li>
+            <li>URLs supply links by default. Enable reading at task start to extract page text during preparation. Long documents include excerpts and section links so agents can read sections through the index. Attach a resource account for protected URLs. Provider APIs also respect the resource’s transmission setting.</li>
+            <li>Local agents can read the task index and detail links in the terminal. On the computer running OctoDay, open a link in a browser tab to view JSON. If preview asks you to use the local workbench address, paste the complete URL into the browser address bar.</li>
+            <li>Cards preview up to two lines. Click for full content in the editor, or read-only details for archived projects or iterations. Customize the type shown at the bottom. Hover over or focus the book icon beside the name to preview notes.</li>
+          </ul>
+          <div className="help-table-wrap">
+            <table className="help-table">
+              <thead><tr><th scope="col">Group</th><th scope="col">Type</th><th scope="col">Suggested contents</th></tr></thead>
+              <tbody>
+                <tr><td rowSpan={4}>Requirements and design</td><td>Requirements</td><td>Goals, business rules and scope.</td></tr>
+                <tr><td>Design</td><td>Page mockups, interactions and responsive behavior.</td></tr>
+                <tr><td>Template</td><td>Reusable page, component or code scaffolding.</td></tr>
+                <tr><td>Reference</td><td>Examples, previous implementations or related notes for comparison.</td></tr>
+                <tr><td rowSpan={3}>Development and integration</td><td>API</td><td>Contracts, calls and sample data.</td></tr>
+                <tr><td>Development conventions</td><td>Technical constraints, project conventions and compatibility.</td></tr>
+                <tr><td>Standards</td><td>Required coding, design or collaboration practices.</td></tr>
+                <tr><td rowSpan={3}>Verification and delivery</td><td>Tests</td><td>Reproduction steps, test cases or data.</td></tr>
+                <tr><td>Acceptance</td><td>Delivery criteria and verification results.</td></tr>
+                <tr><td>Release and delivery</td><td>Release process, deliverables and rollback instructions.</td></tr>
+                <tr><td>Other</td><td>Other</td><td>Use when no type fits, or create a custom type.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section className="help-subsection">
+          <h3>Choose local files or folders</h3>
+          <p className="help-text">Use Downloads or Desktop to open those directories and the shortcut bar to filter the current list by name. Show hidden items is on by default. Clear it to hide names beginning with <code>.</code>. Drop a file or full path onto the list below the address bar to locate it. If the browser omits the original path, the picker searches by name and size in the current directory, project, Desktop, Downloads and their subdirectories. Select a candidate and confirm at the bottom. Search checks up to 800 directories, skips Git metadata, dependencies and directory links, and checks only the top level of drive roots. For other locations, open the containing folder and drop again or paste the full path into the address bar and click Go.</p>
+        </section>
+        <section className="help-subsection">
+          <h3>Project and iteration agent guidance</h3>
+          <ul className="help-list">
+            <li>Each project and iteration has an agent guidance card. Click Add guidance and enter up to 16,000 characters of Markdown, or choose Reference workspace file and Select file. References store workspace-relative paths. Local agents read the current file in the task workspace.</li>
+            <li>New files are initially available only to local workbench executors. Once shared, provider APIs read them through authorized material tools and shared workspace MCP supplies relative paths. If the file is missing in this worktree, the task warns you and uses resources at the same level again.</li>
+            <li>Guidance plus resources uses both at that level. Prioritize guidance makes other resources at that level available on demand. Project background, iteration description and test command still pass through.</li>
+            <li>On the iteration page expand resource sources and applicable stages to review inherited project and local iteration resources separately. Prioritizing iteration guidance affects only iteration resources. Inherited resources follow project settings.</li>
+            <li>To check original materials, include the resource explicitly in the materials scope when creating or editing a task, or select it for a pipeline stage. Clear the guidance text or file path and save to remove guidance.</li>
+            <li>Review guidance and stage materials in Task context. Custom stage prompts are sent as saved. Associated guidance remains available through the index.</li>
+            <li>Disable provider API and shared workspace access to keep guidance local. Provider APIs also check transmission limits on resources at that level. If preferred guidance is restricted, normal selection applies to permitted resources.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Activation, archiving and deletion</h3>
+          <ul className="help-list">
+            <li><strong>Activate an iteration</strong>. Click Activate iteration in iteration details to make it the default for workspaces and new tasks.</li>
+            <li><strong>View all iterations</strong>. Iteration management below project details counts all iterations, including archived ones. Open iterations appear directly, active first. Expand Archived iterations for archived entries. Hover over Archived to distinguish independent archives from those inherited from the project. Click any iteration for details. Archiving a project puts every iteration in this group.</li>
+            <li><strong>Archive an iteration</strong>. Wait for execution to finish or stop it, then click Archive iteration in details. This deactivates the iteration and marks tasks as archived with it. Resources and history remain visible. Restore from Iteration management → Archived iterations and activate as needed. Independently archived tasks stay archived.</li>
+            <li><strong>Archive a project</strong>. After all execution finishes or stops, click Archive project in details. The project becomes read-only. Direct tasks, iterations and their tasks are archived with it. Expand Archived projects on the left, open the project and click Restore project to restore only records affected by project archiving. Independently archived tasks and iterations stay archived. Authorized history remains readable over MCP.</li>
+            <li><strong>Delete a project</strong>. Only archived projects qualify. Open details from Archived projects on the left, click Delete project, check the scope, continue, type the full project name and confirm permanent deletion. This removes iterations, resources, tasks, logs, attachments, schedules, experience and sharing settings. The project directory and local files remain.</li>
+            <li><strong>Delete an iteration</strong>. This removes its resources.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-accounts" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><KeyRound size={20} /></div>
+        <div><h2>Resource accounts</h2><p>Configure access credentials for online resources that require sign-in.</p></div></div></div>
+      <div className="help-body">
+        <ul className="help-list">
+          <li>In Resource accounts choose Add account or edit an existing one. Save account refreshes the list and displays the saved account.</li>
+          <li>Basic, Bearer and custom headers are supported. The account and URL must share protocol, host and port.</li>
+          <li>Store encrypted credentials locally or provide an environment variable name to read from the startup terminal at runtime.</li>
+          <li>Account notes accompany the linked materials so the agent knows the account’s purpose.</li>
+          <li>URL reads accept text, HTML and JSON up to 1 MB per response. Oversized responses and pages without extractable static text are marked unread, retaining the original link. Logs exclude passwords and secrets in fetched content.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-tasks" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><ListTodo size={20} /></div>
+        <div><h2>Create a task</h2><p>Enter the goal, choose materials and run immediately or save for later.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Restore an unsubmitted draft</h3>
+          <p className="help-text">Drafts sort by latest save. The left side shows save time above a name and goal preview, or just the goal for unnamed drafts. Use the curved arrow on the right to restore or the trash icon to delete. Older drafts without timestamps show Unknown save time.</p>
+          <p className="help-text">New task and Edit task autosave substantive changes to the name or goal, retaining additional information, acceptance checklist and execution settings. Changes to those extras alone create no draft. Clearing both name and goal or reverting both to their opening values removes this draft. Continue editing and Resume interrupted task retain only goal text. After closing or refreshing, reopen with the same data directory, project, task scope, workspace and source task. Choose Restore draft or Delete draft. Restored text follows any new goal you entered. Review execution settings, reattach new images and reconfirm screenshot sharing or write access. Successful submission or manual saving clears the draft.</p>
+          <p className="help-text">Drafts create no pending task and are excluded from database backups. Clearing browser site data removes them permanently. Delete sensitive drafts promptly in shared browsers.</p>
+          <h3>Goal, scope and acceptance criteria</h3>
+          <ul className="help-list">
+            <li><strong>Task scope</strong>. Tasks created on a project page default to the workspace’s shared iteration setting. Switch between the named iteration and Project for project-level context. Tasks created on an iteration page belong to it.</li>
+            <li><strong>Task name (optional)</strong>. Used in history and details. Leave blank to derive a short name from the first goal line, skipping web links. After saving for later, rename it in Edit task.</li>
+            <li><strong>Schedule (optional)</strong>. When creating or editing a pending task directly under a project, enter start and delivery dates. The Today shortcut fills an empty start date with today. Otherwise an empty start defaults to delivery. Delivery cannot precede the start. Clear delivery to remove the schedule. Iteration tasks follow iteration schedules. Retries and continuations inherit the original schedule.</li>
+            <li><strong>Manage schedules in Task overview</strong>. For a direct project task, click Set schedule or Edit schedule beside the date. Both dates can be backdated, even after execution starts or ends. Changes from continuations update the original task and calendar. Schedules for archived projects or tasks are read-only here.</li>
+            <li><strong>Remove a task schedule</strong>. In Edit schedule click Remove schedule and confirm. This clears delivery, schedule status, notes and delay reasons and removes the linked calendar plan. Task, execution and acceptance records remain. You can schedule again later.</li>
+            <li><strong>Task goal</strong>. Enter text or paste text and images in the bordered input. Use Backspace or Delete to remove images, or click to preview. Type <code>/</code> for commands from Instructions &amp; skills. Hover over a selected command to preview its expansion. Creation, editing, continuation and message input all support <code>/</code> commands. With prompt optimization enabled, ask the executor to refine the goal and decide whether to use it.</li>
+            <li>Generated agent prompts begin with the manually supplied task name, continue with applicable guidance, background and stage requirements, and end with the full goal.</li>
+            <li><strong>Task type</strong>. Leave blank for the agent to infer from context and goal, or enter a custom type. Default guidance asks the agent to preserve the workspace for analysis or advice, wait when asked to confirm a plan first, and implement within granted permissions when explicitly asked.</li>
+            <li>Default guidance asks agents to inspect and protect existing changes and report actual checks, outstanding verification and reasons against the goal. A successful build alone cannot establish interaction or visual acceptance. Guidance leaves executor permissions unchanged. Choose read-only mode to restrict writes.</li>
+            <li>Image goals include image task instructions. Even without text, default new sessions include general and type-specific guidance. If images and materials leave analysis versus modification unclear, the agent is asked to confirm intent first.</li>
+            <li><strong>Additional information (optional)</strong>. Scope, requirements, constraints, references and expected output apply only to this task.</li>
+            <li><strong>Goal acceptance (optional)</strong>. Manual by default. Choose Verify file changes for workbench checks or Run project tests to run the configured project command.</li>
+            <li><strong>Acceptance checklist (optional)</strong>. Add verifiable requirements when creating or editing a pending task. After entering a goal, expand Acceptance checklist → Acceptance draft. Adopt individual passages from the goal, requirements and expected output or suggested checks, then edit. Only accepted items are submitted. Link evidence selects one project or iteration resource per item. Eligible evidence gets priority in the text budget without extending stage scope or permissions. Targeted continuations retain the item and evidence. Agents receive the checklist with the goal. Record actual results after execution in Task overview → Item acceptance for this round.</li>
+            <li><strong>Execution settings (optional)</strong>. Specify executor, permission mode and pipeline template or inherit preferences and engine settings.</li>
+          </ul>
+          <div className="help-table-wrap">
+            <table className="help-table">
+              <thead><tr><th scope="col">Task type</th><th scope="col">When to use it</th></tr></thead>
+              <tbody>
+                <tr><td>Requirements</td><td>Organize goals, scope and acceptance criteria without code changes.</td></tr>
+                <tr><td>Feasibility and exploration</td><td>Verify constraints, compare costs, dependencies and risks, then recommend an approach, feasibility conclusion and next checks. Direct creation defaults to Ask · Read-only. Use a pipeline with a development stage for prototypes requiring writes.</td></tr>
+                <tr><td>Feature development</td><td>Implement a page or business feature.</td></tr>
+                <tr><td>Business change</td><td>Change existing rules, conditions or processes, such as changing daily rewards to weekly. Choose New task → Task type → Planning and implementation. Describe old and new rules and unaffected cases. Default guidance covers related entry points, historical data and effective boundaries.</td></tr>
+                <tr><td>Design implementation</td><td>Build or correct UI against designs.</td></tr>
+                <tr><td>API integration</td><td>Connect APIs and check data and interaction states.</td></tr>
+                <tr><td>Porting</td><td>Adapt functionality from a reference project.</td></tr>
+                <tr><td>Bug fix</td><td>Locate and fix an existing problem.</td></tr>
+                <tr><td>Refactoring and optimization</td><td>Improve structure, performance or maintainability.</td></tr>
+                <tr><td>Testing and acceptance</td><td>Verify acceptance criteria and record results.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section className="help-subsection">
+          <h3>Save, check and start</h3>
+          <ul className="help-list">
+            <li>Start task queues immediately. Save registers a pending task to start later from details. Pending tasks appear first in history.</li>
+            <li>Only saved, unstarted tasks support editing goals, types and additional information. Once execution has run, the executor and pipeline template are locked.</li>
+            <li>Click Delete task in details and confirm to permanently delete an unstarted task without archiving. Once execution has been initiated, finish it, archive and then delete the conversation in history.</li>
+            <li>Read-only tasks can run concurrently without reserving a directory. Compatible executors take priority. Execution settings retains its expanded state. The collapsed view shows the read-only executor. Expand to change it. For a manually selected local engine without a confirmed sandbox, OctoDay requests read-only mode but writes may still conflict with concurrent tasks. Read-only tasks deny extra permissions, support saving for later, skip pipelines and automatic acceptance, and skip automatic online resource reads. Concurrent analysis may see unfinished changes.</li>
+            <li>OctoDay appends read-only boundaries to initial execution, read-only continuations and additional messages. Executors are asked to analyze only, avoid modifying files, databases or external systems directly or through tools or subagents, and leave concurrent tasks alone. Only the custom prompt body is editable. For actual changes enable workspace writes under Continue editing. Prompts alone cannot guarantee read-only execution.</li>
+            <li>Regular tasks queue by default for identical or nested working directories. Separate directories can run concurrently. Task type does not determine directory reservation.</li>
+            <li>Click Run now in details or history, review conflicts and confirm parallel execution. Concurrent writes may overwrite files and affect test results and change attribution. A changed conflict list requires confirmation again. Permission applies once. Retries queue again and later regular tasks wait for all conflicts to release the directory.</li>
+            <li>Local executors without guaranteed read-only access also record workspace differences. When several tasks can write to overlapping directories, both sets of changes require attribution review. Verify file changes cannot pass automatically on this evidence. Pipelines await manual release. Review File changes or retry after other tasks finish. Strictly read-only tasks leave other acceptance checks unaffected.</li>
+            <li>Starting a task loads the latest project, iteration and resource settings while keeping manually saved stage prompts. Review differences in task details before starting if materials have changed since saving.</li>
+            <li>Start task first checks the working directory, stage executors and required test configuration. Blockers prevent queuing. Follow the reason and settings link shown. The current form or saved task remains available.</li>
+            <li>Expand Preflight and check the current configuration to review materials early. See stage modes, permissions and acceptance settings. Checks cover applicable guidance and up to four local or online resources with text retrieval enabled for online reads. Online previews run only during manual checks.</li>
+            <li>If at least two similar task chains failed first acceptance for the same clear reason, checks show up to two suggestions. Matching uses task type or the first 4,000 goal characters when unspecified. Suggestions leave executors, goals and tests unchanged.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-execution" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><PlayCircle size={20} /></div>
+        <div><h2>Execution and acceptance</h2><p>Track progress, handle pending items and verify what agents received and delivered.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Execution status and next steps</h3>
+          <p className="help-text">The top of task details and execution rounds use the same status labels as latest execution in history. After execution, review delivery and acceptance in Task overview.</p>
+          <div className="help-table-wrap">
+            <table className="help-table">
+              <thead><tr><th scope="col">Status</th><th scope="col">Meaning</th><th scope="col">What to do</th></tr></thead>
+              <tbody>
+                <tr><td>Not started</td><td>Saved without an execution request.</td><td>Start, keep editing or delete permanently.</td></tr>
+                <tr><td>Queued</td><td>Waiting for an overlapping regular task to finish cleanup or the original agent session to become available.</td><td>Wait, stop or run now. The same session cannot be forced to run concurrently.</td></tr>
+                <tr><td>Running</td><td>The agent is running the current stage.</td><td>Watch live output or click the red Stop button and confirm.</td></tr>
+                <tr><td>Awaiting reply</td><td>The agent has a question.</td><td>Reply in task details.</td></tr>
+                <tr><td>Awaiting approval</td><td>An action needs permission.</td><td>Approve, deny or change permission mode.</td></tr>
+                <tr><td>Awaiting release</td><td>The stage finished and the next needs manual release.</td><td>Review the result and release the next stage.</td></tr>
+                <tr><td>Stopping</td><td>A stop request was sent. Waiting for the agent to exit.</td><td>No action required.</td></tr>
+                <tr><td>Succeeded</td><td>All stages succeeded. Failed acceptance appears in the execution bar.</td><td>Review, continue editing or archive.</td></tr>
+                <tr><td>Failed / Stopped / Interrupted</td><td>The current stage did not finish. Restarting the service marks unfinished tasks interrupted.</td><td>Retry the stage or continue editing.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section className="help-subsection">
+          <h3>Execution and additional instructions</h3>
+          <ul className="help-list">
+            <li>Execution opens automatically at start. The current tab stays open at completion. Opening a finished task from history defaults to Task overview with the last round’s execution details expanded.</li>
+            <li>Execution separates agent output, system notices, input and test results. Identical messages merge at their first occurrence with a <code>xN</code> count. The trailing activity indicator shows thinking, output or execution and disappears during pauses for input and at completion.</li>
+            <li>Download the current Markdown at the bottom of an agent reply or expanded implementation plan. Download individual code blocks at the upper right. Common languages get matching extensions, unknown ones use .txt. Downloads include only content produced so far, excluding handoff summaries and execution logs.</li>
+            <li>For a native plan in a direct task, read, copy or download it from the confirmation card above the composer. After approval and implementation, the executor may continue directly. If this round only queried materials and the workspace is unchanged, OctoDay adds implementation instructions to the original session. Completed edits prevent that addition. Unclear execution or queued messages pause automatic implementation. Handle queued messages first, then check the plan. Rejecting a plan starts no implementation. Pipelines follow normal stages. File and command permissions remain separate.</li>
+            <li>To preview a plan, ask in the goal for an implementation plan and confirmation first. After the latest direct round succeeds, only replies with complete plan markers show a plan card above the composer. Continue discussion to give feedback or start implementation. Ordinary replies, progress lists and completion summaries use the composer directly. Review long plans in full first. Allowing writes and implementation on a read-only task starts a regular task via handoff with manual permissions and normal queuing. Each plan creates one implementation task. Revisit the plan to open that task. A separate new plan during implementation requires separate confirmation.</li>
+            <li>The composer stays below the execution panel. Before start, extra content extends the goal and starts the task. During execution choose the next round or the current session. After completion resume a local session or start a new one with a handoff summary. Before and after execution the input matches Continue editing, supporting multiple lines, pasted images and link previews. Press <kbd>Ctrl+Enter</kbd> to send or, when resumption is available, <kbd>Ctrl+Shift+Enter</kbd> for a new session via handoff. During execution the single-line input supports <code>/</code> commands and expansion previews. Enter sends to the current round. Hover over icons for hints. Empty input or unavailable methods disable icons. Failed sends retain drafts and explain why.</li>
+            <li>During execution Enter also sends to the current round when supported. At a manual gate, sending to the next round opens another round in this stage and returns to the gate afterward. Switch from history to current execution before adding messages. Review sends in Execution.</li>
+            <li>While a round runs or awaits approval or a reply, next-round messages appear above the input as waiting. Revoke individual messages before the next round starts. Empty input restores the original text. With an existing draft, restore from revoked records to keep both.</li>
+            <li>Sending to the next round opens Execution in task details. Reduced motion keeps the execution ribbon still. Quick continuation after completion skips the dialog. Use Continue editing at the top for specific checklist items, write mode or context usage review.</li>
+            <li>The execution bar shows status, engine and elapsed time, plus errors, acceptance failures and blockers. Hover over long notices for full details.</li>
+            <li>The panel title shows the last eight session ID characters. Click to copy the full ID. Switching stages or attempts updates it. OctoDay generates provider API session IDs.</li>
+            <li>When Cursor returns only a retryable execution error such as <code>resource_exhausted</code>, the stage and round fail. The task shows Failed and the bar shows the original error. Service startup also corrects historical tasks with such final-stage errors.</li>
+            <li>Template tasks list stages on the left. Select one for its execution, results and file changes.</li>
+            <li>In Tools &amp; logs switch between tool records and raw events. Tool records combine streams for the same tool, consecutive reasoning summaries and the latest plan. Raw events retain engine data, grouping consecutive chunks by default with individual payloads available. Both views filter by category and keyword. Test results show exit code, logs and agent interpretation.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Pending actions and notifications</h3>
+          <ul className="help-list">
+            <li>Needs attention in project and iteration details groups pending actions and overdue schedules in scope. Expand a category to open tasks or edit iteration schedules. Only ongoing tasks and iterations ending before today are overdue. Empty and archived scopes hide this area. Overdue counts are separate from top-bar pending actions.</li>
+            <li>While visible, the page refreshes relevant lists on task, plan, configuration and experience notifications. Connected pages also check every minute. Disconnection resumes polling. Reconnecting or returning to the page triggers an immediate check.</li>
+            <li>Open global pending actions from the top bar or scoped actions from recent project or iteration tasks. The top count includes everything. The list shows filtered totals. Filter by project, iteration and action. Returning from details or using browser Back preserves filters. Opening a notification leaves the action pending until handled or archived. Item-specific continuations move it to the current task.</li>
+            <li>Mark exceptions in finished runs handled if resolved in later conversations or elsewhere. Handle tests, file checks and manual acceptance individually. Original execution and acceptance remain visible. Undo in the notice or restore from Handled. New failures, interruptions and acceptance reviews return to pending.</li>
+            <li>If a task awaiting approval, reply or release no longer needs to continue, end execution from its pending row and confirm. Recorded output remains. Process cleanup releases the working directory.</li>
+            <li>Automatic approval covers tool permissions only. Questions, plan confirmation and stage gates still require input.</li>
+            <li>When an executor returns normally but its final reply explicitly begins with a pause or blockage, notifications, recent execution and details flag it as blocked. Review the reason in pending actions, resolve and continue or mark handled. This opening-text heuristic can miss or misclassify cases. Execution status, automatic progression and permission rules remain unchanged.</li>
+            <li>The top bell lists tasks awaiting permission, replies or release and those failed, interrupted or finished. Foreground OctoDay tabs show in-app alerts. With another window active or all tabs closed, the service attempts system notifications while running in a signed-in Windows, macOS or Linux desktop session. Resolved requests leave the list.</li>
+            <li>The bell badge combines pending and unread notifications, capped at 99+. Click for all pending and the latest 50 historical notifications. Click outside or press Escape to close.</li>
+            <li>Click a Windows notification to open the task. macOS uses Notification Center and supports opening tasks when the service can find <code>terminal-notifier</code>. Linux requires <code>notify-send</code> and a running desktop notification service. Desktops supporting actions show Open task. Desktop settings affect delivery. Review notifications in the OctoDay bell as well.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Organize and check resources</h3>
+          <p className="help-text">Expand business modules and links in the project or iteration resource editor. Enter a module and comma-separated tags, then select related resources below. The collapsed header retains the module and link count. Project resources can link within the project and iterations can also link within themselves. Same-module candidates appear first. Modules, tags and one level of direct links influence ordering without expanding stage selection or authorization.</p>
+          <p className="help-text">Expand resource checks to find duplicates by content or address, missing categories, broken links, conflicting facts, similar names and invalid key materials by resource name. Iteration checks include project resources. Usage covers tracked attempts in the latest 100 completed unarchived records. New materials may lack records. Checks leave resources unchanged. In unarchived projects and iterations, check individual paths or preview online text. Preview is available only for pages with retrieval enabled and accesses the page with the configured account when clicked.</p>
+          <h3>Requirement facts and key materials</h3>
+          <p className="help-text">When adding or editing project or iteration text, set requirement fact status to tell the agent whether a requirement is settled. Change it anytime.</p>
+          <ul className="help-list">
+            <li><strong>Ordinary resource (default)</strong> {factDescriptions.ordinary}</li>
+            {factStatuses.map(status => <li key={status}><strong>{factLabels[status]}</strong>　{factDescriptions[status]}</li>)}
+          </ul>
+          <p className="help-text">For example, payment timeout changes from 30 to 15 minutes. Put the new requirement in the body and record source, date and applicable scenarios under evidence and scope. Give both facts the identifier payment.timeout to group them. With both identifiers blank, comparison requires matching module and name.</p>
+          <p className="help-text">If 15 minutes is final, mark it confirmed and select the old 30-minute rule under explicit replacements. A stage authorized to use both directly applies 15 minutes and keeps 30 for reference. Other stages and iterations follow their settings. Mark the old resource superseded to retire it for every task.</p>
+          <p className="help-text">Tasks compare requirements directly available to the current stage. Multiple active versions with different text prompt review without automatic selection. Superseded or expired material remains available on demand.</p>
+          <p className="help-text">Mark key materials to prioritize review within existing permissions. After execution check Task context → Material reads by stage and attempt for text, pages, paths or failure counts. A detail request proves neither complete reading nor user acceptance. Direct workspace reads cannot be counted.</p>
+          <p className="help-text">Review evidence and delivery in Task overview → Item acceptance for this round. Record acceptance to link changed files or tests. For failed items specify a reason. New requirements produce no corrective experience. For other explicit reasons write one or, where supported, generate an editable draft from the reason. Saving puts it in pending confirmation in memory, deduplicated by scope and body. Leave blank to save acceptance alone. A later pass retains previous reasons.</p>
+          <p className="help-text">Expand task quality in project or iteration details for manual acceptance, retries, key reads and tests across the latest 100 completed unarchived records. Historical replay infers type from the first 4,000 goal characters, measures coverage and compares inferable results with specified built-in types. Offline replay compares old and current rules. Gains and losses in agreement include every specified built-in goal, even inconclusive ones. Material comparison ranks by historical names alone and counts resources returning text that reached the top five. Only automatically composed attempts with over five candidates qualify, deduplicated per attempt. Replay reads no bodies, calls no model and reruns no tasks. Type agreement and reads cannot establish delivery accuracy. Preparation spans stage start to first submission. Refresh statistics to update. Empty metrics are grouped. Expand notes at the bottom for scope. First acceptance counts original items with explicit first outcomes since recording began, excluding new requirements. Continuations count separately.</p>
+          <p className="help-text">Expand strategy results and rollback for trends. Samples use original creation time to group up to ten recent and ten preceding independent chains with first acceptance records. Within each group the second and subsequent chains sharing task type and explicit failure reason count as repeats, at most once per chain. New requirements are excluded from failures and other reasons from repeat detection.</p>
+          <p className="help-text">Group by configuration to compare first acceptance and retries by ranking strategy, executor and model, or main prompt version. Each row shows the configuration above type and statistics. Mixed or missing configurations are excluded for that dimension. Click a changed classification for its original record. Difficulty, sample size and visibility affect results. Avoid ranking models on these figures alone.</p>
+          <p className="help-text">Learned ranking is the default. For new local sessions with a clear type and over five comparable materials, OctoDay records the top five from baseline and learned ranking in the same run. Later comparisons count hits against actual text reads. Older records lacking either ranking stay unchanged. Later experience never rewrites past rankings.</p>
+          <p className="help-text">Confirm reverting to baseline ranking to pause priority adjustments from historical reads, acceptance and repeat failures across the project and its iterations starting with the next local prompt assembly. Current matching rules, experience conditions, manual feedback, permissions and history remain. Restore learned ranking to resume. Automatic summaries continue and model and prompt versions stay unchanged.</p>
+          <p className="help-text">Expand learning results for first failures, targeted continuations and current passes by reason. Rechecks follow continuations of the same item within scope. Direct changes to passed also count. Experience versions count separately, once per task per version. Several experiences may share outcomes, so individual effects cannot be inferred.</p>
+          <p className="help-text">Resource usage counts independent chains. A read means details returned text. A missed check means a linked original item failed first acceptance for missing key material review. Among directly permitted resources, local tasks slightly favor those read or missed by several independent similar chains. Online access stays unchanged. Missing read history carries no penalty.</p>
+          <h3>Preview materials before execution</h3>
+          <p className="help-text">Expand actual results for evidence delivery and counts, experience feedback and failure reasons. Strategy V2 recorded intent early. V3 added acceptance evidence and experience conditions. Retry and first acceptance comparisons use execution-time versions and exclude targeted item continuations and missing or mixed versions. First acceptance also excludes new requirements. Task differences make these observations indicative only.</p>
+          <p className="help-text">Expand the source index in text editing for sections, rules, APIs, states, acceptance and open questions. Expand directly used text in previews for matching passages. Online text is parsed after authorized retrieval. Line numbers refer to parsed text. Local files retain path links without automatic directory scans.</p>
+          <p className="help-text">Parsing is reused by content in local memory and repeated on changes. After the first read, ETag-enabled pages can confirm versions with the source. Failed reads never substitute stale text. Reread page one to recheck. Consecutive pages briefly reuse the same version.</p>
+          <p className="help-text">In Task overview → Current branch status and decisions, review recent requests, constraints, checks and open issues grouped by task newest first, with related files on separate lines. Open the source via View task on the right. Local continuations use compact records of the latest 16 tasks sharing project, iteration and directory. Branches include only history through the fork round. Provider APIs, desktop exports and handwritten prompts exclude these notes.</p>
+          <p className="help-text">Enter the goal in New task, expand material preview, select an agent execution or analysis stage and preview it. Check executor, sources, excerpts and usage. Expand the expected prompt to inspect assembly. Preview again after changing goal or settings.</p>
+          <p className="help-text">Automatic detection uses goal keywords locally and flags boundaries for confirmation. Review results in task understanding. Combined requests show primary and secondary directions and recognize common negations and requests for confirmation first. Manual type wins. When resuming locally, short follow-ups may use up to eight rounds of goals sharing project, iteration and directory, stopping at forks or handoffs. Inference only assists selection. Type settings, permissions and acceptance stay unchanged. Manual stage text retains priority.</p>
+          <p className="help-text">Manual additions, stage selections and key resources take priority. Standard full prompts share 8,000 resource characters. Priority materials receive 40% first, with a 3,200-character cap per item. Relevance allocates the remainder. Matching uses goal phrases, common aliases, stage, category and directly permitted text, favoring relevant passages in long documents. On-demand items match only by name and category and require opening. Default all-resource stages with text goals screen online materials first, retaining key, manually added and directly linked readable pages. With over four other prefetchable pages, keep the top four and remaining matches. Other pages move to on-demand access. Explicit template selections skip screening. Expand materials for reasons. Automatic local tasks can also match experience by inferred type.</p>
+          <p className="help-text">Resumed sessions receive the current index and changes based on configuration, text or file metadata. On-demand pages stay unfetched. Verify originals when versions are unknown. Directory timestamps may miss child changes. Unchanged experience carries over.</p>
+          <p className="help-text">Preview creates no task, calls no model and retrieves no online text. Local agents can use matching project experience. Provider APIs exclude restricted materials. Unreadable items appear separately. Estimates use roughly one token per three expected stage prompt characters, excluding images, system instructions, runtime reads and actual prior stage outputs. Estimates are unsuitable for billing.</p>
+          <h3>Task context and material details</h3>
+          <ul className="help-list">
+            <li>Before starting, review the current stage prompt and expected materials in Task context. Preview links online materials. Configured retrieval occurs at runtime. Custom text replaces automatic assembly. Restore automatic generation to revert. Checklists and applicable stage outcomes still follow.</li>
+            <li>After execution, open submitted materials for the selected stage and attempt to see what the agent received at the start and how. Subsequent reads are tracked separately. Differences appear first with original expectations below each. Expand matching materials for the remainder. Open material shows authorized details. For older attempts inspect the saved prompt sent to the agent.
+              <ul className="help-list">
+                <li>“{promptContextLabels.included}” means the prompt included the full text. “{promptContextLabels.excerpt}” indicates an excerpt.</li>
+                <li>“{promptContextLabels.reference}” means the prompt linked the material. “{promptContextLabels['on-demand']}” means the agent can consult available indexes or tools as needed.</li>
+                <li>“{promptContextLabels.inherited}” means the original session continues with existing materials, without resending them.</li>
+                <li>“{promptContextLabels.excluded}” indicates exclusion by stage scope or permissions. “{promptContextLabels.unavailable}” means OctoDay could not retrieve text.</li>
+                <li>“{promptContextLabels.omitted}” means the material was omitted from automatic assembly. “{promptContextLabels.removed}” means the prompt warned that previously available material was removed or became unavailable.</li>
+                <li>“{promptContextLabels.pending}” in preview requires runtime confirmation, such as whether a previous stage result will accompany the prompt.</li>
+              </ul>
+            </li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Files, tests and item acceptance</h3>
+          <ul className="help-list">
+            <li>Open File changes for affected files or Test results for commands, logs and exit codes. Select the relevant stage and attempt first if several exist.</li>
+            <li>Task overview → Changes and verification shows delivery acceptance, file changes and tests side by side or stacked on narrow screens. The last two cards summarize status with badges and open the respective records. Delivery lists each stage’s acceptance with clickable evidence when available. File check failures specify whether limits, timeouts or read issues occurred before or after execution.</li>
+            <li>After completion, mark each item passed, failed or pending confirmation for this round. Attach notes, screenshots and specific attempt diffs or tests. Continuing one item includes its requirement, notes and evidence summary. Choose whether to send screenshots. Recheck in the continuation round when done. The original outcome stays with the original task.</li>
+            <li>Task overview → Chain delivery shows current outcomes per item. Open rechecks, tests, files and screenshots even from the original task. History summarizes delivery below latest execution status. Targeted continuations still require manual review. Blocked tests and file checks appear separately.</li>
+            <li>Local agents and test stages compare workspaces before and after attempts. Git checks tracked and unignored new files, up to 32,000 candidate paths and 2 GiB per read, reusing unchanged digests. Other workspaces allow 4,000 files and 512 MiB. Binary, protected or oversized files may show only a change record.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-continuations" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><GitBranch size={20} /></div>
+        <div><h2>Task history, continuations and archives</h2><p>Find past tasks and choose continuation, retry, handoff or archiving.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>History and filters</h3>
+          <ul className="help-list">
+            <li>History groups conversations into one row across continuations. Click an unarchived row for the latest round or archive at the end. Entire recent task entries on project and iteration pages are clickable too. While tasks queue, run, wait or finish cleanup, the sidebar history icon becomes a pulsing single star like Running. The number beside it counts unfinished tasks without a plus sign, matching the size and color of pending memories in Memory &amp; learning. It updates when tasks finish.</li>
+            <li>Task type shows automatic detection in gray for unspecified tasks and normal text for explicit or custom types.</li>
+            <li>Task status comes from schedules. Calendar icons include a brand-blue hammer with a pulsing halo for ongoing work and a stationary warning for overdue work. Color and weight emphasize overdue, ongoing, upcoming, completed and unscheduled in descending order. Ongoing schedules due before today show overdue. Iteration tasks inherit iteration status. Direct project tasks use their calendar status, including calendar defaults for delivery-only dates. Missing schedules show Unscheduled. Recent tasks on both pages use the same icons and colors.</li>
+            <li>Latest execution status shows the newest round’s progress or outcome in scope, including queued, succeeded and failed. Running uses a pulsing star to indicate agent execution, distinct from the schedule hammer. Task headers and overview rounds use matching terms. Filter latest execution status applies to this round. A successful round can belong to an ongoing iteration.</li>
+            <li>More beside Recent tasks opens history. Project pages include all project iterations and direct tasks. Iteration pages narrow results to that iteration.</li>
+            <li>Unarchived and Archived show separate lists. History initially shows all unarchived tasks. The global list remembers manual filters and view settings. Reset filters restores the entry scope. Pending actions keep independent filters in the URL. Returning to all records from a project or iteration preserves that entry scope.</li>
+            <li>Search defaults to title and scope, covering task name, project, iteration and type. Task content covers goals, additional information and checklists. Execution results searches saved replies, handoff summaries and errors across attempts. File paths searches recorded changes. All scopes combines these, excluding full execution logs.</li>
+            <li>Click a matching excerpt to open its round. Results and files also select the stage and attempt. Restore independently archived tasks before opening.</li>
+            <li>Keywords match any conversation round while the list shows the latest execution status in scope. Filter by project or iteration as well.</li>
+            <li>Grouping by project or iteration shows the project icon before each heading. Click names to open the corresponding pages.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Task details and round results</h3>
+          <ul className="help-list">
+            <li>All breadcrumbs except the last link back to the workspace, page, project or iteration. Project and iteration names after task titles also link back. Task details have no separate Back button.</li>
+            <li>Click the task name at the top to edit. Enter or clicking elsewhere saves, Esc cancels. History updates automatically. Renaming a continued task renames the conversation. Restore archived tasks, projects or iterations first.</li>
+            <li>Expand goals and results below each round heading. Use Show details or Collapse details on the right, or click empty row space, time or status. Source links highlight the opened round. Switch branches at the top when available.</li>
+            <li>Task overview first shows rounds and acceptance, loading full goals and results on expansion. The latest round opens by default. Execution and both Tools &amp; logs views read records by round or attempt. For multi-round attempts, toggle Entire attempt to see all records or return to this round. File changes and tests are per attempt. Disconnections resume from received records.</li>
+            <li>Top actions vary with status and include start, edit, view pending requests, reply, stop, continue and retry. Permission cards sit between output and composer. View pending requests locates them and lets you switch among them. Confirm the next stage on its gate card. Change temporary permissions directly in the execution bar. More actions includes native app handoff, export and experience extraction. Click outside or press <kbd>Esc</kbd> to close.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Continue or start a new session</h3>
+          <ul className="help-list">
+            <li>The plus beside Continue editing creates an independent task in this workspace with the current project and scope by default, without resuming the conversation.</li>
+            <li>After completion, send new requirements below the execution panel for quick continuation with the same input features as the full Continue editing dialog. Open that dialog for more choices. Resume the current session to preserve discussion and decisions. Start with a handoff summary for independent work or if resumption is unavailable. Continuations retain project and iteration. Read-only stays read-only by default. Allowing workspace writes starts a new session with manual approval by default and regular queuing. Compatible regular tasks can also start read-only sessions via handoff.</li>
+            <li>In Continue editing, <kbd>Ctrl+Enter</kbd> resumes the session and <kbd>Ctrl+Shift+Enter</kbd> starts a new one via handoff. Shortcuts work only when available. Press <kbd>Esc</kbd> to dismiss the topmost dialog first.</li>
+            <li>For resumable local agents the dialog footer shows latest reported context usage, for example 85K / 100K tokens. At 85% capacity it suggests a new session via handoff. Manual resumption remains available. Missing usage is estimated from history. Unknown capacity shows only token count.</li>
+            <li>Review Ask or plan mode drafts in original round details. New handoff sessions inherit saved read-only outputs. Long drafts appear as excerpts with material links for full text.</li>
+            <li>To write a read-only draft into the project, open Continue editing on the original task, describe the write or destination, enable workspace writes and start a write session or press <kbd>Ctrl+Enter</kbd>. Resuming retains the original mode. Provider API access to drafts respects project and task transmission settings.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Retries and interruption recovery</h3>
+          <ul className="help-list">
+            <li>After failure or stopping, retry the task or current pipeline stage. Select materials and prompt versions and confirm. Defaults use latest project, iteration and resources with the original prompt template. An available handoff summary also lets you start a new session.</li>
+            <li>In Resume interrupted task check the interrupted stage, open evidence via file changes or test exit code, and expand additional messages. Continue this task at the top of the card to try local resumption or start with a recovery summary. Recovery defaults to manual approval. Copy extra messages or add them to the goal. Check the original session before resending messages already in transit. Top-level retry reruns the current stage. Check existing workspace changes before confirming.</li>
+            <li>If continuation fails before reconnecting, start a new session with the handoff summary at the top of failed task details. This adds an attempt to the current task, keeping goal and attachments and including the source handoff and shareable read-only outputs.</li>
+            <li>Preferences → Defaults → Session response timeout (seconds) covers local session creation, recovery and branching. It defaults to 60 seconds and applies to the next connection after saving. Execution shows requests, durations and outcomes. ACP recovery also shows replay update count and last arrival time.</li>
+            <li>While awaiting a local agent session response, a countdown with a reset icon appears beside execution status, for example 03s until timeout. Click anywhere on it to restart the original timeout while keeping the request active. Response, timeout or stopping ends the countdown.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Hand off to another agent or desktop app</h3>
+          <ul className="help-list">
+            <li>Open finished local Codex sessions on desktop. For other engines, copy context to pass goals and materials to the native app.</li>
+            <li>To transfer work to another agent, export handoff from details and copy or download Markdown. The recipient should open it in the corresponding project workspace.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Archive and restore</h3>
+          <p className="help-text">Archive tasks, iterations and projects to freeze them without deletion. Restoring brings back the previous state.</p>
+          <div className="help-table-wrap">
+            <table className="help-table help-table--sharing">
+              <thead><tr><th scope="col">Level</th><th scope="col">Where</th><th scope="col">Requirements</th><th scope="col">Restrictions after archiving</th></tr></thead>
+              <tbody>
+                <tr><td>Task</td><td>Archive at the end of a history row</td><td>Execution was requested and has finished. Unstarted tasks cannot be archived.</td><td>No body access, start, retry, continuation or editing. The list retains title, status and time.</td></tr>
+                <tr><td>Iteration</td><td>Archive iteration in details</td><td>No tasks queued, running or cleaning up in this iteration</td><td>Tasks leave everyday views until restoration.</td></tr>
+                <tr><td>Project</td><td>Archive project in details</td><td>No tasks queued, running or cleaning up in this project</td><td>Tasks and iterations leave everyday views. Project and configuration become read-only.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul className="help-list">
+            <li>Continuations archive and restore as one conversation. Archive in history once every task qualifies.</li>
+            <li>Restore parents first. Restore the project before restoring or activating its iterations.</li>
+            <li>Check archive origin under Task history → Archived. Tasks archived with projects or iterations allow historical review. Follow the row-end link to restore the parent. Independently archived records remain archived. Linked calendar schedules hide or reappear with their owners.</li>
+            <li>Only independently archived conversations support individual or bulk deletion in history. This permanently removes continuations, logs, attachments and project task schedules. Project directories, workspace files and iteration schedules remain.</li>
+            <li>Select multiple archived conversations or use the header checkbox for this page, then confirm Delete selected once. Paging preserves selections and changing filters clears them. Any selected conversation’s archive status changing stops the entire deletion.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-plans" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><CalendarRange size={20} /></div>
+        <div><h2>Calendar and task reports</h2><p>Manage schedules centrally and export release and acceptance progress as a task report.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Create and edit schedules</h3>
+          <ul className="help-list">
+            <li>Scheduling an iteration or entering a direct project task delivery date creates a linked calendar plan. Create, backfill, edit or drag schedules even in the past. Delivery or end must be on or after start. Linked edits update the source. Remove iteration schedules in the iteration editor.</li>
+            <li>Click Add plan item, click an empty date or drag a date range. Plans default to standalone. Alternatively link an existing project task or iteration under plan source and select an unscheduled direct task or iteration by project. Saving updates dates, status and notes on the source, displaying one linked plan. Edit existing plans on the calendar, direct task dates in Task overview or iteration dates in Edit iteration. Saving schedules never starts agent execution.</li>
+            <li>The iteration task dialog shows iteration schedule status below the title. Recent linked tasks show latest execution status on the right. Click a row to open that execution.</li>
+            <li>Tasks, iterations and manual plans share delivery shortcuts. Today and Tomorrow select those dates, This week selects Friday and One week selects the fifth working day counting from tomorrow, excluding weekends. Dates before the entered start are disabled.</li>
+            <li>Drag vertically to interleave manual and linked plans starting the same day. Drag horizontally to adjust dates. Linked dates update their sources.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Status, overdue work and extensions</h3>
+          <ul className="help-list">
+            <li>Task schedules follow delivery status by default. Change plan status independently in the calendar. Manual completion updates only the plan. Task execution, acceptance and reporting still use actual records.</li>
+            <li>Purple dashed outlines mark unstarted plans, bright orange marks ongoing and green strikethrough marks completed. Icons beside text or entries match history. Ongoing uses a stationary brand-blue hammer with a pulsing halo.</li>
+            <li>Ongoing plans ending before today automatically appear coral red with Overdue and a stationary warning. Unstarted plans retain their status past the end date.</li>
+            <li>Right-click or focus and press Shift+F10 for shortcuts. Delete manual plans here. Calendar deletion is disabled for linked task and iteration plans. Remove schedules in Task overview or Edit iteration respectively.</li>
+          </ul>
+          <div className="help-table-wrap">
+            <table className="help-table">
+              <thead><tr><th>Status</th><th>Start</th><th>Complete</th><th>Extend to today</th><th>Delete manual plan</th></tr></thead>
+              <tbody>
+                <tr><td>Not started</td><td>Available, sets start to today</td><td>Disabled</td><td>Hidden</td><td>Available</td></tr>
+                <tr><td>In progress</td><td>Disabled</td><td>Available</td><td>Only when overdue</td><td>Available</td></tr>
+                <tr><td>Completed</td><td>Disabled</td><td>Disabled</td><td>Hidden</td><td>Available</td></tr>
+                <tr><td>In progress · Overdue</td><td>Disabled</td><td>Available</td><td>Available, sets end to today</td><td>Available</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul className="help-list">
+            <li>Start applies only to unstarted plans. It sets start to today, moves past end dates to today and marks the plan in progress.</li>
+            <li>Extend to today appears only for overdue ongoing plans. Optionally enter a reason when confirming. The end becomes today, leaving start unchanged. Review or edit the reason in the plan editor. Blank submissions retain the previous reason.</li>
+            <li>Complete applies only to ongoing plans. Start an unstarted plan first.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Navigate the calendar and mark dates</h3>
+          <ul className="help-list">
+            <li>Use previous month, next month, the month picker or This month. The wheel scrolls the page by default. Enable normal or reversed month switching in Calendar settings. This browser saves your choice automatically and retains earlier reverse-wheel settings.</li>
+            <li>Changing months or saving refreshes visible plans, same-day order and date markers together. Dragging changes participating entries while preserving other same-day entries’ relative order.</li>
+            <li>Top totals cover pending delivery, ongoing and overdue plans across all three sources. Overdue means ongoing past the end date and counts toward ongoing totals too. Click statistics to open Plans.</li>
+            <li>Today appears in white on blue. Mark dates such as holidays or study days with colors, styles and notes. Background styles automatically choose black or white text for contrast.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Export task reports</h3>
+          <ul className="help-list">
+            <li>Choose Export task report on the calendar for this week through today, last week, the displayed month or custom dates. Filter by project or iteration. Iteration tasks use iteration schedules and direct tasks use start through delivery. Any overlap qualifies. Delivery-only tasks count on delivery day. Regenerating after schedule removal excludes that schedule. Conversations merge, status and acceptance reflect the report cutoff and completed items show tasks changed in the period.</li>
+            <li>After preview, download Excel (.xlsx) by default with report, iteration schedules and task details. Expand advanced options to upload Excel or Markdown templates with placeholders or choose a summary executor and prompt. Generating with an executor sends task names, statuses and acceptance results. If generation fails, download the record-based version. Collapsing advanced options retains selections.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-engines" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Cable size={20} /></div>
+        <div><h2>Engines and APIs</h2><p>Check local CLI connections or configure provider APIs for tasks and prompt optimization.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Local CLI</h3>
+          <p className="help-text">The page briefly reuses the latest CLI path check. After installation or relocation, click Check connection to search immediately and verify protocol and authentication. Enter custom executable paths manually.</p>
+          <div className="help-table-wrap">
+            <table className="help-table">
+              <thead><tr><th scope="col">Engine</th><th scope="col">Sign-in checks</th></tr></thead>
+              <tbody>
+                <tr><td>Cursor</td><td><code>agent login</code>, then <code>agent status</code> to check status</td></tr>
+                <tr><td>Codex</td><td><code>codex login</code>, then <code>codex login status</code> to check status. Uses the bundled Codex App Server</td></tr>
+                <tr><td>Claude Code</td><td>Install the Claude Agent ACP adapter and use its corresponding CLI to run <code>claude auth login</code></td></tr>
+                <tr><td>GitHub Copilot</td><td>Install an ACP-compatible Copilot CLI and run <code>copilot login</code></td></tr>
+                <tr><td>OpenCode</td><td><code>opencode auth login</code>, connect a model provider and configure an available model</td></tr>
+                <tr><td>Antigravity</td><td>Install Google Antigravity CLI 1.5.0 or newer separately. Sign in with <code>agy acp --login</code> if needed, then check the connection in Engines. Once successful, select Antigravity for new tasks</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul className="help-list">
+            <li><strong>Model</strong>. Leave blank to use CLI settings.</li>
+            <li><strong>Run mode</strong>. Agent · Development edits code, Plan · Planning produces plans only and Ask · Read-only handles analysis and questions. Override individually per template stage.</li>
+            <li>Antigravity uses CLI <code>default</code> for development and <code>plan</code> for planning. Questions use the advertised read-only mode when available, otherwise <code>plan</code>.</li>
+            <li><strong>Approval mode</strong>. Confirm manually, automatically allow this action or automatically deny. Where applicable, change it temporarily in the execution bar during a task.</li>
+            <li>Automatic dispatch favors connected, authenticated engines. Manual selection always takes priority.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Provider APIs</h3>
+          <ul className="help-list">
+            <li>Provider APIs store models, uses and encrypted API keys. Each row supports editing, connection checks and deletion. Uses determine availability for task execution, prompt optimization or both.</li>
+            <li>When adding or editing a provider in Engines &amp; APIs, independently set per-attempt rounds and cumulative tokens, and per-round input characters and output tokens. Blank defaults impose no OctoDay limit. Provider and model limits still apply. Each start or retry reads current settings. API usage and execution limits in task details shows consumption and this attempt’s settings.</li>
+            <li>Every model request counts as a round, including tool request resends. The cumulative budget checks provider-reported input and output before sending another round. File tools support text files up to 2 MB with 16 KB reads, 40 KB whole-file writes and 8 KB patches.</li>
+            <li>For DeepSeek DSML tool requests, OctoDay validates the entire batch, executes in order and returns results to the model. Unrecognized requests, unknown tools or invalid parameters trigger one request to resend. If still invalid, the task fails with a reason.</li>
+            <li>Project workspace access controls provider API reads and writes in the working directory. Set transmission individually per resource to automatic by source, on-demand only or excluded for sensitive resources.</li>
+            <li>Transmission scope governs automatic resource selection. Requests include manually entered goals and custom prompt bodies. Check these for sensitive information before submitting.</li>
+            <li>Deleting the API used for prompt optimization disables optimization and clears its executor.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-templates" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><GitFork size={20} /></div>
+        <div><h2>Pipeline templates</h2><p>Arrange analysis, implementation, tests and manual gates in sequence.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Select or edit a template</h3>
+          <ul className="help-list">
+            <li>Without a template the agent executes directly, useful for focused changes. Use templates to analyze before developing, test after developing or require intermediate human review.</li>
+            <li>Select a pipeline template under execution settings in New task. On Pipeline templates edit built-ins or create a template.</li>
+            <li>Each template runs 1 to 25 stages from top to bottom.</li>
+          </ul>
+          <div className="help-table-wrap"><table className="help-table">
+            <thead><tr><th>Built-in template</th><th>Default workflow and deliverables</th></tr></thead>
+            <tbody>
+              <tr><td>Frontend delivery</td><td>Review scope and acceptance read-only, develop after manual release, then run stage or project tests.</td></tr>
+              <tr><td>Requirements</td><td>Review requirements and evidence read-only, then use development mode to write a Markdown agent development document in the task workspace. Read it back and report relative path and open questions.</td></tr>
+              <tr><td>Issue overview</td><td>Collect and deduplicate read-only, then prioritize by impact and evidence.</td></tr>
+              <tr><td>Issue fix</td><td>Locate and reproduce read-only, then fix in development mode and verify regressions.</td></tr>
+              <tr><td>Problem analysis</td><td>Establish evidence read-only and provide a root-cause assessment, recommended fix and verification checklist.</td></tr>
+              <tr><td>Implementation plan</td><td>Check current state and dependencies read-only, then use planning mode for implementation, acceptance and rollback steps.</td></tr>
+            </tbody>
+          </table></div>
+        </section>
+        <section className="help-subsection">
+          <h3>Configure stages</h3>
+          <ul className="help-list">
+            <li><strong>Type</strong>. Agent stages delegate work to an executor. Test command stages run commands and record outcomes.</li>
+            <li><strong>Executor and run mode</strong>. Inherit dispatch settings or choose per stage. Inherit executor mode or specify Agent · Development, Plan · Planning or Ask · Read-only. Use development for document or code writes.</li>
+            <li><strong>Subagents</strong>. Enable delegation as needed when supported locally. Built-ins enable it for investigation and implementation stages suited to division. The engine must support delegation. The main agent reviews and integrates results or handles everything when unsupported. Provider API stages also use one executor.</li>
+            <li><strong>Stage prompt</strong>. Extra requirements for this stage accompany background and resources.</li>
+            <li><strong>Resource scope</strong>. Defaults to all task project and iteration resources. Select only those needed for this stage if preferred.</li>
+            <li>Default prompts use task type for the overall goal and current stage for this round’s deliverable. Read-only stages analyze, planning stages propose plans and development stages change only what the current delivery needs. Test interpretation is read-only.</li>
+            <li><strong>Stage acceptance</strong>. Choose manual review, file change verification or tests. Specify a test command or leave blank for the project command.</li>
+            <li><strong>Interpret test logs</strong>. In test command stages enable read-only agent interpretation to summarize logs.</li>
+            <li><strong>Next stage</strong>. Choose automatic continuation on success or manual release. At a manual gate, execution waits after the stage so you can review before proceeding.</li>
+          </ul>
+          <p className="help-text">Previous stage results and handoff summaries carry forward automatically. You need not repeat background.</p>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-commands" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><SquareSlash size={20} /></div>
+        <div><h2>Instructions and skills</h2><p>Maintain reusable slash commands and prompt snippets and reference locally discovered skill descriptions.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Custom commands</h3>
+          <ul className="help-list">
+            <li>Expand Execution in the sidebar and open Instructions &amp; skills. Switch among Commands, Skills and MCP (planned) at the top. On Commands filter global or project entries beside New command. Separate cards group global and individual project scopes. Create with New command, click a card to edit, use the right icon to disable or enable and the delete icon to remove.</li>
+            <li>The command name follows <code>/</code> in the input. Use lowercase letters, numbers and hyphens, without leading or trailing hyphens. Prompt text is required. Optional descriptions appear in the list.</li>
+            <li>Choose global or a specific project. Within a project, matching project commands override global ones, which override built-ins. Duplicate names within one scope are disallowed. Disabled commands are ignored.</li>
+            <li>Saving rejects prompt bodies over 6,000 characters so stored text reaches the executor without truncation.</li>
+            <li>Initial setup creates global <code>/fix</code>. Edit, disable or delete it. Deletion is permanent across initialization.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Local skills</h3>
+          <ul className="help-list">
+            <li>Skills group by source. Home directory skills appear under User, unassigned manually registered global directories under System and project skills under project icon and name. Pages, input menus and previews show skill names and available titles without <code>/</code>. Command lists show name, description and labels without <code>/</code>. Instructions &amp; skills automatically scans project and home directories under <code>.claude/skills</code>, <code>.agents/skills</code>, <code>.codex/skills</code>, <code>.cursor/skills</code> and <code>.opencode/skills</code>. Skill subdirectories require <code>SKILL.md</code> for name and description. Names normalize to lowercase letters, numbers and hyphens. Project skills belong to that project and home skills work across projects.</li>
+            <li>Skills are read-only and source files stay in place unchanged. Click a card for full description, source path and SKILL.md contents. The icon beside the path opens SKILL.md with the local default application, requiring a desktop environment. The card’s right icon disables or re-enables a skill. Disabled skills leave resolution and new <code>/</code> menus. Refresh scan rereads directories. Descriptions over 240 characters show a truncation warning on cards and in previews.</li>
+            <li>Missing, denied or unreadable directories leave other scans unaffected. The page lists inaccessible directories.</li>
+            <li>Skill expansion includes only name, description and source path. <strong>SKILL.md text is never inlined</strong>. Agents read it from the path when needed. Full previews load on demand for local viewing only and stay out of task submissions. Descriptions over 240 characters are truncated with a preview warning.</li>
+            <li>Local executors generally read skill paths directly. Provider APIs may lack project file access or access to home skills. Uncertain readability allows sending with a warning in preview and the injected section that only the description may be available.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Scan directories and name conflicts</h3>
+          <ul className="help-list">
+            <li>Manage directories shows manual registrations and automatic directories with discovered skills, hiding empty automatic directories. Project groups summarize directory count, skill count, latest scan and status. Directories with skills list their names.</li>
+            <li>Register a directory by entering the absolute path containing skill subfolders or browsing local folders. Optionally associate a project. Associated directories resolve only there and override global skills. Others work everywhere. Registering, disabling or removing manual directories immediately rescans and updates groups and the <code>/</code> menu.</li>
+            <li>Refresh scan reads changes in manual and automatic directories. Disable, enable or remove individual manual directories in the dialog. Removal only unregisters the path, leaving directories and files untouched. Project and home directories manage automatic scanning.</li>
+            <li>Name conflicts shows resolution globally and per project. Active indicates the chosen entry and overridden indicates an unused one. Disabled commands, skills and manual directories are ignored. With no conflicts a single collapsed row expands for details.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Prompt text and arguments</h3>
+          <ul className="help-list">
+            <li>Commands expand to full prompt text. Include the <code>{'{{input}}'}</code> placeholder once to replace it with the rest of the line after <code>/name</code>. Without arguments the placeholder disappears.</li>
+            <li>Without <code>{'{{input}}'}</code>, arguments follow the body after a blank line. Only the current line contributes arguments, never the next.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Use slash commands in input</h3>
+          <ul className="help-list">
+            <li>Type <code>/</code> at line start or after whitespace to open a menu near the caret. It opens upward if space below is limited. Entries group by project commands, global commands, local skills and built-ins. Filter by name, description or skill title. Use arrows to select, Enter or Tab to insert and Esc to close. Chinese input method composition suppresses the menu.</li>
+            <li>Inserted commands remain tokens in the body. Enter arguments on the same line. Backspace after a token or Delete before it removes the command and retains arguments. New tasks, continuations, read-only tasks and the composer support <code>/</code> commands.</li>
+            <li>Hover over a command to preview its match and injected text. Moving away closes it. Skills show source paths and warnings for truncation or possible access issues. Unknown <code>/xxx</code> passes through as plain text with a notice below the input.</li>
+            <li>Tasks and additional messages place commands in a separate emphasis and additions section. Optional skills have their own section. Goals and messages retain text and links following skill tokens. Additional messages with skills use a separate user message section. Snapshots retain original input.</li>
+            <li>Skills offer optional methods. Executors decide based on goals and materials. They may skip unrelated skills or missing prerequisites without asking or interrupting solely because a skill was selected.</li>
+            <li>Every task and additional message saves its expansion snapshot. Editing, disabling or deleting commands leaves existing tasks, history and retries unchanged. Editing an unstarted task regenerates its snapshot at start using current definitions. Resolution occurs once on sending. Later edits cannot change sent content.</li>
+            <li>Commands reuse agent prompt text without changing executors, read-only boundaries, permission modes or pipeline stages. Provider API tasks also send expanded text.</li>
+          </ul>
+          <p className="help-text">Resolution uses the task project. Project commands override global commands, followed by scanned skills and built-ins. Project skills override user and unassigned manual directory skills. Ties follow scan or registration order. Skills inject only name, description and source path into goals or messages, leaving executors, read-only boundaries, permissions and stages unchanged.</p>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-optimizer" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Sparkles size={20} /></div>
+        <div><h2>Prompts and optimization</h2><p>Manage task and stage prompts and decide when to optimize, try or set defaults.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Edit and restore templates</h3>
+          <ul className="help-list">
+            <li>Choose scope and template under Prompt templates on the Prompts page. Expand the current preview below for effective text and source. Edit prompt adds requirements. Automatically filled sections use actual task materials.</li>
+            <li>General instructions apply to new sessions and test analysis. Image instructions appear only for goals with images. Pipeline stage instructions fill in the stage mode automatically. Manually saved stage text takes precedence over automatic assembly.</li>
+            <li>Project settings override global defaults, which fall back to system defaults. Load a previous version for older text or restore defaults. Calendar reports use global prompts.</li>
+            <li>Edit the template in Pipeline templates in the sidebar to change an individual stage prompt.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Improve from task results</h3>
+          <ul className="help-list">
+            <li>Built-in guidance asks for actual screenshot comparison in design work, retesting original scenarios for fixes and distinguishing simulated from real API requests. Continuations preserve confirmed requirements and follow the latest clear goal. Test analysis distinguishes success, failure and incomplete results. Exit codes alone cannot identify individual cases.</li>
+            <li>Standalone automatically classified read-only questions usually omit default handoff formatting. Pipelines, continuations, specified types and custom handoff instructions retain it. Without structured records a summary can be extracted from the original reply.</li>
+            <li>Provider API examples show all tools. Actual task previews and execution provide only linked material tools when project file access is disabled. With access, read-only stages offer reads only and development mode adds writes.</li>
+            <li>Built-in polishing preserves scope, numbers and confirmation conditions. Calendar summaries distinguish plans, execution and acceptance. Experience extraction merges repeated practices and skips unverifiable conflicting conclusions.</li>
+            <li>Template versions are fixed at task start and carry through subsequent stages. Retry independently offers the latest templates. Manual stage text saved before start takes priority.</li>
+            <li>Select a stage and attempt in Task context for actual sent text and provider system instructions. Choose Improve task text or a related action to open the template used, preview a draft and set project or global defaults. Historical sent text stays available.</li>
+            <li>Try and retry once immediately retries with the draft for this attempt alone. With optimization enabled, ask AI to edit using feedback and output excerpts. Generation sends the text, feedback and entered examples to the chosen executor. Replace the draft with a suggestion to save as default or try once.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Enable prompt optimization</h3>
+          <ul className="help-list">
+            <li>On Prompts choose an executor under prompt optimization and enable it. Use a local CLI or provider API. Manage provider models and keys in Engines &amp; APIs.</li>
+            <li>Deleting the active API disables optimization. Choose another executor and enable it again.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Optimize a goal or individual prompt</h3>
+          <ul className="help-list">
+            <li><strong>Optimize task goal</strong>. During creation or editing click the optimization action below the goal. Only the goal and type are sent, excluding project and resource content.</li>
+            <li><strong>Optimize stage prompt</strong>. Before starting choose Optimize prompt in Task context’s prompt editor. This sends the current body, potentially including project background and resources. Verify executor access first.</li>
+            <li>Both generate suggestions first. Apply the result or suggestion to replace the original. Otherwise it stays unchanged. Each operation accepts up to 12,000 characters.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-experience" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Lightbulb size={20} /></div>
+        <div><h2>Memory and learning</h2><p>Manage project memories for later tasks based on applicability.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Record and manage project memories</h3>
+          <ul className="help-list">
+            <li>Open Project memory beside project background for current project and iteration memories. Alternatively open the library from Memory &amp; learning and filter by project, type and status. Existing experience and sources remain.</li>
+            <li>Choose Add memory and select a project, or expand an execution round and choose Remember this beside a goal or result. Review and shorten text and optionally enter triggers. Restrict iteration messages to their source iteration if desired. After saving, View source returns to the original round.</li>
+            <li>Manually confirmed experience, preferences and past decisions activate immediately for local tasks within existing matching and budget rules. Business facts await confirmation and conversion to resources. Record decisions with reasons. Editing active decision text can supersede the previous version, accessible only under superseded decisions.</li>
+          </ul>
+          <h3>Extract and review experience</h3>
+          <ul className="help-list">
+            <li>For eligible completed tasks open Task execution → More actions → Extract experience. Select any finished round in the current conversation, including continuations. Entire task covers only the current submission. Enter manually or generate suggestions with an executor, then adjust scope and submit.</li>
+            <li>Suggestions combine agent progress messages and the final summary for the selected round to identify practices supported by actual results. Authorize transmission of trimmed records before cloud generation. Cloud models through local CLIs and direct provider APIs follow the same sharing rules.</li>
+            <li>Expand applicability when reviewing or editing to enter business module, full stage name, triggers and exclusions. Modules match names in the goal or related resources. Comma-separated phrases match goals, custom titles, notes, scope and requirements. All conditions must hold. Any exclusion skips the entry. Blanks impose no limit. Changing conditions versions the content, isolating new versions from older feedback.</li>
+            <li>Local tasks keep only one general experience lacking type, module, stage and trigger constraints, related text and positive feedback. Near-identical punctuation and whitespace variants count once. No experience is selected if none qualifies.</li>
+            <li>Describe triggers, actions and verification for a class of problems. Keep specific campaign names, entry points and pages in source records.</li>
+            <li>When editing or extracting, choose all task types or a preset under applicable type. For custom tasks select custom type and enter its exact name.</li>
+            <li>Memory &amp; learning manages project, iteration and cross-project experience. A +N badge counts all pending memories and updates after review or dismissal. View sources, edit, ignore or disable. Delete pending, ignored or disabled memories directly in the list. Disable active memories first. Historical tasks retain the content used.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Review knowledge updates</h3>
+          <ul className="help-list">
+            <li>Select pending confirmation in Memory &amp; learning → Library. Automatic scanning attempts to distinguish experience, user preferences, previous decisions and business facts. Decisions need manual confirmation. Scanning identifies applicability and fills modules, stages, triggers and exclusions from sources. Review to change type or conditions. Leave unsupported conditions blank.</li>
+            <li>Automatically extracted preferences require user statements from at least two independent task chains. Once confirmed and enabled, they apply conditionally only within the designated project or iteration. One-off instructions or agent self-reports alone cannot establish a lasting preference.</li>
+            <li>Business facts never become automatic execution rules. Verify the source, convert to a pending resource and enter name, text and optional fact ID. Confirmation adds a pending text requirement in the original scope, excluding provider transmission by default. The original suggestion moves to Ignored with its source. Review versions in project or iteration resources before confirming, replacing or disabling.</li>
+            <li>Expand knowledge update suggestions to compare similar pending and active entries. Text overlap, numbers and negations detect only some conflicts. Compare and merge similar experiences with matching project, iteration, type and conditions. Edit and confirm the merged text. The first retains its status with a new version, the second becomes disabled and both sources remain. Old feedback stays separate. Opposing rules found together stay pending for individual review.</li>
+            <li>At least two Not applicable ratings exceeding Helpful ratings on the current version prompt review. Edit triggers or disable in Active. Suggestions never automatically edit or delete memories.</li>
+            <li>Filter by project above for resource suggestions from its latest 100 completed unarchived records. Two independent chains reading the same pair suggest a link. Tasks reading over 12 items at once are excluded from pairing. Two chains missing review or three reading with linked acceptance passed suggest key status. Confirm Apply suggestion to activate. If acceptance flags outdated evidence, open the resource for manual review.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Configure and run automatic summaries</h3>
+          <ul className="help-list">
+            <li>Open automatic summary configuration, choose a default agent or API and test on the right. Checks match Engines &amp; APIs. Local agents check connectivity and authentication in the default workbench directory. Provider APIs check model response. Defaults scan every 24 hours looking back 30 days. Disabling summaries keeps active experience in use.</li>
+            <li>After saving a working default executor and scan scope, click Run beside configuration for an immediate batch of new tasks. Manual and automatic scans share configuration and progress. Manual execution works with automation off but is disabled during tasks or scans.</li>
+            <li>Invalid scan formats retry once automatically. If still unreadable, check the default executor or change models and run again.</li>
+            <li>While idle, OctoDay batches newly finished tasks. User corrections across conversations may corroborate each other. Clear project experience without detected guidance conflicts may activate automatically. Review cross-project suggestions and cases requiring judgment in pending confirmation.</li>
+            <li>Automatic scanning and in-task extraction share agent progress, summaries and credential filtering rules. Individual results and agent-reported verification can create pending memories. Automatic activation requires independent evidence. Existing project cloud scanning permission also covers historical tasks using ordinary experience. Suspected credentials are filtered before sending. Explicitly local or restricted materials and associated agent messages stay in local inference.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>How experience enters tasks and sharing</h3>
+          <ul className="help-list">
+            <li>Local agents select experience at stage start using scope and feedback within prompt length and item budgets. Task context retains versions and accepts Helpful or Not applicable ratings. Feedback primarily affects this project and execution’s main type. Automatic tasks use the recorded execution type. Missing historical types count as unknown. Negative feedback on other types cannot disable recommendations here. Custom prompts run as saved.</li>
+            <li>Extraction favors manual task type, otherwise the type recorded during execution. Open Task context in details for selected versions and reasons, plus reasons other memories were omitted. Unselected bodies stay out of the prompt.</li>
+            <li>Local automatic prompts use the latest 100 completed unarchived project records, limited to the current iteration for iteration tasks. Exclude the current chain and compare matching task types and experience versions. Among records using just one experience, priority drops slightly if two independent chains share an explicit first acceptance issue and that version’s first pass rate is at most half. New requirements and other reasons do not qualify. Scans also exclude targeted continuations for new requirements from user corrections. Rewritten versions accumulate fresh evidence.</li>
+            <li>Existing and new engines default to cloud or unknown inference. Once you verify that models and tools process data locally, edit the engine under Engines &amp; APIs and set experience extraction inference to local. This determines materials prepared for extraction and scanning.</li>
+            <li>Experience accompanies local workbench agent context. Provider stages and shared workspace task reads omit related handoff content. Manual Markdown handoff exports can include related output by choice.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-sharing" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Network size={20} /></div>
+        <div><h2>Shared context</h2><p>Let external GUIs read workspace materials and resume related tasks over MCP.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Connect an external GUI</h3>
+          <ol className="help-steps">
+            <li><div><strong>Register a project and keep OctoDay running</strong><p>Automatic Cursor and Claude Code setup is off by default. Enable it at registration or in Shared context. OctoDay checks the project and eligible Git worktrees, merging only its own connections and hooks. Connection keys stay local. Existing projects retain current settings.</p></div></li>
+            <li><div><strong>Check project configuration</strong><p>Choose the workspace in Project → Shared context. Cursor uses <code>.cursor/mcp.json</code> and <code>.cursor/hooks.json</code>. Claude Code uses <code>.mcp.json</code> and <code>.claude/settings.local.json</code>.</p></div></li>
+            <li><div><strong>Open the workspace and enable the connection</strong><p>Open the same directory in your GUI. Follow first-use instructions to trust the workspace or enable OctoDay. Session hooks read the background brief and resource index.</p></div></li>
+          </ol>
+          <p className="help-text">For other local MCP clients generate an MCP configuration in Shared context, merge it into user-level client settings and enable as prompted. Provided project instructions can guide agents to read latest materials on new tasks.</p>
+        </section>
+        <section className="help-subsection">
+          <h3>Connect Codex manually</h3>
+          <p className="help-text">Register MCP manually in Codex. Opening a workspace does not automatically load OctoDay briefs yet. The built-in Codex executor dispatches tasks. External Codex requires separate shared material configuration.</p>
+          <ol className="help-steps">
+            <li><div><strong>Generate a workspace connection</strong><p>Select workspace and shared iteration in Project → Shared context, then generate MCP configuration. Copy the full generated <code>url</code> and <code>Authorization</code> header value.</p></div></li>
+            <li><div><strong>Configure Codex</strong><p>Add a Streamable HTTP service to local <code>~/.codex/config.toml</code> and replace both example placeholders. Use distinct service names for separate projects.</p></div></li>
+          </ol>
+          <pre className="console"><code>{`[mcp_servers.octoday]
+url = "Replace with the complete generated URL"
+http_headers = { Authorization = "Replace with the full Bearer header value" }`}</code></pre>
+          <p className="help-text">Trusted projects may also use project-level <code>.codex/config.toml</code>. In project configuration replace <code>http_headers</code> with <code>bearer_token_env_var</code> and supply a local environment variable name readable by Codex. Store only the key without the <code>Bearer</code> prefix.</p>
+          <p className="help-text">Reopen the corresponding workspace in Codex and check <code>/mcp</code> in the session. Once connected, ask Codex to read project, iteration and resources in this workspace or find and continue OctoDay tasks.{' '}<a href="https://learn.chatgpt.com/docs/extend/mcp?surface=cli#connect-codex-to-an-mcp-server" target="_blank" rel="noreferrer">Codex MCP configuration documentation</a></p>
+          <p className="help-text">MCP task lists and details distinguish execution status from delivery summaries, including pending manual checks, stages needing review and workbench links. Results stay within the shared workspace and iteration. Recheck fixes in the workbench after execution.</p>
+        </section>
+        <section className="help-subsection">
+          <h3>Choose a shared iteration per workspace</h3>
+          <p className="help-text">In Shared context select workspace and shared iteration and save workspace settings. New tasks from the OctoDay project page also use this workspace.</p>
+          <div className="help-table-wrap">
+            <table className="help-table help-table--sharing">
+              <thead><tr><th scope="col">Shared iteration setting</th><th scope="col">GUI access</th></tr></thead>
+              <tbody>
+                <tr><td>Automatically follow active iteration</td><td>Project and active iteration materials. Without an active iteration only project materials are available.</td></tr>
+                <tr><td>Specific iteration</td><td>Project and selected iteration materials. Once archived, only project materials remain. Select another association as needed.</td></tr>
+                <tr><td>Project only</td><td>Project background and common resources.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="help-text">Associate each worktree independently. Switching Git branches within a directory retains the association. For parallel signup page and API work, open two worktrees with different iterations.</p>
+        </section>
+        <section className="help-subsection">
+          <h3>How resources are read</h3>
+          <p className="help-text">Workspace context returns shareable project and iteration guidance and flags default on-demand resources. MCP excludes preferred guidance when sensitive resources exist at the same level. The index includes name, category, source and ID. Use IDs to distinguish identical names.</p>
+          <div className="help-table-wrap">
+            <table className="help-table help-table--sharing">
+              <thead><tr><th scope="col">Resource</th><th scope="col">On-demand response</th></tr></thead>
+              <tbody>
+                <tr><td>Text</td><td>Full text and parsing instructions.</td></tr>
+                <tr><td>URL</td><td>Normally the original link. With reading at task start enabled and no linked account, MCP can retrieve online text. Continue long documents using returned page numbers.</td></tr>
+                <tr><td>URL with account</td><td>Original link and access hints. Open with an account authorized in the target client.</td></tr>
+                <tr><td>File or folder</td><td>Relative path inside the project and absolute local path outside. The GUI reads with its own workspace permissions.</td></tr>
+                <tr><td>Excluded sensitive resource</td><td>Index information only. Choose this when editing a resource.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section className="help-subsection">
+          <h3>Which materials follow you between tools</h3>
+          <ul className="help-list">
+            <li>After background or resource edits in OctoDay, the GUI’s next MCP call gets the latest version. Opening the same worktree also exposes code saved by either side.</li>
+            <li>Existing GUI sessions retain previously read content. After switching iterations ask the agent to reread workspace context or open a fresh session for the current brief.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Continue OctoDay tasks in another GUI</h3>
+          <ul className="help-list">
+            <li>Ask the GUI to continue the OctoDay signup page task. The agent searches unarchived tasks within the current workspace and shared iteration via MCP, grouping rounds of the same task. It reads a single match directly or asks you to choose among several.</li>
+            <li>Project-only sharing finds only tasks without iterations in the current workspace. For missing tasks check the GUI worktree and shared iteration against the task.</li>
+            <li>Agents read goals, latest saved stage results, handoff summaries, file changes and verification on demand. Suggested next steps follow execution status and delivery evidence, such as replying in OctoDay or releasing a stage. Completed tasks show results. Long text is truncated. Open details for full text and goal attachments. Read full resources through the index.</li>
+            <li>To share or retain a snapshot, open Task execution → More actions → Export handoff in details. Copy or download Markdown.</li>
+            <li>After project archiving MCP retains access to its workspace materials and tasks. OctoDay stops accepting new tasks for it.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Troubleshoot sharing</h3>
+          <div className="help-faq">
+            <details><DisclosureSummary>OctoDay tools missing in the GUI</DisclosureSummary><p>Check the local service and confirm the GUI opened the registered directory or linked worktree. Review Shared context status and recheck if needed. For invalid formats or duplicate connections, inspect the configuration before reopening and enabling as prompted.</p></details>
+            <details><DisclosureSummary>Only project resources appear or the iteration differs</DisclosureSummary><p>Check workspace and shared iteration and confirm availability. In automatic mode activate the iteration from details. For restoration expand Archived iterations on the project page or Archived projects on the left.</p></details>
+            <details><DisclosureSummary>Stop external client access</DisclosureSummary><p>Disable automatic setup in Shared context to stop supplying materials through automatic connections. Revoke manual MCP connections too if you generated manual configuration.</p></details>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-data" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Database size={20} /></div>
+        <div><h2>Data, preferences and maintenance</h2><p>Manage local data locations, backup, recovery and appearance.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Interface language</h3>
+          <ul className="help-list">
+            <li>System → Preferences → Appearance → Interface language follows browser preferences in order by default, falling back to Simplified Chinese if none match. Select English or 简体中文 manually and click Save settings. From Chinese, open 系统设置 → 偏好设置 → 外观 → 界面语言 and click 保存配置. Restore defaults and save to follow the browser again. Switching leaves project materials, history and agent execution language unchanged.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Data directory</h3>
+          <ul className="help-list">
+            <li>workbench.sqlite stores projects, iterations, resources, tasks and events. workbench.sqlite.key stores the encryption key for accounts and API keys.</li>
+            <li>Create consistent backups in Storage management while running. Stop the service before manual copying and keep the database with its matching key. Copy the preferences file as well to retain interface settings.</li>
+            <li>Wait for tasks and saves to finish, choose a new data directory in Storage and save settings. Continue once Saved appears. Current data is copied to the new directory and the old directory remains intact.</li>
+            <li>Only one OctoDay service can use a data directory at a time.</li>
+            <li>Completed task raw events, agent text chunks and tool events use lossless block compression. Opening the directory after upgrade processes older records. Full output and raw payloads remain in task details.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Storage management</h3>
+          <ul className="help-list">
+            <li>In Storage → Storage management create a backup and choose a destination. OctoDay creates a separate directory containing database, existing credential key, preferences and verification manifest. Keep it private because it contains local credentials.</li>
+            <li>Prepare a recovery copy, selecting the backup directory and then the copy destination. After verification review project, task, pipeline template and credential counts. To use the copy, point <code>OCTODAY_PREFERENCES_FILE</code> at the indicated preferences file and start OctoDay yourself. Preparation keeps the current data directory active.</li>
+            <li>Open Storage management in Storage to check database, write log and reusable internal space. Select categories, clean selected data and confirm. Only completed tasks are affected. Confirmed cleanup is irreversible.</li>
+            <li>Analyze project usage for content sizes of task records, logs, images and diff previews by project, including archives and grouping continuations as one task. Totals exclude configuration, indexes and database overhead. Select cleanup categories to preview totals across all projects. Actual reclaimed space depends on compaction.</li>
+            <li>Clearing raw debug logs preserves task text, tools and logs, conversation rounds and usage. Clearing file diff previews retains changed file lists but removes text diffs.</li>
+            <li>SQLite reuses freed space first. After tasks finish, reclaim disk space to compact and shrink the database. Alternatively exit OctoDay and run <code>pnpm octoday storage:compact</code> in the project directory for before and after sizes.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Preferences</h3>
+          <p className="help-text">In the foreground, running task counts, pending memories and schedule summaries refresh together. Project materials and preferences load initially, on return and periodically. Saving updates related data. Individual refresh failures show module errors while retaining loaded content. Background tabs pause polling but task details continue receiving live output.</p>
+          <div className="help-table-wrap">
+            <table className="help-table">
+              <thead><tr><th scope="col">Preference</th><th scope="col">Effect</th></tr></thead>
+              <tbody>
+                <tr><td>Data directory</td><td>Database and key location. Switch in Storage.</td></tr>
+                <tr><td>Default engine</td><td>Used for new tasks without a chosen executor. Leave blank for automatic selection.</td></tr>
+                <tr><td>Default task type</td><td>Preselection for new tasks. Leave blank for agent judgment.</td></tr>
+                <tr><td>Recent task count</td><td>Entries on project and iteration pages, 1 to 30, default 5.</td></tr>
+                <tr><td>Follow latest output on open</td><td>Opening a running task scrolls execution to the newest content.</td></tr>
+                <tr><td>Appearance</td><td>System, light or dark.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section className="help-subsection">
+          <h3>Interface fonts</h3>
+          <p className="help-text">See About in the sidebar for fonts and licensing. Body text uses HarmonyOS Sans. Code and logs prefer Consolas among system monospace fonts.</p>
+        </section>
+        <section className="help-subsection">
+          <h3>Maintenance and development checks</h3>
+          <div className="help-faq">
+            <details><DisclosureSummary>How can I repeat release checks with real executors?</DisclosureSummary><p>With the workbench running, use <code>node scripts/release-smoke.ts</code> from the project directory to check Codex and Cursor connections. Add <code>--execute</code> for full checks with synthetic materials. Include provider APIs with <code>--api</code> and a configuration ID. Successful regression projects archive automatically.</p><p>Run <code>node scripts/release-baseline.ts</code> to measure backup and recovery with temporary data. Add <code>--run</code> and a task ID for real history size or <code>--workspace</code> and a directory to time actual file checks. Browser first load uses <code>--browser</code> and requires the service to have loaded the release candidate.</p></details>
+            <details><DisclosureSummary>Do pages update when I save development changes?</DisclosureSummary><p>With <code>pnpm octoday dev</code>, Vite hot updates the frontend. Saving TypeScript under <code>server/</code> or <code>shared/</code> restarts development services automatically after running and queued tasks finish, then reloads the browser. With <code>pnpm octoday start</code> rebuild and restart after changes.</p></details>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-faq" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><BookOpen size={20} /></div>
+        <div><h2>Frequently asked questions</h2><p>Troubleshoot execution, materials, schedules and archives by symptom.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Execution and connections</h3>
+          <div className="help-faq">
+            <details><DisclosureSummary>Where did running tasks go after restart?</DisclosureSummary><p>Unfinished tasks become interrupted. Review recovery details and retained messages in Resume interrupted task, then resume the session, start via handoff or retry the original stage.</p></details>
+            <details><DisclosureSummary>Why does the workbench show signed out after terminal login?</DisclosureSummary><p>Compare CLI paths, startup environment and CODEX_HOME. After PATH changes restart from the corresponding terminal. For custom installations enter the complete executable path under Engines &amp; APIs.</p></details>
+            <details><DisclosureSummary>Why didn’t a new task start immediately?</DisclosureSummary><p>Regular tasks wait for regular work in overlapping directories. Run now and confirm risks for concurrent changes. Read-only tasks skip directory waits. Resuming the same agent session still requires waiting.</p></details>
+            <details><DisclosureSummary>Why did the agent miss recently edited materials?</DisclosureSummary><p>Tasks use background and resources at start. Pending details show differences since saving. Active runs retain their snapshot. After stage failure retry using the latest project, iteration and resources.</p></details>
+            <details><DisclosureSummary>Why did prompt optimization turn off?</DisclosureSummary><p>Deleting its provider API disables optimization and clears the executor. Configure the API again and re-enable optimization.</p></details>
+          </div>
+        </section>
+        <section className="help-subsection">
+          <h3>Archives and plans</h3>
+          <div className="help-faq">
+            <details><DisclosureSummary>Why can’t I archive a task?</DisclosureSummary><p>Execution must have been initiated and ended. Pending and running tasks cannot archive. Delete unstarted tasks directly in details or start and stop before archiving. Archive continuations together in history.</p></details>
+            <details><DisclosureSummary>What if asked to restore an archived project or iteration first?</DisclosureSummary><p>Check archive origin in history or details and restore the corresponding project or iteration. If archived independently, restore the project first and then the iteration.</p></details>
+            <details><DisclosureSummary>How do archiving and deletion differ?</DisclosureSummary><p>Archiving preserves content for restoration anytime. Permanently delete an archived conversation in history. Archived projects support permanent deletion after a second confirmation, including iterations, task records and materials.</p></details>
+            <details><DisclosureSummary>Why is Start or Complete unavailable?</DisclosureSummary><p>Start requires an unstarted plan and Complete requires an ongoing one. Only ongoing plans past their end become overdue and support extending to today. Unstarted plans retain their state past the end. Starting moves a past end date to today.</p></details>
+          </div>
+        </section>
+      </div>
+    </section>
+  </>
+}
