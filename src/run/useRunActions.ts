@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 import type { Conversation, Dispatch as TaskDispatch, Run, RunRecord, RunStatus } from '../../shared/contracts.ts'
 import type { RichTextValue } from '../rich-text/RichTextContent.tsx'
+import type { ContinueIntent } from '../tasks/continue-intent.ts'
 import type { ReviewItem } from '../../shared/task-review.ts'
 import type { RecordData } from './log/run-text.ts'
 import { implementationGoal, implementationInstruction, proposalBody, proposalId } from '../../shared/proposal.ts'
@@ -21,7 +22,7 @@ type RunActionsOptions = {
   accept: (record: RunRecord) => void
   setArchived: (id: string, archived: boolean) => Promise<RunRecord>
   back: (projectId?: string, iterationId?: string) => void
-  onContinue: (run: Run, reviewItem?: ReviewItem, handoffOnly?: boolean) => void
+  onContinue: (run: Run, reviewItem?: ReviewItem, handoffOnly?: boolean, intent?: ContinueIntent) => void
   setConversation: Dispatch<SetStateAction<Conversation | undefined>>
   setStageOverride: Dispatch<SetStateAction<number | null>>
   setAttemptOverride: Dispatch<SetStateAction<number | null>>

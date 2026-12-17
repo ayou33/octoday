@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { test } from 'node:test'
+import type { Engine, Project, Run } from '../../shared/contracts.ts'
+import { browserHarness, waitForRun } from '../support.ts'
+
+test('继续修改的交接步骤可选择执行器并保留已填写的目标', { timeout: 45_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  const cursor = await app.api<Engine>('/config/engines/cursor-default', 'PUT',
+    { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
+  const codex = await app.api<Engine>('/config/engines/codex-default', 'PUT',
+    { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '交接执行器项目', directory: h.project })
+  const parent = await waitForRun(app.api, (await app.api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: cursor.id, goal: '原任务',
+  })).id, 'succeeded')
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto(`${app.baseUrl}/#/runs/${parent.id}`)
+  const before = page.url()
+  await page.getByRole('button', { name: '继续修改', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '继续修改', exact: true })
+  await dialog.getByRole('textbox', { name: '任务目标', exact: true }).fill('换执行器继续')
+  await dialog.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
+  const handoff = page.getByRole('dialog', { name: '用交接摘要开启新会话', exact: true })
+  await handoff.locator('.handoff-goal').getByText('换执行器继续', { exact: true }).waitFor()
+  const executor = handoff.getByRole('combobox', { name: '执行器', exact: true })
+  assert.equal(await executor.inputValue(), cursor.id)
+  await handoff.getByText('原执行器：Cursor', { exact: true }).waitFor()
+  await handoff.getByText('原任务和当前会话保持不变。', { exact: false }).waitFor()
+  assert.equal(page.url(), before)
+  await page.keyboard.press('Escape')
+  const returned = page.getByRole('dialog', { name: '继续修改', exact: true })
+  await returned.getByRole('textbox', { name: '任务目标', exact: true }).waitFor()
+  assert.equal(page.url(), before)
+  await returned.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
+  const switched = page.getByRole('dialog', { name: '用交接摘要开启新会话', exact: true })
+  await switched.getByRole('combobox', { name: '执行器', exact: true }).selectOption(codex.id)
+  await switched.getByText('已更换执行器，新会话将由所选执行器执行，不会保留原会话上下文。', { exact: true }).waitFor()
+  await switched.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
+  await page.waitForURL(url => url.hash !== new URL(before).hash)
+  const nextId = new URL(page.url()).hash.split('/').at(-1)!
+  const next = await waitForRun(app.api, nextId, 'succeeded')
+  assert.equal(next.continuation?.parentId, parent.id)
+  assert.equal(next.continuation?.mode, 'handoff')
+  assert.equal(next.stages[0].engine?.id, codex.id)
+  assert.equal(next.attempts[0][0].contextMode, 'handoff')
+  assert.equal(next.goal, '换执行器继续')
+  assert.deepEqual(errors, [])
+})
+
+test('快捷续改选择交接时打开执行器步骤并保留输入', { timeout: 45_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  const cursor = await app.api<Engine>('/config/engines/cursor-default', 'PUT',
+    { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
+  const codex = await app.api<Engine>('/config/engines/codex-default', 'PUT',
+    { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '快捷交接项目', directory: h.project })
+  const parent = await waitForRun(app.api, (await app.api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: cursor.id, goal: '原快捷任务',
+  })).id, 'succeeded')
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto(`${app.baseUrl}/#/runs/${parent.id}`)
+  const before = page.url()
+  const guidance = page.locator('.run-guidance')
+  const goal = guidance.getByRole('textbox', { name: '继续修改', exact: true })
+  await goal.fill('从快捷入口换执行器')
+  await guidance.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
+  const handoff = page.getByRole('dialog', { name: '用交接摘要开启新会话', exact: true })
+  await handoff.locator('.handoff-goal').getByText('从快捷入口换执行器', { exact: true }).waitFor()
+  await page.keyboard.press('Escape')
+  const stepOne = page.getByRole('dialog', { name: '继续修改', exact: true })
+  await stepOne.getByRole('textbox', { name: '任务目标', exact: true }).waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  assert.equal(page.url(), before)
+  assert.equal((await goal.innerText()).trim(), '从快捷入口换执行器')
+  await guidance.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
+  const retry = page.getByRole('dialog', { name: '用交接摘要开启新会话', exact: true })
+  await retry.getByRole('combobox', { name: '执行器', exact: true }).selectOption(codex.id)
+  await retry.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
+  await page.waitForURL(url => url.hash !== new URL(before).hash)
+  const nextId = new URL(page.url()).hash.split('/').at(-1)!
+  const next = await waitForRun(app.api, nextId, 'succeeded')
+  assert.equal(next.continuation?.parentId, parent.id)
+  assert.equal(next.continuation?.mode, 'handoff')
+  assert.equal(next.stages[0].engine?.id, codex.id)
+  assert.equal(next.goal, '从快捷入口换执行器')
+  assert.deepEqual(errors, [])
+})
+
+test('只读续改的交接步骤先限制只读执行器并在允许写入后放开', { timeout: 45_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  const cursor = await app.api<Engine>('/config/engines/cursor-default', 'PUT',
+    { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'ask' })
+  await app.api<Engine>('/config/engines/codex-default', 'PUT',
+    { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '只读交接项目', directory: h.project })
+  const parent = await waitForRun(app.api, (await app.api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: cursor.id, goal: '只读分析',
+  })).id, 'succeeded')
+  assert.equal(parent.stages[0].engine?.mode, 'ask')
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  await page.goto(`${app.baseUrl}/#/runs/${parent.id}`)
+  await page.getByRole('button', { name: '继续修改', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '继续修改', exact: true })
+  await dialog.getByRole('textbox', { name: '任务目标', exact: true }).fill('只读交接')
+  await dialog.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
+  const handoff = page.getByRole('dialog', { name: '用交接摘要开启新会话', exact: true })
+  const executor = handoff.getByRole('combobox', { name: '执行器', exact: true })
+  assert.equal(await executor.inputValue(), cursor.id)
+  const readOnlyOptions = await executor.locator('option').allTextContents()
+  assert.ok(readOnlyOptions.some(text => text.includes('Cursor') && text.includes('无法保证只读')), readOnlyOptions.join(' | '))
+  assert.ok(readOnlyOptions.some(text => text.includes('Codex') && !text.includes('无法保证只读')), readOnlyOptions.join(' | '))
+  await handoff.getByRole('checkbox', { name: '允许写入工作区' }).check()
+  const writeOptions = await executor.locator('option').allTextContents()
+  assert.equal(writeOptions.some(text => text.includes('无法保证只读')), false)
+  assert.equal(await handoff.getByRole('button', { name: '开启写入会话', exact: true }).count(), 1)
+})

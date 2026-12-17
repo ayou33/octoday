@@ -17,6 +17,7 @@ export default {
   awaitingApproval: "Awaiting approval",
   awaitingRelease: "Awaiting release",
   awaitingReply: "Awaiting reply",
+  back: "Back",
   blocked: "Blocked",
   branches: "Branches · {{total}}",
   bugFix: "Bug fix",

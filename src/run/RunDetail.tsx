@@ -28,6 +28,7 @@ import type { PromptTemplateTrial } from '../../shared/prompt-templates.ts'
 import { RunOverview } from './RunOverview.tsx'
 import { ChainDeliverySummary, RunReview } from './RunReview.tsx'
 import type { ReviewEvidence, ReviewItem, TaskDelivery } from '../../shared/task-review.ts'
+import type { ContinueIntent } from '../tasks/continue-intent.ts'
 import { RunRecovery } from './RunRecovery.tsx'
 import { TaskScheduleDialog } from './TaskScheduleDialog.tsx'
 import { LaunchCheck, LaunchSettingsLinks } from '../tasks/LaunchCheck.tsx'
@@ -56,7 +57,7 @@ export type RunViewProps = {
   id: string; back: (projectId?: string, iterationId?: string) => void; followOutput: boolean
   setArchived: (id: string, archived: boolean) => Promise<RunRecord>
   onNewTask: (run: Run) => void
-  onContinue: (run: Run, reviewItem?: ReviewItem, handoffOnly?: boolean) => void
+  onContinue: (run: Run, reviewItem?: ReviewItem, handoffOnly?: boolean, intent?: ContinueIntent) => void
   onEdit: (run: Run) => void
   onScheduleSaved: () => void
   optimizer?: PromptOptimizerSettings
@@ -215,7 +216,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const retryWithHandoff = retry && !!handoffRetrySource(run)
   const retryLabel = run.templateName ? tr('run.retryStage') : tr('run.retryTask')
   const atBranchTip = !branch || branch.latestRunId === id
-  const canContinue = !iterationArchived && !projectArchived && atBranchTip && (status === 'succeeded' || status === 'interrupted')
+  const canContinue = !iterationArchived && !projectArchived && atBranchTip && (status === 'succeeded' || status === 'interrupted' || status === 'stopped')
   const savedOutput = current?.output?.trim()
   function inspect(index: number, selected: 'files' | 'test' | 'timeline', attemptNumber: number | null = null, path?: string) {
     setStageOverride(index)
@@ -384,7 +385,16 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
         kind: 'continue',
         canResume: canQuickResume,
         unavailable: busy ? tr('run.waitForTheCurrentActionTo') : undefined,
-        onSend: quickContinue,
+        onSend: async (goal, mode, onError) => {
+          if (mode === 'resume') return quickContinue(goal, mode, onError)
+          try {
+            onContinue(run!, undefined, false, { goal, step: 'handoff' })
+            return false
+          } catch (error) {
+            onError(message(error))
+            return false
+          }
+        },
       }
     }
     return { kind: 'idle', reason: tr('run.messagesAreUnavailableRightNow') }

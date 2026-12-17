@@ -97,8 +97,13 @@ export async function planRun(store: Store, preferences: Preferences, input: Dis
     if (reason) throw new HttpError(400, reason)
   }
   const defaultMode = taskType === 'requirements' || taskType === 'feasibility' ? 'ask' : ''
+  const keepReadOnlyMode = !!parent && !!previousExecutor && previousExecutor.mode !== 'agent' && !input.continuation?.write
+  if (!readOnly && keepReadOnlyMode && configured) {
+    const reason = readOnlyBlocker(configured, project, input)
+    if (reason) throw new HttpError(400, reason)
+  }
   const resumeMode = parent?.status === 'interrupted' && parent.stages[parent.stageIndex]?.kind === 'test'
-    ? 'ask' : (reuseMode || parent?.status === 'interrupted') ? previousExecutor?.mode : undefined
+    ? 'ask' : (reuseMode || parent?.status === 'interrupted' || keepReadOnlyMode) ? previousExecutor?.mode : undefined
   const directStage: Stage = {
     name: taskType ? taskTypeLabel(taskType) : '任务执行', kind: 'agent', prompt: '', engineId: '',
     mode: readOnly ? 'ask' : input.continuation?.write ? 'agent' : resumeMode ?? defaultMode,

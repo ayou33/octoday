@@ -1,8 +1,7 @@
 import { createHash } from 'node:crypto'
-import { isApiExecutor } from '../../shared/contracts.ts'
-import type { Attempt, Executor, Run, RunEvent, StageSnapshot } from '../../shared/contracts.ts'
+import type { Attempt, Run, RunEvent, StageSnapshot } from '../../shared/contracts.ts'
 import { parallelFileWarning } from '../../shared/task-review.ts'
-import { continuationSession, sessionFrom, splitHandoff } from '../../shared/continuations.ts'
+import { continuationSession, sameSessionEngine, sessionFrom, splitHandoff } from '../../shared/continuations.ts'
 import type { ContextStamp, Handoff } from '../../shared/continuations.ts'
 import { legacyIterationElements, projectFields } from '../../shared/context.ts'
 
@@ -32,13 +31,8 @@ export function compatibleSession(parent: Run, directory: string, stage?: StageS
   return sameSessionEngine(source.engine, engine) ? source : undefined
 }
 
-export function sameSessionEngine(previous: Executor, engine: Executor) {
-  return !isApiExecutor(engine) && !isApiExecutor(previous) && engine.id === previous.id && engine.provider === previous.provider
-    && engine.executable === previous.executable && engine.model === previous.model && engine.mode === previous.mode
-}
-
 export function handoffText(parent: Run) {
-  if (parent.status === 'interrupted') {
+  if (parent.status === 'interrupted' || parent.status === 'stopped') {
     const stage = parent.stages[parent.stageIndex]
     const attempt = parent.attempts[parent.stageIndex]?.at(-1)
     const latestOutput = attempt?.handoff?.changes || splitHandoff(attempt?.output ?? '').text
@@ -47,7 +41,7 @@ export function handoffText(parent: Run) {
     return [
       `原任务：${excerpt(parent.title, 150)}`,
       `原目标：${excerpt(parent.goal || parent.title, 600)}`,
-      `中断阶段：${stage?.name ?? '任务执行'}。请先检查当前工作区，再继续未完成的工作。`,
+      `${parent.status === 'interrupted' ? '中断阶段' : '停止阶段'}：${stage?.name ?? '任务执行'}。请先检查当前工作区，再继续未完成的工作。`,
       latestOutput && `已保存的输出：${excerpt(latestOutput, 650)}`,
       parallelFileWarning(attempt),
       files && files.coverage !== 'unavailable'

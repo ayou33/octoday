@@ -1,4 +1,10 @@
-import type { Run } from './contracts.ts'
+import type { Executor, Run } from './contracts.ts'
+import { isApiExecutor } from './contracts.ts'
+
+export function sameSessionEngine(previous: Executor, engine: Executor) {
+  return !isApiExecutor(engine) && !isApiExecutor(previous) && engine.id === previous.id && engine.provider === previous.provider
+    && engine.executable === previous.executable && engine.model === previous.model && engine.mode === previous.mode
+}
 
 export const continuationModes = ['auto', 'resume', 'handoff', 'fork'] as const
 export type ContinuationMode = typeof continuationModes[number]
@@ -34,8 +40,19 @@ export function interruptedSession(run: Run) {
     && (attempt.status === 'interrupted' || attempt.status === 'succeeded')) return { index, stage, engine: stage.engine, attempt }
 }
 
+export function stoppedSession(run: Run) {
+  if (run.status !== 'stopped') return
+  const index = run.stageIndex
+  const stage = run.stages[index]
+  const attempt = run.attempts[index]?.at(-1)
+  if (stage?.kind === 'agent' && stage.engine && attempt?.sessionId
+    && (attempt.status === 'stopped' || attempt.status === 'succeeded')) return { index, stage, engine: stage.engine, attempt }
+}
+
 export function continuationSession(run: Run) {
-  return run.status === 'interrupted' ? interruptedSession(run) : sessionFrom(run)
+  if (run.status === 'interrupted') return interruptedSession(run)
+  if (run.status === 'stopped') return stoppedSession(run) ?? sessionFrom(run)
+  return sessionFrom(run)
 }
 
 export type Handoff = { changes: string; constraints: string; files: string; verification: string }

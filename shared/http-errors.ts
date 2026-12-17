@@ -155,7 +155,7 @@ export const httpErrors = {
   pipeline_deleted: "所选流水线模板已删除",
   readonly_required: "请选择只读执行器",
   write_direct: "切换为写入模式需要直接执行",
-  continuation_source: "请选择同项目和迭代中已完成或已中断的来源任务",
+  continuation_source: "请选择同项目和迭代中已完成、已停止或已中断的来源任务",
   resume_settings: "续接原会话需要沿用工作目录、引擎、模型和运行模式，并直接执行。也可选择用交接摘要开启新会话。",
   fork_unavailable: "无法从所选轮次创建分支，请核对项目目录和 Codex 引擎配置",
   review_source: "请选择验收项来源任务",

@@ -6,6 +6,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useLayoutEffec
 import { ChevronDown, ChevronRight, Inbox, Settings, Settings2, Sparkle } from 'lucide-react'
 import type { Iteration, Project, Run } from '../shared/contracts.ts'
 import type { ReviewItem } from '../shared/task-review.ts'
+import type { ContinueIntent } from './tasks/continue-intent.ts'
 import { effectiveInstructions } from '../shared/instructions.ts'
 import type { WorkspaceOption } from '../shared/workspaces.ts'
 import { request, runAction } from './api.ts'
@@ -106,7 +107,7 @@ export function App() {
   const [error, setError] = useState('')
   const [runVersion, setRunVersion] = useState(0)
   const [taskTarget, setTaskTarget] = useState<{ projectId: string; iterationId?: string; workspaceDirectory?: string; chooseProjectScope?: boolean
-    parent?: Run; edit?: Run; reviewItem?: ReviewItem; handoffOnly?: boolean; firstReadOnly?: boolean } | null>(null)
+    parent?: Run; edit?: Run; reviewItem?: ReviewItem; handoffOnly?: boolean; firstReadOnly?: boolean; intent?: ContinueIntent } | null>(null)
   const setArchived = useCallback((id: string, archived: boolean) => runAction(id, archived ? 'archive' : 'unarchive'), [])
 
   useEffect(() => {
@@ -125,7 +126,7 @@ export function App() {
   const taskProject = catalog.projects.find(project => project.id === taskTarget?.projectId)
   const taskIteration = catalog.iterations.find(item => item.id === taskTarget?.iterationId && item.projectId === taskProject?.id)
 
-  function continueTask(parent: Run, reviewItem?: ReviewItem, handoffOnly?: boolean) {
+  function continueTask(parent: Run, reviewItem?: ReviewItem, handoffOnly?: boolean, intent?: ContinueIntent) {
     const iteration = catalog.iterations.find(item => item.id === parent.iteration?.id)
     const project = catalog.projects.find(item => item.id === parent.project.id)
     if (!project || (parent.iteration && !iteration)) {
@@ -133,7 +134,7 @@ export function App() {
     }
     if (project.archivedAt) throw new Error(tr('workspace.restoreTheArchivedProjectFirst'))
     if (iteration?.archivedAt) throw new Error(tr('workspace.restoreIterationRequired'))
-    setTaskTarget({ projectId: parent.project.id, iterationId: parent.iteration?.id, parent, reviewItem, handoffOnly })
+    setTaskTarget({ projectId: parent.project.id, iterationId: parent.iteration?.id, parent, reviewItem, handoffOnly, intent })
   }
 
   function editTask(run: Run) {
@@ -268,7 +269,7 @@ export function App() {
       </main>
     </div>
     {taskProject && (!taskTarget?.iterationId || taskIteration) && <Suspense fallback={null}>{taskTarget?.parent
-      ? <ContinueTaskDialog dataDirectory={preferences.dataDirectory} parent={taskTarget.parent} reviewItem={taskTarget.reviewItem} handoffOnly={taskTarget.handoffOnly} catalog={catalog} close={() => setTaskTarget(null)} onStart={taskReady} />
+      ? <ContinueTaskDialog dataDirectory={preferences.dataDirectory} parent={taskTarget.parent} reviewItem={taskTarget.reviewItem} handoffOnly={taskTarget.handoffOnly} initialGoal={taskTarget.intent?.goal} initialStep={taskTarget.intent?.step} catalog={catalog} close={() => setTaskTarget(null)} onStart={taskReady} />
       : taskTarget?.firstReadOnly ? <FirstReadOnlyTask project={taskProject} iteration={taskIteration} directory={taskTarget.workspaceDirectory}
         engines={catalog.engines} modelApis={catalog.modelApis} instructions={effectiveInstructions([...catalog.instructions, ...(catalog.skills ?? [])], taskProject.id)} close={() => setTaskTarget(null)} onStart={taskReady} />
       : <TaskDialog project={taskProject} iteration={taskIteration} workspaceDirectory={taskTarget?.workspaceDirectory} chooseProjectScope={taskTarget?.chooseProjectScope} run={taskTarget?.edit} catalog={catalog}

@@ -278,7 +278,7 @@ export class Workflow {
     if (input.continuation?.write && template) throw HttpError.coded(400, 'write_direct')
     input = normalizeTask({ ...input, iterationId, apiFiles: input.apiFiles ?? parent?.apiFiles }, parent?.readOnly)
     const { readOnly } = input
-    if (parent && (!['succeeded', 'interrupted'].includes(parent.status) || parent.project.id !== project.id || parent.iteration?.id !== iteration?.id)) {
+    if (parent && (!['succeeded', 'interrupted', 'stopped'].includes(parent.status) || parent.project.id !== project.id || parent.iteration?.id !== iteration?.id)) {
       throw HttpError.coded(400, 'continuation_source')
     }
     const { catalog, resources, taskType, stages } = await planRun(this.store, this.preferences(), input, project, template, parent)

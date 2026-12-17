@@ -15,6 +15,7 @@ export default {
   awaitingApproval: "等待审批",
   awaitingRelease: "等待放行",
   awaitingReply: "等待回复",
+  back: "返回",
   blocked: "执行受阻",
   branches: "{{total}} 个分支",
   bugFix: "Bug 修复",

@@ -590,6 +590,57 @@ test('中断的任务可以继续修改', async t => {  const h = await harness(
   await waitForRun(app.api, next.id, 'stopped')
 })
 
+test('续改交接可更换执行器并保留只读运行模式', async t => {
+  const h = await harness()
+  const app = await serve(h.dir)
+  t.after(async () => { await app.stop(); await h.cleanup() })
+  const { api } = app
+  const project = await api<Project>('/config/projects', 'POST', { name: '更换执行器项目', directory: h.project })
+  const cursor = await api<Engine>('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
+  const codex = await api<Engine>('/config/engines/codex-default', 'PUT', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
+  const parent = await waitForRun(api, (await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: cursor.id, goal: '第一段工作' })).id, 'succeeded')
+  const switched = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: codex.id, goal: '换执行器继续',
+    continuation: { parentId: parent.id, mode: 'handoff' } })
+  const completed = await waitForRun(api, switched.id, 'succeeded')
+  assert.equal(completed.stages[0].engine?.id, codex.id)
+  assert.equal(completed.attempts[0][0].contextMode, 'handoff')
+  assert.equal(completed.continuation?.parentId, parent.id)
+  await assert.rejects(api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: codex.id, goal: '直接续接',
+    continuation: { parentId: parent.id, mode: 'resume' } }), /续接原会话需要沿用/)
+
+  await api(`/config/engines/cursor-default`, 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'ask' })
+  const askParent = await waitForRun(api, (await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: cursor.id, goal: '只读分析' })).id, 'succeeded')
+  assert.equal(askParent.stages[0].engine?.mode, 'ask')
+  const preserved = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: codex.id, goal: '换执行器保持只读',
+    continuation: { parentId: askParent.id, mode: 'handoff' } })
+  assert.equal((await waitForRun(api, preserved.id, 'succeeded')).stages[0].engine?.mode, 'ask')
+  const writing = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: codex.id, goal: '换执行器写入',
+    continuation: { parentId: askParent.id, mode: 'handoff', write: true } })
+  const written = await waitForRun(api, writing.id, 'succeeded')
+  assert.equal(written.stages[0].engine?.mode, 'agent')
+  assert.equal(written.approvalMode, 'manual')
+})
+
+test('停止的任务可以继续修改并续接原会话', async t => {
+  const h = await harness()
+  const app = await serve(h.dir)
+  t.after(async () => { await app.stop(); await h.cleanup() })
+  const engine = await app.api<Engine>('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '停止续接项目', directory: h.project })
+  const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: engine.id, goal: 'HOLD_FOR_CANCEL' })
+  await waitForRun(app.api, run.id, 'running', value => !!value.attempts[0]?.[0]?.sessionId)
+  await app.api(`/runs/${run.id}/stop`, 'POST', {})
+  const stopped = await waitForRun(app.api, run.id, 'stopped')
+  const sessionId = stopped.attempts[0][0].sessionId
+  assert.ok(sessionId)
+  const next = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: engine.id, goal: '换一个输入继续任务',
+    continuation: { parentId: run.id, mode: 'resume' } })
+  assert.equal(next.continuation?.parentId, run.id)
+  const resumed = await waitForRun(app.api, next.id, 'succeeded')
+  assert.equal(resumed.attempts[0][0].sessionId, sessionId)
+  assert.equal(resumed.attempts[0][0].contextMode, 'resume')
+})
+
 test('归档主任务时连同续改任务一起归档，恢复同样联动', async t => {
   const h = await harness()
   const app = await serve(h.dir)

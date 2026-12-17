@@ -157,7 +157,7 @@ export default {
   pipelineDeleted: "Selected pipeline template deleted.",
   readonlyRequired: "Select a read-only executor.",
   writeDirect: "Switching to write mode requires direct execution.",
-  continuationSource: "Select a finished or interrupted source task in the same project and iteration.",
+  continuationSource: "Select a finished, stopped or interrupted source task in the same project and iteration.",
   resumeSettings: "Resume directly with the original directory, engine, model and mode, or start a new session via handoff.",
   forkUnavailable: "Cannot branch from this round. Check the project directory and Codex settings.",
   reviewSource: "Select the source task for this acceptance item.",

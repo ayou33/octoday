@@ -21,6 +21,8 @@ export function RunHeader({
   onTitleSave: (value: string) => void | Promise<void>; onError: (error: string) => void; accept: (record: RunRecord) => void
 }) {
   const saved = status === 'saved'
+  const continuePrimary = !retry || status === 'stopped'
+  const retryPrimary = !canContinue || status === 'succeeded'
   return <div className="run-heading">
     <div className="run-title-row">
       <h1>{canRename ? titleDraft !== null
@@ -46,7 +48,7 @@ export function RunHeader({
       {pending && actionable && <button className="button compact primary" type="button" onClick={onPending}>
         <MessageSquare size={15} aria-hidden="true" />{needsReply ? tr('run.reply') : tr('run.viewPendingRequest')}</button>}
       {canContinue && status !== 'interrupted' && <div className="new-task-actions">
-        <button className={`button compact${retry ? '' : ' primary'}`} type="button" disabled={busy}
+        <button className={`button compact${continuePrimary ? ' primary' : ''}`} type="button" disabled={busy}
           onClick={onContinue}><MessageSquarePlus size={15} />{tr('run.continue')}</button>
         <button className="button compact" type="button" disabled={busy} aria-label={tr('tasks.create')} title={tr('tasks.create')}
           onClick={() => onNewTask(run)}><Plus size={15} aria-hidden="true" /></button>
@@ -59,7 +61,7 @@ export function RunHeader({
         onClick={() => void onDelete()}><Trash2 size={15} />{busyAction === 'delete' ? tr('projects.deleting') : tr('run.deleteTask')}</button>}
       {status === 'queued' && <RunNow key={run.id} run={run} disabled={busy} onStart={accept} onError={onError} />}
       {actionable && <button className="button compact danger" disabled={busy} onClick={() => { if (window.confirm(tr('run.confirmStop', { name: run.title }))) onStop() }}><Square size={14} />{tr('run.stop')}</button>}
-      {retry && <button className={`button compact${status === 'interrupted' && canContinue ? '' : ' primary'}`} disabled={busy}
+      {retry && <button className={`button compact${retryPrimary ? ' primary' : ''}`} disabled={busy}
         onClick={onRetry}><RotateCcw size={15} />{retryLabel}</button>}
     </div>
   </div>

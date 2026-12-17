@@ -129,7 +129,7 @@ export function Check({ checked, onChange, children, detail, disabled }: {
   return detail ? <div className="field">{checkbox}<small id={detailId}>{detail}</small></div> : checkbox
 }
 
-export function Dialog({ title, note, onClose, children, wide }: { title: string; note?: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Dialog({ title, note, onClose, children, wide, closeLabel = tr('common.close') }: { title: string; note?: string; onClose: () => void; children: ReactNode; wide?: boolean; closeLabel?: string }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const ignoreCancel = useRef(false)
@@ -179,16 +179,16 @@ export function Dialog({ title, note, onClose, children, wide }: { title: string
     event.stopPropagation()
     if (!event.repeat) onClose()
   }}>
-    <div className="dialog-header"><div><h2 id={titleId}>{title}</h2>{note && <p>{note}</p>}</div><button type="button" className="icon-button" aria-label={tr('common.close')} onClick={onClose}><X size={19} /></button></div>
+    <div className="dialog-header"><div><h2 id={titleId}>{title}</h2>{note && <p>{note}</p>}</div><button type="button" className="icon-button" aria-label={closeLabel} onClick={onClose}><X size={19} /></button></div>
     {children}
   </dialog>
 }
 
 type FormShortcut = 'Control+Enter' | 'Control+Shift+Enter'
 
-export function EditForm({ onSubmit, onSave, onClose, children, submitLabel = tr('preferences.saveSettings'), saveLabel = tr('common.save'), submitDisabled = false, saveDisabled = false, shortcuts }: {
+export function EditForm({ onSubmit, onSave, onClose, children, submitLabel = tr('preferences.saveSettings'), saveLabel = tr('common.save'), closeLabel = tr('common.cancel'), submitDisabled = false, saveDisabled = false, shortcuts }: {
   onSubmit: () => Promise<void>; onSave?: () => Promise<void>; onClose: () => void; children: ReactNode
-  submitLabel?: string; saveLabel?: string; submitDisabled?: boolean; saveDisabled?: boolean
+  submitLabel?: string; saveLabel?: string; closeLabel?: string; submitDisabled?: boolean; saveDisabled?: boolean
   shortcuts?: { submit?: FormShortcut; save?: FormShortcut }
 }) {
   const [error, setError] = useState('')
@@ -217,7 +217,7 @@ export function EditForm({ onSubmit, onSave, onClose, children, submitLabel = tr
     if (!event.repeat) button?.click()
   })}>
     <div className="dialog-body">{children}<ErrorLine text={error} /></div>
-    <div className="dialog-footer"><button type="button" className="button" onClick={onClose}>{tr('common.cancel')}</button>
+    <div className="dialog-footer"><button type="button" className="button" onClick={onClose}>{closeLabel}</button>
       {onSave && <button ref={saveButton} type="button" className="button" aria-keyshortcuts={shortcuts?.save}
         disabled={busy || saveDisabled} onClick={() => void invoke(onSave)}>{busy ? tr('common.submitting') : saveLabel}</button>}
       <button ref={submitButton} className="button primary" aria-keyshortcuts={shortcuts?.submit}
