@@ -1,0 +1,25 @@
+import type zh from '../zh-CN/richText.ts'
+
+export default {
+  arguments: "Arguments ·",
+  builtInCommands: "Built-in commands",
+  characterLimit: "Maximum {{limit}} characters",
+  clickToPreview: "Click to preview",
+  commandMenu: "Command menu",
+  descriptionTruncated: "Description truncated.",
+  imagePreview: "Image preview",
+  localSkills: "Local skills",
+  maximum3MbPerImage: "Maximum 3 MB per image",
+  noMatchingCommands: "No matching commands",
+  pasteAPngJpegOrWebp: "Paste a PNG, JPEG or WebP image",
+  pasteImagesClickToPreviewOr: "Paste images, click to preview, or use Backspace or Delete to remove. Type / for commands. Ctrl-click or ⌘-click to open links.",
+  pressEscToClose: "Press Esc to close",
+  previewTaskImage: "Preview task image",
+  skillName: "Skill {{name}}",
+  source: "Source ·",
+  taskImage: "Task image",
+  taskImagePreview: "Task image preview",
+  textSentToTheAgent: "Text sent to the agent",
+  unregisteredCommand: "Unregistered command",
+  willBeSentAsPlainText: "will be sent as plain text.",
+} as const satisfies Record<keyof typeof zh, string>

@@ -1,0 +1,15 @@
+export default {
+  aLocalKnowledgeBaseAndAgent: "本机项目知识库和 Agent 工作台。登记项目目录，维护项目与迭代背景和要素，再通过本机 Agent 或厂商 API 执行任务，回看运行记录并继续修改。",
+  byDefaultTheServiceListensOnly: "默认只监听",
+  codeLogsAndIdentifiersUseSystem: "代码、日志和等宽标识继续使用系统等宽字体（优先 Consolas，其次 JetBrains Mono、Cascadia Mono 等）。",
+  dataAndPreferencesStayOnThis: "，数据和偏好保存在本机。",
+  fontLoading: "字体以 woff2 分片随包提供，浏览器按页面实际用到的字符加载对应分片；未覆盖的字符回退到系统字体。",
+  huaweiDeviceCoLtdUnderThe: "（© Huawei Device Co., Ltd.），依照 HarmonyOS Sans Fonts License Agreement 使用。",
+  interfaceFonts: "界面字体",
+  licenseFile: "许可原文保存在",
+  productPrinciple: "执行器负责执行；OctoDay 负责让执行目标可确认、执行过程可理解、执行结果可利用、后续操作可衔接。",
+  productVersionAndFontLicenses: "产品说明、版本与界面字体许可。",
+  seeHelpForFeaturesAndThe: "功能说明见侧栏「帮助」；运行与配置细节见仓库文档。",
+  theInterfaceUses: "界面正文使用",
+  version: "版本",
+} as const

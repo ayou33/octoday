@@ -182,11 +182,13 @@ test('切换数据目录保护已有数据和运行中的任务，并应用任�
   t.after(async () => { await app.stop(); await h.cleanup() })
   const { api } = app
   const defaults = await api<Preferences>('/preferences')
+  assert.equal(defaults.language, 'auto')
+  await assert.rejects(() => api('/preferences', 'PUT', { ...defaults, language: 'unknown' }), /400/)
   assert.equal(defaults.recentTaskLimit, 5)
   assert.equal(defaults.followOutput, true)
   assert.equal(defaults.theme, 'auto')
   const engine = await api<Engine>('/config/engines/codex-default', 'PUT', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
-  const prefs = { ...defaults, defaultEngineId: engine.id, defaultTaskType: 'requirements', recentTaskLimit: 8, followOutput: false, theme: 'dark' }
+  const prefs = { ...defaults, defaultEngineId: engine.id, defaultTaskType: 'requirements', recentTaskLimit: 8, followOutput: false, language: 'en', theme: 'dark' }
   await api('/preferences', 'PUT', prefs)
   const project = await api<Project>('/config/projects', 'POST', { name: '数据目录项目', directory: h.project })
   const run = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, goal: 'HOLD_FOR_CANCEL' })
@@ -221,6 +223,7 @@ test('旧偏好文件缺少主题字段时按跟随系统处理', async t => {
   }))
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
+  assert.equal((await app.api<Preferences>('/preferences')).language, 'auto')
   assert.equal((await app.api<Preferences>('/preferences')).theme, 'auto')
 })
 

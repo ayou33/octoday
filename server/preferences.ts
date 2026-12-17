@@ -4,7 +4,7 @@ import { dirname, isAbsolute, resolve } from 'node:path'
 import { z } from 'zod'
 import { taskTypes } from '../shared/context.ts'
 import type { TaskType } from '../shared/context.ts'
-import { defaultPreferences, sessionWaitLimits, themes } from '../shared/preferences.ts'
+import { defaultPreferences, languages, sessionWaitLimits, themes } from '../shared/preferences.ts'
 import type { Preferences } from '../shared/preferences.ts'
 
 export function workbenchPaths(root: string, env = process.env) {
@@ -31,6 +31,7 @@ export const preferencesSchema = z.object({
   followOutput: z.boolean(),
   recentTaskLimit: z.number().int().min(1).max(30),
   sessionWaitSeconds: z.number().int().min(sessionWaitLimits.min).max(sessionWaitLimits.max).default(defaultPreferences.sessionWaitSeconds),
+  language: z.enum(['auto', ...languages]).default(defaultPreferences.language),
   theme: z.enum(themes).default('auto'),
 })
 

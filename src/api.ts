@@ -1,10 +1,12 @@
+import { responseError } from './i18n/server-errors.ts'
+import { tr } from './i18n/index.ts'
 import type { ConfigKind, Entity, Run, RunRecord } from '../shared/contracts.ts'
 import type { PlanDates, PlanScheduleChange, TaskPlanSnapshot } from '../shared/plans.ts'
 
 export class ConfigChanged extends Error {
   current: Record<string, unknown>
   constructor(current: Record<string, unknown>) {
-    super('内容已在别处修改')
+    super(tr('common.contentChangedElsewhere'))
     this.current = current
   }
 }
@@ -15,7 +17,9 @@ export async function request<T>(path: string, method = 'GET', body?: unknown, s
   })
   const result = await response.json()
   if (response.status === 409 && result.currentConfig) throw new ConfigChanged(result.currentConfig)
-  if (!response.ok) throw new Error(result.error || `请求失败（${response.status}）`)
+  if (!response.ok) {
+    throw new Error(responseError(result) || tr('common.requestFailed', { status: response.status }))
+  }
   return result as T
 }
 
