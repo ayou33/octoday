@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import type { Instruction, Project } from '../shared/contracts.ts'
-import { expandInstructionBody, expandInstructions, instructionError, parseInstructionCommands, presetFixInstruction, resolveInstruction, effectiveInstructions, snapshotInstructions } from '../shared/instructions.ts'
+import { expandInstructionBody, expandInstructions, instructionError, parseInstructionCommands, presetAssessInstruction, presetDeployInstruction, presetFixInstruction, resolveInstruction, effectiveInstructions, snapshotInstructions } from '../shared/instructions.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
 import { Store } from '../server/storage/index.ts'
 import { initializeStorage } from '../server/storage/migrations.ts'
@@ -13,6 +13,7 @@ import { harness, serve, stage } from './support.ts'
 
 test('指令校验名称、长度和单个 {{input}} 占位符', () => {
   assert.equal(instructionError(presetFixInstruction), undefined)
+  assert.equal(instructionError(presetDeployInstruction), undefined)
   assert.match(instructionError({ ...presetFixInstruction, name: 'Fix' })!, /小写字母/)
   assert.match(instructionError({ ...presetFixInstruction, name: '-fix' })!, /小写字母/)
   assert.match(instructionError({ ...presetFixInstruction, name: 'a'.repeat(41) })!, /最多 40/)
@@ -69,38 +70,59 @@ test('参数替换占位符或追加在正文后，仅取同一行剩余内容',
   assert.equal(lines[0]?.args, '第一行')
 })
 
-test('存储预置 /fix，并校验同范围重名、内置标记和归档项目', t => {
+test('存储预置 /fix、/deploy 和 /assess，并校验同范围重名、内置标记、迁移和归档项目', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const project = store.saveConfig('projects', { name: '项目', directory: process.cwd(), description: '', testCommand: null })
   const archived = store.saveConfig('projects', { name: '归档', directory: process.cwd(), description: '', testCommand: null, archivedAt: new Date().toISOString() })
   const seeded = store.listConfig('instructions')
-  assert.equal(seeded.length, 1)
-  assert.equal(seeded[0]?.name, 'fix')
-  assert.equal(seeded[0]?.builtin, true)
-  assert.equal(seeded[0]?.enabled, true)
+  assert.equal(seeded.length, 3)
+  const fix = seeded.find(item => item.name === 'fix')
+  const deploy = seeded.find(item => item.name === 'deploy')
+  const assess = seeded.find(item => item.name === 'assess')
+  assert.ok(fix && deploy && assess)
+  assert.equal(fix.builtin, true)
+  assert.equal(fix.enabled, true)
+  assert.equal(deploy.builtin, true)
+  assert.equal(deploy.enabled, true)
+  assert.equal(assess.builtin, true)
+  assert.equal(assess.enabled, true)
+  assert.equal(instructionError(presetAssessInstruction), undefined)
 
   const projectFix = store.saveInstruction({ ...presetFixInstruction, scope: 'project', projectId: project.id, builtin: undefined })
   assert.equal(projectFix.builtin, undefined)
   assert.equal(projectFix.scope, 'project')
   assert.ok(!('title' in projectFix))
   assert.throws(() => store.saveInstruction({ ...presetFixInstruction, builtin: undefined }), /同名指令/)
+  assert.throws(() => store.saveInstruction({ ...presetDeployInstruction, builtin: undefined }), /同名指令/)
+  assert.throws(() => store.saveInstruction({ ...presetAssessInstruction, builtin: undefined }), /同名指令/)
   assert.throws(() => store.saveInstruction({ ...presetFixInstruction, scope: 'project', projectId: project.id, builtin: undefined }), /同名指令/)
   assert.throws(() => store.saveInstruction({ ...presetFixInstruction, scope: 'project', projectId: archived.id, builtin: undefined }), /恢复归档项目/)
   assert.throws(() => store.saveInstruction({ ...presetFixInstruction, scope: 'project', projectId: 'missing', builtin: undefined }), /所属项目/)
 
-  const edited = store.saveInstruction({ ...seeded[0]!, description: '自定义修复', builtin: undefined }, seeded[0]!.id)
+  const edited = store.saveInstruction({ ...fix, description: '自定义修复', builtin: undefined }, fix.id)
   assert.equal(edited.builtin, true)
   assert.equal(edited.description, '自定义修复')
-  const raw = store.db.prepare(`SELECT json FROM configs WHERE kind = 'instructions' AND id = ?`).get(seeded[0]!.id)
+  const raw = store.db.prepare(`SELECT json FROM configs WHERE kind = 'instructions' AND id = ?`).get(fix.id)
   assert.ok(raw && !String(raw.json).includes('"title"'))
 
   store.db.prepare(`UPDATE configs SET json = json_set(json, '$.title', '旧标题') WHERE kind = 'instructions'`)
   store.db.prepare('DELETE FROM settings WHERE key = ?').run('instruction-title-removed-v1')
   initializeStorage(store)
   assert.ok(!store.listConfig('instructions').some(item => 'title' in item))
-  const migrated = store.db.prepare(`SELECT json FROM configs WHERE kind = 'instructions' AND id = ?`).get(seeded[0]!.id)
+  const migrated = store.db.prepare(`SELECT json FROM configs WHERE kind = 'instructions' AND id = ?`).get(fix.id)
   assert.ok(migrated && !String(migrated.json).includes('"title"'))
+
+  store.deleteConfig('instructions', deploy.id)
+  initializeStorage(store)
+  assert.ok(!store.listConfig('instructions').some(item => item.name === 'deploy'))
+  store.db.prepare('DELETE FROM settings WHERE key = ?').run('instructions-seed-v2')
+  store.saveConfig('instructions', { name: 'deploy', description: '项目自定义部署', body: '自定义正文', scope: 'global', enabled: true })
+  initializeStorage(store)
+  const preserved = store.listConfig('instructions').filter(item => item.name === 'deploy')
+  assert.equal(preserved.length, 1)
+  assert.equal(preserved[0]?.description, '项目自定义部署')
+  assert.equal(preserved[0]?.builtin, undefined)
 
   store.deleteConfig('instructions', projectFix.id)
   assert.equal(store.getConfig('instructions', projectFix.id), undefined)
@@ -112,8 +134,8 @@ test('HTTP 接口创建、编辑、停用、删除全局和项目指令并汇总
   t.after(async () => { await app.stop(); await h.cleanup() })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '指令项目', directory: h.project })
   const initial = await app.api<Instruction[]>('/config/instructions')
-  assert.equal(initial.length, 1)
-  assert.equal(initial[0]?.name, 'fix')
+  assert.equal(initial.length, 3)
+  assert.deepEqual(initial.map(item => item.name), ['fix', 'deploy', 'assess'])
 
   const created = await app.api<Instruction>('/config/instructions', 'POST', {
     name: 'review', description: '检查改动风险', body: '请审查以下改动：{{input}}', scope: 'global', enabled: true,
@@ -135,11 +157,11 @@ test('HTTP 接口创建、编辑、停用、删除全局和项目指令并汇总
   assert.equal(disabled.enabled, false)
   assert.equal(disabled.description, '审查改动')
   const catalog = await app.api<{ instructions: Instruction[] }>('/catalog')
-  assert.equal(catalog.instructions.length, 3)
+  assert.equal(catalog.instructions.length, 5)
   assert.ok(catalog.instructions.some(item => item.id === scoped.id))
 
   await app.api(`/config/instructions/${scoped.id}`, 'DELETE')
-  assert.equal((await app.api<Instruction[]>('/config/instructions')).length, 2)
+  assert.equal((await app.api<Instruction[]>('/config/instructions')).length, 4)
 })
 
 

@@ -1,4 +1,5 @@
 import { tr } from '../i18n/index.ts'
+import { instructionDisplayDescription } from '../i18n/labels.ts'
 import { useLayoutEffect } from 'react'
 import { useInstructionPopover } from './useInstructionPopover.ts'
 import type { InstructionChoice } from '../../shared/contracts.ts'
@@ -24,6 +25,7 @@ export function InstructionMenu({ anchor, groups, activeIndex, onSelect, onHover
       {group.items.map(item => {
         index += 1
         const current = index
+        const description = instructionDisplayDescription(item)
         return <button type="button" role="option" key={item.id} aria-selected={current === activeIndex}
           className={`instruction-menu-item${current === activeIndex ? ' is-active' : ''}`}
           onMouseDown={event => event.preventDefault()}
@@ -31,7 +33,7 @@ export function InstructionMenu({ anchor, groups, activeIndex, onSelect, onHover
           onClick={() => onSelect(item)}>
           <span className="instruction-menu-name">{isSkill(item) ? item.name : `/${item.name}`}</span>
           {isSkill(item) && item.title && item.title !== item.name && <span className="instruction-menu-title">{item.title}</span>}
-          {item.description && <span className="instruction-menu-description">{item.description}</span>}
+          {description && <span className="instruction-menu-description">{description}</span>}
         </button>
       })}
     </div>)}

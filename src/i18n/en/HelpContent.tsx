@@ -570,7 +570,7 @@ export default function HelpContent() {
             <li>The command name follows <code>/</code> in the input. Use lowercase letters, numbers and hyphens, without leading or trailing hyphens. Prompt text is required. Optional descriptions appear in the list.</li>
             <li>Choose global or a specific project. Within a project, matching project commands override global ones, which override built-ins. Duplicate names within one scope are disallowed. Disabled commands are ignored.</li>
             <li>Saving rejects prompt bodies over 6,000 characters so stored text reaches the executor without truncation.</li>
-            <li>Initial setup creates global <code>/fix</code>. Edit, disable or delete it. Deletion is permanent across initialization.</li>
+            <li>Initial setup creates global <code>/fix</code>, <code>/deploy</code> and <code>/assess</code>. Edit, disable or delete them; deletion is permanent across initialization. The assessment command evaluates the parameter content across feasibility, cost, necessity and benefit, with evidence, risks and recommendations. <code>/deploy</code> only deploys to the test environment defined by project or iteration resources. Deployment steps, verification and rollback details come from Release and delivery resources. If the target or deployment details are missing, the agent reports the gap and asks first.</li>
           </ul>
         </section>
         <section className="help-subsection">

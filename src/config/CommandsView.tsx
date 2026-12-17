@@ -1,4 +1,4 @@
-import { presetFixInstruction } from '../../shared/instructions.ts'
+import { instructionDisplayDescription } from '../i18n/labels.ts'
 import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
@@ -446,7 +446,7 @@ function InstructionRow({ item, onEdit, refresh }: {
     } catch (error) { setError(message(error)) }
     finally { setBusy(false) }
   }
-  const description = item.builtin && item.description === presetFixInstruction.description ? tr('config.fixDescription') : item.description
+  const description = instructionDisplayDescription(item)
   return <article className="settings-row skill-card instruction-card" title={tr('config.editHint', { name: description || item.name })}
     role="button" tabIndex={0} aria-label={tr('config.editCommandLabel', { name: item.name })} onClick={onEdit}
     onKeyDown={event => {

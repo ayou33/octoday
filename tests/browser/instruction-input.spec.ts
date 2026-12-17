@@ -34,6 +34,8 @@ test('新建任务输入框支持 / 菜单、命令标记和展开预览', { tim
   assert.ok(Math.min(Math.abs(bounds.y - caret.y), Math.abs(bounds.y + bounds.height - caret.top)) < 9)
   await menu.getByRole('option', { name: /\/review/ }).waitFor()
   await menu.getByRole('option', { name: /\/fix/ }).waitFor()
+  await menu.getByRole('option', { name: /\/deploy/ }).waitFor()
+  await menu.getByRole('option', { name: /\/assess/ }).waitFor()
   await menu.getByText('项目指令').waitFor()
   await menu.getByText('内置指令').waitFor()
   await page.keyboard.press('Escape')

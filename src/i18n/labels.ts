@@ -1,4 +1,5 @@
 import { projectFields as projectDefinitions, taskFields as taskDefinitions, taskTypeGroups as typeGroups } from '../../shared/context.ts'
+import { presetAssessInstruction, presetDeployInstruction, presetFixInstruction } from '../../shared/instructions.ts'
 import { themeOptions as themes } from '../../shared/preferences.ts'
 import { tr } from './index.ts'
 
@@ -246,3 +247,16 @@ export const elementTypeHints: Record<string, string | undefined> = {
   get '发布与交付'() { return tr('projects.releaseHint') }
 }
 export const categoryGroups = ['projects.requirementsAndDesign', 'projects.developmentAndIntegration', 'projects.verificationAndDelivery', 'projects.other'] as const
+
+const builtinInstructionDescriptions: Record<string, { original: string; get label(): string }> = {
+  [presetFixInstruction.name]: { original: presetFixInstruction.description, get label() { return tr('config.fixDescription') } },
+  [presetDeployInstruction.name]: { original: presetDeployInstruction.description, get label() { return tr('config.deployDescription') } },
+  [presetAssessInstruction.name]: { original: presetAssessInstruction.description, get label() { return tr('config.assessDescription') } },
+}
+
+export function instructionDisplayDescription(item: { name: string; description?: string; builtin?: boolean }) {
+  const description = item.description ?? ''
+  if (!item.builtin || !Object.hasOwn(builtinInstructionDescriptions, item.name)) return description
+  const builtin = builtinInstructionDescriptions[item.name]!
+  return description === builtin.original ? builtin.label : description
+}

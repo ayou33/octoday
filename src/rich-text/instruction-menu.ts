@@ -1,4 +1,5 @@
 import { tr } from '../i18n/index.ts'
+import { instructionDisplayDescription } from '../i18n/labels.ts'
 import { parseInstructionCommands, resolveInstruction } from '../../shared/instructions.ts'
 import type { InstructionChoice } from '../../shared/contracts.ts'
 import { isSkill } from '../../shared/skills.ts'
@@ -16,7 +17,7 @@ export function slashQuery(line: string) {
 export function matchingInstructions(items: readonly InstructionChoice[], query: string) {
   const needle = query.trim().toLowerCase()
   if (!needle) return [...items]
-  return items.filter(item => [item.name, isSkill(item) ? item.title : '', item.description].some(value => value.toLowerCase().includes(needle)))
+  return items.filter(item => [item.name, isSkill(item) ? item.title : '', instructionDisplayDescription(item)].some(value => value.toLowerCase().includes(needle)))
 }
 
 function groupKey(item: InstructionChoice) {

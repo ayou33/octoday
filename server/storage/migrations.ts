@@ -2,7 +2,7 @@ import { initializeSearch } from './history-search.ts'
 import { engineGuides } from '../../shared/engines.ts'
 import type { Provider } from '../../shared/engines.ts'
 import { legacyIterationElements } from '../../shared/context.ts'
-import { presetFixInstruction } from '../../shared/instructions.ts'
+import { presetAssessInstruction, presetDeployInstruction, presetFixInstruction } from '../../shared/instructions.ts'
 import { terminalStatuses } from '../../shared/contracts.ts'
 import type { Iteration, IterationSnapshot, Run, RunEvent } from '../../shared/contracts.ts'
 import { isCursorExecutionError } from '../executors/local/output.ts'
@@ -129,14 +129,21 @@ export function initializeStorage(store: Store) {
   for (const { id } of finished) store.transaction(() => packRunEvents(store.db, String(id)))
 }
 
+const instructionSeeds = [
+  { version: 'instructions-seed-v1', instruction: presetFixInstruction },
+  { version: 'instructions-seed-v2', instruction: presetDeployInstruction },
+  { version: 'instructions-seed-v3', instruction: presetAssessInstruction },
+] as const
+
 function seedInstructions(store: Store) {
-  const version = 'instructions-seed-v1'
-  if (store.db.prepare('SELECT 1 FROM settings WHERE key = ?').get(version)) return
-  store.transaction(() => {
-    const exists = store.listConfig('instructions').some(item => item.name === presetFixInstruction.name && item.scope === 'global')
-    if (!exists) store.saveConfig('instructions', presetFixInstruction)
-    store.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(version, 'true')
-  })
+  for (const { version, instruction } of instructionSeeds) {
+    if (store.db.prepare('SELECT 1 FROM settings WHERE key = ?').get(version)) continue
+    store.transaction(() => {
+      const exists = store.listConfig('instructions').some(item => item.name === instruction.name && item.scope === 'global')
+      if (!exists) store.saveConfig('instructions', instruction)
+      store.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(version, 'true')
+    })
+  }
 }
 
 function migrateInstructionTitle(store: Store) {
