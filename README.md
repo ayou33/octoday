@@ -28,7 +28,10 @@
 > 再补一个回归测试。先用优惠券，再切换商品规格，确认小计和实付金额一起更新。
 
 <p align="center">
-  <img src="docs/preview/continue-task.png" width="700" alt="继续修改弹窗中已填入回归测试要求，可继续当前会话，或用交接摘要开启新会话">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/preview/continue-task-dark.png">
+    <img src="docs/preview/continue-task-light.png" width="100%" alt="继续修改弹窗中已填入回归测试要求，可继续当前会话，或用交接摘要开启新会话">
+  </picture>
 </p>
 
 原会话可恢复时，可以直接续接。想从新会话开始，就带上交接摘要和最新项目资料。两次任务在「任务记录」里归在一起，之后还能回看当时的修改和验证结果。

@@ -28,7 +28,10 @@ Yesterday you fixed a stale cart subtotal when shoppers switched product variant
 > Add a regression test. Apply a coupon, then switch variants. Check that both the subtotal and the amount due update.
 
 <p align="center">
-  <img src="docs/preview/continue-task.png" width="700" alt="The follow-up dialog with the test request and options to resume or start a new session with a handoff summary">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/preview/continue-task-dark.png">
+    <img src="docs/preview/continue-task-light.png" width="100%" alt="The follow-up dialog with the test request and options to resume or start a new session with a handoff summary">
+  </picture>
 </p>
 
 Resume the original session when available, or start a new one with a handoff summary and the latest project context. Task history groups both runs together so you can review the fix and its test later.
