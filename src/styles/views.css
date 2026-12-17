@@ -831,7 +831,7 @@ details[open] > .commands-fold-summary > .disclosure-chevron { transform: rotate
 }
 .engine-badge.engine-tone-loading svg { animation: spin 1s linear infinite; }
 
-.health-details { display: grid; gap: 8px; padding: 0 20px 16px 66px; color: var(--muted); font-size: 12px; }
+.health-details { display: grid; gap: 8px; padding: 8px 20px 16px 66px; color: var(--muted); font-size: 12px; }
 .engine-diagnostics { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .engine-diagnostics > div {
   display: flex;

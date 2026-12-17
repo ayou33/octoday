@@ -39,7 +39,9 @@ export async function checkEngine(engine: Engine, cwd: string, excludeEnv: strin
   signal?.throwIfAborted()
   const result: EngineHealth = { provider, executable, installed: !!executable, connected: false, auth: 'unknown',
     ...(projectId && { projectId, workingDirectory: cwd }) }
-  if (!executable) return { ...result, message: `未找到 ${guide.commands.join(' / ')}，请安装 CLI 或指定可执行文件路径。` }
+  if (!executable) return { ...result, message: guide.install
+    ? `未找到 ${guide.commands.join(' / ')}。仅安装 Claude Code CLI 不会被检测到，请安装 Claude Agent ACP 适配器（${guide.install}）或指定可执行文件路径。`
+    : `未找到 ${guide.commands.join(' / ')}，请安装 CLI 或指定可执行文件路径。` }
   const launch = engineLaunch(provider, executable, cwd, excludeEnv)
   result.codexHome = launch.env?.CODEX_HOME
   const version = includeVersion ? capture({ ...launch, args: ['--version'] }, probeTimeout).then(value =>

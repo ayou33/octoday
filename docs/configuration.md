@@ -39,7 +39,7 @@
 | --- | --- | --- |
 | Cursor | `agent acp` | `agent login` |
 | Codex | `codex app-server --listen stdio://` | `codex login` |
-| Claude Code | Claude Agent ACP 适配器 `claude-agent-acp` | `claude auth login` |
+| Claude Code | Claude Agent ACP 适配器 `claude-agent-acp`，需另外执行 `npm install -g @agentclientprotocol/claude-agent-acp` 安装；仅安装 Claude Code CLI 不会被检测到 | `claude auth login` |
 | GitHub Copilot | 支持 ACP 的 CLI，使用 `copilot --acp --stdio` | `copilot login` |
 | OpenCode | `opencode acp` | `opencode auth login`，并在 OpenCode 中配置可用模型 |
 | Antigravity | 单独安装 [Antigravity CLI](https://antigravity.google/docs/cli/acp/) 1.5.0 或更新版本，使用 `agy acp` | `agy acp --login` |

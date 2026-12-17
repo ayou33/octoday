@@ -28,7 +28,7 @@ export const transportCapabilities: Record<EngineTransport, { fork: boolean; ste
 export const engineCapabilities = (provider: Provider) => transportCapabilities[engineTransports[provider]]
 
 type ProviderGuide = {
-  name: string; commands: string[]; args: string[]; docs: string; setup: string; login: string; status?: string
+  name: string; commands: string[]; args: string[]; docs: string; setup: string; login: string; status?: string; install?: string
   model?: 'cursor'; authExecutable?: boolean
 }
 
@@ -38,7 +38,8 @@ export const engineGuides: Record<Provider, ProviderGuide> = {
   codex: { name: 'Codex', commands: ['codex'], args: ['app-server', '--listen', 'stdio://'], docs: 'https://developers.openai.com/codex/app-server',
     setup: '使用 Codex CLI 自带的 App Server。若已在另一终端登录，请核对 CLI 路径、操作系统账户和 CODEX_HOME。', login: 'codex login', status: 'codex login status' },
   claude: { name: 'Claude Code', commands: ['claude-agent-acp', 'claude-code-acp'], args: [], docs: 'https://github.com/agentclientprotocol/claude-agent-acp',
-    setup: '安装 Claude Agent ACP 适配器，并使用该适配器对应的 Claude CLI 登录。', login: 'claude auth login', status: 'claude auth status', authExecutable: true },
+    setup: 'Claude Code 需要另外安装 Claude Agent ACP 适配器，仅安装 Claude Code CLI 不会被检测到。安装后使用 Claude Code CLI 登录。',
+    install: 'npm install -g @agentclientprotocol/claude-agent-acp', login: 'claude auth login', status: 'claude auth status', authExecutable: true },
   copilot: { name: 'GitHub Copilot', commands: ['copilot'], args: ['--acp', '--stdio'], docs: 'https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server',
     setup: '安装支持 ACP 的 GitHub Copilot CLI。可使用 CLI 登录或在本机配置 Copilot 支持的凭据。', login: 'copilot login' },
   opencode: { name: 'OpenCode', commands: ['opencode'], args: ['acp'], docs: 'https://opencode.ai/docs/cli/acp/',

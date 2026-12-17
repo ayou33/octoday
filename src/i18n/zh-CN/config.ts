@@ -126,6 +126,7 @@ export default {
   implementationPlanTitle: "实施计划",
   inaccessibleDirectories: "部分扫描目录无法访问：",
   inputCharactersPerRound: "单轮输入上限（字符）",
+  installAdapter: "安装适配器",
   issueFixDelivery: "修复与回归",
   issueFixScope: "定位与复现",
   issueFixSummary: "根据证据定位问题，在工作区完成修复，再复测原场景和相关行为。",

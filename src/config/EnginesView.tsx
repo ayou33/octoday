@@ -102,6 +102,7 @@ function EngineRow({ engine, local, projectId, refresh, onEdit, onDelete }: {
         <DisclosureSummary>{tr('config.connectionHelp')}</DisclosureSummary>
         <div className="engine-guide-body">
           <p>{guide.setup}</p>
+          {guide.install && <EngineCommand label={tr('config.installAdapter')} command={guide.install} />}
           <p>{tr('config.ifSignedInCheckTheCli')}</p>
           {guide.status && <EngineCommand key={`${authExecutable}-${codexHome}-status`} label={tr('config.viewStatus')} command={guide.status} executable={authExecutable} codexHome={codexHome} />}
           <EngineCommand key={`${authExecutable}-${codexHome}-login`} label={tr('tasks.signInFromATerminal')} command={guide.login} executable={authExecutable} codexHome={codexHome} />

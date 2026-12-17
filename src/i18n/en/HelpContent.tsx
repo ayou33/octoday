@@ -487,7 +487,7 @@ export default function HelpContent() {
               <tbody>
                 <tr><td>Cursor</td><td><code>agent login</code>, then <code>agent status</code> to check status</td></tr>
                 <tr><td>Codex</td><td><code>codex login</code>, then <code>codex login status</code> to check status. Uses the bundled Codex App Server</td></tr>
-                <tr><td>Claude Code</td><td>Install the Claude Agent ACP adapter and use its corresponding CLI to run <code>claude auth login</code></td></tr>
+                <tr><td>Claude Code</td><td>Install the Claude Agent ACP adapter separately with <code>npm install -g @agentclientprotocol/claude-agent-acp</code>; the Claude Code CLI alone is not detected. Then sign in with it using <code>claude auth login</code></td></tr>
                 <tr><td>GitHub Copilot</td><td>Install an ACP-compatible Copilot CLI and run <code>copilot login</code></td></tr>
                 <tr><td>OpenCode</td><td><code>opencode auth login</code>, connect a model provider and configure an available model</td></tr>
                 <tr><td>Antigravity</td><td>Install Google Antigravity CLI 1.5.0 or newer separately. Sign in with <code>agy acp --login</code> if needed, then check the connection in Engines. Once successful, select Antigravity for new tasks</td></tr>

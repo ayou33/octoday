@@ -39,7 +39,7 @@ Manage local CLIs in **Engines & APIs**. OctoDay discovers CLIs from `PATH` and 
 | --- | --- | --- |
 | Cursor | `agent acp` | `agent login` |
 | Codex | `codex app-server --listen stdio://` | `codex login` |
-| Claude Code | Claude Agent ACP adapter `claude-agent-acp` | `claude auth login` |
+| Claude Code | Claude Agent ACP adapter `claude-agent-acp`, installed separately with `npm install -g @agentclientprotocol/claude-agent-acp`; the Claude Code CLI alone is not detected | `claude auth login` |
 | GitHub Copilot | ACP-capable CLI via `copilot --acp --stdio` | `copilot login` |
 | OpenCode | `opencode acp` | `opencode auth login`, and configure available models in OpenCode |
 | Antigravity | Install [Antigravity CLI](https://antigravity.google/docs/cli/acp/) 1.5.0 or later separately, then use `agy acp` | `agy acp --login` |

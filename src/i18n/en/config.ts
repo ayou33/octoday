@@ -128,6 +128,7 @@ export default {
   implementationPlanTitle: "Implementation plan",
   inaccessibleDirectories: "Inaccessible directories",
   inputCharactersPerRound: "Input characters per round",
+  installAdapter: "Install adapter",
   issueFixDelivery: "Fix and retest",
   issueFixScope: "Reproduce and diagnose",
   issueFixSummary: "Identify the cause, fix the issue and retest the original scenario.",

@@ -487,7 +487,7 @@ export default function HelpContent() {
               <tbody>
                 <tr><td>Cursor</td><td><code>agent login</code>，<code>agent status</code> 查看状态</td></tr>
                 <tr><td>Codex</td><td><code>codex login</code>，<code>codex login status</code> 查看状态。使用 Codex 自带的 App Server</td></tr>
-                <tr><td>Claude Code</td><td>需要安装 Claude Agent ACP 适配器，并用它对应的 CLI 执行 <code>claude auth login</code></td></tr>
+                <tr><td>Claude Code</td><td>需要另外安装 Claude Agent ACP 适配器 <code>npm install -g @agentclientprotocol/claude-agent-acp</code>，仅安装 Claude Code CLI 不会被检测到。再用 Claude Code CLI 执行 <code>claude auth login</code></td></tr>
                 <tr><td>GitHub Copilot</td><td>需要支持 ACP 的 Copilot CLI，执行 <code>copilot login</code></td></tr>
                 <tr><td>OpenCode</td><td><code>opencode auth login</code>，连接模型供应商并配置可用模型</td></tr>
                 <tr><td>Antigravity</td><td>单独安装 Google Antigravity CLI 1.5.0 或更新版本。需要登录时执行 <code>agy acp --login</code>，然后在「引擎」点击「检查连接」，通过后可在新任务中选择 Antigravity</td></tr>
