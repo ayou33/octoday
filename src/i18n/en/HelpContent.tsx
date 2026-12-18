@@ -648,7 +648,7 @@ export default function HelpContent() {
         <section className="help-subsection">
           <h3>Edit and restore templates</h3>
           <ul className="help-list">
-            <li>Choose scope and template under Prompt templates on the Prompts page. Expand the current preview below for effective text and source. Edit prompt adds requirements. Automatically filled sections use actual task materials.</li>
+            <li>Choose scope and template under Prompt templates on the Prompts page. The current preview can collapse; a chip on the right of its header shows the active source (system default, global default, project override or one-time trial), and expanding shows the effective text in a dedicated preview area. The light-blue Edit prompt button adds requirements. Automatically filled sections use actual task materials.</li>
             <li>General instructions apply to new sessions and test analysis. Image instructions appear only for goals with images. Pipeline stage instructions fill in the stage mode automatically. Manually saved stage text takes precedence over automatic assembly.</li>
             <li>Project settings override global defaults, which fall back to system defaults. Load a previous version for older text or restore defaults. Calendar reports use global prompts.</li>
             <li>Edit the template in Pipeline templates in the sidebar to change an individual stage prompt.</li>
@@ -669,7 +669,7 @@ export default function HelpContent() {
         <section className="help-subsection">
           <h3>Enable prompt optimization</h3>
           <ul className="help-list">
-            <li>On Prompts choose an executor under prompt optimization and enable it. Use a local CLI or provider API. Manage provider models and keys in Engines &amp; APIs.</li>
+            <li>On Prompts choose an executor under prompt optimization and enable it, then save the card with Save optimizer settings. Use a local CLI or provider API. Manage provider models and keys in Engines &amp; APIs.</li>
             <li>Deleting the active API disables optimization. Choose another executor and enable it again.</li>
           </ul>
         </section>

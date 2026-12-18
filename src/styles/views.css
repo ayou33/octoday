@@ -1263,9 +1263,48 @@ html:has(:is(dialog:modal, [role="dialog"], .plan-context-menu, :popover-open, .
 .storage-status { margin-right: auto; }
 .prompt-template-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .prompt-template-controls > .field { flex: 1 1 180px; min-width: 0; }
-.prompt-template-controls > .button { flex: none; }
+.prompt-template-controls > .button {
+  flex: none;
+  color: var(--brand-ink);
+  background: var(--brand-tint);
+  border-color: transparent;
+}
+.prompt-template-controls > .button:hover:not(:disabled) {
+  color: var(--brand-ink);
+  background: var(--brand-tint-2);
+  border-color: transparent;
+}
 .prompt-template-content { padding: 12px 14px; }
 .prompt-template-content > .button { justify-self: start; }
+details.prompt-template-preview {
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+}
+details.prompt-template-preview > summary {
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-bottom: 1px solid transparent;
+}
+details.prompt-template-preview[open] > summary { border-bottom-color: var(--line-soft); }
+details.prompt-template-preview > summary::after { margin-left: 6px; }
+details.prompt-template-preview .prompt-template-source { flex: none; margin-inline-start: auto; color: var(--ink-3); background: var(--surface-3); border: 1px solid var(--line-soft); }
+details.prompt-template-preview .prompt-template-source[data-source="global"] { color: var(--info); background: var(--info-soft); border-color: transparent; }
+details.prompt-template-preview .prompt-template-source[data-source="project"] { color: var(--violet); background: var(--violet-soft); border-color: transparent; }
+details.prompt-template-preview .prompt-template-source[data-source="trial"] { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+.prompt-template-preview-body { padding: 10px 12px 12px; }
+details.prompt-template-preview pre {
+  max-height: 400px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.65;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+}
 .prompt-editor-scope {
   display: grid;
   gap: 8px;
@@ -1276,6 +1315,7 @@ html:has(:is(dialog:modal, [role="dialog"], .plan-context-menu, :popover-open, .
 }
 .prompt-editor-scope p { margin: 0; color: var(--muted); font-size: 13px; }
 .optimizer-fields { display: grid; gap: 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.optimizer-fields .field { max-width: 400px; }
 .scope-body { display: grid; gap: 9px; padding: 12px 16px; }
 .experience-library-tools > select, .experience-library-tools > .button { height: 38px; }
 .knowledge-review { margin-block: 3px 4px; padding: 11px 13px; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: var(--radius-md); font-size: 13px; }

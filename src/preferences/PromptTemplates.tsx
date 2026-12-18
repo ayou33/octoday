@@ -49,10 +49,7 @@ export function PromptTemplates({ catalog }: { catalog: Catalog }) {
           {selected && <OpenPromptTemplate id={selected.id} project={project} onSaved={() => setRevision(value => value + 1)}
             projectName={projects.find(item => item.id === project)?.name} optimizer={catalog.promptOptimizer} />}
         </div>
-        {selected && <details className="event-item" open>
-          <summary>{tr('preferences.previewCurrentTemplate')}</summary>
-          <PromptTemplatePreview key={`${project}:${selected.id}:${revision}`} id={selected.id} project={project} />
-        </details>}
+        {selected && <PromptTemplatePreview key={`${project}:${selected.id}:${revision}`} id={selected.id} project={project} />}
       </> : !error && <p className="caption">{tr('preferences.loadingTemplates')}</p>}
     </div>
   </section>
@@ -68,13 +65,16 @@ function PromptTemplatePreview({ id, project }: { id: string; project: string })
     }).catch(error => { if (!controller.signal.aborted) setError(message(error)) })
     return () => controller.abort()
   }, [id, project])
-  if (!detail) return <div className="prompt-template-content">
-    {error ? <ErrorLine text={error} /> : <p className="caption" role="status">{tr('preferences.loadingTemplateText')}</p>}
-  </div>
-  return <>
-    <p className="caption prompt-template-content">{tr('preferences.inUse')}{sourceDescriptions[detail.effective.source]}{tr('common.prompts')}</p>
-    <pre tabIndex={0} aria-label={tr('preferences.currentTemplate')}>{formatPromptBody(detail.effective.body, promptVariables(detail.definition.variables))}</pre>
-  </>
+  return <details className="event-item prompt-template-preview" open>
+    <summary>{tr('preferences.previewCurrentTemplate')}
+      {detail && <span className="chip prompt-template-source" data-source={detail.effective.source}>{sourceDescriptions[detail.effective.source]}</span>}
+    </summary>
+    {!detail ? <div className="prompt-template-content">
+      {error ? <ErrorLine text={error} /> : <p className="caption" role="status">{tr('preferences.loadingTemplateText')}</p>}
+    </div> : <div className="prompt-template-preview-body">
+      <pre tabIndex={0} aria-label={tr('preferences.currentTemplate')}>{formatPromptBody(detail.effective.body, promptVariables(detail.definition.variables))}</pre>
+    </div>}
+  </details>
 }
 
 function OpenPromptTemplate({ id, project, projectName, optimizer, onSaved }: {

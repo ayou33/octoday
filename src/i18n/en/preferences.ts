@@ -126,7 +126,7 @@ export default {
   saveAsProjectDefault: "Save as project default",
   savedAsGlobalDefault: "Saved as global default",
   savedProjectPrompt: "Default prompt saved for “{{project}}”",
-  savePromptSettings: "Save prompt settings",
+  savePromptSettings: "Save optimizer settings",
   saveSettings: "Save settings",
   saveTo: "Save to",
   saving: "Saving…",

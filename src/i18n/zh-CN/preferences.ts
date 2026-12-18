@@ -124,7 +124,7 @@ export default {
   saveAsProjectDefault: "保存为项目默认",
   savedAsGlobalDefault: "已保存为全局默认提示词",
   savedProjectPrompt: "已保存为「{{project}}」的默认提示词",
-  savePromptSettings: "保存提示词配置",
+  savePromptSettings: "保存优化设置",
   saveSettings: "保存配置",
   saveTo: "保存到",
   saving: "正在保存…",
