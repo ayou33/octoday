@@ -698,7 +698,7 @@ test('在项目和迭代中配置资料、启动任务并使用流水线', { tim
   await page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name: '任务记录', exact: true }).click()
   await show('1 条任务')
   assert.equal(await page.getByRole('button', { name: '查看提交成功后聚焦标题' }).count(), 0)
-  await page.getByText('最近活动 · 修改聚焦失败时的提示', { exact: true }).waitFor()
+  await page.getByText('修改聚焦失败时的提示', { exact: true }).waitFor()
   await click('查看表单开发任务')
   await records.getByRole('heading', { name: /第 2 轮 · 修改聚焦失败时的提示/ }).waitFor()
 

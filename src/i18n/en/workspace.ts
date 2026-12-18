@@ -1,11 +1,11 @@
 import type zh from '../zh-CN/workspace.ts'
 
 export default {
-  backToInbox: "Back to inbox",
+  backToInbox: "Back to pending",
   connecting: "Connecting",
   connectingToWorkspace: "Connecting to workspace…",
   execution: "Execution",
-  inbox: "Inbox",
+  inbox: "Pending",
   loadingProjectsAndSettings: "Loading projects and settings…",
   localData: "Local data",
   localServiceOffline: "Local service offline",

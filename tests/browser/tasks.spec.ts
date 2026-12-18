@@ -200,7 +200,8 @@ test('保存和编辑任务提示词后启动，并在浏览器批准 API 写入
     assert.equal(await page.getByRole('button', { name, exact: true }).count(), 0)
   }
   await page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name: '任务记录', exact: true }).click()
-  await page.getByRole('columnheader', { name: '耗时', exact: true }).waitFor()
+  await page.getByRole('columnheader', { name: '最近活动时间', exact: true }).waitFor()
+  assert.equal(await page.getByRole('columnheader', { name: '耗时', exact: true }).count(), 0)
 
   const file = join(h.project, 'app.js')
   await writeFile(file, 'export const base = 1\n')

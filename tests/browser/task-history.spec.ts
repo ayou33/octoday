@@ -132,16 +132,60 @@ test('任务类型和排期状态使用分层文字颜色，并同步到项目�
   for (const selector of ['thead th.history-type', 'thead th.history-status', 'thead th.history-execution']) {
     assert.equal(await alignOf(selector), 'center')
   }
-  for (const selector of ['thead th.history-session', 'thead th.history-activity', 'thead th.history-duration']) {
+  for (const selector of ['thead th.history-session', 'thead th.history-activity']) {
     assert.equal(await alignOf(selector), 'left')
   }
+  assert.equal(await page.locator('thead th.history-duration').count(), 0)
+  const stickyHeader = await page.locator('thead th.history-session').evaluate(node => {
+    const style = getComputedStyle(node)
+    return { position: style.position, zIndex: style.zIndex, top: style.top }
+  })
+  assert.equal(stickyHeader.position, 'sticky')
+  assert.ok(Number(stickyHeader.zIndex) >= 10)
+  assert.equal(stickyHeader.top, '0px')
+  const filterChrome = await page.locator('.runs-panel').evaluate(panel => {
+    const switcher = panel.querySelector('.history-toolbar .history-switch')!
+    const select = panel.querySelector('.history-filters select')!
+    const switchStyle = getComputedStyle(switcher)
+    const selectStyle = getComputedStyle(select)
+    return {
+      switchHeight: Math.round(switcher.getBoundingClientRect().height),
+      selectHeight: Math.round(select.getBoundingClientRect().height),
+      switchRadius: switchStyle.borderRadius,
+      selectRadius: selectStyle.borderRadius,
+      switchBorder: switchStyle.borderTopColor,
+      selectBorder: selectStyle.borderTopColor,
+    }
+  })
+  assert.equal(filterChrome.switchHeight, filterChrome.selectHeight)
+  assert.equal(filterChrome.switchRadius, filterChrome.selectRadius)
+  assert.equal(filterChrome.switchBorder, filterChrome.selectBorder)
+  await page.getByRole('button', { name: '按项目', exact: true }).click()
+  await page.locator('th.history-group').first().waitFor()
+  const borders = await page.locator('.runs-panel').evaluate(panel => {
+    const group = panel.querySelector('th.history-group')!
+    const cell = panel.querySelector('tr.history-task-row td')!
+    const groupStyle = getComputedStyle(group)
+    const cellStyle = getComputedStyle(cell)
+    return {
+      groupTopColor: groupStyle.borderTopColor,
+      groupTopWidth: groupStyle.borderTopWidth,
+      groupBottomWidth: groupStyle.borderBottomWidth,
+      rowTopColor: cellStyle.borderTopColor,
+      rowTopWidth: cellStyle.borderTopWidth,
+    }
+  })
+  assert.equal(borders.groupTopColor, borders.rowTopColor)
+  assert.equal(borders.groupTopWidth, borders.rowTopWidth)
+  assert.equal(borders.groupBottomWidth, '0px')
   const firstRow = page.locator('tr.history-task-row').first()
   for (const selector of ['.history-type', '.history-status', '.history-execution']) {
     assert.equal(await firstRow.locator(selector).evaluate(node => getComputedStyle(node).textAlign), 'center')
   }
-  for (const selector of ['.history-session', '.history-activity', '.history-duration']) {
+  for (const selector of ['.history-session', '.history-activity']) {
     assert.equal(await firstRow.locator(selector).evaluate(node => getComputedStyle(node).textAlign), 'left')
   }
+  assert.ok(await firstRow.locator('.history-activity .history-duration').count())
   assert.match(await firstRow.locator('.history-actions').evaluate(node => getComputedStyle(node).justifyContent), /start/)
   const readOnlyCell = row('未排期任务').locator('.history-execution')
   assert.equal(await readOnlyCell.evaluate(node => getComputedStyle(node).textAlign), 'center')
@@ -188,6 +232,8 @@ test('任务类型和排期状态使用分层文字颜色，并同步到项目�
     return row?.querySelectorAll('.project-overview-activity li').length === 2
   })
   assert.equal(await overviewTasks.locator('li').count(), 2)
+  assert.equal(await overviewTasks.locator('a').first().evaluate(node => getComputedStyle(node).textDecorationLine), 'none')
+  await page.getByRole('link', { name: /^待处理/ }).first().waitFor()
 
   await page.goto(`${app.baseUrl}/#/projects/${project.id}/iterations/${done.id}`)
   await page.locator('.iteration-summary').waitFor()

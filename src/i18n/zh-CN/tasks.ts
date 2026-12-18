@@ -246,6 +246,8 @@ export default {
   restoreDraft: "恢复草稿",
   restoreIteration: "前往恢复迭代",
   restoreProject: "前往恢复项目",
+  restoreWithIteration: "需随迭代恢复",
+  restoreWithProject: "需随项目恢复",
   results: "执行结果",
   reviewChangesOrRunTheProject: "可核对实际改动，或执行项目配置中的测试命令。",
   reviewCount: " · {{count}} 项需核对",

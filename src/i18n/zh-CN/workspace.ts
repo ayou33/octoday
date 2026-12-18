@@ -1,9 +1,9 @@
 export default {
-  backToInbox: "返回待我处理",
+  backToInbox: "返回待处理",
   connecting: "正在连接",
   connectingToWorkspace: "正在连接工作台…",
   execution: "执行配置",
-  inbox: "待我处理",
+  inbox: "待处理",
   loadingProjectsAndSettings: "正在读取项目与配置…",
   localData: "本地数据",
   localServiceOffline: "本机服务未连接",

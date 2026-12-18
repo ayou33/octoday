@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Activity, Archive, ArchiveRestore, ArrowRight, ChevronRight, Search, Trash2 } from 'lucide-react'
 import { ExecutionBadge, RunNow } from './RunNow.tsx'
 import { canArchiveTask } from '../../shared/contracts.ts'
-import type { Catalog, RunPage, RunStatus, RunSummary } from '../../shared/contracts.ts'
+import type { Catalog, InheritedArchive, RunPage, RunStatus, RunSummary } from '../../shared/contracts.ts'
 import { read, request } from '../api.ts'
 import { pollVisible } from '../poll-visible.ts'
 import { attentionHash, pageHash, taskHistoryHash } from '../routes.ts'
@@ -180,22 +180,41 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
     finally { setBusy(false) }
   }
 
-  function renderRow({ match, source, run, latest, inheritedArchive, forkCount, delivery, planStatus, planEndDate }: (typeof matchedRecords)[number]) {
+  function parentRestorePath(source: RunSummary, inherited: InheritedArchive) {
+    return pageHash('projects', source.projectId, inherited.kind === 'iteration' ? source.iterationId : undefined)
+  }
+
+  function groupParentRestore(records: typeof matchedRecords) {
+    if (!archived || mode === 'list') return
+    const targets = new Map<string, { kind: InheritedArchive['kind']; path: string }>()
+    for (const { source, inheritedArchive } of records) {
+      if (!inheritedArchive) continue
+      const path = parentRestorePath(source, inheritedArchive)
+      targets.set(`${inheritedArchive.kind}:${path}`, { kind: inheritedArchive.kind, path })
+    }
+    if (targets.size !== 1) return
+    return [...targets.values()][0]
+  }
+
+  function renderRow({ match, source, run, latest, inheritedArchive, forkCount, delivery, planStatus, planEndDate }: (typeof matchedRecords)[number],
+    options?: { hideParentRestore?: boolean }) {
     const { id, archivedAt } = source
     const target = match && new URLSearchParams(match.kind === 'content' ? { records: '1' } : {
       stage: String(match.stage), attempt: String(match.attempt), execution: match.kind === 'files' ? 'files' : 'timeline',
       ...(match.path && { path: match.path }),
     })
     const snippet = match && searchScopes[match.kind] + ' · ' + match.text
-    const parentPath = inheritedArchive && pageHash('projects', source.projectId,
-      inheritedArchive.kind === 'iteration' ? source.iterationId : undefined)
+    const parentPath = inheritedArchive && parentRestorePath(source, inheritedArchive)
+    const inheritHint = inheritedArchive?.kind === 'project' ? tr('tasks.restoreWithProject') : tr('tasks.restoreWithIteration')
     return <tr key={source.id} className={source.archivedAt ? undefined : 'history-task-row'}
       onClick={source.archivedAt ? undefined : event => {
         if (event.target instanceof Element && !event.target.closest('button, a, dialog')) open(latest.id)
       }}>
       {archived && <td className="history-select">
-        {archivedAt && <input type="checkbox" aria-label={tr('common.select', { name: source.title })} disabled={busy} checked={selected.has(id)}
-          onChange={event => updateSelection([source], event.target.checked)} />}
+        {archivedAt ? <input type="checkbox" aria-label={tr('common.select', { name: source.title })} disabled={busy} checked={selected.has(id)}
+          onChange={event => updateSelection([source], event.target.checked)} />
+          : inheritedArchive ? <input type="checkbox" disabled checked={false} aria-label={inheritHint} title={inheritHint} />
+          : null}
       </td>}
       <td className="history-session">{source.archivedAt ? <strong>{source.title}</strong> : <button className="row-link" onClick={() => open(latest.id)}>{source.title}</button>}
         {match && <small className="history-match">{archivedAt ? snippet :
@@ -215,17 +234,20 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
         </div>
         {delivery && <small>{delivery}</small>}</td>
       <td className="date-cell history-activity">{dateTime(latest.updatedAt)}
+        <small className="history-duration">{formatDuration(latest.durationMs) || '—'}</small>
         {archivedAt && <small>{tr('tasks.archivedOn')} {dateTime(archivedAt)}</small>}
         {inheritedArchive && <small>{inheritedArchiveLabels[inheritedArchive.kind]}</small>}</td>
-      <td className="date-cell history-duration">{formatDuration(latest.durationMs) || '—'}</td>
       <td><div className="action-row history-actions">
         {!archivedAt && latest.status === 'queued' && <RunNow key={latest.id} run={latest} disabled={busy}
           onStart={() => refreshPage(value => value + 1)} onError={setError} />}
-        {!inheritedArchive && (archivedAt || canArchiveTask(source) && canArchiveTask(latest)) && <button className="button compact" disabled={busy} aria-label={tr('common.actionTarget', { action: source.archivedAt ? tr('tasks.restore') : tr('tasks.archive'), target: source.title })}
-          onClick={() => void toggleArchive(source)}>{source.archivedAt ? <ArchiveRestore size={15} /> : <Archive size={15} />}{source.archivedAt ? tr('tasks.restore') : tr('tasks.archive')}</button>}
-        {archivedAt && <button type="button" className="button compact danger" disabled={busy} aria-label={tr('common.delete', { name: source.title })}
+        {!inheritedArchive && (archivedAt || canArchiveTask(source) && canArchiveTask(latest)) && <button type="button" className="icon-button history-archive" disabled={busy}
+          aria-label={tr('common.actionTarget', { action: source.archivedAt ? tr('tasks.restore') : tr('tasks.archive'), target: source.title })}
+          title={source.archivedAt ? tr('tasks.restore') : tr('tasks.archive')}
+          onClick={() => void toggleArchive(source)}>{source.archivedAt ? <ArchiveRestore size={16} /> : <Archive size={16} />}</button>}
+        {archivedAt && <button type="button" className="button compact history-delete" disabled={busy} aria-label={tr('common.delete', { name: source.title })}
           onClick={() => void deleteArchived(new Map([[id, archivedAt]]), source.title)}><Trash2 size={15} />{tr('tasks.delete')}</button>}
-        {inheritedArchive && <a className="button compact" href={parentPath}>{inheritedArchive.kind === 'project' ? tr('tasks.restoreProject') : tr('tasks.restoreIteration')}</a>}
+        {inheritedArchive && parentPath && !options?.hideParentRestore && <a className="button compact" href={parentPath}>
+          {inheritedArchive.kind === 'project' ? tr('tasks.restoreProject') : tr('tasks.restoreIteration')}</a>}
         {!source.archivedAt && <button className="icon-button" aria-label={tr('common.view', { name: source.title })} onClick={() => open(latest.id)}><ChevronRight size={17} /></button>}
       </div></td>
     </tr>
@@ -239,7 +261,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
         <button type="button" className="button compact" aria-pressed={attention}
           onClick={() => { if (!attention) window.location.hash = attentionHash({ projectId, iterationId, returnScope: initialScope }) }}>{tr('workspace.inbox')}</button>
       </div>
-      <button className="button" onClick={projects}>{tr('tasks.projects')}<ArrowRight size={16} /></button>
+      <button className="button compact" onClick={projects}>{tr('tasks.projects')}<ArrowRight size={16} /></button>
     </SectionHeading>
     {attentionFilters ? <TaskAttentionList catalog={catalog} dataDirectory={dataDirectory} filters={attentionFilters} attention={attentionState} /> : <>
     <ErrorLine text={error || currentError} />
@@ -289,18 +311,20 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
           <col className="history-col-status" />
           <col className="history-col-execution" />
           <col className="history-col-activity" />
-          <col className="history-col-duration" />
           <col className="history-col-actions" />
         </colgroup>
         <thead><tr>
         {archived && <th className="history-select" scope="col">
-          <input type="checkbox" aria-label={tr('tasks.selectArchivedTasksOnThisPage')} disabled={busy || !pageSources.length} checked={allChecked}
+          {pageSources.length > 0 && <input type="checkbox" aria-label={tr('tasks.selectArchivedTasksOnThisPage')} disabled={busy} checked={allChecked}
             ref={input => { if (input) input.indeterminate = checkedCount > 0 && !allChecked }}
-            onChange={event => updateSelection(pageSources, event.target.checked)} />
+            onChange={event => updateSelection(pageSources, event.target.checked)} />}
         </th>}
-        <th className="history-session">{tr('tasks.conversation')}</th><th className="history-type">{tr('tasks.type')}</th><th className="history-status">{tr('tasks.schedule')}</th><th className="history-execution">{tr('tasks.latestExecution')}</th><th className="history-activity">{tr('tasks.lastActivity')}</th><th className="history-duration">{tr('tasks.duration')}</th><th aria-label={tr('tasks.actions')} /></tr></thead>
-        {[...groups].map(([key, group]) => <tbody key={key}>
-          {mode !== 'list' && <tr><th colSpan={archived ? 8 : 7} scope="rowgroup" className="history-group"><h3>
+        <th className="history-session">{tr('tasks.conversation')}</th><th className="history-type">{tr('tasks.type')}</th><th className="history-status">{tr('tasks.schedule')}</th><th className="history-execution">{tr('tasks.latestExecution')}</th><th className="history-activity">{tr('tasks.lastActivity')}</th><th aria-label={tr('tasks.actions')} /></tr></thead>
+        {[...groups].map(([key, group]) => {
+          const parentRestore = groupParentRestore(group.records)
+          return <tbody key={key}>
+          {mode !== 'list' && <tr><th colSpan={archived ? 7 : 6} scope="rowgroup" className="history-group"><div className="history-group-row">
+            <h3>
             <a className="history-group-project" href={pageHash('projects', group.projectId)}>
               <ProjectIcon project={projectIcons.get(group.projectId)} />
               {projectNames.get(group.projectId) ?? tr('projects.project')}
@@ -311,9 +335,14 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
                 ? <a href={pageHash('projects', group.projectId, group.iterationId)}>{iterationNames.get(group.iterationId) ?? tr('projects.iteration')}</a>
                 : <span>{tr('tasks.noIteration')}</span>}
             </>}
-          </h3></th></tr>}
-          {group.records.map(renderRow)}
-        </tbody>)}
+            </h3>
+            {parentRestore && <a className="button compact history-group-restore" href={parentRestore.path}>
+              {parentRestore.kind === 'project' ? tr('tasks.restoreProject') : tr('tasks.restoreIteration')}
+            </a>}
+          </div></th></tr>}
+          {group.records.map(record => renderRow(record, { hideParentRestore: !!parentRestore }))}
+        </tbody>
+        })}
       </table></div> : current ? <Empty icon={archived ? Archive : Activity}
         title={current.scopeHasRuns ? tr('tasks.noMatchingTasks') : archived ? tr('tasks.noArchivedTasksYet') : tr('tasks.noActiveTasksYet')} />
         : !currentError && <div className="scope-body caption" role="status">{tr('tasks.loadingTasks')}</div>}

@@ -1,6 +1,5 @@
 .cursor-mcp { grid-template-columns: minmax(0, 1fr); }
-.mcp-switch { display: flex; gap: 6px; padding: 12px 20px 0; }
-.mcp-switch [aria-pressed="true"] { color: var(--brand-ink); border-color: var(--brand-500); background: var(--brand-tint); }
+.mcp-switch { margin: 12px 20px 0; width: fit-content; }
 .mcp-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 150px; align-items: center; gap: 12px; }
 .mcp-filters select { min-width: 0; }
 .mcp-matrix { height: clamp(192px, 40vh, 396px); overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }

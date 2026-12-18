@@ -248,6 +248,8 @@ export default {
   restoreDraft: "Restore draft",
   restoreIteration: "Restore iteration",
   restoreProject: "Restore project",
+  restoreWithIteration: "Requires restoring the iteration",
+  restoreWithProject: "Requires restoring the project",
   results: "Results",
   reviewChangesOrRunTheProject: "Review changes or run the project test command.",
   reviewCount: " · Check · {{count}}",

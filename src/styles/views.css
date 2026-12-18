@@ -6,8 +6,12 @@
 .projects-layout > .project-navigation-toggle { display: none; }
 .projects-menu { padding: 6px; }
 .archived-projects { margin: 10px 8px 12px; }
-.archived-projects > summary { color: var(--ink-3); font-weight: 600; }
-.archived-projects[open] > summary { margin-bottom: 8px; }
+.archived-projects > summary {
+  color: var(--muted-2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.archived-projects[open] > summary { margin-bottom: 8px; color: var(--muted); }
 .project-choice, .project-overview-name {
   display: flex;
   align-items: center;
@@ -169,7 +173,7 @@
   border-radius: 50%;
   background: var(--line-strong);
 }
-.project-overview-activity a { display: block; text-decoration: underline; color: var(--ink-3); }
+.project-overview-activity a { display: block; text-decoration: none; color: var(--ink-3); }
 @container (max-width: 650px) {
   .project-overview-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
   .project-overview-header { display: contents; }
