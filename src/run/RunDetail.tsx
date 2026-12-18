@@ -388,7 +388,15 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
       }
     }
     if (terminalStatuses.has(status)) {
-      if (continueBlocked) return { kind: 'idle', reason: continueBlocked }
+      if (continueBlocked) {
+        if (!atBranchTip && branch?.latestRunId) {
+          return { kind: 'idle', reason: continueBlocked, action: {
+            label: tr('run.goToLatestBranch'),
+            href: `#/runs/${encodeURIComponent(branch.latestRunId)}`,
+          } }
+        }
+        return { kind: 'idle', reason: continueBlocked }
+      }
       return {
         kind: 'continue',
         canResume: canQuickResume,

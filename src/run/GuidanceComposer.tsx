@@ -2,7 +2,7 @@ import { tr } from '../i18n/index.ts'
 import { continuationLabels } from '../i18n/labels.ts'
 import { inputCaret } from '../rich-text/useInstructionPopover.ts'
 import { useEffect, useId, useRef, useState } from 'react'
-import { FileOutput, ListEnd, MessageSquarePlus, Play, Send } from 'lucide-react'
+import { ArrowRight, FileOutput, ListEnd, MessageSquarePlus, Play, Send } from 'lucide-react'
 import { runFollowupMaxLength } from '../../shared/contracts.ts'
 import type { InstructionChoice, QueuedRunFollowup, RunFollowupDelivery } from '../../shared/contracts.ts'
 
@@ -38,6 +38,7 @@ export type GuidanceMode =
   | {
     kind: 'idle'
     reason: string
+    action?: { label: string; href: string }
   }
 
 const emptyGoal = (): RichTextValue => ({ text: '', images: [] })
@@ -206,7 +207,12 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange, in
         }}>{tr('run.restoreDraft')}</button>
       </div>)}
     </section>}
-    <form className={`run-guidance${rich ? ' run-guidance--rich' : ''}`} aria-label={formLabel}
+    {mode.kind === 'idle' && mode.action
+      ? <div className="run-guidance run-guidance--blocked">
+        <span>{mode.reason}</span>
+        <a className="button compact primary" href={mode.action.href}>{mode.action.label}<ArrowRight size={15} aria-hidden="true" /></a>
+      </div>
+      : <form className={`run-guidance${rich ? ' run-guidance--rich' : ''}`} aria-label={formLabel}
       style={{ gridTemplateColumns: `minmax(0, 1fr)${' auto'.repeat(actions.length)}` }}
       noValidate onSubmit={async event => {
         event.preventDefault()
@@ -317,7 +323,7 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange, in
       </span>)}
       {!rich && instructions !== undefined && <InstructionPreview host={input} className="run-guidance-preview" text={draft}
         instructions={instructions} projectId={projectId} />}
-    </form>
+    </form>}
     {rich && error && <p className="caption run-guidance-error" role="alert">{error}</p>}
   </>
 }
