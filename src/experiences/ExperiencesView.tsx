@@ -21,6 +21,7 @@ import { pageHash } from '../routes.ts'
 const settingsPath = '/experiences/settings'
 type SettingsResponse = { settings: ExperienceSettings; scan: ExperienceScanState }
 const verificationLabels = { get test() { return tr('experiences.testsPassed') }, get acceptance() { return tr('experiences.stageAccepted') }, get reported() { return tr('experiences.agentReported') } }
+const knowledgeTones = { practice: 'info', fact: 'ok', preference: 'violet', decision: 'warn' } as const
 
 export function ExperiencesView({ catalog, taskRunning, refresh, initialProject }: { initialProject?: string; catalog: Catalog; taskRunning: boolean; refresh: () => Promise<unknown> }) {
   const [items, setItems] = useState<ProjectExperience[]>()
@@ -98,7 +99,8 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
   const filtered = scoped.filter(item => !kind || (item.knowledge ?? 'practice') === kind)
   const visible = filtered.filter(item => item.status === filter)
   const editInvalid = busy || !editing?.text.trim() || (!editing.projectId && !!editing.knowledge && editing.knowledge !== 'practice') || editing.taskType?.trim() === ''
-  const scanDisabled = !state || !canScan(catalog, state.settings) || taskRunning || scanning || state.scan.running
+  const configured = !!state && canScan(catalog, state.settings)
+  const scanDisabled = !configured || taskRunning || scanning || !!state?.scan.running
   return <>
     <SectionHeading title={tr('common.memory')} description={tr('experiences.pageDescription')} />
     <div className="stack">
@@ -108,7 +110,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
           {state?.settings.enabled && state.scan.nextScan && tr('experiences.nextScan', { date: dateTime(state.scan.nextScan) })}
           {state?.scan.running && ' ' + tr('experiences.scanning')}</p></div>
           <div className="action-row">
-            <button className="button" disabled={!state} onClick={() => {
+            <button className={`button${configured ? ' plain' : ''}`} disabled={!state} onClick={() => {
               if (state) setConfig({ ...state.settings, projects: state.settings.projects.filter(entry => catalog.projects.some(project => project.id === entry.projectId && !project.archivedAt))
                 .map(entry => entry.iterationId && !catalog.iterations.some(iteration => iteration.id === entry.iterationId)
                   ? { ...entry, iterationId: undefined, allowApi: false } : entry) })
@@ -145,28 +147,28 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
           <KnowledgeReview scope={scope} items={scoped} catalog={catalog} edit={setEditing} reload={reload} />
           <ErrorLine text={error} />
           {!visible.length && !error && <p className="caption">{items ? tr('experiences.emptyScope', { scope: experienceStatusLabels[filter] }) : tr('experiences.loadingMemories')}</p>}
-          {visible.map(item => <article className="experience-card" key={item.id}>
+          {visible.map(item => <article className="experience-card quiet-actions" key={item.id}>
             <header className="experience-card-head">
               <div className="experience-card-tags">
                 <span className="chip">{item.projectId ? catalog.projects.find(project => project.id === item.projectId)?.name ?? tr('projects.project') : tr('experiences.acrossProjects')}</span>
                 {item.iterationId && <span className="chip">{catalog.iterations.find(iteration => iteration.id === item.iterationId)?.name ?? tr('projects.iteration')}</span>}
                 <span className="chip">{item.taskType ? displayTaskType(item.taskType) : tr('components.allTaskTypes')}</span>
-                <span className="chip">{knowledgeLabels[item.knowledge ?? 'practice']}</span>
+                <span className={`chip experience-kind ${knowledgeTones[item.knowledge ?? 'practice']}`}>{knowledgeLabels[item.knowledge ?? 'practice']}</span>
               </div>
               <div className="experience-card-tools">
-                <span className="experience-card-feedback">{item.feedback.helpful} {tr('experiences.helpful')} {item.feedback.inapplicable} {tr('experiences.notApplicable')}</span>
+                <span className="experience-card-feedback" data-empty={!item.feedback.helpful && !item.feedback.inapplicable || undefined}>{item.feedback.helpful} {tr('experiences.helpful')} {item.feedback.inapplicable} {tr('experiences.notApplicable')}</span>
                 <div className="experience-card-actions">
                   {item.knowledge === 'fact' && item.status === 'pending' &&
                     <button type="button" className="icon-button" disabled={busy} aria-label={tr('experiences.convertToPendingResource')}
                       title={tr('experiences.convertToPendingResource')} onClick={() => setFact(item)}><FilePlus2 size={15} /></button>}
                   {!item.mergedInto && !item.factResourceId && <button type="button" className="icon-button" disabled={busy}
-                    aria-label={item.status === 'pending' ? tr('experiences.review') : tr('tasks.edit')}
-                    title={item.status === 'pending' ? tr('experiences.review') : tr('tasks.edit')} onClick={() => setEditing(item)}><Pencil size={15} /></button>}
-                  {item.status === 'active' && <button type="button" className="icon-button" disabled={busy}
-                    aria-label={tr('config.disable')} title={tr('config.disable')}
+                    aria-label={item.status === 'pending' ? tr('experiences.review') : tr('experiences.editMemory')}
+                    title={item.status === 'pending' ? tr('experiences.review') : tr('experiences.editMemory')} onClick={() => setEditing(item)}><Pencil size={15} /></button>}
+                  {item.status === 'active' && <button type="button" className="icon-button warn-icon" disabled={busy}
+                    aria-label={tr('experiences.disableMemory')} title={tr('experiences.disableMemory')}
                     onClick={() => void update(item, 'disabled').catch(error => setError(message(error)))}><Ban size={15} /></button>}
                   {item.status === 'pending' && <button type="button" className="icon-button" disabled={busy}
-                    aria-label={tr('experiences.ignore')} title={tr('experiences.ignore')}
+                    aria-label={tr('experiences.ignoreMemory')} title={tr('experiences.ignoreMemory')}
                     onClick={() => void update(item, 'dismissed').catch(error => setError(message(error)))}><EyeOff size={15} /></button>}
                   {item.status !== 'active' && <button type="button" className="icon-button danger-icon" disabled={busy}
                     aria-label={tr('experiences.deleteMemory')} title={tr('experiences.deleteMemory')}
@@ -340,7 +342,7 @@ function ScanOptionsFields({ catalog, value, change }: {
     : outcome === 'failed' ? tr('experiences.testFailed')
     : tr('experiences.test')
   return <>
-    <div className="field">
+    <div className="field scan-executor-field">
       <span id={executorLabel}>{tr('preferences.defaultExecutor')}</span>
       <div className="directory-address">
         <select value={value.executorId} aria-labelledby={executorLabel} aria-describedby={`${executorLabel}-hint`} disabled={checking}
@@ -361,15 +363,16 @@ function ScanOptionsFields({ catalog, value, change }: {
       {reason?.kind === 'unknown' && <small role="status">{reason.text}</small>}
       {reason?.kind === 'failed' && <ErrorLine text={reason.text} />}
     </div>
-    <div className="form-columns">
+    <div className="form-columns scan-schedule-fields">
       <Field label={tr('experiences.lookbackDays')}><input type="number" min={1} max={90} required value={value.lookbackDays || ''}
         onChange={event => change({ ...value, lookbackDays: Number(event.target.value) })} /></Field>
       <Field label={tr('experiences.intervalHours')}><input type="number" min={1} max={168} required value={value.intervalHours || ''}
         onChange={event => change({ ...value, intervalHours: Number(event.target.value) })} /></Field>
     </div>
-      <div className="field">
+      <div className="field scan-projects-field">
         <span id={projectsLabel}>{tr('experiences.projectsToScan')}</span>
-        <div className="scan-project-options" role="group" aria-labelledby={projectsLabel}>
+        {external && <small id={`${projectsLabel}-hint`}>{tr('experiences.cloudConsentHint')}</small>}
+        <div className="scan-project-options" role="group" aria-labelledby={projectsLabel} aria-describedby={external ? `${projectsLabel}-hint` : undefined}>
           {projects.map(project => {
             const selected = selectedId.has(project.id)
             const entry = value.projects.find(item => item.projectId === project.id)
@@ -399,7 +402,7 @@ function ScanOptionsFields({ catalog, value, change }: {
                   </select>
                 </div>
                 {external && <Check checked={entry?.allowApi ?? false} onChange={allowApi => editScope(project.id, { allowApi })}>
-                  {tr('experiences.cloudConsent')} </Check>}
+                  {tr('experiences.cloudConsent')}</Check>}
               </div>
             </div>
           })}

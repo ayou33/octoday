@@ -109,6 +109,7 @@ test('执行器检测在按钮内显示过程和结果，3 秒后恢复并在异
   await page.waitForFunction(() => !(document.querySelector('.scan-executor-check') as HTMLButtonElement | null)?.disabled)
   await page.waitForTimeout(250) // 等弹窗入场缩放动画结束再测宽度
   await checkButton.getByText('检测', { exact: true }).waitFor()
+  await dialog.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)))
   const width = (await checkButton.boundingBox())!.width
   await checkButton.click()
   await checkButton.getByText('检测中…', { exact: true }).waitFor()

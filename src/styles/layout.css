@@ -343,6 +343,7 @@ button:disabled { cursor: default; opacity: .5; }
 
 /* ==========================================================================
    Buttons
+.icon-button.warn-icon:hover:not(:disabled) { background: var(--warn-soft); color: var(--warn); }
    ========================================================================== */
 
 .button {
