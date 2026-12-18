@@ -14,7 +14,7 @@ export default {
   backupDescription: "Backups include data, preferences and local credential keys. Restore verifies the backup and creates an independent copy.",
   before: "Before",
   checkingBackupAndPreparingACopy: "Checking backup and preparing a copy…",
-  chooseAThemeSystemFollowsYour: "Choose a theme. System follows your operating system. Save to keep your selection.",
+  chooseAThemeSystemFollowsYour: "Manage the workspace theme and interface language. Theme previews immediately and is kept after saving.",
   chooseBackupDestination: "Choose backup destination",
   chooseBackupToRestore: "Choose backup to restore",
   chooseDataDirectory: "Choose data directory",

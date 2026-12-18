@@ -12,7 +12,7 @@ export default {
   backupDescription: "备份包含数据、偏好和本机保存的凭据密钥。恢复会校验备份并在所选位置生成独立副本。",
   before: "修改前",
   checkingBackupAndPreparingACopy: "正在校验备份并准备恢复副本…",
-  chooseAThemeSystemFollowsYour: "选择工作台主题。跟随系统时会随操作系统自动切换，保存后保留。",
+  chooseAThemeSystemFollowsYour: "管理工作台主题和界面语言。主题会立即预览，保存后保留。",
   chooseBackupDestination: "选择备份存放位置",
   chooseBackupToRestore: "选择要恢复的备份目录",
   chooseDataDirectory: "选择数据目录",

@@ -64,12 +64,6 @@ export function PreferencesView({ preferences, catalog, onSave }: {
     <form className="stack" onSubmit={submit}>
       <section className="panel"><div className="panel-header"><div><h2>{tr('preferences.appearance')}</h2><p>{tr('preferences.chooseAThemeSystemFollowsYour')}</p></div></div>
         <div className="preference-fields">
-          <Field label={tr('preferences.language')} detail={tr('preferences.languageHint')}>
-            <select value={draft.language} disabled={busy} onChange={event => edit({ language: event.target.value as Preferences['language'] })}>
-              <option value="auto">{tr('preferences.followBrowser')}</option>
-              {languageOptions.map(({ value, name }) => <option key={value} value={value}>{name}</option>)}
-            </select>
-          </Field>
           <div className="theme-options" role="radiogroup" aria-label={tr('preferences.theme')}>
             {themeOptions.map(({ value, label, hint }) => {
               const Icon = themeIcons[value]
@@ -83,6 +77,14 @@ export function PreferencesView({ preferences, catalog, onSave }: {
             })}
           </div>
           {themeStale && <p className="caption">{tr('preferences.thisServiceDidNotReturnA')}</p>}
+          <div className="preference-language-field">
+            <Field label={tr('preferences.language')} detail={tr('preferences.languageHint')}>
+              <select value={draft.language} disabled={busy} onChange={event => edit({ language: event.target.value as Preferences['language'] })}>
+                <option value="auto">{tr('preferences.followBrowser')}</option>
+                {languageOptions.map(({ value, name }) => <option key={value} value={value}>{name}</option>)}
+              </select>
+            </Field>
+          </div>
         </div>
       </section>
       <section className="panel"><div className="panel-header"><h2>{tr('preferences.defaults')}</h2></div>
@@ -95,12 +97,14 @@ export function PreferencesView({ preferences, catalog, onSave }: {
               <option value="">{tr('preferences.letTheAgentDecideBasedOn')}</option><TaskTypeOptions />
             </select></Field>
           </div>
-          <Field label={tr('preferences.sessionTimeoutSeconds')} detail={tr('preferences.sessionTimeoutHint')}><input type="number" required
-            min={sessionWaitLimits.min} max={sessionWaitLimits.max} step={1} disabled={busy}
-            value={Number.isNaN(draft.sessionWaitSeconds) ? '' : draft.sessionWaitSeconds}
-            onChange={event => edit({ sessionWaitSeconds: event.target.valueAsNumber })} /></Field>
-          <Field label={tr('preferences.recentTasksToShow')} detail={tr('preferences.projectAndIterationPagesShow5')}><input type="number" required min={1} max={30} step={1} disabled={busy}
-            value={Number.isNaN(draft.recentTaskLimit) ? '' : draft.recentTaskLimit} onChange={event => edit({ recentTaskLimit: event.target.valueAsNumber })} /></Field>
+          <div className="form-columns">
+            <Field label={tr('preferences.sessionTimeoutSeconds')} detail={tr('preferences.sessionTimeoutHint')}><input type="number" required
+              min={sessionWaitLimits.min} max={sessionWaitLimits.max} step={1} disabled={busy}
+              value={Number.isNaN(draft.sessionWaitSeconds) ? '' : draft.sessionWaitSeconds}
+              onChange={event => edit({ sessionWaitSeconds: event.target.valueAsNumber })} /></Field>
+            <Field label={tr('preferences.recentTasksToShow')} detail={tr('preferences.projectAndIterationPagesShow5')}><input type="number" required min={1} max={30} step={1} disabled={busy}
+              value={Number.isNaN(draft.recentTaskLimit) ? '' : draft.recentTaskLimit} onChange={event => edit({ recentTaskLimit: event.target.valueAsNumber })} /></Field>
+          </div>
           <Check checked={draft.followOutput} onChange={followOutput => { if (!busy) edit({ followOutput }) }}>{tr('preferences.followOutput')}</Check>
         </div>
       </section>

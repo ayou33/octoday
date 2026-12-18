@@ -1357,19 +1357,21 @@ html:has(:is(dialog:modal, [role="dialog"], .plan-context-menu, :popover-open, .
   box-shadow: var(--shadow-xs);
   transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
-.theme-option:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--brand-logo); }
+.theme-option:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--brand-500); }
 .theme-option.active {
-  border-color: var(--brand-logo);
-  background: var(--brand-logo);
-  color: var(--on-brand);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-logo) 28%, transparent);
+  border-color: var(--brand-500);
+  background: var(--brand-tint);
+  color: var(--brand-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-500) 18%, transparent);
 }
-.theme-option .theme-icon { color: var(--brand-logo); }
-.theme-option .theme-check { margin-left: auto; color: var(--brand-logo); }
+.theme-option.active:hover:not(:disabled) { background: var(--brand-tint-2); border-color: var(--brand-500); }
+.theme-option .theme-icon { color: var(--brand-ink); }
+.theme-option .theme-check { margin-left: auto; color: var(--brand-ink); }
 .theme-option.active .theme-icon,
 .theme-option.active .theme-check,
 .theme-option.active .theme-copy strong,
-.theme-option.active .theme-copy small { color: var(--on-brand); }
+.theme-option.active .theme-copy small { color: var(--brand-ink); }
+.preference-language-field .field { max-width: 360px; }
 .theme-copy { display: grid; gap: 1px; }
 .theme-copy strong { color: var(--ink-2); font-size: 12.5px; font-weight: 650; }
 .theme-copy small { color: var(--muted); font-size: 11px; }

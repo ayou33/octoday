@@ -871,7 +871,7 @@ http_headers = { Authorization = "Replace with the full Bearer header value" }`}
                 <tr><td>Default task type</td><td>Preselection for new tasks. Leave blank for agent judgment.</td></tr>
                 <tr><td>Recent task count</td><td>Entries on the project overview, project and iteration pages, 1 to 30, default 5.</td></tr>
                 <tr><td>Follow latest output on open</td><td>Opening a running task scrolls execution to the newest content.</td></tr>
-                <tr><td>Appearance</td><td>System, light or dark.</td></tr>
+                <tr><td>Appearance</td><td>Theme choices are System, light or dark and preview immediately; interface language choices are Follow browser, 简体中文 or English and apply after saving.</td></tr>
               </tbody>
             </table>
           </div>
