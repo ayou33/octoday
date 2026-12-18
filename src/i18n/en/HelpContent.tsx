@@ -39,7 +39,7 @@ export default function HelpContent() {
             <li><div><strong>Add resources</strong><p>Organize requirements, designs, APIs, standards and tests as text, URLs, local files or folders. Add parsing instructions as needed.</p></div></li>
             <li><div><strong>Configure an executor</strong><p>Expand Execution in global navigation. Check local engines or add and test provider APIs in Engines &amp; APIs. This group also contains resource accounts, pipeline templates, instructions and skills, and prompts. Preferences and Storage are under System.</p></div></li>
             <li><div><strong>Create a task</strong><p>Click New task on a project or iteration card. On wide screens enter the goal on the left and select the task type on the right. Expand acceptance and execution settings as needed. Specify an executor, permission mode or pipeline template. An available local engine is chosen automatically by default.</p><p>Add resource and New task stack vertically on narrow screens. Scroll long forms while the bottom actions stay visible. Background scrolling resumes when the last dialog closes.</p></div></li>
-            <li><div><strong>Follow execution</strong><p>Task details show messages, tool calls and test results live. Approvals, questions and stage gates pause execution for your input.</p></div></li>
+            <li><div><strong>Follow execution</strong><p>Task details show messages, tool calls and test results live. Long output scrolls inside the execution area while the header and input stay in place. Approvals, questions and stage gates pause execution for your input.</p></div></li>
           </ol>
         </section>
       </div>

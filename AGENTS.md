@@ -17,6 +17,10 @@
 - 使用 `pnpm build` 检查类型和构建。可用 `node --test` 执行所改模块的纯逻辑测试，例如 `tests/run-summary.test.ts`、`tests/run-text.test.ts` 和 `tests/plan-summary.test.ts`。
 - `pnpm test` 和 `pnpm test:browser` 都包含通过 [测试辅助函数](tests/support.ts) 启动临时 OctoDay 服务的集成测试。满足上述隔离条件时，Agent 可自行运行这两类测试并清理测试实例。
 
+## 界面布局稳定性
+
+动态元素显示、更新或消失时，尽量保持周围内容和操作控件的位置稳定。优先在原位置更新状态，必要时预留空间。检查桌面和窄屏下加载、成功、失败及清空状态，避免内容抖动。
+
 ## 界面国际化
 
 - 新增或修改界面文案时使用 `src/i18n/index.ts` 的 `tr('tasks.create')`。Key 按业务模块和用途命名，使用稳定的英文 camelCase。禁止用中文原文、翻译结果、序号或用户输入作 Key。同义通用操作复用 `common`，不同语境分别命名。仅修改措辞时保留 Key。

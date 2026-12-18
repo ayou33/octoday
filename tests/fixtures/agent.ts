@@ -62,6 +62,7 @@ function complete() {
       const paragraphs = Array.from({ length: 55 }, (_, i) => `第 ${i + 1} 段执行说明。`)
       const output = prompt.includes('FIXTURE_REVISED_PLAN') && prompt.includes('请按上一轮已确认的方案实施')
         ? '<octoday-plan>改用新的表单方案</octoday-plan>'
+        : prompt.includes('FIXTURE_LONG_PLAN') ? '<octoday-plan>' + paragraphs.join('\n\n') + '</octoday-plan>'
         : prompt.includes('FIXTURE_PROPOSAL_BODY') ? '<octoday-plan>先核对表单，再调整布局</octoday-plan>'
         : longOutput ? [text, '| 检查项 | 结果 |\n| --- | --- |\n| 表单校验 | 通过 |', '- [x] 已检查表单校验', ...paragraphs, '阅读结束标记'].join('\n\n') : text
       update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: output + handoff } })

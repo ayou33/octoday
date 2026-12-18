@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 540px;
+  min-height: 0;
   padding-block: 20px;
 }
 .run-detail { display: flex; flex: 1; flex-direction: column; min-height: 0; }
@@ -99,7 +99,7 @@
 .run-stage i { width: 6px; height: 6px; margin-left: auto; background: var(--brand-500); border-radius: 50%; box-shadow: 0 0 0 3px var(--brand-tint); }
 
 /* The run detail card stays borderless; only an abnormal result shows its border. */
-.event-panel { display: flex; flex: 1; flex-direction: column; min-height: 240px; border: 1px solid transparent; }
+.event-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; border: 1px solid transparent; }
 .run-border-ribbon {
   position: absolute; z-index: 1; inset: -4px; display: block;
   width: calc(100% + 8px); height: calc(100% + 8px); pointer-events: none; filter: blur(.45px);
@@ -340,7 +340,7 @@
 }
 .output-navigation .output-scope-toggle[aria-pressed="true"] { color: var(--brand-ink); background: var(--brand-tint); }
 
-.output-viewport { --run-content-gap: 8px; flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.output-viewport { position: relative; --run-content-gap: 8px; flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .output-viewport:focus-visible { outline-offset: -2px; }
 
 .run-context { min-width: 0; padding: 16px; }
