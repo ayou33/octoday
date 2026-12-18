@@ -1,11 +1,23 @@
 import { pipelineLabel } from '../i18n/catalog.ts'
 import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUp, Braces, FlaskConical, GitFork, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, Braces, FlaskConical, GitFork, ListChecks, Plus, Search, Trash2, Wrench } from 'lucide-react'
 import type { Stage, Template } from '../../shared/contracts.ts'
 import { Check, CommandFields, Empty, ExecutorOptions, Field, SectionHeading } from '../components/ui.tsx'
 import { Editor, ItemActions, blankStage, commandOrNull, modes, remove } from '../components/config.tsx'
 import type { Props } from '../components/config.tsx'
+
+function StageIcon({ stage }: { stage: Stage }) {
+  if (stage.kind === 'test') return <FlaskConical size={16} aria-hidden="true" />
+  if (stage.mode === 'ask') return <Search size={16} aria-hidden="true" />
+  if (stage.mode === 'plan') return <ListChecks size={16} aria-hidden="true" />
+  if (stage.mode === 'agent') return <Wrench size={16} aria-hidden="true" />
+  return <Braces size={16} aria-hidden="true" />
+}
+
+function stageTone(stage: Stage) {
+  return stage.kind === 'test' ? 'test' : stage.mode || 'default'
+}
 
 export function TemplatesView({ catalog, refresh, editId }: Props & { editId?: string }) {
   const [edit, setEdit] = useState<Template | null>(() => catalog.templates.find(template => template.id === editId) ?? null)
@@ -24,14 +36,22 @@ export function TemplatesView({ catalog, refresh, editId }: Props & { editId?: s
   }
   return <>
     <SectionHeading title={tr('common.pipelines')} description={tr('config.pipelineDescription')}><button className="button primary" onClick={create}><Plus size={17} />{tr('config.newTemplate')}</button></SectionHeading>
-    <div className="stack">
-      {catalog.templates.map(template => <section className="panel template-card" key={template.id}>
-        <div className="panel-header"><div className="icon-heading"><div className="section-icon"><GitFork size={20} /></div><div><h2>{pipelineLabel(template.id, template.name)}</h2>{template.description && <p>{pipelineLabel(template.id, template.description, 'summary')}</p>}</div></div>
+    <div className="template-list">
+      {catalog.templates.map(template => <section className="panel template-card quiet-actions" key={template.id}>
+        <div className="panel-header"><div className="template-heading"><h2>{pipelineLabel(template.id, template.name)}</h2>{template.description && <p>{pipelineLabel(template.id, template.description, 'summary')}</p>}</div>
           <ItemActions name={pipelineLabel(template.id, template.name)} onEdit={() => setEdit(template)} onDelete={() => remove('templates', template.id, refresh)} /></div>
-        <div className="template-flow">{template.stages.map((stage, index) => <div className="template-step" key={index}>
-          <div className="list-icon">{stage.kind === 'test' ? <FlaskConical size={16} /> : <Braces size={16} />}</div>
-          <div><strong>{pipelineLabel(template.id, stage.name, index)}</strong><small>{stage.kind === 'test' ? tr('projects.testCommand') : stage.mode ? modes[stage.mode] : tr('config.useEngineMode')}{index < template.stages.length - 1 && (stage.advance === 'manual' ? ' ' + tr('config.manualApproval') : ' ' + tr('config.continueAutomatically'))}</small></div>
-          {index < template.stages.length - 1 && <ArrowRight size={16} className="flow-arrow" />}
+        <div className="template-flow">{template.stages.map((stage, index) => <div className="template-step" data-tone={stageTone(stage)} key={index}>
+          <div className="list-icon"><StageIcon stage={stage} /></div>
+          <div className="template-step-body">
+            <strong>{pipelineLabel(template.id, stage.name, index)}</strong>
+            <div className="template-step-meta">
+              <small>{stage.kind === 'test' ? tr('projects.testCommand') : stage.mode ? modes[stage.mode] : tr('config.useEngineMode')}</small>
+              {index < template.stages.length - 1 && (stage.advance === 'manual'
+                ? <span className="template-gate template-gate--manual">{tr('config.manualApproval')}</span>
+                : <span className="template-gate">{tr('config.continueAutomatically')}</span>)}
+            </div>
+          </div>
+          {index < template.stages.length - 1 && <ArrowRight size={16} className="flow-arrow" aria-hidden="true" />}
         </div>)}</div>
       </section>)}
       {!catalog.templates.length && <section className="panel"><Empty icon={GitFork} title={tr('config.noPipelineTemplates')} action={<button className="button" onClick={create}>{tr('config.newTemplate')}</button>} /></section>}

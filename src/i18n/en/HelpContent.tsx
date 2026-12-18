@@ -546,7 +546,7 @@ export default function HelpContent() {
           <ul className="help-list">
             <li>Without a template the agent executes directly, useful for focused changes. Use templates to analyze before developing, test after developing or require intermediate human review.</li>
             <li>Select a pipeline template under execution settings in New task. On Pipeline templates edit built-ins or create a template.</li>
-            <li>Each template runs 1 to 25 stages from top to bottom.</li>
+            <li>Each template runs 1 to 25 stages from top to bottom. Template cards use two columns on wide screens and one on narrow screens. Stage icons distinguish test commands, read-only, planning, development and inherited engine mode; stages that wait for manual release show a Manual approval badge. Edit and delete icons on each card stand out on hover or keyboard focus.</li>
           </ul>
           <div className="help-table-wrap"><table className="help-table">
             <thead><tr><th>Built-in template</th><th>Default workflow and deliverables</th></tr></thead>
