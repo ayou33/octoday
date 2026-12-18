@@ -842,8 +842,8 @@ http_headers = { Authorization = "Replace with the full Bearer header value" }`}
           <h3>Data directory</h3>
           <ul className="help-list">
             <li>workbench.sqlite stores projects, iterations, resources, tasks and events. workbench.sqlite.key stores the encryption key for accounts and API keys.</li>
-            <li>Create consistent backups in Storage management while running. Stop the service before manual copying and keep the database with its matching key. Copy the preferences file as well to retain interface settings.</li>
-            <li>Wait for tasks and saves to finish, choose a new data directory in Storage and save settings. Continue once Saved appears. Current data is copied to the new directory and the old directory remains intact.</li>
+            <li>Create consistent backups in Backup and restore while running. Stop the service before manual copying and keep the database with its matching key. Copy the preferences file as well to retain interface settings.</li>
+            <li>Wait for tasks and saves to finish, choose a new data directory in Storage and save settings. The save button is unavailable until the directory changes. Continue once Saved appears. Current data is copied to the new directory and the old directory remains intact.</li>
             <li>Only one OctoDay service can use a data directory at a time.</li>
             <li>Completed task raw events, agent text chunks and tool events use lossless block compression. Opening the directory after upgrade processes older records. Full output and raw payloads remain in task details.</li>
           </ul>
@@ -851,10 +851,10 @@ http_headers = { Authorization = "Replace with the full Bearer header value" }`}
         <section className="help-subsection">
           <h3>Storage management</h3>
           <ul className="help-list">
-            <li>In Storage → Storage management create a backup and choose a destination. OctoDay creates a separate directory containing database, existing credential key, preferences and verification manifest. Keep it private because it contains local credentials.</li>
+            <li>In Storage → Backup and restore create a backup and choose a destination. OctoDay creates a separate directory containing database, existing credential key, preferences and verification manifest. Keep it private because it contains local credentials.</li>
             <li>Prepare a recovery copy, selecting the backup directory and then the copy destination. After verification review project, task, pipeline template and credential counts. To use the copy, point <code>OCTODAY_PREFERENCES_FILE</code> at the indicated preferences file and start OctoDay yourself. Preparation keeps the current data directory active.</li>
             <li>Open Storage management in Storage to check database, write log and reusable internal space. Select categories, clean selected data and confirm. Only completed tasks are affected. Confirmed cleanup is irreversible.</li>
-            <li>Analyze project usage for content sizes of task records, logs, images and diff previews by project, including archives and grouping continuations as one task. Totals exclude configuration, indexes and database overhead. Select cleanup categories to preview totals across all projects. Actual reclaimed space depends on compaction.</li>
+            <li>Use Analyze projects at the right of the Storage management title to view content sizes of task records, logs, images and diff previews by project, including archives and grouping continuations as one task. Totals exclude configuration, indexes and database overhead. Select cleanup categories to preview totals across all projects. Actual reclaimed space depends on compaction.</li>
             <li>Clearing raw debug logs preserves task text, tools and logs, conversation rounds and usage. Clearing file diff previews retains changed file lists but removes text diffs.</li>
             <li>SQLite reuses freed space first. After tasks finish, reclaim disk space to compact and shrink the database. Alternatively exit OctoDay and run <code>pnpm octoday storage:compact</code> in the project directory for before and after sizes.</li>
           </ul>

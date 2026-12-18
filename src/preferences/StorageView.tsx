@@ -39,19 +39,20 @@ export function StorageView({ preferences, onSave, taskRunning }: {
       <section className="panel"><div className="panel-header"><div><h2>{tr('preferences.dataStorage')}</h2><p>{tr('preferences.storesTasksLogsSettingsAndLocal')}</p></div></div>
         <div className="preference-fields">
           <div className="field"><label className="directory-label" htmlFor="data-directory">{tr('preferences.dataDirectory')}</label>
-            <div className="directory-address"><input id="data-directory" className="mono" readOnly value={draft} />
-              <button type="button" className="button" disabled={busy} onClick={() => setPicking(true)}><FolderOpen size={16} />{tr('projects.browse')}</button></div>
+            <div className="directory-address storage-directory-address"><input id="data-directory" className="mono" readOnly value={draft} />
+              <button type="button" className="button" disabled={busy} onClick={() => setPicking(true)}><FolderOpen size={16} />{tr('projects.browse')}</button>
+              <button className={`button${changingDirectory ? ' primary' : ''}`} disabled={busy || !changingDirectory}>{busy ? changingDirectory ? tr('preferences.copyingData') : tr('preferences.saving') : tr('preferences.saveSettings')}</button>
+            </div>
           </div>
           {changingDirectory && <p className="caption">{tr('preferences.savingCopiesExistingDataToThe')}</p>}
           <ErrorLine text={error} />
-          <div className="preference-actions">
-            {saved && <span className="preference-saved" role="status"><CheckCircle2 size={16} />{tr('common.saved')}</span>}
-            <button className="button primary" disabled={busy}>{busy ? changingDirectory ? tr('preferences.copyingData') : tr('preferences.saving') : tr('preferences.saveSettings')}</button>
-          </div>
+          {saved && <div className="preference-actions">
+            <span className="preference-saved" role="status"><CheckCircle2 size={16} />{tr('common.saved')}</span>
+          </div>}
         </div>
       </section>
     </form>
-    <StorageManagement key={preferences.dataDirectory} disabled={busy} taskRunning={taskRunning} />
+    <StorageManagement key={preferences.dataDirectory} dataDirectory={preferences.dataDirectory} disabled={busy} taskRunning={taskRunning} />
     {picking && <DirectoryPicker title={tr('preferences.chooseDataDirectory')} initial={draft} close={() => setPicking(false)} select={dataDirectory => { setDraft(dataDirectory); setSaved(false); setPicking(false) }} />}
   </>
 }
