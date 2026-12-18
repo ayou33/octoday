@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { ApiExecutor, Engine, Executor } from '../../shared/contracts.ts'
 import { defaultPromptOptimizer, modelApiId, modelApiName, optimizerProviderOptions, promptOptimizerProviders, supportsApiPurpose } from '../../shared/prompt-optimizer.ts'
 import type { ModelApiProfile, ModelApiProfileDraft, PromptOptimizerProvider, PromptOptimizerSelection, PromptOptimizerSettings } from '../../shared/prompt-optimizer.ts'
+import { apiEfforts } from '../../shared/model-options.ts'
 import { HttpError } from '../errors.ts'
 import type { AccountSecrets } from '../secrets.ts'
 
@@ -71,8 +72,8 @@ export class ModelApiSettings {
     if (!id.startsWith('api:')) return this.getEngine(id)
     const profile = this.modelApis().find(api => api.id === id && api.hasApiKey && supportsApiPurpose(api, purpose))
     if (!profile) return undefined
-    const { provider, model, name, executionLimits } = profile
-    return { id, provider, model, name, kind: 'api', mode: 'agent', ...(executionLimits && { executionLimits }) } satisfies ApiExecutor
+    const { provider, model, name, executionLimits, effort } = profile
+    return { id, provider, model, name, kind: 'api', mode: 'agent', ...(effort && { effort }), ...(executionLimits && { executionLimits }) } satisfies ApiExecutor
   }
 
   promptOptimizer(): PromptOptimizerSettings {
@@ -98,7 +99,8 @@ export class ModelApiSettings {
       const legacy = id === modelApiId(provider)
       const sealed = apiKey === null ? undefined : apiKey === undefined ? previous?.sealed
         : this.secrets.seal(apiKey, legacy ? optimizerBinding(provider) : id, !this.hasSecrets())
-      const stored = { ...previous, ...fields, provider, sealed }
+      if (config.effort && !apiEfforts(provider, config.model).includes(config.effort)) throw HttpError.coded(400, 'effort_invalid')
+      const stored = { ...previous, ...fields, provider, sealed, effort: config.effort }
       if (legacy) settings.profiles[provider] = stored
       else (settings.custom ??= {})[id] = stored
       if (settings.optimizer.executorId === id && (!sealed || !supportsApiPurpose(stored, 'optimization'))) settings.optimizer.enabled = false

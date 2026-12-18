@@ -1,3 +1,5 @@
+import { ModelFields } from './ModelFields.tsx'
+import { effortLabel } from '../i18n/effort.ts'
 import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
@@ -63,7 +65,7 @@ function ModelApiRow({ profile, edit, refresh }: { profile: ModelApiProfile; edi
   const provider = optimizerProviderOptions[profile.provider].label
   return <article className="list-row" aria-label={profile.name}>
     <div className="list-icon"><Braces size={18} /></div>
-    <div className="list-description"><strong>{profile.name}</strong><div className="mono ellipsis muted">{provider} · {profile.model} · {purposes[profile.purpose ?? 'both']}</div>
+    <div className="list-description"><strong>{profile.name}</strong><div className="mono ellipsis muted">{provider} · {profile.model}{profile.effort && ' · ' + effortLabel(profile.effort)} · {purposes[profile.purpose ?? 'both']}</div>
       {health && <p className="caption" role="status"><strong>{healthLabels[health.status]}</strong> {serverMessage(health.message)}{health.elapsedMs > 0 && ` · ${health.elapsedMs} ms`}</p>}
       {error && <p className="caption" role="status">{error}</p>}
     </div>
@@ -84,12 +86,12 @@ function ModelApiEditor({ provider, profile, onProvider, close, refresh }: {
   const [name, setName] = useState(profile?.name ?? '')
   const [purpose, setPurpose] = useState<ModelApiPurpose>(profile?.purpose ?? 'both')
   const [executionLimits, setExecutionLimits] = useState<ModelApiExecutionLimits>(profile?.executionLimits ?? {})
-  const [custom, setCustom] = useState(!options.models.includes(model))
+  const [effort, setEffort] = useState(profile?.effort)
   const [key, setKey] = useState('')
   const [remove, setRemove] = useState(false)
   async function save() {
     await request(profile ? `/model-apis/${encodeURIComponent(profile.id)}` : '/model-apis', profile ? 'PUT' : 'POST',
-      { provider, model, name: name.trim() || undefined, purpose, executionLimits, apiKey: remove ? null : key.trim() || undefined })
+      { provider, model, effort, name: name.trim() || undefined, purpose, executionLimits, apiKey: remove ? null : key.trim() || undefined })
     await refresh()
     close()
   }
@@ -98,14 +100,9 @@ function ModelApiEditor({ provider, profile, onProvider, close, refresh }: {
       <Field label={tr('config.provider')} detail={options.detail}><select disabled={!!profile} value={provider} onChange={event => onProvider(event.target.value as PromptOptimizerProvider)}>
         {promptOptimizerProviders.map(value => <option key={value} value={value}>{optimizerProviderOptions[value].label}</option>)}
       </select></Field>
-      <Field label={tr('config.model')}><select value={custom ? '' : model} onChange={event => { setModel(event.target.value); setCustom(!event.target.value) }}>
-        {options.models.map((value, index) => <option value={value} key={value}>{value}{index === 0 ? tr('config.default') : ''}</option>)}
-        <option value="">{tr('config.customModelId')}</option>
-      </select></Field>
     </div>
-    {custom && <Field label={tr('config.customModelId')} detail={tr('config.enterTheExactIdShownIn')}>
-      <input required maxLength={150} value={model} onChange={event => setModel(event.target.value)} />
-    </Field>}
+    <ModelFields source={{ kind: 'api', provider, profileId: remove ? undefined : profile?.id, apiKey: remove ? undefined : key }}
+      model={model} effort={effort} change={(value, level) => { setModel(value); setEffort(level) }} />
     <div className="form-columns">
       <Field label={tr('config.configurationName')}><input maxLength={150} placeholder={`${options.label} · ${model}`} value={name} onChange={event => setName(event.target.value)} /></Field>
       <Field label={tr('config.purpose')}><select value={purpose} onChange={event => setPurpose(event.target.value as ModelApiPurpose)}>

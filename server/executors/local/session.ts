@@ -21,7 +21,7 @@ export class EngineSession {
   private sentImages = false
   private waiting = new Map<string, Pending>()
   private active?: Turn
-  private model = ''
+  model = ''
   private turnNumber = 0
   private loadingHistory = false
   private replay?: { timing: RpcTiming; updates: number; firstUpdateMs?: number; lastUpdateMs?: number }
@@ -65,7 +65,9 @@ export class EngineSession {
         this.acceptsImages = this.transport.acceptsImages(init)
         if (forkTurnId) throw new Error('当前引擎尚未接入指定轮次的分支')
         this.loadingHistory = !!resumeId
-        this.sessionId = (await this.transport.open(this.rpc, this.config, this.cwd, init, { resumeId, request })).id
+        const session = await this.transport.open(this.rpc, this.config, this.cwd, init, { resumeId, request })
+        this.sessionId = session.id
+        this.model = session.model ?? ''
         this.loadingHistory = false
       } else {
         const account = await this.rpc.call('account/read', { refreshToken: false })
@@ -148,7 +150,7 @@ export class EngineSession {
     try {
       return await this.transport.submit(this.rpc, {
         provider: this.config.provider, name: this.config.name, sessionId: this.sessionId,
-        model: this.model, mode: this.config.mode, turn, emit: this.hooks.emit,
+        model: this.model || this.config.model, effort: this.config.effort, mode: this.config.mode, turn, emit: this.hooks.emit,
       }, input)
     } catch (error) {
       if (this.transport.id === 'acp' && acpAuthRequired(error)) throw this.authenticationError()

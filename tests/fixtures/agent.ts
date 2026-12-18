@@ -119,6 +119,11 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
     return
   }
   if (method === 'initialize') result(id, acp ? { protocolVersion: 1, authMethods: [], agentCapabilities: { loadSession: true, promptCapabilities: { image: true } } } : { userAgent: 'fixture' })
+  if (method === 'model/list') {
+    result(id, { data: [{ model: 'fixture-model', displayName: 'Fixture',
+      supportedReasoningEfforts: [{ reasoningEffort: 'low' }, { reasoningEffort: 'high' }], defaultReasoningEffort: 'low' }] })
+    return
+  }
   if (method === 'account/read') {
     const profile = process.env.FRONT_DAY_FIXTURE_CODEX_PROFILE
     const account = existsSync('codex-signed-out.flag') || (profile && profile !== process.env.CODEX_HOME) ? null : { type: 'chatgpt' }
@@ -192,6 +197,10 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
     }
     sessionId = `fork-${params.lastTurnId}`
     result(id, { thread: { id: sessionId, forkedFromId: params.threadId }, model: 'fixture-model' })
+  }
+  if (method === 'turn/start' && process.env.FRONT_DAY_FIXTURE_EFFORT && params.effort !== process.env.FRONT_DAY_FIXTURE_EFFORT) {
+    send({ id, error: { code: -32602, message: 'Unexpected reasoning effort' } })
+    return
   }
   if (method === 'session/prompt' || method === 'turn/start') {
     const prompt = String((params.prompt ?? params.input)[0].text)

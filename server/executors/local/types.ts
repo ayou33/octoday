@@ -16,7 +16,7 @@ export type Turn = {
 export type SessionRequest = (method: string, params: JsonObject) => Promise<JsonObject>
 export type OpenOptions = { resumeId?: string; forkTurnId?: string; probe?: boolean; request?: SessionRequest }
 export type PromptContext = {
-  provider: Engine['provider']; name: string; sessionId: string; model: string; mode: Engine['mode']
+  provider: Engine['provider']; name: string; sessionId: string; model: string; effort?: string; mode: Engine['mode']
   turn: Turn; emit: EngineHooks['emit']
 }
 export type LocalTransport = {

@@ -846,6 +846,7 @@ export class Workflow {
       }
       engine.executionLimits = configured.executionLimits
     }
+    attempt.modelSettings = { model: engine.model, effort: engine.effort }
     const executable = isApiExecutor(engine) ? undefined : await findExecutable(engine)
     if (!isApiExecutor(engine) && !executable) throw new Error(`未找到 ${engine.name} 的本地 CLI，请检查引擎设置`)
     const estimated = preparePrompts(this.store, this.origin, run, stage, AbortSignal.any([abort.signal, AbortSignal.timeout(5000)]),
@@ -931,6 +932,7 @@ export class Workflow {
       await agent.start(abort.signal)
     }
     attempt.sessionId = agent.sessionId
+    if (agent instanceof EngineSession && agent.model && attempt.modelSettings) attempt.modelSettings.sessionModel = agent.model
     if (agent instanceof ModelApiSession) attempt.apiMetrics = agent.metrics
     attempt.contextStamps = stage.promptOverride ? [] : entries.map(stamp)
     attempt.contextMode = parent ? resumed ? fork ? 'fork' : 'resume' : 'handoff' : undefined

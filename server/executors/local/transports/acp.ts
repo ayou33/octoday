@@ -1,3 +1,5 @@
+import type { ModelList } from '../../../../shared/model-options.ts'
+import { HttpError } from '../../../errors.ts'
 import { PROTOCOL_VERSION } from '@agentclientprotocol/sdk'
 import type { Engine } from '../../../../shared/contracts.ts'
 import { engineGuides } from '../../../../shared/engines.ts'
@@ -39,12 +41,48 @@ async function applyOption(rpc: EngineRpc, engine: Engine, session: JsonObject, 
   }
   if (target === current) return
   try {
-    if (descriptor) await rpc.call('session/set_config_option', { sessionId, configId: descriptor.id, value: target })
-    else if (category === 'mode') await rpc.call('session/set_mode', { sessionId, modeId: target })
-    else await rpc.call('session/set_model', { sessionId, modelId: target })
+    if (descriptor) {
+      const updated = await rpc.call('session/set_config_option', { sessionId, configId: descriptor.id, value: target }, sessionSetupTimeout)
+      if (Array.isArray(updated.configOptions)) session.configOptions = updated.configOptions
+      else descriptor.currentValue = target
+    } else if (category === 'mode') await rpc.call('session/set_mode', { sessionId, modeId: target })
+    else {
+      await rpc.call('session/set_model', { sessionId, modelId: target })
+      legacy.currentModelId = target
+    }
   } catch (error) {
     if (error instanceof RpcError && error.code === -32000) throw error
     throw new Error(`${engine.name} 无法设置${label}「${desired}」 · ${error instanceof Error ? error.message : '请检查引擎设置'}`)
+  }
+}
+
+function option(session: JsonObject, category: string) {
+  return array(session.configOptions).map(object).find(item => item.category === category && string(item.id))
+}
+
+export function acpModels(session: JsonObject): ModelList {
+  const model = option(session, 'model')
+  const legacy = object(session.models)
+  const efforts = choices(option(session, 'thought_level')?.options).map(entry => string(entry.value)).filter(Boolean)
+  const current = string(model?.currentValue ?? legacy.currentModelId)
+  const models = [...choices(model?.options), ...array(legacy.availableModels).map(object)].map(entry => {
+    const id = string(entry.value ?? entry.modelId ?? entry.id)
+    return { id, name: string(entry.name) || id, ...(current === id && { efforts }) }
+  }).filter(item => item.id)
+  return { models: [...new Map(models.map(item => [item.id, item])).values()], current, currentEfforts: efforts }
+}
+
+export async function configureAcp(rpc: EngineRpc, engine: Engine, session: JsonObject, id: string) {
+  if (engine.mode !== 'agent' || engine.provider === 'antigravity') await applyOption(rpc, engine, session, id, 'mode')
+  if (engine.model) await applyOption(rpc, engine, session, id, 'model')
+  if (engine.effort) {
+    const descriptor = option(session, 'thought_level')
+    if (!descriptor || !choices(descriptor.options).some(entry => entry.value === engine.effort)) {
+      throw HttpError.coded(400, 'effort_invalid')
+    }
+    if (descriptor.currentValue !== engine.effort) {
+      await rpc.call('session/set_config_option', { sessionId: id, configId: descriptor.id, value: engine.effort }, sessionSetupTimeout)
+    }
   }
 }
 
@@ -66,9 +104,8 @@ export const acpTransport: LocalTransport = {
       { cwd, mcpServers: [], ...(options.resumeId && { sessionId: options.resumeId }) })
     const id = options.resumeId ?? string(session.sessionId)
     if (!id) throw new Error(`${engine.name} 未返回会话 ID`)
-    if (engine.mode !== 'agent' || engine.provider === 'antigravity') await applyOption(rpc, engine, session, id, 'mode')
-    if (engine.model) await applyOption(rpc, engine, session, id, 'model')
-    return { id }
+    await configureAcp(rpc, engine, session, id)
+    return { id, model: acpModels(session).current }
   },
   acceptsImages(init) {
     return object(object(init.agentCapabilities).promptCapabilities).image === true

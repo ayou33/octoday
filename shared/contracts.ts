@@ -104,6 +104,7 @@ export type Attempt = {
   promptContext?: import('./prompt-context.ts').PromptContextComparison
   promptTemplates?: PromptTemplateSnapshot; promptTemplateId?: string; systemPrompt?: string
   number: number; status: AttemptStatus; startedAt: string; endedAt?: string; output?: string
+  modelSettings?: { model: string; effort?: string; sessionModel?: string }
   sessionId?: string; error?: string; test?: TestResult; analysisError?: string
   handoff?: Handoff; contextStamps?: ContextStamp[]; historyChars?: number; contextMode?: 'resume' | 'handoff' | 'fork'
   acceptance?: Acceptance; apiMetrics?: ApiMetrics; fileChanges?: AttemptFileChanges

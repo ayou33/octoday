@@ -106,7 +106,7 @@ export async function checkEngine(engine: Engine, cwd: string, excludeEnv: strin
 }
 
 const recent = new Map<string, { health: EngineHealth; checkedAt: number }>()
-const checkKey = (engine: Engine) => JSON.stringify([engine.id, engine.provider, engine.executable, engine.model, engine.mode])
+const checkKey = (engine: Engine) => JSON.stringify([engine.id, engine.provider, engine.executable, engine.model, engine.effort, engine.mode])
 
 export async function inspectEngine(engine: Engine, cwd: string, excludeEnv: string[], projectId?: string) {
   const executable = discover(engine, true)

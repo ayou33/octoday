@@ -14,7 +14,10 @@ export const geminiTransport: ApiTransport = {
     return { url, headers: { 'x-goog-api-key': apiKey }, body: {
       systemInstruction: { parts: [{ text: instructions }] }, contents: [{ role: 'user', parts: [{ text: input },
         ...images.map(({ mimeType, data }: GoalImageContent) => ({ inlineData: { mimeType, data } }))] }],
-      ...(maxOutputTokens !== undefined && { generationConfig: { maxOutputTokens } }),
+      ...((maxOutputTokens !== undefined || config.effort) && { generationConfig: {
+        ...(maxOutputTokens !== undefined && { maxOutputTokens }),
+        ...(config.effort && { thinkingConfig: { thinkingLevel: config.effort.toUpperCase() } }),
+      } }),
     } }
   },
   text(payload) {

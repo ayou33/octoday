@@ -33,11 +33,14 @@ export const chatTransport: ApiTransport = {
   request({ config, apiKey, input, instructions, maxOutputTokens, images, stream }) {
     const provider = config.provider as ChatProvider
     const { url, options } = chatProviders[provider]
+    const thinking = !config.effort ? {} : provider === 'qwen' ? { enable_thinking: config.effort !== 'none' }
+      : { thinking: config.effort === 'none' ? noThinking : { type: 'enabled' },
+          ...(provider === 'deepseek' && config.effort !== 'none' && { reasoning_effort: config.effort }) }
     const limit = provider === 'kimi' || provider === 'minimax' ? { max_completion_tokens: maxOutputTokens } : { max_tokens: maxOutputTokens }
     const imageUrl = ({ mimeType, data }: GoalImageContent) => `data:${mimeType};base64,${data}`
     const userMessage = { role: 'user', content: input }
     return { url, headers: { Authorization: `Bearer ${apiKey}` }, body: {
-      model: config.model, stream, ...limit, ...options, ...chatModelOptions[provider]?.[config.model],
+      model: config.model, stream, ...limit, ...options, ...chatModelOptions[provider]?.[config.model], ...thinking,
       messages: [{ role: 'system', content: instructions }, images.length ? { role: 'user', content: [{ type: 'text', text: input },
         ...images.map(image => ({ type: 'image_url', image_url: { url: imageUrl(image) } }))] } : userMessage],
       ...(stream && ['qwen', 'deepseek'].includes(provider) && { stream_options: { include_usage: true } }),

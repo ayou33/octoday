@@ -496,7 +496,8 @@ export default function HelpContent() {
             </table>
           </div>
           <ul className="help-list">
-            <li><strong>Model</strong>. Leave blank to use CLI settings.</li>
+            <li><strong>Model</strong>. Use the refresh icon next to Model to fetch models from the local CLI. The status appears to the right of the icon. You can also enter a model ID manually. Save custom executable paths first. ACP engines open a temporary session in the selected working directory and may query effort options again after a model change. No task is submitted.</li>
+          <li><strong>Reasoning effort</strong>. Choose from the levels reported for the engine and model. Switching models restores default effort when compatibility is unknown. The reset icon to the right of the reasoning effort selector restores both CLI defaults. Save to apply. After resetting an explicit effort level, follow-ups use a handoff to a new session to avoid retaining the old level. Run details show the settings for each attempt and model information reported by the engine.</li>
             <li><strong>Run mode</strong>. Agent · Development edits code, Plan · Planning produces plans only and Ask · Read-only handles analysis and questions. Override individually per template stage.</li>
             <li>Antigravity uses CLI <code>default</code> for development and <code>plan</code> for planning. Questions use the advertised read-only mode when available, otherwise <code>plan</code>.</li>
             <li><strong>Approval mode</strong>. Confirm manually, automatically allow this action or automatically deny. Where applicable, change it temporarily in the execution bar during a task.</li>
@@ -507,6 +508,8 @@ export default function HelpContent() {
           <h3>Provider APIs</h3>
           <ul className="help-list">
             <li>Provider APIs store models, uses and encrypted API keys. Each row supports editing, connection checks and deletion. Uses determine availability for task execution, prompt optimization or both.</li>
+          <li>The refresh icon next to Model fetches models using the newly entered API key or, if blank, the saved key for this profile and provider. The result appears to the right of the icon. Presets and manual model IDs remain available if fetching fails. A listed model may not support the current task.</li>
+          <li>Reasoning effort depends on known model capabilities. Some models only support an on/off switch. Unknown models retain the existing request defaults. The reset icon to the right of the reasoning effort selector restores the first provider preset and default effort. Save to apply. Keys and execution limits are preserved.</li>
             <li>When adding or editing a provider in Engines &amp; APIs, independently set per-attempt rounds and cumulative tokens, and per-round input characters and output tokens. Blank defaults impose no OctoDay limit. Provider and model limits still apply. Each start or retry reads current settings. API usage and execution limits in task details shows consumption and this attempt’s settings.</li>
             <li>Every model request counts as a round, including tool request resends. The cumulative budget checks provider-reported input and output before sending another round. File tools support text files up to 2 MB with 16 KB reads, 40 KB whole-file writes and 8 KB patches.</li>
             <li>For DeepSeek DSML tool requests, OctoDay validates the entire batch, executes in order and returns results to the model. Unrecognized requests, unknown tools or invalid parameters trigger one request to resend. If still invalid, the task fails with a reason.</li>

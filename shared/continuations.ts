@@ -4,6 +4,8 @@ import { isApiExecutor } from './contracts.ts'
 export function sameSessionEngine(previous: Executor, engine: Executor) {
   return !isApiExecutor(engine) && !isApiExecutor(previous) && engine.id === previous.id && engine.provider === previous.provider
     && engine.executable === previous.executable && engine.model === previous.model && engine.mode === previous.mode
+    // A resumed session can retain an explicit level when the new request omits it.
+    && (!previous.effort || !!engine.effort)
 }
 
 export const continuationModes = ['auto', 'resume', 'handoff', 'fork'] as const

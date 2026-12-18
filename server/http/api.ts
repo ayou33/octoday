@@ -16,6 +16,8 @@ import type { ProjectIcon, ProjectIconImageType } from '../../shared/project-ico
 import { planScheduleChangeSchema, planScheduleCreateSchema, planTaskCandidatesSchema } from '../../shared/schemas.ts'
 import { taskScheduleChangeSchema, taskScheduleCreateSchema, taskScheduleSnapshotSchema } from '../../shared/schemas.ts'
 import { approvalModes } from '../../shared/engines.ts'
+import { apiModels } from '../executors/api/models.ts'
+import { localModels } from '../executors/local/models.ts'
 import { modelApiId } from '../../shared/prompt-optimizer.ts'
 import { storageApi } from './storage.ts'
 import { memorySchema, factDraftSchema, mergeSchema, experienceFeedbackSchema, experienceOriginSchema, experienceRuleSchema, experienceSettingsSchema, experienceUpdateSchema } from '../../shared/project-experience-schemas.ts'
@@ -318,6 +320,29 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     }
     if (action === 'connection' && req.method === 'DELETE') {
       return send(res, revokeWorkspaceConnections(store, id))
+    }
+  }
+  if (section === 'model-options' && parts.length === 3 && req.method === 'POST') {
+    if (id === 'api') {
+      const input = z.object({ provider: modelApiProviderSchema, profileId: z.string().max(100).optional(),
+        apiKey: modelApiSettingsSchema.shape.apiKey }).parse(await json(req))
+      const profile = store.modelApis().find(item => item.id === input.profileId && item.provider === input.provider)
+      const key = input.apiKey ?? (profile?.hasApiKey ? store.modelApiKey(profile.id) : undefined)
+      if (!key) throw HttpError.coded(400, 'model_key_required')
+      return send(res, await apiModels(input.provider, key))
+    }
+    if (id === 'local') {
+      const input = configSchemas.engines.pick({ provider: true, executable: true, mode: true, model: true })
+        .extend({ engineId: z.string().max(100), projectId: z.string().max(100).optional() }).parse(await json(req))
+      const saved = store.getConfig('engines', input.engineId)
+      if (input.executable && (saved?.provider !== input.provider || saved.executable !== input.executable)) {
+        throw HttpError.coded(400, 'save_cli')
+      }
+      const project = input.projectId ? store.getConfig('projects', input.projectId) : undefined
+      if (input.projectId && !project) throw HttpError.coded(404, 'selected_project_missing')
+      const cwd = project ? await projectDirectory(project.directory) : deps.root
+      const engine = { ...input, id: input.engineId, name: saved?.name || input.provider }
+      return send(res, await localModels(engine, cwd, store.listConfig('accounts').map(account => account.secretEnv)))
     }
   }
   if (section === 'model-apis') {

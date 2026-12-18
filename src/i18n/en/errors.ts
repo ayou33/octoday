@@ -1,6 +1,10 @@
 import type zh from '../zh-CN/errors.ts'
 
 export default {
+  saveCli: "Save the custom CLI path first, then reopen the editor to load models.",
+  effortInvalid: "This model does not support the selected effort. Refresh models or reset effort.",
+  modelDiscovery: "Cannot load models. Check the connection, sign-in or key, or enter a model ID manually.",
+  modelKeyRequired: "Enter an API key or use a saved key.",
   absolutePath: "Enter an absolute path.",
   accountOrigin: "The resource URL and account origin do not match.",
   actionMissing: "Action not found.",

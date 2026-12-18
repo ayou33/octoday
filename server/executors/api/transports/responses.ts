@@ -16,7 +16,7 @@ export const responsesTransport: ApiTransport = {
     const responsesUser = images.length ? { role: 'user', content: [{ type: 'input_text', text: input },
       ...images.map(image => ({ type: 'input_image', image_url: imageUrl(image) }))] } : userMessage
     const body = config.provider === 'openai'
-      ? { model: config.model, instructions, input: images.length ? [responsesUser] : input, store: false,
+      ? { model: config.model, ...(config.effort && { reasoning: { effort: config.effort } }), instructions, input: images.length ? [responsesUser] : input, store: false,
         max_output_tokens: maxOutputTokens, ...(stream && { stream: true }) }
       : { model: config.model, input: [{ role: 'system', content: instructions }, responsesUser], store: false,
         max_output_tokens: maxOutputTokens, ...(stream && { stream: true }) }

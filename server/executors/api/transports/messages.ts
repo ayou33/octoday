@@ -12,7 +12,9 @@ export const messagesTransport: ApiTransport = {
   request({ config, apiKey, input, instructions, maxOutputTokens, images, stream }) {
     const userMessage = { role: 'user', content: input }
     return { url: 'https://api.anthropic.com/v1/messages', headers: anthropicHeaders(apiKey),
-      body: { model: config.model, system: instructions, messages: [images.length ? { role: 'user', content: [
+      body: { model: config.model,
+        ...(config.effort && { thinking: { type: 'adaptive' }, output_config: { effort: config.effort } }),
+        system: instructions, messages: [images.length ? { role: 'user', content: [
         ...images.map(({ mimeType, data }: GoalImageContent) => ({ type: 'image', source: { type: 'base64', media_type: mimeType, data } })),
         { type: 'text', text: input }] } : userMessage], max_tokens: maxOutputTokens, ...(stream && { stream: true }) } }
   },

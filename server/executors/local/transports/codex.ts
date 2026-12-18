@@ -26,7 +26,7 @@ async function openCodexThread(rpc: EngineRpc, engine: Engine, cwd: string, opti
   if (!id) throw new Error('Codex 未返回会话 ID')
   if (options.forkTurnId && id === options.resumeId) throw new Error('Codex 未返回新的分支 ID')
   if (options.resumeId && !options.forkTurnId && id !== options.resumeId) throw new Error('Codex 返回的会话 ID 与要续接的原会话不一致')
-  return { id, model: string(session.model) || engine.model }
+  return { id, model: string(session.model) }
 }
 
 export const codexTransport: LocalTransport = {
@@ -47,8 +47,9 @@ export const codexTransport: LocalTransport = {
   async submit(rpc, context, input) {
     context.turn.started = rpc.call('turn/start', {
       threadId: context.sessionId, input,
+      ...(context.effort && { effort: context.effort }),
       ...(context.mode === 'plan' && context.model ? { collaborationMode: { mode: 'plan', settings: {
-        model: context.model, reasoning_effort: null, developer_instructions: null,
+        model: context.model, reasoning_effort: context.effort ?? null, developer_instructions: null,
       } } } : {}),
     })
     const result = await context.turn.started

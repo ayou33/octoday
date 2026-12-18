@@ -14,6 +14,7 @@ const optionalExecutionLimit = z.int().positive().optional()
 export const modelApiSettingsSchema = z.object({
   name: z.string().trim().min(1).max(150).optional(),
   purpose: z.enum(modelApiPurposes).optional(),
+  effort: z.string().trim().min(1).max(100).optional(),
   model: z.string().trim().min(1, '请输入模型').max(150),
   apiKey: z.string().trim().min(1).max(1024).regex(/^[\x21-\x7e]+$/, 'API Key 格式无效').nullable().optional(),
   executionLimits: z.strictObject({

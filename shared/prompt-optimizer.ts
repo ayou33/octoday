@@ -15,7 +15,7 @@ export const optimizerProviderOptions: Record<PromptOptimizerProvider, { label: 
   minimax: { label: 'MiniMax', models: ['MiniMax-M3.1-Flash', 'MiniMax-M3'], detail: '使用 MiniMax 中国站 API Key。' },
 }
 
-export type ModelApiConfig = { provider: PromptOptimizerProvider; model: string }
+export type ModelApiConfig = { provider: PromptOptimizerProvider; model: string; effort?: string }
 export type ModelApiExecutionLimits = { rounds?: number; totalTokens?: number; inputChars?: number; outputTokens?: number }
 export const modelApiPurposes = ['both', 'execution', 'optimization'] as const
 export type ModelApiPurpose = (typeof modelApiPurposes)[number]

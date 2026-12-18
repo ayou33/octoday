@@ -1,4 +1,8 @@
 export const httpErrors = {
+  save_cli: '请先保存自定义 CLI 路径，再重新编辑配置获取模型',
+  effort_invalid: '当前模型不支持所选思考强度，请刷新模型或重置强度',
+  model_discovery: '未能获取模型，请检查连接、登录或密钥，也可手动填写模型 ID',
+  model_key_required: '请先输入 API Key 或使用已保存的密钥',
   service_busy: '服务正在切换数据目录或退出',
   executor_unavailable: '请选择可用的执行器',
   directory_busy: '请等任务和正在保存的操作结束后再切换数据目录',

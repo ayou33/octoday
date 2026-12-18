@@ -8,6 +8,8 @@ import type { Engine, EngineAvailability, EngineHealth } from '../../shared/cont
 import { request } from '../api.ts'
 import { ApprovalOptions, DisclosureSummary, Empty, ExternalLink, Field, SectionHeading, engineChoices, message } from '../components/ui.tsx'
 import { EngineCommand } from '../components/EngineCommand.tsx'
+import { ModelFields } from './ModelFields.tsx'
+import { effortLabel } from '../i18n/effort.ts'
 import { ModelApisPanel } from './ModelApisPanel.tsx'
 import { Editor, ItemActions, blankEngine, modes, remove } from '../components/config.tsx'
 import type { Props } from '../components/config.tsx'
@@ -26,23 +28,6 @@ function engineStatus(check: EngineCheck | undefined): keyof typeof engineStatus
   if (check === 'loading') return 'loading'
   if ('error' in check) return 'error'
   return engineHealthStatus(check)
-}
-
-function CursorModelField({ model, onChange }: { model: string; onChange: (model: string) => void }) {
-  const [selection, setSelection] = useState(() => !model ? 'default' : model.toLowerCase() === 'auto' ? 'auto' : 'custom')
-  return <>
-    <Field label={tr('config.model')} detail={tr('config.autoLetsCursorChoosePerTask')}>
-      <select value={selection} onChange={event => {
-        setSelection(event.target.value)
-        onChange(event.target.value === 'auto' ? 'auto' : '')
-      }}>
-        <option value="default">{tr('config.cursorCliDefault')}</option>
-        <option value="auto">{tr('config.autoChosenByCursor')}</option>
-        <option value="custom">{tr('config.customModelId')}</option>
-      </select>
-    </Field>
-    {selection === 'custom' && <Field label={tr('config.modelId')}><input required className="mono" value={model} onChange={event => onChange(event.target.value)} /></Field>}
-  </>
 }
 
 function EngineRow({ engine, local, projectId, refresh, onEdit, onDelete }: {
@@ -85,7 +70,7 @@ function EngineRow({ engine, local, projectId, refresh, onEdit, onDelete }: {
     <div className="list-row engine-row"><div className="list-icon"><Terminal size={17} /></div><div className="list-description">
       <strong><span>{engine.name}</span>{engine.name !== guide.name && <span className="chip">{guide.name}</span>}
         <span className={`engine-badge engine-tone-${status}`} role="status"><Icon size={14} aria-hidden="true" />{label}</span></strong>
-      <div className="ellipsis muted">{guide.model === 'cursor' && engine.model.toLowerCase() === 'auto' ? 'Auto' : engine.model || tr('config.cliDefaultModel')} · {modes[engine.mode]} · {executable ? tr('config.localCliFound') : engine.executable || tr('config.detectCli')}</div></div>
+      <div className="ellipsis muted">{guide.model === 'cursor' && engine.model.toLowerCase() === 'auto' ? 'Auto' : engine.model || tr('config.cliDefaultModel')}{engine.effort && ' · ' + effortLabel(engine.effort)} · {modes[engine.mode]} · {executable ? tr('config.localCliFound') : engine.executable || tr('config.detectCli')}</div></div>
       <div className="action-row engine-actions">
         <button className="button compact" disabled={status === 'loading'} onClick={() => { void inspect() }}>{status === 'loading' ? tr('config.checkingProgress') : tr('config.checkConnection')}</button>
         <ItemActions name={engine.name} onEdit={onEdit} onDelete={onDelete} />
@@ -142,7 +127,7 @@ export function EnginesView({ catalog, refresh }: Props) {
     </div>
     {engineEdit && editingGuide && <Editor kind="engines" value={engineEdit} close={() => setEngineEdit(null)} refresh={refresh} title={engineEdit.id ? tr('config.editAgent') : tr('config.addAgent')}>
       <Field label={tr('config.configurationName')}><input required value={engineEdit.name} onChange={event => setEngineEdit({ ...engineEdit, name: event.target.value })} /></Field>
-      <div className="form-columns"><Field label={tr('config.engine')}><select value={engineEdit.provider} onChange={event => setEngineEdit({ ...engineEdit, provider: event.target.value as Engine['provider'], executable: '', model: '', inferenceLocation: undefined })}>
+      <div className="form-columns"><Field label={tr('config.engine')}><select value={engineEdit.provider} onChange={event => setEngineEdit({ ...engineEdit, provider: event.target.value as Engine['provider'], executable: '', model: '', effort: undefined, inferenceLocation: undefined })}>
         {engineProviders.map(provider => <option key={provider} value={provider}>{engineGuides[provider].name}</option>)}
       </select></Field><Field label={tr('config.defaultMode')}><select value={engineEdit.mode} onChange={event => setEngineEdit({ ...engineEdit, mode: event.target.value as Engine['mode'] })}>
         {Object.entries(modes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -150,10 +135,11 @@ export function EnginesView({ catalog, refresh }: Props) {
       <Field label={tr('config.defaultApprovalMode')} detail={tr('config.appliesToToolRequestsSentBy')}>
         <select value={engineEdit.approvalMode ?? 'manual'} onChange={event => setEngineEdit({ ...engineEdit, approvalMode: event.target.value as ApprovalMode })}><ApprovalOptions /></select>
       </Field>
-      <Field label={tr('config.cliPathOrCommand')} detail={tr('config.autoDetect', { hint: editingGuide.setup })}><input className="mono" placeholder={editingGuide.commands[0]} value={engineEdit.executable} onChange={event => setEngineEdit({ ...engineEdit, executable: event.target.value })} /></Field>
+      <Field label={tr('config.cliPathOrCommand')} detail={tr('config.autoDetect', { hint: editingGuide.setup })}><input className="mono" placeholder={editingGuide.commands[0]} value={engineEdit.executable} onChange={event => setEngineEdit({ ...engineEdit, executable: event.target.value, effort: undefined })} /></Field>
       <ExternalLink href={editingGuide.docs}>{tr('config.setupGuide')}</ExternalLink>
-      {editingGuide.model === 'cursor' ? <CursorModelField model={engineEdit.model} onChange={model => setEngineEdit({ ...engineEdit, model })} />
-        : <Field label={tr('config.modelId')} detail={tr('config.leaveBlankForTheDefaultModel')}><input className="mono" value={engineEdit.model} onChange={event => setEngineEdit({ ...engineEdit, model: event.target.value })} /></Field>}
+      <ModelFields key={JSON.stringify([engineEdit.provider, engineEdit.executable, engineEdit.mode])}
+        source={{ kind: 'local', engine: engineEdit, projectId }} model={engineEdit.model} effort={engineEdit.effort}
+        change={(model, effort) => setEngineEdit({ ...engineEdit, model, effort })} />
       <Field label={tr('config.whereLessonsAreGenerated')} detail={tr('config.chooseLocalOnlyIfBothThe')}><select value={engineEdit.inferenceLocation ?? 'cloud'}
         onChange={event => setEngineEdit({ ...engineEdit, inferenceLocation: event.target.value === 'local' ? 'local' : 'cloud' })}>
         <option value="cloud">{tr('config.cloudOrUnknown')}</option>
