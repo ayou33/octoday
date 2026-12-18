@@ -157,6 +157,7 @@ export default {
   onlineContentIsAccessedOnlyWhen: "在线正文只在点击试读时访问。",
   onlyTheLinkIsIncludedBy: "默认提供链接。勾选后，OctoDay 会在准备任务资料时尝试读取网页文本。使用厂商 API 时，还会遵循下方的传送方式。",
   openAnExistingProjectFromThe: "可以从左侧打开现有项目。",
+  openProjectDirectory: "在系统资源管理器中打开项目目录",
   optionalTellTheAgentWhatTo: "可选，说明 Agent 应关注什么。",
   originalDeadline: "迭代原截止",
   originalFactRemovedOrDisabled: "原事实已移除或停用",

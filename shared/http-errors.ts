@@ -298,6 +298,7 @@ export const httpErrors = {
   project_access: "无法访问项目目录 · {{path}}",
   template_validation: "优化建议未通过模板校验：{{detail}}",
   skill_open: "无法使用系统默认应用打开技能正文：{{detail}}",
+  project_open: "无法在系统资源管理器中打开项目目录：{{detail}}",
   input_limit: "API 单轮输入超过 {{limit}} 字符，请缩小任务范围或调整 API 配置",
   cli_missing: "未找到 {{engine}} 的 CLI，请检查引擎与 API 配置",
   provider_incomplete: "{{provider}} 未返回完整文本，请检查模型配置或稍后重试",

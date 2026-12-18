@@ -202,6 +202,26 @@
 .project-summary-actions > .action-row { justify-content: flex-end; }
 .project-info h2 { font-size: 18px; }
 .project-info p { margin-top: 5px; color: var(--muted); font-size: 12.5px; }
+.project-directory-path {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+  text-align: left;
+  white-space: normal;
+  text-decoration-line: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color var(--dur) var(--ease), text-decoration-color var(--dur) var(--ease);
+}
+.project-directory-path:hover:not(:disabled) { color: var(--brand-ink); text-decoration-color: currentColor; }
 .project-info .iteration-description { margin-top: 9px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .elements-heading { display: flex; align-items: center; gap: 8px; }
 .elements-heading .chip { font-variant-numeric: tabular-nums; }

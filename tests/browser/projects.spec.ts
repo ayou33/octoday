@@ -139,3 +139,48 @@ test('项目页配置上下文共享后，新建任务自动沿用当前迭代',
   await page.getByRole('button', { name: '新建任务', exact: true }).click()
   await page.getByRole('dialog', { name: '新建任务' }).getByText('共享项目 / 共享迭代样例', { exact: true }).waitFor()
 })
+
+test('项目详情目录路径带下划线并可点击在系统资源管理器中打开', { timeout: 30_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '目录打开项目', directory: h.project })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  let fail = false
+  let called: (() => void) | undefined
+  const calls: string[] = []
+  await page.route('**/api/config/projects/*/open-directory', async route => {
+    calls.push(`${route.request().method()} ${new URL(route.request().url()).pathname}`)
+    called?.()
+    await route.fulfill(fail ? { status: 500, json: { code: 'project_open', error: '无法在系统资源管理器中打开项目目录：测试失败', params: { detail: '测试失败' } } }
+      : { json: { opened: true } })
+  })
+  await page.goto(`${app.baseUrl}/#/projects/${project.id}`)
+  const button = page.locator('.project-directory-path')
+  await button.waitFor()
+  assert.equal(await button.textContent(), h.project)
+  assert.equal(await button.getAttribute('title'), '在系统资源管理器中打开项目目录')
+  assert.equal(await button.evaluate(node => getComputedStyle(node).textDecorationLine), 'underline')
+  const hoverColor = await page.evaluate(() => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--brand-ink)'
+    document.body.append(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  })
+  await button.hover()
+  await page.waitForFunction(color => getComputedStyle(document.querySelector('.project-directory-path')!).color === color, hoverColor)
+  const first = new Promise<void>(resolve => { called = resolve })
+  await button.click()
+  await first
+  await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('.project-directory-path')?.disabled)
+  assert.deepEqual(calls, [`POST /api/config/projects/${project.id}/open-directory`])
+  assert.equal(await page.getByRole('alert').count(), 0)
+  fail = true
+  const second = new Promise<void>(resolve => { called = resolve })
+  await button.click()
+  await second
+  const alert = page.getByRole('alert')
+  await alert.getByText('无法在系统资源管理器中打开项目目录：测试失败', { exact: true }).waitFor()
+  assert.equal(await button.isDisabled(), false)
+})

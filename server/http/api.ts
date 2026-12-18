@@ -47,7 +47,7 @@ import { sessionContextUsage } from '../run/session-context-usage.ts'
 import { events, json, publicRun, send, taskNoticeEvents, taskRequestLimit } from './respond.ts'
 import { taskReviewSchema } from '../../shared/schemas.ts'
 import { attentionContinuations, setTaskAttentionResolved, taskAttention } from '../run/task-attention.ts'
-import { defaultSkillCatalog } from '../skills.ts'
+import { defaultSkillCatalog, openWithDefaultApp } from '../skills.ts'
 import type { SkillCatalog } from '../skills.ts'
 
 export type ApiDeps = {
@@ -474,6 +474,14 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     const { mimeType, bytes } = store.readProjectIcon(action)
     res.writeHead(200, { 'Content-Type': mimeType, 'Cache-Control': 'no-store' })
     return res.end(bytes)
+  }
+  if (section === 'config' && id === 'projects' && action && requestId === 'open-directory' && parts.length === 5 && req.method === 'POST') {
+    const project = store.getConfig('projects', action)
+    if (!project) throw HttpError.coded(404, 'project_missing')
+    const directory = await projectDirectory(project.directory)
+    try { await openWithDefaultApp(directory) }
+    catch (error) { throw HttpError.coded(500, 'project_open', { detail: error instanceof Error ? error.message : String(error) }) }
+    return send(res, { opened: true })
   }
   if (section === 'config' && (id === 'projects' || id === 'iterations') && action && requestId === 'agent-guide'
     && parts.length === 5 && req.method === 'PUT') {

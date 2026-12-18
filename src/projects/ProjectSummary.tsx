@@ -1,11 +1,14 @@
 import { tr } from '../i18n/index.ts'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Archive, ArchiveRestore, ArrowLeft, CheckCircle2, ChevronDown, Milestone, Plus, Terminal, Trash2 } from 'lucide-react'
 import type { Iteration, IterationAction, Project, ProjectAction } from '../../shared/contracts.ts'
 import type { PlanSchedule } from '../../shared/plans.ts'
+import { request } from '../api.ts'
 import { ScheduleDates } from '../components/ScheduleDates.tsx'
 import { pageHash } from '../routes.ts'
 import { ItemActions } from '../components/config.tsx'
+import { ErrorLine, message } from '../components/ui.tsx'
 import { ProjectIcon } from './ProjectIcon.tsx'
 import { projectDeadlineLabel } from './project-overview.ts'
 
@@ -76,8 +79,20 @@ export function ProjectSummary({ project, projectArchived, projectBusy, activeIt
   today: string; onChangeProject: (item: Project, action: ProjectAction) => Promise<void>; onEdit: () => void; onDelete: () => void
 }) {
   const projectArchivedAt = project.archivedAt
+  const [openingDirectory, setOpeningDirectory] = useState(false)
+  const [directoryError, setDirectoryError] = useState('')
+  async function openDirectory() {
+    if (openingDirectory) return
+    setOpeningDirectory(true)
+    setDirectoryError('')
+    try { await request(`/config/projects/${encodeURIComponent(project.id)}/open-directory`, 'POST') }
+    catch (error) { setDirectoryError(message(error)) }
+    finally { setOpeningDirectory(false) }
+  }
   return <section className="panel project-summary"><div className="section-icon"><ProjectIcon project={project} size={21} /></div><div className="project-info">
-    <div className="action-row"><h2>{project.name}</h2>{projectArchived && <span className="chip">{tr('common.archived')}</span>}</div><p className="mono path">{project.directory}</p>
+    <div className="action-row"><h2>{project.name}</h2>{projectArchived && <span className="chip">{tr('common.archived')}</span>}<button type="button" className="project-directory-path mono path" disabled={openingDirectory}
+        title={tr('projects.openProjectDirectory')} onClick={() => void openDirectory()}>{project.directory}</button></div>
+    {directoryError && <ErrorLine text={directoryError} />}
     {!projectArchived && <div className="project-current-iteration">
       <span className="caption">{tr('projects.currentIteration')}</span>
       {activeIteration ? <><a href={pageHash('projects', project.id, activeIteration.id)}>{activeIteration.name}</a>

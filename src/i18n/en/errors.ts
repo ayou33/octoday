@@ -300,6 +300,7 @@ export default {
   projectAccess: "Cannot access project directory · {{path}}",
   templateValidation: "Optimized suggestion failed template validation · {{detail}}",
   skillOpen: "Cannot open the skill in the default application · {{detail}}",
+  projectOpen: "Cannot open the project directory in the file manager: {{detail}}",
   inputLimit: "API input exceeds {{limit}} characters per round. Narrow the task or adjust API settings.",
   cliMissing: "CLI for {{engine}} not found. Check Engines & APIs.",
   providerIncomplete: "{{provider}} returned incomplete text. Check model settings or retry later.",

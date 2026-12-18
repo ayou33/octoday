@@ -159,6 +159,7 @@ export default {
   onlineContentIsAccessedOnlyWhen: "Online content is accessed only when testing.",
   onlyTheLinkIsIncludedBy: "Only the link is included by default. Enable this to try reading the page during task preparation. Provider APIs also follow the delivery setting below.",
   openAnExistingProjectFromThe: "Open an existing project from the sidebar.",
+  openProjectDirectory: "Open project directory in file manager",
   optionalTellTheAgentWhatTo: "Optional. Tell the agent what to focus on.",
   originalDeadline: "Original deadline",
   originalFactRemovedOrDisabled: "Original fact removed or disabled",
