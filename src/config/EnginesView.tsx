@@ -1,9 +1,9 @@
 import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
-import { Cable, CircleCheck, CircleDashed, CircleHelp, CircleX, LoaderCircle, LogIn, Plus, Terminal, TriangleAlert, Unplug } from 'lucide-react'
+import { Bot, Cable, CircleCheck, CircleDashed, CircleHelp, CircleX, Code2, Github, LoaderCircle, LogIn, MousePointer2, Orbit, Plus, Sparkles, Terminal, TriangleAlert, Unplug } from 'lucide-react'
 import { engineGuides, engineHealthStatus, engineProviders } from '../../shared/engines.ts'
-import type { ApprovalMode } from '../../shared/engines.ts'
+import type { ApprovalMode, Provider } from '../../shared/engines.ts'
 import type { Engine, EngineAvailability, EngineHealth } from '../../shared/contracts.ts'
 import { request } from '../api.ts'
 import { ApprovalOptions, DisclosureSummary, Empty, ExternalLink, Field, SectionHeading, engineChoices, message } from '../components/ui.tsx'
@@ -16,6 +16,10 @@ import { Editor, ItemActions, blankEngine, modes, remove } from '../components/c
 import type { Props } from '../components/config.tsx'
 
 type EngineCheck = EngineHealth | { error: string } | 'loading'
+
+const providerIcons: Record<Provider, typeof Terminal> = {
+  cursor: MousePointer2, codex: Bot, claude: Sparkles, copilot: Github, opencode: Code2, antigravity: Orbit,
+}
 
 const engineStatuses = {
   idle: { get label() { return tr('config.notChecked') }, icon: CircleDashed }, loading: { get label() { return tr('config.checking') }, icon: LoaderCircle },
@@ -48,6 +52,7 @@ function EngineRow({ engine, local, projectId, projects, refresh, onEdit, onDele
       if (!projectId) void refresh().catch(() => {})
     } catch (error) {
       setLatest({ error: message(error) })
+      setExpanded(true)
     }
   }
 
@@ -68,8 +73,10 @@ function EngineRow({ engine, local, projectId, projects, refresh, onEdit, onDele
       tone: health.sessionReady ? 'ready' : health.sessionReady === false ? 'error' : 'idle' }] : []),
   ]
   const note = check && check !== 'loading' && 'error' in check ? check.error : health?.message && serverMessage(health.message)
+  const ProviderIcon = providerIcons[engine.provider] ?? Terminal
+  const executableLine = [health?.version, executable].filter(Boolean).join(' · ')
   return <article className="settings-row" aria-label={engine.name}>
-    <div className="list-row engine-row"><div className="list-icon"><Terminal size={17} /></div><div className="list-description">
+    <div className="list-row engine-row quiet-actions"><div className="list-icon"><ProviderIcon size={17} aria-hidden="true" /></div><div className="list-description">
       <strong><span>{engine.name}</span>{engine.name !== guide.name && <span className="chip">{guide.name}</span>}
         <span className={`engine-badge engine-tone-${status}`} role="status"><Icon size={14} aria-hidden="true" />{label}</span></strong>
       <div className="ellipsis muted">{guide.model === 'cursor' && engine.model.toLowerCase() === 'auto' ? 'Auto' : engine.model || tr('config.cliDefaultModel')}{engine.effort && ' · ' + effortLabel(engine.effort)} · {modes[engine.mode]} · {executable ? tr('config.localCliFound') : engine.executable || tr('config.detectCli')}</div></div>
@@ -87,8 +94,8 @@ function EngineRow({ engine, local, projectId, projects, refresh, onEdit, onDele
         <dt>{item.name}</dt><dd>{item.label}</dd>
       </div>)}</dl>}
       {note && <p className={`engine-note engine-tone-${status}`}>{note}</p>}
-      {health?.workingDirectory && <p className="mono path" title={health.workingDirectory}>{health.workingDirectory}</p>}
-      {executable && <p className="mono path">{[health?.version, executable].filter(Boolean).join(' · ')}</p>}
+      {health?.workingDirectory && <p className="mono path engine-path" title={health.workingDirectory}>{health.workingDirectory}</p>}
+      {executable && <p className="mono path engine-path" title={executableLine}>{executableLine}</p>}
       <details className="engine-guide" open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
         <DisclosureSummary>{tr('config.connectionHelp')}</DisclosureSummary>
         <div className="engine-guide-body">
@@ -117,7 +124,7 @@ export function EnginesView({ catalog, refresh }: Props) {
     <SectionHeading title={tr('common.enginesApis')} description={tr('config.enginesDescription')} />
     <div className="stack">
       <section className="panel"><div className="panel-header"><div className="icon-heading"><div className="section-icon"><Cable size={20} /></div><div><h2>{tr('common.localAgents')}</h2><p>{tr('config.engineOrderHint')}</p></div></div><button className="button" onClick={() => setEngineEdit(blankEngine)}><Plus size={16} />{tr('config.addConfiguration')}</button></div>
-        {!!catalog.projects.length && <div className="preference-fields"><Field label={tr('config.testDirectory')} detail={tr('config.chooseAProjectToVerifySession')}>
+        {!!catalog.projects.length && <div className="preference-fields engine-directory-filter"><Field label={tr('config.testDirectory')} detail={tr('config.chooseAProjectToVerifySession')}>
           <select value={projectId} onChange={event => setSelectedProject(event.target.value)}>
             <option value="">{tr('config.workspaceDirectory')}</option>{catalog.projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
           </select>

@@ -497,7 +497,11 @@ export default function HelpContent() {
             <li>Status refreshes automatically after authorization. Look for Ready. Start a new session if your existing session has not loaded the tools. If the browser does not open, run the login command manually in the same directory and refresh.</li>
             <li>For Approval needed or Disabled, review trust or enable the server in Cursor CLI in that directory. Manage IDs with special characters manually in the CLI. OctoDay does not store or copy authorization credentials between directories.</li>
           </ol>
-          <p className="help-text">The page briefly reuses the latest CLI path check. After installation or relocation, click Check connection to search immediately and verify protocol and authentication. Enter custom executable paths manually.</p>
+          <p className="help-text">The page briefly reuses the latest CLI path check. After installation or relocation, click Check connection to search immediately and verify protocol and authentication. Enter custom executable paths manually. Connection help stays collapsed by default and expands automatically when the CLI is missing, sign-in is required or a check fails; commands appear in a separate code block with a copy icon at the end.</p>
+          <ul className="help-list">
+            <li>When projects exist, Connection check directory appears at the top of the local agents card. Choose a project to verify the session in that directory, or leave it as the workbench directory. Local engine rows use different icons by type, and edit and delete icons stand out on hover or keyboard focus.</li>
+            <li>Engines not checked yet show a quieter Not checked status. After checking, connection, protocol, authentication and project session results appear. Executable and working directory paths use lighter secondary text; hover for the full path.</li>
+          </ul>
           <div className="help-table-wrap">
             <table className="help-table">
               <thead><tr><th scope="col">Engine</th><th scope="col">Sign-in checks</th></tr></thead>
@@ -523,7 +527,7 @@ export default function HelpContent() {
         <section className="help-subsection">
           <h3>Provider APIs</h3>
           <ul className="help-list">
-            <li>Provider APIs store models, uses and encrypted API keys. Each row supports editing, connection checks and deletion. Uses determine availability for task execution, prompt optimization or both.</li>
+            <li>Provider APIs store models, uses and encrypted API keys. Each row supports editing, connection checks and deletion. Uses determine availability for task execution, prompt optimization or both. Profiles with the default name show Provider · Model as the title and only reasoning effort and uses in the subtitle; custom names keep provider, model, effort and uses in the subtitle.</li>
           <li>The refresh icon next to Model fetches models using the newly entered API key or, if blank, the saved key for this profile and provider. The result appears to the right of the icon. Presets and manual model IDs remain available if fetching fails. A listed model may not support the current task.</li>
           <li>Reasoning effort depends on known model capabilities. Some models only support an on/off switch. Unknown models retain the existing request defaults. The reset icon to the right of the reasoning effort selector restores the first provider preset and default effort. Save to apply. Keys and execution limits are preserved.</li>
             <li>When adding or editing a provider in Engines &amp; APIs, independently set per-attempt rounds and cumulative tokens, and per-round input characters and output tokens. Blank defaults impose no OctoDay limit. Provider and model limits still apply. Each start or retry reads current settings. API usage and execution limits in task details shows consumption and this attempt’s settings.</li>

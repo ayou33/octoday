@@ -757,6 +757,18 @@
 .settings-row { min-width: 0; }
 .engine-row { gap: 12px; }
 .engine-actions { flex-shrink: 0; }
+.preference-fields.engine-directory-filter { padding-bottom: 14px; }
+.engine-directory-filter .field { display: grid; grid-template-columns: max-content minmax(0, 320px); align-items: center; gap: 6px 12px; }
+.engine-directory-filter .field > select { width: 100%; }
+.engine-directory-filter .field > small { grid-column: 1 / -1; }
+@media (min-width: 1100px) {
+  .engine-directory-filter .field { grid-template-columns: max-content minmax(0, 320px) minmax(240px, 1fr); }
+  .engine-directory-filter .field > small { grid-column: 3; grid-row: 1; }
+}
+@media (max-width: 560px) {
+  .preference-fields.engine-directory-filter { padding-inline: 14px; }
+  .engine-directory-filter .field { grid-template-columns: minmax(0, 1fr); }
+}
 .commands-view { gap: 12px; }
 .commands-tabs {
   display: inline-flex;
@@ -962,6 +974,9 @@ details[open] > .commands-fold-summary > .disclosure-chevron { transform: rotate
   border-radius: 999px;
 }
 .engine-badge.engine-tone-loading svg { animation: spin 1s linear infinite; }
+.engine-badge.engine-tone-idle { padding: 3px 0; background: transparent; border-color: transparent; color: var(--muted-2); font-weight: 600; }
+.engine-badge.engine-tone-idle svg { opacity: .8; }
+.engine-path { color: var(--muted-2); font-size: 11.5px; line-height: 1.5; }
 
 .health-details { display: grid; gap: 8px; padding: 8px 20px 16px 66px; color: var(--muted); font-size: 12px; }
 .engine-diagnostics { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
@@ -979,19 +994,33 @@ details[open] > .commands-fold-summary > .disclosure-chevron { transform: rotate
 .engine-note { color: var(--engine-fg); font-size: 12px; overflow-wrap: anywhere; }
 .engine-guide-body { display: grid; gap: 9px; margin-top: 8px; padding: 11px 13px; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: var(--radius-md); }
 .engine-guide-body .external { justify-self: start; }
-.engine-command { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; }
+.engine-command { display: grid; gap: 4px; min-width: 0; }
 .engine-command > span { color: var(--muted); font-size: 11.5px; }
-.engine-command code {
-  max-width: 100%;
-  padding: 5px 8px;
+.engine-command-code {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 6px 6px 9px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+}
+.engine-command-code code {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
   color: var(--ink-2);
   font-size: 11.5px;
-  background: var(--surface-3);
-  border-radius: var(--radius-xs);
+  line-height: 1.55;
+  background: none;
+  border-radius: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: all;
 }
+.engine-command-copy { flex: none; min-width: 30px; min-height: 30px; width: 30px; height: 30px; }
 .missing-engines { border-top: 1px solid var(--line); }
 .missing-engines > summary { padding: 13px 20px; }
 .missing-engines > summary .chip { margin-left: 6px; }

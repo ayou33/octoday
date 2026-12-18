@@ -13,9 +13,13 @@ export function EngineCommand({ label, command, executable, codexHome }: {
   const profile = codexHome ? (powershell ? '$env:CODEX_HOME = ' + quote(codexHome) + '\n' : 'CODEX_HOME=' + quote(codexHome) + ' ') : ''
   const text = profile + invoke
 
-  return <div className="engine-command"><span>{label}</span><code>{text}</code>
-    <CopyButton className="button compact" label={tr('components.copyCommand')} text={text} onStart={() => setCopyError('')}
-      onError={() => setCopyError(tr('components.selectTheCommandToCopyIt'))} />
+  return <div className="engine-command"><span>{label}</span>
+    <div className="engine-command-code">
+      <code>{text}</code>
+      <CopyButton className="icon-button engine-command-copy" label={tr('components.copyCommand')} title={tr('components.copyCommand')}
+        text={text} hideLabel iconSize={15} onStart={() => setCopyError('')}
+        onError={() => setCopyError(tr('components.selectTheCommandToCopyIt'))} />
+    </div>
     {copyError && <span className="caption" role="status">{copyError}</span>}
   </div>
 }

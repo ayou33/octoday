@@ -3,8 +3,8 @@ import { effortLabel } from '../i18n/effort.ts'
 import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
-import { Activity, Braces, Pencil, Plus, Trash2 } from 'lucide-react'
-import { optimizerProviderOptions, promptOptimizerProviders } from '../../shared/prompt-optimizer.ts'
+import { Braces, Pencil, Plus, Trash2 } from 'lucide-react'
+import { modelApiName, optimizerProviderOptions, promptOptimizerProviders } from '../../shared/prompt-optimizer.ts'
 import type { ModelApiExecutionLimits, ModelApiHealth, ModelApiProfile, ModelApiPurpose, PromptOptimizerProvider } from '../../shared/prompt-optimizer.ts'
 import { request } from '../api.ts'
 import { Check, Dialog, EditForm, Empty, Field, message } from '../components/ui.tsx'
@@ -63,17 +63,22 @@ function ModelApiRow({ profile, edit, refresh }: { profile: ModelApiProfile; edi
     finally { setBusy(false) }
   }
   const provider = optimizerProviderOptions[profile.provider].label
-  return <article className="list-row" aria-label={profile.name}>
+  const defaultName = profile.name === modelApiName(profile)
+  const subtitle = [...(defaultName ? [] : [provider, profile.model]), ...(profile.effort ? [effortLabel(profile.effort)] : []),
+    purposes[profile.purpose ?? 'both']].join(' · ')
+  return <article className="list-row model-api-row quiet-actions" aria-label={profile.name}>
     <div className="list-icon"><Braces size={18} /></div>
-    <div className="list-description"><strong>{profile.name}</strong><div className="mono ellipsis muted">{provider} · {profile.model}{profile.effort && ' · ' + effortLabel(profile.effort)} · {purposes[profile.purpose ?? 'both']}</div>
+    <div className="list-description"><strong>{profile.name}</strong><div className="mono ellipsis muted">{subtitle}</div>
       {health && <p className="caption" role="status"><strong>{healthLabels[health.status]}</strong> {serverMessage(health.message)}{health.elapsedMs > 0 && ` · ${health.elapsedMs} ms`}</p>}
       {error && <p className="caption" role="status">{error}</p>}
     </div>
     <span className="chip">{profile.hasApiKey ? tr('config.keySaved') : tr('config.keyRequired')}</span>
     <button className="button compact" disabled={busy || !profile.hasApiKey} title={tr('config.sendAShortTestToThe')}
-      onClick={() => void check()}><Activity size={15} />{busy ? tr('config.checkingProgress') : tr('config.testApiConnection')}</button>
-    <button className="icon-button" disabled={busy} aria-label={tr('config.editProvider', { name: profile.name })} onClick={() => { setChecked(undefined); edit() }}><Pencil size={16} /></button>
-    <button className="icon-button" disabled={busy} aria-label={tr('config.removeProvider', { name: profile.name })} onClick={() => void remove()}><Trash2 size={16} /></button>
+      onClick={() => void check()}>{busy ? tr('config.checkingProgress') : tr('config.testApiConnection')}</button>
+    <button className="icon-button" disabled={busy} aria-label={tr('config.editProvider', { name: profile.name })} title={tr('config.editProvider', { name: profile.name })}
+      onClick={() => { setChecked(undefined); edit() }}><Pencil size={16} /></button>
+    <button className="icon-button danger-icon" disabled={busy} aria-label={tr('config.removeProvider', { name: profile.name })} title={tr('config.removeProvider', { name: profile.name })}
+      onClick={() => void remove()}><Trash2 size={16} /></button>
   </article>
 }
 
