@@ -1,7 +1,9 @@
 @import './assets/fonts/harmonyos-sans-sc/harmonyos-sans-sc.css';
 @import './styles/tokens.css';
+@import './styles/base.css';
 @import './styles/layout.css';
 @import './styles/views.css';
 @import './styles/run.css';
 @import './styles/responsive.css';
 @import './styles/task-notifications.css';
+@import './styles/utilities.css';

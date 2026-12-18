@@ -17,6 +17,13 @@
 - 使用 `pnpm build` 检查类型和构建。可用 `node --test` 执行所改模块的纯逻辑测试，例如 `tests/run-summary.test.ts`、`tests/run-text.test.ts` 和 `tests/plan-summary.test.ts`。
 - `pnpm test` 和 `pnpm test:browser` 都包含通过 [测试辅助函数](tests/support.ts) 启动临时 OctoDay 服务的集成测试。满足上述隔离条件时，Agent 可自行运行这两类测试并清理测试实例。
 
+## 样式分层与复用
+
+- 样式按「Token → 基础元素 → 共享组件/结构 → 功能自定义 → 工具类」组织：`src/styles/tokens.css` 定义颜色、间距、字号、控件尺寸和阴影；`base.css` 只放全局元素默认样式；`layout.css` 维护按钮、表单、面板、列表、状态等通用组件；`views.css`、`run.css`、`plans.css`、`help.css` 等只保留页面或功能特有布局。
+- 新样式优先复用已有 token 和共享组件类（`.button`、`.panel`、`.field`、`.chip`、`.action-row`、`.list-row`、`.quiet-actions` 等），单职责原子类放在 `utilities.css`，使用 `.u-` 前缀。不要把同一组样式复制到多个页面；跨页面重复的行为提炼为共享类或在基础层维护。
+- 功能自定义样式使用模块前缀或单类选择器，避免直接覆盖全局元素和层层提高 specificity。只有确实需要局部优先级的覆盖才写成更高特异性的组合选择器，优先通过调整基础层或共享类解决。
+- 样式改动后运行 `pnpm build`，涉及交互、布局或视觉状态的修改同时运行对应的 `tests/browser/` 测试并检查桌面与窄屏布局。
+
 ## 界面布局稳定性
 
 动态元素显示、更新或消失时，尽量保持周围内容和操作控件的位置稳定。优先在原位置更新状态，必要时预留空间。检查桌面和窄屏下加载、成功、失败及清空状态，避免内容抖动。

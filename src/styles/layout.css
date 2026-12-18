@@ -1,65 +1,4 @@
 /* ==========================================================================
-   Base
-   ========================================================================== */
-
-*,
-*::before,
-*::after { box-sizing: border-box; }
-
-html { -webkit-text-size-adjust: 100%; }
-
-body {
-  margin: 0;
-  min-width: 320px;
-  background: var(--canvas);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-}
-
-h1, h2, h3, p { margin: 0; }
-h1 {
-  font-size: 30px;
-  font-weight: 720;
-  line-height: 1.18;
-  text-wrap: balance;
-}
-h2 { font-size: 16px; font-weight: 680; line-height: 1.35; }
-h3 { font-size: 14.5px; font-weight: 650; line-height: 1.4; }
-small { font-size: 11.5px; }
-
-a { color: var(--brand-ink); text-underline-offset: 3px; }
-a:hover { text-decoration-color: currentColor; }
-
-svg { flex-shrink: 0; vertical-align: middle; }
-pre, code, .mono { font-family: var(--font-mono); }
-pre { margin: 0; }
-
-button, input, select, textarea { font: inherit; }
-button { cursor: pointer; }
-button:disabled { cursor: default; opacity: .5; }
-
-:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; border-radius: var(--radius-xs); }
-
-::selection { background: var(--brand-tint-2); color: var(--brand-ink); }
-
-/* Scrollbars */
-* { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb {
-  background-color: var(--scroll-thumb);
-  border: 3px solid transparent;
-  border-radius: 999px;
-  background-clip: padding-box;
-}
-::-webkit-scrollbar-thumb:hover { background-color: var(--muted-2); background-clip: padding-box; }
-
-/* ==========================================================================
    App shell
    ========================================================================== */
 
@@ -330,11 +269,11 @@ button:disabled { cursor: default; opacity: .5; }
 .section-heading h1 { font-size: clamp(25px, 2.4vw, 30px); }
 .section-heading p { max-width: 64ch; margin-top: 9px; color: var(--muted); font-size: 13.5px; }
 
-.heading-actions, .action-row, .item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.heading-actions, .action-row, .item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .item-actions { justify-content: flex-end; gap: 2px; flex-shrink: 0; }
 .icon-heading { display: flex; align-items: center; gap: 11px; }
 
-.stack { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.stack { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 .muted, .caption { color: var(--muted); }
 .caption { font-size: 12px; }
 .path { overflow-wrap: anywhere; }
@@ -343,7 +282,6 @@ button:disabled { cursor: default; opacity: .5; }
 
 /* ==========================================================================
    Buttons
-.icon-button.warn-icon:hover:not(:disabled) { background: var(--warn-soft); color: var(--warn); }
    ========================================================================== */
 
 .button {
@@ -352,7 +290,7 @@ button:disabled { cursor: default; opacity: .5; }
   justify-content: center;
   gap: 7px;
   flex-shrink: 0;
-  min-height: 38px;
+  min-height: var(--control-lg);
   padding: 0 14px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
@@ -384,11 +322,12 @@ button:disabled { cursor: default; opacity: .5; }
   color: var(--on-brand);
   background-image: linear-gradient(180deg, var(--primary-hover-1), var(--primary-hover-2));
 }
-.button.compact { min-height: 32px; padding: 0 11px; font-size: 12.5px; border-radius: 9px; text-decoration: none; }
+.button.compact { min-height: var(--control-md); padding: 0 11px; font-size: var(--text-base); border-radius: var(--radius-md); text-decoration: none; }
 .button.plain { border-color: transparent; background: transparent; box-shadow: none; color: var(--brand-ink); }
 .copy-feedback { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .button.danger { border-color: var(--danger-line); background: var(--danger-soft); color: var(--danger); }
 .button.danger:hover:not(:disabled) { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+.button.danger:disabled { border-color: var(--line); background: var(--surface-2); color: var(--muted-2); }
 
 .icon-button, .back-button {
   display: inline-flex;
@@ -401,9 +340,10 @@ button:disabled { cursor: default; opacity: .5; }
   color: var(--muted);
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-.icon-button { min-width: 32px; min-height: 32px; padding: 0; }
+.icon-button { min-width: var(--control-sm); min-height: var(--control-sm); padding: 0; }
 .icon-button:hover:not(:disabled) { background: var(--surface-3); color: var(--ink-2); }
 .icon-button.danger-icon:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+.icon-button.warn-icon:hover:not(:disabled) { background: var(--warn-soft); color: var(--warn); }
 .back-button {
   padding: 6px 9px;
   margin: 0 0 14px -9px;
@@ -553,7 +493,7 @@ select {
 .checkbox { display: flex; align-items: flex-start; gap: 8px; color: var(--ink-3); font-size: 12.5px; cursor: pointer; }
 .checkbox input { margin: 3px 0 0; flex: 0 0 auto; }
 
-.form-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.form-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 
 .optional-fields { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 9px 11px; background: var(--surface-inset); }
 .optional-fields[open] { background: var(--surface); }
@@ -869,6 +809,11 @@ th.history-group { color: var(--ink-3); text-align: left; }
 .status--stopped { --st-soft: var(--surface-2); --st-ink: var(--ink-3); --st-line: var(--line-strong); }
 
 .chip { padding: 2px 8px; font-size: 11px; font-weight: 600; background: var(--surface-3); color: var(--ink-3); }
+.chip.ok { color: var(--ok); background: var(--ok-soft); }
+.chip.warn { color: var(--warn); background: var(--warn-soft); }
+.chip.danger { color: var(--danger); background: var(--danger-soft); }
+.chip.info { color: var(--info); background: var(--info-soft); }
+.chip.violet { color: var(--violet); background: var(--violet-soft); }
 .chip svg { opacity: .8; }
 
 .history-match { overflow-wrap: anywhere; white-space: normal; }

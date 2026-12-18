@@ -1,0 +1,88 @@
+/* ==========================================================================
+   Utilities
+   Single-purpose atomic helpers and shared behaviour primitives.
+   Built on tokens.css; use them for new markup and refactors to avoid
+   duplicating declarations in feature stylesheets.
+   ========================================================================== */
+
+/* Display & layout */
+.u-flex { display: flex; }
+.u-inline-flex { display: inline-flex; }
+.u-grid { display: grid; }
+.u-hidden { display: none; }
+.u-flex-wrap { flex-wrap: wrap; }
+.u-flex-nowrap { flex-wrap: nowrap; }
+.u-flex-1 { flex: 1 1 0%; }
+.u-min-w-0 { min-width: 0; }
+.u-w-full { width: 100%; }
+.u-items-start { align-items: flex-start; }
+.u-items-center { align-items: center; }
+.u-justify-start { justify-content: flex-start; }
+.u-justify-center { justify-content: center; }
+.u-justify-between { justify-content: space-between; }
+.u-justify-end { justify-content: flex-end; }
+
+/* Spacing */
+.u-gap-1 { gap: var(--space-1); }
+.u-gap-2 { gap: var(--space-2); }
+.u-gap-3 { gap: var(--space-3); }
+.u-gap-4 { gap: var(--space-4); }
+.u-gap-5 { gap: var(--space-5); }
+.u-mt-1 { margin-top: var(--space-1); }
+.u-mt-2 { margin-top: var(--space-2); }
+.u-mt-3 { margin-top: var(--space-3); }
+.u-mt-4 { margin-top: var(--space-4); }
+.u-p-3 { padding: var(--space-3); }
+.u-p-4 { padding: var(--space-4); }
+.u-px-3 { padding-inline: var(--space-3); }
+.u-px-4 { padding-inline: var(--space-4); }
+.u-py-2 { padding-block: var(--space-2); }
+.u-py-3 { padding-block: var(--space-3); }
+
+/* Typography */
+.u-mono { font-family: var(--font-mono); }
+.u-muted { color: var(--muted); }
+.u-caption { color: var(--muted); font-size: var(--text-sm); }
+.u-text-xs { font-size: var(--text-xs); }
+.u-text-sm { font-size: var(--text-sm); }
+.u-text-md { font-size: var(--text-md); }
+.u-tabular { font-variant-numeric: tabular-nums; }
+.u-nowrap { white-space: nowrap; }
+.u-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-break { overflow-wrap: anywhere; }
+
+/* Surfaces & borders */
+.u-surface { background: var(--surface); }
+.u-surface-2 { background: var(--surface-2); }
+.u-border { border: 1px solid var(--line); }
+.u-border-soft { border: 1px solid var(--line-soft); }
+.u-round-sm { border-radius: var(--radius-sm); }
+.u-round-md { border-radius: var(--radius-md); }
+.u-round-lg { border-radius: var(--radius-lg); }
+.u-round-pill { border-radius: var(--radius-pill); }
+.u-shadow-xs { box-shadow: var(--shadow-xs); }
+.u-shadow-sm { box-shadow: var(--shadow-sm); }
+
+/* Accessibility */
+.u-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Behaviour primitive: quiet row/card actions reveal on hover or keyboard focus. */
+.quiet-actions .icon-button {
+  opacity: var(--quiet-opacity);
+  transition: opacity var(--dur) var(--ease), background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.quiet-actions:hover .icon-button,
+.quiet-actions:focus-within .icon-button { opacity: 1; }
+@media (hover: none) {
+  .quiet-actions .icon-button { opacity: 1; }
+}

@@ -112,6 +112,43 @@
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 18px;
+  --radius-pill: 999px;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Type scale */
+  --text-xs: 11.5px;
+  --text-sm: 12px;
+  --text-base: 12.5px;
+  --text-md: 13px;
+  --text-lg: 14px;
+  --text-xl: 15px;
+  --text-2xl: 18px;
+
+  /* Controls & icons */
+  --control-xs: 28px;
+  --control-sm: 32px;
+  --control-md: 34px;
+  --control-lg: 38px;
+  --icon-sm: 15px;
+  --icon-md: 17px;
+  --icon-lg: 20px;
+
+  /* Interaction */
+  --disabled-opacity: .5;
+  --quiet-opacity: .55;
+
+  /* Layering */
+  --z-sticky: 10;
+  --z-popover: 20;
+  --z-dialog: 30;
 
   /* Elevation */
   --shadow-xs: 0 1px 1px rgba(15, 23, 42, .05);
