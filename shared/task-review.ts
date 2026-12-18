@@ -53,7 +53,7 @@ export function deliveryCounts(delivery: TaskDelivery) {
 export function deliveryLabel(delivery: TaskDelivery) {
   const { remaining, total, blockedStages } = deliveryCounts(delivery)
   return [
-    remaining ? `人工验收 · ${remaining} 项待处理` : total ? '人工验收全部通过' : '未配置人工验收',
+    remaining ? `人工验收 · ${remaining} 项待处理` : total ? '人工验收全部通过' : '',
     blockedStages ? `${blockedStages} 个阶段需核对` : '',
   ].filter(Boolean).join(' · ')
 }

@@ -807,6 +807,7 @@ export class Store {
       if (!source || !runs.length) return []
       const delivery = includeRounds && (source.openReviewIds || source.stageNeedsReview || runs.some(run => run.stageNeedsReview))
         ? this.taskDelivery(runs[0].id) : undefined
+      const deliveryText = delivery ? deliveryLabel(delivery) : ''
       let planStatus = (source.iterationId ? row?.iteration_plan_status : row?.due_date ? row.task_plan_status : undefined) as PlanStatus | null | undefined
       if (!source.iterationId && row?.due_date && !planStatus) {
         const latest = latestForPlan.get(root) ?? runs[0]
@@ -820,7 +821,7 @@ export class Store {
       const inheritedArchive: InheritedArchive | undefined = source.archivedAt ? undefined
         : typeof row?.project_archived_at === 'string' ? { kind: 'project', archivedAt: row.project_archived_at }
         : typeof row?.iteration_archived_at === 'string' ? { kind: 'iteration', archivedAt: row.iteration_archived_at } : undefined
-      return [{ source, runs, ...(inheritedArchive && { inheritedArchive }), forkCount: Number(forks?.count ?? 0), ...(delivery && { delivery: deliveryLabel(delivery) }),
+      return [{ source, runs, ...(inheritedArchive && { inheritedArchive }), forkCount: Number(forks?.count ?? 0), ...(deliveryText && { delivery: deliveryText }),
         ...(planStatus && { planStatus }), ...(planEndDate && { planEndDate }) }]
     })
   }

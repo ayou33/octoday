@@ -6,13 +6,23 @@ import { setTaskAttentionResolved, taskAttention } from '../server/run/task-atte
 import { Store } from '../server/storage/index.ts'
 import type { Dispatch, Run, RunState } from '../shared/contracts.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
-import { deliveryPath, reviewImageId, taskAttentionPath } from '../shared/task-review.ts'
+import { deliveryLabel, deliveryPath, reviewImageId, taskAttentionPath } from '../shared/task-review.ts'
 import { readRoute } from '../src/routes.ts'
 import { taskNotificationPath } from '../shared/task-notifications.ts'
 import { harness } from './support.ts'
 
 const screenshot = { mimeType: 'image/png',
   data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jq2kAAAAASUVORK5CYII=' } as const
+
+test('交付摘要跳过未配置人工验收的默认文案', () => {
+  assert.equal(deliveryLabel({ rootId: 'r', items: [], blockers: [] }), '')
+  assert.equal(deliveryLabel({
+    rootId: 'r', items: [], blockers: [{ runId: 'r', stage: 0, attempt: 1, name: '检查', message: '文件未能核对', kind: 'files' }],
+  }), '1 个阶段需核对')
+  assert.equal(deliveryLabel({
+    rootId: 'r', items: [{ id: 'i', text: '核对', runId: 'r', runStatus: 'succeeded' }], blockers: [],
+  }), '人工验收 · 1 项待处理')
+})
 
 test('用户验收贯穿草稿、提示词、证据和指定项续改，待办跟随当前处理任务', async t => {
   const h = await harness()

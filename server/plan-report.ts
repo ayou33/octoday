@@ -74,7 +74,8 @@ export async function buildPlanReport(store: Store, input: ReportInput, origin: 
     const delivery = taskChainDelivery(root, group.map(record => record.run), run)
     const { remaining, blockedStages } = deliveryCounts(delivery)
     const needsReview = !!(remaining || blockedStages)
-    const statusLabel = status === 'succeeded' ? `已执行 · ${deliveryLabel(delivery)}` : statusLabels[status]
+    const deliveryText = deliveryLabel(delivery)
+    const statusLabel = status === 'succeeded' ? (deliveryText ? `已执行 · ${deliveryText}` : '已执行') : statusLabels[status]
     const item = { id: run.id, title, status: statusLabel, dueDate, checks: [...new Set(checks)] }
     if (status === 'succeeded' && !needsReview) {
       if (changedInRange) completed.push(item)

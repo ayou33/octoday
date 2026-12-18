@@ -86,9 +86,10 @@ export class ScheduledTasks {
       const rootId = String(row.root_id)
       const delivery = deliveries.get(rootId) ?? taskChainDelivery(run, [run])
       const { remaining, blockedStages } = deliveryCounts(delivery)
+      const deliveryText = deliveryLabel(delivery)
       return { rootId, runId: run.id, projectId: String(row.project_id), title: String(row.title),
         dueDate: String(row.due_date), status: run.status, ...(typeof row.plan === 'string' && { plan: JSON.parse(row.plan) as Run['taskPlan'] }),
-        delivery: deliveryLabel(delivery), complete: run.status === 'succeeded' && !remaining && !blockedStages }
+        ...(deliveryText && { delivery: deliveryText }), complete: run.status === 'succeeded' && !remaining && !blockedStages }
     })
   }
 }

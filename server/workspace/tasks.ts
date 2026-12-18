@@ -45,10 +45,12 @@ function taskLink(hash: string, origin?: string) { return origin ? `${origin}/${
 function publicDelivery(delivery: TaskDelivery | undefined, origin?: string) {
   if (!delivery) return
   const { remaining, total, blockedStages } = deliveryCounts(delivery)
+  const label = deliveryLabel(delivery)
+  if (!label) return
   const item = delivery.items.find(item => item.review?.status !== 'passed')
   const blocker = delivery.blockers[0]
   const hash = item ? deliveryPath(item.runId, item.id) : blocker ? deliveryPath(blocker.runId, undefined, blocker) : deliveryPath(delivery.rootId)
-  return { remaining, total, blockedStages, label: deliveryLabel(delivery), href: taskLink(hash, origin) }
+  return { remaining, total, blockedStages, label, href: taskLink(hash, origin) }
 }
 
 function objective(run: Run) {
