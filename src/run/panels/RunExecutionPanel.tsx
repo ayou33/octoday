@@ -2,7 +2,7 @@ import { tr } from '../../i18n/index.ts'
 import { executionStatusLabels, approvalLabels } from '../../i18n/labels.ts'
 import { resultBlocker } from '../../../shared/result-blocker.ts'
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import type { Attempt, Catalog, Run, RunStatus } from '../../../shared/contracts.ts'
 import { isApiExecutor } from '../../../shared/contracts.ts'
@@ -18,6 +18,17 @@ import { DesktopHandoff } from '../DesktopHandoff.tsx'
 import { HandoffExportButton } from '../HandoffExport.tsx'
 import { ExtractExperience } from '../RunExperiences.tsx'
 import type { RunTab } from '../useRunActions.ts'
+
+function ExecMetaTip({ label, lines }: { label: string; lines?: string[] }) {
+  const tipId = useId()
+  if (!lines?.length) return <span className="run-exec-chip">{label}</span>
+  return <span className="run-exec-tip">
+    <span className="run-exec-chip" tabIndex={0} aria-describedby={tipId}>{label}</span>
+    <span id={tipId} className="run-exec-tooltip" role="tooltip">
+      {lines.map(line => <small key={line}>{line}</small>)}
+    </span>
+  </span>
+}
 
 function SessionIdCopy({ id, api }: { id: string; api: boolean }) {
   const [manualCopy, setManualCopy] = useState(false)
@@ -50,7 +61,8 @@ function SessionWaitControl({ deadlineAt, disabled, reset }: { deadlineAt: numbe
 }
 
 export function RunExecutionPanel({
-  executionState, stageHeading, stage, current, status, pending, hasProposal, sessionWait, busy, onResetWait, metaParts,
+  executionState, stageHeading, stage, current, status, pending, hasProposal, sessionWait, busy, onResetWait,
+  executorLabel, modelTipLines, taskTypeLabel, taskTypeTip, metaParts,
   timeTooltip, alert, canChangeApproval, run, liveStage, contextStage,
   desktopAttempt, catalog, selectedTurnId, canExtractExperience, stageIndex, attempt, onSelectAttempt, followOutput,
   focusTurn, activeTab, narrowedTurn, attemptKey, wholeAttempt, onToggleWholeAttempt, visibleTabs, diagnostics,
@@ -58,7 +70,8 @@ export function RunExecutionPanel({
 }: {
   executionState: RunStatus; stageHeading: string; stage: Run['stages'][number]; current?: Attempt; status: RunStatus
   pending?: Run['pending'][number]; hasProposal: boolean; sessionWait: Run['sessionWait'] | null; busy: boolean
-  onResetWait: () => void; metaParts: string[]; timeTooltip: string; alert?: ReturnType<typeof runAlert>
+  onResetWait: () => void; executorLabel?: string; modelTipLines?: string[]; taskTypeLabel?: string; taskTypeTip?: string
+  metaParts: string[]; timeTooltip: string; alert?: ReturnType<typeof runAlert>
   canChangeApproval: boolean; run: Run; liveStage?: Run['stages'][number]
   contextStage: number; desktopAttempt?: Attempt
   catalog: Catalog; selectedTurnId?: string; canExtractExperience: boolean; stageIndex: number; attempt: number
@@ -78,6 +91,8 @@ export function RunExecutionPanel({
         <Status status={status} blocker={blocked} label={pending && proposalApproval(pending) ? tr('run.proposalPending') : hasProposal ? tr('tasks.proposalReady') : executionStatusLabels[status]} announce />
         {sessionWait && <SessionWaitControl deadlineAt={sessionWait.deadlineAt} disabled={busy} reset={onResetWait} />}
       </div>
+      {executorLabel && <ExecMetaTip label={executorLabel} lines={modelTipLines} />}
+      {taskTypeLabel && <ExecMetaTip label={taskTypeLabel} lines={taskTypeTip ? [taskTypeTip] : undefined} />}
       {metaParts.length > 0 && <span className="run-exec-meta" title={`${metaParts.join(' · ')}\n${timeTooltip}`}>{metaParts.join(' · ')}</span>}
       <RunAlertBanner alert={alert} />
     </div><div className="action-row">

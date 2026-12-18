@@ -1,5 +1,5 @@
 import { tr, currentLocale } from '../i18n/index.ts'
-import { continuationLabels } from '../i18n/labels.ts'
+import { continuationLabels, taskTypeDefinition } from '../i18n/labels.ts'
 import { offeredProposal, proposalBody, proposalId } from '../../shared/proposal.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, ArrowRight, CircleCheck, CircleDashed, FlaskConical, Hourglass, Pencil, Play, Plus } from 'lucide-react'
@@ -13,6 +13,7 @@ import type { PromptOptimizerSettings } from '../../shared/prompt-optimizer.ts'
 import { createTaskSchedule, read, removeTaskSchedule, request, updateTaskSchedule } from '../api.ts'
 import { pollVisible } from '../poll-visible.ts'
 import { pageHash } from '../routes.ts'
+import { effortLabel } from '../i18n/effort.ts'
 import { engineCapabilities } from '../../shared/engines.ts'
 import { effectiveInstructionChoices } from '../rich-text/skill-readability.ts'
 import { Check, dateTime, Dialog, EditForm, Empty, ErrorLine, formatDuration, message, Status } from '../components/ui.tsx'
@@ -296,9 +297,17 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
     stageIndex, needsWrite, canImplement, resumeProposal, draftDirty,
   })
   const alert = runAlert({ run, attempt: current, actionError })
+  const modelSettings = current?.modelSettings
+  const modelTipLines = modelSettings ? [
+    `${tr('config.model')} · ${modelSettings.model || tr('config.cliDefaultModel')}`,
+    `${tr('config.effort')} · ${effortLabel(modelSettings.effort)}`,
+    modelSettings.sessionModel && `${tr('config.sessionModel')} · ${modelSettings.sessionModel}`,
+  ].filter(Boolean) as string[] : undefined
+  const taskTypeLabel = run.goal ? displayTaskType(run.taskType) : undefined
+  const taskTypeTip = run.goal
+    ? taskTypeDefinition(run.taskType)?.hint ?? (!run.taskType ? tr('tasks.automaticHint') : undefined)
+    : undefined
   const metaParts = [
-    stageSubtitle,
-    run.goal && displayTaskType(run.taskType),
     run.templateName,
     run.templateName && liveStage?.name && liveStage.name !== stage.name && tr('run.currentStage', { stage: liveStage.name }),
     liveAttempt && liveAttempt.number > 1 && tr('tasks.attemptNumber', { number: liveAttempt.number }),
@@ -503,6 +512,10 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
           sessionWait={sessionWait}
           busy={busy}
           onResetWait={() => void action('reset-session-wait', { requestId: sessionWait!.requestId })}
+          executorLabel={stageSubtitle}
+          modelTipLines={modelTipLines}
+          taskTypeLabel={taskTypeLabel}
+          taskTypeTip={taskTypeTip}
           metaParts={metaParts}
           timeTooltip={timeTooltip}
           alert={alert}

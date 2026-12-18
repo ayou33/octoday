@@ -31,6 +31,7 @@ export default {
   ask: "问答",
   attemptNumber: "第 {{number}} 次尝试",
   automatic: "自动判断",
+  automaticHint: "由 Agent 根据目标和上下文判断任务类型。",
   availableFromTheIndex: "可从资料索引读取",
   beginningOnly: "，仅展示开头",
   behaviorToImplementOrVerify: "这次需要实现或核对的具体行为",

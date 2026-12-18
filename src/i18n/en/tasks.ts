@@ -33,6 +33,7 @@ export default {
   ask: "Ask",
   attemptNumber: "Attempt {{number}}",
   automatic: "Automatic",
+  automaticHint: "The agent chooses the task type from the goal and context.",
   availableFromTheIndex: "Available from the index",
   beginningOnly: ", beginning only",
   behaviorToImplementOrVerify: "Behavior to implement or verify",

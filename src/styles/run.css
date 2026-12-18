@@ -206,6 +206,37 @@
 .run-session-id > svg { margin-block-end: 1.5px; }
 .run-session-id:hover { color: var(--brand-ink); }
 .run-exec-meta { min-width: 0; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run-exec-tip { position: relative; display: inline-flex; flex: none; align-items: center; }
+.run-exec-chip {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+.run-exec-tip:has(.run-exec-chip:is(:hover, :focus-visible)) .run-exec-chip { color: var(--brand-ink); }
+.run-exec-tooltip {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: 0;
+  top: calc(100% + 6px);
+  width: max-content;
+  max-width: min(280px, 70vw);
+  padding: 6px 9px;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  font-size: 12px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.run-exec-tooltip small { display: block; color: var(--muted); }
+.run-exec-tip:hover .run-exec-tooltip,
+.run-exec-summary:not(:has(.run-exec-tip:hover)) .run-exec-tip:has(.run-exec-chip:focus-visible) .run-exec-tooltip { display: grid; gap: 2px; }
 @media (max-width: 760px) {
   .run-exec-summary { flex-basis: 100%; flex-wrap: wrap; }
 }
