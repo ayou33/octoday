@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Check, Copy } from 'lucide-react'
 
 export function CopyButton({ text, label, children, className = 'button', title, disabled, pendingLabel,
-  iconSize = 15, iconAfter, onStart, onError }: {
+  iconSize = 15, iconAfter, hideLabel, onStart, onError }: {
   text: string | (() => Promise<string>)
   label: string
   children?: ReactNode
@@ -14,6 +14,7 @@ export function CopyButton({ text, label, children, className = 'button', title,
   pendingLabel?: string
   iconSize?: number
   iconAfter?: boolean
+  hideLabel?: boolean
   onStart?: () => void
   onError: (error: unknown, text?: string) => void
 }) {
@@ -23,7 +24,7 @@ export function CopyButton({ text, label, children, className = 'button', title,
   const mounted = useRef(true)
   const copied = copiedText !== null && (typeof text !== 'string' || text === copiedText)
   const Icon = copied ? Check : Copy
-  const content = (pending && pendingLabel) || children || label
+  const content = hideLabel ? null : ((pending && pendingLabel) || children || label)
 
   useEffect(() => {
     mounted.current = true

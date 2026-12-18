@@ -301,8 +301,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const modelTipLines = modelSettings ? [
     `${tr('config.model')} · ${modelSettings.model || tr('config.cliDefaultModel')}`,
     `${tr('config.effort')} · ${effortLabel(modelSettings.effort)}`,
-    modelSettings.sessionModel && `${tr('config.sessionModel')} · ${modelSettings.sessionModel}`,
-  ].filter(Boolean) as string[] : undefined
+  ] : undefined
   const taskTypeLabel = run.goal ? displayTaskType(run.taskType) : undefined
   const taskTypeTip = run.goal
     ? taskTypeDefinition(run.taskType)?.hint ?? (!run.taskType ? tr('tasks.automaticHint') : undefined)

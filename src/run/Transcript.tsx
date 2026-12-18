@@ -7,6 +7,7 @@ import { RichTextContent } from '../rich-text/RichTextContent.tsx'
 import { taskGoalValue } from '../tasks/task-goal.ts'
 import type { InlineImage } from '../../shared/goal-images.ts'
 import { downloadText, snippetName } from './download-text.ts'
+import { fencedCodeFromNode } from './markdown-code.ts'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { splitHandoff } from '../../shared/continuations.ts'
@@ -176,21 +177,39 @@ function AgentItem({ frame, expandSignal }: { frame: Frame; expandSignal?: Expan
 }
 
 function DownloadButton({ filename, text }: { filename: string; text: string }) {
-  return <button type="button" className="result-download" onClick={() => downloadText(filename, text)}>
-    <Download size={13} aria-hidden="true" />{tr('components.downloads')} {filename}
+  const label = `${tr('components.downloads')} ${filename}`
+  return <button type="button" className="result-download" title={label} aria-label={label}
+    onClick={() => downloadText(filename, text)}>
+    <Download size={13} aria-hidden="true" />
   </button>
+}
+
+function SnippetActions({ language, text }: { language: string; text: string }) {
+  return <span className="result-snippet-actions">
+    <DownloadButton filename={snippetName(language)} text={text} />
+    <CopyButton text={text} label={tr('run.copyCode')} title={tr('run.copyCode')} className="result-download"
+      iconSize={13} hideLabel onError={() => undefined} />
+  </span>
 }
 
 export function MessageText({ text, filename, snippetDownloads = !!filename }: { text: string; filename?: string; snippetDownloads?: boolean }) {
   return <div className="markdown"><Markdown skipHtml remarkPlugins={[remarkGfm]} components={{
     pre: ({ node, children }) => {
-      const code = node?.children[0]
-      const content = code?.type === 'element' && code.tagName === 'code' ? code.children[0] : undefined
-      if (!snippetDownloads || content?.type !== 'text') return <pre>{children}</pre>
-      const language = String(code?.type === 'element' && code.properties.className).match(/language-([\w+-]+)/)?.[1] ?? ''
-      return <div className="result-snippet">
-        <div><span>{language || tr('projects.text')}</span><DownloadButton filename={snippetName(language)} text={content.value} /></div>
-        <pre>{children}</pre>
+      const fenced = snippetDownloads ? fencedCodeFromNode(node?.children[0]) : undefined
+      if (!fenced) return <pre>{children}</pre>
+      const { language, text: code, citation, incomplete } = fenced
+      const label = citation
+        ? tr('run.codeCitation', { name: citation.name, start: citation.start, end: citation.end })
+        : (language || tr('projects.text'))
+      return <div className="result-snippet" data-incomplete={incomplete || undefined}>
+        <div>
+          <span title={citation?.path}>{label}</span>
+          <SnippetActions language={language || (citation ? 'txt' : '')} text={code} />
+        </div>
+        <pre><code className={language ? `language-${language}` : undefined}>{code}</code></pre>
+        {incomplete && <p className="result-snippet-note">{citation
+          ? tr('run.codeCitationIncomplete')
+          : tr('run.codeExcerptIncomplete')}</p>}
       </div>
     },
     img: ({ alt }) => <span>{alt}</span>,
@@ -263,13 +282,21 @@ export function Transcript({ frames, expandSignal, activity, compact, input }: {
     if (frame.kind === 'agent_item') return <AgentItem key={frame.id} frame={frame} expandSignal={expandSignal} />
     if (frame.kind === 'test_output') return <div className="output-card" key={frame.id}><span>{frame.title}</span><pre className="console">{readable(frame.text ?? '')}</pre></div>
     if (frame.kind === 'test_result') return <div className="system-event transcript-test-result" key={frame.id}>
-      <FlaskConical size={14} /><strong>{tr('run.testResults')}</strong><span className={frame.data.code === 0 ? 'test-passed' : 'test-failed'}>{frame.data.code === 0 ? tr('labels.passed') : tr('labels.failed')}</span>
-      <span>{tr('run.exitCode')} {String(frame.data.code ?? '—')}</span>{count}
+      <span className="system-event-mark" aria-hidden="true"><FlaskConical size={14} /></span>
+      <div className="system-event-body">
+        <strong>{tr('run.testResults')}</strong>
+        <span className={frame.data.code === 0 ? 'test-passed' : 'test-failed'}>{frame.data.code === 0 ? tr('labels.passed') : tr('labels.failed')}</span>
+        <span>{tr('run.exitCode')} {String(frame.data.code ?? '—')}</span>{count}
+      </div>
     </div>
     if (frame.kind === 'input') return <details className="event-item transcript-entry transcript-input" key={frame.id}>
       <summary><Send size={14} /><strong>{frame.title}</strong>{count}</summary><pre>{frame.text}</pre>
     </details>
-    return <div className="system-event" key={frame.id}><Activity size={14} /><strong>{frame.title}</strong><span>{frame.text}</span>{count}</div>
+    const method = textOf(frame.data.method)
+    return <div className="system-event" data-method={method || undefined} key={frame.id}>
+      <span className="system-event-mark" aria-hidden="true"><Activity size={14} /></span>
+      <div className="system-event-body"><strong>{frame.title}</strong><span>{frame.text}</span>{count}</div>
+    </div>
   })}
     {activity && <div className="transcript-activity" role="status"><ThreeBodyIcon />{activityLabels[activity]}</div>}
   </div>

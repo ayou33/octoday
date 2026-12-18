@@ -22,6 +22,35 @@ test('任务执行栏拆出执行器与任务类型，悬停显示模型配置�
   await page.goto(`${app.baseUrl}/#/runs/${run.id}`)
   await page.locator('.event-panel .run-exec-summary').waitFor()
   assert.equal(await page.locator('.event-item.api-usage summary', { hasText: '本次模型配置' }).count(), 0)
+  const metaNumeric = await page.locator('.run-exec-meta').evaluate(node => getComputedStyle(node).fontVariantNumeric)
+  assert.match(metaNumeric, /tabular-nums/)
+  await page.getByRole('tab', { name: '执行过程' }).click()
+  await page.locator('.transcript .system-event').first().waitFor()
+  const systemChrome = await page.locator('.transcript').evaluate(root => {
+    const events = [...root.querySelectorAll('.system-event')]
+    const first = events[0]
+    const style = first ? getComputedStyle(first, '::before') : undefined
+    const nextIsSystem = first?.nextElementSibling?.classList.contains('system-event')
+    return {
+      count: events.length,
+      rail: style ? { content: style.content, width: style.width } : null,
+      nextIsSystem: !!nextIsSystem,
+    }
+  })
+  assert.ok(systemChrome.count > 0)
+  if (systemChrome.nextIsSystem) {
+    assert.equal(systemChrome.rail?.content, '""')
+    assert.equal(systemChrome.rail?.width, '1px')
+  }
+  const fold = page.locator('.event-item > summary').first()
+  if (await fold.count()) {
+    const foldMarker = await fold.evaluate(node => {
+      const after = getComputedStyle(node, '::after')
+      return { content: after.content, transform: after.transform }
+    })
+    assert.equal(foldMarker.content, '""')
+    assert.notEqual(foldMarker.transform, 'none')
+  }
   const chips = page.locator('.run-exec-chip')
   await chips.filter({ hasText: 'Codex' }).waitFor()
   await chips.filter({ hasText: '自动判断' }).waitFor()
@@ -34,7 +63,7 @@ test('任务执行栏拆出执行器与任务类型，悬停显示模型配置�
   const modelText = await modelTip.innerText()
   assert.match(modelText, /模型 · fixture-model/)
   assert.match(modelText, /思考强度 · 高/)
-  assert.match(modelText, /会话返回的模型 · fixture-model/)
+  assert.doesNotMatch(modelText, /会话返回的模型/)
 
   const taskType = page.locator('.run-exec-tip').filter({ has: chips.filter({ hasText: '自动判断' }) })
   await taskType.locator('.run-exec-chip').hover()
