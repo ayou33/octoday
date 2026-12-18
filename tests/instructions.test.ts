@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import type { Instruction, Project } from '../shared/contracts.ts'
-import { expandInstructionBody, expandInstructions, instructionError, parseInstructionCommands, presetAssessInstruction, presetDeployInstruction, presetFixInstruction, resolveInstruction, effectiveInstructions, snapshotInstructions, unknownInstructionCommands } from '../shared/instructions.ts'
+import { instructionPromptText } from '../server/run/instructions.ts'
+import { instructionMessage, resolveInstructionCommands, expandInstructionBody, expandInstructions, instructionError, parseInstructionCommands, presetAssessInstruction, presetDeployInstruction, presetFixInstruction, resolveInstruction, effectiveInstructions, snapshotInstructions, unknownInstructionCommands } from '../shared/instructions.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
 import { Store } from '../server/storage/index.ts'
 import { initializeStorage } from '../server/storage/migrations.ts'
@@ -24,6 +25,58 @@ test('指令校验名称、长度和单个 {{input}} 占位符', () => {
   assert.match(instructionError({ ...presetFixInstruction, scope: 'project', projectId: undefined })!, /所属项目/)
   assert.match(instructionError({ ...presetFixInstruction, scope: 'global', projectId: 'p1' })!, /不能指定/)
   assert.equal(instructionError({ ...presetFixInstruction, body: '处理 {{ input }} 即可' }), undefined)
+})
+
+test('占位符内允许空白，参数中的替换符和占位符不再二次解释', () => {
+  const input = "$& $$ $' $` $1 {{input}}"
+  for (const token of ['{{input}}', '{{ input }}', '{{\tinput　}}']) {
+    const body = '前缀 ' + token + ' 后缀'
+    assert.equal(instructionError({ ...presetFixInstruction, body }), undefined)
+    assert.equal(expandInstructionBody(body, input), '前缀 ' + input + ' 后缀')
+    assert.equal(expandInstructionBody(body), '前缀  后缀')
+  }
+  assert.match(instructionError({ ...presetFixInstruction, body: '{{ input }} {{input}}' })!, /只能使用一次/)
+})
+
+const commands = [presetFixInstruction, presetDeployInstruction, presetAssessInstruction]
+
+test('保护引号内的指令，保留原始引号和偏移，关闭后继续解析', () => {
+  for (const pair of ['""', "''", '“”', '‘’', '「」', '『』']) {
+    const args = pair[0] + '比较 /deploy 和 /unknown 内容' + pair[1]
+    const text = '😃　/assess　' + args + '　/fix\t下一项'
+    const result = resolveInstructionCommands(text, commands)
+    assert.deepEqual(result.map(item => [item.name, item.args]), [['assess', args], ['fix', '下一项']])
+    assert.equal(text.slice(result[0].argsStart, result[0].argsEnd), args)
+    assert.deepEqual(unknownInstructionCommands(text, commands), [])
+  }
+  assert.deepEqual(resolveInstructionCommands('don\'t /fix "未闭合 /deploy\n/assess 另起', commands).map(x => x.name), ['fix', 'assess'])
+  assert.equal(resolveInstructionCommands('/fix "a \\" /deploy b" /assess c', commands).length, 2)
+})
+
+test('转义只影响独立的指令标记，快照原文、图片位置与实际消息分开保存', () => {
+  const text = '解释 \\/deploy 和 /assess　对比 \\/fix 与 https://example.com/fix'
+  const snapshot = snapshotInstructions(text, commands)
+  assert.equal(snapshot.original, text)
+  assert.equal(snapshot.instructions.length, 1)
+  assert.equal(snapshot.instructions[0].args, '对比 /fix 与 https://example.com/fix')
+  assert.ok(snapshot.injected.endsWith(text.replaceAll('\\/', '/')))
+  assert.equal(instructionPromptText('\\/deploy', snapshotInstructions('\\/deploy', commands)), '/deploy')
+  const imageText = '图\\/fix /deploy'
+  const split = snapshotInstructions(imageText, commands, undefined, [1])
+  assert.equal(instructionMessage(imageText.slice(1), split, 1), '/fix /deploy')
+  assert.deepEqual(split.instructions.map(x => x.name), ['deploy'])
+})
+
+test('行内代码、围栏和未闭合代码块内不解析指令或未知标记', () => {
+  assert.deepEqual(parseInstructionCommands('``` /deploy 示例 ```\n/fix').map(item => item.name), ['fix'])
+  for (const fence of ['```', '~~~', '````']) {
+    const code = ['`示例 /deploy 和 /unknown `', fence + 'sh', '/fix /unknown \\/deploy', fence].join('\r\n')
+    const snapshot = snapshotInstructions(code + '\r\n/assess 说明', commands)
+    assert.deepEqual(snapshot.instructions.map(x => x.name), ['assess'])
+    assert.ok(snapshot.injected.includes(code))
+    assert.deepEqual(unknownInstructionCommands(code, commands), [])
+    assert.deepEqual(parseInstructionCommands(fence + '\n/fix'), [])
+  }
 })
 
 test('只识别行首或空白后的已注册 / 指令，避免路径和 URL 误判', () => {
@@ -107,6 +160,9 @@ test('技能只占用名称标记并终止前一个指令的参数', () => {
     ['check', '', '检查页面'],
   ])
   assert.equal(expanded.remainingText, '说明内容\n后续')
+  const mixed = snapshotInstructions('\\/check /check　说明 “使用 /check 技能” \\/fix', [skill, fix])
+  assert.deepEqual(mixed.instructions.map(item => item.name), ['check'])
+  assert.ok(mixed.injected.endsWith('## 用户消息\n/check 说明 “使用 /check 技能” /fix'))
   const snapshot = snapshotInstructions('/check 说明内容', [skill])
   assert.ok(snapshot.injected.endsWith('## 用户消息\n说明内容'))
 })
@@ -295,6 +351,17 @@ test('任务提示词在目标前注入本次指令并保存快照，已保存�
   assert.equal(sentText, preview.text)
   assert.equal(finished.instructionSnapshot?.section, '## 本次指令（强调与补充）\n- /review：检查 登录页 风险')
   assert.equal(finished.instructionSnapshot?.injected, '## 本次指令（强调与补充）\n- /review：检查 登录页 风险\n\n' + goal)
+
+  const literal = '/review　“对比 /deploy 和 /fix 指令” $& $$ \\/fix\n```sh\n/deploy\n```'
+  const request = { ...input, requestId: randomUUID(), goal: literal }
+  const expected = await workflow.previewNewTask(request, 0)
+  assert.ok(expected.text.includes('检查 “对比 /deploy 和 /fix 指令” $& $$ /fix 风险'))
+  assert.ok(!expected.text.includes(presetDeployInstruction.body))
+  const actual = await workflow.dispatch(request)
+  await workflow.waitForCleanup()
+  const sent = store.history(actual.id, 0).find(event => event.kind === 'input')
+  assert.equal((sent?.data as { text: string }).text, expected.text)
+  assert.equal(workflow.requireRun(actual.id).goal, literal)
 
   const saved = await workflow.dispatch({ ...input, requestId: randomUUID(), goal: '/review 保存前', start: false })
   assert.match(saved.instructionSnapshot?.section ?? '', /检查 保存前 风险/)

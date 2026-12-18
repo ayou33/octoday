@@ -1,4 +1,4 @@
-import { withoutSkillMarkers } from '../../shared/instructions.ts'
+import { instructionMessage } from '../../shared/instructions.ts'
 import { proposalGuidance } from '../../shared/proposal.ts'
 import { withReadOnlyBoundary } from '../../shared/read-only.ts'
 import { requirePromptTemplate, promptBody, promptInstructions } from '../prompts/templates.ts'
@@ -61,17 +61,17 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
 }) {
   const prompt = (id: string, values?: Record<string, string>, used?: Set<string>) => promptBody(id, templates?.[id], values, used)
   const images = run.goalImages ?? []
-  const markers = run.instructionSnapshot?.skillMarkers
+  const snapshot = run.instructionSnapshot
   let offset = 0
   const goal = images.length ? inlineParts(run.goal ?? '', images).map(part => {
     if (typeof part === 'string') {
-      const rendered = withoutSkillMarkers(part, markers, offset)
+      const rendered = instructionMessage(part, snapshot, offset)
       offset += part.length
       return rendered
     }
     const label = `[图片 ${images.indexOf(part) + 1}]`
     return desktop ? `${label}(${origin}${goalImageUrl(run.id, part.id)})` : label
-  }).join('') : withoutSkillMarkers(run.goal ?? run.title, markers).trim()
+  }).join('') : instructionMessage(run.goal ?? run.title, snapshot).trim()
   const taskField = (key: (typeof taskFields)[number]['key']) => {
     const value = run.details?.[key]?.trim()
     return value && `### ${taskFields.find(field => field.key === key)!.label}\n${value}`

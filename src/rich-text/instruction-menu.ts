@@ -1,16 +1,17 @@
 import { tr } from '../i18n/index.ts'
 import { instructionDisplayDescription } from '../i18n/labels.ts'
-import { resolveInstructionCommands } from '../../shared/instructions.ts'
+import { instructionSyntax, resolveInstructionCommands } from '../../shared/instructions.ts'
 import type { InstructionChoice } from '../../shared/contracts.ts'
 import { isSkill } from '../../shared/skills.ts'
 
 export type InstructionMenuGroup = { key: string; label: string; items: InstructionChoice[] }
 
 export function slashQuery(line: string) {
-  const match = /(?:^|[ \t])\/([^\s/]*)$/.exec(line)
+  const match = /(?:^|[ \t\n\u3000\uFFFC])\/([^\s/\uFFFC]*)$/.exec(line)
   if (!match) return null
   const query = match[1] ?? ''
   const start = line.length - query.length - 1
+  if (instructionSyntax(line)[start] !== '/') return null
   return { query, start, end: line.length }
 }
 
@@ -48,7 +49,7 @@ export function instructionDeletion(text: string, cursor: number, event: Keyboar
     (event.key !== 'Backspace' && event.key !== 'Delete')) return
   for (const { start, name } of resolveInstructionCommands(text, instructions, projectId)) {
     const end = start + name.length + 1
-    const to = end + Number(text[end] === ' ')
+    const to = end + Number(text[end] === ' ' || text[end] === '\u3000')
     if (event.key === 'Delete' ? cursor === start : cursor === end || cursor === to) return { start, to }
   }
 }

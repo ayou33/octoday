@@ -47,7 +47,7 @@ export const presetAssessInstruction: InstructionFields & { builtin: true } = {
   builtin: true,
 }
 
-const placeholderReference = /\{\{\s*([\w-]+)\s*\}\}/g
+const placeholderReference = /\{\{\s*input\s*\}\}/g
 const extraPlaceholder = '请使用 {{input}} 占位符'
 
 export function instructionNameError(name: string) {
@@ -56,10 +56,8 @@ export function instructionNameError(name: string) {
 }
 
 export function instructionPlaceholderError(body: string) {
-  const keys = [...body.matchAll(placeholderReference)].map(match => match[1])
   if (body.replace(placeholderReference, '').includes('{{')) return extraPlaceholder
-  if (keys.some(key => key !== 'input')) return extraPlaceholder
-  if (keys.length > 1) return '{{input}} 占位符只能使用一次'
+  if ((body.match(placeholderReference)?.length ?? 0) > 1) return '{{input}} 占位符只能使用一次'
 }
 
 export function instructionError(input: Pick<InstructionFields, 'name' | 'description' | 'body' | 'scope' | 'projectId'>) {
@@ -86,10 +84,61 @@ export type ParsedInstructionCommand = {
 // Inline images split arguments like a line boundary. Masks use the same character ProseMirror
 // uses for atomic leaf text so deletion positions and parsed positions share one representation.
 export const instructionBoundary = '\uFFFC'
-const commandPattern = /(^|[ \t\r\n\uFFFC])\/([a-z0-9]+(?:-[a-z0-9]+)*)(?=[ \t]|\r?\n|\uFFFC|$)/g
-const argumentSpace = /[ \t\r]/
 
-type CommandToken = { name: string; start: number; nameEnd: number; lineEnd: number }
+const quotePairs: Record<string, string> = { '"': '"', "'": "'", '“': '”', '‘': '’', '「': '」', '『': '』', '`': '`' }
+
+// Preserve UTF-16 positions for highlights, image offsets and the original snapshot.
+export function instructionSyntax(text: string) {
+  if (!/["'“‘「『`~]/.test(text)) return text
+  let fence = ''
+  const mask = (part: string) => part.replace(/[^\r\n\uFFFC]/g, '#')
+  return text.split('\n').map(line => {
+    const delimiter = /^[ \t]*(`{3,}|~{3,})(.*)\r?$/.exec(line)
+    if (fence) {
+      if (delimiter && delimiter[1]![0] === fence[0] && delimiter[1]!.length >= fence.length && !delimiter[2]!.trim()) fence = ''
+      return mask(line)
+    }
+    if (delimiter && !(delimiter[1]!.startsWith('`') && delimiter[2]!.includes('`'))) {
+      fence = delimiter[1]!
+      return mask(line)
+    }
+    // An unfinished quote protects the rest of this line while typing. Apostrophes in words are ordinary text.
+    let quote = ''
+    let start = 0
+    let output = ''
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i]!
+      if (char === '\\' && line[i + 1] !== instructionBoundary) { i++; continue }
+      if (quote) {
+        if (char === instructionBoundary || line.startsWith(quote, i)) {
+          if (char !== instructionBoundary) i += quote.length - 1
+          output += mask(line.slice(start, i + 1))
+          start = i + 1
+          quote = ''
+        }
+      } else if (quotePairs[char] && !(char === "'" && /[a-z0-9]/i.test(line[i - 1] ?? ''))) {
+        output += line.slice(start, i)
+        start = i
+        quote = quotePairs[char]!
+        if (char === '`') {
+          while (line[i + 1] === char) i++
+          quote = line.slice(start, i + 1)
+        }
+      }
+    }
+    return output + (quote ? mask(line.slice(start)) : line.slice(start))
+  }).join('\n')
+}
+
+function escapeOffsets(syntax: string) {
+  return [...syntax.matchAll(/(?:^|[ \t\r\n\u3000\uFFFC])\\(?=\/[a-z0-9]+(?:-[a-z0-9]+)*(?=[ \t\r\n\u3000\uFFFC]|$))/g)]
+    .map(match => match.index + match[0].length - 1)
+}
+
+const commandPattern = /(^|[ \t\r\n\u3000\uFFFC])\/([a-z0-9]+(?:-[a-z0-9]+)*)(?=[ \t\u3000]|\r?\n|\uFFFC|$)/g
+const argumentSpace = /[ \t\r\u3000]/
+
+type CommandToken = { hasEscapes: boolean; name: string; start: number; nameEnd: number; lineEnd: number }
 
 function isBoundary(character: string | undefined) {
   return character === '\n' || character === instructionBoundary
@@ -105,7 +154,7 @@ function lineEnd(text: string, from: number) {
 }
 
 function maskImageOffsets(text: string, offsets: readonly number[] = []) {
-  if (!offsets.length) return { text, original: (index: number) => Math.min(index, text.length) }
+  if (!offsets.length) return { text: instructionSyntax(text), original: (index: number) => Math.min(index, text.length) }
   const characters: string[] = []
   const positions: number[] = []
   let start = 0
@@ -124,19 +173,22 @@ function maskImageOffsets(text: string, offsets: readonly number[] = []) {
     positions.push(index)
   }
   return {
-    text: characters.join(''),
+    text: instructionSyntax(characters.join('')),
     original: (index: number) => index >= positions.length ? text.length : positions[index]!,
   }
 }
 
 function scanCommandTokens(text: string): CommandToken[] {
   const tokens: CommandToken[] = []
+  const hasEscapes = text.includes('\\/')
+  let end = -1
   for (const match of text.matchAll(commandPattern)) {
     const boundary = match[1] ?? ''
     const name = match[2] ?? ''
     const start = match.index! + boundary.length
     const nameEnd = start + 1 + name.length
-    tokens.push({ name, start, nameEnd, lineEnd: lineEnd(text, nameEnd) })
+    if (nameEnd > end) end = lineEnd(text, nameEnd)
+    tokens.push({ hasEscapes, name, start, nameEnd, lineEnd: end })
   }
   return tokens
 }
@@ -151,9 +203,12 @@ function originalCommand(original: string, map: (index: number) => number, maske
   const end = map(hasArgs ? argsEnd : token.nameEnd)
   const argsStartAt = map(hasArgs ? argsStart : token.nameEnd)
   const argsEndAt = map(hasArgs ? argsEnd : token.nameEnd)
+  const args = original.slice(argsStartAt, argsEndAt)
   return {
     name: token.name,
-    args: hasArgs ? original.slice(argsStartAt, argsEndAt) : '',
+    args: token.hasEscapes && hasArgs ? instructionMessage(args, {
+      escapeOffsets: escapeOffsets(masked.slice(argsStart, argsEnd)),
+    }) : args,
     start,
     end,
     raw: original.slice(start, end),
@@ -200,9 +255,9 @@ export function unknownInstructionCommands<T extends InstructionCandidate>(
   const masked = maskImageOffsets(text, imageOffsets)
   return scanCommandTokens(masked.text).flatMap(token => {
     if (resolveInstruction(token.name, instructions, projectId)) return []
-    const command = originalCommand(text, masked.original, masked.text, token, token.lineEnd)
-    if (argumentSpans.some(([start, end]) => command.start >= start && command.start < end)) return []
-    return [command]
+    const position = masked.original(token.start)
+    if (argumentSpans.some(([start, end]) => position >= start && position < end)) return []
+    return [originalCommand(text, masked.original, masked.text, token, token.lineEnd)]
   })
 }
 
@@ -296,8 +351,8 @@ export function effectiveInstructions<T extends InstructionCandidate>(instructio
 export function expandInstructionBody(body: string, args = '') {
   const text = body.trim()
   const input = args.trim()
-  if (text.includes(instructionInputPlaceholder)) {
-    return text.replace(instructionInputPlaceholder, input)
+  if (text.match(placeholderReference)) {
+    return text.replace(placeholderReference, () => input)
       .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
   }
   return input ? `${text}\n\n${input}` : text
@@ -350,12 +405,20 @@ export function withoutSkillMarkers(text: string, markers: readonly { start: num
     if (marker.start >= offset + text.length) break
     result += text.slice(cursor, Math.max(0, marker.start - offset))
     cursor = marker.end - offset
-    if (text[cursor] === ' ') cursor++
+    if (text[cursor] === ' ' || text[cursor] === '\u3000') cursor++
   }
   return result + text.slice(cursor)
 }
 
+export function instructionMessage(text: string, snapshot?: Pick<InstructionSnapshot, 'skillMarkers' | 'escapeOffsets'>, offset = 0) {
+  const markers = snapshot?.skillMarkers ?? []
+  if (!snapshot?.escapeOffsets?.length) return withoutSkillMarkers(text, markers, offset)
+  const escapes = snapshot.escapeOffsets.map(start => ({ start, end: start + 1 }))
+  return withoutSkillMarkers(text, [...markers, ...escapes].sort((a, b) => a.start - b.start), offset)
+}
+
 export type InstructionSnapshot = {
+  escapeOffsets?: number[]
   skillMarkers?: { start: number; end: number }[]
   original: string
   remainingText: string
@@ -390,12 +453,16 @@ export function snapshotInstructions(
   const expanded = expandInstructions(text, instructions, projectId, imageOffsets)
   const section = formatInstructionSection(expanded.instructions)
   const skillMarkers = expanded.instructions.filter(item => item.source === 'skill').map(skillMarker)
-  const message = skillMarkers.length ? withoutSkillMarkers(text, skillMarkers).trim() : text
+  const masked = text.includes('\\/') ? maskImageOffsets(text, imageOffsets) : undefined
+  const escapes = masked ? escapeOffsets(masked.text).map(masked.original) : []
+  const rendered = instructionMessage(text, { skillMarkers, escapeOffsets: escapes })
+  const message = skillMarkers.length ? rendered.trim() : rendered
   return {
     original: text,
     remainingText: expanded.remainingText,
     instructions: expanded.instructions,
     section,
+    ...(escapes.length ? { escapeOffsets: escapes } : {}),
     ...(skillMarkers.length ? { skillMarkers } : {}),
     injected: [section, skillMarkers.length && message ? `## 用户消息\n${message}` : message].filter(Boolean).join('\n\n'),
   }

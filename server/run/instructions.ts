@@ -35,9 +35,9 @@ export function taskInstructionSnapshot(store: Store, project: Project, text: st
   skills: readonly Skill[] = [], stages: readonly StageSnapshot[] = [], apiFiles?: boolean,
   images: readonly { offset: number }[] = []) {
   const snapshot = instructionSnapshot(store, project, text, skills, stages, apiFiles, images)
-  return snapshot.instructions.length ? snapshot : undefined
+  return snapshot.instructions.length || snapshot.escapeOffsets?.length ? snapshot : undefined
 }
 
 export function instructionPromptText(text: string, snapshot?: InstructionSnapshot) {
-  return snapshot?.instructions.length ? snapshot.injected : text
+  return snapshot?.injected ?? text
 }

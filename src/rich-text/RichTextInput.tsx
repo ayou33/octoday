@@ -58,23 +58,14 @@ function linkDecorations(doc: EditorNode) {
 function commandDecorations(doc: EditorNode, instructions: readonly InstructionChoice[], projectId?: string) {
   if (!instructions.length) return []
   const decorations: Decoration[] = []
-  let previous = ''
-  doc.forEach((node, pos) => {
-    if (!node.text) {
-      previous = '\n'
-      return
+  const text = doc.textBetween(0, doc.content.size, '', '\uFFFC')
+  for (const command of resolveInstructionCommands(text, instructions, projectId)) {
+    const nameEnd = command.start + 1 + command.name.length
+    decorations.push(Decoration.inline(command.start, nameEnd, { class: 'rich-command' }))
+    if (!isSkill(command.instruction) && command.args) {
+      decorations.push(Decoration.inline(command.argsStart, command.argsEnd, { class: 'rich-command-args' }))
     }
-    const beforeWhitespace = previous === '' || /\s/.test(previous)
-    for (const command of resolveInstructionCommands(node.text, instructions, projectId)) {
-      if (command.start === 0 && !beforeWhitespace) continue
-      const nameEnd = command.start + 1 + command.name.length
-      decorations.push(Decoration.inline(pos + command.start, pos + nameEnd, { class: 'rich-command' }))
-      if (!isSkill(command.instruction) && command.args && command.argsEnd > command.argsStart) {
-        decorations.push(Decoration.inline(pos + command.argsStart, pos + command.argsEnd, { class: 'rich-command-args' }))
-      }
-    }
-    previous = node.text.slice(-1)
-  })
+  }
   return decorations
 }
 
@@ -108,15 +99,14 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
         return
       }
       const from = state.selection.from
-      const before = state.doc.textBetween(0, from, '\n')
-      const line = before.slice(before.lastIndexOf('\n') + 1)
-      const found = slashQuery(line)
+      const before = state.doc.textBetween(0, from, '', '\uFFFC')
+      const found = slashQuery(before)
       if (!found) {
         dismissedRef.current = null
         if (menuRef.current) closeMenu()
         return
       }
-      const slashPos = from - (line.length - found.start)
+      const slashPos = found.start
       const key = `${slashPos}:${found.query}`
       if (dismissedRef.current === key) {
         if (menuRef.current) closeMenu()

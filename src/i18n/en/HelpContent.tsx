@@ -597,7 +597,9 @@ export default function HelpContent() {
           <ul className="help-list">
             <li>Commands expand to full prompt text. Include the <code>{'{{input}}'}</code> placeholder once to replace it with the arguments after <code>/name</code>. Without arguments the placeholder disappears.</li>
             <li>Without <code>{'{{input}}'}</code>, arguments follow the body after a blank line. Only the current line contributes arguments, never the next.</li>
-            <li>Arguments run from after <code>/name</code> until the line end, the next enabled command or an inline image. Text on the same line after an image becomes regular message text. Mentioning another enabled command cuts the arguments there. Skills occupy only <code>/name</code> and do not treat the rest of the line as arguments.</li>
+            <li>Arguments run from after <code>/name</code> until the line end, the next enabled command or an inline image. Text on the same line after an image becomes regular message text. Skills occupy only <code>/name</code> and do not treat the rest of the line as arguments.</li>
+            <li>Separate commands and arguments with spaces, full-width spaces or tabs. To mention a command without invoking it, type <code>\/deploy</code>. The backslash is removed when sent. In <code>/assess “Compare /deploy and /fix”</code> only the first command expands and the quotes stay in the argument. Use straight single or double quotes, curly quotes or Chinese corner brackets. An open quote protects text until the line ends or an image appears.</li>
+            <li>Inline code in backticks and fenced blocks using at least three backticks or tildes are sent unchanged. Commands and skills inside them do not expand. Unclosed blocks extend to the end of the input. Spaces inside the placeholder are allowed, for example <code>{'{{ input }}'}</code>. Dollar signs in arguments are preserved.</li>
           </ul>
         </section>
         <section className="help-subsection">
