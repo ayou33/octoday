@@ -7,7 +7,7 @@ import type { Dispatch, Template } from '../../shared/contracts.ts'
 import { request } from '../api.ts'
 import { DisclosureSummary, ErrorLine, message } from '../components/ui.tsx'
 
-export function DraftContextPreview({ input, template, hasImages }: { input: Dispatch; template?: Template; hasImages: boolean }) {
+export function DraftContextPreview({ input, template, hasImages, quiet }: { input: Dispatch; template?: Template; hasImages: boolean; quiet?: boolean }) {
   const stages = template ? template.stages.flatMap((stage, index) => stage.kind === 'agent' || stage.analyzeTest
     ? [{ index, name: stage.name }] : []) : [{ index: 0, name: tr('run.taskExecution') }]
   const [selection, setSelection] = useState<number>()
@@ -35,7 +35,7 @@ export function DraftContextPreview({ input, template, hasImages }: { input: Dis
     grouped.set(label, (grouped.get(label) ?? 0) + 1)
   }
   const missing = result?.items.filter(item => item.status === 'unavailable').length
-  return <details className="optional-fields">
+  return <details className={`optional-fields${quiet ? ' optional-fields--quiet' : ''}`}>
     <DisclosureSummary>{tr('tasks.contextPreview')}</DisclosureSummary>
     <div className="optional-body">
       <div className="action-row">

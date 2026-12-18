@@ -43,6 +43,9 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
     templateId: run?.templateId ?? catalog.templates.find(template => template.name === run?.templateName)?.id }))
   const [type, setType] = useState<string>(run ? knownType || (run.taskType ? 'custom' : '') : preferences.defaultTaskType)
   const suggestions = run?.continuation?.reviewItemId ? [] : reviewSuggestions(goal.text, form.details, reviewItems)
+  const reviewCount = reviewItems.filter(item => item.text.trim()).length
+  const additionalFilled = [...taskFields.map(({ key }) => form.details?.[key]), form.brief].filter(value => value?.trim()).length
+  const optimizer = catalog.promptOptimizer?.enabled ? catalog.promptOptimizer : undefined
   const [customType, setCustomType] = useState(run?.taskType && !knownType ? run.taskType : '')
   const [optimizing, setOptimizing] = useState(false)
   const [optimization, setOptimization] = useState<{ original: string; goal: string } | null>(null)
@@ -202,10 +205,11 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
           </>}
           <RichTextInput autoFocus label={tr('tasks.taskGoal')} value={goal} placeholder={tr('tasks.goalExample')}
             instructions={instructionChoices} projectId={project.id}
+            action={optimizer && <button type="button" className="button compact" title={tr('tasks.optimizeGoalNote', { executor: optimizer.executorName ?? optimizer.executorId })}
+              disabled={optimizing || !goal.text.trim() || goal.text.trim().length > maxOptimizationInput}
+              onClick={() => void optimize()}><Sparkles size={15} />{optimizing ? tr('tasks.optimizing') : tr('tasks.optimizeGoal')}</button>}
             onChange={value => { setGoal(value); setOptimization(null); setOptimizationError('') }} />
-          {catalog.promptOptimizer?.enabled && <div className="goal-optimizer">
-            <div className="action-row"><button type="button" className="button compact" disabled={optimizing || !goal.text.trim() || goal.text.trim().length > maxOptimizationInput}
-              onClick={() => void optimize()}><Sparkles size={15} />{optimizing ? tr('tasks.optimizing') : tr('tasks.optimizeGoal')}</button><span className="caption">{tr('tasks.sendTheTaskGoalAndType')} {catalog.promptOptimizer.executorName}{tr('tasks.upTo12000Characters')}</span></div>
+          {optimizer && (optimizationError || optimization?.original === goal.text) && <div className="goal-optimizer">
             <ErrorLine text={optimizationError} />
             {optimization && optimization.original === goal.text && <div className="optimizer-preview">
               <Field label={tr('tasks.optimizationSuggestions')}><textarea rows={5} value={optimization.goal} onChange={event => setOptimization({ ...optimization, goal: event.target.value })} /></Field>
@@ -221,7 +225,7 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
             <option value="custom">{tr('projects.customType')}</option>
           </select></Field>
           {type === 'custom' && <Field label={tr('tasks.customTaskType')}><input required maxLength={100} value={customType} onChange={event => setCustomType(event.target.value)} /></Field>}
-          <details className="optional-fields"><DisclosureSummary>{tr('tasks.acceptanceChecklist')}{reviewItems.length ? tr('tasks.checkCount', { total: reviewItems.length }) : tr('tasks.optional')}</DisclosureSummary>
+          <details className="optional-fields"><DisclosureSummary>{tr('tasks.acceptanceChecklist')}{reviewCount ? tr('tasks.checkCount', { total: reviewCount }) : tr('tasks.optional')}</DisclosureSummary>
             <div className="optional-body">
               {!!resources.length && !!reviewItems.length && <p className="caption">{tr('projects.linkOneReferencePerItemKey')}</p>}
               {reviewItems.map((item, index) => <div className="action-row task-review-input" key={item.id}>
@@ -251,15 +255,17 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
                 onClick={() => setReviewItems(items => [...items, { id: crypto.randomUUID(), text: '' }])}><Plus size={15} />{tr('tasks.addItem')}</button></div>}
             </div>
           </details>
-          <details className="optional-fields"><DisclosureSummary>{tr('tasks.additionalContextOptional')}</DisclosureSummary><div className="optional-body">
+          <details className="optional-fields"><DisclosureSummary>{tr('tasks.additionalContextOptional')}{additionalFilled ? tr('tasks.filledCount', { count: additionalFilled }) : ''}</DisclosureSummary><div className="optional-body">
             {taskFields.map(({ key, label, hint }) => <Field key={key} label={label}><textarea rows={2} placeholder={hint} value={form.details?.[key] ?? ''}
               onChange={event => setForm({ ...form, details: { ...form.details, [key]: event.target.value } })} /></Field>)}
             <Field label={tr('tasks.otherDetails')}><textarea rows={2} value={form.brief} onChange={event => setForm({ ...form, brief: event.target.value })} /></Field>
           </div></details>
-          <Check checked={readOnly} onChange={toggleReadOnly}
-            disabled={!!run?.continuation && !!(run.readOnly || run.continuation.write)}
-            detail={tr('tasks.readOnlyTasksCanRunIn')}>{tr('tasks.readOnlyTask')}</Check>
-          {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
+          <div className="composer-readonly">
+            <Check checked={readOnly} onChange={toggleReadOnly}
+              disabled={!!run?.continuation && !!(run.readOnly || run.continuation.write)}
+              detail={tr('tasks.readOnlyTasksCanRunIn')}>{tr('tasks.readOnlyTask')}</Check>
+            {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
+          </div>
           <details className="optional-fields execution-settings"><DisclosureSummary><span className="composer-engine-label">{tr('tasks.executionSettingsOptional')}</span><span className={displayedEngine ? 'composer-engine is-explicit' : 'composer-engine'} title={executorLabel}>{executorLabel}</span>
           </DisclosureSummary><div className="optional-body">
             <Field label={tr('tasks.executor')}><select value={execution.engineId} onChange={event => setForm({ ...form, engineId: event.target.value })}>
@@ -285,10 +291,12 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
             <ContextScope project={project} iteration={iteration} resources={resources} stages={stages} task={{ ...form, ...execution }}
             edit={value => setForm(current => ({ ...current, ...value }))} />}
           <p className="caption">{contextNote}</p>
-          {!run && <DraftContextPreview key={execution.templateId ?? ''} template={template} hasImages={!!goal.images.length}
-            input={{ ...launchInput, title: form.title?.trim() || undefined, ...taskGoalPreview(goal), brief: form.brief,
-              details: form.details, reviewItems: reviewItems.filter(item => item.text.trim()) }} />}
-          {!run && <LaunchCheck key={JSON.stringify([launchInput, goal.text.slice(0, 4000)])} path="/runs/launch-check" input={{ ...launchInput, goal: goal.text.trim().slice(0, 4000) || undefined }} />}
+          {!run && <div className="composer-diagnostics">
+            <DraftContextPreview key={execution.templateId ?? ''} template={template} hasImages={!!goal.images.length} quiet
+              input={{ ...launchInput, title: form.title?.trim() || undefined, ...taskGoalPreview(goal), brief: form.brief,
+                details: form.details, reviewItems: reviewItems.filter(item => item.text.trim()) }} />
+            <LaunchCheck key={JSON.stringify([launchInput, goal.text.slice(0, 4000)])} path="/runs/launch-check" quiet input={{ ...launchInput, goal: goal.text.trim().slice(0, 4000) || undefined }} />
+          </div>}
           {showLaunchSettings && <LaunchSettingsLinks projectId={project.id} templateId={template?.id} />}
         </div>
       </div>

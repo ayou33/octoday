@@ -1,5 +1,6 @@
 import { tr } from '../i18n/index.ts'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { links } from './links.ts'
 import { RichImagePreview } from './RichImagePreview.tsx'
 import { Fragment, Schema, Slice } from 'prosemirror-model'
@@ -70,10 +71,10 @@ function commandDecorations(doc: EditorNode, instructions: readonly InstructionC
 }
 
 export function RichTextInput({ label, placeholder, value, onChange, autoFocus = false, maxLength = 100_000, compact = false,
-  hideHint = false, onModEnter, onModShiftEnter, instructions, projectId }: {
+  hideHint = false, onModEnter, onModShiftEnter, instructions, projectId, action }: {
   label: string; placeholder: string; value: RichTextValue; onChange: (value: RichTextValue) => void; autoFocus?: boolean; maxLength?: number
   compact?: boolean; hideHint?: boolean; onModEnter?: () => void; onModShiftEnter?: () => void
-  instructions?: readonly InstructionChoice[]; projectId?: string
+  instructions?: readonly InstructionChoice[]; projectId?: string; action?: ReactNode
 }) {
   const id = useId()
   const host = useRef<HTMLDivElement>(null)
@@ -280,7 +281,10 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
 
   const groups = menu ? instructionMenuGroups(instructions ?? [], menu.query) : []
   return <div className={`field${compact ? ' field--compact-rich' : ''}`}>
-    <span id={id} className={compact ? 'visually-hidden' : undefined} onClick={() => editor.current?.focus()}>{label}</span>
+    {action ? <div className="field-label-row">
+      <span id={id} onClick={() => editor.current?.focus()}>{label}</span>
+      {action}
+    </div> : <span id={id} className={compact ? 'visually-hidden' : undefined} onClick={() => editor.current?.focus()}>{label}</span>}
     <div className="rich-input-shell" data-instruction-menu-open={menu ? 'true' : undefined}>
       <div ref={host} className={value.text || value.images.length ? '' : 'rich-empty'} />
       {menu && <InstructionMenu anchor={() => editor.current?.coordsAtPos(menu.to)} groups={groups} activeIndex={activeIndex}

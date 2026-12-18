@@ -18,7 +18,7 @@ export function LaunchSettingsLinks({ projectId, templateId }: { projectId: stri
   </div>
 }
 
-export function LaunchCheck({ path, input }: { path: string; input?: object }) {
+export function LaunchCheck({ path, input, quiet }: { path: string; input?: object; quiet?: boolean }) {
   const [result, setResult] = useState<LaunchCheckResult>()
   const [error, setError] = useState('')
   const [checking, setChecking] = useState(false)
@@ -32,7 +32,7 @@ export function LaunchCheck({ path, input }: { path: string; input?: object }) {
     finally { setChecking(false) }
   }
 
-  return <details className="optional-fields">
+  return <details className={`optional-fields${quiet ? ' optional-fields--quiet' : ''}`}>
     <DisclosureSummary>{tr('tasks.preflightChecks')}{result?.blockers?.length ? tr('tasks.blockedCount', { count: result.blockers.length })
       : result?.warnings.length ? tr('tasks.reviewCount', { count: result.warnings.length }) : ''}</DisclosureSummary>
     <div className="optional-body">
