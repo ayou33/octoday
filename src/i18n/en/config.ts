@@ -74,6 +74,7 @@ export default {
   addAccount: "Add account",
   addAgent: "Add agent",
   addAnAccountForResourcesThat: "Add an account for resources that require authentication.",
+  bearerToken: "Bearer token",
   addASubdirectoryWithSkillMd: "Add a subdirectory with SKILL.md in a standard location and rescan, or register a directory under Manage directories.",
   addConfiguration: "Add configuration",
   addDirectory: "Add directory",

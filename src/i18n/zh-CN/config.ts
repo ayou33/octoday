@@ -72,6 +72,7 @@ export default {
   addAccount: "添加账户",
   addAgent: "添加 Agent 配置",
   addAnAccountForResourcesThat: "为需要认证的资源添加账户。",
+  bearerToken: "Bearer Token",
   addASubdirectoryWithSkillMd: "在常用技能目录中放置包含 SKILL.md 的子目录后刷新扫描，或在「管理目录」中登记其他目录。",
   addConfiguration: "添加配置",
   addDirectory: "登记目录",

@@ -144,10 +144,10 @@ export default function HelpContent() {
         <div><h2>Resource accounts</h2><p>Configure access credentials for online resources that require sign-in.</p></div></div></div>
       <div className="help-body">
         <ul className="help-list">
-          <li>In Resource accounts choose Add account or edit an existing one. Save account refreshes the list and displays the saved account.</li>
+          <li>In Resource accounts choose Add account or edit an existing one. Save account refreshes the list and displays the saved account. Each account row uses a name initial badge; the source address opens in a new window, and authentication and credential source appear as light chips. Edit and delete icons stay subdued until the row is hovered or receives keyboard focus.</li>
           <li>Basic, Bearer and custom headers are supported. The account and URL must share protocol, host and port.</li>
           <li>Store encrypted credentials locally or provide an environment variable name to read from the startup terminal at runtime.</li>
-          <li>Account notes accompany the linked materials so the agent knows the account’s purpose.</li>
+          <li>Account notes accompany the linked materials so the agent knows the account’s purpose. Notes show up to three lines in the list; hover for the full text.</li>
           <li>URL reads accept text, HTML and JSON up to 1 MB per response. Oversized responses and pages without extractable static text are marked unread, retaining the original link. Logs exclude passwords and secrets in fetched content.</li>
         </ul>
       </div>
