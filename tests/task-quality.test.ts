@@ -71,6 +71,36 @@ test('记录路径、页码和失败次数，已结束的尝试不受回看影�
   assert.doesNotMatch(JSON.stringify(attempt.materialAccess), /private|内容/)
 })
 
+test('按需关键链接仅在工具请求后返回，降级计入失败且不算已读正文', async t => {
+  const { workflow, store, input, project } = fixture(t)
+  const value = 'https://docs.example.invalid/design?node-id=947-3467#canvas'
+  const resource = store.saveConfig('resources', { ...base, projectId: project.id, name: '设计节点',
+    kind: 'url', value, fetch: true, apiShare: 'on-demand', critical: true })
+  const id = 'resource:' + resource.id
+  const requests: string[] = []
+  let reads = 0
+  t.mock.method(globalThis, 'fetch', async (url: URL, init: RequestInit) => {
+    if (String(url) === value) {
+      reads++
+      throw new TypeError('fetch failed')
+    }
+    requests.push(String(init.body))
+    const content = requests.length === 1 ? JSON.stringify({ tool: 'read_context', id }) : '完成'
+    return Response.json({ choices: [{ message: { content }, finish_reason: 'stop' }] })
+  })
+  const draft = await workflow.dispatch({ ...input, goal: '核对设计节点' })
+  await workflow.start(draft.id, draft.revision)
+  await workflow.waitForCleanup()
+  const run = store.getRun(draft.id)!
+  assert.equal(run.status, 'succeeded')
+  assert.equal(reads, 1)
+  assert.equal(requests.length, 2)
+  assert.ok(!requests[0].includes(value))
+  assert.ok(requests[1].includes(value))
+  assert.match(requests[1], /网络请求失败/)
+  assert.deepEqual(run.attempts[0][0].materialAccess, [{ id, channel: 'tool', body: 0, reference: 0, failed: 1, pages: [] }])
+})
+
 test('模拟 API 真实执行，索引与回看不计数，验收修改保留首个明确结论，归档后移出评估', async t => {
   const { workflow, store, resource, input, project } = fixture(t)
   const itemId = randomUUID()

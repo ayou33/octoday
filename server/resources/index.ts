@@ -58,9 +58,8 @@ export function cacheOwner(owner: object, resolved: object) {
 
 const validators = new WeakMap<object, Map<string, CachedBody>>()
 
-async function fetchText(url: URL, account: Account | undefined, signal: AbortSignal, readPassword: ReadPassword,
+async function fetchText(url: URL, { headers, redact }: ReturnType<typeof authHeaders>, signal: AbortSignal,
   owner?: object, resource?: Resource) {
-  const { headers, redact } = authHeaders(url, account, readPassword)
   // Revalidate even on hits. Never use a previous body on error or after a credential change.
   const cache = owner && (validators.get(owner) ?? new Map<string, CachedBody>())
   if (owner && cache) validators.set(owner, cache)
@@ -78,13 +77,13 @@ async function fetchText(url: URL, account: Account | undefined, signal: AbortSi
   cache?.delete(key)
   if (!response.ok) {
     await response.body?.cancel()
-    throw new Error(`HTTP ${response.status}`)
+    throw new UnavailableUrlBody(`HTTP ${response.status}`)
   }
   const type = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() ?? ''
   const html = type === 'text/html' || type === 'application/xhtml+xml'
   if (!(html || type.startsWith('text/') || type === 'application/json' || type.endsWith('+json'))) {
     await response.body?.cancel()
-    throw new Error(`当前响应格式无法作为文本读取${type ? `（${type}）` : ''}`)
+    throw new UnavailableUrlBody('当前响应格式无法作为文本读取')
   }
   const reader = response.body?.getReader()
   let size = 0
@@ -107,6 +106,7 @@ async function fetchText(url: URL, account: Account | undefined, signal: AbortSi
     if (!text) throw new UnavailableUrlBody('网页响应中没有可读取的正文，请使用文档的正文地址或导出文件')
     for (const secret of secrets) text = text.replaceAll(secret, '[REDACTED]')
   }
+  if (!text.trim()) throw new UnavailableUrlBody('响应中没有可读取的正文')
   const etag = response.headers.get('etag')
   if (cache && etag && !noStore) {
     cache.set(key, { etag, text })
@@ -151,19 +151,25 @@ export async function resolveResource(resource: Resource, accounts: Account[], d
       if (resource.fetch) {
         const account = accounts.find(candidate => candidate.id === resource.accountId)
         if (resource.accountId && !account) throw new Error('所选 HTTP 账户已删除')
+        const auth = authHeaders(url, account, readPassword)
+        signal.throwIfAborted()
         try {
-          const fetched = await fetchText(url, account, signal, readPassword, owner, resource)
+          const fetched = await fetchText(url, auth, signal, owner, resource)
           content = fetched.content
           noStore = fetched.noStore
           accountUsage = account?.usage?.trim() ?? ''
           source = `从 ${url.origin}${url.pathname} 读取的原始资料`
         } catch (error) {
-          if (!(error instanceof UnavailableUrlBody)) throw error
-          readError = `资源「${resource.name}」读取失败 · ${error.message}`
+          signal.throwIfAborted()
+          // Transport errors can include request details. Only expose known, safe reasons.
+          const reason = error instanceof UnavailableUrlBody ? error.message
+            : error instanceof Error && error.name === 'TimeoutError' ? '读取超时' : '网络请求失败'
+          readError = `资源「${resource.name}」读取失败 · ${reason}`
         }
       }
     }
     const result = { name: resource.name, category: resource.category, source, content, prompt: resource.prompt,
+      ...(resource.kind === 'url' && resource.fetch && !readError && { url: resource.value }),
       ...(accountUsage ? { accountUsage } : {}), ...(readError ? { readError } : {}) }
     if (noStore) transient.add(result)
     return result

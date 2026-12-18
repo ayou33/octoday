@@ -64,3 +64,17 @@ test('没有问题时返回空，并忽略空白文本', () => {
   assert.equal(runAlert({ run: { error: '   ' }, attempt: {} }), undefined)
   assert.equal(runAlert({ run: {}, actionError: '  ' }), undefined)
 })
+
+test('交付时提示关键正文缺口，按需补读成功消除提示，执行错误优先', () => {
+  const item = { id: 'resource:one', label: '设计稿', status: 'unavailable' as const, critical: true as const }
+  const read = { id: item.id, channel: 'http' as const, body: 0, failed: 1, reference: 0, pages: [] }
+  const attempt = { status: 'succeeded' as const, materialAccess: [read],
+    promptContext: { submitted: { mode: 'fresh' as const, items: [item] } } }
+  const alert = runAlert({ run: {}, attempt })
+  assert.equal(alert?.kind, 'warning')
+  assert.match(alert?.text ?? '', /设计稿/)
+  assert.equal(runAlert({ run: {}, attempt: { ...attempt, status: 'running' } }), undefined)
+  assert.equal(runAlert({ run: { error: '失败' }, attempt })?.kind, 'error')
+  read.body++
+  assert.equal(runAlert({ run: {}, attempt }), undefined)
+})

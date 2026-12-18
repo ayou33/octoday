@@ -4,6 +4,36 @@ import { test } from 'node:test'
 import type { Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
+test('关键网页读取失败后保留原始地址，执行成功仍提示核对资料', { timeout: 45_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t, {
+    preload: new URL('../fixtures/model-options-fetch.ts', import.meta.url),
+  })
+  await app.api('/config/engines/cursor-default', 'PUT', {
+    name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
+  })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '资料降级', directory: h.project })
+  const value = 'https://design.example.invalid/page?node-id=947-3467#canvas'
+  const resource = await app.api<{ id: string }>('/config/resources', 'POST', {
+    projectId: project.id, name: '设计稿', category: '设计', kind: 'url', value, fetch: true, critical: true, prompt: '', accountId: '',
+  })
+  const created = await app.api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '核对设计稿', start: true,
+  })
+  const run = await waitForRun(app.api, created.id, 'succeeded')
+  const detail = await app.api<{ content: string; readError: string }>(`/runs/${run.id}/context/resource:${resource.id}?stage=0`)
+  assert.equal(detail.content, value)
+  assert.match(detail.readError, /网络请求失败/)
+  for (const [width, locale, name] of [[1280, 'zh-CN', '关键资料待核对'], [390, 'en', 'Check key materials']] as const) {
+    const page = await browser.newPage({ locale, viewport: { width, height: 844 } })
+    await page.goto(`${app.baseUrl}/#/runs/${run.id}`)
+    const alert = page.getByRole('status', { name, exact: true })
+    await alert.waitFor({ timeout: 8000 })
+    assert.match(await alert.getAttribute('title') ?? '', /设计稿/)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await page.close()
+  }
+})
+
 test('任务执行栏拆出执行器与任务类型，悬停显示模型配置和类型说明', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, {
     env: dir => ({ CODEX_HOME: dir, FRONT_DAY_FIXTURE_EFFORT: 'high' }),

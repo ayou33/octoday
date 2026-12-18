@@ -439,6 +439,8 @@ export default {
   taskExecutionDetails: "Task execution details",
   taskName: "Task name",
   taskWarning: "Task warning",
+  materialGap: "Check key materials",
+  materialGapDetail: "OctoDay could not confirm that the content of “{{names}}” was read. Check the deliverable. Reads through other tools may not be recorded.",
   testAnalysisInstructions: "Test analysis instructions",
   testExitCode: "Test exit code",
   testFailure: "Test failed with exit code {{code}}{{signal}}.",

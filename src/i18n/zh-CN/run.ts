@@ -437,6 +437,8 @@ export default {
   taskExecutionDetails: "任务执行详情",
   taskName: "任务名称",
   taskWarning: "任务警告",
+  materialGap: "关键资料待核对",
+  materialGapDetail: "OctoDay 未确认已读取「{{names}}」正文。请核对交付结果，执行器通过其他工具读取的内容可能未记录。",
   testAnalysisInstructions: "测试分析说明",
   testExitCode: "测试退出码",
   testFailure: "测试命令退出码 {{code}}{{signal}}，测试未通过。",

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Account, Resource } from '../shared/contracts.ts'
-import { resolveResource } from '../server/resources/index.ts'
+import { resolveResource, resolveResourcePage } from '../server/resources/index.ts'
 import { paginateUrlDocument, urlDocumentPage } from '../server/resources/url-document.ts'
 
 const resource: Resource = {
@@ -9,6 +9,42 @@ const resource: Resource = {
   value: 'https://example.com/document', prompt: '', fetch: true, accountId: '',
 }
 const signal = new AbortController().signal
+
+test('网络异常、超时、非文本及空响应均保留完整定位链接，恢复后返回正文和链接', async t => {
+  const item = { ...resource, value: resource.value + '?node-id=947-3467&tab=2#section' }
+  const owner = {}
+  const read = () => resolveResourcePage(owner, 'run', item, [], '.', signal, () => '')
+  const responses = [
+    new TypeError('fetch failed secret-detail'), new DOMException('timeout', 'TimeoutError'),
+    new Response('bytes', { headers: { 'content-type': 'image/png' } }), new Response('  '), new Response('完整正文'),
+  ]
+  t.mock.method(globalThis, 'fetch', async () => {
+    const response = responses.shift()
+    if (response instanceof Error) throw response
+    return response
+  })
+  for (const reason of [/网络请求失败/, /读取超时/, /格式/, /没有可读取/]) {
+    const result = await read()
+    assert.equal(result.content, item.value)
+    assert.match(result.readError ?? '', reason)
+    assert.doesNotMatch(JSON.stringify(result), /secret-detail/)
+  }
+  const recovered = await read()
+  assert.equal(recovered.content, '完整正文')
+  assert.equal(recovered.url, item.value)
+  assert.equal(recovered.readError, undefined)
+})
+
+test('取消任务、非法地址和失效的账户配置不会降级成可用链接', async t => {
+  const controller = new AbortController()
+  t.mock.method(globalThis, 'fetch', async () => {
+    controller.abort(new Error('任务已取消'))
+    throw controller.signal.reason
+  })
+  await assert.rejects(resolveResource(resource, [], '.', controller.signal, () => ''), /任务已取消/)
+  await assert.rejects(resolveResource({ ...resource, value: 'file:///secret' }, [], '.', signal, () => ''))
+  await assert.rejects(resolveResource({ ...resource, accountId: 'missing' }, [], '.', signal, () => ''), /账户已删除/)
+})
 
 test('超过旧上限的分享页提取静态正文与章节，跳过页面外壳', async t => {
   const html = `<title>分享页面</title><script>${'a'.repeat(110_000)}</script><nav>分享按钮</nav>

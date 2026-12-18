@@ -45,7 +45,10 @@ test('网页缓存重新鉴权，304 复用已脱敏正文，换凭据、失效�
   secret = 'secret-v2'
   await read()
   status = 403
-  await assert.rejects(read, /403/)
+  const denied = await read()
+  assert.match(denied.readError ?? '', /403/)
+  assert.equal(denied.content, resource.value)
+  assert.doesNotMatch(JSON.stringify(denied), /secret-v2|REDACTED/)
   status = 200
   noStore = true
   assert.equal(cacheOwner(owner, await read()), undefined)

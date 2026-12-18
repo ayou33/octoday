@@ -13,7 +13,7 @@ const text = (value?: string | null) => (value ?? '').trim()
 // 同一个位置只放最需要处理的问题：操作错误优先，其次是任务级错误、当前尝试和阶段验收。
 export function runAlert({ run, attempt, actionError = '' }: {
   run: Pick<Run, 'error'> & Partial<Pick<Run, 'status'>>
-  attempt?: Pick<Attempt, 'error' | 'test' | 'analysisError' | 'acceptance' | 'output'>
+  attempt?: Pick<Attempt, 'error' | 'test' | 'analysisError' | 'acceptance' | 'output' | 'promptContext' | 'materialAccess'> & Partial<Pick<Attempt, 'status'>>
   actionError?: string
 }): RunAlert | undefined {
   const action = text(actionError)
@@ -49,6 +49,17 @@ export function runAlert({ run, attempt, actionError = '' }: {
 
   const analysis = text(attempt?.analysisError)
   if (analysis) return { kind: 'warning', label: tr('run.taskWarning'), text: serverMessage(analysis) }
+  if (attempt?.status === 'succeeded') {
+    const gaps = attempt.promptContext?.submitted.items.filter(item => {
+      if (!item.critical || !item.id.startsWith('resource:') || item.status === 'excluded' || item.status === 'removed') return false
+      const reads = attempt.materialAccess?.filter(read => read.id === item.id) ?? []
+      if (reads.some(read => read.body > 0)) return false
+      return item.status === 'unavailable' || item.status === 'on-demand' && !reads.some(read => read.reference) ||
+        reads.some(read => read.failed > 0) && item.status !== 'included' && item.status !== 'excerpt'
+    })
+    if (gaps?.length) return { kind: 'warning', label: tr('run.materialGap'),
+      text: tr('run.materialGapDetail', { names: gaps.map(item => item.label).join(' · ') }) }
+  }
   if (unconfigured) return { kind: 'info', label: tr('run.automaticVerificationOff'), text: serverMessage(acceptanceMessage) || acceptanceFallback.unchecked }
 
   return undefined

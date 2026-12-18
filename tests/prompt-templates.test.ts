@@ -50,7 +50,7 @@ test('提示词记录逐阶段区分在线资料预览、实发节选、读取�
   const api = store.saveModelApi({ provider: 'deepseek', model: 'fixture' }, 'fixture-key')
   const resources = Object.fromEntries(['ready', 'blocked', 'private', 'on-demand'].map(key => [key, store.saveConfig('resources', {
     projectId: project.id, name: key, category: '需求', kind: 'url', value: `https://front-day.test/${key}`, prompt: '',
-    fetch: true, accountId: '', apiShare: key === 'private' ? 'excluded' : key === 'on-demand' ? 'on-demand' : 'auto',
+    fetch: true, accountId: '', critical: true, apiShare: key === 'private' ? 'excluded' : key === 'on-demand' ? 'on-demand' : 'auto',
   })]))
   const reads: string[] = []
   const prompts: string[] = []
@@ -84,7 +84,12 @@ test('提示词记录逐阶段区分在线资料预览、实发节选、读取�
   assert.equal(item(actual, 'private')?.status, 'excluded')
   assert.equal(item(actual, 'on-demand')?.status, 'on-demand')
   assert.match(prompts[0], /资料正文/)
-  assert.doesNotMatch(prompts[0], /front-day\.test\/private|disposition/)
+  assert.match(prompts[0], /关键资料 · .*"blocked"/)
+  assert.match(prompts[0], /原生工具或 MCP/)
+  assert.ok(prompts[0].includes(resources.blocked.value))
+  assert.doesNotMatch(prompts[0], /front-day\.test\/(private|on-demand)|disposition|关键资料 · .*"private"/)
+  assert.equal(item(actual, 'blocked')?.critical, true)
+  await assert.rejects(workflow.readContext(run.id, 0, 'resource:' + resources.private.id))
   assert.deepEqual(reads.sort(), ['/blocked', '/ready'])
 
   const customDraft = await draft()

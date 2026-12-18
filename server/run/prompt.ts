@@ -26,6 +26,7 @@ export type ContextSource = {
   fact?: string
   delayed?: boolean
   onlineUnknown?: boolean
+  url?: string
   readError?: string
   disposition?: 'reference' | 'on-demand' | 'pending'
 }
@@ -140,6 +141,7 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
       : `${entry.id.startsWith('iteration:') ? '迭代背景' : '项目背景'} · ${entry.label}`
     return [
       label, source?.fact, source?.disposition === 'on-demand' ? '' : source?.reference ? source.content : focusedExcerpt(source?.content ?? entry.value, source ? 240 : 700, focus),
+      source?.url, source?.readError,
       source?.prompt?.trim() && `解析要求 · ${excerpt(source.prompt, 240)}`,
       source?.accountUsage?.trim() && `账户说明 · ${excerpt(source.accountUsage, 240)}`, entryLink(entry.id),
     ].filter(Boolean).join('\n')
@@ -221,11 +223,17 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
   const resourceGuide = sources.length && prompt('resource-guidance')
   const priorities = ranked.filter(row => !inactive.has(row.source.id) && (row.pinned || row.reason)).slice(0, 4)
   const factsToCheck = ranked.filter(row => row.source.fact && row.source.disposition !== 'on-demand')
+  const critical = [
+    ...sources.filter(item => item.critical).map(item => ({ id: item.id, label: item.name })),
+    ...scopeItems.filter(item => item.critical && item.status === 'unavailable'),
+  ]
   const indexGuide = [
     factsToCheck.length && '需求事实（名称是资料标识，冲突时保留分歧并核对依据）\n' +
       factsToCheck.slice(0, 12).map(({ source }) => JSON.stringify(source.name) + ' · ' + source.fact).join('\n'),
-    sources.some(item => item.critical) && '关键资料 · ' + sources.filter(item => item.critical)
-      .map(item => JSON.stringify(item.name) + '（' + item.id + '）').join('、') + '。涉及这些资料时优先通过本轮入口核对原文，无法核对时说明缺口。',
+    critical.length && '关键资料 · ' + critical.map(item => JSON.stringify(item.label) + '（' + item.id + '）').join('、') +
+      '。涉及这些资料时优先通过本轮入口核对原文，无法核对时说明缺口及其对交付的影响。',
+    sources.some(item => item.url || item.onlineUnknown) &&
+      '在线资料的 url 或 URL 引用中的 content 是原始地址。正文读取失败或不足时，从本轮资料或按需详情获取原始地址，保留定位参数，尝试使用已授权的原生工具或 MCP 服务核对。仅获得链接不代表已读取正文，缺少权限时请说明，不要绕过授权。',
     prompt(apiExecutor ? 'api-context-index' : 'local-context-index', { index: contextIndex, stage: String(run.stageIndex) }),
     priorities.length && '建议优先核对（按需读取，资料名称仅供定位）\n' + priorities.map(({ source }) =>
       JSON.stringify(source.name) + ' · ' + source.id).join('\n'),
@@ -295,7 +303,7 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
     const project = new Map<string, PromptContextStatus>()
     const iteration = new Map<string, PromptContextStatus>()
     const used = new Set<string>()
-    const hasIndex = !!(compact || sources.length || hasLongBackground)
+    const hasIndex = !!(compact || sources.length || critical.length || hasLongBackground)
     const text = prompt(testLogs !== undefined ? 'task-test' : 'task-fresh', {
       title: titleSection || '', guides: guideSection || '', experiences: experienceText(experiences),
       resourceGuide: resourceGuide || '', project: renderScope('project', compact, project), iteration: renderScope('iteration', compact, iteration),

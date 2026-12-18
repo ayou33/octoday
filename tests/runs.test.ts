@@ -85,18 +85,21 @@ test('资源凭据按来源使用，阶段按目录排队，重启后可从失�
   const iteration = await api<Iteration>('/config/iterations', 'POST', { name: '接口迭代', projectId: project.id, description: '接口更新' })
   const account = await api<Account>('/config/accounts', 'POST', { name: '接口账户', origin, type: 'bearer', secretEnv: 'FRONT_DAY_TEST_TOKEN', username: '', header: '', usage: '读取内部接口文档时使用' })
   const form = { name: '接口说明', projectId: project.id, iterationId: iteration.id, category: '接口', kind: 'url', value: `${origin}/missing`, fetch: true, accountId: account.id, prompt: '提取接口字段' }
-  const resource = await api<Resource>('/config/resources', 'POST', form)
+  // An HTTP error now gives the executor a usable link. Use a missing local file to exercise retry.
+  const resource = await api<Resource>('/config/resources', 'POST', {
+    ...form, kind: 'file', value: 'missing-spec.md', fetch: false, accountId: '',
+  })
   const template = await api<Template>('/config/templates', 'POST', { name: '阶段测试', description: '', stages: [stage('资料分析', { advance: 'manual' }), stage('真实测试', { kind: 'test' })] })
   const dispatch = () => api<Run>('/runs', 'POST', { requestId: randomUUID(), title: '资源测试', brief: '', templateId: template.id, projectId: project.id, iterationId: iteration.id, engineId: engine.id })
   const first = await dispatch()
-  assert.match((await waitForRun(api, first.id, 'failed')).error!, /接口说明.*404/)
+  assert.match((await waitForRun(api, first.id, 'failed')).error!, /接口说明.*读取失败/)
   await api(`/config/resources/${resource.id}`, 'PUT', { ...form, value: `${origin}/spec` })
   await api(`/config/projects/${project.id}`, 'PUT', { ...project, description: '已更新的项目背景' })
   await api(`/config/iterations/${iteration.id}`, 'PUT', { ...iteration, description: '已更新的迭代背景' })
   await api(`/runs/${first.id}/retry`, 'POST', {})
   const retried = await waitForRun(api, first.id, 'waiting_stage')
   assert.equal(retried.error, undefined)
-  assert.match(retried.attempts[0][0].error ?? '', /404/)
+  assert.match(retried.attempts[0][0].error ?? '', /接口说明.*读取失败/)
   assert.equal(retried.resources[0].value, `${origin}/spec`)
   const events = await fetch(`${app.baseUrl}/api/runs/${first.id}/events`)
   const reader = events.body!.getReader()

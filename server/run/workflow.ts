@@ -822,7 +822,7 @@ export class Workflow {
     return JSON.stringify({ command, result, recentLogs: tail }, null, 2)
   }
 
-  async readContext(id: string, stageIndex: number, entryId?: string, signal = AbortSignal.timeout(15_000), readLocal?: ReadLocalContext, page?: number) {
+  async readContext(id: string, stageIndex: number, entryId?: string, signal = AbortSignal.timeout(20_000), readLocal?: ReadLocalContext, page?: number) {
     const saved = this.requireUnarchivedRun(id)
     const active = this.active.get(id)?.run
     const attempt = active?.stageIndex === stageIndex ? active.attempts[stageIndex]?.at(-1) : undefined
