@@ -35,10 +35,14 @@ test('指令与技能页创建、编辑、停用、删除全局和项目指令',
   assert.equal(await row.getByText('代码审查', { exact: true }).count(), 0)
   await globalGroup.locator('.settings-row').filter({ hasText: 'review' }).waitFor()
 
-  await row.getByRole('button', { name: '停用' }).click()
+  const rowSwitch = row.getByRole('switch')
+  assert.equal(await rowSwitch.getAttribute('aria-checked'), 'true')
+  await rowSwitch.click()
   await row.getByText('已停用').waitFor()
-  await row.getByRole('button', { name: '启用' }).click()
-  await row.getByRole('button', { name: '停用' }).waitFor()
+  assert.equal(await rowSwitch.getAttribute('aria-checked'), 'false')
+  await rowSwitch.click()
+  await row.getByRole('switch', { name: '停用 review' }).waitFor()
+  assert.equal(await row.getByRole('switch').getAttribute('aria-checked'), 'true')
 
   assert.equal(await row.getByRole('button', { name: '编辑/review' }).count(), 0)
   await row.click()

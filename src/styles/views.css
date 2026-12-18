@@ -758,10 +758,39 @@
 .engine-row { gap: 12px; }
 .engine-actions { flex-shrink: 0; }
 .commands-view { gap: 12px; }
-.commands-tabs { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; background: var(--surface-3); border: 1px solid var(--line-soft); border-radius: var(--radius-md); }
-.commands-tabs button { padding: 5px 12px; font-size: 12.5px; font-weight: 650; color: var(--muted); background: transparent; border: 0; border-radius: calc(var(--radius-md) - 2px); cursor: pointer; }
-.commands-tabs button:hover { color: var(--ink-2); }
-.commands-tabs button.active { color: var(--brand-ink); background: var(--surface); box-shadow: var(--shadow-sm); }
+.commands-tabs {
+  display: inline-flex;
+  align-self: start;
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+  padding: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-sizing: border-box;
+}
+.commands-tabs button {
+  min-height: 28px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.commands-tabs button:hover { color: var(--ink-2); background: var(--surface-3); }
+.commands-tabs button.active {
+  color: var(--brand-ink);
+  background: var(--surface);
+  border-color: var(--brand-tint-2);
+  box-shadow: var(--shadow-xs);
+}
 .commands-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .commands-filter { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
 .commands-filter select { width: auto; min-width: 150px; min-height: 32px; padding-block: 4px; }
@@ -769,8 +798,57 @@
 .commands-view .panel-header p { margin-top: 3px; }
 .commands-view .list-row { gap: 10px; padding: 10px 16px; }
 .commands-view .list-icon { width: 30px; height: 30px; border-radius: 8px; }
+.commands-view .skill-card .list-icon { width: 28px; height: 28px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line-soft); }
 .commands-view .list-description strong { gap: 6px; font-size: 13px; }
 .commands-view .list-description .ellipsis { margin-top: 2px; }
+.commands-view .skill-card .list-description .ellipsis {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.enabled-switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+}
+.enabled-switch-track {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 20px;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-3);
+  box-sizing: border-box;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.enabled-switch-track::after {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  transition: transform var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.enabled-switch[aria-checked="true"] .enabled-switch-track { background: var(--brand-500); border-color: var(--brand-500); }
+.enabled-switch[aria-checked="true"] .enabled-switch-track::after { background: #fff; transform: translateX(14px); }
+.enabled-switch:hover:not(:disabled) .enabled-switch-track { border-color: var(--brand-500); }
+.enabled-switch:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+.commands-view > .conflict-panel { margin-top: 8px; background: var(--surface-2); border: 1px solid var(--line-soft); box-shadow: none; }
+.commands-view > .conflict-panel .conflict-group-title { background: transparent; }
 .skill-groups-section { display: grid; gap: 10px; min-width: 0; }
 .skill-groups-toolbar { align-items: center; }
 .instruction-toolbar-actions { align-items: center; }

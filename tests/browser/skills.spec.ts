@@ -57,10 +57,14 @@ test('技能页只读展示、预览、启停，输入框菜单发现并插入�
   await preview.getByRole('button', { name: '关闭' }).click()
   await preview.waitFor({ state: 'detached' })
 
-  await projectRow.getByRole('button', { name: '停用' }).click()
+  const projectSwitch = projectRow.getByRole('switch')
+  assert.equal(await projectSwitch.getAttribute('aria-checked'), 'true')
+  await projectSwitch.click()
   await projectRow.getByText('已停用').waitFor()
-  await projectRow.getByRole('button', { name: '启用' }).click()
-  await projectRow.getByRole('button', { name: '停用' }).waitFor()
+  assert.equal(await projectSwitch.getAttribute('aria-checked'), 'false')
+  await projectSwitch.click()
+  await projectRow.getByRole('switch', { name: '停用 project-skill' }).waitFor()
+  assert.equal(await projectRow.getByRole('switch').getAttribute('aria-checked'), 'true')
 
   await page.goto(app.baseUrl)
   await page.getByRole('heading', { name: '项目与迭代', exact: true }).waitFor()

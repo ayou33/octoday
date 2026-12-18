@@ -2,7 +2,7 @@ import { instructionDisplayDescription } from '../i18n/labels.ts'
 import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
-import { Ban, BookOpen, ChevronRight, ExternalLink, FolderOpen, Monitor, Plus, Power, RefreshCw, SquareSlash, User, Wrench } from 'lucide-react'
+import { BookOpen, ChevronRight, ExternalLink, FolderOpen, Monitor, Plus, RefreshCw, SquareSlash, User, Wrench } from 'lucide-react'
 import type { Instruction, InstructionChoice, Project, Skill, SkillSourceStatus } from '../../shared/contracts.ts'
 import type { SkillSourceState } from '../../shared/skills.ts'
 import { instructionBodyMaxLength, instructionConflicts, instructionDescriptionMaxLength, instructionError, instructionInputPlaceholder, instructionNameMaxLength, instructionScope } from '../../shared/instructions.ts'
@@ -247,7 +247,7 @@ export function CommandsView({ catalog, refresh }: Props) {
       {tab === 'mcp' && <section className="panel">
         <Empty icon={Wrench} title={tr('config.mcpSupportPlanned')}>{tr('config.mcpPlaceholder')}</Empty>
       </section>}
-      {tab !== 'mcp' && <section className="panel">
+      {tab !== 'mcp' && <section className="panel conflict-panel">
         {conflictContexts.length > 0 ? <>
           <div className="panel-header">
             <div>
@@ -431,6 +431,14 @@ function SkillPreviewDialog({ skill, scopeLabel, close }: { skill: Skill; scopeL
   </Dialog>
 }
 
+function EnabledSwitch({ item, busy, toggle }: { item: { name: string; enabled: boolean }; busy: boolean; toggle: () => void }) {
+  const label = `${item.enabled ? tr('config.disable') : tr('config.enable')} ${item.name}`
+  return <button type="button" role="switch" aria-checked={item.enabled} aria-label={label} title={label} disabled={busy}
+    className="enabled-switch" onClick={event => { event.stopPropagation(); toggle() }} onKeyDown={event => event.stopPropagation()}>
+    <span className="enabled-switch-track" aria-hidden="true" />
+  </button>
+}
+
 function InstructionRow({ item, onEdit, refresh }: {
   item: Instruction; onEdit: () => void; refresh: Props['refresh']
 }) {
@@ -464,14 +472,9 @@ function InstructionRow({ item, onEdit, refresh }: {
           {item.builtin && <span className="chip">{tr('config.builtIn')}</span>}
           {!item.enabled && <span className="chip">{tr('labels.disabled')}</span>}
         </strong>
-        {description && <div className="ellipsis muted">{description}</div>}
+        {description && <div className="ellipsis muted" title={description}>{description}</div>}
       </div>
-      <button type="button" className="icon-button" disabled={busy} aria-label={item.enabled ? tr('config.disable') : tr('config.enable')}
-        title={`${item.enabled ? tr('config.disable') : tr('config.enable')} /${item.name}`}
-        onClick={event => { event.stopPropagation(); void toggle() }}
-        onKeyDown={event => event.stopPropagation()}>
-        {item.enabled ? <Ban size={16} /> : <Power size={16} />}
-      </button>
+      <EnabledSwitch item={item} busy={busy} toggle={() => void toggle()} />
       <div className="action-row" onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
         <ItemActions name={`/${item.name}`} onDelete={() => remove('instructions', item.id, refresh)}
           deletePrompt={tr('config.deleteCommand', { name: item.name })} />
@@ -512,17 +515,15 @@ function SkillRow({ item, onPreview, refresh }: {
           <span className="mono">{item.name}</span>
           {item.title && item.title !== item.name && <span>{item.title}</span>}
           {item.level === 'manual' && <span className="chip">{tr('config.manual')}</span>}
-          {skillPromptDescription(item.description).truncated && <span className="chip warn">{tr('config.descriptionWillBeTruncated')}</span>}
+          {skillPromptDescription(item.description).truncated && <span className="chip warn"
+            title={`${tr('config.descriptionLimitPrefix')} ${skillDescriptionMaxLength} ${tr('config.descriptionLimitSuffix')}`}
+            aria-label={`${tr('config.descriptionWillBeTruncated')}：${tr('config.descriptionLimitPrefix')} ${skillDescriptionMaxLength} ${tr('config.descriptionLimitSuffix')}`}>
+            {tr('config.descriptionWillBeTruncated')}</span>}
           {!item.enabled && <span className="chip">{tr('labels.disabled')}</span>}
         </strong>
-        {item.description && <div className="ellipsis muted">{item.description}</div>}
+        {item.description && <div className="ellipsis muted" title={item.description}>{item.description}</div>}
       </div>
-      <button type="button" className="icon-button" disabled={busy} aria-label={item.enabled ? tr('config.disable') : tr('config.enable')}
-        title={`${item.enabled ? tr('config.disable') : tr('config.enable')} ${item.name}`}
-        onClick={event => { event.stopPropagation(); void toggle() }}
-        onKeyDown={event => event.stopPropagation()}>
-        {item.enabled ? <Ban size={16} /> : <Power size={16} />}
-      </button>
+      <EnabledSwitch item={item} busy={busy} toggle={() => void toggle()} />
     </div>
     {error && <div className="skill-card-error"><ErrorLine text={error} /></div>}
   </article>
