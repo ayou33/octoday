@@ -113,7 +113,7 @@ export type Attempt = {
   localExperienceContext?: true
 }
 export type Interaction = {
-  purpose?: 'proposal' | 'permission'
+  purpose?: 'proposal' | 'permission' | 'cursorTrust'
   id: string; type: 'approval' | 'question' | 'form'; title: string; detail: string
   fields?: { label: string; value: string; code?: boolean }[]; raw?: string
   choices?: { id: string; label: string; reason?: string }[]
@@ -235,6 +235,7 @@ export type Conversation = {
 }
 
 export type EngineHealth = {
+  cursorTrust?: import('./cursor-mcp.ts').CursorDirectoryTrust
   provider: Provider; executable: string | null; version?: string
   installed: boolean; connected: boolean; auth: 'ready' | 'required' | 'unknown'; message?: string; authExecutable?: string; sessionReady?: boolean
   codexHome?: string

@@ -13,6 +13,8 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
   implementation?: 'session' | 'handoff'
   interaction: Interaction; disabled: boolean; submitting: boolean; onAnswer: (body: RecordData, onError: (error: string) => void) => void
 }) {
+  const trust = interaction.purpose === 'cursorTrust'
+  const title = trust ? tr('run.cursorTrust') : interaction.title
   const group = useId()
   const [replies, setReplies] = useState<Record<string, typeof emptyReply>>({})
   const [form, setForm] = useState(interaction.defaultValue ?? '')
@@ -46,7 +48,7 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
     onAnswer(body, setError)
   }
 
-  return <form className={`interaction interaction--${interaction.type}`} aria-label={interaction.title} onSubmit={event => {
+  return <form className={`interaction interaction--${interaction.type}`} aria-label={title} onSubmit={event => {
     event.preventDefault()
     if (questionRequest && canSend) send({ answers: Object.fromEntries(answerEntries) })
   }} onKeyDown={event => {
@@ -54,8 +56,9 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
     event.preventDefault()
     if (canSend && !event.repeat) event.currentTarget.requestSubmit()
   }}>
-    <div className="icon-heading"><Icon size={20} aria-hidden="true" /><h3>{proposal && tr('run.reviewProposal') + ' '}{interaction.title}</h3></div>
+    <div className="icon-heading"><Icon size={20} aria-hidden="true" /><h3>{proposal && tr('run.reviewProposal') + ' '}{title}</h3></div>
     <div className="interaction-body">
+      {trust && <p>{tr('run.cursorTrustHint')}</p>}
       {proposal ? <ProposalContent text={interaction.detail} /> : interaction.detail && !legacyRaw && <p className="interaction-description">{interaction.detail}</p>}
       {!!interaction.fields?.length && <dl className="approval-fields">{interaction.fields.map(({ label, value, code }) =>
         <div key={label}><dt>{label}</dt><dd className={code ? 'mono' : undefined}>{value}</dd></div>)}</dl>}
@@ -107,6 +110,6 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
       </div>
     </div> : <div className="action-row interaction-actions">{interaction.choices?.map((choice, index) =>
       <button type="button" key={choice.id} disabled={disabled} className={`button ${index === 0 ? 'primary' : ''}`}
-        onClick={() => send({ choice: choice.id, value: form, write: write && choice.id === 'accepted' ? true : undefined })}>{proposal ? choice.id === 'accepted' ? approveLabel : tr('run.rejectProposal') : choice.label}</button>)}</div>}
+        onClick={() => send({ choice: choice.id, value: form, write: write && choice.id === 'accepted' ? true : undefined })}>{proposal ? choice.id === 'accepted' ? approveLabel : tr('run.rejectProposal') : trust ? tr(choice.id === 'trust' ? 'run.trustAndContinue' : 'run.denyAndStop') : choice.label}</button>)}</div>}
   </form>
 }

@@ -6,6 +6,36 @@ import type { Provider } from '../../shared/engines.ts'
 
 const [provider, command, ...args] = process.argv.slice(2) as [Provider, string | undefined, ...string[]]
 function terminalCommand() {
+  if (provider === 'cursor' && command === 'mcp') {
+    if (args[0] === 'list') {
+      if (existsSync('mcp-failure.flag')) {
+        console.error('secret-fixture-diagnostic')
+        process.exitCode = 1
+        return true
+      }
+      console.log('design: ' + (existsSync('mcp-authorized.flag') ? 'ready' : 'requires_authentication'))
+      console.log('plugin-design: not loaded (needs approval)')
+      console.log('repo: ready (allowed)')
+      console.log('calendar: requires_authentication')
+      console.log('internal: Error: secret-fixture-diagnostic')
+    } else if (args[0] === 'login' && args.length === 2) {
+      console.log('https://example.invalid/oauth?secret=secret-fixture-diagnostic')
+      if (args[1] === 'design') {
+        writeFileSync('mcp-started.flag', 'started')
+        const slow = existsSync('mcp-slow.flag')
+        const timer = setTimeout(() => {
+          writeFileSync('mcp-authorized.flag', 'ready')
+          if (slow) process.stdin.pause()
+        }, slow ? 5000 : 450)
+        if (slow) {
+          process.stdin.once('end', () => clearTimeout(timer))
+          process.stdin.resume()
+        }
+      } else if (args[1] === 'calendar') process.exitCode = 1
+      else writeFileSync('mcp-unexpected.flag', 'unexpected')
+    } else process.exitCode = 2
+    return true
+  }
   if (command === '--version') { console.log(`fixture-${provider} 1.0`); return true }
   if (command === 'status') {
     const value = process.env.FRONT_DAY_FIXTURE_CURSOR_AUTH
@@ -17,6 +47,7 @@ function terminalCommand() {
     console.log('1 credential')
     return true
   }
+  if (provider === 'cursor' && command === 'acp' && args.length === 1 && args[0] === '--trust') return false
   if (JSON.stringify([command, ...args].filter(Boolean)) === JSON.stringify(engineGuides[provider].args)) return false
   process.exitCode = 2
   return true
@@ -131,6 +162,11 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
     result(id, process.env.FRONT_DAY_FIXTURE_CODEX_AUTH === 'unknown' ? { account: null } : { requiresOpenaiAuth: true, account })
   }
   if (method === 'session/new' || method === 'session/load') {
+    if (cursor && existsSync('cursor-untrusted.flag') && (!args.includes('--trust') || existsSync('cursor-repeat.flag'))) {
+      const directory = existsSync('cursor-other.flag') ? process.cwd() + '/other' : process.cwd()
+      send({ id, error: { code: -32600, message: 'Invalid request: Workspace Trust Required: ' + directory + ' is not trusted. Run agent interactively.' } })
+      return
+    }
     const projectMarker = process.env.FRONT_DAY_FIXTURE_PROJECT_CWD
     if (projectMarker && (relative(projectMarker, process.cwd()) || relative(projectMarker, params.cwd))) {
       send({ id, error: { code: -32602, message: 'Unexpected project workspace' } })

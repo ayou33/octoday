@@ -1,4 +1,8 @@
 export default {
+  cursorTrust: "Cursor 目录信任",
+  cursorTrustHint: "Cursor 可能读取文件并运行此目录中的代码。仅在确认来源可信时继续。本次信任只用于当前会话启动，工具审批规则保持不变。",
+  trustAndContinue: "信任并继续",
+  denyAndStop: "拒绝并停止",
   added: "新增",
   addToGoal: "补充任务目标",
   addToTheGoalAndStart: "补充目标后追加并开始任务",

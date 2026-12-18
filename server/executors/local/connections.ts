@@ -6,7 +6,7 @@ import { capture } from '../../processes.ts'
 import { object, string } from '../../rpc.ts'
 import { loginNote, probeAuth } from './auth.ts'
 import { codexProfile, engineLaunch, findExecutable } from './discovery.ts'
-import { acpAuthRequired } from './transports/acp.ts'
+import { CursorTrustRequired, acpAuthRequired } from './transports/acp.ts'
 import { codexAuth } from './transports/codex.ts'
 import { localTransports } from './transports/index.ts'
 
@@ -67,6 +67,7 @@ export async function checkEngine(engine: Engine, cwd: string, excludeEnv: strin
         result.sessionReady = false
         const session = await transport.open(rpc, engine, cwd, init, {})
         result.sessionReady = true
+        if (provider === 'cursor') result.cursorTrust = 'trusted'
         if (provider === 'claude' && result.auth === 'required') result.auth = 'unknown'
         if (object(object(init.agentCapabilities).sessionCapabilities).close) {
           await rpc.call('session/close', { sessionId: session.id }, 2000).catch(() => {})
@@ -89,6 +90,7 @@ export async function checkEngine(engine: Engine, cwd: string, excludeEnv: strin
       ? result.message ?? '已建立会话。引擎未报告可确认的认证状态，实际可用性由所选模型决定。'
       : '协议已连接，暂时无法确认此 CLI 的认证状态。'
   } catch (error) {
+    if (provider === 'cursor' && error instanceof CursorTrustRequired && error.directory === cwd) result.cursorTrust = 'required'
     if (transport.id === 'acp' && acpAuthRequired(error)) {
       result.auth = 'required'
       result.message = loginNote(provider)

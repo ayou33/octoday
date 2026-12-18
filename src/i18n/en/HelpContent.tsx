@@ -481,6 +481,21 @@ export default function HelpContent() {
       <div className="help-body">
         <section className="help-subsection">
           <h3>Local CLI</h3>
+          <p className="help-text"><strong>Cursor workspace trust.</strong>When Cursor requires trust for the current directory while opening or resuming a session, the task pauses. Verify the actual path and source of the code. Choose Trust and continue only if you trust the contents, or Deny and stop. Retry tasks that already failed with this error. OctoDay passes <code>--trust</code> only for this session launch and does not automatically trust other directories. Automatic approval cannot confirm this request. Tool approval rules, read-only restrictions and MCP authorization remain independent.</p>
+          <p className="help-text"><strong>MCP status across projects.</strong>In Engines &amp; APIs, select Manage MCP on the Cursor row, then Project overview. The overview displays cached results and timestamps from the current server session without automatically scanning all projects. Check again after changing a project directory.</p>
+          <ol>
+            <li>Refresh projects checks the visible projects, up to two at a time. Archived projects are excluded by default. You can refresh a single row. Canceling a batch retains completed results.</li>
+            <li>Select a server to view its column. Issues only shows projects with servers that are not ready or checks that failed. With All servers selected, it also includes required or inconclusive directory trust checks. Unchecked projects and missing configurations alone do not count as issues.</li>
+            <li>A temporary Cursor session checks directory trust without sending a task or granting trust. Trusted means the session opened without a prompt at check time. Click Trust required for details and confirm when running a task. Directory trust and MCP authorization are independent. Hover over the trust status for its own check time.</li>
+            <li>Click Sign-in required to authorize that server for the project. Its server list refreshes automatically. Click a project name or another issue to open the single directory check. Different IDs are shown separately.</li>
+          </ol>
+          <p className="help-text"><strong>Cursor MCP authorization.</strong>Click Manage MCP on a Cursor row in Engines &amp; APIs. The dialog starts with the Test directory selection and lets you switch projects independently. With no project selected, it checks the workspace directory. Verify the full path and server ID. Subdirectories, worktrees and different IDs for the same service may require separate authorization.</p>
+          <ol>
+            <li>Opening the dialog, switching directories or clicking Refresh status runs <code>agent mcp list</code> in that directory. Engine sign-in and individual MCP server status are checked separately.</li>
+            <li>For a server marked Sign-in required, click Authorize to run <code>agent mcp login &lt;server ID&gt;</code> through Cursor CLI. Review the service and permissions in the browser before confirming. The authorization wait lasts up to three minutes. Closing the dialog stops the wait.</li>
+            <li>Status refreshes automatically after authorization. Look for Ready. Start a new session if your existing session has not loaded the tools. If the browser does not open, run the login command manually in the same directory and refresh.</li>
+            <li>For Approval needed or Disabled, review trust or enable the server in Cursor CLI in that directory. Manage IDs with special characters manually in the CLI. OctoDay does not store or copy authorization credentials between directories.</li>
+          </ol>
           <p className="help-text">The page briefly reuses the latest CLI path check. After installation or relocation, click Check connection to search immediately and verify protocol and authentication. Enter custom executable paths manually.</p>
           <div className="help-table-wrap">
             <table className="help-table">

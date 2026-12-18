@@ -8,6 +8,7 @@ import type { Engine, EngineAvailability, EngineHealth } from '../../shared/cont
 import { request } from '../api.ts'
 import { ApprovalOptions, DisclosureSummary, Empty, ExternalLink, Field, SectionHeading, engineChoices, message } from '../components/ui.tsx'
 import { EngineCommand } from '../components/EngineCommand.tsx'
+import { CursorMcpDialog } from './CursorMcpDialog.tsx'
 import { ModelFields } from './ModelFields.tsx'
 import { effortLabel } from '../i18n/effort.ts'
 import { ModelApisPanel } from './ModelApisPanel.tsx'
@@ -30,9 +31,10 @@ function engineStatus(check: EngineCheck | undefined): keyof typeof engineStatus
   return engineHealthStatus(check)
 }
 
-function EngineRow({ engine, local, projectId, refresh, onEdit, onDelete }: {
-  engine: Engine; local?: EngineAvailability; projectId: string; refresh: () => Promise<void>; onEdit: () => void; onDelete: () => Promise<void>
+function EngineRow({ engine, local, projectId, projects, refresh, onEdit, onDelete }: {
+  engine: Engine; local?: EngineAvailability; projectId: string; projects: Props['catalog']['projects']; refresh: () => Promise<void>; onEdit: () => void; onDelete: () => Promise<void>
 }) {
+  const [manageMcp, setManageMcp] = useState(false)
   const [latest, setLatest] = useState<EngineCheck>()
   const [expanded, setExpanded] = useState(false)
 
@@ -73,9 +75,13 @@ function EngineRow({ engine, local, projectId, refresh, onEdit, onDelete }: {
       <div className="ellipsis muted">{guide.model === 'cursor' && engine.model.toLowerCase() === 'auto' ? 'Auto' : engine.model || tr('config.cliDefaultModel')}{engine.effort && ' · ' + effortLabel(engine.effort)} · {modes[engine.mode]} · {executable ? tr('config.localCliFound') : engine.executable || tr('config.detectCli')}</div></div>
       <div className="action-row engine-actions">
         <button className="button compact" disabled={status === 'loading'} onClick={() => { void inspect() }}>{status === 'loading' ? tr('config.checkingProgress') : tr('config.checkConnection')}</button>
+        {engine.provider === 'cursor' && <button type="button" className="button compact" onClick={() => setManageMcp(true)}>
+          {tr('config.cursorMcp')}
+        </button>}
         <ItemActions name={engine.name} onEdit={onEdit} onDelete={onDelete} />
       </div>
     </div>
+    {manageMcp && <CursorMcpDialog engine={engine} projects={projects} initialProject={projectId} close={() => setManageMcp(false)} />}
     <div className="health-details">
       {diagnostics && <dl className="engine-diagnostics">{diagnostics.map(item => <div key={item.name} className={`engine-tone-${item.tone}`}>
         <dt>{item.name}</dt><dd>{item.label}</dd>
@@ -105,7 +111,7 @@ export function EnginesView({ catalog, refresh }: Props) {
   const editingGuide = engineEdit && engineGuides[engineEdit.provider]
   const choices = engineChoices(catalog.engines, catalog.engineAvailability)
   const missing = choices.filter(({ local }) => local?.executable === null)
-  const engineRow = ({ engine, local }: (typeof choices)[number]) => <EngineRow engine={engine} local={local} projectId={projectId} refresh={refresh}
+  const engineRow = ({ engine, local }: (typeof choices)[number]) => <EngineRow engine={engine} local={local} projectId={projectId} projects={catalog.projects} refresh={refresh}
     key={JSON.stringify([engine, local?.executable, projectId])} onEdit={() => setEngineEdit(engine)} onDelete={() => remove('engines', engine.id, refresh)} />
   return <>
     <SectionHeading title={tr('common.enginesApis')} description={tr('config.enginesDescription')} />

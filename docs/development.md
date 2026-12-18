@@ -82,6 +82,8 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `GET /api/config/plan-items`、`GET /api/config/plan-day-marks` | 读取计划项和日期标记 |
 | `GET/PUT /api/workspaces/:id`、`POST/DELETE /api/workspaces/:id/connection` | 读取或保存共享设置，生成或撤销手动 MCP 连接 |
 | `GET /api/engines/:id/health?projectId=…` | 检查本机引擎连接，`projectId` 可选 |
+| `GET /api/engines/:id/mcp` | 读取当前数据目录、引擎和项目路径对应的最近检查记录，服务重启后清空，不启动 CLI。 |
+| `POST /api/engines/:id/mcp` | 仅 Cursor。提交 `{ projectId }` 获取目录和服务状态，空字符串表示工作台目录。指定项目并传 `checkTrust: true` 时先用未附加信任参数的 ACP 会话核验目录，返回信任状态及独立时间。附加 `login: { server, directory }` 时先核对上次返回的目录和服务状态，再由 CLI 授权并复查。断开请求会停止等待。 |
 | `GET/POST /api/model-apis`、`PUT/DELETE /api/model-apis/:id` | 管理厂商 API 配置 |
 | `POST /api/model-apis/:id/health` | 检查厂商 API Key 和模型 |
 | `GET/PUT /api/preferences`、`GET/PUT/POST /api/prompt-optimizer` | 读取或更新偏好，管理提示词优化和生成优化稿 |

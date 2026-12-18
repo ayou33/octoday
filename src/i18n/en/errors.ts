@@ -1,6 +1,10 @@
 import type zh from '../zh-CN/errors.ts'
 
 export default {
+  cursorMcpEngine: "This operation requires a Cursor engine.",
+  cursorMcpList: "Cannot read MCP status. Check agent mcp list in the same directory and try again.",
+  cursorMcpChanged: "The directory changed or the server ID is unsupported. Refresh MCP status.",
+  cursorMcpBusy: "Authorization is already in progress in this directory. Refresh later.",
   saveCli: "Save the custom CLI path first, then reopen the editor to load models.",
   effortInvalid: "This model does not support the selected effort. Refresh models or reset effort.",
   modelDiscovery: "Cannot load models. Check the connection, sign-in or key, or enter a model ID manually.",

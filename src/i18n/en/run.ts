@@ -1,6 +1,10 @@
 import type zh from '../zh-CN/run.ts'
 
 export default {
+  cursorTrust: "Cursor workspace trust",
+  cursorTrustHint: "Cursor may read files and run code in this directory. Continue only if you trust its contents. Trust applies to this session launch only. Tool approval rules stay unchanged.",
+  trustAndContinue: "Trust and continue",
+  denyAndStop: "Deny and stop",
   added: "Added",
   addToGoal: "Add to goal",
   addToTheGoalAndStart: "Add to the goal and start",

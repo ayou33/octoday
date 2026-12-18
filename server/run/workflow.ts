@@ -27,6 +27,7 @@ import { findExecutable } from '../executors/local/discovery.ts'
 import { compatibleSession, saveHandoff, stamp } from './continuation-context.ts'
 import { forkSource } from './conversation-branches.ts'
 import { EngineSession } from '../executors/local/session.ts'
+import { CursorTrustRequired } from '../executors/local/transports/acp.ts'
 import type { EngineHooks } from '../executors/local/types.ts'
 import { HttpError, errorMessage } from '../errors.ts'
 import { changedWorkspaceFiles, workspaceContents } from './file-acceptance.ts'
@@ -54,6 +55,7 @@ import { hasLocalExperienceContext, saveCorrection } from '../project-experience
 
 type Followup = QueuedRunFollowup | { text: string; seq: number; snapshot: InstructionSnapshot; delivered: Promise<boolean> }
 type Control = Execution & {
+  cursorTrust?: { id: string; resolve: (approved: boolean) => void }
   approvedPlan?: { goal: string; write: boolean; evidence?: PlanEvidence }
   proposalEvidence?: { id: string; evidence: PlanEvidence }
   steering?: Set<Promise<void>>
@@ -909,27 +911,40 @@ export class Workflow {
     const sessionWaitSeconds = this.preferences().sessionWaitSeconds
     const files = isApiExecutor(engine) && usesProjectFiles(apiRun.project, apiRun)
     const systemPrompt = isApiExecutor(engine) ? apiAgentInstructions(templates['api-agent'], { files, readOnly: engine.mode !== 'agent' }) : undefined
+    let trustedDirectory: string | undefined
     const connect = () => isApiExecutor(engine)
       ? new ModelApiSession(engine, this.store.modelApiKey(engine.id), run.project.directory, hooks,
           (signal, id, readLocal, page) => this.readContext(run.id, run.stageIndex, id, signal, readLocal, page),
           { files, excluded: excludedPaths.flatMap(({ path, actual }) => [path, actual]) }, systemPrompt)
-      : new EngineSession(engine, executable!, run.project.directory, this.excludeEnv(run), hooks, sessionWaitSeconds)
+      : new EngineSession(engine, executable!, trustedDirectory ?? run.project.directory, this.excludeEnv(run), hooks, sessionWaitSeconds, trustedDirectory)
     let agent = connect()
     control.agent = agent
     let resumed = Boolean(useResume && source?.attempt.sessionId)
-    try {
-      if (fork && agent instanceof EngineSession) await agent.start(abort.signal, fork.attempt.sessionId, fork.nativeId)
-      else await agent.start(abort.signal, resumed ? source?.attempt.sessionId : undefined)
-    }
-    catch (error) {
-      if (!resumed || run.continuation?.mode !== 'auto' || abort.signal.aborted) throw error
-      await agent.close()
-      abort.signal.throwIfAborted()
-      this.store.append(run, 'system', '原会话无法恢复，已改用交接摘要', { text: errorMessage(error) })
-      resumed = false
-      agent = connect()
-      control.agent = agent
-      await agent.start(abort.signal)
+    while (true) {
+      try {
+        if (fork && agent instanceof EngineSession) await agent.start(abort.signal, fork.attempt.sessionId, fork.nativeId)
+        else await agent.start(abort.signal, resumed ? source?.attempt.sessionId : undefined)
+        break
+      } catch (error) {
+        abort.signal.throwIfAborted()
+        if (error instanceof CursorTrustRequired) {
+          const directory = await realpath(run.project.directory)
+          if (trustedDirectory || resolve(error.directory) !== directory) throw error
+          await agent.close()
+          await this.confirmCursorTrust(control, hooks, directory)
+          if (await realpath(run.project.directory) !== directory) throw error
+          trustedDirectory = directory
+        } else {
+          if (fork || !resumed || run.continuation?.mode !== 'auto') throw error
+          await agent.close()
+          this.store.append(run, 'system', '原会话无法恢复，已改用交接摘要', { text: errorMessage(error) })
+          resumed = false
+        }
+        abort.signal.throwIfAborted()
+        engine.approvalMode = run.approvalMode ?? stage.engine!.approvalMode
+        agent = connect()
+        control.agent = agent
+      }
     }
     attempt.sessionId = agent.sessionId
     if (agent instanceof EngineSession && agent.model && attempt.modelSettings) attempt.modelSettings.sessionModel = agent.model
@@ -1168,10 +1183,40 @@ export class Workflow {
     this.saveFollowups(control, followups)
   }
 
+  private async confirmCursorTrust(control: Control, hooks: EngineHooks, directory: string) {
+    const { signal } = control.abort
+    signal.throwIfAborted()
+    const id = randomUUID()
+    const { promise, resolve } = Promise.withResolvers<boolean>()
+    const cancel = () => resolve(false)
+    control.cursorTrust = { id, resolve }
+    signal.addEventListener('abort', cancel, { once: true })
+    try {
+      hooks.request({ id, type: 'approval', purpose: 'cursorTrust', title: 'Cursor 目录信任', detail: directory,
+        choices: [{ id: 'trust', label: '信任并继续' }, { id: 'deny', label: '拒绝并停止' }] })
+      const approved = await promise
+      signal.throwIfAborted()
+      if (!approved) this.stopControl(control)
+      signal.throwIfAborted()
+    } finally {
+      signal.removeEventListener('abort', cancel)
+      control.cursorTrust = undefined
+      hooks.resolved(id)
+    }
+  }
+
   async answer(id: string, requestId: string, response: JsonObject) {
     const control = this.active.get(id)
     if (!control?.agent || !runningStatuses.has(control.run.status)) throw HttpError.coded(409, 'agent_expired')
     const interaction = control.run.pending.find(item => item.id === requestId && item.type === 'approval')
+    if (interaction?.purpose === 'cursorTrust') {
+      if (control.cursorTrust?.id !== requestId || (response.choice !== 'trust' && response.choice !== 'deny')) {
+        throw HttpError.coded(409, 'agent_expired')
+      }
+      control.cursorTrust.resolve(response.choice === 'trust')
+      control.cursorTrust = undefined
+      return
+    }
     const denied = interaction?.choices?.find(choice => choice.id === response.choice)?.label.includes('拒绝')
     const { run } = control
     const approvePlan = interaction?.purpose === 'proposal' && response.choice === 'accepted' && !run.templateName

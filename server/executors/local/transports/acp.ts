@@ -13,6 +13,14 @@ const probeTimeout = 8_000
 const sessionSetupTimeout = 20_000
 const clientInfo = { name: 'octoday', title: 'OctoDay', version: '0.1.0' }
 
+export class CursorTrustRequired extends Error {
+  constructor(directory: string, message: string) {
+    super(message)
+    this.directory = directory
+  }
+  readonly directory: string
+}
+
 export const acpAuthRequired = (error: unknown) => error instanceof RpcError && error.code === -32000
 
 function choices(options: unknown): JsonObject[] {
@@ -101,7 +109,13 @@ export const acpTransport: LocalTransport = {
     if (options.resumeId && object(init.agentCapabilities).loadSession !== true) throw new Error('此引擎未声明支持恢复 ACP 会话')
     const request = options.request ?? ((method, params) => rpc.call(method, params, sessionSetupTimeout))
     const session = await request(options.resumeId ? 'session/load' : 'session/new',
-      { cwd, mcpServers: [], ...(options.resumeId && { sessionId: options.resumeId }) })
+      { cwd, mcpServers: [], ...(options.resumeId && { sessionId: options.resumeId }) }).catch(error => {
+        if (engine.provider === 'cursor' && error instanceof RpcError && error.code === -32600) {
+          const match = /^(?:Invalid request: )?Workspace Trust Required: (.+) is not trusted\./.exec(error.message)
+          if (match) throw new CursorTrustRequired(match[1], error.message)
+        }
+        throw error
+      })
     const id = options.resumeId ?? string(session.sessionId)
     if (!id) throw new Error(`${engine.name} 未返回会话 ID`)
     await configureAcp(rpc, engine, session, id)

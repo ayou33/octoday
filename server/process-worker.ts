@@ -24,6 +24,8 @@ function stop() {
   stopping = true
   if (process.platform === 'win32') {
     const killRoot = () => {
+      // If Windows denies tree termination, notify CLI descendants waiting on inherited stdin.
+      target.stdin?.destroy()
       if (target.exitCode === null && target.signalCode === null) target.kill()
     }
     const tree = spawnProcess('taskkill.exe', ['/PID', String(target.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })

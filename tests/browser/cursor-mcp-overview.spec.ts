@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import type { Project } from '../../shared/contracts.ts'
+import { browserHarness } from '../support.ts'
+
+test('Cursor MCP 概览默认不扫描、排除归档，显示信任与独立服务状态，可筛选和原位授权', { timeout: 75_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  await app.api('/config/engines/cursor-default', 'PUT', {
+    name: 'Cursor Demo', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
+  })
+  const projects: Project[] = []
+  for (const name of ['Alpha', 'Beta', 'Archived']) {
+    const directory = join(h.project, name)
+    await mkdir(directory)
+    projects.push(await app.api<Project>('/config/projects', 'POST', { name, directory }))
+  }
+  const [alpha, beta, archived] = projects
+  await app.api('/config/projects/' + archived.id, 'PATCH', { action: 'archive' })
+  await writeFile(join(beta.directory, 'cursor-untrusted.flag'), '')
+  await writeFile(join(alpha.directory, 'mcp-authorized.flag'), '')
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 850 } })
+  page.setDefaultTimeout(16_000)
+  const scans: string[] = []
+  page.on('request', req => {
+    if (req.url().endsWith('/cursor-default/mcp') && req.method() === 'POST' && req.postDataJSON().checkTrust) {
+      scans.push(req.postDataJSON().projectId)
+    }
+  })
+  await page.goto(app.baseUrl + '/#/settings')
+  await page.getByRole('combobox', { name: '连接检查目录' }).selectOption(alpha.id)
+  await page.getByRole('button', { name: '管理 MCP', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const click = (name: string) => dialog.getByRole('button', { name, exact: true }).click()
+  await click('项目概览')
+  const matrix = dialog.getByRole('table')
+  const row = (name: string) => matrix.locator('tbody tr').filter({ hasText: name })
+  await dialog.getByRole('status').filter({ hasText: '显示最近一次' }).waitFor()
+  assert.equal(await row('Archived').count(), 0)
+  assert.match(await row('Beta').innerText(), /尚未检查/)
+  assert.deepEqual(scans, [])
+  const layout = () => matrix.evaluate(el => {
+    const rect = el.parentElement!.getBoundingClientRect()
+    return [rect.top, rect.height]
+  })
+  await dialog.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished)) })
+  const desktop = await layout()
+  await click('批量刷新')
+  await row('Beta').getByText('需确认信任').waitFor()
+  assert.deepEqual(await layout(), desktop)
+  assert.deepEqual(scans.sort(), [alpha.id, beta.id].sort())
+  await row('Alpha').getByText('已信任').waitFor()
+  await click('需确认信任')
+  await dialog.getByRole('status').filter({ hasText: beta.directory }).waitFor()
+  const services = dialog.getByLabel('筛选服务')
+  await services.selectOption('design')
+  await dialog.getByLabel('仅异常').check()
+  assert.equal(await row('Alpha').count(), 0)
+  await click('为 Beta 授权 design')
+  await dialog.getByRole('status').filter({ hasText: 'design 已就绪' }).waitFor()
+  assert.equal(await row('Beta').count(), 0)
+  await dialog.getByLabel('仅异常').uncheck()
+  await row('Beta').getByText('需确认信任').waitFor()
+  await row('Beta').getByText('已就绪').waitFor()
+  await page.setViewportSize({ width: 375, height: 780 })
+  await dialog.getByLabel('包含归档项目').check()
+  await row('Archived').waitFor()
+  assert.equal(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true)
+  const mobile = await layout()
+  await click('检查 Beta')
+  await dialog.getByRole('status').filter({ hasText: '显示最近一次' }).waitFor()
+  assert.deepEqual(await layout(), mobile)
+  assert.equal(scans.length, 3)
+  // Hold one check in flight to verify cancellation retains the first completed project.
+  await writeFile(join(alpha.directory, 'mcp-failure.flag'), '')
+  const gate = Promise.withResolvers<void>()
+  await page.route('**/api/engines/cursor-default/mcp', async route => {
+    if (route.request().method() === 'POST' && route.request().postDataJSON().projectId === beta.id) {
+      await gate.promise
+      await route.abort().catch(() => {})
+    } else await route.continue()
+  })
+  await dialog.getByLabel('包含归档项目').uncheck()
+  await click('批量刷新')
+  try {
+    await dialog.getByRole('status').filter({ hasText: '已检查 1 / 2' }).waitFor()
+    await click('取消')
+    await dialog.getByRole('button', { name: '批量刷新' }).waitFor()
+    await row('Beta').getByText('需确认信任').waitFor()
+    await row('Alpha').getByText('服务检查失败').waitFor()
+    await row('Alpha').getByText('已信任').waitFor()
+  } finally { gate.resolve() }
+  await page.unroute('**/api/engines/cursor-default/mcp')
+  await click('Beta')
+  assert.equal(await dialog.getByRole('combobox', { name: '连接检查目录' }).inputValue(), beta.id)
+  await click('项目概览')
+  await row('Beta').getByText('需确认信任').waitFor()
+  assert.equal(scans.length, 5)
+  const english = await browser.newPage({ locale: 'en-US', viewport: { width: 375, height: 780 } })
+  english.setDefaultTimeout(12_000)
+  await english.goto(app.baseUrl + '/#/settings')
+  await english.getByRole('combobox', { name: 'Test directory' }).selectOption(alpha.id)
+  await english.getByRole('button', { name: 'Manage MCP', exact: true }).click()
+  const enDialog = english.getByRole('dialog')
+  await enDialog.getByRole('button', { name: 'Project overview' }).click()
+  await enDialog.getByRole('button', { name: 'Trust required', exact: true }).waitFor()
+  await enDialog.getByText('Trusted', { exact: true }).waitFor()
+  assert.equal(await enDialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true)
+})

@@ -35,14 +35,16 @@ export class EngineSession {
   sessionId = ''
   lastNativeTurnId?: string
 
-  constructor(config: Engine, executable: string, cwd: string, excludeEnv: string[], hooks: EngineHooks, sessionWaitSeconds?: number) {
+  constructor(config: Engine, executable: string, cwd: string, excludeEnv: string[], hooks: EngineHooks, sessionWaitSeconds?: number, trustedDirectory?: string) {
     this.config = config
     this.cwd = cwd
     this.hooks = hooks
     this.sessionWaitSeconds = sessionWaitSeconds
     this.approvalMode = config.approvalMode ?? 'manual'
     this.transport = localTransports[engineTransports[config.provider]]
-    this.rpc = this.transport.connect(engineLaunch(config.provider, executable, cwd, excludeEnv), engineGuides[config.provider].args,
+    const args = engineGuides[config.provider].args
+    const trusted = config.provider === 'cursor' && trustedDirectory === cwd
+    this.rpc = this.transport.connect(engineLaunch(config.provider, executable, cwd, excludeEnv), trusted ? [...args, '--trust'] : args,
       (method, params, id) => this.receive(method, params, id), text => hooks.emit('native', 'stderr', { text }),
       id => this.resolveWireRequest(id))
     void this.rpc.done.then(result => {
