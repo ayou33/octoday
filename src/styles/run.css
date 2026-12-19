@@ -827,6 +827,7 @@ button.run-evidence-card-action:focus-visible { outline: 2px solid var(--brand-6
   cursor: pointer;
 }
 .result-download:hover, .result-download:focus-visible { color: var(--brand-ink); }
+.result-actions { gap: 14px; }
 .result-snippet { border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
 .result-snippet > div {
   display: flex;

@@ -176,12 +176,24 @@ function AgentItem({ frame, expandSignal }: { frame: Frame; expandSignal?: Expan
   </details>
 }
 
-function DownloadButton({ filename, text }: { filename: string; text: string }) {
-  const label = `${tr('components.downloads')} ${filename}`
-  return <button type="button" className="result-download" title={label} aria-label={label}
+function DownloadButton({ filename, text, label }: { filename: string; text: string; label?: string }) {
+  const title = `${tr('components.downloads')} ${filename}`
+  return <button type="button" className="result-download" title={title} aria-label={label ?? title}
     onClick={() => downloadText(filename, text)}>
-    <Download size={13} aria-hidden="true" />
+    <Download size={13} aria-hidden="true" />{label}
   </button>
+}
+
+function ReplyActions({ filename, text }: { filename: string; text: string }) {
+  const [failed, setFailed] = useState(false)
+  return <>
+    <div className="action-row result-actions">
+      <DownloadButton filename={filename} text={text} label={tr('run.downloadReply')} />
+      <CopyButton text={text} label={tr('run.copyReply')} title={tr('run.copyReply')} className="result-download"
+        onStart={() => setFailed(false)} onError={() => setFailed(true)} />
+    </div>
+    {failed && <span role="alert">{tr('run.replyClipboardFailure')}</span>}
+  </>
 }
 
 function SnippetActions({ language, text }: { language: string; text: string }) {
@@ -216,7 +228,7 @@ export function MessageText({ text, filename, snippetDownloads = !!filename }: {
     a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noreferrer" />,
     table: ({ node: _node, ...props }) => <div className="markdown-table"><table {...props} /></div>,
   }}>{text}</Markdown>
-    {filename && <DownloadButton filename={filename} text={text} />}
+    {filename && <ReplyActions filename={filename} text={text} />}
   </div>
 }
 

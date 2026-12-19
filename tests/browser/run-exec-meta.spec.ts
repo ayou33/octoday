@@ -101,3 +101,38 @@ test('任务执行栏拆出执行器与任务类型，悬停显示模型配置�
   await typeTip.waitFor()
   assert.match(await typeTip.innerText(), /根据目标和上下文判断任务类型/)
 })
+
+test('执行过程的 Agent 回复底部提供带文字的下载与复制操作', { timeout: 30_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  await app.api('/config/engines/cursor-default', 'PUT', {
+    name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
+  })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '回复操作项目', directory: h.project })
+  const created = await app.api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '核对回复操作', start: true,
+  })
+  const run = await waitForRun(app.api, created.id, 'succeeded')
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto(`${app.baseUrl}/#/runs/${run.id}`)
+  await page.getByRole('tab', { name: '执行过程', exact: true }).click()
+  const actions = page.locator('.transcript .result-actions')
+  await actions.waitFor()
+  const download = actions.getByRole('button', { name: '下载回复', exact: true })
+  const copy = actions.getByRole('button', { name: '复制回复', exact: true })
+  assert.equal((await download.innerText()).trim(), '下载回复')
+  assert.equal((await copy.innerText()).trim(), '复制回复')
+  assert.equal(await download.locator('svg.lucide-download').count(), 1)
+  assert.equal(await copy.locator('svg.lucide-copy').count(), 1)
+
+  const [fileDownload] = await Promise.all([page.waitForEvent('download'), download.click()])
+  assert.equal(fileDownload.suggestedFilename(), '回复.md')
+  await copy.click()
+  await copy.locator('svg.lucide-check').waitFor()
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Cursor 结果 · 已处理/)
+
+  await page.setViewportSize({ width: 390, height: 760 })
+  await actions.waitFor()
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+})
