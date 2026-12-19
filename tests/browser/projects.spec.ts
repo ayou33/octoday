@@ -76,7 +76,7 @@ test('项目页支持迭代激活归档，最近任务按会话归并并打开�
   await page.getByText('支付模块沿用原有接口', { exact: true }).first().waitFor()
   assert.equal(await page.getByLabel('筛选适用范围').inputValue(), project.id)
   await page.getByLabel('筛选记忆类型').selectOption('decision')
-  await page.getByRole('button', { name: '编辑', exact: true }).first().click()
+  await page.getByRole('button', { name: '编辑记忆', exact: true }).first().click()
   await page.getByLabel('记忆正文').fill('支付模块切换新版接口')
   await page.getByRole('button', { name: '保存记忆' }).click()
   await page.getByText('已替代决策 · 1 条').waitFor()

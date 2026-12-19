@@ -2,7 +2,7 @@ import { tr } from '../i18n/index.ts'
 import { proposalBody } from '../../shared/proposal.ts'
 import { CopyButton } from '../components/CopyButton.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { Activity, Bot, ClipboardList, Download, FlaskConical, Send, Terminal, User } from 'lucide-react'
+import { Activity, Bot, Brain, ClipboardList, Download, FlaskConical, Send, Terminal, User } from 'lucide-react'
 import { RichTextContent } from '../rich-text/RichTextContent.tsx'
 import { taskGoalValue } from '../tasks/task-goal.ts'
 import type { InlineImage } from '../../shared/goal-images.ts'
@@ -143,11 +143,13 @@ function AgentItem({ frame, expandSignal }: { frame: Frame; expandSignal?: Expan
 
   const hasStructured = Boolean(thoughtText || planItems.length || fileChanges.length || output)
 
-  return <details className="event-item" ref={ref}>
+  return <details className={isThought ? 'event-item event-thought' : 'event-item'} ref={ref}>
     <summary>
-      <Terminal size={16} />
+      {isThought ? <Brain size={16} /> : <Terminal size={16} />}
       <strong>{label}</strong>
-      {summaryName && <code className="ellipsis">{summaryName}</code>}
+      {summaryName && (isThought
+        ? <span className="ellipsis event-summary-text">{summaryName}</span>
+        : <code className="ellipsis">{summaryName}</code>)}
       {statusInfo && <span className={`chip${statusInfo.tone ? ` ${statusInfo.tone}` : ''}`}>{statusInfo.label}</span>}
     </summary>
     {thoughtText && <div className="thought-body"><MessageText text={readable(thoughtText)} /></div>}

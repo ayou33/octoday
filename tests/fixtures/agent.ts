@@ -87,6 +87,10 @@ function complete() {
         result(request, { stopReason: 'end_turn' })
         return
       }
+      if (prompt.includes('FIXTURE_THOUGHT_SUMMARY')) {
+        update({ sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: '先核对接口定义，再整理项目规范。' } })
+        update({ sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: '\n\n确认输出文档结构。' } })
+      }
       update({ sessionUpdate: 'tool_call_update', toolCallId: `tool-${turn}`, status: 'completed' })
       const activeModel = cursor && model === 'default[]' ? ' · Auto' : ''
       const text = `${engineGuides[provider].name} 结果 · ${prompt.includes('补充指令') ? '已补充' : '已处理'}${!cursor && mode ? ` · ${mode}` : ''}${activeModel}`
