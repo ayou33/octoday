@@ -2,7 +2,6 @@ import { tr } from '../i18n/index.ts'
 import { promptContextLabels } from '../i18n/labels.ts'
 
 import type { PromptContextItem, PromptContextManifest } from '../../shared/prompt-context.ts'
-import { DisclosureSummary } from '../components/ui.tsx'
 import { ExternalLink } from 'lucide-react'
 
 const modeLabels: Record<PromptContextManifest['mode'], string> = {
@@ -49,7 +48,7 @@ export function PromptContext({ runId, stage, preview, submitted }: {
   const modeChanged = compare && preview.mode !== submitted.mode
   const title = submitted ? tr('run.submittedContext') : tr('run.expectedContext')
   return <details className={`event-item${submitted ? ' event-item--record' : ''}`} open={changed.length > 0 || modeChanged || undefined}>
-    <DisclosureSummary><span>{title}{changed.length > 0 && tr('run.differenceCount', { count: changed.length })}</span></DisclosureSummary>
+    <summary><span>{title}{changed.length > 0 && tr('run.differenceCount', { count: changed.length })}</span></summary>
     <div className="scope-body">
       <p><strong>{submitted ? tr('run.thisTurn') : tr('run.expectedDetail')}{modeLabels[mode]}。</strong></p>
       {modeChanged && <p className="caption">{tr('run.originalPreview')}{modeLabels[preview.mode]}。</p>}
@@ -59,7 +58,7 @@ export function PromptContext({ runId, stage, preview, submitted }: {
         : tr('run.runtimeContextHint')}</p>
       {changed.length > 0 && <ContextTable rows={changed} runId={runId} stage={stage} submitted showEstimate />}
       {matching.length > 0 && (changed.length > 0
-        ? <details className="event-item event-item--record prompt-context-matching"><DisclosureSummary>{tr('run.asExpected')}{matching.length} {tr('run.matchCountEnd')}</DisclosureSummary>
+        ? <details className="event-item event-item--record prompt-context-matching"><summary>{tr('run.asExpected')}{matching.length} {tr('run.matchCountEnd')}</summary>
           <ContextTable rows={matching} runId={runId} stage={stage} submitted /></details>
         : <>
           {compare && <p className="caption">{tr('run.resourcesWereHandledAsExpected')}</p>}

@@ -382,39 +382,47 @@
 }
 .output-navigation .output-scope-toggle[aria-pressed="true"] { color: var(--brand-ink); background: var(--brand-tint); }
 
-.output-viewport { position: relative; --run-content-gap: 8px; flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.output-viewport { position: relative; --run-content-gap: 8px; --run-tab-padding: 14px; flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .output-viewport:focus-visible { outline-offset: -2px; }
 
-.run-context { min-width: 0; padding: 16px; }
+.run-context { min-width: 0; padding: var(--run-tab-padding, 14px); }
 .run-context, .run-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--run-content-gap); }
 .run-context > .project-facts { padding: 0; }
 .run-context .handoff-facts { padding-inline: 16px; }
 .output-viewport :is(.project-facts, .scope-body) { row-gap: var(--run-content-gap); }
 .run-context a { text-decoration: none; }
-.run-context-links { justify-content: flex-end; gap: 2px; }
-.run-context-links .button,
-.run-context-improvements .button {
-  min-height: var(--control-sm);
-  padding-inline: 8px;
+.context-summary-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+.context-summary-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 6px;
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 550;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
 }
-.run-context-improvements { gap: 2px; }
-.run-context-links .button:hover:not(:disabled),
-.run-context-links .button:focus-visible,
-.run-context-improvements .button:hover:not(:disabled),
-.run-context-improvements .button:focus-visible {
+.context-summary-actions :is(a, button):hover,
+.context-summary-actions :is(a, button):focus-visible {
   color: var(--brand-ink);
   background: var(--brand-tint);
-  border-color: transparent;
-  box-shadow: none;
 }
 .conversation-branch-select { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
 .conversation-branch-select select { width: auto; max-width: min(32vw, 230px); min-height: 32px; }
-.run-overview-page { display: grid; gap: var(--run-content-gap); min-width: 0; padding: 14px; }
+.run-overview-page { display: grid; gap: var(--run-content-gap); min-width: 0; padding: var(--run-tab-padding, 14px); }
 .run-overview-page > .execution-records {
-  border-radius: var(--radius-lg);
+  border-radius: 12px;
 }
 .run-overview-page > .execution-records { background: var(--surface-2); }
 .run-overview { overflow: hidden; background: var(--surface); }
@@ -909,25 +917,56 @@ button.run-evidence-card-action:focus-visible { outline: 2px solid var(--brand-6
 .event-item summary:has(small) small { margin-left: auto; }
 .event-item summary:has(small)::after { margin-left: 8px; }
 .event-item[open] > summary::after { transform: rotate(45deg); }
+.event-thought[open] > summary .event-summary-text { display: none; }
 .event-item summary:has(.disclosure-chevron)::after { content: none; }
 .event-item summary:has(.disclosure-chevron) .disclosure-chevron {
+  order: 1;
   margin-inline-start: auto;
   margin-inline-end: 0;
 }
-.event-item--record {
-  background: transparent;
-  border-top: 1px solid var(--line-soft);
-  border-radius: 0;
-  overflow: visible;
+.run-detail .event-item {
+  background: var(--surface);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  overflow: hidden;
 }
-.event-item--record > summary {
-  flex-wrap: wrap;
-  padding: 7px 6px;
-  background: transparent;
-  border-radius: var(--radius-sm);
+.run-detail .event-item[open] { border-color: var(--line-soft); }
+.run-detail .event-item > summary {
+  flex-wrap: nowrap;
+  padding: 10px 12px;
+  color: var(--ink-3);
+  font-size: var(--text-base);
+  font-weight: 600;
+  background: var(--surface-2);
+  border-radius: 12px;
 }
-.event-item--record > summary:hover { background: var(--surface-2); }
-.event-item--record > .scope-body { padding: 8px 6px 10px; }
+.run-detail .event-item > summary:hover { background: var(--surface-hover); }
+.run-detail .event-item[open] > summary { border-radius: 12px 12px 0 0; }
+.run-detail .event-item > summary::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 2px;
+  border-right: 1.5px solid var(--muted-2);
+  border-bottom: 1.5px solid var(--muted-2);
+  transform: rotate(-45deg);
+  transition: transform var(--dur) var(--ease);
+}
+.run-detail .event-item > summary::after { content: none; }
+.run-detail .event-item[open] > summary::before { transform: rotate(45deg); }
+.run-detail .event-item > summary:has(> svg:first-child)::before { content: none; }
+.run-detail .event-item > .scope-body { padding: 12px 14px 14px; }
+.run-detail .event-item > pre:not(.console) { padding: 12px 14px 14px; border-top: 0; }
+.run-detail .event-item .console { padding: 12px 14px; }
+.run-context-accordion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--run-content-gap);
+  min-width: 0;
+}
+.run-context-accordion > .event-item > summary,
+.event-item summary:has(.context-summary-actions) { flex-wrap: wrap; }
 .prompt-context-table :is(th, td) { text-align: left; white-space: normal; }
 .prompt-context-table th:first-child { width: 46%; }
 .prompt-context-source { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; }
@@ -1054,7 +1093,17 @@ button.run-evidence-card-action:focus-visible { outline: 2px solid var(--brand-6
   overflow-wrap: anywhere;
   overflow: auto;
 }
-.event-item--record > pre { padding: 8px 6px 10px; border-top: 0; }
+.run-context-accordion > .event-item.run-context-prompt > pre {
+  max-height: 360px;
+  margin: 0 14px 14px;
+  padding: 12px 14px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.7;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+}
 
 .log-view { display: grid; gap: 0; min-width: 0; }
 .log-toolbar {

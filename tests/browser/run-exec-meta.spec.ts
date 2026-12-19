@@ -75,11 +75,12 @@ test('任务执行栏拆出执行器与任务类型，悬停显示模型配置�
   const fold = page.locator('.event-item > summary').first()
   if (await fold.count()) {
     const foldMarker = await fold.evaluate(node => {
+      const before = getComputedStyle(node, '::before')
       const after = getComputedStyle(node, '::after')
-      return { content: after.content, transform: after.transform }
+      return { before: before.content, after: after.content }
     })
-    assert.equal(foldMarker.content, '""')
-    assert.notEqual(foldMarker.transform, 'none')
+    assert.equal(foldMarker.before, 'none')
+    assert.equal(foldMarker.after, 'none')
   }
   const chips = page.locator('.run-exec-chip')
   await chips.filter({ hasText: 'Codex' }).waitFor()

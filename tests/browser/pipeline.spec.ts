@@ -428,7 +428,10 @@ test('在项目和迭代中配置资料、启动任务并使用流水线', { tim
   await click('开始任务')
   await show('Cursor 权限请求')
   await page.getByRole('tab', { name: '任务上下文' }).click()
-  assert.match((await page.getByRole('link', { name: '打开迭代要素' }).getAttribute('href')) ?? '', /iterations\/[^?]+\?section=elements$/)
+  const scope = page.locator('.run-context details.event-item').filter({ hasText: /要素来源与适用阶段|厂商 API 资料发送范围/ }).first()
+  await scope.locator(':scope > summary').click()
+  assert.match((await scope.getByRole('link', { name: '打开迭代要素' }).getAttribute('href')) ?? '', /iterations\/[^?]+\?section=elements$/)
+  await scope.locator(':scope > summary').click()
   await page.getByText('本次发送给 Agent 的提示词', { exact: true }).click()
   const inherited = await page.locator('.run-context details[open] pre').innerText()
   for (const marker of ['保持现有接口契约', '活动沿用通用报名组件', '覆盖报名表单和结果页', '报名结果支持重试', '结果接口按照订单编号查询', '提炼接口字段', '读取受保护的设计稿时使用', '活动素材文件夹', '表单测试账户可见的接口文档', '最多重试三次']) {

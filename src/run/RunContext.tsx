@@ -57,15 +57,16 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
   const projectResources = resources.filter(resource => !resource.iterationId).map(resource => resource.name)
   const iterationResources = resources.filter(resource => !!resource.iterationId).map(resource => resource.name)
   return <section className="run-context">
-    <div className="action-row run-context-links">
-      <a className="button compact plain" href={`${projectRoute}?section=elements`}>{tr('run.openProjectResources')}</a>
-      {run.iteration && <a className="button compact plain" href={`${projectRoute}/iterations/${encodeURIComponent(run.iteration.id)}?section=elements`}>{tr('run.openIterationResources')}</a>}
-    </div>
-    {editable && run.stages[stageIndex]?.engine && <AgentPrompt key={run.revision ?? 0} run={run} stageIndex={stageIndex} optimizer={optimizer} onSaved={onSaved}
-      contextVersion={difference?.version} />}
-    {!historical && <ContextScope project={project} iteration={iteration} resources={resources} task={run}
-      stages={run.stages.filter(stage => stage.engine).map(stage => ({ ...stage, api: isApiExecutor(stage.engine!) }))} />}
-    {difference?.unavailable && <p className="caption">{difference.unavailable}</p>}
+    <div className="run-context-accordion">
+      {editable && run.stages[stageIndex]?.engine && <AgentPrompt key={run.revision ?? 0} run={run} stageIndex={stageIndex} optimizer={optimizer} onSaved={onSaved}
+        contextVersion={difference?.version} />}
+      {!historical && <ContextScope project={project} iteration={iteration} resources={resources} task={run}
+        actions={{
+          project: <a href={`${projectRoute}?section=elements`}>{tr('run.openProjectResources')}</a>,
+          iteration: run.iteration ? <a href={`${projectRoute}/iterations/${encodeURIComponent(run.iteration.id)}?section=elements`}>{tr('run.openIterationResources')}</a> : undefined,
+        }}
+        stages={run.stages.filter(stage => stage.engine).map(stage => ({ ...stage, api: isApiExecutor(stage.engine!) }))} />}
+      {difference?.unavailable && <p className="caption">{difference.unavailable}</p>}
     {!!difference?.changes.length && <details className="event-item" open><summary>{tr('run.contextChangedSinceSaving')} {difference.changes.length} {tr('experiences.items')}</summary>
       <div className="scope-body"><p className="caption">{tr('run.theLatestContextWillBeUsed')}</p>
         {difference.changes.map(({ kind, label, before, after }, index) => <details className="resource-detail" key={index}>
@@ -89,20 +90,6 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
       <div className="scope-body">{Object.entries(promptAttempt.experienceSkips).map(([reason, count]) =>
         <p key={reason}>{reason} · {count} {tr('experiences.entries')}</p>)}</div>
     </details>}
-    {sentPrompt && usedTemplates.length > 0 && <div className="action-row run-context-improvements">
-      {usedTemplates.map(({ id, label, version }) => <button key={id} type="button" className="button compact plain"
-        onClick={() => setEditingTemplate(id)}>{tr('run.improve')}{label} · {promptVersionLabel(version)}</button>)}
-    </div>}
-    {sentPrompt && editing && <PromptTemplateEditor key={editing.id + ':' + promptAttempt?.number} id={editing.id}
-      projectId={catalog.projects.some(project => project.id === run.project.id && !project.archivedAt) ? run.project.id : undefined}
-      projectName={run.project.name} version={editing.version} output={promptAttempt?.output} optimizer={optimizer}
-      renderForAttempt={async body => (await request<{ text: string }>(`/runs/${encodeURIComponent(run.id)}/preview-template`, 'POST', {
-        stage: stageIndex, attempt: promptAttempt!.number, templateId: editing.id, body,
-      })).text}
-      close={() => setEditingTemplate('')} trial={trial && promptAttempt ? async body => {
-        await trial({ id: editing.id, body, attempt: promptAttempt.number, revision: run.revision ?? 0 })
-        setEditingTemplate('')
-      } : undefined} />}
     {sentPrompt && promptAttempt?.systemPrompt && <details className="event-item event-item--record"><summary>{tr('run.apiSystemInstructions')}</summary>
       <pre>{promptAttempt.systemPrompt}</pre></details>}
     {!!access?.length && <details className="event-item event-item--record">
@@ -139,8 +126,28 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
     </details>}
     {promptAttempt?.promptContext && <PromptContext runId={run.id} stage={stageIndex}
       preview={promptAttempt.promptContext.preview} submitted={promptAttempt.promptContext.submitted} />}
-    {sentPrompt && <details className="event-item event-item--record" open={historical || undefined}><summary>{tr('run.promptSentToAgent')}</summary><pre>{sentPrompt}</pre></details>}
-    {handoff && <HandoffSummary handoff={handoff} />}
+      {sentPrompt && <details className="event-item event-item--record run-context-prompt">
+        <summary>
+          <span>{tr('run.promptSentToAgent')}</span>
+          {usedTemplates.length > 0 && <span className="context-summary-actions" onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
+            {usedTemplates.map(({ id, label, version }) => <button key={id} type="button"
+              onClick={() => setEditingTemplate(id)}>{tr('run.improve')}{label} · {promptVersionLabel(version)}</button>)}
+          </span>}
+        </summary>
+        <pre>{sentPrompt}</pre>
+      </details>}
+      {handoff && <HandoffSummary handoff={handoff} />}
+    </div>
+    {sentPrompt && editing && <PromptTemplateEditor key={editing.id + ':' + promptAttempt?.number} id={editing.id}
+      projectId={catalog.projects.some(project => project.id === run.project.id && !project.archivedAt) ? run.project.id : undefined}
+      projectName={run.project.name} version={editing.version} output={promptAttempt?.output} optimizer={optimizer}
+      renderForAttempt={async body => (await request<{ text: string }>(`/runs/${encodeURIComponent(run.id)}/preview-template`, 'POST', {
+        stage: stageIndex, attempt: promptAttempt!.number, templateId: editing.id, body,
+      })).text}
+      close={() => setEditingTemplate('')} trial={trial && promptAttempt ? async body => {
+        await trial({ id: editing.id, body, attempt: promptAttempt.number, revision: run.revision ?? 0 })
+        setEditingTemplate('')
+      } : undefined} />}
     {!sentPrompt && (run.stages[stageIndex]?.engine
       ? !editable && <p className="caption">{tr('run.noAgentPromptRecorded')}</p>
       : <p className="caption">{tr('run.thisStageOnlyRunsTestsChoose')}</p>)}

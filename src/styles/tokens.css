@@ -8,7 +8,8 @@
 
   --font-sans: "HarmonyOS Sans", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB",
     "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
-  --font-mono: Consolas, "JetBrains Mono", "Cascadia Mono", "Cascadia Code", "SFMono-Regular", monospace;
+  --font-mono: Consolas, "JetBrains Mono", "Cascadia Mono", "Cascadia Code", "SFMono-Regular",
+    "HarmonyOS Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", monospace;
 
   /* Canvas & surfaces */
   --canvas: #f5f6f8;
