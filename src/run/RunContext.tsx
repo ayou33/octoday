@@ -1,4 +1,4 @@
-import { tr } from '../i18n/index.ts'
+import { currentLocale, tr } from '../i18n/index.ts'
 import { promptContextLabels, projectFields, taskFields, planStatusLabels } from '../i18n/labels.ts'
 import { accessReport } from '../../shared/task-quality.ts'
 
@@ -20,6 +20,9 @@ import { HandoffSummary } from './Transcript.tsx'
 import { AppliedExperiences } from './RunExperiences.tsx'
 import { PromptContext } from './PromptContext.tsx'
 
+function formatPages(pages: number[]) {
+  return new Intl.ListFormat(currentLocale().locale, { style: 'narrow', type: 'conjunction' }).format(pages.map(String))
+}
 
 export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, optimizer, onSaved, difference, catalog, experiences, promptAttempt, trial }: {
   run: Run; stageIndex: number; sentPrompt: string; handoff?: Handoff; historical: boolean; optimizer?: PromptOptimizerSettings; onSaved: (run: Run) => void
@@ -31,6 +34,7 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
 }) {
   const [editingTemplate, setEditingTemplate] = useState('')
   const access = promptAttempt && accessReport(promptAttempt)
+  const missingKeyReads = access?.filter(row => row.item.critical && !row.hasBody).length ?? 0
   const usedTemplates = [
     { id: promptAttempt?.promptTemplateId, label: tr('run.taskBody') },
     { id: promptAttempt?.promptTemplateId === 'task-test' ? 'test-analysis' : undefined, label: tr('run.testAnalysisInstructions') },
@@ -53,9 +57,9 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
   const projectResources = resources.filter(resource => !resource.iterationId).map(resource => resource.name)
   const iterationResources = resources.filter(resource => !!resource.iterationId).map(resource => resource.name)
   return <section className="run-context">
-    <div className="action-row">
-      <a className="button compact" href={`${projectRoute}?section=elements`}>{tr('run.openProjectResources')}</a>
-      {run.iteration && <a className="button compact" href={`${projectRoute}/iterations/${encodeURIComponent(run.iteration.id)}?section=elements`}>{tr('run.openIterationResources')}</a>}
+    <div className="action-row run-context-links">
+      <a className="button compact plain" href={`${projectRoute}?section=elements`}>{tr('run.openProjectResources')}</a>
+      {run.iteration && <a className="button compact plain" href={`${projectRoute}/iterations/${encodeURIComponent(run.iteration.id)}?section=elements`}>{tr('run.openIterationResources')}</a>}
     </div>
     {editable && run.stages[stageIndex]?.engine && <AgentPrompt key={run.revision ?? 0} run={run} stageIndex={stageIndex} optimizer={optimizer} onSaved={onSaved}
       contextVersion={difference?.version} />}
@@ -85,8 +89,8 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
       <div className="scope-body">{Object.entries(promptAttempt.experienceSkips).map(([reason, count]) =>
         <p key={reason}>{reason} · {count} {tr('experiences.entries')}</p>)}</div>
     </details>}
-    {sentPrompt && usedTemplates.length > 0 && <div className="action-row">
-      {usedTemplates.map(({ id, label, version }) => <button key={id} type="button" className="button compact"
+    {sentPrompt && usedTemplates.length > 0 && <div className="action-row run-context-improvements">
+      {usedTemplates.map(({ id, label, version }) => <button key={id} type="button" className="button compact plain"
         onClick={() => setEditingTemplate(id)}>{tr('run.improve')}{label} · {promptVersionLabel(version)}</button>)}
     </div>}
     {sentPrompt && editing && <PromptTemplateEditor key={editing.id + ':' + promptAttempt?.number} id={editing.id}
@@ -99,21 +103,43 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
         await trial({ id: editing.id, body, attempt: promptAttempt.number, revision: run.revision ?? 0 })
         setEditingTemplate('')
       } : undefined} />}
-    {sentPrompt && promptAttempt?.systemPrompt && <details className="event-item"><summary>{tr('run.apiSystemInstructions')}</summary>
+    {sentPrompt && promptAttempt?.systemPrompt && <details className="event-item event-item--record"><summary>{tr('run.apiSystemInstructions')}</summary>
       <pre>{promptAttempt.systemPrompt}</pre></details>}
-    {!!access?.length && <details className="event-item">
-      <summary>{tr('run.resourceReads')} {access.filter(row => row.item.critical && !row.hasBody).length} {tr('run.missingKeyReads')}</summary>
-      <p className="caption">{tr('run.readHistoryHint')}</p>
-      {access.map(({ item, reads }) => <div key={item.id}>
-        <strong>{item.critical && tr('run.keyResources') + ' '}{item.label}</strong> · {promptContextLabels[item.status]}
-        {reads.length ? reads.map(row => <p className="caption" key={row.channel}>
-          {row.channel === 'tool' ? tr('run.providerTools') : tr('run.resourceLinks')} {tr('run.content')} {row.body} {tr('run.pathsOrDirectories')} {row.reference} {tr('run.failed')} {row.failed} {tr('experiences.times')} {!!row.pages.length && ' ' + tr('run.pages') + ' ' + row.pages.join('、')}
-        </p>) : <p className="caption">{tr('run.noDetailRequests')}</p>}
-      </div>)}
+    {!!access?.length && <details className="event-item event-item--record">
+      <summary>
+        <span>{tr('run.resourceReads')}</span>
+        {missingKeyReads > 0 && <span className="context-read-warning">
+          <span className="context-read-dot" aria-hidden="true" />
+          {tr('run.missingKeyReads', { count: missingKeyReads })}
+        </span>}
+      </summary>
+      <div className="scope-body context-reads">
+        <p className="caption context-reads-hint">{tr('run.readHistoryHint')}</p>
+        <div className="context-read-list">
+          {access.map(({ item, reads }) => <div className="context-read-item" key={item.id}>
+            <div className="context-read-name">
+              <strong>{item.label}</strong>
+              {item.critical && <span className="context-read-tag">{tr('run.keyResources')}</span>}
+              <span className="context-read-status">{promptContextLabels[item.status]}</span>
+            </div>
+            <div className="context-read-details">
+              {reads.length ? reads.map(row => <div className="context-read-row" key={row.channel}>
+                <span className="context-read-channel">{row.channel === 'tool' ? tr('run.providerTools') : tr('run.resourceLinks')}</span>
+                <span className="context-read-stats">
+                  <span className={`context-read-stat${row.body === 0 ? ' is-zero' : ''}`}>{tr('run.content', { count: row.body })}</span>
+                  <span className={`context-read-stat${row.reference === 0 ? ' is-zero' : ''}`}>{tr('run.pathsOrDirectories', { count: row.reference })}</span>
+                  {row.failed > 0 && <span className="context-read-stat is-failed">{tr('run.failed', { count: row.failed })}</span>}
+                  {!!row.pages.length && <span className="context-read-stat">{tr('run.pages', { pages: formatPages(row.pages) })}</span>}
+                </span>
+              </div>) : <span className="caption context-read-empty">{tr('run.noDetailRequests')}</span>}
+            </div>
+          </div>)}
+        </div>
+      </div>
     </details>}
     {promptAttempt?.promptContext && <PromptContext runId={run.id} stage={stageIndex}
       preview={promptAttempt.promptContext.preview} submitted={promptAttempt.promptContext.submitted} />}
-    {sentPrompt && <details className="event-item" open={historical || undefined}><summary>{tr('run.promptSentToAgent')}</summary><pre>{sentPrompt}</pre></details>}
+    {sentPrompt && <details className="event-item event-item--record" open={historical || undefined}><summary>{tr('run.promptSentToAgent')}</summary><pre>{sentPrompt}</pre></details>}
     {handoff && <HandoffSummary handoff={handoff} />}
     {!sentPrompt && (run.stages[stageIndex]?.engine
       ? !editable && <p className="caption">{tr('run.noAgentPromptRecorded')}</p>

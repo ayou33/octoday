@@ -64,6 +64,15 @@ globalThis.fetch = async (url, init) => {
     }
     return respond(last.result.local.content)
   }
+  if (input.includes('FIXTURE_CONTEXT_FAIL')) {
+    if (!input.startsWith('{"history":')) return respond('{"tool":"list_context"}')
+    const last = JSON.parse(input).history.at(-1)
+    if (last.tool === 'list_context') {
+      const entry = last.result.find((item: { label: string }) => item.label === '缺失资料')
+      return respond(JSON.stringify({ tool: 'read_context', id: entry.id, path: 'missing.md' }))
+    }
+    return respond('读取结束')
+  }
   if (!input.includes('FIXTURE_WRITE_API')) return respond('API 任务已处理')
   if (!input.startsWith('{"history":')) return respond('{"tool":"read_file","path":"app.js"}')
   const { history } = JSON.parse(input)
