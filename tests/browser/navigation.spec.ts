@@ -22,6 +22,15 @@ test('工作区分组独立折叠，窄屏直接进入子页时显示当前入�
   assert.deepEqual(await support.boundingBox(), position)
   await system.click()
   assert.equal(await execution.getAttribute('aria-expanded'), 'true')
+  await page.goto(app.baseUrl + '/#/about')
+  const aboutCard = page.locator('.about-card').first()
+  await aboutCard.waitFor()
+  assert.ok(await aboutCard.evaluate(card => {
+    const main = document.querySelector('.main-content')!
+    const style = getComputedStyle(main)
+    const expected = main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    return Math.abs(card.getBoundingClientRect().width - expected) < 2
+  }))
   await page.setViewportSize({ width: 390, height: 844 })
   for (const path of ['storage', 'prompts', 'about', 'projects']) {
     await page.goto(app.baseUrl + '/#/' + path)
