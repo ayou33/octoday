@@ -29,6 +29,20 @@ test('Cursor MCP 管理按项目切换，授权自动复查，失败可刷新，
   assert.equal(await dialog.getByRole('button', { name: '授权 plugin-design' }).count(), 0)
   await dialog.getByText('待批准加载', { exact: true }).waitFor()
   assert.ok(!(await dialog.innerText()).includes('secret-fixture'))
+  const designRow = dialog.locator('.mcp-server').filter({ hasText: /^design/ })
+  const nameBox = (await designRow.locator('strong.mono').boundingBox())!
+  const statusBox = (await designRow.locator('.mcp-status').boundingBox())!
+  assert.ok(statusBox.x >= nameBox.x + nameBox.width && statusBox.x - (nameBox.x + nameBox.width) < 30)
+  const authStatus = designRow.locator('.mcp-status')
+  assert.equal(await authStatus.getAttribute('data-status'), 'requires_authentication')
+  assert.notEqual(await authStatus.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
+  assert.notEqual(await authorize.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
+  const approvalRow = dialog.locator('.mcp-server').filter({ hasText: /^plugin-design/ })
+  const approvalStatus = approvalRow.locator('.mcp-status')
+  assert.equal(await approvalStatus.getAttribute('data-status'), 'unapproved')
+  assert.notEqual(await approvalStatus.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
+  const serverScroller = dialog.locator('.mcp-servers')
+  assert.ok(await serverScroller.evaluate(el => Math.abs(el.scrollHeight - el.clientHeight) <= 1))
   const layout = () => dialog.evaluate(el => {
     const { top, height } = el.getBoundingClientRect()
     return [top, height, el.querySelector('.mcp-servers')!.getBoundingClientRect().top]

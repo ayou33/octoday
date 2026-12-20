@@ -17,6 +17,7 @@ export default {
   mcpCached: "显示最近一次检查结果。批量刷新会检查所选范围内的项目，每次最多同时检查两个。",
   mcpProgress: "已检查 {{done}} / {{total}} 个项目",
   mcpRow: "检查 {{name}}",
+  mcpRowRefresh: "刷新此项目",
   mcpRowLogin: "为 {{name}} 授权 {{server}}",
   mcpNoProjects: "没有符合条件的项目。",
   mcpListFailed: "服务检查失败",

@@ -34,6 +34,7 @@ export function CursorMcpOverview({ path, projects, open }: Props) {
   const visible = scope.filter(p => !issues || hasMcpIssue(snapshot(p), selected))
   const locale = currentLocale().locale
   const timestamp = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+  const shortTimestamp = new Intl.DateTimeFormat(locale, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
   useEffect(() => {
     const controller = new AbortController()
@@ -115,7 +116,6 @@ export function CursorMcpOverview({ path, projects, open }: Props) {
         <thead><tr>
           <th>{tr('projects.project')}</th><th>{tr('config.mcpTrust')}</th>
           {columns.length ? columns.map(id => <th key={id}>{id}</th>) : <th>{tr('config.mcpServices')}</th>}
-          <th>{tr('config.mcpLastChecked')}</th>
         </tr></thead>
         <tbody>{visible.map(p => {
           const row = snapshot(p)
@@ -125,26 +125,29 @@ export function CursorMcpOverview({ path, projects, open }: Props) {
             : columns.length ? 'config.mcpNotConfigured' : 'config.mcpNone'
           return <tr key={p.id} aria-busy={checking.has(p.id)}>
             <th scope="row">
-              <button className="icon-button" aria-label={tr('config.mcpRow', { name: p.name })} disabled={busy}
-                onClick={() => void refresh([p])}><RefreshCw size={14} className={checking.has(p.id) ? 'run-status-spinner' : ''} /></button>
-              <button className="mcp-project" title={p.directory} disabled={busy} onClick={() => open(p.id)}>
-                {p.name}{p.archivedAt && ' · ' + tr('common.archived')}
-              </button>
+              <div className="mcp-project-row">
+                <button className="mcp-project" title={p.directory} disabled={busy} onClick={() => open(p.id)}>
+                  {p.name}{p.archivedAt && ' · ' + tr('common.archived')}
+                </button>
+                <button className="icon-button" aria-label={tr('config.mcpRow', { name: p.name })} title={tr('config.mcpRowRefresh')} disabled={busy}
+                  onClick={() => void refresh([p])}><RefreshCw size={14} className={checking.has(p.id) ? 'run-status-spinner' : ''} /></button>
+              </div>
+              <span className="mcp-checked" title={row ? timestamp.format(row.checkedAt) : undefined}>{row ? shortTimestamp.format(row.checkedAt) : '—'}</span>
             </th>
             <td title={row?.trust && tr('config.mcpTrustTime', { time: timestamp.format(row.trust.checkedAt) })}>
               {!state ? tr('config.notChecked') : state === 'trusted' ? <span data-status="ready">{tr('config.mcpTrusted')}</span>
-                : <button className="mcp-link" disabled={busy} onClick={() => setNotice(tr(hint, { directory: p.directory }))}>
+                : <button className="mcp-link" data-status={state} disabled={busy} onClick={() => setNotice(tr(hint, { directory: p.directory }))}>
                   {tr(state === 'required' ? 'config.mcpNeedsTrust' : 'config.mcpUnknown')}</button>}
             </td>
             {!row || row.failed || !columns.length ? <td colSpan={columns.length || 1} data-status={row?.failed ? 'error' : undefined}>
               {tr(fallback)}</td> : columns.map(id => {
               const status = row.servers.find(item => item.id === id)?.status
               const login = status === 'requires_authentication' && cursorMcpIdentifier.test(id)
-              return <td key={id}>{!status ? tr(fallback) : status === 'ready' ? <span data-status="ready">{tr(labels[status])}</span>
-                : <button className="mcp-link" disabled={busy} aria-label={login ? tr('config.mcpRowLogin', { name: p.name, server: id }) : undefined}
+              return <td key={id} className={!status ? 'mcp-empty-cell' : undefined} title={!status ? tr('config.mcpNotConfigured') : undefined}
+                aria-label={!status ? tr('config.mcpNotConfigured') : undefined}>{!status ? '—' : status === 'ready' ? <span data-status="ready">{tr(labels[status])}</span>
+                : <button className="mcp-link" data-status={status} disabled={busy} aria-label={login ? tr('config.mcpRowLogin', { name: p.name, server: id }) : undefined}
                   onClick={() => login ? void refresh([p], id) : open(p.id)}>{tr(labels[status])}</button>}</td>
             })}
-            <td>{row ? timestamp.format(row.checkedAt) : '—'}</td>
           </tr>
         })}</tbody>
       </table>

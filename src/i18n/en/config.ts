@@ -19,6 +19,7 @@ export default {
   mcpCached: "Showing the latest checks. Refresh checks up to two projects at a time in the selected scope.",
   mcpProgress: "Checked {{done}} of {{total}} projects",
   mcpRow: "Check {{name}}",
+  mcpRowRefresh: "Refresh this project",
   mcpRowLogin: "Authorize {{server}} for {{name}}",
   mcpNoProjects: "No matching projects.",
   mcpListFailed: "Server check failed",

@@ -73,18 +73,24 @@ export function CursorMcpDialog({ engine, projects, initialProject, close }: {
           <RefreshCw size={14} aria-hidden />{tr('config.mcpCheck')}
         </button>
       </div>
-      <div className="ellipsis muted mono" title={report?.directory ?? project?.directory}>{report?.directory ?? project?.directory ?? '—'}</div>
-      <div className="mcp-notice" role="status" data-error={!!error || (!!checked && !ready)}>{notice}</div>
+      <div className="mcp-directory">
+        <div className="ellipsis muted mono" title={report?.directory ?? project?.directory}>{report?.directory ?? project?.directory ?? '—'}</div>
+        <div className="mcp-notice" role="status" data-error={!!error || (!!checked && !ready)}>{notice}</div>
+      </div>
       <div className="mcp-servers" aria-busy={busy !== null}>
         {report?.servers.length === 0 && <p className="muted">{tr('config.mcpEmpty')}</p>}
-        {report?.servers.map(({ id, status }) => <div className="mcp-server" key={id}>
-          <strong className="mono" title={id}>{id}</strong>
-          <span data-status={status}>{tr(labels[status])}</span>
-          {status === 'requires_authentication' && (cursorMcpIdentifier.test(id)
-            ? <button className="button compact" aria-label={tr('config.mcpAuthorizeServer', { server: id })}
-              disabled={busy !== null} onClick={() => void inspect(id)}>{tr('config.mcpAuthorize')}</button>
-            : <small className="muted">{tr('config.mcpManual')}</small>)}
-        </div>)}
+        {report?.servers.map(({ id, status }) => {
+          const login = status === 'requires_authentication' && cursorMcpIdentifier.test(id)
+          return <div className="mcp-server" key={id}>
+            <div className="mcp-server-main">
+              <strong className="mono" title={id}>{id}</strong>
+              <span className="mcp-status" data-status={status}>{tr(labels[status])}</span>
+              {status === 'requires_authentication' && !login && <small className="muted mcp-server-note">{tr('config.mcpManual')}</small>}
+            </div>
+            {login && <button className="button compact mcp-authorize" aria-label={tr('config.mcpAuthorizeServer', { server: id })}
+              disabled={busy !== null} onClick={() => void inspect(id)}>{tr('config.mcpAuthorize')}</button>}
+          </div>
+        })}
       </div>
     </div>}
   </Dialog>
