@@ -125,7 +125,8 @@ export function conversation(store: Store, id: string, compact = false): Convers
   const source = runs.get(group.source.id)
   const taskSchedule = source && !source.iteration && !source.continuation ? taskPlanSnapshot(source) : undefined
   return { id: group.source.id, title: group.source.title, activeBranchId: branchIds.get(id) ?? group.source.id,
-    branches: [...branches.values()], taskSchedule }
+    branches: [...branches.values()], taskSchedule,
+    planStatus: taskSchedule === undefined ? undefined : source?.planStatus ?? taskSchedule?.status ?? 'planned' }
 }
 
 export function forkSource(store: Store, parent: Run, directory: string, stage: StageSnapshot, seq: number | undefined) {

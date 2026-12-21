@@ -20,8 +20,8 @@ export function planDatesOverlap(item: PlanDates, range: PlanDates) {
   return item.startDate <= range.endDate && item.endDate >= range.startDate
 }
 
-export function scheduledPlanStatus(task: { plan?: { status?: PlanStatus }; complete: boolean; status: string }): PlanStatus {
-  return task.plan?.status ?? (task.complete ? 'done' : task.status === 'saved' || task.status === 'queued' ? 'planned' : 'in-progress')
+export function scheduledPlanStatus(task: { plan?: { status?: PlanStatus } }): PlanStatus {
+  return task.plan?.status ?? 'planned'
 }
 
 export function deliveryDates(today: string) {

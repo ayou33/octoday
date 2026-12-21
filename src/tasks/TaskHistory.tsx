@@ -13,7 +13,7 @@ import { dateTime, displayTaskType, Empty, ErrorLine, formatDuration, message, S
 import { ProjectIcon } from '../projects/ProjectIcon.tsx'
 import { TaskAttentionList } from './TaskAttentionList.tsx'
 import type { useTaskAttention } from './TaskAttentionList.tsx'
-import { LatestExecutionStatus, TaskScheduleStatus } from './TaskListStatus.tsx'
+import { LatestExecutionStatus, PlanStatusControl, TaskScheduleStatus } from './TaskListStatus.tsx'
 import { readStored, storageKeys, writeStored } from '../storage.ts'
 import type { StorageKey } from '../storage.ts'
 
@@ -208,7 +208,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
     const inheritHint = inheritedArchive?.kind === 'project' ? tr('tasks.restoreWithProject') : tr('tasks.restoreWithIteration')
     return <tr key={source.id} className={source.archivedAt ? undefined : 'history-task-row'}
       onClick={source.archivedAt ? undefined : event => {
-        if (event.target instanceof Element && !event.target.closest('button, a, dialog')) open(latest.id)
+        if (event.target instanceof Element && !event.target.closest('button, a, dialog, select, .plan-status-control')) open(latest.id)
       }}>
       {archived && <td className="history-select">
         {archivedAt ? <input type="checkbox" aria-label={tr('common.select', { name: source.title })} disabled={busy} checked={selected.has(id)}
@@ -224,7 +224,12 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
         {(latest.id !== source.id || !!forkCount) && <small>{[latest.id !== source.id && tr('common.latestActivity', { name: latest.title }), forkCount ? tr('common.branches', { total: forkCount }) : ''].filter(Boolean).join(' · ')}</small>}
       </td>
       <td className="history-type"><span className="task-type-label" data-task-type={run.taskType ? 'explicit' : 'auto'}>{displayTaskType(run.taskType)}</span></td>
-      <td className="history-status"><TaskScheduleStatus status={planStatus} endDate={planEndDate} />{planStatus && <small>{source.iterationId ? tr('tasks.iterationSchedule') : tr('tasks.projectTaskSchedule')}</small>}</td>
+      <td className="history-status">
+        {!archived && !source.iterationId && !archivedAt && !inheritedArchive && planStatus
+          ? <PlanStatusControl kind="tasks" id={source.id} name={source.title} status={planStatus} endDate={planEndDate}
+            refresh={() => refreshPage(value => value + 1)} />
+          : <TaskScheduleStatus status={planStatus} endDate={planEndDate} />}
+        {planStatus && <small>{source.iterationId ? tr('tasks.iterationSchedule') : tr('tasks.projectTaskSchedule')}</small>}</td>
       <td className="history-execution"><div className="history-execution-line">
         <LatestExecutionStatus status={latest.status} blocker={latest.resultBlocker} />
         {(latest.readOnly || latest.forcedParallel || latest.hasProposal) && <div className="history-execution-tags">

@@ -1,5 +1,4 @@
 import type { Run, ScheduledTask } from '../../shared/contracts.ts'
-import { scheduledPlanStatus } from '../../shared/plans.ts'
 import type { PlanDates, PlanStatus, ScheduledTaskBrief } from '../../shared/plans.ts'
 import { deliveryCounts, deliveryLabel } from '../../shared/task-review.ts'
 import { taskChainDelivery } from '../run/task-delivery.ts'
@@ -17,7 +16,7 @@ export class ScheduledTasks {
   scheduledTaskRows({ startDate, endDate }: PlanDates, brief: boolean) {
     return this.store.db.prepare(`SELECT summary.id AS root_id, summary.project_id, latest.id AS run_id, latest.status,
         json_extract(root.json, '$.title') AS title, json_extract(root.json, '$.dueDate') AS due_date, ${taskPlanStart} AS start_date,
-        ${brief ? "json_extract(root.json, '$.taskPlan.status') AS plan_status" : "json_extract(root.json, '$.taskPlan') AS plan, latest_run.json"}
+        ${brief ? "COALESCE(json_extract(root.json, '$.planStatus'), json_extract(root.json, '$.taskPlan.status')) AS plan_status" : "json_extract(root.json, '$.taskPlan') AS plan, json_extract(root.json, '$.planStatus') AS plan_status, latest_run.json"}
       FROM runs AS root JOIN run_summaries AS summary ON summary.id = root.id
       JOIN run_summaries AS latest ON latest.id = (SELECT recent.id FROM run_summaries AS recent
         WHERE recent.root_id = summary.id AND recent.archived = 0 ORDER BY recent.created_at DESC, recent.rowid DESC LIMIT 1)
@@ -36,14 +35,8 @@ export class ScheduledTasks {
     const projects = new Set(this.store.listConfig('projects').filter(project => !project.archivedAt).map(project => project.id))
     const rows = this.scheduledTaskRows({ startDate: '0001-01-01', endDate: '9999-12-31' }, true)
       .filter(row => projects.has(String(row.project_id)))
-    const pending = rows.filter(row => !row.plan_status && row.status === 'succeeded')
-    const deliveries = this.batchDeliveries(pending.map(row => [String(row.root_id), String(row.run_id)]))
     const linked = rows.flatMap(row => {
-      const status = String(row.status)
-      const override = row.plan_status as PlanStatus | null
-      const delivery = deliveries.get(String(row.root_id))
-      const counts = delivery && deliveryCounts(delivery)
-      const planStatus = override ?? scheduledPlanStatus({ status, complete: !!counts && !counts.remaining && !counts.blockedStages })
+      const planStatus = (row.plan_status ?? 'planned') as PlanStatus
       return planStatus === 'done' ? [] : [{
         ...(planStatus === 'in-progress' && { runId: String(row.run_id), title: String(row.title) }),
         projectId: String(row.project_id), endDate: String(row.due_date), status: planStatus,
@@ -87,8 +80,9 @@ export class ScheduledTasks {
       const delivery = deliveries.get(rootId) ?? taskChainDelivery(run, [run])
       const { remaining, blockedStages } = deliveryCounts(delivery)
       const deliveryText = deliveryLabel(delivery)
+      const plan: Run['taskPlan'] = typeof row.plan === 'string' ? JSON.parse(row.plan) : undefined
       return { rootId, runId: run.id, projectId: String(row.project_id), title: String(row.title),
-        dueDate: String(row.due_date), status: run.status, ...(typeof row.plan === 'string' && { plan: JSON.parse(row.plan) as Run['taskPlan'] }),
+        dueDate: String(row.due_date), status: run.status, ...(row.plan_status && row.plan_status !== 'planned' ? { plan: { ...plan, status: row.plan_status as PlanStatus } } : { plan }),
         ...(deliveryText && { delivery: deliveryText }), complete: run.status === 'succeeded' && !remaining && !blockedStages }
     })
   }

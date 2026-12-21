@@ -1,3 +1,4 @@
+import { PlanStatusControl, TaskScheduleStatus } from '../tasks/TaskListStatus.tsx'
 import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
@@ -44,8 +45,8 @@ export function NewTaskActions({ create, readOnly, primary = false }: { create: 
   </div>
 }
 
-export function IterationSummary({ iteration, project, projectArchived, frozen, iterationBusy, today, taskActions, onBack, onChangeIteration, onEdit, onDelete }: {
-  iteration: Iteration; project: Project; projectArchived: boolean; frozen: boolean; iterationBusy: boolean; today: string
+export function IterationSummary({ refresh, iteration, projectArchived, frozen, iterationBusy, today, taskActions, onBack, onChangeIteration, onEdit, onDelete }: {
+  refresh: () => void; iteration: Iteration; projectArchived: boolean; frozen: boolean; iterationBusy: boolean; today: string
   taskActions?: ReactNode; onBack: () => void; onChangeIteration: (item: Iteration, action: IterationAction) => Promise<void>
   onEdit: () => void; onDelete: () => Promise<void>
 }) {
@@ -53,9 +54,13 @@ export function IterationSummary({ iteration, project, projectArchived, frozen, 
   return <section className="panel project-summary iteration-summary"><div className="section-icon"><Milestone size={21} /></div><div className="project-info">
     <div className="action-row">
       <h2>{iteration.name}</h2><span className="chip">{archived ? tr('projects.archivedSeparately') : projectArchived ? tr('projects.archivedWithProject') : iteration.active ? tr('projects.active') : tr('projects.inactive')}</span>
-      {iteration.schedule && <ScheduleDeadline schedule={iteration.schedule} today={today} />}
-    </div><p>{project.name}</p>
-    {iteration.schedule && <ScheduleDates {...iteration.schedule} />}
+      {frozen ? <TaskScheduleStatus status={iteration.planStatus ?? iteration.schedule?.status ?? 'planned'} />
+        : <PlanStatusControl kind="iterations" id={iteration.id} name={iteration.name}
+          status={iteration.planStatus ?? iteration.schedule?.status ?? 'planned'} refresh={refresh} />}
+    </div>
+    {iteration.schedule && <ScheduleDates {...iteration.schedule}>
+      {iteration.schedule.status !== 'done' && <ScheduleDeadline schedule={iteration.schedule} today={today} />}
+    </ScheduleDates>}
     {iteration.description.trim() && <p className="iteration-description">{iteration.description}</p>}
   </div>
     <div className="project-summary-actions">

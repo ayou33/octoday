@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import type { PlanItem } from '../../shared/contracts.ts'
+import type { PlanItem, Project, Run } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
 test('月历保留日期标记和已有计划操作，隐藏新建入口', { timeout: 30_000 }, async t => {
@@ -234,4 +235,31 @@ test('月历保留日期标记和已有计划操作，隐藏新建入口', { tim
   await postponement.getByRole('button', { name: '确认延期' }).click()
   await calendar.getByRole('button', { name: `编辑计划项 跨日发布，${dec(1)} 至 ${dec(7)}，进行中`, exact: true }).first().waitFor()
   assert.equal((await app.api<PlanItem[]>('/config/plan-items')).find(item => item.name === '跨日发布')?.postponementNote, '等待联调确认')
+})
+
+test('月历关联未排期任务沿用完成状态，改回未开始后任务概览同步', { timeout: 30000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '排期验证', directory: h.project })
+  const task = await app.api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '确认发版', start: false,
+  })
+  await app.api('/plans/tasks/' + task.id + '/status', 'PATCH', { status: 'done', expected: 'planned' })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8000)
+  await page.goto(app.baseUrl + '/#/plans')
+  await page.getByRole('button', { name: '添加计划项', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('combobox', { name: '计划来源' }).selectOption('tasks')
+  await dialog.getByRole('combobox', { name: '所属项目' }).selectOption(project.id)
+  await dialog.getByRole('combobox', { name: '已有项目任务' }).selectOption(task.id)
+  assert.equal(await dialog.getByRole('combobox', { name: '状态' }).inputValue(), 'done')
+  await dialog.getByRole('button', { name: '保存', exact: true }).click()
+  await page.getByRole('button', { name: /编辑计划项 .*确认发版.*已完成/ }).first().click()
+  await dialog.getByRole('combobox', { name: '状态' }).selectOption('planned')
+  await dialog.getByRole('button', { name: '保存', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  await page.goto(app.baseUrl + '/#/runs/' + task.id)
+  await page.getByRole('tab', { name: '任务概览', exact: true }).click()
+  await page.locator('.run-overview-page .task-schedule-status[data-status="planned"]').waitFor()
+  assert.equal((await app.api<Run>('/runs/' + task.id)).completedAt, undefined)
 })

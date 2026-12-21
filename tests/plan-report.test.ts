@@ -10,6 +10,7 @@ import { defaultPreferences } from '../shared/preferences.ts'
 import { dispatchSchema, planReportSchema } from '../shared/schemas.ts'
 import { buildPlanReport } from '../server/plan-report.ts'
 import { Workflow } from '../server/run/workflow.ts'
+import { recordPlanChange, planAt } from '../server/storage/plan-state.ts'
 import { Store } from '../server/storage/index.ts'
 import { api } from '../server/http/api.ts'
 import type { ApiDeps } from '../server/http/api.ts'
@@ -188,7 +189,7 @@ test('报告以截止日前的复验为准，月历和 MCP 读取当前且已授
   const wednesday = new Date('2026-02-04T12:00:00').toISOString()
   const thursday = new Date('2026-02-05T12:00:00').toISOString()
   const item = { id: randomUUID(), text: '复验布局' }
-  const root: Run = { id: 'review-root', title: '本周交付', project, dueDate: '2026-02-04', stageIndex: 0, templateName: '',
+  const root: Run = { id: 'review-root', planStatus: 'in-progress', taskPlan: { status: 'in-progress' }, title: '本周交付', project, dueDate: '2026-02-04', stageIndex: 0, templateName: '',
     stages: [], attempts: [], pending: [], resources: [], accounts: [], brief: '', status: 'succeeded',
     reviewItems: [{ ...item, review: { status: 'failed' } }], createdAt: wednesday, updatedAt: wednesday }
   const write = (run: Run, at: string) => {
@@ -210,13 +211,14 @@ test('报告以截止日前的复验为准，月历和 MCP 读取当前且已授
 
   const fix = { ...root, id: 'visible-fix', continuation, reviewItems: [item] }
   const dates = { startDate: '2026-02-04', endDate: '2026-02-04' }
+  recordPlanChange(store, 'tasks', root.id, 'planned', 'in-progress', { source: 'execution', runId: root.id }, wednesday)
   write(fix, wednesday)
   assert.equal(store.scheduledTasks(dates)[0].complete, false)
   assert.equal(store.runPage({ archived: false, limit: 5 }).records[0]?.planStatus, 'in-progress')
   assert.equal(listWorkspaceTasks(store, context, undefined, 5).tasks[0].delivery?.remaining, 1)
   write({ ...fix, updatedAt: thursday, reviewItems: [{ ...item, review: { status: 'passed' } }] }, thursday)
   assert.equal(store.scheduledTasks(dates)[0].complete, true)
-  assert.equal(store.runPage({ archived: false, limit: 5 }).records[0]?.planStatus, 'done')
+  assert.equal(store.runPage({ archived: false, limit: 5 }).records[0]?.planStatus, 'in-progress')
   assert.equal(readWorkspaceTask(store, context, root.id).delivery?.remaining, 0)
   const template = '{{completed}}\n\n## 阻塞\n{{ongoing}}'
   const atWednesday = await buildPlanReport(store, planReportSchema.parse({ ...dates, template }), 'http://localhost')
@@ -253,7 +255,7 @@ test('仅归属项目的待开始任务可保存、保留和清空交付日期',
   assert.equal(store.getRun(run.id)?.dueDate, tomorrow)
   await workflow.update(run.id, dispatchSchema.parse({ ...input, dueDate: null }))
   assert.equal(store.getRun(run.id)?.dueDate, undefined)
-  assert.equal(store.runPage({ archived: false, limit: 10 }).records.find(group => group.source.id === run.id)?.planStatus, undefined)
+  assert.equal(store.runPage({ archived: false, limit: 10 }).records.find(group => group.source.id === run.id)?.planStatus, 'planned')
   const iterationTask = await workflow.dispatch(dispatchSchema.parse({ ...input, requestId: randomUUID(), iterationId: iteration.id, dueDate: tomorrow }))
   assert.equal(iterationTask.dueDate, undefined)
   assert.deepEqual(store.scheduledTasks(range), [])
@@ -352,9 +354,21 @@ test('按日期汇总相交迭代及关联会话，保留跨周进展和确定�
     store.writeRun(run)
     return run
   }
-  write('root', '报名规则', { dueDate: '2026-03-10' })
-  write('follow-up', '处理剩余边界', { createdAt: during, continuation: { parentId: 'root', mode: 'handoff', parentTitle: '报名规则' } })
-  write('old', '上周已完成', { updatedAt: before, attempts: [[{ number: 1, status: 'succeeded', startedAt: before, endedAt: before }]] })
+  const released = store.saveIteration({ projectId: project.id, name: '已交付迭代', description: '',
+    schedule: { startDate: '2026-03-01', endDate: '2026-03-13', status: 'planned' } })
+  recordPlanChange(store, 'iterations', released.id, 'in-progress', 'done', { source: 'manual' }, during)
+  recordPlanChange(store, 'iterations', iteration.id, 'planned', 'in-progress', { source: 'execution' }, before)
+  recordPlanChange(store, 'tasks', 'project-task', 'planned', 'done', { source: 'manual' }, during)
+  recordPlanChange(store, 'tasks', 'overlapping', 'planned', 'in-progress', { source: 'execution' }, during)
+  recordPlanChange(store, 'tasks', 'project-task', 'done', 'in-progress', { source: 'continuation' }, after)
+  assert.equal(planAt(store, 'tasks', 'project-task', after).completedAt, during)
+  assert.equal(planAt(store, 'tasks', 'project-task', '2026-03-20').completedAt, undefined)
+  write('root', '报名规则', { iteration: released, dueDate: '2026-03-10' })
+  write('follow-up', '处理剩余边界', { iteration: released, createdAt: during, continuation: { parentId: 'root', mode: 'handoff', parentTitle: '报名规则' } })
+  recordPlanChange(store, 'tasks', 'old', 'planned', 'done', { source: 'manual' }, before)
+  write('old', '上周已完成', { iteration: undefined, dueDate: '2026-03-10', updatedAt: before, attempts: [[{ number: 1, status: 'succeeded', startedAt: before, endedAt: before }]] })
+  write('unscheduled-complete', '无排期交付', { iteration: undefined })
+  recordPlanChange(store, 'tasks', 'unscheduled-complete', 'planned', 'done', { source: 'manual' }, during)
   write('without-schedule', '独立草稿', { iteration: unplanned })
   write('archived', '归档任务', { archivedAt: during })
   write('project-task', '项目直属交付', { iteration: undefined, dueDate: '2026-03-11' })
@@ -372,13 +386,14 @@ test('按日期汇总相交迭代及关联会话，保留跨周进展和确定�
 
   const input = planReportSchema.parse({ startDate: '2026-03-09', endDate: '2026-03-11' })
   assert.deepEqual(Object.fromEntries(store.scheduledTasks(input).map(({ runId, dueDate }) => [runId, dueDate])), {
-    'project-task': '2026-03-11', overlapping: '2026-03-14', 'after-deadline': '2026-03-14',
+    old: '2026-03-10', 'project-task': '2026-03-11', overlapping: '2026-03-14', 'after-deadline': '2026-03-14',
   })
   const origin = 'http://127.0.0.1:4317'
   const report = await buildPlanReport(store, input, origin)
   assert.match(report.markdown, /报名项目 \/ 跨周迭代/)
   assert.match(report.markdown, /已完成事项及验证结果[\s\S]*报名规则\].*follow-up\).*验收通过.*测试退出码 0/)
   assert.equal(report.markdown.split('报名规则').length, 2)
+  assert.match(report.markdown.split('## 进行中与阻塞事项')[0], /无排期交付/)
   assert.match(report.markdown, /项目直属交付\].*2026-03-11 交付/)
   const ongoing = report.markdown.split('## 进行中与阻塞事项')[1].split('## 下一步')[0]
   assert.match(ongoing, /等待接口确认/)
@@ -390,7 +405,7 @@ test('按日期汇总相交迭代及关联会话，保留跨周进展和确定�
   const workbook = new ExcelJS.Workbook()
   await workbook.xlsx.load(Uint8Array.from(Buffer.from(report.workbook, 'base64')).buffer)
   assert.equal(workbook.getWorksheet('任务总结')?.getCell('B5').value?.valueOf(), new Date('2026-03-09T00:00:00Z').valueOf())
-  assert.equal(workbook.getWorksheet('任务总结')?.getCell('C8').value, 2)
+  assert.equal(workbook.getWorksheet('任务总结')?.getCell('C8').value, 3)
   const taskSheet = workbook.getWorksheet('任务明细')!
   assert.ok(taskSheet.getColumn(2).values.some(value => value && typeof value === 'object' && 'hyperlink' in value && value.hyperlink.endsWith('/project-task')))
 

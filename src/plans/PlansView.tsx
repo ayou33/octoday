@@ -176,7 +176,7 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
     if (target) {
       const { startDate, endDate, status, notes } = draft
       await request(`/plans/${target.kind}/${encodeURIComponent(target.id)}`, 'POST', {
-        projectId: target.projectId, startDate, endDate, status, notes,
+        projectId: target.projectId, startDate, endDate, status, notes, expectedStatus: target.status,
       })
       changed(target.kind === 'iterations')
     } else if (!draft.id) {

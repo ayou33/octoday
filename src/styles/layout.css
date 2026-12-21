@@ -597,7 +597,7 @@ thead th {
 .runs-panel .history-table > thead th {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 2;
   background: var(--surface);
   box-shadow: inset 0 -1px 0 var(--line-soft);
 }
@@ -781,6 +781,19 @@ th.history-group { color: var(--ink-3); text-align: left; }
 }
 .status { border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--st-line, transparent); }
 .status svg { flex: 0 0 auto; }
+.plan-status-control {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  color: var(--ink-3);
+  border-radius: 5px;
+}
+.plan-status-control:hover { background: var(--surface-2); }
+.plan-status-control:focus-within { outline: 2px solid var(--brand-ink); }
+.plan-status-control select { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; }
 .task-schedule-status { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .plan-status-icon { flex: 0 0 auto; }
 .plan-status-icon--standalone[data-plan-status="planned"] { color: var(--muted-2); }

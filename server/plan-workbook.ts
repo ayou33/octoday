@@ -73,7 +73,7 @@ export async function defaultReportWorkbook(dates: PlanDates, plans: ReportPlanR
     return sheet
   }
   const schedule = table('迭代排期', [{ header: '项目', width: 25 }, { header: '迭代', width: 36 },
-    { header: '开始日期', width: 16, numFmt: 'yyyy-mm-dd' }, { header: '结束日期', width: 16, numFmt: 'yyyy-mm-dd' }, { header: '当前计划状态', width: 18 }])
+    { header: '开始日期', width: 16, numFmt: 'yyyy-mm-dd' }, { header: '结束日期', width: 16, numFmt: 'yyyy-mm-dd' }, { header: '期末计划状态', width: 18 }])
   for (const plan of plans) schedule.addRow([plan.project, plan.name, excelDate(plan.startDate), excelDate(plan.endDate), plan.status])
   const tasks = table('任务明细', [{ header: '分组', width: 20 }, { header: '任务', width: 48 }, { header: '状态', width: 24 },
     { header: '交付日期', width: 16, numFmt: 'yyyy-mm-dd' }, { header: '验证结果', width: 40 }])

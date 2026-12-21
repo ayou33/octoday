@@ -1,3 +1,4 @@
+import type { PlanStatus } from '../../shared/plans.ts'
 import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import type { Catalog, PlanTaskCandidatePage } from '../../shared/contracts.ts'
@@ -5,7 +6,7 @@ import { read } from '../api.ts'
 import { ErrorLine, Field, message } from '../components/ui.tsx'
 
 export type PlanLinkKind = 'tasks' | 'iterations'
-export type PlanLinkTarget = { kind: PlanLinkKind; projectId: string; id: string }
+export type PlanLinkTarget = { kind: PlanLinkKind; projectId: string; id: string; status: PlanStatus }
 
 export function PlanLinkPicker({ catalog, kind, disabled, onSelect }: {
   catalog: Catalog; kind: PlanLinkKind; disabled: boolean; onSelect: (target?: PlanLinkTarget) => void
@@ -14,7 +15,7 @@ export function PlanLinkPicker({ catalog, kind, disabled, onSelect }: {
   const project = catalog.projects.find(item => item.id === projectId && !item.archivedAt)
   const [iterationId, setIterationId] = useState('')
   const iterations = catalog.iterations.filter(item => item.projectId === project?.id && !item.schedule && !item.archivedAt)
-  const select = (id: string) => onSelect(id && project ? { kind, projectId: project.id, id } : undefined)
+  const select = (id: string, status: PlanStatus = 'planned') => onSelect(id && project ? { kind, projectId: project.id, id, status } : undefined)
 
   return <>
     <Field label={tr('experiences.project')}><select required value={project?.id ?? ''} disabled={disabled} onChange={event => {
@@ -27,7 +28,7 @@ export function PlanLinkPicker({ catalog, kind, disabled, onSelect }: {
     </select></Field>
     {project && (kind === 'tasks' ? <TaskOptions key={project.id} projectId={project.id} disabled={disabled} onSelect={select} />
       : <Field label={tr('plans.existingIteration')}><select required value={iterations.some(item => item.id === iterationId) ? iterationId : ''}
-          disabled={disabled} onChange={event => { setIterationId(event.target.value); select(event.target.value) }}>
+          disabled={disabled} onChange={event => { setIterationId(event.target.value); select(event.target.value, iterations.find(item => item.id === event.target.value)?.planStatus) }}>
           <option value="">{iterations.length ? tr('plans.chooseAnUnscheduledIteration') : tr('plans.noEligibleIterations')}</option>
           {iterations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></Field>)}
@@ -35,7 +36,7 @@ export function PlanLinkPicker({ catalog, kind, disabled, onSelect }: {
 }
 
 function TaskOptions({ projectId, disabled, onSelect }: {
-  projectId: string; disabled: boolean; onSelect: (id: string) => void
+  projectId: string; disabled: boolean; onSelect: (id: string, status?: PlanStatus) => void
 }) {
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState<string>()
@@ -75,7 +76,7 @@ function TaskOptions({ projectId, disabled, onSelect }: {
         startLoading()
       }} /></Field>
     <Field label={tr('plans.existingProjectTask')}><select required value={selected} disabled={disabled}
-      onChange={event => { setSelected(event.target.value); onSelect(event.target.value) }}>
+      onChange={event => { setSelected(event.target.value); onSelect(event.target.value, page?.items.find(item => item.id === event.target.value)?.planStatus) }}>
       <option value="">{page?.items.length ? tr('plans.chooseAnUnscheduledTask') : loading ? tr('plans.loadingProjectTasks') : tr('plans.noEligibleProjectTasks')}</option>
       {page?.items.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
     </select></Field>

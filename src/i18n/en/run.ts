@@ -347,7 +347,7 @@ export default {
   reloadTurn: "Reload turn",
   rememberGoal: "Remember goal",
   rememberResult: "Remember result",
-  removeDatesStatusNotesAndDelay: "Remove dates, status, notes and delay reasons? Task, execution and review records will remain.",
+  removeDatesStatusNotesAndDelay: "Remove dates, notes and delay reasons? Task status, execution and review records will remain.",
   removeSchedule: "Remove schedule",
   removeScreenshot: "Remove screenshot",
   reply: "Reply",

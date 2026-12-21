@@ -61,11 +61,11 @@ export function PlanItemEditor({ item, defaultEnd, today, catalog, close, onSave
           <option value="iterations">{tr('plans.linkIteration')}</option>
         </select></Field>}
         {kind === 'manual' ? <Field label={tr('components.name')}><input value={draft.name} onChange={event => set('name', event.target.value)} required maxLength={150} disabled={busy} /></Field>
-          : <PlanLinkPicker key={kind} catalog={catalog} kind={kind} disabled={busy} onSelect={setTarget} />}
+          : <PlanLinkPicker key={kind} catalog={catalog} kind={kind} disabled={busy} onSelect={value => { setTarget(value); if (value) set('status', value.status) }} />}
         <PlanDateFields startDate={draft.startDate} endDate={draft.endDate} disabled={busy}
           onStartChange={startDate => {
             setDraft(previous => ({ ...previous, startDate, ...(autoEnd && startDate && { endDate: nextPlanDate(startDate) }),
-              ...(!item.id && !statusTouched && startDate && { status: startDate === today ? 'in-progress' : 'planned' }) }))
+              ...(kind === 'manual' && !item.id && !statusTouched && startDate && { status: startDate === today ? 'in-progress' : 'planned' }) }))
           }} onEndChange={endDate => {
             setAutoEnd(false)
             set('endDate', endDate)

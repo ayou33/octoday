@@ -157,6 +157,8 @@ export type ParallelCheck = {
 }
 
 export type Run = {
+  planStatus?: import('./plans.ts').PlanStatus
+  completedAt?: string
   readOnly?: boolean
   forcedParallel?: boolean
   goalImages?: InlineImage[]
@@ -231,6 +233,7 @@ export type ConversationBranch = {
 }
 export type Conversation = {
   id: string; title: string; activeBranchId: string; branches: ConversationBranch[]
+  planStatus?: import('./plans.ts').PlanStatus
   taskSchedule?: import('./plans.ts').TaskPlanSnapshot | null
   reviewFollowups?: Record<string, string>
 }
@@ -271,7 +274,7 @@ export const executionStatusLabels: Record<RunStatus, string> = {
 
 export type RunState = Pick<Run, 'readOnly' | 'forcedParallel' | 'status' | 'stageIndex' | 'attempts' | 'pending' | 'started' | 'updatedAt' | 'revision' | 'approvalMode' | 'durationMs' | 'continuation' | 'sessionWait' | 'queuedFollowups' | 'recovery' | 'reviewItems'> & {
   error?: string | null; archivedAt?: string | null; context?: ContextSnapshot & Pick<Run, 'savedContext'>
-  task?: Pick<Run, 'title' | 'hasCustomTitle' | 'goal' | 'instructionSnapshot' | 'goalImages' | 'brief' | 'details' | 'taskType' | 'apiFiles' | 'apiExcluded' | 'extraResourceIds' | 'workspaceDirectory' | 'dueDate' | 'taskPlan'>
+  task?: Pick<Run, 'title' | 'hasCustomTitle' | 'goal' | 'instructionSnapshot' | 'goalImages' | 'brief' | 'details' | 'taskType' | 'apiFiles' | 'apiExcluded' | 'extraResourceIds' | 'workspaceDirectory' | 'dueDate' | 'taskPlan' | 'planStatus' | 'completedAt'>
 }
 
 export type ScheduledTask = { rootId: string; runId: string; title: string; projectId: string; dueDate: string; status: RunStatus; complete: boolean; delivery?: string; plan?: Run['taskPlan'] }
@@ -283,4 +286,4 @@ export type PlanCalendarData = {
   marks: PlanDayMarks[]
   order: Record<string, string[]>
 }
-export type PlanTaskCandidatePage = { items: Pick<RunSummary, 'id' | 'title'>[]; next?: string }
+export type PlanTaskCandidatePage = { items: (Pick<RunSummary, 'id' | 'title'> & { planStatus?: import('./plans.ts').PlanStatus })[]; next?: string }

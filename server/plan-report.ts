@@ -1,8 +1,9 @@
 import { promptInstructions, promptTemplateDetail } from './prompts/templates.ts'
 import type { z } from 'zod'
-import { isApiExecutor, statusLabels, terminalStatuses } from '../shared/contracts.ts'
+import { isApiExecutor, statusLabels } from '../shared/contracts.ts'
 import { planDatesOverlap, planStatusLabels } from '../shared/plans.ts'
-import { deliveryCounts, deliveryLabel } from '../shared/task-review.ts'
+import { planAt } from './storage/plan-state.ts'
+import { deliveryLabel } from '../shared/task-review.ts'
 import type { PlanReport } from '../shared/plans.ts'
 import type { planReportSchema } from '../shared/schemas.ts'
 import { generateModelText } from './executors/api/model.ts'
@@ -64,7 +65,7 @@ export async function buildPlanReport(store: Store, input: ReportInput, origin: 
   }
   for (const group of groups.values()) {
     const [{ title, run, status, dueDate, rootId }] = group
-    const changedInRange = group.some(record => record.changedInRange)
+    const plan = run.iteration ? planAt(store, 'iterations', run.iteration.id, until) : planAt(store, 'tasks', rootId, until)
     const attempts = group.flatMap(record => record.run.attempts.flat())
     const checks = attempts.filter(attempt => attempt.endedAt && attempt.endedAt >= from && attempt.endedAt < until)
       .flatMap(attempt => [attempt.acceptance && acceptanceLabels[attempt.acceptance.status],
@@ -72,27 +73,22 @@ export async function buildPlanReport(store: Store, input: ReportInput, origin: 
         attempt.test?.signal && `测试收到中断信号 ${attempt.test.signal}`].filter((value): value is string => !!value))
     const root = group.find(record => record.run.id === rootId)?.run ?? run
     const delivery = taskChainDelivery(root, group.map(record => record.run), run)
-    const { remaining, blockedStages } = deliveryCounts(delivery)
-    const needsReview = !!(remaining || blockedStages)
     const deliveryText = deliveryLabel(delivery)
     const statusLabel = status === 'succeeded' ? (deliveryText ? `已执行 · ${deliveryText}` : '已执行') : statusLabels[status]
-    const item = { id: run.id, title, status: statusLabel, dueDate, checks: [...new Set(checks)] }
-    if (status === 'succeeded' && !needsReview) {
-      if (changedInRange) completed.push(item)
-    } else if (status === 'succeeded') {
-      ongoing.push(item)
-    } else if (status === 'saved' || terminalStatuses.has(status)) {
-      if (status === 'saved' || changedInRange) next.push(item)
-    } else ongoing.push(item)
+    const item = { id: run.id, title, status: planStatusLabels[plan.status] + ' · ' + statusLabel, dueDate, checks: [...new Set(checks)] }
+    if (plan.status === 'done') {
+      if (plan.completedAt && plan.completedAt >= from) completed.push(item)
+    } else if (plan.status === 'planned') next.push(item)
+    else ongoing.push(item)
   }
 
   const list = (items: ReportTaskRow[]) => items.map(item =>
     `- [${markdownText(item.title)}](${origin}/#/runs/${encodeURIComponent(item.id)}) · ${item.status}${item.dueDate ? ` · ${item.dueDate} 交付` : ''}${item.checks.length ? ` · ${item.checks.join('、')}` : ''}`)
     .join('\n') || '暂无。'
   const plans = iterations.map(item => ({ ...item.schedule!, project: projects.get(item.projectId) ?? '项目', name: item.name,
-    status: planStatusLabels[item.schedule!.status] }))
+    status: planStatusLabels[planAt(store, 'iterations', item.id, until).status] }))
   const planText = plans.map(item => `- ${markdownText(item.project)} / ${markdownText(item.name)} · `
-    + `${item.startDate} 至 ${item.endDate} · ${item.status}（当前）`).join('\n') || '本期没有迭代排期。'
+    + `${item.startDate} 至 ${item.endDate} · ${item.status}（截至期末）`).join('\n') || '本期没有迭代排期。'
   let summary = ''
   let warning: string | undefined
   if (input.executorId && [...completed, ...ongoing, ...next].length) {

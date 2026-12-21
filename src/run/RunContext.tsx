@@ -158,7 +158,7 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
       <div><dt>{tr('tasks.taskGoal')}</dt><dd><RichTextContent value={run.goal || run.goalImages?.length ? taskGoalValue(run) : { text: run.title, images: [] }} /></dd></div>
       {!run.iteration && run.dueDate && <div><dt>{tr('run.dueDate')}</dt><dd>{run.dueDate}</dd></div>}
       {run.taskPlan?.startDate && run.taskPlan.startDate !== run.dueDate && <div><dt>{tr('projects.startDate')}</dt><dd>{run.taskPlan.startDate}</dd></div>}
-      {run.taskPlan?.status && <div><dt>{tr('projects.scheduleStatus')}</dt><dd>{planStatusLabels[run.taskPlan.status]}</dd></div>}
+      {!run.iteration && !run.continuation && <div><dt>{tr('projects.scheduleStatus')}</dt><dd>{planStatusLabels[run.planStatus ?? run.taskPlan?.status ?? 'planned']}</dd></div>}
       {run.taskPlan?.notes && <div><dt>{tr('projects.notes')}</dt><dd>{run.taskPlan.notes}</dd></div>}
       {run.taskPlan?.postponementNote && <div><dt>{tr('components.delayReason')}</dt><dd>{run.taskPlan.postponementNote}</dd></div>}
       <div><dt>{tr(run.workspaceDirectory ? 'run.taskDirectory' : 'run.workingDirectory')}</dt><dd className="mono path">{run.workspaceDirectory ?? project.directory}</dd></div>

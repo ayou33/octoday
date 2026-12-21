@@ -210,7 +210,7 @@ test('续改记录设置、编辑和移除原任务排期，月历与总结随�
   assert.deepEqual(store.unscheduledProjectTasks({ projectId: configured.id }).items.map(task => task.id), [root.id])
   await call(scheduleUrl, 'POST', { ...initial, projectId: configured.id })
   await assert.rejects(call(scheduleUrl, 'DELETE', after.taskSchedule!), /排期已变更/)
-  assert.deepEqual((await call<Conversation>(conversationUrl)).taskSchedule, initial)
+  assert.deepEqual((await call<Conversation>(conversationUrl)).taskSchedule, { ...initial, status: 'done' })
 })
 
 test('项目和迭代继承式归档，逐层恢复保留单独归档并保护任务历史', async t => {

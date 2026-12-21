@@ -247,8 +247,8 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
           : iterationId && !iteration ? <section className="panel"><Empty icon={Milestone} title={tr('projects.iterationNotFound')}
             action={<button type="button" className="button" onClick={() => select(project.id)}>{tr('projects.backToProject')}</button>} /></section>
           : <div className="stack">
-          {iteration ? <IterationSummary
-            iteration={iteration} project={project} projectArchived={projectArchived} frozen={frozen}
+          {iteration ? <IterationSummary refresh={refresh}
+            iteration={iteration} projectArchived={projectArchived} frozen={frozen}
             iterationBusy={iterationBusy} today={today} taskActions={taskActions}
             onBack={() => select(project.id)} onChangeIteration={changeIteration}
             onEdit={() => setIterationEdit(iteration)}
@@ -392,7 +392,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
           onChange={event => setIterationEdit({ ...iterationEdit, schedule: { ...schedule, postponementNote: event.target.value } })} /></Field>
         <button type="button" className="button compact" onClick={() => setIterationEdit({ ...iterationEdit, schedule: null })}>{tr('projects.removeSchedule')}</button>
       </> : <button type="button" className="button compact" onClick={() => setIterationEdit({ ...iterationEdit,
-        schedule: { startDate: '', endDate: '', status: 'planned' } })}>{tr('projects.setSchedule')}</button>}
+        schedule: { startDate: '', endDate: '', status: iterationEdit.planStatus ?? 'planned' } })}>{tr('projects.setSchedule')}</button>}
     </Editor>}
     {frozen && resourceEdit?.id && resourceEdit.projectId === project?.id && resourceEdit.iterationId === iteration?.id &&
       <Dialog title={resourceEdit.name} onClose={() => setResourceEdit(null)}>

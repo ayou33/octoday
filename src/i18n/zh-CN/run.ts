@@ -345,7 +345,7 @@ export default {
   reloadTurn: "重新加载本轮",
   rememberGoal: "记住这条目标",
   rememberResult: "记住这条结果",
-  removeDatesStatusNotesAndDelay: "移除排期？交付日期、排期状态、备注和延期说明会清除。任务及执行、验收记录会保留。",
+  removeDatesStatusNotesAndDelay: "移除排期？日期、备注和延期说明会清除。任务状态、执行及验收记录会保留。",
   removeSchedule: "移除排期",
   removeScreenshot: "移除截图",
   reply: "去回复",

@@ -58,7 +58,7 @@ test('排期摘要缓存随验收、续改、归档和手动排期变化失效',
   t.after(() => store.close())
   const run = fixture(store)
   store.saveRun(run)
-  assert.deepEqual(store.scheduledTaskBrief(), [])
+  assert.equal(store.scheduledTaskBrief()[0]?.status, 'planned')
   const before = store.scheduledTaskBrief()
   assert.equal(store.scheduledTaskBrief(), before)
   run.reviewItems = [{ id: 'one', text: '复查' }]
@@ -68,7 +68,7 @@ test('排期摘要缓存随验收、续改、归档和手动排期变化失效',
     continuation: { parentId: run.id, parentTitle: run.title, mode: 'handoff' as const, reviewItemId: 'one' },
     reviewItems: [{ id: 'one', text: '复查', review: { status: 'passed' as const, note: '', updatedAt: run.createdAt } }] }
   store.saveRun(child)
-  assert.deepEqual(store.scheduledTaskBrief(), [])
+  assert.equal(store.scheduledTaskBrief()[0]?.status, 'planned')
   assert.equal(store.scheduledTasks({ startDate: '2026-01-01', endDate: '2026-01-31' })[0].complete, true)
   child.archivedAt = run.createdAt
   store.saveRun(child)

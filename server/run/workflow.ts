@@ -22,7 +22,8 @@ import { approvalLabels } from '../../shared/engines.ts'
 import type { ApprovalMode } from '../../shared/engines.ts'
 import type { Preferences } from '../../shared/preferences.ts'
 import { planDateError, taskPlanDates, taskPlanSnapshot } from '../../shared/plans.ts'
-import type { PlanScheduleChange, TaskPlanSnapshot } from '../../shared/plans.ts'
+import type { PlanChange, PlanOwner } from '../storage/plan-state.ts'
+import type { PlanStatus, PlanScheduleChange, TaskPlanSnapshot } from '../../shared/plans.ts'
 import { findExecutable } from '../executors/local/discovery.ts'
 import { compatibleSession, saveHandoff, stamp } from './continuation-context.ts'
 import { forkSource } from './conversation-branches.ts'
@@ -165,6 +166,38 @@ export class Workflow {
     return run
   }
 
+  setPlanStatus(kind: PlanOwner, id: string, status: PlanStatus, expected?: PlanStatus, change: PlanChange = { source: 'manual' }) {
+    if (kind === 'iterations') {
+      const item = this.store.getConfig('iterations', id)
+      if (!item) throw HttpError.coded(404, 'iteration_missing')
+      const previous = item.planStatus ?? item.schedule?.status ?? 'planned'
+      if (expected && previous !== expected) throw HttpError.coded(409, 'schedule_changed')
+      if (previous !== status) this.store.saveIteration(item, id, change, status)
+    } else {
+      const root = this.taskPlanOwner(id)
+      const previous = root.planStatus ?? root.taskPlan?.status ?? 'planned'
+      if (expected && previous !== expected) throw HttpError.coded(409, 'task_schedule_changed')
+      if (previous !== status) {
+        const { dueDate, taskPlan, title, hasCustomTitle } = root
+        this.store.saveRunPlan(root, { dueDate, taskPlan, title, hasCustomTitle }, status, change)
+      }
+    }
+  }
+
+  private beginPlan(run: Run, source: PlanChange['source']) {
+    const rootId = this.store.runRootId(run.id)
+    if (!rootId) return
+    const root = this.active.get(rootId)?.run ?? this.store.getRun(rootId)
+    if (!root || root.archivedAt || run.archivedAt) return
+    const project = this.store.getConfig('projects', root.project.id)
+    if (!project || project.archivedAt) return
+    const change = { source, runId: run.id }
+    if (root.iteration) {
+      const iteration = this.store.getConfig('iterations', root.iteration.id)
+      if (iteration && !iteration.archivedAt) this.setPlanStatus('iterations', iteration.id, 'in-progress', undefined, change)
+    } else this.setPlanStatus('tasks', rootId, 'in-progress', undefined, change)
+  }
+
   private requireCurrentTaskPlan(run: Run, expected: TaskPlanSnapshot) {
     const current = taskPlanSnapshot(run)
     if (!current || current.startDate !== expected.startDate || current.endDate !== expected.endDate ||
@@ -173,8 +206,9 @@ export class Workflow {
     }
   }
 
-  updateTaskPlan(id: string, patch: PlanScheduleChange, createForProject?: string, expected?: TaskPlanSnapshot) {
+  updateTaskPlan(id: string, patch: PlanScheduleChange, createForProject?: string, expected?: TaskPlanSnapshot, expectedStatus?: PlanStatus) {
     const run = this.taskPlanOwner(id)
+    if (expectedStatus && expectedStatus !== (run.planStatus ?? 'planned')) throw HttpError.coded(409, 'task_schedule_changed')
     if (expected) this.requireCurrentTaskPlan(run, expected)
     if (createForProject !== undefined) {
       if (run.project.id !== createForProject) throw HttpError.coded(409, 'task_project_changed')
@@ -389,7 +423,8 @@ export class Workflow {
     const planStartDate = directPlan && dueDate
       ? (input.planStartDate === undefined ? retainedStart : input.planStartDate ?? undefined) : undefined
     if (directPlan) validateTaskPlan(dueDate, planStartDate ?? input.planStartDate)
-    const taskPlan = dueDate && (run.taskPlan || planStartDate) ? { ...run.taskPlan, startDate: planStartDate } : undefined
+    const taskPlan = dueDate && (run.taskPlan || planStartDate || run.planStatus)
+      ? { ...run.taskPlan, startDate: planStartDate, status: run.planStatus ?? run.taskPlan?.status } : undefined
     const instructionSnapshot = await this.taskSnapshot(project, input.goal, stages, input.apiFiles, input.goalImages ?? run.goalImages)
     if (this.requireEditableRun(id).revision !== run.revision) throw HttpError.coded(409, 'task_status_changed')
     requireActiveProject(this.store, project.id)
@@ -651,6 +686,7 @@ export class Workflow {
           throw HttpError.coded(409, 'readonly_changed')
         }
       }
+      let starting = true
       while (run.stageIndex < run.stages.length) {
         abort.signal.throwIfAborted()
         const stage = run.stages[run.stageIndex]
@@ -665,6 +701,10 @@ export class Workflow {
         attempts.push(attempt)
         for (const other of trackOverlap(run, attempt, this.active.values())) this.save(other)
         this.save(run, 'running')
+        if (starting) {
+          this.beginPlan(run, attempts.length > 1 ? 'retry' : run.continuation ? 'continuation' : 'execution')
+          starting = false
+        }
         this.store.append(run, 'system', '阶段开始', { text: `${stage.name} · 第 ${attempt.number} 次尝试` })
         const compareWorkspace = mayWrite(run) &&
           (stage.kind === 'test' || stage.acceptance === 'test' || !stage.engine || !isApiExecutor(stage.engine))
@@ -1022,6 +1062,7 @@ export class Workflow {
 
   private async sendTurn(control: Control, attempt: Attempt, prompt: string, text: string, followup?: number) {
     const { run, agent, abort } = control
+    if (followup !== undefined) this.beginPlan(run, 'followup')
     const turn = this.store.append(run, 'turn', 'started', { text, followup }).seq
     // Keep the approval across the implementation turn and any already queued messages.
     if (!attempt.proposalImplementation) delete attempt.proposalDecision

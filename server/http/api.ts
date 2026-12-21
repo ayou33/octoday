@@ -13,6 +13,7 @@ import { isApiExecutor, statusLabels } from '../../shared/contracts.ts'
 import type { Config, ConfigKind, WorkspaceStatus } from '../../shared/contracts.ts'
 import { accountWriteSchema, agentGuideWriteSchema, agentPromptWriteSchema, configSchemas, dispatchSchema, draftPreviewSchema, iterationActionSchema, iterationWriteSchema, launchCheckSchema, planDatePatchSchema, planDateSchema, planDatesSchema, planReportSchema, projectActionSchema, projectWriteSchema, runFollowupSchema, runTitleSchema, skillSourceCreateSchema, skillSourceUpdateSchema } from '../../shared/schemas.ts'
 import type { ProjectIcon, ProjectIconImageType } from '../../shared/project-icons.ts'
+import { planStatuses } from '../../shared/plans.ts'
 import { planScheduleChangeSchema, planScheduleCreateSchema, planTaskCandidatesSchema } from '../../shared/schemas.ts'
 import { taskScheduleChangeSchema, taskScheduleCreateSchema, taskScheduleSnapshotSchema } from '../../shared/schemas.ts'
 import { approvalModes } from '../../shared/engines.ts'
@@ -186,16 +187,22 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       return send(res, { date, ids: store.saveCalendarPlanOrder(date, ids) })
     }
   }
+  if (section === 'plans' && action && parts.length === 5 && parts[4] === 'status' && req.method === 'PATCH' && (id === 'tasks' || id === 'iterations')) {
+    const { status, expected } = z.object({ status: z.enum(planStatuses), expected: z.enum(planStatuses) }).strict().parse(await json(req))
+    workflow.setPlanStatus(id, action, status, expected)
+    return send(res, { status })
+  }
   if (section === 'plans' && action && parts.length === 4 && req.method === 'POST' && (id === 'tasks' || id === 'iterations')) {
     const input = await json(req)
     if (id === 'tasks') {
-      const { projectId, ...schedule } = taskScheduleCreateSchema.parse(input)
-      return send(res, publicRun(workflow.updateTaskPlan(action, schedule, projectId)), 201)
+      const { projectId, expectedStatus, ...schedule } = taskScheduleCreateSchema.parse(input)
+      return send(res, publicRun(workflow.updateTaskPlan(action, schedule, projectId, undefined, expectedStatus)), 201)
     }
-    const { projectId, ...schedule } = planScheduleCreateSchema.parse(input)
+    const { projectId, expectedStatus, ...schedule } = planScheduleCreateSchema.parse(input)
     const iteration = store.getConfig('iterations', action)
     if (!iteration) throw HttpError.coded(404, 'iteration_missing')
     if (iteration.projectId !== projectId) throw HttpError.coded(409, 'iteration_moved')
+    if (expectedStatus && expectedStatus !== (iteration.planStatus ?? 'planned')) throw HttpError.coded(409, 'schedule_changed')
     if (iteration.schedule) throw HttpError.coded(409, 'iteration_scheduled')
     return send(res, store.saveIteration({ ...iteration, schedule }, action), 201)
   }

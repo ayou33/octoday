@@ -1,6 +1,8 @@
 import { resultBlocker } from '../../shared/result-blocker.ts'
 import { offeredProposal, proposalBody } from '../../shared/proposal.ts'
 import { invalidateEvidence } from '../run/learning.ts'
+import { initializePlanState, recordPlanChange } from './plan-state.ts'
+import type { PlanChange } from './plan-state.ts'
 import { ScheduledTasks, taskPlanOverlap, taskPlanStart } from './scheduled-tasks.ts'
 import { WorkspaceChanges } from './workspace-changes.ts'
 import { historyMatch, indexRun, searchCondition } from './history-search.ts'
@@ -18,7 +20,7 @@ import { reviewAttentionId, reviewImageId } from '../../shared/task-review.ts'
 import type { ArchivedRun, Attempt, Dispatch, FileChangePreview, PlanCalendarData, PlanDayMarks, PlanTaskCandidatePage, RecentProjectTasks } from '../../shared/contracts.ts'
 import { canArchiveTask, canDeleteUnstartedTask, terminalStatuses } from '../../shared/contracts.ts'
 import type { Account, Catalog, Config, ConfigKind, Entity, EventKind, Executor, InheritedArchive, Iteration, IterationAction, ProjectAction, Run, RunEvent, RunGroup, RunPage, RunState, RunStatus, RunSummary } from '../../shared/contracts.ts'
-import { byPlanOrder, planDatesOverlap, scheduledPlanStatus } from '../../shared/plans.ts'
+import { byPlanOrder, planDatesOverlap } from '../../shared/plans.ts'
 import type { PlanDates, PlanStatus } from '../../shared/plans.ts'
 import { taskTypeLabel } from '../../shared/context.ts'
 import type { TaskNotification } from '../../shared/task-notifications.ts'
@@ -32,7 +34,7 @@ import type { WorkspaceSettings } from '../workspace/sharing.ts'
 import { deleteOptionalStorage, storageUsage } from './maintenance.ts'
 import { conversationEventFilter, initializeStorage } from './migrations.ts'
 import { taskChainDelivery, verificationBlockers } from '../run/task-delivery.ts'
-import { deliveryCounts, deliveryLabel } from '../../shared/task-review.ts'
+import { deliveryLabel } from '../../shared/task-review.ts'
 import { ModelApiSettings } from './model-apis.ts'
 import { packRunEvents, readEventPage, sessionUsageFilter } from './event-blocks.ts'
 import type { EventSelection } from './event-blocks.ts'
@@ -97,6 +99,7 @@ export class Store {
         Number(typeof path === 'string' && isAbsolute(path) && relative(String(directory), path) === ''))
       this.db.function('fold_task_title', { deterministic: true }, value => String(value ?? '').toLowerCase())
       initializeStorage(this)
+      initializePlanState(this)
       this.changes.watch(this.db)
     }
     catch (error) { this.close(); throw error }
@@ -315,21 +318,25 @@ export class Store {
     return this.saveConfig(kind, { ...project, agentGuide: guide }, id)
   }
 
-  saveIteration(input: Pick<Iteration, 'projectId' | 'name' | 'description' | 'agentGuide' | 'schedule'>, id?: string) {
+  saveIteration(input: Pick<Iteration, 'projectId' | 'name' | 'description' | 'agentGuide' | 'schedule'>, iterationId?: string, change: PlanChange = { source: 'manual' }, explicitStatus?: PlanStatus) {
     const { projectId, name, description } = input
+    const id = iterationId ?? randomUUID()
     return this.transaction(() => {
       const project = this.getConfig('projects', projectId)
       if (!project) throw HttpError.coded(400, 'iteration_project')
       if (project.archivedAt) throw HttpError.coded(409, 'project_archived')
-      if (id) {
-        const current = this.getConfig('iterations', id)
-        if (!current) throw HttpError.coded(404, 'iteration_missing')
-        if (current.projectId !== projectId) throw HttpError.coded(409, 'iteration_locked')
-        if (current.archivedAt) throw HttpError.coded(409, 'iteration_archived')
-        return this.saveConfig('iterations', { ...current, name, description, schedule: input.schedule === undefined ? current.schedule : input.schedule,
-          agentGuide: input.agentGuide === undefined ? current.agentGuide : input.agentGuide }, id)
-      }
-      return this.saveConfig('iterations', { ...input, active: !this.activeIteration(projectId) })
+      const current = iterationId ? this.getConfig('iterations', id) : undefined
+      if (iterationId && !current) throw HttpError.coded(404, 'iteration_missing')
+      if (current && current.projectId !== projectId) throw HttpError.coded(409, 'iteration_locked')
+      if (current?.archivedAt) throw HttpError.coded(409, 'iteration_archived')
+      const previous = current?.planStatus ?? current?.schedule?.status ?? 'planned'
+      const schedule = input.schedule === undefined ? current?.schedule : input.schedule
+      const status = explicitStatus ?? schedule?.status ?? previous
+      const state = status === previous ? { planStatus: previous, completedAt: current?.completedAt }
+        : recordPlanChange(this, 'iterations', id, previous, status, change)
+      return this.saveConfig('iterations', { ...current, projectId, name, description, schedule: schedule && { ...schedule, status }, ...state,
+        active: current?.active ?? !this.activeIteration(projectId),
+        agentGuide: input.agentGuide === undefined ? current?.agentGuide : input.agentGuide }, id)
     })
   }
 
@@ -613,7 +620,7 @@ export class Store {
     if (!project || project.archivedAt) throw HttpError.coded(409, 'unarchived_project')
     const limit = 20
     const [updated, id] = cursor?.split('|', 2) ?? []
-    const rows = this.db.prepare(`SELECT summary.id, summary.updated_at, json_extract(summary.json, '$.title') AS title
+    const rows = this.db.prepare(`SELECT summary.id, summary.updated_at, json_extract(summary.json, '$.title') AS title, json_extract(runs.json, '$.planStatus') AS plan_status
       FROM run_summaries AS summary JOIN runs ON runs.id = summary.id
       WHERE summary.project_id = ? AND summary.iteration_id = '' AND summary.archived = 0 AND summary.id = summary.root_id
         AND json_extract(runs.json, '$.dueDate') IS NULL
@@ -623,7 +630,7 @@ export class Store {
       projectId, ...(query ? [query.toLowerCase()] : []), ...(updated && id ? [updated, id] : []), limit + 1)
     const page = rows.slice(0, limit)
     const last = page.at(-1)
-    return { items: page.map(row => ({ id: String(row.id), title: String(row.title) })),
+    return { items: page.map(row => ({ id: String(row.id), title: String(row.title), ...(row.plan_status && { planStatus: row.plan_status as PlanStatus }) })),
       next: last && rows.length > limit ? `${last.updated_at}|${last.id}` : undefined }
   }
 
@@ -688,21 +695,26 @@ export class Store {
   }
 
   planReportRuns(iterationIds: string[], from: string, until: string, scope: PlanDates & { projectId?: string; iterationId?: string }) {
-    const rows = this.db.prepare(`SELECT runs.json, summary.root_id,
+    // A manual completion belongs to its actual reporting period even without matching dates.
+    const rows = this.db.prepare(`WITH completed AS (
+      SELECT kind, owner_id FROM plan_status_history h
+      WHERE source='manual' AND status='done' AND at >= ? AND at < ?
+        AND NOT EXISTS (SELECT 1 FROM plan_status_history later WHERE later.kind=h.kind
+          AND later.owner_id=h.owner_id AND later.at < ? AND later.seq > h.seq)
+    ) SELECT runs.json, summary.root_id,
         COALESCE(json_extract(root.json, '$.title'), json_extract(runs.json, '$.title')) AS title,
         CASE WHEN summary.iteration_id = '' THEN json_extract(root.json, '$.dueDate') END AS due_date,
         (SELECT json FROM run_events WHERE run_id = runs.id
           AND json_extract(json, '$.kind') = 'state' AND json_extract(json, '$.at') < ?
-          ORDER BY seq DESC LIMIT 1) AS state_at_end,
-        (SELECT json FROM run_events WHERE run_id = runs.id
-          AND json_extract(json, '$.kind') = 'state' AND json_extract(json, '$.at') < ?
-          ORDER BY seq DESC LIMIT 1) AS prior_state
+          ORDER BY seq DESC LIMIT 1) AS state_at_end
       FROM run_summaries AS summary JOIN runs ON runs.id = summary.id LEFT JOIN runs AS root ON root.id = summary.root_id
       WHERE summary.created_at < ?
         AND (summary.iteration_id IN (SELECT value FROM json_each(?))
-          OR (summary.iteration_id = '' AND ${taskPlanOverlap}))
+          OR summary.iteration_id IN (SELECT owner_id FROM completed WHERE kind='iterations')
+          OR (summary.iteration_id = '' AND ((${taskPlanOverlap})
+            OR summary.root_id IN (SELECT owner_id FROM completed WHERE kind='tasks'))))
         ${scope.projectId ? 'AND summary.project_id = ?' : ''} ${scope.iterationId ? 'AND summary.iteration_id = ?' : ''}
-      ORDER BY summary.created_at DESC, runs.rowid DESC`).all(until, from, until, JSON.stringify(iterationIds), scope.startDate, scope.endDate,
+      ORDER BY summary.created_at DESC, runs.rowid DESC`).all(from, until, until, until, until, JSON.stringify(iterationIds), scope.startDate, scope.endDate,
         ...(scope.projectId ? [scope.projectId] : []), ...(scope.iterationId ? [scope.iterationId] : []))
     return rows.flatMap(row => {
       const current = parse<Run>(row)
@@ -722,12 +734,8 @@ export class Store {
         ...current, status: 'saved' as const, attempts: [], reviewItems: undefined, archivedAt: undefined,
       }
       if (run.archivedAt) return []
-      const before = snapshot(from, row.prior_state)
-      const changedInRange = run.status !== before?.status || run.archivedAt !== before?.archivedAt
-        || JSON.stringify(run.reviewItems) !== JSON.stringify(before?.reviewItems)
-        || run.attempts.some(attempts => attempts.some(attempt => attempt.endedAt && attempt.endedAt >= from && attempt.endedAt < until))
       return [{ run, rootId: String(row.root_id), title: String(row.title),
-        dueDate: typeof row.due_date === 'string' ? row.due_date : undefined, status: run.status, changedInRange }]
+        dueDate: typeof row.due_date === 'string' ? row.due_date : undefined, status: run.status }]
     })
   }
 
@@ -786,17 +794,15 @@ export class Store {
     const members = this.db.prepare(`SELECT json FROM run_summaries WHERE root_id = ? AND ${scope}
       ORDER BY updated_at DESC, id DESC${includeRounds ? '' : ' LIMIT 1'}`)
     const sourceRun = this.db.prepare(`SELECT summary.json, json_extract(runs.json, '$.dueDate') AS due_date,
-      json_extract(runs.json, '$.taskPlan.status') AS task_plan_status,
+      COALESCE(json_extract(runs.json, '$.planStatus'), json_extract(runs.json, '$.taskPlan.status')) AS task_plan_status,
       json_extract(project.json, '$.archivedAt') AS project_archived_at,
       json_extract(iteration.json, '$.archivedAt') AS iteration_archived_at,
-      json_extract(iteration.json, '$.schedule.status') AS iteration_plan_status,
+      COALESCE(json_extract(iteration.json, '$.planStatus'), json_extract(iteration.json, '$.schedule.status')) AS iteration_plan_status,
       json_extract(iteration.json, '$.schedule.endDate') AS iteration_plan_end_date
       FROM run_summaries AS summary LEFT JOIN runs ON runs.id = summary.id AND summary.iteration_id = ''
       LEFT JOIN configs AS project ON project.kind = 'projects' AND project.id = summary.project_id
       LEFT JOIN configs AS iteration ON iteration.kind = 'iterations' AND iteration.id = summary.iteration_id
       WHERE summary.id = ?`)
-    const latestForPlan = this.db.prepare(`SELECT id, status FROM run_summaries WHERE root_id = ? AND archived = 0
-      ORDER BY created_at DESC, rowid DESC LIMIT 1`)
     const forkCount = this.db.prepare(`SELECT COUNT(*) AS count FROM run_summaries WHERE root_id = ?
       AND json_extract(json, '$.contextMode') = 'fork'`)
     return roots.flatMap(root => {
@@ -808,15 +814,7 @@ export class Store {
       const delivery = includeRounds && (source.openReviewIds || source.stageNeedsReview || runs.some(run => run.stageNeedsReview))
         ? this.taskDelivery(runs[0].id) : undefined
       const deliveryText = delivery ? deliveryLabel(delivery) : ''
-      let planStatus = (source.iterationId ? row?.iteration_plan_status : row?.due_date ? row.task_plan_status : undefined) as PlanStatus | null | undefined
-      if (!source.iterationId && row?.due_date && !planStatus) {
-        const latest = latestForPlan.get(root) ?? runs[0]
-        const currentDelivery = latest.id === runs[0].id ? delivery : undefined
-        const planDelivery = latest.status === 'succeeded'
-          ? currentDelivery ?? this.taskDelivery(String(latest.id)) : undefined
-        const counts = planDelivery && deliveryCounts(planDelivery)
-        planStatus = scheduledPlanStatus({ status: String(latest.status), complete: !!counts && !counts.remaining && !counts.blockedStages })
-      }
+      const planStatus = ((source.iterationId ? row?.iteration_plan_status : row?.task_plan_status) ?? 'planned') as PlanStatus
       const planEndDate = (source.iterationId ? row?.iteration_plan_end_date : row?.due_date) as string | null | undefined
       const inheritedArchive: InheritedArchive | undefined = source.archivedAt ? undefined
         : typeof row?.project_archived_at === 'string' ? { kind: 'project', archivedAt: row.project_archived_at }
@@ -970,10 +968,15 @@ export class Store {
     Object.assign(run, { title, hasCustomTitle: renamed.hasCustomTitle, revision: renamed.revision })
   }
 
-  saveRunPlan(run: Run, fields: Pick<Run, 'dueDate' | 'taskPlan' | 'title' | 'hasCustomTitle'>) {
-    const updated = { ...run, ...fields }
-    this.persistRun(updated, false, true)
-    Object.assign(run, fields, { revision: updated.revision })
+  saveRunPlan(run: Run, fields: Pick<Run, 'dueDate' | 'taskPlan' | 'title' | 'hasCustomTitle'>,
+    status = fields.taskPlan?.status ?? run.planStatus ?? run.taskPlan?.status ?? 'planned', change: PlanChange = { source: 'manual' }) {
+    const previous = run.planStatus ?? run.taskPlan?.status ?? 'planned'
+    const updated = { ...run, ...fields, planStatus: status }
+    if (updated.dueDate && (status !== 'planned' || updated.taskPlan?.status || previous !== status)) {
+      updated.taskPlan = { ...updated.taskPlan, status }
+    }
+    this.persistRun(updated, false, true, undefined, undefined, previous === status ? undefined : { previous, status, change })
+    Object.assign(run, { ...fields, taskPlan: updated.taskPlan, planStatus: status, completedAt: updated.completedAt, revision: updated.revision })
   }
 
   private removeTaskCalendarRank(id: string) {
@@ -986,11 +989,13 @@ export class Store {
   }
 
   private persistRun(run: Run, contextChanged: boolean, taskChanged: boolean, images?: Dispatch['goalImages'],
-    reviewImage?: { itemId: string; content?: GoalImageContent | null; saveCorrection?: () => void }) {
+    reviewImage?: { itemId: string; content?: GoalImageContent | null; saveCorrection?: () => void },
+    transition?: { previous: PlanStatus; status: PlanStatus; change: PlanChange }) {
     this.flushOutput()
     const attempt = run.attempts[run.stageIndex]?.at(-1)
     const previews = attempt && this.pendingFilePreviews.get(attempt)
     const { event, changed, created } = this.transaction(() => {
+      if (transition) Object.assign(run, recordPlanChange(this, 'tasks', run.id, transition.previous, transition.status, transition.change))
       if (reviewImage) {
         reviewImage.saveCorrection?.()
         const { itemId } = reviewImage
@@ -1130,7 +1135,7 @@ export class Store {
     }
     if (taskChanged) {
       const { title, hasCustomTitle, goal, instructionSnapshot, goalImages, brief, details, taskType, apiFiles, apiExcluded, extraResourceIds, workspaceDirectory, dueDate, taskPlan } = run
-      state.task = { title, hasCustomTitle, goal, instructionSnapshot, goalImages, brief, details, taskType, apiFiles, apiExcluded, extraResourceIds, workspaceDirectory, dueDate, taskPlan }
+      state.task = { planStatus: run.planStatus, completedAt: run.completedAt, title, hasCustomTitle, goal, instructionSnapshot, goalImages, brief, details, taskType, apiFiles, apiExcluded, extraResourceIds, workspaceDirectory, dueDate, taskPlan }
     }
     this.db.prepare('INSERT INTO runs VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json')
       .run(run.id, run.createdAt, JSON.stringify(run))

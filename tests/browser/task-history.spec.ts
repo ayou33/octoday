@@ -94,7 +94,7 @@ test('任务类型和排期状态使用分层文字颜色，并同步到项目�
     ['进行中任务', 'in-progress', '进行中'],
     ['未开始任务', 'planned', '未开始'],
     ['已完成任务', 'done', '已完成'],
-    ['未排期任务', 'unscheduled', '未排期'],
+    ['未排期任务', 'planned', '未开始'],
   ] as const
   const statuses: Record<string, { color: string; weight: number }> = {}
   for (const [title, status, label] of taskRows) {
@@ -104,11 +104,15 @@ test('任务类型和排期状态使用分层文字颜色，并同步到项目�
     const style = await element.evaluate(node => ({ color: getComputedStyle(node).color, weight: Number(getComputedStyle(node).fontWeight) }))
     statuses[status] = style
   }
-  assert.equal(new Set(Object.values(statuses).map(item => item.color)).size, 5)
+  assert.equal(new Set(Object.values(statuses).map(item => item.color)).size, 4)
   assert.ok(statuses.overdue.weight > statuses['in-progress'].weight)
   assert.ok(statuses['in-progress'].weight > statuses.planned.weight)
   assert.ok(statuses.planned.weight > statuses.done.weight)
-  assert.ok(statuses.done.weight > statuses.unscheduled.weight)
+  assert.equal(await row('进行中任务').locator('select').count(), 0)
+  const direct = row('未排期任务')
+  await direct.getByRole('combobox').selectOption('done')
+  await direct.locator('.task-schedule-status[data-status="done"]').waitFor()
+  assert.equal(new URL(page.url()).hash, '#/runs')
   const typeColor = async (title: string) => row(title).locator('.task-type-label')
     .evaluate(node => ({ color: getComputedStyle(node).color, kind: node.getAttribute('data-task-type'), text: node.textContent }))
   const autoType = await typeColor('逾期任务')
@@ -141,7 +145,14 @@ test('任务类型和排期状态使用分层文字颜色，并同步到项目�
     return { position: style.position, zIndex: style.zIndex, top: style.top }
   })
   assert.equal(stickyHeader.position, 'sticky')
-  assert.ok(Number(stickyHeader.zIndex) >= 10)
+  const activeIcon = row('进行中任务').locator('.plan-status-icon-active .plan-status-icon')
+  const iconLayer = await activeIcon.evaluate(node => Number(getComputedStyle(node).zIndex))
+  assert.ok(Number(stickyHeader.zIndex) > iconLayer, '粘性表头应覆盖进行中图标')
+  const control = direct.locator('.plan-status-control')
+  assert.ok(await control.evaluate(node => {
+    const box = node.getBoundingClientRect()
+    return document.elementFromPoint(box.left + 6, box.top + box.height / 2)?.tagName === 'SELECT'
+  }))
   assert.equal(stickyHeader.top, '0px')
   const filterChrome = await page.locator('.runs-panel').evaluate(panel => {
     const switcher = panel.querySelector('.history-toolbar .history-switch')!
@@ -222,7 +233,7 @@ test('任务类型和排期状态使用分层文字颜色，并同步到项目�
   assert.equal(overdueDeadline.color, statuses.overdue.color)
   const unscheduledDeadline = await deadlineColor('空排期项目')
   assert.equal(unscheduledDeadline.priority, 'unscheduled')
-  assert.equal(unscheduledDeadline.color, statuses.unscheduled.color)
+  assert.notEqual(unscheduledDeadline.color, statuses.overdue.color)
   const overviewTasks = overviewRow('颜色项目').getByRole('list', { name: '颜色项目的最近任务' })
   await overviewTasks.waitFor()
   // 偏好加载前先用默认值渲染，等待配置生效后刷新为 2 条
@@ -236,11 +247,14 @@ test('任务类型和排期状态使用分层文字颜色，并同步到项目�
   await page.getByRole('link', { name: /^待处理/ }).first().waitFor()
 
   await page.goto(`${app.baseUrl}/#/projects/${project.id}/iterations/${done.id}`)
-  await page.locator('.iteration-summary').waitFor()
-  const doneDeadline = page.locator('.iteration-summary .project-deadline')
-  assert.equal(await doneDeadline.getAttribute('data-priority'), 'done')
-  assert.equal(await doneDeadline.evaluate(node => getComputedStyle(node).color), statuses.done.color)
-
+  const summary = page.locator('.iteration-summary')
+  await summary.waitFor()
+  assert.equal(await summary.locator('.task-schedule-status').getAttribute('data-status'), 'done')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await summary.locator('.plan-status-control select').selectOption('in-progress')
+  await summary.locator('.task-schedule-status[data-status="in-progress"]').waitFor()
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto(`${app.baseUrl}/#/projects/${project.id}/iterations/${planned.id}`)
   await page.locator('.iteration-summary').waitFor()
   const todayDeadline = page.locator('.iteration-summary .project-deadline')

@@ -47,12 +47,12 @@ export const planDatesSchema = planDateFields
 const postponementNote = z.string().trim().max(planPostponementNoteMax).optional()
 const planScheduleFields = { status: z.enum(planStatuses), notes: notes.optional(), postponementNote }
 export const planScheduleChangeSchema = planDateFields.extend({ ...planScheduleFields, name }).partial().strict()
-export const planScheduleCreateSchema = planDatesSchema.safeExtend({ ...planScheduleFields, projectId: id }).strict()
+export const planScheduleCreateSchema = planDatesSchema.safeExtend({ ...planScheduleFields, projectId: id, expectedStatus: z.enum(planStatuses).optional() }).strict()
 export const taskScheduleSnapshotSchema = planDateFields.extend({
   ...planScheduleFields, status: planScheduleFields.status.optional(),
 }).strict()
 export const taskScheduleCreateSchema = planDatesSchema.safeExtend({
-  ...planScheduleFields, status: planScheduleFields.status.optional(), projectId: id,
+  ...planScheduleFields, status: planScheduleFields.status.optional(), projectId: id, expectedStatus: z.enum(planStatuses).optional(),
 }).strict()
 export const taskScheduleChangeSchema = planScheduleChangeSchema.extend({ expectedSchedule: taskScheduleSnapshotSchema.optional() })
 export const planTaskCandidatesSchema = z.object({
@@ -94,7 +94,7 @@ export const configSchemas = {
       z.object({ kind: z.literal('image'), mimeType: z.enum(projectIconTypes),
         revision: z.number().int().positive().optional() }),
     ]).nullish() }),
-  iterations: iterationWriteSchema.extend({ active: z.boolean().optional(), archivedAt: z.iso.datetime().optional() }),
+  iterations: iterationWriteSchema.extend({ planStatus: z.enum(planStatuses).optional(), completedAt: z.iso.datetime().optional(), active: z.boolean().optional(), archivedAt: z.iso.datetime().optional() }),
   resources: z.object({
     module: name.optional(), tags: z.array(name).max(20).optional(), relatedIds: z.array(id).max(30).optional(),
     factKey: name.optional(), replacesId: id.optional(),
