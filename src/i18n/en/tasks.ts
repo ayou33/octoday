@@ -174,8 +174,6 @@ export default {
   noticeStage: "Stage release needed",
   noticeVerification: "Execution finished. Check verification.",
   notificationCount: "Task notifications · {{count}} pending or unread",
-  notificationPending: "Pending",
-  notificationRead: "Read",
   notificationUnread: "Unread",
   notSelected: "Not selected",
   noUsageRecords: "No usage records",

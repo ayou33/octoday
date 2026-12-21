@@ -27,7 +27,7 @@ async function prepare(t: Parameters<typeof browserHarness>[0]) {
 
 const openBell = (page: Awaited<ReturnType<typeof prepare>>['page']) => page.locator('.task-notifications > details > summary').click()
 
-test('任务通知弹窗显示未读优先、单条已读与全部标为已读，已读分组按状态折叠', { timeout: 45_000 }, async t => {
+test('任务通知弹窗不分组，未读优先、单条已读与全部标为已读', { timeout: 45_000 }, async t => {
   const { app, page } = await prepare(t)
   await page.goto(app.baseUrl)
   const badge = page.locator('.task-notice-badge')
@@ -41,30 +41,28 @@ test('任务通知弹窗显示未读优先、单条已读与全部标为已读�
   const unread = list.locator('.task-notice--unread')
   await unread.first().waitFor()
   assert.deepEqual(await unread.locator('strong + span').allTextContents(), ['通知三', '通知二', '通知一'])
-  assert.equal(await list.locator('.task-notice-read-group').count(), 0)
-  // 点击最旧一条只标记该条为已读
-  await unread.filter({ hasText: '通知一' }).click()
+  const notices = list.locator('.task-notice')
+  assert.equal(await list.locator('details, h3').count(), 0)
+  // 点击最新一条只标记该条为已读，已读后排到未读之后
+  await unread.filter({ hasText: '通知三' }).click()
   await page.waitForURL(url => url.hash.startsWith('#/runs/'))
   await openBell(page)
   await list.waitFor()
   assert.equal(await list.locator('.task-notice--unread').count(), 2)
-  const readGroup = list.locator('.task-notice-read-group')
-  assert.equal(await readGroup.count(), 1)
-  assert.equal(await readGroup.evaluate(node => (node as HTMLDetailsElement).open), false)
-  assert.equal(await readGroup.locator('.task-notice').count(), 1)
-  assert.equal(await readGroup.locator('.task-notice').textContent().then(text => text?.includes('通知一')), true)
-  // 全部标为已读后，已读分组自动展开且按钮禁用
+  assert.deepEqual(await notices.locator('strong + span').allTextContents(), ['通知二', '通知一', '通知三'])
+  assert.equal(await notices.last().evaluate(node => node.classList.contains('task-notice--unread')), false)
+  assert.equal(await notices.last().isVisible(), true)
+  // 全部标为已读后按最新优先排列且按钮禁用
   await readAll.click()
   await page.waitForFunction(() => document.querySelectorAll('.task-notice-list .task-notice--unread').length === 0)
-  assert.equal(await readGroup.evaluate(node => (node as HTMLDetailsElement).open), true)
-  assert.equal(await readGroup.locator('.task-notice').count(), 3)
+  assert.deepEqual(await notices.locator('strong + span').allTextContents(), ['通知三', '通知二', '通知一'])
   assert.equal(await readAll.isDisabled(), true)
   assert.equal(await page.locator('.task-notice-badge').count(), 0)
   await page.reload()
   await openBell(page)
-  await list.waitFor()
+  await notices.nth(2).waitFor()
   assert.equal(await list.locator('.task-notice--unread').count(), 0)
-  assert.equal(await readGroup.evaluate(node => (node as HTMLDetailsElement).open), true)
+  assert.equal(await notices.count(), 3)
   const stored = await page.evaluate(() => {
     const key = Object.keys(localStorage).find(item => item.startsWith('octoday-task-notices-read:'))
     return key ? localStorage.getItem(key) : null
@@ -89,14 +87,12 @@ test('旧版已读时间点迁移为逐条已读状态', { timeout: 30_000 }, as
   await list.waitFor()
   assert.equal(await list.locator('.task-notice--unread').count(), 1)
   assert.equal(await list.locator('.task-notice--unread strong + span').textContent(), '通知三')
-  const readGroup = list.locator('.task-notice-read-group')
-  assert.equal(await readGroup.evaluate(node => (node as HTMLDetailsElement).open), false)
-  assert.deepEqual(await readGroup.locator('strong + span').allTextContents(), ['通知二', '通知一'])
+  assert.deepEqual(await list.locator('.task-notice:not(.task-notice--unread) strong + span').allTextContents(), ['通知二', '通知一'])
   const stored = await page.evaluate(name => localStorage.getItem(name), storageKey)
   assert.deepEqual(JSON.parse(stored ?? '[]'), [1, 2])
 })
 
-test('待处理通知固定展示且在全部标为已读后仍保留待处理和铃铛计数', { timeout: 30_000 }, async t => {
+test('待处理通知在全部标为已读后仍保留在列表和铃铛计数中', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
@@ -116,7 +112,7 @@ test('待处理通知固定展示且在全部标为已读后仍保留待处理�
   await list.waitFor()
   const pending = list.locator('.task-notice--action')
   assert.equal(await pending.count(), 1)
-  assert.equal(await list.locator('.task-notice-group-title').first().textContent(), '待处理1')
+  assert.equal(await list.locator('h3').count(), 0)
   const readAll = page.getByRole('button', { name: '全部标为已读', exact: true })
   await readAll.click()
   await page.waitForFunction(() => document.querySelector('.task-notice-read-all')?.hasAttribute('disabled'))

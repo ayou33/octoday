@@ -172,8 +172,6 @@ export default {
   noticeStage: "等待放行",
   noticeVerification: "执行结束，验收需处理",
   notificationCount: "任务通知，{{count}} 条待处理或未读",
-  notificationPending: "待处理",
-  notificationRead: "已读",
   notificationUnread: "未读",
   notSelected: "未选用",
   noUsageRecords: "暂无用量记录",

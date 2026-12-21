@@ -1,7 +1,7 @@
 import { tr } from '../i18n/index.ts'
 import { workspaceChanged, workspaceConnection } from '../poll-visible.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bell, CheckCheck, ChevronRight, CircleAlert, CircleCheck, Clock, X } from 'lucide-react'
+import { Bell, CheckCheck, CircleAlert, CircleCheck, Clock, X } from 'lucide-react'
 import { taskNotificationPath } from '../../shared/task-notifications.ts'
 import type { TaskNotification } from '../../shared/task-notifications.ts'
 import { dateTime } from '../components/ui.tsx'
@@ -56,17 +56,12 @@ export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) 
   const [readState, setReadState] = useState(() => parseReadState(readStored(readKey)))
   const [notices, setNotices] = useState<TaskNotification[]>([])
   const [toasts, setToasts] = useState<TaskNotification[]>([])
-  const [panelOpen, setPanelOpen] = useState(false)
-  const [readOpen, setReadOpen] = useState(false)
   const details = useRef<HTMLDetailsElement>(null)
 
   useEffect(() => {
     const closeOnOutsideClick = (event: MouseEvent) => {
       const panel = details.current
-      if (panel?.open && !event.composedPath().includes(panel)) {
-        panel.open = false
-        setPanelOpen(false)
-      }
+      if (panel?.open && !event.composedPath().includes(panel)) panel.open = false
     }
     document.addEventListener('click', closeOnOutsideClick, true)
     return () => document.removeEventListener('click', closeOnOutsideClick, true)
@@ -164,29 +159,19 @@ export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) 
   }
 
   const sortedNotices = useMemo(() => [...notices].sort((a, b) => b.id - a.id), [notices])
-  const actionNotices = sortedNotices.filter(item => item.kind === 'action')
-  const historyNotices = sortedNotices.filter(item => item.kind !== 'action')
   const unreadNotices = sortedNotices.filter(item => !isRead(item.id))
-  const unreadHistory = historyNotices.filter(item => !isRead(item.id))
-  const readHistory = historyNotices.filter(item => isRead(item.id))
-  const count = actionNotices.length + unreadHistory.length
-  const allRead = notices.length > 0 && unreadNotices.length === 0
+  const orderedNotices = [...unreadNotices, ...sortedNotices.filter(item => isRead(item.id))]
+  const count = sortedNotices.filter(item => item.kind === 'action' || !isRead(item.id)).length
   const countOverflow = count > 99
-
-  useEffect(() => {
-    if (!panelOpen) return
-    setReadOpen(allRead)
-  }, [panelOpen, allRead])
 
   function openNotice(notice: TaskNotification) {
     markRead([notice.id])
     if (details.current) details.current.open = false
-    setPanelOpen(false)
   }
 
   return <div className="task-notifications">
-    <details ref={details} onToggle={event => { if (event.target === event.currentTarget) setPanelOpen(event.currentTarget.open) }} onKeyDown={event => {
-      if (event.key === 'Escape') { event.currentTarget.open = false; setPanelOpen(false); event.currentTarget.querySelector('summary')?.focus() }
+    <details ref={details} onKeyDown={event => {
+      if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus() }
     }}>
       <summary aria-label={count ? tr('tasks.notificationCount', { count: count }) : tr('tasks.taskNotifications')} title={tr('tasks.taskNotifications')}>
         <Bell size={18} aria-hidden="true" />
@@ -202,25 +187,9 @@ export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) 
             onClick={() => markRead(unreadNotices.map(item => item.id))}><CheckCheck size={16} aria-hidden="true" /></button>
         </div>
         {!notices.length && <p className="caption">{tr('tasks.noNotifications')}</p>}
-        {actionNotices.length > 0 && <section className="task-notice-group">
-          <h3 className="task-notice-group-title">{tr('tasks.notificationPending')}<span>{actionNotices.length}</span></h3>
-          {actionNotices.map(notice => <NoticeLink key={notice.id} notice={notice} showTime unread={!isRead(notice.id)} open={() => openNotice(notice)} />)}
-        </section>}
-        {unreadHistory.length > 0 && <section className="task-notice-group">
-          <h3 className="task-notice-group-title">{tr('tasks.notificationUnread')}<span>{unreadHistory.length}</span></h3>
-          {unreadHistory.map(notice => <NoticeLink key={notice.id} notice={notice} showTime unread open={() => openNotice(notice)} />)}
-        </section>}
-        {readHistory.length > 0 && <details className="task-notice-read-group" open={readOpen} onToggle={event => {
-          if (event.target === event.currentTarget) setReadOpen(event.currentTarget.open)
-        }}>
-          <summary className="task-notice-group-toggle">
-            <ChevronRight className="task-notice-chevron" size={13} aria-hidden="true" />
-            <span>{tr('tasks.notificationRead')}</span><span className="task-notice-group-count">{readHistory.length}</span>
-          </summary>
-          <div className="task-notice-group">
-            {readHistory.map(notice => <NoticeLink key={notice.id} notice={notice} showTime open={() => openNotice(notice)} />)}
-          </div>
-        </details>}
+        {orderedNotices.length > 0 && <div className="task-notice-items">
+          {orderedNotices.map(notice => <NoticeLink key={notice.id} notice={notice} showTime unread={!isRead(notice.id)} open={() => openNotice(notice)} />)}
+        </div>}
       </div>
     </details>
     <div className="task-notice-toasts" aria-live="polite">

@@ -26,22 +26,7 @@
 .task-notice-read-all { width: 28px; min-width: 28px; height: 28px; min-height: 28px; border-radius: 7px; color: var(--muted); }
 .task-notice-read-all:hover:not(:disabled) { color: var(--brand-ink); }
 .task-notice-list p { margin: 8px; }
-.task-notice-group { display: grid; gap: 1px; }
-.task-notice-group + .task-notice-group, .task-notice-group + .task-notice-read-group { margin-top: 4px; }
-.task-notice-group-title, .task-notice-group-toggle {
-  display: flex; align-items: center; gap: 5px; margin: 5px 8px 2px; color: var(--muted);
-  font-size: 11px; font-weight: 650; line-height: 1.4;
-}
-.task-notice-group-title > span, .task-notice-group-count { color: var(--muted-2); font-variant-numeric: tabular-nums; }
-.task-notice-read-group { margin-top: 4px; }
-.task-notice-read-group > summary {
-  margin: 4px 0 0; padding: 5px 8px 3px; border-top: 1px solid var(--line-soft); list-style: none; cursor: pointer;
-  transition: color var(--dur) var(--ease);
-}
-.task-notice-read-group > summary::-webkit-details-marker { display: none; }
-.task-notice-read-group > summary:hover { color: var(--ink-2); }
-.task-notice-chevron { flex: none; color: var(--muted-2); transition: transform var(--dur) var(--ease); }
-.task-notice-read-group[open] > summary .task-notice-chevron { transform: rotate(90deg); }
+.task-notice-items { display: grid; gap: 1px; }
 .task-notice {
   display: flex; align-items: flex-start; gap: 9px; padding: 9px 8px; color: var(--ink-2);
   text-decoration: none; border-radius: 8px; min-width: 0;
