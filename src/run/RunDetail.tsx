@@ -18,6 +18,7 @@ import { effortLabel } from '../i18n/effort.ts'
 import { engineCapabilities } from '../../shared/engines.ts'
 import { effectiveInstructionChoices } from '../rich-text/skill-readability.ts'
 import { Check, dateTime, Dialog, EditForm, Empty, ErrorLine, FoldChevron, formatDuration, message, Status } from '../components/ui.tsx'
+import { TaskScheduleStatus } from '../tasks/TaskListStatus.tsx'
 import { ScheduleDates } from '../components/ScheduleDates.tsx'
 import { InteractionCard } from './InteractionCard.tsx'
 import { FileChanges } from './FileChanges.tsx'
@@ -40,7 +41,7 @@ import { useElapsed } from './useElapsed.ts'
 import { runAlert } from './run-alert.ts'
 import { details, readable, textOf, transcriptMessages } from './log/run-text.ts'
 import type { Frame } from './log/run-text.ts'
-import { deliverySpansRuns, retryableVerification } from '../../shared/task-review.ts'
+import { retryableVerification, showsChainDelivery } from '../../shared/task-review.ts'
 import { rawLogEvents, stageLogKey, turnLogKey } from './log/run-log.ts'
 
 import { useExecutionLog } from './useRun.ts'
@@ -299,6 +300,8 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const titleId = run.continuation ? conversation?.id : id
   const canRename = !!titleId && !projectArchived && !iterationArchived
   const taskSchedule = run.iteration ? undefined : run.continuation ? conversation?.taskSchedule : taskPlanSnapshot(run)
+  const currentIteration = run.iteration && catalog.iterations.find(item => item.id === run.iteration?.id)
+  const planStatus = run.continuation ? conversation?.planStatus : run.planStatus ?? run.taskPlan?.status ?? 'planned'
   const canManageSchedule = !!titleId && taskSchedule !== undefined
     && catalog.projects.some(project => project.id === run.project.id && !project.archivedAt)
   const editedSchedule = scheduleEditor?.schedule
@@ -339,7 +342,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
       const updated = await change()
       if (updated.id === id) accept(updated)
       else setConversation(current => current?.id === updated.id
-        ? { ...current, taskSchedule: taskPlanSnapshot(updated) } : current)
+        ? { ...current, planStatus: updated.planStatus ?? 'planned', taskSchedule: taskPlanSnapshot(updated) } : current)
       onScheduleSaved()
     } finally {
       if (run?.continuation) setScheduleVersion(version => version + 1)
@@ -569,23 +572,33 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
           onApproval={mode => void action('approval', { mode })}
         >
             {activeTab === 'overview' && <section className="run-overview-page" aria-label={tr('run.overview')}>
-              {taskSchedule && <ScheduleDates {...taskSchedule}>
-                {canManageSchedule && <button type="button" className="button compact"
-                  onClick={openScheduleEditor}><Pencil size={14} aria-hidden="true" />{tr('run.editSchedule')}</button>}
-              </ScheduleDates>}
-              {taskSchedule === null && <div className="schedule-dates">
-                <span className="caption">{tr('plans.unscheduled')}</span>
-                {canManageSchedule && <button type="button" className="button compact"
-                  onClick={openScheduleEditor}><Plus size={14} aria-hidden="true" />{tr('run.scheduleTask')}</button>}
-              </div>}
               {scheduleEditor && canManageSchedule && <TaskScheduleDialog dates={scheduleEditor.schedule}
                 close={() => setScheduleEditor(undefined)}
                 save={dates => saveSchedule(scheduleEditor.id, run.project.id, scheduleEditor.schedule, dates)}
                 remove={editedSchedule ? () => changeSchedule(() => removeTaskSchedule(scheduleEditor.id, editedSchedule)) : undefined} />}
-              {delivery && deliverySpansRuns(delivery, id) && <ChainDeliverySummary delivery={delivery} runId={id} />}
+              {delivery && showsChainDelivery(delivery, id) && <ChainDeliverySummary delivery={delivery} runId={id} />}
               <RunReview run={run} focus={focusReview} reviewItemId={reviewItemId} followups={conversation?.reviewFollowups} editable={status === 'succeeded' && !projectArchived && !iterationArchived} onSaved={accept}
                 onInspect={inspectReview} onContinue={status === 'succeeded' && !projectArchived && !iterationArchived ? continueRun : undefined} />
-              <RunOverview run={run} onInspect={inspect} focus={focusReview && !run.reviewItems?.length} />
+              <RunOverview run={run} onInspect={inspect} focus={focusReview && !run.reviewItems?.length} schedule={currentIteration?.schedule
+                ? <ScheduleDates startDate={currentIteration.schedule.startDate} endDate={currentIteration.schedule.endDate}>
+                  <TaskScheduleStatus status={currentIteration.planStatus ?? currentIteration.schedule.status} endDate={currentIteration.schedule.endDate} />
+                </ScheduleDates>
+                : currentIteration ? <div className="schedule-dates">
+                  <span className="caption">{tr('tasks.iterationSchedule')}</span>
+                  <TaskScheduleStatus status={currentIteration.planStatus ?? currentIteration.schedule?.status ?? 'planned'} endDate={currentIteration.schedule?.endDate} />
+                </div>
+                : taskSchedule ? <ScheduleDates {...taskSchedule}>
+                  <TaskScheduleStatus status={planStatus} endDate={taskSchedule.endDate} />
+                  {canManageSchedule && <button type="button" className="icon-button" aria-label={tr('run.editSchedule')} title={tr('run.editSchedule')}
+                    onClick={openScheduleEditor}><Pencil size={14} aria-hidden="true" /></button>}
+                </ScheduleDates>
+                : taskSchedule === null ? <div className="schedule-dates">
+                  <span className="caption">{tr('components.schedule')}</span>
+                  <span className="caption">{tr('plans.unscheduled')}</span>
+                  <TaskScheduleStatus status={planStatus} />
+                  {canManageSchedule && <button type="button" className="run-evidence-action"
+                    onClick={openScheduleEditor}><Plus size={13} aria-hidden="true" />{tr('run.scheduleTask')}</button>}
+                </div> : undefined} />
               {conversation && branch && turns && <ExecutionRecords hasIteration={!!run.iteration} conversation={conversation} branch={branch} turns={turns}
                 activeTurnId={overviewTurn?.id} focus={focusTurn} />}
             </section>}

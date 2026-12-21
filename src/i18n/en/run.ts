@@ -246,6 +246,7 @@ export default {
   missingTokenUsage: "Some requests have no token statistics.",
   modified: "Modified",
   moreActions: "More actions",
+  moreFiles: "More files · {{count}}",
   needsReview: "Needs review",
   newLine: "New line {{number}}",
   newTurnInThisStage: "New turn in this stage",

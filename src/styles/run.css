@@ -551,6 +551,10 @@
   .run-recovery-context { grid-column: 2 / -1; grid-row: 3; }
   .run-recovery-messages { padding-left: 0; }
 }
+.delivery-schedule { padding-bottom: 6px; border-bottom: 1px solid var(--line-soft); }
+.delivery-schedule > .schedule-dates { min-height: 28px; gap: 4px 10px; color: var(--ink-3); font-size: 12px; }
+.delivery-schedule .schedule-dates > :is(.icon-button, .run-evidence-action) { margin-left: auto; }
+.delivery-schedule .icon-button { min-width: 28px; min-height: 28px; margin-block: -2px; }
 .delivery-acceptance-list li { padding-block: 6px; }
 .delivery-acceptance-compact { margin-top: 0; }
 .delivery-acceptance-compact > li { padding-block: 2px; }
@@ -637,6 +641,15 @@ button.run-evidence-card-action:hover .run-evidence-card-arrow { color: var(--br
 }
 .run-evidence-action:hover { text-decoration: underline; text-underline-offset: 3px; }
 .run-evidence-list { display: grid; gap: 2px; margin: 1px 0 0; padding: 0; list-style: none; }
+.run-evidence-files { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.run-evidence-files code {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-2);
+  font: 12px / 20px var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .run-evidence-row {
   display: flex;
   align-items: center;

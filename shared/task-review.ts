@@ -51,6 +51,10 @@ export function deliverySpansRuns(delivery: TaskDelivery, runId: string) {
     || delivery.blockers.some(blocker => blocker.runId !== runId)
 }
 
+export function showsChainDelivery(delivery: TaskDelivery, runId: string) {
+  return (delivery.items.length > 0 || delivery.blockers.length > 0) && deliverySpansRuns(delivery, runId)
+}
+
 export function deliveryCounts(delivery: TaskDelivery) {
   return { remaining: delivery.items.filter(item => item.review?.status !== 'passed').length,
     total: delivery.items.length, blockedStages: delivery.blockers.length }

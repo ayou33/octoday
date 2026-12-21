@@ -244,6 +244,7 @@ export default {
   missingTokenUsage: "部分调用未收到厂商 token 统计。",
   modified: "修改",
   moreActions: "更多操作",
+  moreFiles: "另有 {{count}} 个文件",
   needsReview: "待核对",
   newLine: "变更后第 {{number}} 行",
   newTurnInThisStage: "在当前阶段开启新一轮",

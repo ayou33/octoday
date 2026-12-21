@@ -8,7 +8,8 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ArrowRight, CircleCheck, FileDiff, FlaskConical } from 'lucide-react'
 import type { Acceptance, Run } from '../../shared/contracts.ts'
-import { fileCheckIssue, runEvidence } from './log/run-summary.ts'
+import { fileBreakdown, fileCheckIssue, runEvidence } from './log/run-summary.ts'
+import { fileChangeLabels, knownKinds } from './FileChanges.tsx'
 import type { StageEvidence } from './log/run-summary.ts'
 
 type Inspect = (stage: number, tab: 'files' | 'test' | 'timeline') => void
@@ -89,10 +90,37 @@ function testMetric(rows: StageEvidence[]) {
   return { value: tr('common.notRun'), stage: 0 }
 }
 
+const previewFileCount = 3
+
+function fileHint(rows: StageEvidence[]) {
+  const unavailable = rows.findLast(row => row.files.state === 'unavailable')
+  if (unavailable) return fileCheckIssue(unavailable.attempt.fileChanges?.issue) ?? tr('run.someFilesMayBeOutsideThe')
+  if (rows.some(row => row.files.state === 'empty')) return tr('run.noChangesYet')
+  if (!rows.length || rows.some(row => row.attempt.status === 'running')) return tr('run.changesAreRecordedAtCompletion')
+  return tr('run.noChangesRecordedForThisAttempt')
+}
+
+function FilePreviewList({ rows }: { rows: StageEvidence[] }) {
+  const changed = rows.flatMap(row => row.files.state === 'changed' ? [row.files] : [])
+  const files = [...new Map(changed.flatMap(row => row.files).map(file => [file.path, file])).values()]
+  if (!files.length) return <p className="run-evidence-meta">{fileHint(rows)}</p>
+  const total = Math.max(files.length, changed.reduce((sum, row) => sum + row.total, 0))
+  const counts = changed.every(row => row.total === row.files.length) ? fileBreakdown(files) : undefined
+  const shown = files.slice(0, previewFileCount)
+  return <>
+    {counts && <div className="file-change-counts">{knownKinds.filter(kind => counts[kind] > 0).map(kind =>
+      <span className={`file-change-kind ${kind}`} key={kind}>{fileChangeLabels[kind]} {counts[kind]}</span>)}</div>}
+    <ul className="run-evidence-files">{shown.map(({ path }) =>
+      <li key={path} title={path}><code>{path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1)}</code></li>)}</ul>
+    {total > shown.length && <p className="run-evidence-meta">{tr('run.moreFiles', { count: total - shown.length })}</p>}
+  </>
+}
+
 function FileSummaryCard({ rows, onInspect }: { rows: StageEvidence[]; onInspect: (stage: number, tab: 'files') => void }) {
   const metric = fileMetric(rows)
   return <EvidenceCard icon={<FileDiff size={15} />} title={tr('run.fileChanges')} value={metric.value}
     valueClass={metric.valueClass} onActivate={() => onInspect(metric.stage, 'files')}>
+    <FilePreviewList rows={rows} />
     {metric.warn && <p className="run-evidence-meta">{tr('run.someStagesNeedReviewOrCould')}</p>}
   </EvidenceCard>
 }
@@ -104,7 +132,7 @@ function TestSummaryCard({ rows, onInspect }: { rows: StageEvidence[]; onInspect
     valueClass={metric.valueClass} onActivate={openable ? () => onInspect(metric.stage, 'test') : undefined} />
 }
 
-function StageDeliverySummary({ run, onInspect }: { run: Run; onInspect: Inspect }) {
+function StageDeliverySummary({ run, onInspect, schedule }: { run: Run; onInspect: Inspect; schedule?: ReactNode }) {
   const stages = run.stages.map((stage, index) => {
     const attempt = run.attempts[index]?.at(-1)
     const acceptance = attempt?.acceptance
@@ -128,6 +156,7 @@ function StageDeliverySummary({ run, onInspect }: { run: Run; onInspect: Inspect
     valueClass={stages.find(item => item.tone === 'is-fail')?.tone
       ?? stages.find(item => item.tone === 'is-warn')?.tone
       ?? stages.find(item => item.tone === 'is-ok')?.tone}>
+    {schedule && <div className="delivery-schedule">{schedule}</div>}
     <ul className="run-evidence-list delivery-acceptance-list delivery-acceptance-compact">
       {stages.map(item => {
         const open = item.target ? () => onInspect(item.index, item.target!) : undefined
@@ -216,7 +245,7 @@ function BranchHistory({ run }: { run: Run }) {
   </details>
 }
 
-export function RunOverview({ run, onInspect, focus }: { run: Run; onInspect: Inspect; focus?: boolean }) {
+export function RunOverview({ run, onInspect, focus, schedule }: { run: Run; onInspect: Inspect; focus?: boolean; schedule?: ReactNode }) {
   const rows = runEvidence(run)
   const region = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -227,7 +256,7 @@ export function RunOverview({ run, onInspect, focus }: { run: Run; onInspect: In
   return <section ref={region} tabIndex={-1} className="run-overview" aria-label={tr('run.changesAndVerification')}>
     <BranchHistory key={run.id} run={run} />
     <div className="run-evidence-summary">
-      <StageDeliverySummary run={run} onInspect={onInspect} />
+      <StageDeliverySummary run={run} onInspect={onInspect} schedule={schedule} />
       <FileSummaryCard rows={rows} onInspect={onInspect} />
       <TestSummaryCard rows={rows} onInspect={onInspect} />
     </div>

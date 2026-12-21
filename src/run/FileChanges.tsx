@@ -7,8 +7,9 @@ import { read } from '../api.ts'
 import { Empty, ErrorLine } from '../components/ui.tsx'
 import { fileBreakdown, fileCheckIssue } from './log/run-summary.ts'
 
-const labels = { get added() { return tr('run.added') }, get modified() { return tr('run.modified') }, get deleted() { return tr('tasks.delete') }, get unknown() { return tr('run.changed') } }
-const knownKinds = ['added', 'modified', 'deleted'] as const
+export const fileChangeLabels = { get added() { return tr('run.added') }, get modified() { return tr('run.modified') }, get deleted() { return tr('tasks.delete') }, get unknown() { return tr('run.changed') } }
+const labels = fileChangeLabels
+export const knownKinds = ['added', 'modified', 'deleted'] as const
 
 function FilePreview({ runId, stage, attempt, path, id }: {
   runId: string; stage: number; attempt: number; path: string; id: string
