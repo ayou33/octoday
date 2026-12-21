@@ -6,7 +6,7 @@ import type { Catalog } from '../../shared/contracts.ts'
 import type { PromptTemplateDefinition, PromptTemplateDetail } from '../../shared/prompt-templates.ts'
 import type { PromptOptimizerSettings } from '../../shared/prompt-optimizer.ts'
 import { request } from '../api.ts'
-import { ErrorLine, Field, message } from '../components/ui.tsx'
+import { ErrorLine, Field, FoldChevron, message } from '../components/ui.tsx'
 import { PromptTemplateEditor, formatPromptBody, promptTemplatePath, sourceDescriptions } from './PromptTemplateEditor.tsx'
 
 export function PromptTemplates({ catalog }: { catalog: Catalog }) {
@@ -68,6 +68,7 @@ function PromptTemplatePreview({ id, project }: { id: string; project: string })
   return <details className="event-item prompt-template-preview" open>
     <summary>{tr('preferences.previewCurrentTemplate')}
       {detail && <span className="chip prompt-template-source" data-source={detail.effective.source}>{sourceDescriptions[detail.effective.source]}</span>}
+      <FoldChevron />
     </summary>
     {!detail ? <div className="prompt-template-content">
       {error ? <ErrorLine text={error} /> : <p className="caption" role="status">{tr('preferences.loadingTemplateText')}</p>}

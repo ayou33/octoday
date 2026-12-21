@@ -5,7 +5,7 @@ import { useState } from 'react'
 import type { DraftPreview } from '../../shared/prompt-context.ts'
 import type { Dispatch, Template } from '../../shared/contracts.ts'
 import { request } from '../api.ts'
-import { DisclosureSummary, ErrorLine, message } from '../components/ui.tsx'
+import { DisclosureSummary, ErrorLine, FoldChevron, message } from '../components/ui.tsx'
 
 export function DraftContextPreview({ input, template, hasImages, quiet }: { input: Dispatch; template?: Template; hasImages: boolean; quiet?: boolean }) {
   const stages = template ? template.stages.flatMap((stage, index) => stage.kind === 'agent' || stage.analyzeTest
@@ -54,14 +54,14 @@ export function DraftContextPreview({ input, template, hasImages, quiet }: { inp
         {!!grouped.size && <p className="caption">{[...grouped].map(([label, count]) => label + ' ' + count + ' ' + tr('experiences.items')).join(' · ')}</p>}
         {!!missing && <p className="error-line">{missing} {tr('tasks.resourcesCouldNotBeReadCheck')}</p>}
         {result.items.map((item, i) => <details key={item.id + i} className="event-item">
-          <summary>{[item.source, item.label, promptContextLabels[item.status]].filter(Boolean).join(' · ')}</summary>
+          <summary>{[item.source, item.label, promptContextLabels[item.status]].filter(Boolean).join(' · ')}<FoldChevron /></summary>
           {item.reason && <p>{item.reason}</p>}
           {item.detail && <p>{item.detail}</p>}
           {!!item.evidence?.length && <><strong>{tr('tasks.sourceIndex')}</strong>{item.evidence.map(line => <p key={line}>{line}</p>)}</>}
           {item.excerpt ? <><p className="caption">{tr('tasks.content')} {item.chars} {tr('experiences.characters')}{(item.chars ?? 0) > item.excerpt.length && tr('tasks.beginningOnly')}</p>
             <pre className="draft-source">{item.excerpt}</pre></> : <p className="caption">{promptContextLabels[item.status]}</p>}
         </details>)}
-        <details className="event-item"><summary>{tr('tasks.previewPrompt')}</summary>
+        <details className="event-item"><summary>{tr('tasks.previewPrompt')}<FoldChevron /></summary>
           <p className="caption">{tr('tasks.previewLimitations')}</p>
           <pre className="draft-source">{result.text}</pre>
         </details>

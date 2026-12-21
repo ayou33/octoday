@@ -3,6 +3,7 @@ import { promptContextLabels } from '../i18n/labels.ts'
 
 import type { PromptContextItem, PromptContextManifest } from '../../shared/prompt-context.ts'
 import { ExternalLink } from 'lucide-react'
+import { FoldChevron } from '../components/ui.tsx'
 
 const modeLabels: Record<PromptContextManifest['mode'], string> = {
   get fresh() { return tr('run.automaticPrompt') }, get resume() { return tr('run.resumeContext') }, get custom() { return tr('run.useEditedPrompt') },
@@ -48,7 +49,7 @@ export function PromptContext({ runId, stage, preview, submitted }: {
   const modeChanged = compare && preview.mode !== submitted.mode
   const title = submitted ? tr('run.submittedContext') : tr('run.expectedContext')
   return <details className={`event-item${submitted ? ' event-item--record' : ''}`} open={changed.length > 0 || modeChanged || undefined}>
-    <summary><span>{title}{changed.length > 0 && tr('run.differenceCount', { count: changed.length })}</span></summary>
+    <summary><span>{title}{changed.length > 0 && tr('run.differenceCount', { count: changed.length })}</span><FoldChevron /></summary>
     <div className="scope-body">
       <p><strong>{submitted ? tr('run.thisTurn') : tr('run.expectedDetail')}{modeLabels[mode]}。</strong></p>
       {modeChanged && <p className="caption">{tr('run.originalPreview')}{modeLabels[preview.mode]}。</p>}
@@ -58,7 +59,7 @@ export function PromptContext({ runId, stage, preview, submitted }: {
         : tr('run.runtimeContextHint')}</p>
       {changed.length > 0 && <ContextTable rows={changed} runId={runId} stage={stage} submitted showEstimate />}
       {matching.length > 0 && (changed.length > 0
-        ? <details className="event-item event-item--record prompt-context-matching"><summary>{tr('run.asExpected')}{matching.length} {tr('run.matchCountEnd')}</summary>
+        ? <details className="event-item event-item--record prompt-context-matching"><summary>{tr('run.asExpected')}{matching.length} {tr('run.matchCountEnd')}<FoldChevron /></summary>
           <ContextTable rows={matching} runId={runId} stage={stage} submitted /></details>
         : <>
           {compare && <p className="caption">{tr('run.resourcesWereHandledAsExpected')}</p>}

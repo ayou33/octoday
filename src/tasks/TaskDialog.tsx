@@ -22,7 +22,7 @@ import { LaunchCheck, LaunchSettingsLinks } from './LaunchCheck.tsx'
 import { RichTextInput } from '../rich-text/RichTextInput.tsx'
 import { effectiveInstructionChoices } from '../rich-text/skill-readability.ts'
 import { taskGoalPayload, taskGoalPreview, taskGoalValue } from './task-goal.ts'
-import { ApprovalOptions, Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, hasExecutor, message, TaskTypeOptions } from '../components/ui.tsx'
+import { ApprovalOptions, Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, FoldChevron, hasExecutor, message, TaskTypeOptions } from '../components/ui.tsx'
 import { planDateError } from '../i18n/plan-validation.ts'
 import { localPlanDate, taskPlanDates } from '../../shared/plans.ts'
 
@@ -243,7 +243,7 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
                   onClick={() => setReviewItems(items => items.filter(entry => entry.id !== item.id))}><X size={16} /></button>}
               </div>)}
               {!!suggestions.length && reviewItems.length < maxReviewItems && <details className="event-item">
-                <summary>{tr('tasks.draftChecklist')} {suggestions.length} {tr('tasks.suggestions')}</summary>
+                <summary>{tr('tasks.draftChecklist')} {suggestions.length} {tr('tasks.suggestions')}<FoldChevron /></summary>
                 <p className="caption">{tr('tasks.checklistSuggestionHint')}</p>
                 {suggestions.map(({ source, text }) => <div className="action-row" key={text}>
                   <span className="caption">{source} · {text}</span>

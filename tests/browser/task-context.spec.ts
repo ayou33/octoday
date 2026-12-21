@@ -76,10 +76,11 @@ test('任务上下文弱化资料入口、压缩读取记录并区分记录折�
   const summaries = await accordion.locator(':scope > details.event-item > summary').evaluateAll(nodes => nodes.map(node => ({
     before: getComputedStyle(node, '::before').content,
     after: getComputedStyle(node, '::after').content,
+    chevrons: node.querySelectorAll(':scope > .fold-chevron').length,
     background: getComputedStyle(node).backgroundColor,
     radius: getComputedStyle(node).borderTopLeftRadius,
   })))
-  assert.ok(summaries.length >= 3 && summaries.every(item => item.before === '""' && item.after === 'none'))
+  assert.ok(summaries.length >= 3 && summaries.every(item => item.before === 'none' && item.after === 'none' && item.chevrons === 1))
   assert.ok(summaries.every(item => item.background !== 'rgba(0, 0, 0, 0)' && parseFloat(item.radius) > 0))
 
   const reads = page.locator('.run-context details.event-item--record').filter({ hasText: '资料读取记录' })

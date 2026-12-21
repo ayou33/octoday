@@ -26,7 +26,8 @@ function EvidenceCard({ icon, title, value, valueClass, onActivate, children }: 
 }) {
   const clickable = !!onActivate
   const body = <>
-    <header><h4>{icon}{title}</h4>{value !== undefined && <span className={`run-evidence-value${valueClass ? ` ${valueClass}` : ''}`}>{value}</span>}</header>
+    <header><h4>{icon}{title}</h4>{value !== undefined && <span className={`run-evidence-value${valueClass ? ` ${valueClass}` : ''}`}>{value}</span>}
+      {clickable && <ArrowRight size={14} className="run-evidence-card-arrow" aria-hidden="true" />}</header>
     {children}
   </>
   if (!clickable) return <article className="run-evidence-card">{body}</article>

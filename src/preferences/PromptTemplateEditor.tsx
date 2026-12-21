@@ -6,7 +6,7 @@ import type { PromptTemplateDetail, PromptTemplateVersion } from '../../shared/p
 import { promptTemplateError, renderPromptTemplate } from '../../shared/prompt-templates.ts'
 import type { PromptOptimizerSettings } from '../../shared/prompt-optimizer.ts'
 import { request } from '../api.ts'
-import { Dialog, EditForm, ErrorLine, Field, message } from '../components/ui.tsx'
+import { Dialog, EditForm, ErrorLine, Field, FoldChevron, message } from '../components/ui.tsx'
 
 const sourceLabels = { get builtin() { return tr('config.builtIn') }, get global() { return tr('config.global') }, get project() { return tr('projects.project') }, get trial() { return tr('preferences.oneTimeTrial') } }
 export const sourceDescriptions = { get builtin() { return tr('preferences.systemDefault') }, get global() { return tr('preferences.globalDefault') }, get project() { return tr('preferences.projectOverride') }, get trial() { return tr('preferences.oneTimeTrial') } }
@@ -150,7 +150,7 @@ export function PromptTemplateEditor({ id, projectId, projectName, version, outp
         {validation && <ErrorLine text={display(validation)} />}
         {trial && <p className="caption">{tr('preferences.trialWarning')}</p>}
         <details className="event-item">
-          <summary>{tr('preferences.previewWhatTheAgentReceives')}</summary>
+          <summary>{tr('preferences.previewWhatTheAgentReceives')}<FoldChevron /></summary>
           <div className="stack prompt-template-content">
             {renderForAttempt && <button type="button" disabled={!!validation || busy} className="button compact"
               onClick={() => void act(async () => setRendered({ body, text: await renderForAttempt(body) }))}>{tr('preferences.previewWithTaskData')}</button>}
@@ -163,7 +163,7 @@ export function PromptTemplateEditor({ id, projectId, projectName, version, outp
           </div>
         </details>
         {variables.length > 0 && <details className="event-item">
-          <summary>{tr('preferences.automaticFields')}</summary>
+          <summary>{tr('preferences.automaticFields')}<FoldChevron /></summary>
           <div className="stack prompt-template-content">
             <p className="caption">{tr('preferences.insertEachFieldOnceKeepRequired')}</p>
             <div className="action-row">
@@ -176,7 +176,7 @@ export function PromptTemplateEditor({ id, projectId, projectName, version, outp
           </div>
         </details>}
         <details className="event-item">
-          <summary>{tr('preferences.previousVersions')}</summary>
+          <summary>{tr('preferences.previousVersions')}<FoldChevron /></summary>
           <div className="stack prompt-template-content">
             <p className="caption">{tr('preferences.currentDefault')}{sourceDescriptions[detail.effective.source]}{tr('preferences.prompt')}{version && tr('preferences.referencePrompt', { source: sourceDescriptions[version.source] })}</p>
             {detail.history.map(item => <div key={item.id} className="action-row">
@@ -191,14 +191,14 @@ export function PromptTemplateEditor({ id, projectId, projectName, version, outp
           </div>
         </details>
         {baseline && body !== baseline.body && <details className="event-item">
-          <summary>{tr('preferences.compareChanges')}</summary>
+          <summary>{tr('preferences.compareChanges')}<FoldChevron /></summary>
           <div className="form-columns prompt-template-content">
             <Field label={tr('preferences.before')}><textarea rows={7} readOnly value={display(baseline.body)} /></Field>
             <Field label={tr('preferences.after')}><textarea rows={7} readOnly value={editableBody} /></Field>
           </div>
         </details>}
         {optimizer?.enabled && <details className="event-item">
-          <summary><Sparkles size={15} /> {tr('preferences.improveWithAi')}</summary>
+          <summary><Sparkles size={15} /> {tr('preferences.improveWithAi')}<FoldChevron /></summary>
           <div className="stack prompt-template-content">
           <Field label={tr('preferences.whatShouldChange')}><textarea rows={3} maxLength={2000} value={feedback} disabled={busy}
             onChange={event => setFeedback(event.target.value)} /></Field>

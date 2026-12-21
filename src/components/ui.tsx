@@ -58,6 +58,10 @@ export function DisclosureSummary({ children }: { children: ReactNode }) {
   </summary>
 }
 
+export function FoldChevron() {
+  return <ChevronRight className="fold-chevron" size={14} aria-hidden="true" />
+}
+
 export function SectionHeading({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
   return <div className="section-heading"><div><h1>{title}</h1>{description && <p>{description}</p>}</div>{children && <div className="heading-actions">{children}</div>}</div>
 }

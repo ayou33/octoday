@@ -6,7 +6,7 @@ import { editablePrompt } from '../../shared/read-only.ts'
 import { maxOptimizationInput } from '../../shared/prompt-optimizer.ts'
 import type { PromptOptimizerSettings } from '../../shared/prompt-optimizer.ts'
 import { request } from '../api.ts'
-import { Dialog, EditForm, ErrorLine, Field, message } from '../components/ui.tsx'
+import { Dialog, EditForm, ErrorLine, Field, FoldChevron, message } from '../components/ui.tsx'
 import { PromptContext } from './PromptContext.tsx'
 
 export function AgentPrompt({ run, stageIndex, optimizer, onSaved, contextVersion }: {
@@ -49,6 +49,7 @@ export function AgentPrompt({ run, stageIndex, optimizer, onSaved, contextVersio
             event.preventDefault()
             setEditing(true)
           }}><Pencil size={15} aria-hidden="true" /></button>
+          <FoldChevron />
         </summary>
         <pre>{preview.text}</pre>
       </details>

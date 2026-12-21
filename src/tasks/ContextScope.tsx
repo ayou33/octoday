@@ -5,7 +5,7 @@ import { agentGuides, apiGuideSourceRestricted, resourceUse, sharedGuideScope } 
 import type { ReactNode } from 'react'
 import type { Dispatch, Iteration, Project, Resource, Stage } from '../../shared/contracts.ts'
 import { resourceConflicts, sharing, usesProjectFiles } from '../../shared/task-context.ts'
-import { Check } from '../components/ui.tsx'
+import { Check, FoldChevron } from '../components/ui.tsx'
 
 type ScopeStage = Pick<Stage, 'name' | 'allResources' | 'resourceIds'> & { api: boolean; promptOverride?: string }
 type ScopeTask = Pick<Dispatch, 'readOnly' | 'apiFiles' | 'apiExcluded' | 'extraResourceIds'>
@@ -36,6 +36,7 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
   return <details className="event-item">
     <summary>
       <span>{cloud ? tr('tasks.providerApiContext') : tr('tasks.resourceSourcesAndStages')} · {resources.length + guides.length} {tr('experiences.items')}</span>
+      <FoldChevron />
     </summary>
     <div className="scope-body">
       {cloud && <p className="caption">{tr('tasks.apiStagesReceiveTheGoalContext')}</p>}
@@ -54,7 +55,7 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
                 {action && <span className="context-summary-actions">{action}</span>}
               </div>
               {guide && <details className="resource-detail scope-guide">
-                <summary>{guide.label} · {agentGuideModeLabels[guide.mode]}</summary>
+                <summary>{guide.label} · {agentGuideModeLabels[guide.mode]}<FoldChevron /></summary>
                 <p className="caption">{stages.map(stage => `${stage.name} · ${stage.api && !apiScope[level]?.agentGuide
                   ? tr('tasks.excludedGuideHint') : stage.promptOverride || (guide.path && stage.api) ? tr('tasks.availableFromTheIndex') : guide.path ? tr('tasks.sendFilePath') : tr('tasks.sendInitially')}`).join('、')}</p>
                 <pre>{guide.path ?? guide.text}</pre>

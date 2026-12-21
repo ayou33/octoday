@@ -6,7 +6,7 @@ import { usesCloudInference } from '../../shared/contracts.ts'
 import { experienceTextLimit, recordedTaskType } from '../../shared/project-experiences.ts'
 import type { AppliedExperience, ExperienceFeedback, ExperienceOrigin } from '../../shared/project-experiences.ts'
 import { read, request } from '../api.ts'
-import { Check, Dialog, EditForm, ErrorLine, ExecutorOptions, Field, hasExecutor, message } from '../components/ui.tsx'
+import { Check, Dialog, EditForm, ErrorLine, ExecutorOptions, Field, FoldChevron, hasExecutor, message } from '../components/ui.tsx'
 import { ExperienceTaskType } from '../components/ExperienceTaskType.tsx'
 import { pageHash } from '../routes.ts'
 
@@ -132,7 +132,7 @@ export function AppliedExperiences({ runId, entries, allowFeedback }: { runId: s
     finally { setBusy(false) }
   }
 
-  return <details className="event-item" open><summary>{tr('run.projectMemoriesUsed')} {entries.length} {tr('experiences.entries')}</summary>
+  return <details className="event-item" open><summary>{tr('run.projectMemoriesUsed')} {entries.length} {tr('experiences.entries')}<FoldChevron /></summary>
     <div className="scope-body">
       {entries.map(item => <div key={item.id} className="stack">
         <div className="experience-text">{item.text}</div>

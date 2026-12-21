@@ -6,7 +6,7 @@ import { agentGuideModes, agentGuideTextLimit } from '../../shared/agent-guides.
 import type { Iteration, Project } from '../../shared/contracts.ts'
 import { request } from '../api.ts'
 import { DirectoryPicker } from '../components/DirectoryPicker.tsx'
-import { Check, Dialog, EditForm, Field } from '../components/ui.tsx'
+import { Check, Dialog, EditForm, Field, FoldChevron } from '../components/ui.tsx'
 import { filePickerStart } from '../components/config.tsx'
 
 type Guide = NonNullable<Project['agentGuide']>
@@ -26,7 +26,7 @@ export function AgentGuidePanel({ project, iteration, frozen, refresh }: {
     </div>
     {guide ? <div className="scope-body">
       <p className="caption">{agentGuideModeLabels[guide.mode]} · {guide.share === 'local' ? tr('projects.localExecutorsOnly') : tr('projects.guideSharing')}</p>
-      <details className="event-item"><summary>{guide.path ? tr('projects.viewGuidePath') : tr('projects.viewGuideText')}</summary><pre>{guide.path ?? guide.text}</pre></details>
+      <details className="event-item"><summary>{guide.path ? tr('projects.viewGuidePath') : tr('projects.viewGuideText')}<FoldChevron /></summary><pre>{guide.path ?? guide.text}</pre></details>
     </div> : <div className="panel-note">{tr('projects.noGuideHint')}</div>}
     {editing && <AgentGuideEditor guide={editing.guide} directory={editing.directory} title={title} close={() => setEditing(undefined)} save={async draft => {
       await request(`/config/${iteration ? 'iterations' : 'projects'}/${encodeURIComponent(owner.id)}/agent-guide`, 'PUT', { guide: draft, expectedGuide: editing.guide ?? null, expectedDirectory: editing.directory })

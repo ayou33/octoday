@@ -6,6 +6,7 @@ import { useState } from 'react'
 import type { PromptTemplateTrial } from '../../shared/prompt-templates.ts'
 import { PromptTemplateEditor, promptVersionLabel } from '../preferences/PromptTemplateEditor.tsx'
 import { request } from '../api.ts'
+import { FoldChevron } from '../components/ui.tsx'
 import { legacyIterationElements, taskElements } from '../../shared/context.ts'
 import { canEditTask, isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
 import type { Attempt, Catalog, ContextDifference, Run } from '../../shared/contracts.ts'
@@ -67,10 +68,10 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
         }}
         stages={run.stages.filter(stage => stage.engine).map(stage => ({ ...stage, api: isApiExecutor(stage.engine!) }))} />}
       {difference?.unavailable && <p className="caption">{difference.unavailable}</p>}
-    {!!difference?.changes.length && <details className="event-item" open><summary>{tr('run.contextChangedSinceSaving')} {difference.changes.length} {tr('experiences.items')}</summary>
+    {!!difference?.changes.length && <details className="event-item" open><summary>{tr('run.contextChangedSinceSaving')} {difference.changes.length} {tr('experiences.items')}<FoldChevron /></summary>
       <div className="scope-body"><p className="caption">{tr('run.theLatestContextWillBeUsed')}</p>
         {difference.changes.map(({ kind, label, before, after }, index) => <details className="resource-detail" key={index}>
-        <summary>{{ added: tr('run.added'), removed: tr('config.remove'), updated: tr('run.update') }[kind]} · {label}</summary>
+        <summary>{{ added: tr('run.added'), removed: tr('config.remove'), updated: tr('run.update') }[kind]} · {label}<FoldChevron /></summary>
         <div className="form-columns">
           {before && <div><span className="caption">{tr('run.whenSaved')}</span><pre>{before}</pre></div>}
           {after && <div><span className="caption">{tr('run.current')}</span><pre>{after}</pre></div>}
@@ -78,7 +79,7 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
       </details>)}
         {run.stages.some(stage => stage.promptOverride) && <p className="caption">{tr('run.customPromptWarning')}</p>}</div>
     </details>}
-    {run.savedContext && <details className="event-item"><summary>{tr('run.originalContext')}</summary><div className="scope-body">
+    {run.savedContext && <details className="event-item"><summary>{tr('run.originalContext')}<FoldChevron /></summary><div className="scope-body">
       <p>{run.savedContext.project.name}{run.savedContext.iteration && ` / ${run.savedContext.iteration.name}`}</p>
       <p className="mono path">{run.savedContext.project.directory}</p>
       <pre>{JSON.stringify({ 项目背景: run.savedContext.project.context, 项目说明: run.savedContext.project.description,
@@ -86,11 +87,11 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
         迭代指引: run.savedContext.iteration?.agentGuide, 要素: run.savedContext.resources.map(({ name, value, prompt }) => ({ name, value, prompt })) }, null, 2)}</pre>
     </div></details>}
     {!!experiences?.length && <AppliedExperiences runId={run.id} entries={experiences} allowFeedback={terminalStatuses.has(run.status)} />}
-    {promptAttempt?.experienceSkips && <details className="event-item"><summary>{tr('run.whyOtherMemoriesWereSkipped')}</summary>
+    {promptAttempt?.experienceSkips && <details className="event-item"><summary>{tr('run.whyOtherMemoriesWereSkipped')}<FoldChevron /></summary>
       <div className="scope-body">{Object.entries(promptAttempt.experienceSkips).map(([reason, count]) =>
         <p key={reason}>{reason} · {count} {tr('experiences.entries')}</p>)}</div>
     </details>}
-    {sentPrompt && promptAttempt?.systemPrompt && <details className="event-item event-item--record"><summary>{tr('run.apiSystemInstructions')}</summary>
+    {sentPrompt && promptAttempt?.systemPrompt && <details className="event-item event-item--record"><summary>{tr('run.apiSystemInstructions')}<FoldChevron /></summary>
       <pre>{promptAttempt.systemPrompt}</pre></details>}
     {!!access?.length && <details className="event-item event-item--record">
       <summary>
@@ -99,6 +100,7 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
           <span className="context-read-dot" aria-hidden="true" />
           {tr('run.missingKeyReads', { count: missingKeyReads })}
         </span>}
+        <FoldChevron />
       </summary>
       <div className="scope-body context-reads">
         <p className="caption context-reads-hint">{tr('run.readHistoryHint')}</p>
@@ -133,6 +135,7 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
             {usedTemplates.map(({ id, label, version }) => <button key={id} type="button"
               onClick={() => setEditingTemplate(id)}>{tr('run.improve')}{label} · {promptVersionLabel(version)}</button>)}
           </span>}
+          <FoldChevron />
         </summary>
         <pre>{sentPrompt}</pre>
       </details>}

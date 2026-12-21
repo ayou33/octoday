@@ -537,6 +537,13 @@ select {
 .disclosure-summary::-webkit-details-marker { display: none; }
 .disclosure-chevron { margin-inline-end: 4px; color: var(--muted-2); vertical-align: text-bottom; }
 details[open] > .disclosure-summary > .disclosure-chevron { transform: rotate(90deg); }
+.fold-chevron {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--muted-2);
+  transition: transform var(--dur) var(--ease);
+}
+details[open] > summary > .fold-chevron { transform: rotate(90deg); }
 
 .command-chip {
   display: inline-flex;

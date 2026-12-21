@@ -1301,7 +1301,7 @@ details.prompt-template-preview > summary {
   border-bottom: 1px solid transparent;
 }
 details.prompt-template-preview[open] > summary { border-bottom-color: var(--line-soft); }
-details.prompt-template-preview > summary::after { margin-left: 6px; }
+details.prompt-template-preview > summary .fold-chevron { margin-inline-start: 8px; }
 details.prompt-template-preview .prompt-template-source { flex: none; margin-inline-start: auto; color: var(--ink-3); background: var(--surface-3); border: 1px solid var(--line-soft); }
 details.prompt-template-preview .prompt-template-source[data-source="global"] { color: var(--info); background: var(--info-soft); border-color: transparent; }
 details.prompt-template-preview .prompt-template-source[data-source="project"] { color: var(--violet); background: var(--violet-soft); border-color: transparent; }
@@ -1418,7 +1418,6 @@ details.prompt-template-preview pre {
 .scope-group-row .scope-guide { margin-top: 4px; }
 .scope-guide.resource-detail { margin: 0; }
 .event-item .scope-guide > summary { width: fit-content; max-width: 100%; padding: 4px 8px; border-radius: var(--radius-sm); }
-.event-item .scope-guide:not([open]) > summary::after { content: '+'; }
 .scope-table { min-width: 0; }
 .scope-table :is(th, td) { padding-inline: 14px; }
 .scope-sources-table :is(th, td) { padding-inline: 18px; }
