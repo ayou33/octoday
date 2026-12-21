@@ -73,6 +73,7 @@ export function createRunLog() {
         if (event.name === 'finished') {
           stage.latestTurn = event
           if (Number(details(event.data).turn) === stage.active?.seq) {
+            add(turnLogKey(stage.active.seq), stage.active.log, event)
             stage.active = undefined
             stage.activity = undefined
           }

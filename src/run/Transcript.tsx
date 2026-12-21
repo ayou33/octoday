@@ -1,8 +1,8 @@
-import { tr } from '../i18n/index.ts'
+import { currentLocale, tr } from '../i18n/index.ts'
 import { proposalBody } from '../../shared/proposal.ts'
 import { CopyButton } from '../components/CopyButton.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { Activity, Bot, Brain, ClipboardList, Download, FlaskConical, Send, Terminal, User } from 'lucide-react'
+import { Activity, Bot, Brain, ChevronRight, ClipboardList, Download, FlaskConical, Send, Terminal, User } from 'lucide-react'
 import { RichTextContent } from '../rich-text/RichTextContent.tsx'
 import { taskGoalValue } from '../tasks/task-goal.ts'
 import type { InlineImage } from '../../shared/goal-images.ts'
@@ -12,7 +12,7 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { splitHandoff } from '../../shared/continuations.ts'
 import type { Handoff } from '../../shared/continuations.ts'
-import { details, readable, textOf } from './log/run-text.ts'
+import { details, progressParts, readable, textOf } from './log/run-text.ts'
 import type { Frame, RecordData } from './log/run-text.ts'
 import type { RunActivity } from './log/run-log.ts'
 import { ThreeBodyIcon } from './ThreeBodyIcon.tsx'
@@ -186,12 +186,12 @@ function DownloadButton({ filename, text, label }: { filename: string; text: str
   </button>
 }
 
-function ReplyActions({ filename, text }: { filename: string; text: string }) {
+function ReplyActions({ filename, text, progress }: { filename: string; text: string; progress?: boolean }) {
   const [failed, setFailed] = useState(false)
   return <>
     <div className="action-row result-actions">
-      <DownloadButton filename={filename} text={text} label={tr('run.downloadReply')} />
-      <CopyButton text={text} label={tr('run.copyReply')} title={tr('run.copyReply')} className="result-download"
+      <DownloadButton filename={filename} text={text} label={progress ? tr('run.downloadProgress') : tr('run.downloadReply')} />
+      <CopyButton text={text} label={progress ? tr('run.copyProgress') : tr('run.copyReply')} title={progress ? tr('run.copyProgress') : tr('run.copyReply')} className="result-download"
         onStart={() => setFailed(false)} onError={() => setFailed(true)} />
     </div>
     {failed && <span role="alert">{tr('run.replyClipboardFailure')}</span>}
@@ -282,6 +282,39 @@ function UserInputCard({ input }: { input: TranscriptInput }) {
   </div>
 }
 
+function TimelineReply({ frame }: { frame: Frame }) {
+  const [expanded, setExpanded] = useState(false)
+  const parts = progressParts(frame)
+  if (!parts) return <AgentResult text={frame.text ?? ''} />
+  const { rows, progress, reply } = parts
+  const hidden = Math.max(0, rows.length - 5)
+  const locale = currentLocale().locale
+  const clock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' })
+  const visibleRows = rows.slice(expanded ? 0 : hidden)
+  const minuteOf = (at: string) => {
+    const parsed = Date.parse(at)
+    return Number.isFinite(parsed) ? Math.floor(parsed / 60_000) : undefined
+  }
+  return <div className="agent-result">
+    <div className="agent-progress">
+      {hidden > 0 && <button type="button" className="agent-progress-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        <ChevronRight size={13} aria-hidden="true" />
+        {expanded ? tr('run.collapseProgress') : tr('run.earlierProgress', { count: hidden.toLocaleString(locale) })}
+      </button>}
+      {visibleRows.map((row, index) => {
+        const minute = minuteOf(row.at)
+        const repeated = index > 0 && minute !== undefined && minute === minuteOf(visibleRows[index - 1].at)
+        return <div className="agent-progress-row" key={row.offset}>
+          <time dateTime={row.at}>{minute === undefined ? '' : repeated ? <span className="agent-progress-dot" aria-hidden="true" /> : clock.format(new Date(row.at))}</time>
+          <MessageText text={readable(row.text)} snippetDownloads />
+        </div>
+      })}
+      <ReplyActions progress filename="progress.md" text={progress} />
+    </div>
+    {reply && <AgentResult text={reply} />}
+  </div>
+}
+
 export function Transcript({ frames, expandSignal, activity, compact, input }: { frames: Frame[]; expandSignal?: ExpandSignal; activity?: RunActivity; compact?: boolean; input?: TranscriptInput }) {
   return <div className={compact ? 'transcript transcript--compact' : 'transcript'}>{input && <UserInputCard input={input} />}{frames.map(frame => {
     const count = frame.occurrences && <span className="message-count" title={tr('run.occurrences', { count: frame.occurrences })}>x{frame.occurrences}</span>
@@ -291,7 +324,7 @@ export function Transcript({ frames, expandSignal, activity, compact, input }: {
     </details>
     if (frame.kind === 'agent_text') return frame.text && <div className="message-card" key={frame.id}>
       <span className="message-agent-icon" role="img" aria-label="Agent" title="Agent"><Bot size={14} aria-hidden="true" /></span>
-      <AgentResult text={frame.text} />{count}
+      <TimelineReply frame={frame} />{count}
     </div>
     if (frame.kind === 'agent_item') return <AgentItem key={frame.id} frame={frame} expandSignal={expandSignal} />
     if (frame.kind === 'test_output') return <div className="output-card" key={frame.id}><span>{frame.title}</span><pre className="console">{readable(frame.text ?? '')}</pre></div>

@@ -1,4 +1,5 @@
 import { tr } from '../../i18n/index.ts'
+import { splitHandoff } from '../../../shared/continuations.ts'
 import { proposalApproval } from '../../../shared/proposal.ts'
 import type { RunEvent, RunState } from '../../../shared/contracts.ts'
 
@@ -7,7 +8,10 @@ export const details = (value: unknown): RecordData => value && typeof value ===
 export const textOf = (value: unknown) => typeof value === 'string' ? value : ''
 export const readable = (value: string) => value.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '')
 
-export type Frame = { id: number; kind: RunEvent['kind'] | 'cursor_plan'; title: string; data: RecordData; text?: string; occurrences?: number }
+type Boundary = { offset: number; at: string; tool?: boolean }
+type Stream = { starts: Boundary[]; lastAt: string; final?: number }
+
+export type Frame = { stream?: Stream; id: number; kind: RunEvent['kind'] | 'cursor_plan'; title: string; data: RecordData; text?: string; occurrences?: number }
 
 export function cursorPlanApproval(event: RunEvent, seen?: ReadonlySet<string>) {
   if (event.kind !== 'state') return undefined
@@ -58,6 +62,36 @@ function mergeItemData(previous: RecordData, next: RecordData): RecordData {
   return merged
 }
 
+// Only infer pauses within plain prose. A tool boundary starts a new ACP message.
+export function progressParts({ text = '', stream }: Frame) {
+  if (!stream || stream.final === 0 || (stream.starts.length === 1 && stream.final === undefined)) return
+  const end = stream.final ?? text.length
+  const starts = stream.starts.filter(item => item.offset < end)
+  const rows: { at: string; offset: number; text: string }[] = []
+  for (let i = 0; i < starts.length;) {
+    let next = i + 1
+    while (next < starts.length && !starts[next].tool) next++
+    const limit = starts[next]?.offset ?? end
+    const block = text.slice(starts[i].offset, limit)
+    const prose = block.replace(/`[^`]*`/g, 'code')
+    const plain = !block.includes('``') && !prose.includes('`') && !/[\r\n]/.test(block) && !/[*_~<>[\]#|\\]/.test(prose) && !/^(?: {4}|\t| *[-+] | *\d+[.)] )/.test(block)
+    let offset = starts[i].offset
+    let at = starts[i].at
+    let ticks = 0
+    for (let j = i + 1; plain && j < next; j++) {
+      ticks += text.slice(starts[j - 1].offset, starts[j].offset).split('`').length - 1
+      if (ticks % 2) continue
+      rows.push({ offset, at, text: text.slice(offset, starts[j].offset) })
+      offset = starts[j].offset
+      at = starts[j].at
+    }
+    rows.push({ offset, at, text: text.slice(offset, limit) })
+    i = next
+  }
+  if (rows.length < 2 && stream.final === undefined) return
+  return { rows, progress: text.slice(0, end), reply: text.slice(end) }
+}
+
 export function createTimeline() {
   const frames: Frame[] = []
   const messages = new Map<unknown, Frame>()
@@ -69,6 +103,7 @@ export function createTimeline() {
   let snapshot: Frame[] = []
   let dirty = false
   let adjacent: Frame | undefined
+  let acp: Frame | undefined
 
   function push(frame: Frame) {
     frames.push(frame)
@@ -94,6 +129,26 @@ export function createTimeline() {
     if (event.kind === 'turn') {
       if (event.name === 'started' || event.name === 'finished') lastTurnSeq = event.seq
       if (event.name === 'started') planApprovals.clear()
+      if (event.name === 'finished' && acp?.stream && acp.text) {
+        const reply = textOf(details(event.data).text).trim()
+        const lastTool = acp.stream.starts.findLast(item => item.tool)
+        if (reply) {
+          // Older logs have no tool markers. Only separate a verified final suffix,
+          // accounting for the handoff removed when the turn was saved.
+          let final = lastTool?.offset ?? 0
+          if (!lastTool) {
+            const body = acp.text.trimEnd()
+            const normalized = splitHandoff(body).text.trim()
+            if (normalized !== reply && normalized.endsWith(reply)) {
+              const prefix = normalized.slice(0, -reply.length)
+              const index = body.indexOf(prefix)
+              if (index >= 0) final = index + prefix.length
+            }
+          }
+          update(acp, { stream: { ...acp.stream, final } })
+        }
+      }
+      acp = undefined
       return
     }
     const data = details(event.data)
@@ -102,9 +157,24 @@ export function createTimeline() {
       const sameMessage = adjacent?.kind === 'agent_text' && adjacent.id > lastTurnSeq && adjacent.data.id === data.id
       const previous = data.replace ? messages.get(data.id) : sameMessage ? adjacent : undefined
       if (previous && data.replace) update(previous, { text: textOf(data.text), data })
-      else if (previous) update(previous, { text: (previous.text ?? '') + textOf(data.text) })
+      else if (previous) {
+        const text = previous.text ?? ''
+        const delta = textOf(data.text)
+        const stream = previous.stream
+        if (stream && delta) {
+          const tool = data.afterTool === true
+          const pause = Date.parse(event.at) - Date.parse(stream.lastAt) >= 5000
+          const split = tool || (pause && /[。！？.!?]\s*$/.test(text) && !delta.startsWith('\n'))
+          const starts = split ? [...stream.starts, { offset: text.length, at: event.at, tool }] : stream.starts
+          update(previous, { text: text + delta, stream: { starts, lastAt: event.at } })
+        } else update(previous, { text: text + delta })
+      }
       else {
-        const frame = { id: event.seq, kind: event.kind, title: 'Agent', data, text: textOf(data.text) }
+        const frame: Frame = { id: event.seq, kind: event.kind, title: 'Agent', data, text: textOf(data.text) }
+        if (event.name === 'agent_message_chunk') {
+          frame.stream = { starts: [{ offset: 0, at: event.at }], lastAt: event.at }
+          acp = frame
+        }
         messages.set(data.id, frame)
         push(frame)
       }

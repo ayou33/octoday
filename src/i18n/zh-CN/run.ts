@@ -526,5 +526,9 @@ export default {
   workingDirectory: "工作目录",
   workspaceVerificationFailed: "未能核对工作区",
   writeQueueNotice: "将允许写入工作区，使用手动授权并按普通任务排队。",
+  earlierProgress: "展开更早的 {{count}} 条进度",
+  collapseProgress: "收起早期进度",
+  copyProgress: "复制全部进度",
+  downloadProgress: "下载全部进度",
   writing: "正在输出",
 } as const

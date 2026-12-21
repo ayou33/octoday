@@ -853,7 +853,7 @@ button.run-evidence-card-action:focus-visible { outline: 2px solid var(--brand-6
   overflow-wrap: anywhere;
   overflow: auto;
 }
-.result-download {
+.result-download, .agent-progress-toggle {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -864,7 +864,7 @@ button.run-evidence-card-action:focus-visible { outline: 2px solid var(--brand-6
   font-size: 12px;
   cursor: pointer;
 }
-.result-download:hover, .result-download:focus-visible { color: var(--brand-ink); }
+:is(.result-download, .agent-progress-toggle):is(:hover, :focus-visible) { color: var(--brand-ink); }
 .result-actions { gap: 14px; }
 .result-snippet { border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
 .result-snippet > div {
@@ -896,6 +896,24 @@ button.run-evidence-card-action:focus-visible { outline: 2px solid var(--brand-6
 .markdown tbody td { border-top: 1px solid var(--line-soft); }
 .markdown .task-list-item { list-style: none; }
 .markdown a { font-weight: 550; }
+.agent-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--run-content-gap);
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+}
+.agent-progress-toggle { justify-self: start; line-height: 18px; }
+.agent-progress-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.agent-progress-row { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 6px; color: var(--ink-3); }
+.agent-progress-row time { font-size: 12px; line-height: 21px; font-variant-numeric: tabular-nums; }
+.agent-progress-row .markdown { font-size: var(--text-base); line-height: 1.6; color: var(--ink-3); }
+.agent-progress-dot { display: inline-block; width: 4px; height: 4px; margin-inline-start: 2px; vertical-align: middle; background: var(--line-strong); border-radius: 50%; }
+@media (max-width: 600px) {
+  .agent-progress-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
 .agent-result { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--run-content-gap); }
 
 .event-item { background: var(--surface); border-radius: 12px; overflow: hidden; }

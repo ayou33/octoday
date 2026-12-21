@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { RunEvent } from '../shared/contracts.ts'
 import { createRunLog, stageLogKey, turnLogKey } from '../src/run/log/run-log.ts'
-import { createTimeline, timeline, transcriptMessages } from '../src/run/log/run-text.ts'
+import { createTimeline, progressParts, timeline, transcriptMessages } from '../src/run/log/run-text.ts'
 
 function event(seq: number, kind: RunEvent['kind'], data: unknown, name = ''): RunEvent {
   return { seq, kind, data, stageIndex: 0, attempt: 1, at: '', name }
@@ -183,4 +183,25 @@ test('日志投影记录每轮用户输入，供执行过程开头显示', () =>
   assert.deepEqual(second.logs.get(stageLogKey(0, 1))?.input, { text: '首次目标', goal: true })
   assert.deepEqual(second.logs.get(turnLogKey(4))?.input, { text: '补充要求', goal: false })
   assert.deepEqual(second.logs.get(turnLogKey(4))?.frames.map(frame => frame.kind), ['agent_text'])
+})
+
+test('ACP 只在完整句后停顿时分段，最终回复在整轮与单轮均完整保留', () => {
+  const log = createRunLog()
+  const chunk = (seq: number, text: string) => ({
+    ...event(seq, 'agent_text', { id: 'turn-1', text }, 'agent_message_chunk'), at: new Date(seq * 6000).toISOString(),
+  })
+  const before = log.append([event(1, 'turn', {}, 'started'), chunk(2, 'F'), chunk(3, 'igma。'), chunk(4, '检查完成。')])
+  const parts = progressParts(before.logs.get(turnLogKey(1))!.frames[0])
+  assert.deepEqual(parts?.rows.map(row => row.text), ['Figma。', '检查完成。'])
+  const reply = '第一句。第二句。'
+  const done = log.append([chunk(5, '第一句。'), chunk(6, '第二句。'), event(7, 'turn', { turn: 1, text: reply }, 'finished')])
+  for (const key of [turnLogKey(1), stageLogKey(0, 1)]) {
+    const result = progressParts(done.logs.get(key)!.frames[0])
+    assert.equal(result?.reply, reply)
+    assert.equal(result?.progress, 'Figma。检查完成。')
+  }
+  for (const prefix of ['# 标题。', '- 列表。', '三行\n正文。', '```ts\n// 代码。', '**强调。', '看`代码。']) {
+    assert.equal(progressParts(timeline([chunk(1, prefix), chunk(2, '继续。')])[0]), undefined)
+  }
+  assert.equal(progressParts(timeline([chunk(1, '第一句。'), chunk(2, '第二句。'), event(3, 'turn', { text: reply }, 'finished')])[0]), undefined)
 })

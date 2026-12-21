@@ -87,6 +87,12 @@ function complete() {
         result(request, { stopReason: 'end_turn' })
         return
       }
+      if (prompt.includes('FIXTURE_PROGRESS_ROWS')) {
+        for (let i = 1; i <= 7; i++) {
+          update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: '核对第' + i + '项。' } })
+          update({ sessionUpdate: 'tool_call', toolCallId: 'step-' + i, title: '检查', status: 'completed' })
+        }
+      }
       if (prompt.includes('FIXTURE_THOUGHT_SUMMARY')) {
         update({ sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: '先核对接口定义，再整理项目规范。' } })
         update({ sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: '\n\n确认输出文档结构。' } })

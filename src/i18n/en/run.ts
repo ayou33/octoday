@@ -528,5 +528,9 @@ export default {
   workingDirectory: "Working directory",
   workspaceVerificationFailed: "Workspace verification failed",
   writeQueueNotice: "Workspace writes are enabled. The task uses manual permissions and the standard queue.",
+  earlierProgress: "Show {{count}} earlier updates",
+  collapseProgress: "Collapse earlier updates",
+  copyProgress: "Copy all updates",
+  downloadProgress: "Download all updates",
   writing: "Writing",
 } as const satisfies Record<keyof typeof zh, string>
