@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import type { Project } from '../shared/contracts.ts'
 import type { CursorMcpSnapshot } from '../shared/cursor-mcp.ts'
-import { checkInPairs, hasMcpIssue } from '../src/config/cursor-mcp-overview.ts'
+import { checkInPairs, hasMcpIssue } from '../src/config/engine-mcp-overview.ts'
 import { harness, serve } from './support.ts'
 
 test('批量刷新最多同时检查两个目录，取消后不再派发', async () => {
@@ -52,15 +52,21 @@ test('MCP 概览按引擎和目录缓存，目录信任与服务授权独立，�
   const path = '/engines/cursor-default/mcp'
   const check = () => api<CursorMcpSnapshot>(path, 'POST', { projectId, checkTrust: true })
   assert.deepEqual(await api(path), [])
-  await assert.rejects(api('/engines/codex-default/mcp'), /400/)
+  await assert.rejects(api('/engines/copilot-default/mcp'), /400/)
   await api(path, 'POST', { projectId })
   assert.equal((await api<CursorMcpSnapshot[]>(path))[0].trust, undefined)
   const first = await check()
   assert.equal(first.trust?.state, 'trusted')
+  assert.equal(first.trust?.evidence, 'session')
+  assert.equal(first.servers[0].authorization, 'automatic')
   assert.equal(first.servers[0].status, 'requires_authentication')
   await writeFile(join(h.project, 'cursor-untrusted.flag'), '')
   const second = await check()
   assert.equal(second.trust?.state, 'required')
+  assert.equal(second.trust?.evidence, 'request')
+  await assert.rejects(api(path, 'POST', { projectId, login: {
+    server: 'design', directory: h.project, scope: '0'.repeat(64),
+  } }), /409/)
   const login = await api<CursorMcpSnapshot>(path, 'POST', { projectId, login: { server: 'design', directory: h.project } })
   assert.deepEqual(login.trust, second.trust)
   assert.equal(login.servers[0].status, 'ready')
@@ -68,9 +74,13 @@ test('MCP 概览按引擎和目录缓存，目录信任与服务授权独立，�
   const otherEngine = await api<{ id: string }>('/config/engines', 'POST', { ...engine, name: 'other' })
   assert.deepEqual(await api('/engines/' + otherEngine.id + '/mcp'), [])
   await writeFile(join(h.project, 'cursor-other.flag'), '')
+  const partial = await check()
+  assert.equal(partial.trust?.error, 'probe')
+  assert.equal(partial.servers[0].status, 'ready')
   await writeFile(join(h.project, 'mcp-failure.flag'), '')
   const failed = await check()
   assert.equal(failed.failed, true)
+  assert.equal(failed.error, 'list')
   assert.equal(failed.trust?.state, 'unknown')
   assert.ok(!JSON.stringify(failed).includes('secret-fixture'))
   const other = join(h.dir, 'different')

@@ -1,12 +1,15 @@
 import { homedir } from 'node:os'
 import type { Engine, EngineAvailability, EngineHealth } from '../../../shared/contracts.ts'
-import { engineGuides, engineTransports } from '../../../shared/engines.ts'
+import { engineManagement, engineGuides, engineTransports } from '../../../shared/engines.ts'
 import { errorMessage } from '../../errors.ts'
 import { capture } from '../../processes.ts'
 import { object, string } from '../../rpc.ts'
 import { loginNote, probeAuth } from './auth.ts'
 import { codexProfile, engineLaunch, findExecutable } from './discovery.ts'
-import { CursorTrustRequired, acpAuthRequired } from './transports/acp.ts'
+import { DirectoryTrustRequired, directoryObservation } from './directory-trust.ts'
+import { acpAuthRequired } from './transports/acp.ts'
+import { claudeList } from './claude-mcp.ts'
+import { readCodexConfig } from './codex-mcp.ts'
 import { codexAuth } from './transports/codex.ts'
 import { localTransports } from './transports/index.ts'
 
@@ -30,7 +33,15 @@ function discover(engine: Engine, refresh = false) {
   return entry.result
 }
 
-export async function checkEngine(engine: Engine, cwd: string, excludeEnv: string[] = [], includeVersion = true, projectId?: string,
+export async function checkEngine(...args: Parameters<typeof probeEngine>) {
+  const health = await probeEngine(...args)
+  if (health.projectId && engineManagement(health.provider).directoryCheck === 'automatic') {
+    health.directoryTrust ??= directoryObservation(health)
+  }
+  return health
+}
+
+async function probeEngine(engine: Engine, cwd: string, excludeEnv: string[] = [], includeVersion = true, projectId?: string,
   executableLookup?: Promise<string | null>, signal?: AbortSignal): Promise<EngineHealth> {
   const { provider } = engine
   const guide = engineGuides[provider]
@@ -54,6 +65,7 @@ export async function checkEngine(engine: Engine, cwd: string, excludeEnv: strin
     const init = await transport.initialize(rpc, guide.name)
     result.connected = true
     if (transport.id === 'codex-app-server') {
+      if (projectId) result.directoryTrust = (await readCodexConfig(rpc, cwd)).trust
       result.auth = codexAuth(await rpc.call('account/read', { refreshToken: false }, probeTimeout))
       if (projectId && result.auth !== 'required') {
         result.sessionReady = false
@@ -63,6 +75,12 @@ export async function checkEngine(engine: Engine, cwd: string, excludeEnv: strin
     } else {
       Object.assign(result, await probeAuth(provider, launch, signal))
       signal?.throwIfAborted()
+      if (projectId && provider === 'claude') {
+        const report = await claudeList(executable, cwd, excludeEnv, signal)
+        result.directoryTrust = report.trust
+        // ACP can load project commands even while the interactive CLI still awaits approval.
+        if (report.claude?.acp === 'blocked') return result
+      }
       if (projectId && (result.auth !== 'required' || provider === 'claude')) {
         result.sessionReady = false
         const session = await transport.open(rpc, engine, cwd, init, {})
@@ -85,12 +103,12 @@ export async function checkEngine(engine: Engine, cwd: string, excludeEnv: strin
       }
     }
     if (result.auth === 'required') result.message = loginNote(provider)
-    else if (projectId && result.sessionReady) result.message = '已在所选项目建立会话并应用配置。首轮模型输出可通过任务验证。'
+    else if (projectId && result.sessionReady && !result.directoryTrust?.projectConfig) result.message = '已在所选项目建立会话并应用配置。首轮模型输出可通过任务验证。'
     if (result.auth === 'unknown') result.message = result.sessionReady
       ? result.message ?? '已建立会话。引擎未报告可确认的认证状态，实际可用性由所选模型决定。'
       : '协议已连接，暂时无法确认此 CLI 的认证状态。'
   } catch (error) {
-    if (provider === 'cursor' && error instanceof CursorTrustRequired && error.directory === cwd) result.cursorTrust = 'required'
+    if (provider === 'cursor' && error instanceof DirectoryTrustRequired && error.matches(provider, cwd)) result.cursorTrust = 'required'
     if (transport.id === 'acp' && acpAuthRequired(error)) {
       result.auth = 'required'
       result.message = loginNote(provider)

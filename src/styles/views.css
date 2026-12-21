@@ -777,6 +777,12 @@ a.account-origin:hover { text-decoration: underline; }
 .settings-row { min-width: 0; }
 .engine-row { gap: 12px; }
 .engine-actions { flex-shrink: 0; }
+.engine-panel-header { flex-wrap: wrap; }
+.engine-panel-actions { flex-shrink: 0; }
+@media (max-width: 560px) {
+  .engine-panel-actions { width: 100%; justify-content: flex-start; }
+  .engine-panel-actions .button { flex: 1; justify-content: center; }
+}
 .preference-fields.engine-directory-filter { padding-bottom: 14px; }
 .engine-directory-filter .field { display: grid; grid-template-columns: max-content minmax(0, 320px); align-items: center; gap: 6px 12px; }
 .engine-directory-filter .field > select { width: 100%; }

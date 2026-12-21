@@ -22,7 +22,7 @@ import { modelApiId } from '../../shared/prompt-optimizer.ts'
 import { storageApi } from './storage.ts'
 import { memorySchema, factDraftSchema, mergeSchema, experienceFeedbackSchema, experienceOriginSchema, experienceRuleSchema, experienceSettingsSchema, experienceUpdateSchema } from '../../shared/project-experience-schemas.ts'
 import { browseDirectories, findDroppedPath } from '../directories.ts'
-import { checkProjectMcp, cursorMcp, cursorMcpOverview } from '../executors/local/cursor-mcp.ts'
+import { checkMcp, mcpOverview, mcpAdapter } from '../executors/local/engine-mcp.ts'
 import { inspectEngine, localEngines } from '../executors/local/connections.ts'
 import { HttpError } from '../errors.ts'
 import { normalizeGuideFile } from '../resources/guide-files.ts'
@@ -638,12 +638,14 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
   if (section === 'engines' && id && action === 'mcp' && parts.length === 4 && (req.method === 'POST' || req.method === 'GET')) {
     const engine = store.getConfig('engines', id)
     if (!engine) throw HttpError.coded(404, 'engine_config_missing')
-    if (engine.provider !== 'cursor') throw HttpError.coded(400, 'cursor_mcp_engine')
-    if (req.method === 'GET') return send(res, cursorMcpOverview(store, engine, store.listConfig('projects')))
+    mcpAdapter(engine)
+    const exclude = store.listConfig('accounts').map(account => account.secretEnv)
+    if (req.method === 'GET') return send(res, await mcpOverview(store, engine, store.listConfig('projects'), exclude))
     const input = z.strictObject({
       projectId: z.string().max(100),
       checkTrust: z.boolean().optional(),
-      login: z.strictObject({ server: z.string().min(1).max(128), directory: z.string().max(4096) }).optional(),
+      compareScope: z.string().length(64).optional(),
+      login: z.strictObject({ scope: z.string().length(64).optional(), server: z.string().min(1).max(128), directory: z.string().max(4096) }).optional(),
     }).parse(await json(req))
     const project = input.projectId ? store.getConfig('projects', input.projectId) : undefined
     if (input.projectId && !project) throw HttpError.coded(404, 'selected_project_missing')
@@ -652,10 +654,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     const cancel = () => controller.abort()
     res.once('close', cancel)
     try {
-      const exclude = store.listConfig('accounts').map(account => account.secretEnv)
-      const report = project
-        ? await checkProjectMcp(store, engine, project, directory, exclude, controller.signal, input.login, input.checkTrust)
-        : await cursorMcp(engine, directory, exclude, controller.signal, input.login)
+      const report = await checkMcp(store, engine, project, directory, exclude, controller.signal, input.login, input.checkTrust, input.compareScope)
       return send(res, report)
     } finally { res.off('close', cancel) }
   }

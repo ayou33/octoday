@@ -82,8 +82,10 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `GET /api/config/plan-items`、`GET /api/config/plan-day-marks` | 读取计划项和日期标记 |
 | `GET/PUT /api/workspaces/:id`、`POST/DELETE /api/workspaces/:id/connection` | 读取或保存共享设置，生成或撤销手动 MCP 连接 |
 | `GET /api/engines/:id/health?projectId=…` | 检查本机引擎连接，`projectId` 可选 |
-| `GET /api/engines/:id/mcp` | 读取当前数据目录、引擎和项目路径对应的最近检查记录，服务重启后清空，不启动 CLI。 |
-| `POST /api/engines/:id/mcp` | 仅 Cursor。提交 `{ projectId }` 获取目录和服务状态，空字符串表示工作台目录。指定项目并传 `checkTrust: true` 时先用未附加信任参数的 ACP 会话核验目录，返回信任状态及独立时间。附加 `login: { server, directory }` 时先核对上次返回的目录和服务状态，再由 CLI 授权并复查。断开请求会停止等待。 |
+| `GET /api/engines/:id/mcp` | 读取当前数据目录下该引擎的最近检查记录。匹配引擎配置、实际 CLI、身份环境、项目和实际目录，不启动 MCP 查询。服务重启后清空。 |
+| `POST /api/engines/:id/mcp` | 按引擎能力查询，目前接入 Cursor、Codex 和 Claude Code。提交 `{ projectId }`，空字符串表示工作台目录。项目传 `checkTrust: true` 时另做无授权的目录检查。返回 `servers`、`checkedAt`、`scope` 及可选的 `trust`（独立状态、时间、证据或错误）。`failed` 或 `incomplete` 时不能推断缺失服务未配置。仅对 `authorization: automatic` 的待授权服务提交 `login: { server, directory, scope }`，旧版 Cursor 请求可省略 scope，Codex 授权必须携带最近返回的 scope。服务端复核范围、重新列举、授权后复查。断开请求取消检查。 |
+| Claude Code MCP | 默认仅运行 CLI 检查。`claude.cli` 和 `claude.acp` 分别标记检查进度与降级原因。`trust.state` 与 `trust.approvalPending` 独立。单目录确认后可带最近的 `scope` 作为 `compareScope`，服务端复核范围并重查 CLI。未信任、待批准、检查不完整或适配器版本未验证时不建会话。核对成功后 `servers` 包含两侧并集，`status` 默认来自 CLI，`acpOnly` 表示仅 ACP 列出，`acpStatus` 和 `tools` 来自临时会话。只支持通过原生 `/mcp` 手动登录。 |
+| Codex MCP 返回字段 | `inventory` 区分 thread、global、unknown 和 unsupported。`trust.projectConfig` 区分 loaded、skipped 和 unknown。服务的 `auth`、`tools` 和 `status` 分别表示认证、可见工具数量和运行状态。`listError` 表示查询出错，`loginIssue` 标记授权或重载异常。临时连接完成 OAuth 后重新建立探测线程，其他同一配置环境下的同名服务可能标为 `recheck`。不向页面返回授权链接、工具内容或原始协议错误。 |
 | `GET/POST /api/model-apis`、`PUT/DELETE /api/model-apis/:id` | 管理厂商 API 配置 |
 | `POST /api/model-apis/:id/health` | 检查厂商 API Key 和模型 |
 | `GET/PUT /api/preferences`、`GET/PUT/POST /api/prompt-optimizer` | 读取或更新偏好，管理提示词优化和生成优化稿 |

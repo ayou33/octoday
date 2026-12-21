@@ -44,7 +44,7 @@ test('按项目执行 MCP 授权，拒绝跨目录、并发和未确认的服务
   assert.equal(initial.servers[0].status, 'requires_authentication')
   assert.ok(!JSON.stringify(initial).includes('secret-fixture'))
   await assert.rejects(check('missing'), /404/)
-  await assert.rejects(api('/engines/codex-default/mcp', 'POST', { projectId: project.id }), /400/)
+  await assert.rejects(api('/engines/copilot-default/mcp', 'POST', { projectId: project.id }), /400/)
   await assert.rejects(check(sub.id, 'design'), /409/)
   for (const invalid of ['--help', 'x & echo', 'x\ny', 'foo%PATH%']) await assert.rejects(check(project.id, invalid), /409/)
   for (const id of ['repo', 'plugin-design', 'absent']) await check(project.id, id)

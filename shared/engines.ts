@@ -3,6 +3,19 @@ import type { EngineHealth } from './contracts.ts'
 export const engineProviders = ['cursor', 'codex', 'claude', 'copilot', 'opencode', 'antigravity'] as const
 export type Provider = typeof engineProviders[number]
 
+export type ManagementMode = 'automatic' | 'manual' | 'unsupported'
+export type EngineManagement = Record<'directoryCheck' | 'confirmTrust' | 'list' | 'authorize' | 'reload', ManagementMode>
+
+const unavailable: EngineManagement = {
+  directoryCheck: 'unsupported', confirmTrust: 'unsupported', list: 'unsupported', authorize: 'unsupported', reload: 'unsupported',
+}
+const management: Partial<Record<Provider, EngineManagement>> = {
+  claude: { directoryCheck: 'automatic', confirmTrust: 'manual', list: 'automatic', authorize: 'manual', reload: 'manual' },
+  codex: { directoryCheck: 'automatic', confirmTrust: 'manual', list: 'automatic', authorize: 'automatic', reload: 'automatic' },
+  cursor: { directoryCheck: 'automatic', confirmTrust: 'manual', list: 'automatic', authorize: 'automatic', reload: 'manual' },
+}
+export const engineManagement = (provider: Provider) => management[provider] ?? unavailable
+
 export function engineHealthStatus(check: EngineHealth) {
   if (!check.installed) return 'missing'
   if (!check.connected) return 'disconnected'

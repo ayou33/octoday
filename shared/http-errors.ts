@@ -1,7 +1,7 @@
 export const httpErrors = {
-  cursor_mcp_engine: '仅 Cursor 引擎支持此操作',
+  cursor_mcp_engine: '当前引擎不支持 MCP 管理',
   cursor_mcp_list: '无法读取 MCP 状态，请在相同目录检查 agent mcp list 后重试',
-  cursor_mcp_changed: '目录已变化或服务标识不受支持，请刷新 MCP 状态',
+  cursor_mcp_changed: '引擎配置或目录已变化，或服务标识不受支持，请刷新 MCP 状态',
   cursor_mcp_busy: '该目录已有授权进行中，请稍后刷新',
   save_cli: '请先保存自定义 CLI 路径，再重新编辑配置获取模型',
   effort_invalid: '当前模型不支持所选思考强度，请刷新模型或重置强度',

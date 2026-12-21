@@ -16,7 +16,7 @@ test('Cursor 目录信任须手动确认，长方案仅在执行区滚动', { ti
   const run = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id,
     engineId: 'cursor-default', goal: 'FIXTURE_LONG_PLAN' })
   const pending = await waitForRun(api, run.id, 'waiting_approval')
-  assert.equal(pending.pending[0].purpose, 'cursorTrust')
+  assert.equal(pending.pending[0].purpose, 'directoryTrust')
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 844 } })
   page.setDefaultTimeout(8000)
   await page.goto(app.baseUrl + '/#/runs/' + run.id)

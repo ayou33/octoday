@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { apiAgentInstructions, requirePromptTemplate, runPromptTemplates } from '../prompts/templates.ts'
 import { promptTemplateError } from '../../shared/prompt-templates.ts'
 import type { PromptTemplateSnapshot, PromptTemplateTrial } from '../../shared/prompt-templates.ts'
-import { realpath } from 'node:fs/promises'
+import { realpath, stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { canArchiveTask, canDeleteUnstartedTask, canEditTask, isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
 import type { ArchivedRun, Attempt, ContextDifference, ContextSnapshot, Dispatch, FileChange, FileChangePreview, LaunchCheckResult, ParallelCheck, Project, QueuedRunFollowup, Run, RunFollowupDelivery, RunStatus, StageSnapshot } from '../../shared/contracts.ts'
@@ -27,7 +27,8 @@ import { findExecutable } from '../executors/local/discovery.ts'
 import { compatibleSession, saveHandoff, stamp } from './continuation-context.ts'
 import { forkSource } from './conversation-branches.ts'
 import { EngineSession } from '../executors/local/session.ts'
-import { CursorTrustRequired } from '../executors/local/transports/acp.ts'
+import { DirectoryTrustRequired } from '../executors/local/directory-trust.ts'
+import { engineGuides, type Provider } from '../../shared/engines.ts'
 import type { EngineHooks } from '../executors/local/types.ts'
 import { HttpError, errorMessage } from '../errors.ts'
 import { changedWorkspaceFiles, workspaceContents } from './file-acceptance.ts'
@@ -55,7 +56,7 @@ import { hasLocalExperienceContext, saveCorrection } from '../project-experience
 
 type Followup = QueuedRunFollowup | { text: string; seq: number; snapshot: InstructionSnapshot; delivered: Promise<boolean> }
 type Control = Execution & {
-  cursorTrust?: { id: string; resolve: (approved: boolean) => void }
+  directoryTrust?: { id: string; resolve: (approved: boolean) => void }
   approvedPlan?: { goal: string; write: boolean; evidence?: PlanEvidence }
   proposalEvidence?: { id: string; evidence: PlanEvidence }
   steering?: Set<Promise<void>>
@@ -927,12 +928,14 @@ export class Workflow {
         break
       } catch (error) {
         abort.signal.throwIfAborted()
-        if (error instanceof CursorTrustRequired) {
+        if (error instanceof DirectoryTrustRequired) {
           const directory = await realpath(run.project.directory)
-          if (trustedDirectory || resolve(error.directory) !== directory) throw error
+          if (trustedDirectory || isApiExecutor(engine) || !error.matches(engine.provider, directory)) throw error
+          const before = await stat(directory)
           await agent.close()
-          await this.confirmCursorTrust(control, hooks, directory)
-          if (await realpath(run.project.directory) !== directory) throw error
+          await this.confirmDirectoryTrust(control, hooks, directory, error.provider)
+          const after = await stat(run.project.directory)
+          if (await realpath(run.project.directory) !== directory || before.dev !== after.dev || before.ino !== after.ino) throw error
           trustedDirectory = directory
         } else {
           if (fork || !resumed || run.continuation?.mode !== 'auto') throw error
@@ -1183,16 +1186,16 @@ export class Workflow {
     this.saveFollowups(control, followups)
   }
 
-  private async confirmCursorTrust(control: Control, hooks: EngineHooks, directory: string) {
+  private async confirmDirectoryTrust(control: Control, hooks: EngineHooks, directory: string, provider: Provider) {
     const { signal } = control.abort
     signal.throwIfAborted()
     const id = randomUUID()
     const { promise, resolve } = Promise.withResolvers<boolean>()
     const cancel = () => resolve(false)
-    control.cursorTrust = { id, resolve }
+    control.directoryTrust = { id, resolve }
     signal.addEventListener('abort', cancel, { once: true })
     try {
-      hooks.request({ id, type: 'approval', purpose: 'cursorTrust', title: 'Cursor 目录信任', detail: directory,
+      hooks.request({ id, type: 'approval', purpose: 'directoryTrust', trustProvider: provider, title: engineGuides[provider].name + ' 目录信任', detail: directory,
         choices: [{ id: 'trust', label: '信任并继续' }, { id: 'deny', label: '拒绝并停止' }] })
       const approved = await promise
       signal.throwIfAborted()
@@ -1200,7 +1203,7 @@ export class Workflow {
       signal.throwIfAborted()
     } finally {
       signal.removeEventListener('abort', cancel)
-      control.cursorTrust = undefined
+      control.directoryTrust = undefined
       hooks.resolved(id)
     }
   }
@@ -1209,12 +1212,12 @@ export class Workflow {
     const control = this.active.get(id)
     if (!control?.agent || !runningStatuses.has(control.run.status)) throw HttpError.coded(409, 'agent_expired')
     const interaction = control.run.pending.find(item => item.id === requestId && item.type === 'approval')
-    if (interaction?.purpose === 'cursorTrust') {
-      if (control.cursorTrust?.id !== requestId || (response.choice !== 'trust' && response.choice !== 'deny')) {
+    if (interaction?.purpose === 'directoryTrust' || interaction?.purpose === 'cursorTrust') {
+      if (control.directoryTrust?.id !== requestId || (response.choice !== 'trust' && response.choice !== 'deny')) {
         throw HttpError.coded(409, 'agent_expired')
       }
-      control.cursorTrust.resolve(response.choice === 'trust')
-      control.cursorTrust = undefined
+      control.directoryTrust.resolve(response.choice === 'trust')
+      control.directoryTrust = undefined
       return
     }
     const denied = interaction?.choices?.find(choice => choice.id === response.choice)?.label.includes('拒绝')

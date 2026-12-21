@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Engine } from '../../../shared/contracts.ts'
 import type { GoalImageContent } from '../../../shared/goal-images.ts'
 import type { ApprovalMode } from '../../../shared/engines.ts'
+import { trustArguments } from './directory-trust.ts'
 import { engineGuides, engineTransports } from '../../../shared/engines.ts'
 import { HttpError } from '../../errors.ts'
 import { array, object, RpcTimeoutError, string } from '../../rpc.ts'
@@ -43,8 +44,7 @@ export class EngineSession {
     this.approvalMode = config.approvalMode ?? 'manual'
     this.transport = localTransports[engineTransports[config.provider]]
     const args = engineGuides[config.provider].args
-    const trusted = config.provider === 'cursor' && trustedDirectory === cwd
-    this.rpc = this.transport.connect(engineLaunch(config.provider, executable, cwd, excludeEnv), trusted ? [...args, '--trust'] : args,
+    this.rpc = this.transport.connect(engineLaunch(config.provider, executable, cwd, excludeEnv), [...args, ...trustArguments(config.provider, cwd, trustedDirectory)],
       (method, params, id) => this.receive(method, params, id), text => hooks.emit('native', 'stderr', { text }),
       id => this.resolveWireRequest(id))
     void this.rpc.done.then(result => {

@@ -158,7 +158,7 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
       {run.taskPlan?.status && <div><dt>{tr('projects.scheduleStatus')}</dt><dd>{planStatusLabels[run.taskPlan.status]}</dd></div>}
       {run.taskPlan?.notes && <div><dt>{tr('projects.notes')}</dt><dd>{run.taskPlan.notes}</dd></div>}
       {run.taskPlan?.postponementNote && <div><dt>{tr('components.delayReason')}</dt><dd>{run.taskPlan.postponementNote}</dd></div>}
-      <div><dt>{tr('run.workingDirectory')}</dt><dd className="mono path">{project.directory}</dd></div>
+      <div><dt>{tr(run.workspaceDirectory ? 'run.taskDirectory' : 'run.workingDirectory')}</dt><dd className="mono path">{run.workspaceDirectory ?? project.directory}</dd></div>
       {project.description && <div><dt>{tr('projects.description')}</dt><dd>{project.description}</dd></div>}
       {projectFields.map(({ key, label }) => project.context?.[key]?.trim() && <div key={key}><dt>{label}</dt><dd>{project.context[key]}</dd></div>)}
       {projectResources.length > 0 && <div><dt>{tr('projects.projectResources')}</dt><dd>{projectResources.join('、')}</dd></div>}

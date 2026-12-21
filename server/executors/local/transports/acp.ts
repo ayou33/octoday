@@ -6,20 +6,13 @@ import { engineGuides } from '../../../../shared/engines.ts'
 import { AcpRpc } from '../../../acp-rpc.ts'
 import { array, object, RpcError, string } from '../../../rpc.ts'
 import type { EngineRpc, JsonObject } from '../../../rpc.ts'
+import { DirectoryTrustRequired } from '../directory-trust.ts'
 import { isCursorExecutionError } from '../output.ts'
 import type { LocalTransport } from '../types.ts'
 
 const probeTimeout = 8_000
 const sessionSetupTimeout = 20_000
 const clientInfo = { name: 'octoday', title: 'OctoDay', version: '0.1.0' }
-
-export class CursorTrustRequired extends Error {
-  constructor(directory: string, message: string) {
-    super(message)
-    this.directory = directory
-  }
-  readonly directory: string
-}
 
 export const acpAuthRequired = (error: unknown) => error instanceof RpcError && error.code === -32000
 
@@ -112,7 +105,7 @@ export const acpTransport: LocalTransport = {
       { cwd, mcpServers: [], ...(options.resumeId && { sessionId: options.resumeId }) }).catch(error => {
         if (engine.provider === 'cursor' && error instanceof RpcError && error.code === -32600) {
           const match = /^(?:Invalid request: )?Workspace Trust Required: (.+) is not trusted\./.exec(error.message)
-          if (match) throw new CursorTrustRequired(match[1], error.message)
+          if (match) throw new DirectoryTrustRequired(engine.provider, match[1], error.message)
         }
         throw error
       })
@@ -138,8 +131,9 @@ export const acpTransport: LocalTransport = {
       const type = string(update.sessionUpdate)
       if (type === 'agent_message_chunk' && turn) {
         const text = string(object(update.content).text)
+        const afterTool = !!turn.output && !turn.partial
         turn.partial += text
-        if (text) emit('agent_text', type, { id: turn.key, text })
+        if (text) emit('agent_text', type, { id: turn.key, text, ...(afterTool && { afterTool }) })
       } else {
         if (type === 'tool_call' && turn?.partial.trim()) { turn.output = turn.partial; turn.partial = '' }
         emit('agent_item', type || method, update)

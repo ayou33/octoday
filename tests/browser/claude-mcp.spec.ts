@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import type { Project } from '../../shared/contracts.ts'
+import { browserHarness } from '../support.ts'
+
+test('Claude MCP 手动指引、ACP 二次确认、概览差异及窄屏待批准状态', { timeout: 60_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t, { env: dir => ({
+    CLAUDE_CODE_EXECUTABLE: join(dir, process.platform === 'win32' ? 'claude-agent-acp.cmd' : 'claude-agent-acp'),
+    FRONT_DAY_FIXTURE_CLAUDE_MCP: '1',
+  }) })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Demo', directory: h.project })
+  await app.api('/config/engines/claude-default', 'PUT', {
+    provider: 'claude', name: 'Claude Code', executable: h.wrappers.claude, model: '', mode: 'agent',
+  })
+  const open = async (locale: string, width: number) => {
+    const page = await browser.newPage({ locale, viewport: { width, height: 800 } })
+    page.setDefaultTimeout(10000)
+    await page.goto(app.baseUrl + '/#/settings')
+    await page.getByLabel(locale === 'en' ? 'Test directory' : '连接检查目录').selectOption(project.id)
+    await page.getByRole('button', { name: locale === 'en' ? 'Manage MCP' : '管理 MCP', exact: true }).click()
+    await page.getByRole('dialog').getByRole('combobox', { name: locale === 'en' ? 'MCP engine configuration' : 'MCP 引擎配置' }).selectOption('claude-default')
+    return page
+  }
+  const page = await open('zh-CN', 1280)
+  const dialog = page.getByRole('dialog')
+  const compare = dialog.getByRole('button', { name: '核对 ACP' })
+  await compare.waitFor()
+  assert.match(await dialog.innerText(), /\/mcp/)
+  assert.equal(await dialog.getByRole('button', { name: /授权/ }).count(), 0)
+  page.once('dialog', confirm => confirm.dismiss())
+  await compare.click()
+  assert.equal(existsSync(join(h.project, 'opened.flag')), false)
+  page.once('dialog', confirm => confirm.accept())
+  await compare.click()
+  await dialog.getByText('已核对临时 ACP 会话').waitFor()
+  await dialog.getByRole('button', { name: '项目概览' }).click()
+  await dialog.getByText('CLI 与 ACP 不一致').first().waitFor()
+  await writeFile(join(h.project, 'pending.flag'), '')
+  const english = await open('en', 375)
+  const mobile = english.getByRole('dialog')
+  const button = mobile.getByRole('button', { name: 'Compare ACP' })
+  await button.waitFor()
+  assert.ok(await button.isDisabled())
+  assert.match(await mobile.innerText(), /\.mcp\.json/)
+  assert.ok(await mobile.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+})

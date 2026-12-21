@@ -36,6 +36,17 @@ function terminalCommand() {
     } else process.exitCode = 2
     return true
   }
+  if (provider === 'claude' && command === 'mcp' && args[0] === 'list') {
+    if (args.includes('--help')) console.log('Pending approval and Not checked')
+    else {
+      console.log('design: https://example.invalid/secret-fixture (HTTP) - √ Connected')
+      console.log('calendar: https://example.invalid/secret-fixture (HTTP) - ⚠ Needs authentication')
+      if (existsSync('partial.flag')) console.log('unrecognized format')
+      if (existsSync('untrusted.flag')) console.log('user: secret-fixture - - Not checked (folder not trusted; run claude here)')
+      if (existsSync('pending.flag')) console.log('project: secret-fixture - ⏸ Pending approval')
+    }
+    return true
+  }
   if (command === '--version') { console.log(`fixture-${provider} 1.0`); return true }
   if (command === 'status') {
     const value = process.env.FRONT_DAY_FIXTURE_CURSOR_AUTH
@@ -160,7 +171,33 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
     }
     return
   }
+  if (provider === 'claude' && process.env.FRONT_DAY_FIXTURE_CLAUDE_MCP && method === 'initialize') {
+    result(id, { protocolVersion: 1, agentCapabilities: {}, agentInfo: {
+      name: '@agentclientprotocol/claude-agent-acp', version: existsSync('old.flag') ? '0.90.0' : '0.118.1',
+    } })
+    return
+  }
+  if (provider === 'claude' && process.env.FRONT_DAY_FIXTURE_CLAUDE_MCP && method === 'session/new') writeFileSync('opened.flag', '')
   if (method === 'initialize') result(id, acp ? { protocolVersion: 1, authMethods: [], agentCapabilities: { loadSession: true, promptCapabilities: { image: true } } } : { userAgent: 'fixture' })
+  if (provider === 'codex' && method === 'config/read') {
+    const skipped = existsSync('codex-skipped.flag')
+    const cwd = process.cwd()
+    result(id, { config: { projects: { [cwd]: { trust_level: skipped ? 'untrusted' : 'trusted' } } },
+      layers: [{ name: { type: 'project', dotCodexFolder: cwd + '/.codex' },
+        disabledReason: skipped ? 'untrusted secret-fixture' : undefined, config: { mcp_servers: { design: {} } } }] })
+    return
+  }
+  if (provider === 'codex' && method === 'mcpServerStatus/list') {
+    const design = { name: 'design', runtimeStatus: 'authenticationRequired', authStatus: 'notLoggedIn', tools: {} }
+    const repo = { name: 'repo', runtimeStatus: 'connected', authStatus: 'unsupported', tools: { read: {} },
+      httpUrl: 'https://example.invalid/?token=secret-fixture' }
+    result(id, { data: !params.threadId || existsSync('codex-skipped.flag') ? [repo] : [design, repo] })
+    return
+  }
+  if (provider === 'codex' && method === 'mcpServer/oauth/login') {
+    send({ id, error: { code: -32601, message: 'unsupported secret-fixture' } })
+    return
+  }
   if (method === 'model/list') {
     result(id, { data: [{ model: 'fixture-model', displayName: 'Fixture',
       supportedReasoningEfforts: [{ reasoningEffort: 'low' }, { reasoningEffort: 'high' }], defaultReasoningEffort: 'low' }] })
@@ -247,6 +284,12 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
   }
   if (method === 'turn/start' && process.env.FRONT_DAY_FIXTURE_EFFORT && params.effort !== process.env.FRONT_DAY_FIXTURE_EFFORT) {
     send({ id, error: { code: -32602, message: 'Unexpected reasoning effort' } })
+    return
+  }
+  if (provider === 'claude' && method === 'session/prompt' && params.prompt[0]?.text === '/mcp') {
+    update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text',
+      text: '**MCP servers:** 2 (1 connected)\n\n**Failed**\n- `design`: secret-fixture\n\n**Connected**\n- `repo`: 2 tools' } })
+    result(id, { stopReason: 'end_turn' })
     return
   }
   if (method === 'session/prompt' || method === 'turn/start') {

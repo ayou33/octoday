@@ -1,6 +1,6 @@
 export default {
-  cursorTrust: "Cursor 目录信任",
-  cursorTrustHint: "Cursor 可能读取文件并运行此目录中的代码。仅在确认来源可信时继续。本次信任只用于当前会话启动，工具审批规则保持不变。",
+  directoryTrust: "{{engine}} 目录信任",
+  directoryTrustHint: "{{engine}} 可能读取文件并运行此目录中的代码。仅在确认来源可信时继续。本次信任只用于当前会话启动，工具审批规则保持不变。",
   trustAndContinue: "信任并继续",
   denyAndStop: "拒绝并停止",
   added: "新增",
@@ -523,6 +523,7 @@ export default {
   whyOtherMemoriesWereSkipped: "其他记忆未选入的原因",
   withdraw: "撤销",
   withdrawn: "已撤销",
+  taskDirectory: "实际任务目录",
   workingDirectory: "工作目录",
   workspaceVerificationFailed: "未能核对工作区",
   writeQueueNotice: "将允许写入工作区，使用手动授权并按普通任务排队。",

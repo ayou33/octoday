@@ -1,4 +1,5 @@
 import { tr, currentLocale } from '../i18n/index.ts'
+import { engineGuides } from '../../shared/engines.ts'
 import { proposalApproval } from '../../shared/proposal.ts'
 import { ProposalContent } from './Transcript.tsx'
 import { useId, useState } from 'react'
@@ -13,8 +14,9 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
   implementation?: 'session' | 'handoff'
   interaction: Interaction; disabled: boolean; submitting: boolean; onAnswer: (body: RecordData, onError: (error: string) => void) => void
 }) {
-  const trust = interaction.purpose === 'cursorTrust'
-  const title = trust ? tr('run.cursorTrust') : interaction.title
+  const trust = interaction.purpose === 'cursorTrust' || interaction.purpose === 'directoryTrust'
+  const engine = engineGuides[interaction.trustProvider ?? 'cursor'].name
+  const title = trust ? tr('run.directoryTrust', { engine }) : interaction.title
   const group = useId()
   const [replies, setReplies] = useState<Record<string, typeof emptyReply>>({})
   const [form, setForm] = useState(interaction.defaultValue ?? '')
@@ -58,7 +60,7 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
   }}>
     <div className="icon-heading"><Icon size={20} aria-hidden="true" /><h3>{proposal && tr('run.reviewProposal') + ' '}{title}</h3></div>
     <div className="interaction-body">
-      {trust && <p>{tr('run.cursorTrustHint')}</p>}
+      {trust && <p>{tr('run.directoryTrustHint', { engine })}</p>}
       {proposal ? <ProposalContent text={interaction.detail} /> : interaction.detail && !legacyRaw && <p className="interaction-description">{interaction.detail}</p>}
       {!!interaction.fields?.length && <dl className="approval-fields">{interaction.fields.map(({ label, value, code }) =>
         <div key={label}><dt>{label}</dt><dd className={code ? 'mono' : undefined}>{value}</dd></div>)}</dl>}

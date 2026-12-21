@@ -1,8 +1,8 @@
 import type zh from '../zh-CN/run.ts'
 
 export default {
-  cursorTrust: "Cursor workspace trust",
-  cursorTrustHint: "Cursor may read files and run code in this directory. Continue only if you trust its contents. Trust applies to this session launch only. Tool approval rules stay unchanged.",
+  directoryTrust: "{{engine}} workspace trust",
+  directoryTrustHint: "{{engine}} may read files and run code in this directory. Continue only if you trust its contents. Trust applies to this session launch only. Tool approval rules stay unchanged.",
   trustAndContinue: "Trust and continue",
   denyAndStop: "Deny and stop",
   added: "Added",
@@ -525,6 +525,7 @@ export default {
   whyOtherMemoriesWereSkipped: "Why other memories were skipped",
   withdraw: "Withdraw",
   withdrawn: "Withdrawn",
+  taskDirectory: "Task working directory",
   workingDirectory: "Working directory",
   workspaceVerificationFailed: "Workspace verification failed",
   writeQueueNotice: "Workspace writes are enabled. The task uses manual permissions and the standard queue.",

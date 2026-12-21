@@ -15,6 +15,12 @@ function localCredential(excludeEnv: string[], names: string[]) {
   return names.some(name => !excluded.has(name) && !!process.env[name]?.trim())
 }
 
+export function claudeExecutable(adapter: string, exclude: string[], signal?: AbortSignal) {
+  const bundled = join(dirname(adapter), process.platform === 'win32' ? 'claude.exe' : 'claude')
+  const explicit = exclude.some(key => key.toUpperCase() === 'CLAUDE_CODE_EXECUTABLE') ? undefined : process.env.CLAUDE_CODE_EXECUTABLE
+  return locateExecutable(explicit ? [explicit] : [bundled, 'claude'], [join(homedir(), '.local', 'bin')], signal)
+}
+
 const probes: Partial<Record<Provider, AuthProbe>> = {
   async cursor(launch, signal) {
     const status = await capture({ ...launch, args: ['status'] }, probeTimeout, signal)
@@ -26,9 +32,7 @@ const probes: Partial<Record<Provider, AuthProbe>> = {
     return { auth: ready ? 'ready' : signedOut && !supplied ? 'required' : 'unknown' }
   },
   async claude(launch, signal) {
-    const bundled = join(dirname(launch.program), process.platform === 'win32' ? 'claude.exe' : 'claude')
-    const explicit = process.env.CLAUDE_CODE_EXECUTABLE
-    const program = await locateExecutable(explicit ? [explicit] : [bundled, 'claude'], [join(homedir(), '.local', 'bin')], signal)
+    const program = await claudeExecutable(launch.program, launch.excludeEnv ?? [], signal)
     if (!program) return { auth: 'unknown' }
     const status = await capture({ ...launch, program, args: ['auth', 'status'] }, probeTimeout, signal)
     try {

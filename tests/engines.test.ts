@@ -168,7 +168,7 @@ test('工作台重启后，Codex 检查和项目任务沿用同一个本机配�
 
 test('项目连接检查使用项目目录和引擎公布的配置，Codex 项目探测使用临时线程', async t => {
   const h = await harness()
-  const app = await serve(h.dir, { FRONT_DAY_FIXTURE_PROJECT_CWD: h.project, FRONT_DAY_FIXTURE_MODE: 'readonly-custom',
+  const app = await serve(h.dir, { CLAUDE_CODE_EXECUTABLE: h.wrappers.claude, FRONT_DAY_FIXTURE_PROJECT_CWD: h.project, FRONT_DAY_FIXTURE_MODE: 'readonly-custom',
     FRONT_DAY_FIXTURE_PROBE_ONLY: '1', CODEX_HOME: h.dir })
   t.after(async () => { await app.stop(); await h.cleanup() })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '引擎检查项目', directory: h.project })

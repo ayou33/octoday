@@ -113,7 +113,8 @@ export type Attempt = {
   localExperienceContext?: true
 }
 export type Interaction = {
-  purpose?: 'proposal' | 'permission' | 'cursorTrust'
+  purpose?: 'proposal' | 'permission' | 'cursorTrust' | 'directoryTrust'
+  trustProvider?: import('./engines.ts').Provider
   id: string; type: 'approval' | 'question' | 'form'; title: string; detail: string
   fields?: { label: string; value: string; code?: boolean }[]; raw?: string
   choices?: { id: string; label: string; reason?: string }[]
@@ -235,6 +236,7 @@ export type Conversation = {
 }
 
 export type EngineHealth = {
+  directoryTrust?: import('./engine-mcp.ts').DirectoryTrust
   cursorTrust?: import('./cursor-mcp.ts').CursorDirectoryTrust
   provider: Provider; executable: string | null; version?: string
   installed: boolean; connected: boolean; auth: 'ready' | 'required' | 'unknown'; message?: string; authExecutable?: string; sessionReady?: boolean
