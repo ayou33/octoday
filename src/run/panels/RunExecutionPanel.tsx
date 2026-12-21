@@ -2,7 +2,7 @@ import { tr } from '../../i18n/index.ts'
 import { executionStatusLabels, approvalLabels } from '../../i18n/labels.ts'
 import { resultBlocker } from '../../../shared/result-blocker.ts'
 import type { ReactNode } from 'react'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import type { Attempt, Catalog, Run, RunStatus } from '../../../shared/contracts.ts'
 import { isApiExecutor } from '../../../shared/contracts.ts'
@@ -60,6 +60,47 @@ function SessionWaitControl({ deadlineAt, disabled, reset }: { deadlineAt: numbe
   </button>
 }
 
+function ExecutionTabs({ tabs, activeTab, diagnostics, onSelectTab }: {
+  tabs: readonly (readonly [RunTab, string])[]; activeTab: RunTab; diagnostics: boolean; onSelectTab: (key: RunTab) => void
+}) {
+  const list = useRef<HTMLDivElement>(null)
+  const [fade, setFade] = useState({ left: false, right: false })
+  const labels = tabs.map(([key, label]) => `${key}:${label}`).join('|')
+
+  useLayoutEffect(() => {
+    const element = list.current
+    if (!element) return
+    const update = () => {
+      const left = element.scrollLeft > 1
+      const right = element.scrollLeft + element.clientWidth < element.scrollWidth - 1
+      setFade(previous => previous.left === left && previous.right === right ? previous : { left, right })
+    }
+    update()
+    element.addEventListener('scroll', update, { passive: true })
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update)
+    observer?.observe(element)
+    for (const tab of element.querySelectorAll('[role="tab"]')) observer?.observe(tab)
+    return () => {
+      element.removeEventListener('scroll', update)
+      observer?.disconnect()
+    }
+  }, [labels])
+
+  useEffect(() => {
+    list.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [activeTab, diagnostics, labels])
+
+  return <div ref={list} role="tablist" aria-label={tr('run.taskExecutionDetails')}
+    className={`tabs${fade.left ? ' can-scroll-left' : ''}${fade.right ? ' can-scroll-right' : ''}`}>
+    {tabs.map(([key, label]) => {
+      const selected = key === activeTab || key === 'tools' && diagnostics
+      return <button role="tab" aria-selected={selected} key={key} className={selected ? 'active' : ''}
+        onClick={() => onSelectTab(key)}>{label}</button>
+    })}
+  </div>
+}
+
 export function RunExecutionPanel({
   executionState, stageHeading, stage, current, status, pending, hasProposal, sessionWait, busy, onResetWait,
   executorLabel, modelTipLines, taskTypeLabel, taskTypeTip, metaParts,
@@ -115,18 +156,10 @@ export function RunExecutionPanel({
         expanded: wholeAttempt === attemptKey,
         onToggle: onToggleWholeAttempt,
       } : undefined}
-      toolbar={navigation => <><div className="run-toolbar">
-        <div className="tabs" role="tablist" aria-label={tr('run.taskExecutionDetails')}>{visibleTabs.map(([key, label]) =>
-          <button role="tab" aria-selected={key === activeTab || key === 'tools' && diagnostics} key={key}
-            className={key === activeTab || key === 'tools' && diagnostics ? 'active' : ''}
-            onClick={() => { if (key !== 'tools' || !diagnostics) onSelectTab(key) }}>{label}</button>)}</div>
+      toolbar={navigation => <div className="run-toolbar">
+        <ExecutionTabs tabs={visibleTabs} activeTab={activeTab} diagnostics={diagnostics} onSelectTab={onSelectTab} />
         {navigation}
-      </div>
-        {diagnostics && <div className="action-row run-diagnostic-views" role="group" aria-label={tr('run.diagnostics')}>
-          <button type="button" className="button compact" aria-pressed={activeTab === 'tools'} onClick={() => onSelectTab('tools')}>{tr('run.tools')}</button>
-          <button type="button" className="button compact" aria-pressed={activeTab === 'native'} onClick={() => onSelectTab('native')}>{tr('run.rawEvents')}</button>
-        </div>}
-      </>}>
+      </div>}>
       {children}
     </OutputReader>
   </section>

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Search, Terminal } from 'lucide-react'
 import type { RunEvent } from '../../shared/contracts.ts'
-import { Check, Empty } from '../components/ui.tsx'
+import { Check, Empty, FoldChevron } from '../components/ui.tsx'
 import { classifyRawEvent, groupRawEvents, rawCategoryLabels } from './log/raw-events.ts'
 import type { RawEventCategory, RawEventEntry } from './log/raw-events.ts'
 import { readable } from './log/run-text.ts'
@@ -13,7 +13,7 @@ type FilterCategory = 'all' | RawEventCategory
 function LazyDetails({ className, summary, children }: { className: string; summary: ReactNode; children: () => ReactNode }) {
   const [open, setOpen] = useState(false)
   return <details className={className} onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>{summary}</summary>{open && children()}
+    <summary>{summary}<FoldChevron /></summary>{open && children()}
   </details>
 }
 
@@ -32,6 +32,7 @@ function RawEntryItem({ entry, expandSignal }: { entry: RawEventEntry; expandSig
         {meta.subtype && <span className="chip">{meta.subtype}</span>}
         {meta.summary && <span className="raw-preview ellipsis">{meta.summary}</span>}
         <small>#{event.seq}</small>
+        <FoldChevron />
       </summary>
       <div className="raw-meta-line">
         <span>{rawCategoryLabels[meta.category]}</span>
@@ -49,6 +50,7 @@ function RawEntryItem({ entry, expandSignal }: { entry: RawEventEntry; expandSig
       <span className="chip raw-count">× {events.length}</span>
       {meta.summary && <span className="raw-preview ellipsis">{meta.summary}</span>}
       <small>#{firstSeq}–#{lastSeq}</small>
+      <FoldChevron />
     </summary>
     <div className="raw-meta-line">
       <span>{rawCategoryLabels[meta.category]} {tr('run.merged')} {events.length} {tr('run.consecutiveChunks')}</span>
@@ -65,7 +67,7 @@ function RawEntryItem({ entry, expandSignal }: { entry: RawEventEntry; expandSig
   </details>
 }
 
-export function RawEvents({ events }: { events: RunEvent[] }) {
+export function RawEvents({ events, viewSwitch }: { events: RunEvent[]; viewSwitch?: ReactNode }) {
   const [category, setCategory] = useState<FilterCategory>('all')
   const [query, setQuery] = useState('')
   const [foldStreams, setFoldStreams] = useState(true)
@@ -90,32 +92,37 @@ export function RawEvents({ events }: { events: RunEvent[] }) {
 
   const entries = useMemo(() => groupRawEvents(filteredEvents, foldStreams), [filteredEvents, foldStreams])
 
-  if (!events.length) return <Empty icon={Terminal} title={tr('run.noRawEvents')} />
-
   const nextExpand = expandSignal.version > 0 ? !expandSignal.open : true
 
   return <div className="log-view">
     <div className="log-toolbar">
-      <div className="history-switch" role="group" aria-label={tr('run.eventCategories')}>
-        {(['all', 'lifecycle', 'tool', 'stream', 'meta'] as const).map(key => {
-          if (key !== 'all' && counts[key] === 0) return null
-          return <button type="button" className="button" key={key} aria-pressed={category === key} onClick={() => setCategory(key)}>
-            {key === 'all' ? tr('run.all') : rawCategoryLabels[key]} ({counts[key]})
-          </button>
-        })}
-      </div>
-      <label className="search log-search">
-        <Search size={14} aria-hidden="true" />
-        <input type="search" value={query} placeholder={tr('run.filterByEventNumberOrContent')} onChange={event => setQuery(event.target.value)} />
-      </label>
-      <Check checked={foldStreams} onChange={setFoldStreams}>{tr('run.mergeConsecutiveChunks')}</Check>
-      {entries.length > 1 && <button type="button" className="button compact"
-        onClick={() => setExpandSignal(prev => ({ version: prev.version + 1, open: nextExpand }))}>
-        {nextExpand ? tr('run.expandAll') : tr('run.collapseAll')}
-      </button>}
+      {viewSwitch}
+      {!!events.length && <>
+        <div className="history-switch" role="group" aria-label={tr('run.eventCategories')}>
+          {(['all', 'lifecycle', 'tool', 'stream', 'meta'] as const).map(key => {
+            if (key !== 'all' && counts[key] === 0) return null
+            return <button type="button" className="button" key={key} aria-pressed={category === key} onClick={() => setCategory(key)}>
+              {key === 'all' ? tr('run.all') : rawCategoryLabels[key]} ({counts[key]})
+            </button>
+          })}
+        </div>
+        <label className="search log-search">
+          <Search size={14} aria-hidden="true" />
+          <input type="search" value={query} placeholder={tr('run.filterByEventNumberOrContent')} onChange={event => setQuery(event.target.value)} />
+        </label>
+        <div className="log-toolbar-actions">
+          <Check checked={foldStreams} onChange={setFoldStreams}>{tr('run.mergeConsecutiveChunks')}</Check>
+          {entries.length > 1 && <button type="button" className="button compact"
+            onClick={() => setExpandSignal(prev => ({ version: prev.version + 1, open: nextExpand }))}>
+            {nextExpand ? tr('run.expandAll') : tr('run.collapseAll')}
+          </button>}
+        </div>
+      </>}
     </div>
-    {entries.length
-      ? <div className="raw-events">{entries.map(entry => <RawEntryItem key={entry.key} entry={entry} expandSignal={expandSignal} />)}</div>
-      : <Empty icon={Terminal} title={tr('run.noMatchingEvents')}>{tr('run.tryAnotherCategoryOrClearThe')}</Empty>}
+    {!events.length
+      ? <Empty icon={Terminal} title={tr('run.noRawEvents')} />
+      : entries.length
+        ? <div className="raw-events">{entries.map(entry => <RawEntryItem key={entry.key} entry={entry} expandSignal={expandSignal} />)}</div>
+        : <Empty icon={Terminal} title={tr('run.noMatchingEvents')}>{tr('run.tryAnotherCategoryOrClearThe')}</Empty>}
   </div>
 }

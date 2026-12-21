@@ -9,13 +9,32 @@ export function OutputReader({ viewKey, followInitially, attemptScope, toolbar, 
 }) {
   const viewport = useRef<HTMLDivElement>(null)
   const [scroll, setScroll] = useState({ viewKey, following: followInitially })
+  const [layout, setLayout] = useState({ viewKey, scrollable: false })
   const following = scroll.viewKey === viewKey ? scroll.following : followInitially
+  const scrollable = layout.viewKey === viewKey && layout.scrollable
+
+  function measure() {
+    const element = viewport.current
+    if (!element) return
+    const next = element.scrollHeight - element.clientHeight > 1
+    setLayout(previous => previous.viewKey === viewKey && previous.scrollable === next ? previous : { viewKey, scrollable: next })
+  }
 
   useLayoutEffect(() => {
     if (scroll.viewKey !== viewKey) setScroll({ viewKey, following: followInitially })
     const element = viewport.current
     if (following && element) element.scrollTop = element.scrollHeight
+    measure()
   }, [children, followInitially, following, scroll.viewKey, viewKey])
+
+  useLayoutEffect(() => {
+    const element = viewport.current
+    if (!element) return
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
+    observer?.observe(element)
+    return () => observer?.disconnect()
+  }, [viewKey])
 
   function jump(latest: boolean) {
     const element = viewport.current
@@ -24,18 +43,21 @@ export function OutputReader({ viewKey, followInitially, attemptScope, toolbar, 
     element.scrollTop = latest ? element.scrollHeight : 0
   }
 
+  const followingActive = following && scrollable
+
   return <>
     {toolbar(<div className="output-navigation" role="group" aria-label={tr('run.outputControls')}>
       {attemptScope && <button type="button" className="output-scope-toggle" aria-pressed={attemptScope.expanded}
         title={attemptScope.expanded ? tr('run.backToTurn') : tr('run.viewFullAttempt')} onClick={attemptScope.onToggle}>{tr('run.fullAttempt')}</button>}
-      <button type="button" aria-label={tr('run.jumpToStart')} title={tr('run.jumpToStart')} onClick={() => jump(false)}><ArrowUpToLine size={16} /></button>
-      <button type="button" aria-label={tr('run.jumpToLatest')} aria-pressed={following} title={following ? tr('run.followingLatestOutput') : tr('run.jumpToLatest')}
-        className={following ? 'following' : undefined} onClick={() => jump(true)}><ArrowDownToLine size={16} /></button>
+      <button type="button" aria-label={tr('run.jumpToStart')} title={tr('run.jumpToStart')} disabled={!scrollable} onClick={() => jump(false)}><ArrowUpToLine size={16} /></button>
+      <button type="button" aria-label={tr('run.jumpToLatest')} aria-pressed={followingActive} title={followingActive ? tr('run.followingLatestOutput') : tr('run.jumpToLatest')}
+        disabled={!scrollable} className={followingActive ? 'following' : undefined} onClick={() => jump(true)}><ArrowDownToLine size={16} /></button>
     </div>)}
     <div key={viewKey} ref={viewport} className="output-viewport" role="region" aria-label={tr('run.output')} tabIndex={0} onScroll={event => {
       const element = event.currentTarget
       const next = element.scrollHeight - element.clientHeight - element.scrollTop <= 24
       if (following !== next) setScroll({ viewKey, following: next })
+      measure()
     }}>{children}</div>
   </>
 }

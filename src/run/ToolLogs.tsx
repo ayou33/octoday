@@ -1,5 +1,6 @@
 import { tr } from '../i18n/index.ts'
 import { useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Search, Terminal } from 'lucide-react'
 import { Empty } from '../components/ui.tsx'
 import { details, textOf } from './log/run-text.ts'
@@ -25,7 +26,7 @@ function frameCategory(frame: Frame): Exclude<ToolCategory, 'all'> {
   return thoughtTypes.has(subtype) ? 'thought' : 'tool'
 }
 
-export function ToolLogs({ frames }: { frames: Frame[] }) {
+export function ToolLogs({ frames, viewSwitch }: { frames: Frame[]; viewSwitch?: ReactNode }) {
   const [category, setCategory] = useState<ToolCategory>('all')
   const [query, setQuery] = useState('')
   const [expandSignal, setExpandSignal] = useState<ExpandSignal>({ version: 0, open: false })
@@ -46,32 +47,37 @@ export function ToolLogs({ frames }: { frames: Frame[] }) {
     })
   }, [frames, category, query])
 
-  if (!frames.length) return <Empty icon={Terminal} title={tr('run.noToolLogs')} />
-
   const expandableCount = filtered.filter(frame => frame.kind === 'agent_item').length
   const nextExpand = expandSignal.version > 0 ? !expandSignal.open : true
 
   return <div className="log-view">
     <div className="log-toolbar">
-      <div className="history-switch" role="group" aria-label={tr('run.toolCategories')}>
-        {(['all', 'tool', 'thought', 'output'] as const).map(key => {
-          if (key !== 'all' && counts[key] === 0) return null
-          return <button type="button" className="button" key={key} aria-pressed={category === key} onClick={() => setCategory(key)}>
-            {categoryLabels[key]} ({counts[key]})
+      {viewSwitch}
+      {!!frames.length && <>
+        <div className="history-switch" role="group" aria-label={tr('run.toolCategories')}>
+          {(['all', 'tool', 'thought', 'output'] as const).map(key => {
+            if (key !== 'all' && counts[key] === 0) return null
+            return <button type="button" className="button" key={key} aria-pressed={category === key} onClick={() => setCategory(key)}>
+              {categoryLabels[key]} ({counts[key]})
+            </button>
+          })}
+        </div>
+        <label className="search log-search">
+          <Search size={14} aria-hidden="true" />
+          <input type="search" value={query} placeholder={tr('run.filterToolsCommandsOrPaths')} onChange={event => setQuery(event.target.value)} />
+        </label>
+        {expandableCount > 1 && <div className="log-toolbar-actions">
+          <button type="button" className="button compact"
+            onClick={() => setExpandSignal(prev => ({ version: prev.version + 1, open: nextExpand }))}>
+            {nextExpand ? tr('run.expandAll') : tr('run.collapseAll')}
           </button>
-        })}
-      </div>
-      <label className="search log-search">
-        <Search size={14} aria-hidden="true" />
-        <input type="search" value={query} placeholder={tr('run.filterToolsCommandsOrPaths')} onChange={event => setQuery(event.target.value)} />
-      </label>
-      {expandableCount > 1 && <button type="button" className="button compact"
-        onClick={() => setExpandSignal(prev => ({ version: prev.version + 1, open: nextExpand }))}>
-        {nextExpand ? tr('run.expandAll') : tr('run.collapseAll')}
-      </button>}
+        </div>}
+      </>}
     </div>
-    {filtered.length
-      ? <Transcript frames={filtered} expandSignal={expandSignal} />
-      : <Empty icon={Terminal} title={tr('run.noMatchingLogs')}>{tr('run.tryAnotherCategoryOrClearThe')}</Empty>}
+    {!frames.length
+      ? <Empty icon={Terminal} title={tr('run.noToolLogs')} />
+      : filtered.length
+        ? <Transcript frames={filtered} expandSignal={expandSignal} />
+        : <Empty icon={Terminal} title={tr('run.noMatchingLogs')}>{tr('run.tryAnotherCategoryOrClearThe')}</Empty>}
   </div>
 }

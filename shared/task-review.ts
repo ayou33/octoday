@@ -45,6 +45,12 @@ export type TaskDelivery = {
   blockers: { runId: string; stage: number; attempt: number; name: string; message: string; kind: 'files' | 'test' | 'timeline' }[]
 }
 
+export function deliverySpansRuns(delivery: TaskDelivery, runId: string) {
+  return delivery.rootId !== runId
+    || delivery.items.some(item => item.runId !== runId)
+    || delivery.blockers.some(blocker => blocker.runId !== runId)
+}
+
 export function deliveryCounts(delivery: TaskDelivery) {
   return { remaining: delivery.items.filter(item => item.review?.status !== 'passed').length,
     total: delivery.items.length, blockedStages: delivery.blockers.length }

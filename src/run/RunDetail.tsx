@@ -2,7 +2,8 @@ import { tr, currentLocale } from '../i18n/index.ts'
 import { continuationLabels, taskTypeDefinition } from '../i18n/labels.ts'
 import { offeredProposal, proposalBody, proposalId } from '../../shared/proposal.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, ArrowRight, CircleCheck, CircleDashed, FlaskConical, Hourglass, Pencil, Play, Plus } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Activity, ArrowRight, CircleCheck, CircleDashed, FileDiff, FlaskConical, Hourglass, Pencil, Play, Plus } from 'lucide-react'
 import { canArchiveTask, canEditTask, isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
 import { continuationSession, handoffRetrySource, splitHandoff } from '../../shared/continuations.ts'
 import { displayTaskType } from '../components/ui.tsx'
@@ -16,7 +17,7 @@ import { pageHash } from '../routes.ts'
 import { effortLabel } from '../i18n/effort.ts'
 import { engineCapabilities } from '../../shared/engines.ts'
 import { effectiveInstructionChoices } from '../rich-text/skill-readability.ts'
-import { Check, dateTime, Dialog, EditForm, Empty, ErrorLine, formatDuration, message, Status } from '../components/ui.tsx'
+import { Check, dateTime, Dialog, EditForm, Empty, ErrorLine, FoldChevron, formatDuration, message, Status } from '../components/ui.tsx'
 import { ScheduleDates } from '../components/ScheduleDates.tsx'
 import { InteractionCard } from './InteractionCard.tsx'
 import { FileChanges } from './FileChanges.tsx'
@@ -37,9 +38,9 @@ import { ToolLogs } from './ToolLogs.tsx'
 import { ProposalContent, Transcript } from './Transcript.tsx'
 import { useElapsed } from './useElapsed.ts'
 import { runAlert } from './run-alert.ts'
-import { details, textOf, transcriptMessages } from './log/run-text.ts'
+import { details, readable, textOf, transcriptMessages } from './log/run-text.ts'
 import type { Frame } from './log/run-text.ts'
-import { retryableVerification } from '../../shared/task-review.ts'
+import { deliverySpansRuns, retryableVerification } from '../../shared/task-review.ts'
 import { rawLogEvents, stageLogKey, turnLogKey } from './log/run-log.ts'
 
 import { useExecutionLog } from './useRun.ts'
@@ -50,8 +51,15 @@ import { RunExecutionPanel } from './panels/RunExecutionPanel.tsx'
 
 const emptyFrames: Frame[] = []
 
-function RawLog({ chunk }: { chunk: Parameters<typeof rawLogEvents>[0] }) {
-  return <RawEvents events={useMemo(() => rawLogEvents(chunk), [chunk])} />
+function RawLog({ chunk, viewSwitch }: { chunk: Parameters<typeof rawLogEvents>[0]; viewSwitch?: ReactNode }) {
+  return <RawEvents events={useMemo(() => rawLogEvents(chunk), [chunk])} viewSwitch={viewSwitch} />
+}
+
+function LogViewSwitch({ activeTab, onSelect }: { activeTab: RunTab; onSelect: (tab: RunTab) => void }) {
+  return <div className="history-switch log-view-switch" role="group" aria-label={tr('run.diagnostics')}>
+    <button type="button" className="button" aria-pressed={activeTab === 'tools'} onClick={() => onSelect('tools')}>{tr('run.tools')}</button>
+    <button type="button" className="button" aria-pressed={activeTab === 'native'} onClick={() => onSelect('native')}>{tr('run.rawEvents')}</button>
+  </div>
 }
 
 export type RunViewProps = {
@@ -201,6 +209,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const userInput = selectedLog?.input ?? (initialInput ? { text: initialInput, goal: true } : undefined)
   const toolFrames = useMemo(() => frames.filter(frame => frame.kind === 'agent_item' || frame.kind === 'test_output'), [frames])
   const messageFrames = useMemo(() => transcriptMessages(frames), [frames])
+  const testFrames = useMemo(() => frames.filter(frame => frame.kind === 'test_output'), [frames])
   const elapsed = useElapsed(run)
 
   const status = run.status
@@ -228,10 +237,19 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   function inspectReview(evidence: ReviewEvidence) {
     inspect(evidence.stage, evidence.kind, evidence.attempt, evidence.kind === 'files' ? evidence.path : undefined)
   }
+  const runsTests = (item: Run['stages'][number]) => item.kind === 'test' || item.acceptance === 'test'
+  const runHasAttempts = run.attempts.some(attempts => attempts.length > 0)
+  const runHasTestTab = run.stages.some((item, index) => runsTests(item) || run.attempts[index]?.some(attempt => attempt.test))
+  const testStageWithResults = run.stages.findLastIndex((_, index) => run.attempts[index]?.some(attempt => attempt.test))
+  const testStageIndex = testStageWithResults >= 0 ? testStageWithResults : run.stages.findIndex(runsTests)
+  const filesStageWithChanges = run.stages.findLastIndex((_, index) => run.attempts[index]?.some(attempt =>
+    (attempt.fileChanges?.files.length ?? 0) > 0 || (attempt.fileChanges?.total ?? 0) > 0 || !!attempt.acceptance?.files?.length))
+  const filesStageIndex = filesStageWithChanges >= 0 ? filesStageWithChanges : run.attempts.findLastIndex(attempts => attempts.length > 0)
   const visibleTabs = ([['overview', tr('run.overview')], ['timeline', tr('run.execution')], ['context', tr('run.context')], ['files', tr('run.fileChanges')], ['test', tr('run.testResults')], ['tools', tr('run.toolsAndLogs')]] as const)
-    .filter(([key]) => (key !== 'test' || current?.test || stage.kind === 'test' || stage.acceptance === 'test') && (key !== 'files' || current))
+    .filter(([key]) => (key !== 'test' || runHasTestTab) && (key !== 'files' || runHasAttempts))
   const activeTab = preferredTab === 'native' || visibleTabs.some(([key]) => key === preferredTab) ? preferredTab : 'timeline'
   const diagnostics = activeTab === 'tools' || activeTab === 'native'
+  const logViewSwitch = <LogViewSwitch activeTab={activeTab} onSelect={setTab} />
   const liveStage = run.stages[run.stageIndex]
   const liveAttempt = status === 'queued' ? undefined : run.attempts[run.stageIndex]?.at(-1)
   const activity = status === 'running' && liveAttempt?.status === 'running' && stageIndex === run.stageIndex
@@ -477,7 +495,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
         {inheritedArchive === 'project' ? tr('projects.restoreProject') : tr('projects.restoreIteration')}
       </a>
     </section>}
-    {stage.engine && isApiExecutor(stage.engine) && <details className="event-item api-usage"><summary>{tr('run.apiUsageAndLimits')}</summary>
+    {stage.engine && isApiExecutor(stage.engine) && <details className="event-item api-usage"><summary>{tr('run.apiUsageAndLimits')}<FoldChevron /></summary>
       <div className="scope-body">
         {current?.apiMetrics && <p>{tr('run.used')} {current.apiMetrics.rounds}{apiLimits?.rounds !== undefined ? ` / ${apiLimits.rounds}` : ''} {tr('run.roundsTotalProviderRequests')} {current.apiMetrics.elapsedMs.toLocaleString(currentLocale().locale)} ms
           {current.apiMetrics.inputTokens !== undefined && tr('run.inputTokens', { tokens: current.apiMetrics.inputTokens.toLocaleString(currentLocale().locale) })}
@@ -498,12 +516,13 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
         {run.stages.map((stage, index) => {
           const last = run.attempts[index].at(-1)
           const Icon = last?.status === 'succeeded' ? CircleCheck : index === run.stageIndex && actionable ? Activity : CircleDashed
-          return <button key={index} className={`run-stage ${stageIndex === index ? 'active' : ''}`} onClick={() => {
-            setStageOverride(index === run.stageIndex ? null : index)
-            setAttemptOverride(null)
-            setTab(currentTab => currentTab === 'files' ? 'files' : saved ? 'context' : 'timeline')
-          }}>
-            <Icon size={17} /><div><strong>{stage.name}</strong><small>{stage.engine?.name || tr('run.localTestCommand')}</small></div>{index === run.stageIndex && <i />}
+          return <button key={index} className={`run-stage ${stageIndex === index ? 'active' : ''}`}
+            aria-current={stageIndex === index ? 'step' : undefined} onClick={() => {
+              setStageOverride(index === run.stageIndex ? null : index)
+              setAttemptOverride(null)
+              if (activeTab === 'overview') setTab(saved ? 'context' : 'timeline')
+            }}>
+            <Icon size={17} /><div><strong>{stage.name}</strong><small>{stage.engine?.name || tr('run.localTestCommand')}</small></div>{isRunning && index === run.stageIndex && <i aria-hidden="true" />}
           </button>
         })}
       </aside>}
@@ -563,7 +582,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
                 close={() => setScheduleEditor(undefined)}
                 save={dates => saveSchedule(scheduleEditor.id, run.project.id, scheduleEditor.schedule, dates)}
                 remove={editedSchedule ? () => changeSchedule(() => removeTaskSchedule(scheduleEditor.id, editedSchedule)) : undefined} />}
-              {delivery && <ChainDeliverySummary delivery={delivery} runId={id} />}
+              {delivery && deliverySpansRuns(delivery, id) && <ChainDeliverySummary delivery={delivery} runId={id} />}
               <RunReview run={run} focus={focusReview} reviewItemId={reviewItemId} followups={conversation?.reviewFollowups} editable={status === 'succeeded' && !projectArchived && !iterationArchived} onSaved={accept}
                 onInspect={inspectReview} onContinue={status === 'succeeded' && !projectArchived && !iterationArchived ? continueRun : undefined} />
               <RunOverview run={run} onInspect={inspect} focus={focusReview && !run.reviewItems?.length} />
@@ -584,14 +603,39 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
                 if (!updated) throw new Error(failure || tr('run.retryHasNotStarted'))
                 setAttemptOverride(null)
               } : undefined} />}
-            {activeTab === 'files' && current && <FileChanges key={`${run.id}:${stageIndex}:${current.number}:${evidencePath ?? ''}`}
-              attempt={current} runId={run.id} stage={stageIndex} initialPath={evidencePath} />}
-            {activeTab === 'tools' && (history?.ready || toolFrames.length ? <ToolLogs frames={toolFrames} /> : <p role="status">{logMessage}</p>)}
-            {activeTab === 'test' && (current?.test ? <div className="test-detail"><div className="test-header"><Status status={current.test.code === 0 ? 'succeeded' : 'failed'} />
-              <span>{tr('run.exitCode')} {current.test.code ?? '—'}</span><span>{current.test.ms} ms</span>{current.test.signal && <span>{current.test.signal}</span>}</div>
-              <ErrorLine text={current.test.error ?? current.analysisError ?? ''} /><Transcript frames={(stageLog?.frames ?? emptyFrames).filter(frame => frame.kind === 'test_output')} />
-            </div> : <Empty icon={FlaskConical} title={tr('run.noTestResults')}>{tr('run.emptyTestsHint')}</Empty>)}
-            {activeTab === 'native' && (history?.ready || selectedLog?.raw ? <RawLog chunk={selectedLog?.raw} /> : <p role="status">{logMessage}</p>)}
+            {activeTab === 'files' && (current
+              ? <FileChanges key={`${run.id}:${stageIndex}:${current.number}:${evidencePath ?? ''}`}
+                  attempt={current} runId={run.id} stage={stageIndex} initialPath={evidencePath} />
+              : <Empty icon={FileDiff} title={tr('run.stageNotStarted')}
+                  action={filesStageIndex >= 0 && filesStageIndex !== stageIndex && (
+                    <button type="button" className="button compact" onClick={() => inspect(filesStageIndex, 'files')}>
+                      {tr('run.openStageResults', { stage: run.stages[filesStageIndex].name })}
+                    </button>)}>
+                  {tr('run.stageFilesHint')}
+                </Empty>)}
+            {activeTab === 'tools' && (history?.ready || toolFrames.length
+              ? <ToolLogs frames={toolFrames} viewSwitch={logViewSwitch} />
+              : <div className="log-view"><div className="log-toolbar">{logViewSwitch}</div><p role="status">{logMessage}</p></div>)}
+            {activeTab === 'test' && (current?.test ? <div className="test-detail">
+              <section className="output-card test-result-card">
+                <div className="test-header"><Status status={current.test.code === 0 ? 'succeeded' : 'failed'} />
+                  <span>{tr('run.exitCode')} {current.test.code ?? '—'}</span><span>{current.test.ms} ms</span>{current.test.signal && <span>{current.test.signal}</span>}</div>
+                <ErrorLine text={current.test.error ?? current.analysisError ?? ''} />
+                {testFrames.map(frame => <div className="test-output" key={frame.id}>
+                  <span className="test-output-title">{frame.title}</span>
+                  <pre className="console">{readable(frame.text ?? '')}</pre>
+                </div>)}
+              </section>
+            </div> : <Empty icon={FlaskConical} title={tr('run.noTestResults')}
+              action={testStageIndex >= 0 && testStageIndex !== stageIndex && (
+                <button type="button" className="button compact" onClick={() => inspect(testStageIndex, 'test')}>
+                  {tr('run.openStageResults', { stage: run.stages[testStageIndex].name })}
+                </button>)}>
+              {runsTests(stage) ? tr('run.emptyTestsHint') : tr('run.stageNoTestsHint')}
+            </Empty>)}
+            {activeTab === 'native' && (history?.ready || selectedLog?.raw
+              ? <RawLog chunk={selectedLog?.raw} viewSwitch={logViewSwitch} />
+              : <div className="log-view"><div className="log-toolbar">{logViewSwitch}</div><p role="status">{logMessage}</p></div>)}
         </RunExecutionPanel>
         {viewingLiveAttempt && liveAttempt?.implementationRunId && <a className="button compact" href={pageHash('runs', liveAttempt.implementationRunId)}>{tr('run.viewImplementationTask')}</a>}
         {viewingLiveAttempt && liveAttempt?.implementationError && <ErrorLine text={tr('run.couldNotStartImplementation') + liveAttempt.implementationError} />}

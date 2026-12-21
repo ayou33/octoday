@@ -6,7 +6,7 @@ import { setTaskAttentionResolved, taskAttention } from '../server/run/task-atte
 import { Store } from '../server/storage/index.ts'
 import type { Dispatch, Run, RunState } from '../shared/contracts.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
-import { deliveryLabel, deliveryPath, reviewImageId, taskAttentionPath } from '../shared/task-review.ts'
+import { deliveryLabel, deliveryPath, deliverySpansRuns, reviewImageId, taskAttentionPath } from '../shared/task-review.ts'
 import { readRoute } from '../src/routes.ts'
 import { taskNotificationPath } from '../shared/task-notifications.ts'
 import { harness } from './support.ts'
@@ -22,6 +22,18 @@ test('交付摘要跳过未配置人工验收的默认文案', () => {
   assert.equal(deliveryLabel({
     rootId: 'r', items: [{ id: 'i', text: '核对', runId: 'r', runStatus: 'succeeded' }], blockers: [],
   }), '人工验收 · 1 项待处理')
+})
+
+test('只有跨任务续改链路才单独展示任务链交付', () => {
+  const item = { id: 'i', text: '核对', runId: 'r', runStatus: 'succeeded' as const }
+  const blocker = { runId: 'r', stage: 0, attempt: 1, name: '检查', message: '文件未能核对', kind: 'files' as const }
+  assert.equal(deliverySpansRuns({ rootId: 'r', items: [item], blockers: [] }, 'r'), false)
+  assert.equal(deliverySpansRuns({ rootId: 'r', items: [], blockers: [] }, 'r'), false)
+  assert.equal(deliverySpansRuns({ rootId: 'r', items: [item], blockers: [blocker] }, 'r'), false)
+  assert.equal(deliverySpansRuns({ rootId: 'r', items: [{ ...item, runId: 'child' }], blockers: [] }, 'r'), true)
+  assert.equal(deliverySpansRuns({ rootId: 'r', items: [item], blockers: [] }, 'child'), true)
+  assert.equal(deliverySpansRuns({ rootId: 'r', items: [item], blockers: [] }, 'root'), true)
+  assert.equal(deliverySpansRuns({ rootId: 'r', items: [], blockers: [{ ...blocker, runId: 'child' }] }, 'r'), true)
 })
 
 test('用户验收贯穿草稿、提示词、证据和指定项续改，待办跟随当前处理任务', async t => {
