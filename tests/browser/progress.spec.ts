@@ -38,6 +38,33 @@ test('执行中的格式化回复直接在最终回复位置显示，结束后�
   assert.equal(await page.locator('.agent-progress-row').count(), 2)
 })
 
+test('执行中只有一条进度时也按执行进度时间线排版', { timeout: 60000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  await app.api('/config/engines/cursor-default', 'PUT', {
+    name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
+  })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '单条进度', directory: h.project })
+  const run = await app.api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: 'FIXTURE_PROGRESS_HOLD', start: true,
+  })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 844 } })
+  page.setDefaultTimeout(8000)
+  await page.goto(app.baseUrl + '/#/runs/' + run.id)
+  await page.getByRole('tab', { name: '执行过程', exact: true }).click()
+  const rows = page.locator('.agent-progress-row')
+  await rows.filter({ hasText: '先核对资料索引' }).waitFor()
+  assert.equal(await rows.count(), 1)
+  assert.equal((await page.locator('.agent-progress-count').innerText()).trim(), '1 条')
+  assert.equal(await page.locator('.agent-progress.is-live').count(), 1)
+  assert.equal(await page.locator('.transcript > .message-card .result-actions').count(), 1)
+  assert.equal(await page.locator('.agent-progress-head .result-actions').count(), 1)
+  const top = await page.locator('.agent-progress').evaluate(el => el.getBoundingClientRect().top)
+  await page.locator('.agent-reply-title').filter({ hasText: '最终回复' }).waitFor({ timeout: 20000 })
+  assert.equal(await rows.count(), 1)
+  assert.equal(await page.locator('.agent-progress.is-live').count(), 0)
+  assert.equal(await page.locator('.agent-progress').evaluate(el => el.getBoundingClientRect().top), top)
+})
+
 test('Cursor 进度仅折叠早期条目，保留完整下载和最终 Markdown', { timeout: 60000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', {

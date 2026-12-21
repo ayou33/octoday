@@ -98,6 +98,15 @@ function complete() {
         result(request, { stopReason: 'end_turn' })
         return
       }
+      if (prompt.includes('FIXTURE_PROGRESS_HOLD')) {
+        update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: '先核对资料索引。' } })
+        setTimeout(() => {
+          update({ sessionUpdate: 'tool_call', toolCallId: 'hold-progress', title: '检查', status: 'completed' })
+          update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: '核对完成。' } })
+          result(request, { stopReason: 'end_turn' })
+        }, 6000)
+        return
+      }
       if (prompt.includes('FIXTURE_REPLY_HOLD')) {
         for (const [index, step] of ['核对样式。', '核对布局。'].entries()) {
           update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: step } })

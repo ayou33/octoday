@@ -69,8 +69,9 @@ function plainProse(block: string) {
 }
 
 // Only infer pauses within plain prose. A tool boundary starts a new ACP message.
-export function progressParts({ text = '', stream }: Frame) {
-  if (!stream || stream.final === 0 || (stream.starts.length === 1 && stream.final === undefined)) return
+// A live turn shows even its first update as progress so later rows extend the same block.
+export function progressParts({ text = '', stream }: Frame, live = false) {
+  if (!stream || stream.final === 0 || (stream.starts.length === 1 && stream.final === undefined && !live)) return
   const end = stream.final ?? text.length
   const starts = stream.starts.filter(item => item.offset < end)
   const rows: { at: string; offset: number; text: string }[] = []
@@ -92,7 +93,7 @@ export function progressParts({ text = '', stream }: Frame) {
     rows.push({ offset, at, text: text.slice(offset, limit) })
     i = next
   }
-  if (rows.length < 2 && stream.final === undefined) return
+  if (rows.length < 2 && stream.final === undefined && !live) return
   return { rows, progress: text.slice(0, end), reply: text.slice(end) }
 }
 

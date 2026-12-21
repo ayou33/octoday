@@ -300,7 +300,7 @@ function UserInputCard({ input }: { input: TranscriptInput }) {
 
 function TimelineReply({ frame, final, pending, live }: { frame: Frame; final: boolean; pending: boolean; live: boolean }) {
   const [expanded, setExpanded] = useState(false)
-  const parts = progressParts(frame)
+  const parts = progressParts(frame, live)
   if (!parts) return <AgentResult text={frame.text ?? ''} final={final} pending={pending} />
   const { rows, progress, reply } = parts
   const hidden = Math.max(0, rows.length - 5)

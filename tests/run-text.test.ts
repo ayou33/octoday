@@ -298,4 +298,8 @@ test('ACP 只在完整句后停顿时分段，最终回复在整轮与单轮均�
     assert.equal(progressParts(timeline([chunk(1, prefix), chunk(2, '继续。')])[0]), undefined)
   }
   assert.equal(progressParts(timeline([chunk(1, '第一句。'), chunk(2, '第二句。'), event(3, 'turn', { text: reply }, 'finished')])[0]), undefined)
+  const first = timeline([event(1, 'turn', {}, 'started'), chunk(2, '先核对资料索引。')])[0]
+  assert.equal(progressParts(first), undefined)
+  assert.deepEqual(progressParts(first, true)?.rows.map(row => row.text), ['先核对资料索引。'])
+  assert.equal(progressParts(first, true)?.reply, '')
 })
