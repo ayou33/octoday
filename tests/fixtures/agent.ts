@@ -98,6 +98,18 @@ function complete() {
         result(request, { stopReason: 'end_turn' })
         return
       }
+      if (prompt.includes('FIXTURE_REPLY_HOLD')) {
+        for (const [index, step] of ['核对样式。', '核对布局。'].entries()) {
+          update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: step } })
+          update({ sessionUpdate: 'tool_call', toolCallId: 'hold-' + index, title: '检查', status: 'completed' })
+        }
+        update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: '已修复跳变。\n\n**结论**\n- 回复原位更新' } })
+        setTimeout(() => {
+          update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: '\n- 结束后只换标题' } })
+          result(request, { stopReason: 'end_turn' })
+        }, 6000)
+        return
+      }
       if (prompt.includes('FIXTURE_PROGRESS_ROWS')) {
         for (let i = 1; i <= 7; i++) {
           update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: '核对第' + i + '项。' } })

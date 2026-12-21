@@ -211,7 +211,8 @@ export class EngineSession {
     if (allow && !choice) return false
     const reply = choice ? request.answer({ choice }) : request.cancel
     this.rpc.reply(request.wireId, reply)
-    this.hooks.emit('system', allow ? '自动允许授权' : '自动拒绝授权', { text: request.interaction.title })
+    const { title, detail, fields } = request.interaction
+    this.hooks.emit('system', allow ? '自动允许授权' : '自动拒绝授权', { text: title, ...(detail && { detail }), ...(fields?.length && { fields }) })
     this.resolveRequest(request.interaction.id)
     return true
   }

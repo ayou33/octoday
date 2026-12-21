@@ -11,7 +11,7 @@ export const readable = (value: string) => value.replace(/\x1b\[[0-?]*[ -/]*[@-~
 type Boundary = { offset: number; at: string; tool?: boolean }
 type Stream = { starts: Boundary[]; lastAt: string; final?: number }
 
-export type Frame = { stream?: Stream; id: number; kind: RunEvent['kind'] | 'cursor_plan'; title: string; data: RecordData; text?: string; occurrences?: number }
+export type Frame = { stream?: Stream; id: number; kind: RunEvent['kind'] | 'cursor_plan'; title: string; data: RecordData; text?: string; occurrences?: number; segment?: 'progress' | 'reply' }
 
 export function cursorPlanApproval(event: RunEvent, seen?: ReadonlySet<string>) {
   if (event.kind !== 'state') return undefined
@@ -23,7 +23,8 @@ export function transcriptMessages(frames: Frame[]) {
   const grouped: Frame[] = []
   for (const frame of frames) {
     if (frame.kind === 'agent_item' || frame.kind === 'test_output') continue
-    const key = JSON.stringify([frame.kind, frame.title, frame.text ?? '', frame.kind === 'test_result' ? frame.data.code : undefined])
+    const key = JSON.stringify([frame.kind, frame.title, frame.text ?? '', frame.kind === 'test_result' ? frame.data.code : undefined,
+      frame.kind === 'system' ? [frame.data.detail, frame.data.fields] : undefined])
     const firstIndex = firstByMessage.get(key)
     if (firstIndex === undefined) {
       firstByMessage.set(key, grouped.length)
@@ -62,6 +63,11 @@ function mergeItemData(previous: RecordData, next: RecordData): RecordData {
   return merged
 }
 
+function plainProse(block: string) {
+  const prose = block.replace(/`[^`]*`/g, 'code')
+  return !block.includes('``') && !prose.includes('`') && !/[\r\n]/.test(block) && !/[*_~<>[\]#|\\]/.test(prose) && !/^(?: {4}|\t| *[-+] | *\d+[.)] )/.test(block)
+}
+
 // Only infer pauses within plain prose. A tool boundary starts a new ACP message.
 export function progressParts({ text = '', stream }: Frame) {
   if (!stream || stream.final === 0 || (stream.starts.length === 1 && stream.final === undefined)) return
@@ -72,9 +78,7 @@ export function progressParts({ text = '', stream }: Frame) {
     let next = i + 1
     while (next < starts.length && !starts[next].tool) next++
     const limit = starts[next]?.offset ?? end
-    const block = text.slice(starts[i].offset, limit)
-    const prose = block.replace(/`[^`]*`/g, 'code')
-    const plain = !block.includes('``') && !prose.includes('`') && !/[\r\n]/.test(block) && !/[*_~<>[\]#|\\]/.test(prose) && !/^(?: {4}|\t| *[-+] | *\d+[.)] )/.test(block)
+    const plain = plainProse(text.slice(starts[i].offset, limit))
     let offset = starts[i].offset
     let at = starts[i].at
     let ticks = 0
@@ -90,6 +94,136 @@ export function progressParts({ text = '', stream }: Frame) {
   }
   if (rows.length < 2 && stream.final === undefined) return
   return { rows, progress: text.slice(0, end), reply: text.slice(end) }
+}
+
+const approvalFrame = (frame: Frame) => frame.kind === 'system' && automaticApprovalNames.has(frame.title)
+
+// While a turn is live, a formatted block after the last tool call is most likely the reply being written.
+function replyOffset({ text = '', stream }: Frame, live: boolean) {
+  if (!stream) return undefined
+  if (stream.final !== undefined) return stream.final
+  if (!live) return undefined
+  const offset = stream.starts.findLast(item => item.tool)?.offset ?? 0
+  return plainProse(text.slice(offset).trim()) ? undefined : offset
+}
+
+// Approvals arriving mid-turn do not break the agent text, so they sit after the whole message.
+// Keep progress in place and move the reply after those approvals, so it does not jump when the turn settles.
+export function placeReplies(frames: Frame[], liveId?: number): Frame[] {
+  const placed: Frame[] = []
+  for (let i = 0; i < frames.length; i++) {
+    const frame = frames[i]
+    const offset = frame.kind === 'agent_text' && frame.text ? replyOffset(frame, frame.id === liveId) : undefined
+    if (offset === undefined || offset >= frame.text!.length) {
+      placed.push(frame)
+      continue
+    }
+    if (offset > 0) placed.push({ ...frame, text: frame.text!.slice(0, offset), stream: { ...frame.stream!, final: offset }, segment: 'progress', occurrences: undefined })
+    while (i + 1 < frames.length && approvalFrame(frames[i + 1])) placed.push(frames[++i])
+    placed.push({ ...frame, text: frame.text!.slice(offset), stream: undefined, segment: 'reply' })
+  }
+  return placed
+}
+
+export type ApprovalDetail = { detail: string; fields: { label: string; value: string; code: boolean }[] }
+
+export function approvalDetail(frame: Frame): ApprovalDetail | undefined {
+  if (!approvalFrame(frame)) return undefined
+  const detail = textOf(frame.data.detail)
+  const fields = (Array.isArray(frame.data.fields) ? frame.data.fields : []).map(details).flatMap(field =>
+    textOf(field.label) && textOf(field.value) ? [{ label: textOf(field.label), value: textOf(field.value), code: field.code === true }] : [])
+  return detail || fields.length ? { detail, fields } : undefined
+}
+
+const foldableSystemTitles = new Set(['连接 Agent', '连接 API', '等待 Agent 会话响应', '收到 Agent 历史回放'])
+const stageStartTitle = '阶段开始'
+
+function systemOutcome(frame: Frame) {
+  if (frame.kind !== 'system' || !frame.title.startsWith('Agent 会话请求')) return undefined
+  return frame.title.slice('Agent 会话请求'.length)
+}
+
+function stageStartFrame(frame: Frame) {
+  return frame.kind === 'system' && frame.title === stageStartTitle
+}
+
+// Older approval logs only carry a generic title, so folding them would hide nothing worth expanding.
+function foldableSystemFrame(frame: Frame) {
+  if (frame.kind !== 'system') return false
+  if (frame.title === '自动允许授权') return !!approvalDetail(frame)
+  return foldableSystemTitles.has(frame.title) || systemOutcome(frame) !== undefined
+}
+
+export type SystemLogView =
+  | { kind: 'system-log'; key: string; frames: Frame[]; abnormal: boolean }
+  | { kind: 'frame'; frame: Frame }
+
+export function groupSystemLogs(frames: Frame[]): SystemLogView[] {
+  const views: SystemLogView[] = []
+  for (const frame of frames) {
+    const stageStart = stageStartFrame(frame)
+    if (!stageStart && !foldableSystemFrame(frame)) {
+      views.push({ kind: 'frame', frame })
+      continue
+    }
+    const previous = views.at(-1)
+    if (!stageStart && previous?.kind === 'system-log') previous.frames.push(frame)
+    else views.push({ kind: 'system-log', key: `system-log-${frame.id}`, frames: [frame], abnormal: false })
+  }
+  return views.map(view => {
+    if (view.kind !== 'system-log') return view
+    // A stage start without connection logs reads better as a plain notice than as a one-item fold.
+    if (view.frames.length === 1 && stageStartFrame(view.frames[0])) return { kind: 'frame', frame: view.frames[0] }
+    view.abnormal = view.frames.some(frame => {
+      const outcome = systemOutcome(frame)
+      return outcome !== undefined && outcome !== '已响应'
+    })
+    return view
+  })
+}
+
+export type SystemLogSummary = {
+  stage?: string
+  engine?: string
+  outcome?: string
+  elapsedMs?: number
+  historyUpdates?: number
+  waiting: boolean
+  approvals: number
+}
+
+export function systemLogSummary(frames: Frame[]): SystemLogSummary {
+  let stage = ''
+  let engine = ''
+  let outcome: string | undefined
+  let elapsedMs: number | undefined
+  let historyUpdates: number | undefined
+  let waiting = false
+  let approvals = 0
+  for (const frame of frames) {
+    if (frame.kind !== 'system') continue
+    if (frame.title === stageStartTitle) stage = frame.text ?? stage
+    else if (frame.title === '连接 Agent' || frame.title === '连接 API') engine = frame.text ?? engine
+    else if (frame.title === '等待 Agent 会话响应') waiting = true
+    else if (frame.title === '自动允许授权') approvals += frame.occurrences ?? 1
+    else {
+      const next = systemOutcome(frame)
+      if (next === undefined) continue
+      outcome = next
+      waiting = false
+      if (typeof frame.data.elapsedMs === 'number') elapsedMs = frame.data.elapsedMs
+      if (typeof frame.data.historyUpdates === 'number') historyUpdates = frame.data.historyUpdates
+    }
+  }
+  return {
+    ...(stage && { stage }),
+    ...(engine && { engine }),
+    ...(outcome !== undefined && { outcome }),
+    ...(elapsedMs !== undefined && { elapsedMs }),
+    ...(historyUpdates !== undefined && { historyUpdates }),
+    waiting,
+    approvals,
+  }
 }
 
 export function createTimeline() {

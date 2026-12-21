@@ -299,7 +299,9 @@ export class ModelApiSession implements Session {
   private async permit(path: string, replacing: boolean, change: Interaction['change']) {
     if (this.approvalMode !== 'manual') {
       const allow = this.approvalMode === 'auto-approve'
-      this.hooks.emit('system', allow ? '自动允许授权' : '自动拒绝授权', { text: path })
+      this.hooks.emit('system', allow ? '自动允许授权' : '自动拒绝授权', {
+        text: path, detail: replacing ? '更新项目文件' : '创建项目文件', fields: [{ label: '路径', value: path, code: true }],
+      })
       return allow
     }
     const id = randomUUID()

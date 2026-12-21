@@ -55,6 +55,10 @@ test('任务执行栏拆出执行器与任务类型，悬停显示模型配置�
   const metaNumeric = await page.locator('.run-exec-meta').evaluate(node => getComputedStyle(node).fontVariantNumeric)
   assert.match(metaNumeric, /tabular-nums/)
   await page.getByRole('tab', { name: '执行过程' }).click()
+  const logGroup = page.locator('.transcript .system-log-group').first()
+  await logGroup.waitFor()
+  assert.equal(await logGroup.evaluate(el => (el as HTMLDetailsElement).open), false)
+  await logGroup.locator(':scope > summary').click()
   await page.locator('.transcript .system-event').first().waitFor()
   const systemChrome = await page.locator('.transcript').evaluate(root => {
     const events = [...root.querySelectorAll('.system-event')]
@@ -120,6 +124,7 @@ test('思考摘要折叠时显示纯文本预览，展开后形成清晰卡片�
   const thought = page.locator('.transcript details.event-thought').filter({ hasText: '思考摘要' })
   await thought.waitFor()
   assert.equal(await thought.locator(':scope > summary svg.lucide-brain').count(), 1)
+  assert.equal(await thought.locator(':scope > summary .fold-chevron').count(), 1)
   assert.equal(await thought.locator(':scope > summary code').count(), 0)
   assert.equal(await thought.locator(':scope > summary').evaluate(node => getComputedStyle(node, '::before').content), 'none')
   const preview = thought.locator(':scope > summary .event-summary-text')
@@ -165,7 +170,7 @@ test('思考摘要折叠时显示纯文本预览，展开后形成清晰卡片�
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 })
 
-test('执行过程的 Agent 回复底部提供带文字的下载与复制操作', { timeout: 30_000 }, async t => {
+test('执行过程的最终回复标题右侧提供图标下载与复制操作', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
@@ -180,12 +185,15 @@ test('执行过程的 Agent 回复底部提供带文字的下载与复制操作'
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto(`${app.baseUrl}/#/runs/${run.id}`)
   await page.getByRole('tab', { name: '执行过程', exact: true }).click()
-  const actions = page.locator('.transcript .result-actions')
+  const actions = page.locator('.transcript .agent-reply-head .result-actions')
   await actions.waitFor()
+  assert.equal(await page.locator('.transcript .agent-reply-title').count(), 1)
   const download = actions.getByRole('button', { name: '下载回复', exact: true })
   const copy = actions.getByRole('button', { name: '复制回复', exact: true })
-  assert.equal((await download.innerText()).trim(), '下载回复')
-  assert.equal((await copy.innerText()).trim(), '复制回复')
+  assert.equal(await download.getAttribute('title'), '下载回复')
+  assert.equal(await copy.getAttribute('title'), '复制回复')
+  assert.equal((await download.innerText()).trim(), '')
+  assert.equal((await copy.innerText()).trim(), '')
   assert.equal(await download.locator('svg.lucide-download').count(), 1)
   assert.equal(await copy.locator('svg.lucide-copy').count(), 1)
 

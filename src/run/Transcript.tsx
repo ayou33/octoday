@@ -12,10 +12,11 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { splitHandoff } from '../../shared/continuations.ts'
 import type { Handoff } from '../../shared/continuations.ts'
-import { details, progressParts, readable, textOf } from './log/run-text.ts'
-import type { Frame, RecordData } from './log/run-text.ts'
+import { approvalDetail, details, groupSystemLogs, placeReplies, progressParts, readable, systemLogSummary, textOf } from './log/run-text.ts'
+import type { Frame, RecordData, SystemLogView } from './log/run-text.ts'
 import type { RunActivity } from './log/run-log.ts'
 import { ThreeBodyIcon } from './ThreeBodyIcon.tsx'
+import { FoldChevron } from '../components/ui.tsx'
 
 export type ExpandSignal = { version: number; open: boolean }
 
@@ -151,6 +152,7 @@ function AgentItem({ frame, expandSignal }: { frame: Frame; expandSignal?: Expan
         ? <span className="ellipsis event-summary-text">{summaryName}</span>
         : <code className="ellipsis">{summaryName}</code>)}
       {statusInfo && <span className={`chip${statusInfo.tone ? ` ${statusInfo.tone}` : ''}`}>{statusInfo.label}</span>}
+      <FoldChevron />
     </summary>
     {thoughtText && <div className="thought-body"><MessageText text={readable(thoughtText)} /></div>}
     {planItems.length > 0 && <ul className="plan-item-list">
@@ -173,35 +175,38 @@ function AgentItem({ frame, expandSignal }: { frame: Frame; expandSignal?: Expan
     </div>}
     {output && <pre className="console">{readable(output)}</pre>}
     {hasStructured
-      ? <details className="event-raw-toggle"><summary>{tr('run.rawPayload')}</summary><pre>{JSON.stringify(data, null, 2)}</pre></details>
+      ? <details className="event-raw-toggle"><summary>{tr('run.rawPayload')}<FoldChevron /></summary><pre>{JSON.stringify(data, null, 2)}</pre></details>
       : <pre>{JSON.stringify(data, null, 2)}</pre>}
   </details>
 }
 
-function DownloadButton({ filename, text, label }: { filename: string; text: string; label?: string }) {
+function DownloadButton({ filename, text, label, hideLabel = false, iconSize = 13 }: {
+  filename: string; text: string; label?: string; hideLabel?: boolean; iconSize?: number
+}) {
   const title = `${tr('components.downloads')} ${filename}`
-  return <button type="button" className="result-download" title={title} aria-label={label ?? title}
-    onClick={() => downloadText(filename, text)}>
-    <Download size={13} aria-hidden="true" />{label}
+  const icon = hideLabel || !label
+  const name = label ?? title
+  return <button type="button" className={`result-download${icon ? ' result-icon-action' : ''}`}
+    title={icon ? name : title} aria-label={name} onClick={() => downloadText(filename, text)}>
+    <Download size={iconSize} aria-hidden="true" />{!icon && label}
   </button>
 }
 
 function ReplyActions({ filename, text, progress }: { filename: string; text: string; progress?: boolean }) {
   const [failed, setFailed] = useState(false)
-  return <>
-    <div className="action-row result-actions">
-      <DownloadButton filename={filename} text={text} label={progress ? tr('run.downloadProgress') : tr('run.downloadReply')} />
-      <CopyButton text={text} label={progress ? tr('run.copyProgress') : tr('run.copyReply')} title={progress ? tr('run.copyProgress') : tr('run.copyReply')} className="result-download"
-        onStart={() => setFailed(false)} onError={() => setFailed(true)} />
-    </div>
+  const copyLabel = progress ? tr('run.copyProgress') : tr('run.copyReply')
+  return <div className="action-row result-actions" role="group" aria-label={progress ? tr('run.progressActions') : tr('run.replyActions')}>
+    <DownloadButton filename={filename} text={text} label={progress ? tr('run.downloadProgress') : tr('run.downloadReply')} hideLabel iconSize={14} />
+    <CopyButton text={text} label={copyLabel} title={copyLabel} className="result-download result-icon-action"
+      iconSize={14} hideLabel onStart={() => setFailed(false)} onError={() => setFailed(true)} />
     {failed && <span role="alert">{tr('run.replyClipboardFailure')}</span>}
-  </>
+  </div>
 }
 
 function SnippetActions({ language, text }: { language: string; text: string }) {
   return <span className="result-snippet-actions">
     <DownloadButton filename={snippetName(language)} text={text} />
-    <CopyButton text={text} label={tr('run.copyCode')} title={tr('run.copyCode')} className="result-download"
+    <CopyButton text={text} label={tr('run.copyCode')} title={tr('run.copyCode')} className="result-download result-icon-action"
       iconSize={13} hideLabel onError={() => undefined} />
   </span>
 }
@@ -235,7 +240,7 @@ export function MessageText({ text, filename, snippetDownloads = !!filename }: {
 }
 
 export function HandoffSummary({ handoff }: { handoff: Handoff }) {
-  return <details className="event-item"><summary>{tr('run.handoff')}</summary>
+  return <details className="event-item"><summary>{tr('run.handoff')}<FoldChevron /></summary>
     <dl className="project-facts handoff-facts">
       {[[tr('common.completed'), handoff.changes], [tr('run.constraints'), handoff.constraints], [tr('run.relevantFiles'), handoff.files], [tr('run.verification'), handoff.verification]].map(([label, value]) =>
         <div key={label}><dt>{label}</dt><dd>{value || tr('run.notRecorded')}</dd></div>)}
@@ -255,13 +260,19 @@ export function ProposalContent({ text }: { text: string }) {
   </div>
 }
 
-export function AgentResult({ text, handoff }: { text: string; handoff?: Handoff }) {
+export function AgentResult({ text, handoff, final = false, pending = false }: { text: string; handoff?: Handoff; final?: boolean; pending?: boolean }) {
   const output = splitHandoff(readable(text))
   const summary = handoff ?? output.handoff
   const proposal = proposalBody(output.text)
-  return <div className="agent-result">
+  const reply = final || pending
+  const showHead = reply && !!output.text && !proposal
+  return <div className={`agent-result${reply ? ' agent-reply' : ''}`}>
+    {showHead && <div className="agent-reply-head">
+      <strong className="agent-reply-title">{final ? tr('run.finalReply') : tr('run.replyInProgress')}</strong>
+      {final && <ReplyActions filename={tr('run.replyMd')} text={output.text} />}
+    </div>}
     {proposal ? <section className="proposal-card"><strong>{tr('run.implementProposal')}</strong><ProposalContent text={proposal} /></section>
-      : output.text && <MessageText text={output.text} filename={tr('run.replyMd')} />}
+      : output.text && <MessageText text={output.text} snippetDownloads filename={reply ? undefined : tr('run.replyMd')} />}
     {summary && <HandoffSummary handoff={summary} />}
   </div>
 }
@@ -271,21 +282,26 @@ const activityLabels: Record<RunActivity, string> = { get thinking() { return tr
 export type TranscriptInput = { text: string; runId: string; goalImages?: InlineImage[] }
 
 function UserInputCard({ input }: { input: TranscriptInput }) {
-  return <div className="message-card message-card--user">
-    <span className="message-user-icon" aria-hidden="true"><User size={14} /></span>
-    <div className="user-input">
+  const preview = input.text.replace(/\s+/g, ' ').trim()
+  return <details className="user-input">
+    <summary>
+      <User size={14} aria-hidden="true" />
       <strong className="user-input-label">{tr('run.userInput')}</strong>
+      {preview && <span className="user-input-preview">{preview}</span>}
+      <FoldChevron />
+    </summary>
+    <div className="user-input-body">
       {input.goalImages?.length
         ? <RichTextContent value={taskGoalValue({ id: input.runId, goal: input.text, goalImages: input.goalImages })} />
         : <MessageText text={input.text} />}
     </div>
-  </div>
+  </details>
 }
 
-function TimelineReply({ frame }: { frame: Frame }) {
+function TimelineReply({ frame, final, pending, live }: { frame: Frame; final: boolean; pending: boolean; live: boolean }) {
   const [expanded, setExpanded] = useState(false)
   const parts = progressParts(frame)
-  if (!parts) return <AgentResult text={frame.text ?? ''} />
+  if (!parts) return <AgentResult text={frame.text ?? ''} final={final} pending={pending} />
   const { rows, progress, reply } = parts
   const hidden = Math.max(0, rows.length - 5)
   const locale = currentLocale().locale
@@ -296,35 +312,102 @@ function TimelineReply({ frame }: { frame: Frame }) {
     return Number.isFinite(parsed) ? Math.floor(parsed / 60_000) : undefined
   }
   return <div className="agent-result">
-    <div className="agent-progress">
-      {hidden > 0 && <button type="button" className="agent-progress-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-        <ChevronRight size={13} aria-hidden="true" />
-        {expanded ? tr('run.collapseProgress') : tr('run.earlierProgress', { count: hidden.toLocaleString(locale) })}
-      </button>}
-      {visibleRows.map((row, index) => {
-        const minute = minuteOf(row.at)
-        const repeated = index > 0 && minute !== undefined && minute === minuteOf(visibleRows[index - 1].at)
-        return <div className="agent-progress-row" key={row.offset}>
-          <time dateTime={row.at}>{minute === undefined ? '' : repeated ? <span className="agent-progress-dot" aria-hidden="true" /> : clock.format(new Date(row.at))}</time>
-          <MessageText text={readable(row.text)} snippetDownloads />
-        </div>
-      })}
-      <ReplyActions progress filename="progress.md" text={progress} />
+    <div className={live ? 'agent-progress is-live' : 'agent-progress'}>
+      <div className="agent-progress-head">
+        <strong className="agent-progress-title">{tr('run.progressTitle')}</strong>
+        <span className="agent-progress-count">{tr('run.progressCount', { count: rows.length.toLocaleString(locale) })}</span>
+        {hidden > 0 && <button type="button" className="agent-progress-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          <ChevronRight size={13} aria-hidden="true" />
+          {expanded ? tr('run.collapseProgress') : tr('run.earlierProgress', { count: hidden.toLocaleString(locale) })}
+        </button>}
+        <ReplyActions progress filename="progress.md" text={progress} />
+      </div>
+      <div className="agent-progress-rows">
+        {visibleRows.map((row, index) => {
+          const minute = minuteOf(row.at)
+          const repeated = index > 0 && minute !== undefined && minute === minuteOf(visibleRows[index - 1].at)
+          return <div className="agent-progress-row" key={row.offset}>
+            <time dateTime={row.at}>{minute === undefined ? '' : repeated ? <span className="agent-progress-dot" aria-hidden="true" /> : clock.format(new Date(row.at))}</time>
+            <span className="agent-progress-node" aria-hidden="true" />
+            <div className="agent-progress-content"><MessageText text={readable(row.text)} snippetDownloads /></div>
+          </div>
+        })}
+      </div>
     </div>
-    {reply && <AgentResult text={reply} />}
+    {reply && <AgentResult text={reply} final={final} />}
   </div>
 }
 
+function SystemEventRow({ frame }: { frame: Frame }) {
+  const method = textOf(frame.data.method)
+  const count = frame.occurrences && <span className="message-count" title={tr('run.occurrences', { count: frame.occurrences })}>x{frame.occurrences}</span>
+  const approval = approvalDetail(frame)
+  return <div className="system-event" data-method={method || undefined}>
+    <span className="system-event-mark" aria-hidden="true"><Activity size={14} /></span>
+    <div className="system-event-body"><strong>{frame.title}</strong><span>{approval?.detail || frame.text}</span>{count}
+      {!!approval?.fields.length && <dl className="system-event-fields">{approval.fields.map(({ label, value, code }) =>
+        <div key={label}><dt>{label}</dt><dd className={code ? 'mono' : undefined}>{value}</dd></div>)}</dl>}
+    </div>
+  </div>
+}
+
+function systemLogSummaryText(frames: Frame[]) {
+  const summary = systemLogSummary(frames)
+  const engine = summary.engine || 'Agent'
+  const locale = currentLocale().locale
+  const approvals = summary.approvals
+    ? tr('run.autoApprovedCount', { count: summary.approvals.toLocaleString(locale) })
+    : ''
+  let text = ''
+  if (summary.waiting) text = summary.engine ? tr('run.sessionWaiting', { engine: summary.engine }) : tr('run.sessionWaitingGeneric')
+  else if (summary.outcome && summary.outcome !== '已响应') {
+    text = summary.outcome === '超时' ? tr('run.sessionTimeout', { engine })
+      : summary.outcome === '失败' ? tr('run.sessionFailed', { engine })
+      : summary.outcome === '已取消' ? tr('run.sessionCancelled', { engine })
+      : tr('run.sessionOutcome', { engine, outcome: summary.outcome })
+  } else if (summary.outcome === '已响应' || summary.engine) {
+    text = summary.engine ? tr('run.sessionConnected', { engine: summary.engine }) : tr('run.sessionConnectedGeneric')
+    if (summary.elapsedMs !== undefined) text += ' · ' + tr('run.sessionElapsed', { seconds: (summary.elapsedMs / 1000).toFixed(2) })
+    if (summary.historyUpdates !== undefined) text += ' · ' + tr('run.sessionReplayUpdates', { count: summary.historyUpdates.toLocaleString(locale) })
+  }
+  const parts = [summary.stage, text, approvals].filter(Boolean)
+  return parts.length ? parts.join(' · ') : tr('run.sessionLog')
+}
+
+function SystemLogGroup({ view }: { view: Extract<SystemLogView, { kind: 'system-log' }> }) {
+  const [open, setOpen] = useState(view.abnormal)
+  useEffect(() => { if (view.abnormal) setOpen(true) }, [view.abnormal])
+  return <details className={`system-log-group${view.abnormal ? ' is-abnormal' : ''}`} open={open}
+    onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>
+      <Activity size={14} aria-hidden="true" />
+      <span>{systemLogSummaryText(view.frames)}</span>
+      <FoldChevron />
+    </summary>
+    <div className="system-log-group-body">
+      {view.frames.map(frame => <SystemEventRow key={frame.id} frame={frame} />)}
+    </div>
+  </details>
+}
+
 export function Transcript({ frames, expandSignal, activity, compact, input }: { frames: Frame[]; expandSignal?: ExpandSignal; activity?: RunActivity; compact?: boolean; input?: TranscriptInput }) {
-  return <div className={compact ? 'transcript transcript--compact' : 'transcript'}>{input && <UserInputCard input={input} />}{frames.map(frame => {
+  const lastAgentId = frames.findLast(frame => frame.kind === 'agent_text' && !!frame.text)?.id
+  const finalAgentId = activity ? undefined : lastAgentId
+  const liveAgentId = activity ? lastAgentId : undefined
+  const views = groupSystemLogs(placeReplies(frames, liveAgentId))
+  return <div className={compact ? 'transcript transcript--compact' : 'transcript'}>{input && <UserInputCard key={`${input.runId}:${input.text}`} input={input} />}{views.map(view => {
+    if (view.kind === 'system-log') return <SystemLogGroup key={view.key} view={view} />
+    const frame = view.frame
     const count = frame.occurrences && <span className="message-count" title={tr('run.occurrences', { count: frame.occurrences })}>x{frame.occurrences}</span>
     if (frame.kind === 'cursor_plan' && frame.text) return <details className="event-item transcript-entry transcript-plan" key={frame.id}>
-      <summary><ClipboardList size={14} /><strong>{tr('run.implementProposal')}</strong><span>{frame.title}</span>{count}</summary>
+      <summary><ClipboardList size={14} /><strong>{tr('run.implementProposal')}</strong><span>{frame.title}</span>{count}<FoldChevron /></summary>
       <ProposalContent text={frame.text} />
     </details>
-    if (frame.kind === 'agent_text') return frame.text && <div className="message-card" key={frame.id}>
+    if (frame.kind === 'agent_text') return frame.text && <div className="message-card" key={frame.segment ? `${frame.id}-${frame.segment}` : frame.id}>
       <span className="message-agent-icon" role="img" aria-label="Agent" title="Agent"><Bot size={14} aria-hidden="true" /></span>
-      <TimelineReply frame={frame} />{count}
+      <TimelineReply frame={frame} final={frame.id === finalAgentId && frame.segment !== 'progress'}
+        pending={frame.id === liveAgentId && frame.segment === 'reply'}
+        live={frame.id === liveAgentId && frame.stream?.final === undefined} />{count}
     </div>
     if (frame.kind === 'agent_item') return <AgentItem key={frame.id} frame={frame} expandSignal={expandSignal} />
     if (frame.kind === 'test_output') return <div className="output-card" key={frame.id}><span>{frame.title}</span><pre className="console">{readable(frame.text ?? '')}</pre></div>
@@ -337,13 +420,9 @@ export function Transcript({ frames, expandSignal, activity, compact, input }: {
       </div>
     </div>
     if (frame.kind === 'input') return <details className="event-item transcript-entry transcript-input" key={frame.id}>
-      <summary><Send size={14} /><strong>{frame.title}</strong>{count}</summary><pre>{frame.text}</pre>
+      <summary><Send size={14} /><strong>{frame.title}</strong>{count}<FoldChevron /></summary><pre>{frame.text}</pre>
     </details>
-    const method = textOf(frame.data.method)
-    return <div className="system-event" data-method={method || undefined} key={frame.id}>
-      <span className="system-event-mark" aria-hidden="true"><Activity size={14} /></span>
-      <div className="system-event-body"><strong>{frame.title}</strong><span>{frame.text}</span>{count}</div>
-    </div>
+    return <SystemEventRow key={frame.id} frame={frame} />
   })}
     {activity && <div className="transcript-activity" role="status"><ThreeBodyIcon />{activityLabels[activity]}</div>}
   </div>

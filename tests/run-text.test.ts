@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { RunEvent } from '../shared/contracts.ts'
 import { createRunLog, stageLogKey, turnLogKey } from '../src/run/log/run-log.ts'
-import { createTimeline, progressParts, timeline, transcriptMessages } from '../src/run/log/run-text.ts'
+import { approvalDetail, createTimeline, groupSystemLogs, placeReplies, progressParts, systemLogSummary, timeline, transcriptMessages } from '../src/run/log/run-text.ts'
 
 function event(seq: number, kind: RunEvent['kind'], data: unknown, name = ''): RunEvent {
   return { seq, kind, data, stageIndex: 0, attempt: 1, at: '', name }
@@ -77,6 +77,64 @@ test('流式片段按消息合并，最终消息替换同 id 的片段', () => {
   assert.deepEqual(frames.map(frame => frame.id), [11, 12, 13, 14])
   assert.equal(frames[1].text, '报名表单')
   assert.equal(frames[3].text, '报名表单已完成')
+})
+
+test('常规连接系统日志合并为可展开分组，异常结果标记为展开', () => {
+  const frames = timeline([
+    event(1, 'system', { text: '任务执行 · 第 1 次尝试' }, '阶段开始'),
+    event(2, 'system', { text: 'Cursor' }, '连接 Agent'),
+    event(3, 'system', { method: 'session/load', text: 'Cursor · session/load · 上限 60 秒' }, '等待 Agent 会话响应'),
+    event(4, 'system', { method: 'session/load', elapsedMs: 1200, text: '首条更新在第 1.20 秒到达' }, '收到 Agent 历史回放'),
+    event(5, 'system', { method: 'session/load', elapsedMs: 4610, historyUpdates: 374, text: 'session/load · 4.61 秒' }, 'Agent 会话请求已响应'),
+    event(6, 'input', { text: '任务' }, '发送给 Agent 的任务上下文'),
+    event(7, 'system', { text: 'Cursor 权限请求', detail: '运行构建', fields: [{ label: '命令', value: 'pnpm build', code: true }] }, '自动允许授权'),
+    event(8, 'system', { text: 'Codex 权限请求', detail: '读取资料' }, '自动允许授权'),
+    event(9, 'system', { text: '停止' }, '自动拒绝授权'),
+  ])
+  const views = groupSystemLogs(frames)
+  assert.deepEqual(views.map(view => view.kind), ['system-log', 'frame', 'system-log', 'frame'])
+  const connection = views[0]
+  assert.ok(connection.kind === 'system-log' && !connection.abnormal)
+  assert.equal(connection.frames.length, 5)
+  assert.deepEqual(systemLogSummary(connection.frames), {
+    stage: '任务执行 · 第 1 次尝试', engine: 'Cursor', outcome: '已响应', elapsedMs: 4610, historyUpdates: 374, waiting: false, approvals: 0,
+  })
+  const approvals = views[2]
+  assert.ok(approvals.kind === 'system-log' && !approvals.abnormal)
+  assert.deepEqual(systemLogSummary(approvals.frames), { waiting: false, approvals: 2 })
+  assert.deepEqual(approvalDetail(approvals.frames[0]), { detail: '运行构建', fields: [{ label: '命令', value: 'pnpm build', code: true }] })
+  const legacy = groupSystemLogs(transcriptMessages(timeline([
+    event(20, 'system', { text: 'Cursor 权限请求' }, '自动允许授权'),
+    event(21, 'system', { text: 'Cursor 权限请求' }, '自动允许授权'),
+  ])))
+  assert.deepEqual(legacy.map(view => view.kind), ['frame'])
+  assert.ok(legacy[0].kind === 'frame' && legacy[0].frame.occurrences === 2 && !approvalDetail(legacy[0].frame))
+  const distinct = transcriptMessages(timeline([
+    event(22, 'system', { text: 'Cursor 权限请求', detail: '运行构建' }, '自动允许授权'),
+    event(23, 'system', { text: 'Cursor 权限请求', detail: '读取文件' }, '自动允许授权'),
+  ]))
+  assert.equal(distinct.length, 2)
+  const [failed] = groupSystemLogs(timeline([
+    event(9, 'system', { method: 'session/load', elapsedMs: 5000, text: 'session/load · 5.00 秒' }, 'Agent 会话请求超时'),
+  ]))
+  assert.ok(failed.kind === 'system-log' && failed.abnormal)
+  assert.equal(systemLogSummary(failed.frames).outcome, '超时')
+  const [waiting] = groupSystemLogs(timeline([
+    event(10, 'system', { text: 'Cursor' }, '连接 Agent'),
+    event(11, 'system', { text: 'Cursor · session/new · 上限 60 秒' }, '等待 Agent 会话响应'),
+  ]))
+  assert.ok(waiting.kind === 'system-log' && !waiting.abnormal)
+  assert.equal(systemLogSummary(waiting.frames).waiting, true)
+  const stageOnly = groupSystemLogs(timeline([
+    event(12, 'system', { text: '自动验证 · 第 1 次尝试' }, '阶段开始'),
+    event(13, 'system', { text: 'pnpm test' }, '执行测试命令'),
+    event(14, 'system', { text: '任务执行 · 第 2 次尝试' }, '阶段开始'),
+    event(15, 'system', { text: 'Cursor' }, '连接 Agent'),
+  ]))
+  assert.deepEqual(stageOnly.map(view => view.kind), ['frame', 'frame', 'system-log'])
+  const retry = stageOnly[2]
+  assert.ok(retry.kind === 'system-log')
+  assert.equal(systemLogSummary(retry.frames).stage, '任务执行 · 第 2 次尝试')
 })
 
 test('自动授权记录保留在时间线中，同一条 Agent 正文保持连续', () => {
@@ -183,6 +241,42 @@ test('日志投影记录每轮用户输入，供执行过程开头显示', () =>
   assert.deepEqual(second.logs.get(stageLogKey(0, 1))?.input, { text: '首次目标', goal: true })
   assert.deepEqual(second.logs.get(turnLogKey(4))?.input, { text: '补充要求', goal: false })
   assert.deepEqual(second.logs.get(turnLogKey(4))?.frames.map(frame => frame.kind), ['agent_text'])
+})
+
+test('已结束轮次的最终回复移到本轮授权记录之后，执行进度保留原位', () => {
+  const chunk = (seq: number, text: string, afterTool = false) => ({
+    ...event(seq, 'agent_text', { id: 'turn-1', text, ...(afterTool && { afterTool: true }) }, 'agent_message_chunk'), at: new Date(seq * 1000).toISOString(),
+  })
+  const approval = (seq: number) => event(seq, 'system', { text: 'Cursor 权限请求' }, '自动允许授权')
+  const events = [event(1, 'turn', {}, 'started'), chunk(2, '先读代码。'), approval(3), chunk(4, '再核对样式。', true), approval(5), chunk(6, '全部完成。', true)]
+  assert.deepEqual(placeReplies(timeline(events)).map(frame => [frame.kind, frame.segment]), [
+    ['agent_text', undefined], ['system', undefined], ['system', undefined],
+  ])
+  const done = placeReplies(timeline([...events, event(7, 'turn', { text: '全部完成。' }, 'finished')]))
+  assert.deepEqual(done.map(frame => [frame.kind, frame.segment, frame.text]), [
+    ['agent_text', 'progress', '先读代码。再核对样式。'],
+    ['system', undefined, 'Cursor 权限请求'],
+    ['system', undefined, 'Cursor 权限请求'],
+    ['agent_text', 'reply', '全部完成。'],
+  ])
+  assert.deepEqual(progressParts(done[0])?.rows.map(row => row.text), ['先读代码。', '再核对样式。'])
+  assert.equal(progressParts(done[3]), undefined)
+  const whole = placeReplies(timeline([event(1, 'turn', {}, 'started'), chunk(2, '直接回复。'), approval(3), event(4, 'turn', { text: '直接回复。' }, 'finished')]))
+  assert.deepEqual(whole.map(frame => [frame.kind, frame.segment]), [['system', undefined], ['agent_text', 'reply']])
+  const writing = [...events, chunk(7, '\n\n**结论**\n- 已修复')]
+  const live = placeReplies(timeline(writing), 2)
+  assert.deepEqual(live.map(frame => [frame.kind, frame.segment, frame.text]), [
+    ['agent_text', 'progress', '先读代码。再核对样式。'],
+    ['system', undefined, 'Cursor 权限请求'],
+    ['system', undefined, 'Cursor 权限请求'],
+    ['agent_text', 'reply', '全部完成。\n\n**结论**\n- 已修复'],
+  ])
+  const settled = placeReplies(timeline([...writing, event(8, 'turn', { text: '全部完成。\n\n**结论**\n- 已修复' }, 'finished')]))
+  assert.deepEqual(settled.map(frame => [frame.segment, frame.text]), live.map(frame => [frame.segment, frame.text]))
+  assert.deepEqual(placeReplies(timeline(events), 2).map(frame => frame.segment), [undefined, undefined, undefined])
+  assert.deepEqual(placeReplies(timeline(writing)).map(frame => frame.segment), [undefined, undefined, undefined])
+  const api = placeReplies(timeline([event(1, 'agent_text', { id: 'm1', text: '完成' }, 'api/delta'), approval(2)]))
+  assert.deepEqual(api.map(frame => frame.kind), ['agent_text', 'system'])
 })
 
 test('ACP 只在完整句后停顿时分段，最终回复在整轮与单轮均完整保留', () => {

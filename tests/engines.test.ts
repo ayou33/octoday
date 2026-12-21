@@ -141,6 +141,20 @@ test('引擎默认授权可由任务覆盖，执行中切换只处理权限请�
   assert.equal(question.type, 'question')
   await api(`/runs/${allowed.id}/interactions/${encodeURIComponent(question.id)}`, 'POST', { answers: { scope: ['full'] } })
   await waitForRun(api, allowed.id, 'succeeded')
+  const response = await fetch(`${app.baseUrl}/api/runs/${allowed.id}/events?after=0`, { signal: AbortSignal.timeout(15_000) })
+  const reader = response.body!.getReader()
+  const decoder = new TextDecoder()
+  let events = ''
+  try {
+    while (!events.includes('"name":"自动允许授权"')) {
+      const next = await reader.read()
+      if (next.done) break
+      events += decoder.decode(next.value, { stream: true })
+    }
+  } finally { await reader.cancel().catch(() => {}) }
+  const approval = events.split('\n').filter(line => line.startsWith('data:')).map(line => JSON.parse(line.slice(5)))
+    .find(event => event.name === '自动允许授权')
+  assert.deepEqual(approval?.data, { text: 'Cursor 权限请求', detail: '读取项目资源' })
 })
 
 
