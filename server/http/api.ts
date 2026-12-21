@@ -41,6 +41,8 @@ import type { Preferences } from '../../shared/preferences.ts'
 import type { TaskNotificationDelivery } from '../task-notification-delivery.ts'
 import type { Workflow } from '../run/workflow.ts'
 import type { AutomaticWorkspaceMcp } from '../workspace/mcp-setup.ts'
+import { guidanceLimit } from '../../shared/workspaces.ts'
+import { workspaceGuidance, saveWorkspaceGuidance } from '../workspace/instructions.ts'
 import { createWorkspaceConnection, defaultWorkspace, requireActiveProject, revokeWorkspaceConnections, saveWorkspaceSharing, workspaceSharing } from '../workspace/sharing.ts'
 import { conversation, conversationTurns } from '../run/conversation-branches.ts'
 import { sessionContextUsage } from '../run/session-context-usage.ts'
@@ -296,6 +298,15 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       if (!skill) throw HttpError.coded(404, 'skill_changed')
       store.setSkillEnabled(id, enabled)
       return send(res, { ...skill, enabled })
+    }
+  }
+  if (section === 'workspace-guidance' && parts.length === 2) {
+    if (req.method === 'GET') return send(res, workspaceGuidance(store))
+    if (req.method === 'PUT') {
+      const { expected, custom } = z.object({
+        expected: z.string().max(guidanceLimit), custom: z.string().max(guidanceLimit).trim(),
+      }).strict().parse(await json(req, 64_000))
+      return send(res, saveWorkspaceGuidance(store, expected, custom))
     }
   }
   if (section === 'workspaces' && id && !requestId) {

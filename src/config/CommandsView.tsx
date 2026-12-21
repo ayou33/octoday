@@ -2,7 +2,7 @@ import { instructionDisplayDescription } from '../i18n/labels.ts'
 import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
-import { BookOpen, ChevronRight, ExternalLink, FolderOpen, Monitor, Plus, RefreshCw, SquareSlash, User, Wrench } from 'lucide-react'
+import { BookOpen, ChevronRight, ExternalLink, FolderOpen, Monitor, Plus, RefreshCw, SquareSlash, User } from 'lucide-react'
 import type { Instruction, InstructionChoice, Project, Skill, SkillSourceStatus } from '../../shared/contracts.ts'
 import type { SkillSourceState } from '../../shared/skills.ts'
 import { instructionBodyMaxLength, instructionConflicts, instructionDescriptionMaxLength, instructionError, instructionInputPlaceholder, instructionNameMaxLength, instructionScope } from '../../shared/instructions.ts'
@@ -12,6 +12,7 @@ import { Check, Dialog, EditForm, Empty, ErrorLine, Field, SectionHeading, dateT
 import { DirectoryPicker } from '../components/DirectoryPicker.tsx'
 import { Editor, ItemActions, remove } from '../components/config.tsx'
 import type { Props } from '../components/config.tsx'
+import { WorkspaceMcpGuide } from './WorkspaceMcpGuide.tsx'
 import { ProjectIcon } from '../projects/ProjectIcon.tsx'
 
 const blankInstruction = (): Instruction => ({
@@ -244,9 +245,7 @@ export function CommandsView({ catalog, refresh }: Props) {
           action={<button type="button" className="button" onClick={() => setManageSources(true)}>{tr('config.manageDirectories')}</button>}>
           {tr('config.addASubdirectoryWithSkillMd')}</Empty></section>}
       </section>}
-      {tab === 'mcp' && <section className="panel">
-        <Empty icon={Wrench} title={tr('config.mcpSupportPlanned')}>{tr('config.mcpPlaceholder')}</Empty>
-      </section>}
+      {tab === 'mcp' && <WorkspaceMcpGuide />}
       {tab !== 'mcp' && <section className="panel conflict-panel">
         {conflictContexts.length > 0 ? <>
           <div className="panel-header">

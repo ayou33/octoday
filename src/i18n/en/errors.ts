@@ -60,6 +60,7 @@ export default {
   resourceScopeChanged: "Project directory or iteration changed. Select the file again.",
   routeMissing: "Endpoint not found.",
   scanMissing: "Scan directory not found.",
+  mcpGuidanceChanged: "Guidance changed in another window. Copy your draft and reload the page.",
   scheduleChanged: "The schedule changed. Review it and retry.",
   scheduleMissing: "Iteration schedule not found.",
   selectedProjectMissing: "Selected project not found.",

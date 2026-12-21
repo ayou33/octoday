@@ -1,3 +1,4 @@
+import { workspaceGuidance } from './instructions.ts'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import type { Iteration } from '../../shared/contracts.ts'
@@ -93,6 +94,7 @@ export async function createWorkspaceConnection(store: Store, projectId: string,
   url.searchParams.set('workspace', directory)
   const hook = fileURLToPath(new URL('../cursor-workspace-hook.ts', import.meta.url))
   return {
+    instructions: workspaceGuidance(store).instructions,
     config: { mcpServers: { [`octoday-${projectId}`]: { url: url.href, headers: { Authorization: `Bearer ${token}` } } } },
     cursorHooks: { version: 1, hooks: { sessionStart: [{ command: `"${process.execPath}" "${hook}" "${projectId}"` }] } },
   }

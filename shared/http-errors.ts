@@ -26,6 +26,7 @@ export const httpErrors = {
   iteration_moved: '迭代所属项目已变更，请重新选择',
   iteration_scheduled: '该迭代已有排期，请从月历打开后编辑',
   schedule_missing: '找不到迭代排期',
+  mcp_guidance_changed: '使用指引已在其他窗口更新，请复制草稿后刷新页面。',
   schedule_changed: '迭代排期已变更，请核对最新内容后重试',
   absolute_path: '请输入绝对路径',
   scan_missing: '找不到该扫描目录',

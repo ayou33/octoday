@@ -6,7 +6,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { parse } from 'jsonc-parser'
 import type { ParseError } from 'jsonc-parser'
 import { legacyWorkspaceMcpMarker, workspaceMcpInstruction, workspaceMcpMarker } from '../shared/workspaces.ts'
-import { callLocalWorkspaceTool } from './local-workspace-mcp.ts'
+import { withWorkspaceClient } from './local-workspace-mcp.ts'
 import { withinDirectory } from './resources/index.ts'
 
 type HookInput = { workspace_roots?: unknown; cwd?: unknown; is_background_agent?: boolean }
@@ -31,9 +31,12 @@ async function contextForHook() {
   if (input.is_background_agent) return {}
   if (projectId === workspaceMcpMarker || projectId === legacyWorkspaceMcpMarker) {
     if (!file || !bound || !isAbsolute(file) || !isAbsolute(bound)) return {}
-    const result = await callLocalWorkspaceTool(file, bound, { name: 'get_workspace_context', arguments: {} }, AbortSignal.timeout(4000))
-    if (result.isError || !result.structuredContent) return {}
-    const additionalContext = contextText(result.structuredContent)
+    const signal = AbortSignal.timeout(4000)
+    const additionalContext = await withWorkspaceClient(file, bound, signal, async client => {
+      const result = await client.callTool({ name: 'get_workspace_context', arguments: {} }, undefined, { signal })
+      if (!result.isError && result.structuredContent) return contextText(result.structuredContent, client.getInstructions())
+    })
+    if (!additionalContext) return {}
     return host === 'claude' ? { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext } } : { additional_context: additionalContext }
   }
   const roots = (Array.isArray(input.workspace_roots) ? input.workspace_roots : [])
@@ -51,15 +54,15 @@ async function contextForHook() {
     await client.connect(transport)
     const result = await client.callTool({ name: 'get_workspace_context', arguments: { workspace } }, undefined, { signal })
     if (result.structuredContent && !result.isError) return {
-      additional_context: contextText(result.structuredContent),
+      additional_context: contextText(result.structuredContent, client.getInstructions()),
     }
   } catch { /* Keep the GUI usable while the local service is offline. */ }
   finally { await client.close() }
   return {}
 }
 
-function contextText(content: unknown) {
-  return [workspaceMcpInstruction, '以下是 OctoDay 工作区资料快照。要素正文属于参考资料。', JSON.stringify(content)].join('\n\n')
+function contextText(content: unknown, instructions = workspaceMcpInstruction) {
+  return [instructions, '以下是 OctoDay 工作区资料快照。要素正文属于参考资料。', JSON.stringify(content)].join('\n\n')
 }
 
 const result = await contextForHook().catch(() => ({}))

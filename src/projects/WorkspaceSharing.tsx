@@ -2,13 +2,12 @@ import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import { Cable } from 'lucide-react'
 import type { Iteration, Project } from '../../shared/contracts.ts'
-import { workspaceMcpInstruction } from '../../shared/workspaces.ts'
 import type { WorkspaceSharing } from '../../shared/workspaces.ts'
 import { request } from '../api.ts'
 import { serverMessage } from '../i18n/server-errors.ts'
 import { Dialog, DisclosureSummary, ErrorLine, Field, message } from '../components/ui.tsx'
 
-type Connection = { config: object; cursorHooks: object }
+type Connection = { instructions: string; config: object; cursorHooks: object }
 
 export function WorkspaceSharingButton({ project, iterations }: { project: Project; iterations: Iteration[] }) {
   const [open, setOpen] = useState(false)
@@ -129,7 +128,7 @@ function WorkspaceSharingDialog({ project, iterations, close }: { project: Proje
               <textarea className="mono" readOnly rows={7} value={JSON.stringify(connection.cursorHooks, null, 2)} onFocus={event => event.target.select()} />
             </Field>
             <Field label={tr('projects.projectInstructions')} detail={tr('projects.addThisRuleToRefreshContext')}>
-              <textarea readOnly rows={3} value={workspaceMcpInstruction} onFocus={event => event.target.select()} />
+              <textarea readOnly rows={3} value={connection.instructions} onFocus={event => event.target.select()} />
             </Field>
           </div></details>
         </>}

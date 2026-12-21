@@ -57,6 +57,11 @@ test('工作区通过 MCP 共享最新要素，OctoDay 使用同一个 worktree 
   assert.equal(binding.directory, selected)
   assert.equal(binding.workspaces.find(item => item.directory === selected)?.iterationId, activeIteration.id)
   assert.deepEqual(await app.api(`${route}/default`), { directory: selected, iterationId: activeIteration.id })
+  const guidance = '/workspace-guidance'
+  const custom = '先核对用户提供的设计稿'
+  await app.api(guidance, 'PUT', { expected: '', custom })
+  await assert.rejects(app.api(guidance, 'PUT', { expected: '', custom: 'stale' }))
+  await assert.rejects(app.api(guidance, 'PUT', { expected: custom, custom: 'a'.repeat(4001) }))
   const provision = await app.api<Connection>(`${route}/connection`, 'POST', { directory: selected })
   const [settings] = Object.values(provision.config.mcpServers)
   const url = new URL(settings.url)
@@ -79,6 +84,8 @@ test('工作区通过 MCP 共享最新要素，OctoDay 使用同一个 worktree 
     assert.equal(response.isError === true, false)
     return response.structuredContent as ReturnType<typeof workspaceOverview>
   }
+  assert.equal(gui.getInstructions(), (provision as Connection & { instructions: string }).instructions)
+  assert.ok(gui.getInstructions()?.endsWith(custom))
   assert.match(gui.getInstructions() ?? '', /get_workspace_context/)
   assert.deepEqual((await gui.listTools()).tools.map(tool => tool.name).sort(),
     ['get_workspace_context', 'list_workspace_elements', 'list_workspace_tasks', 'read_workspace_element', 'read_workspace_task'])
@@ -118,6 +125,9 @@ test('工作区通过 MCP 共享最新要素，OctoDay 使用同一个 worktree 
   const [code] = await once(hook, 'close')
   assert.equal(code, 0)
   assert.match(JSON.parse(stdout).additional_context, /报名功能迭代/)
+  assert.ok(JSON.parse(stdout).additional_context.includes(custom))
+  await app.api(guidance, 'PUT', { expected: custom, custom: '' })
+  assert.ok(!(await connect('reset')).getInstructions()?.includes(custom))
   assert.doesNotMatch(stdout, /敏感正文标记|Bearer /)
 
   await writeFile(join(selected, 'contracts.md'), 'GUI 保存的代码内容')
@@ -233,6 +243,7 @@ test('登记项目和新增 worktree 自动配置 MCP，保留现有配置并通
     await client.connect(new StdioClientTransport({ command: entry.command, args: entry.args, cwd: directory, stderr: 'ignore' }))
     return client
   }
+  await app.api('/workspace-guidance', 'PUT', { expected: '', custom: 'Custom session guide' })
   const mainClient = await connect(cursorFile, main)
   const get = async (client: Client, workspace?: string) => {
     const result = await client.callTool({ name: 'get_workspace_context', arguments: workspace ? { workspace } : {} })
@@ -240,6 +251,7 @@ test('登记项目和新增 worktree 自动配置 MCP，保留现有配置并通
     return result.structuredContent as ReturnType<typeof workspaceOverview>
   }
   try {
+    assert.match(mainClient.getInstructions() ?? '', /Custom session guide/)
     assert.equal((await get(mainClient)).iteration?.id, active.id)
     const saved = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, workspaceDirectory: main,
       engineId: 'cursor-default', goal: '通过自动接入继续的任务', start: false })
@@ -275,10 +287,12 @@ test('登记项目和新增 worktree 自动配置 MCP，保留现有配置并通
       return JSON.parse(output)
     }
     const cursorOutput = await runHook(parse(hooks).hooks.sessionStart[1].command, main)
+    assert.match(cursorOutput.additional_context, /Custom session guide/)
     assert.match(cursorOutput.additional_context, /活动迭代/)
     assert.doesNotMatch(cursorOutput.additional_context, /通过自动接入继续的任务/)
     const claude = parse(await readFile(join(directory, '.claude', 'settings.local.json'), 'utf8'))
     const claudeOutput = await runHook(claude.hooks.SessionStart[0].hooks[0].command, directory)
+    assert.match(claudeOutput.hookSpecificOutput.additionalContext, /Custom session guide/)
     assert.match(claudeOutput.hookSpecificOutput.additionalContext, /联调迭代/)
 
     const incomplete = '{"mcpServers": {"work in progress":'

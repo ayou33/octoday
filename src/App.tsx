@@ -256,7 +256,7 @@ export function App() {
                 setArchived={setArchived} />
             </>}
             {route.page === 'templates' && <TemplatesView key={route.id} catalog={catalog} refresh={refresh} editId={route.id} />}
-            {route.page === 'commands' && <CommandsView catalog={catalog} refresh={refresh} />}
+            {route.page === 'commands' && <CommandsView key={preferences.dataDirectory} catalog={catalog} refresh={refresh} />}
             {route.page === 'settings' && <EnginesView catalog={catalog} refresh={refresh} />}
             {route.page === 'accounts' && <AccountsView key={preferences.dataDirectory} catalog={catalog} refresh={refresh} />}
             {route.page === 'preferences' && <PreferencesView preferences={preferences} catalog={catalog}

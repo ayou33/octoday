@@ -1,0 +1,21 @@
+.mcp-guide { overflow-wrap: anywhere; }
+.mcp-guide .panel-header { flex-wrap: wrap; }
+.mcp-guide-body { display: grid; gap: var(--space-3); padding: 0 var(--space-5) var(--space-4); }
+.mcp-guide-body p { white-space: pre-wrap; }
+.mcp-guide-tool, .mcp-guide-example { border-top: 1px solid var(--line); }
+.mcp-guide-tool summary, .mcp-guide-example {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+}
+.mcp-guide-example { justify-content: space-between; }
+.mcp-guide-tool code { color: var(--brand-ink); font-family: var(--font-mono); }
+.mcp-guide-tool summary code { flex: 0 1 24ch; }
+.mcp-guide-tool dl { margin: 0; padding: var(--space-4) var(--space-5); background: var(--surface-2); }
+.mcp-guide-tool dd { margin: var(--space-1) 0 0; color: var(--muted); }
+.mcp-guide-tool dd + dt { margin-top: var(--space-3); }
+@media (max-width: 600px) {
+  .mcp-guide-tool summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-2); }
+  .mcp-guide-tool summary span { grid-column: 2; }
+}
