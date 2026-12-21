@@ -180,15 +180,16 @@ export function App() {
     const live = page === 'runs' && running
     const active = route.page === page
     const badge = page === 'experiences' && pendingExperiences > 0
-      ? { count: pendingExperiences, title: tr('common.memoriesPendingReview', { total: pendingExperiences }), prefix: '+' as const }
+      ? { count: pendingExperiences, title: tr('common.memoriesPendingReview', { total: pendingExperiences }), prefix: '+' as const, kind: 'pending' as const }
       : page === 'runs' && runningCount > 0
-        ? { count: runningCount, title: tr('common.runningTasks', { total: runningCount }), prefix: '' as const }
+        ? { count: runningCount, title: tr('common.runningTasks', { total: runningCount }), prefix: '' as const, kind: 'running' as const }
         : undefined
     return <a key={page} ref={active ? revealLink : undefined} href={pageHash(page)} aria-current={active ? 'page' : undefined}
       aria-label={badge ? tr('common.navigationBadge', { label, badge: badge.title }) : undefined} className={active ? 'active' : ''}>
       {live ? <span className="nav-running-icon"><Sparkles size={18} strokeWidth={1.8} className="nav-running-sparkle running-sparkles" aria-hidden="true" /></span>
         : <Icon size={18} strokeWidth={1.8} />}
-      <span>{label}{badge && <span className="nav-badge" title={badge.title}>{badge.prefix}{badge.count}</span>}</span>
+      <span>{label}{badge && <span className={`nav-badge${badge.kind === 'running' ? ' nav-badge--running' : ''}`} title={badge.title}>
+        {badge.kind === 'running' && <span className="nav-running-dot" aria-hidden="true" />}{badge.prefix}{badge.count}</span>}</span>
       {active && <ChevronRight size={15} className="nav-chevron" />}</a>
   }
 
