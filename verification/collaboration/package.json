@@ -1,0 +1,11 @@
+{
+  "name": "octoday-collaboration-verification",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test https-identity.test.ts migration-backup.test.ts review-consistency.test.ts provenance-images.test.ts"
+  },
+  "dependencies": {
+    "sharp": "0.35.6"
+  }
+}
