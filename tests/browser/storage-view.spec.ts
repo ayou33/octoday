@@ -13,7 +13,7 @@ test('存储页拆分备份卡片、移动分析按钮并突出清理项大小�
 
   const panels = page.locator('.main-content .panel')
   await page.getByRole('heading', { name: '备份与恢复', exact: true }).waitFor()
-  assert.equal(await panels.count(), 3)
+  assert.deepEqual(await panels.locator('> .panel-header h2').allInnerTexts(), ['数据存储', '存储管理', '备份与恢复'])
   const backup = panels.filter({ has: page.getByRole('heading', { name: '备份与恢复', exact: true }) })
   await backup.getByRole('button', { name: '创建备份', exact: true }).waitFor()
   await backup.getByRole('button', { name: '准备恢复副本', exact: true }).waitFor()

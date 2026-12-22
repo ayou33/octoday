@@ -3,19 +3,13 @@ import { useEffect, useState } from 'react'
 import { storageCleanupKinds } from '../../shared/storage-management.ts'
 import type { ProjectStorageReport, StorageBackupResult, StorageCleanupKind, StorageCleanupResult, StorageCompactResult, StorageUsage } from '../../shared/storage-management.ts'
 import { read, request } from '../api.ts'
-import { ErrorLine, message } from '../components/ui.tsx'
+import { ErrorLine, formatBytes, message } from '../components/ui.tsx'
 import { DirectoryPicker } from '../components/DirectoryPicker.tsx'
 
 const cleanupOptions = {
   'native-events': { get label() { return tr('preferences.rawDebugLogs') }, get detail() { return tr('preferences.removeDebugEntriesFromRawEvents') } },
   'file-previews': { get label() { return tr('preferences.diffPreviews') }, get detail() { return tr('preferences.diffCleanupHint') } },
 } satisfies Record<StorageCleanupKind, { label: string; detail: string }>
-
-function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KiB`
-  return `${(bytes / 1024 ** 2).toFixed(1)} MiB`
-}
 
 function BackupActions({ dataDirectory, disabled }: { dataDirectory: string; disabled: boolean }) {
   const [picker, setPicker] = useState<'backup' | 'source' | 'restore-copy'>()

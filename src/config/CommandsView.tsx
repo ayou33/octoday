@@ -184,7 +184,7 @@ export function CommandsView({ catalog, refresh }: Props) {
   return <>
     <SectionHeading title={tr('common.commandsSkills')} description={tr('config.commandsDescription')} />
     <div className="stack commands-view">
-      <div className="commands-tabs" role="tablist" aria-label={tr('config.commandAndSkillCategories')}>
+      <div className="segmented-tabs" role="tablist" aria-label={tr('config.commandAndSkillCategories')}>
         {([
           { key: 'instructions', label: tr('config.commands') },
           { key: 'skills', label: tr('config.skills') },

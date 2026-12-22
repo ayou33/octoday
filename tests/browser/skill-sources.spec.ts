@@ -32,7 +32,7 @@ test('技能分组、目录管理与冲突提示', { timeout: 60_000 }, async t 
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(app.baseUrl + '/#/commands')
   await page.getByRole('heading', { name: '指令与技能' }).waitFor()
-  const tabsWidth = await page.locator('.commands-tabs').evaluate(el => el.getBoundingClientRect().width)
+  const tabsWidth = await page.locator('.segmented-tabs').evaluate(el => el.getBoundingClientRect().width)
   const mainWidth = await page.locator('.main-content').evaluate(el => el.getBoundingClientRect().width)
   assert.ok(tabsWidth < mainWidth * 0.6)
   await page.getByRole('tab', { name: 'MCP' }).click()

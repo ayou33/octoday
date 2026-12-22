@@ -23,6 +23,14 @@ export function dateTime(date: string, format: 'default' | 'fixed' = 'default') 
   if (!dates.has(locale)) dates.set(locale, dateFormats(locale))
   return dates.get(locale)![format].format(new Date(date))
 }
+const byteUnits = ['B', 'KiB', 'MiB', 'GiB', 'TiB']
+export function formatBytes(bytes: number) {
+  let value = bytes
+  let unit = 0
+  while (value >= 1024 && unit < byteUnits.length - 1) { value /= 1024; unit++ }
+  return `${new Intl.NumberFormat(currentLocale().locale, { maximumFractionDigits: unit ? 1 : 0, useGrouping: false }).format(value)} ${byteUnits[unit]}`
+}
+export const exactBytes = (bytes: number) => `${new Intl.NumberFormat(currentLocale().locale).format(bytes)} B`
 export function formatDuration(ms?: number, format: 'text' | 'clock' = 'text') {
   if (ms === undefined) return ''
   const seconds = Math.max(0, Math.round(ms / 1000))
