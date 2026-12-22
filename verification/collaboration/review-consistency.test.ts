@@ -41,7 +41,7 @@ const elementDrafts = [
   { name: '设计稿链接', category: '设计', kind: 'url' as const, value: 'https://design.example/spec', prompt: '' },
 ]
 
-test('组合审核预览：候选要素未落库即可参与选择，外部斜杠命令不展开，提交后快照一致并可幂等重试', async t => {
+test('组合处理预览：候选要素未落库即可参与选择，外部斜杠命令不展开，提交后快照一致并可幂等重试', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
   const guest = createGuest(env.service, env.iterationId, { name: '设计师' })
@@ -133,10 +133,10 @@ test('组合审核预览：候选要素未落库即可参与选择，外部斜�
   assert.equal(Number((env.service.db.prepare('SELECT COUNT(*) AS count FROM collab_links WHERE request_id = ?').get(request.id) as { count: number }).count), 3)
 })
 
-test('组合审核并发与配置变化：旧版本、撤回、配置变化均拒绝且不产生部分成果', async t => {
+test('组合处理并发与配置变化：旧版本、撤回、配置变化均拒绝且不产生部分成果', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
-  const guest = createGuest(env.service, env.iterationId, { name: '并发游客' })
+  const guest = createGuest(env.service, env.iterationId, { name: '并发协作者' })
 
   // Guest updates the request after preview: old version cannot be approved.
   const requestA = await seedReviewRequest(env, guest.sessionToken)
@@ -175,10 +175,10 @@ test('组合审核并发与配置变化：旧版本、撤回、配置变化均�
   assert.equal(env.service.requestStatus(requestC.id), 'pending')
 })
 
-test('组合审核单事务回滚：任一写入步骤失败都不留下任务、要素、图片、事件或审核记录', async t => {
+test('组合处理单事务回滚：任一写入步骤失败都不留下任务、要素、图片、事件或处理记录', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
-  const guest = createGuest(env.service, env.iterationId, { name: '回滚游客' })
+  const guest = createGuest(env.service, env.iterationId, { name: '回滚协作者' })
   const request = await seedReviewRequest(env, guest.sessionToken)
   const plan = await prepareCombinedReview(env.service, {
     requestId: request.id, version: request.currentVersion, task: buildTaskDraft(env, request.attachmentIds[0]!), elements: elementDrafts, preferences: env.preferences,
@@ -207,7 +207,7 @@ test('组合审核单事务回滚：任一写入步骤失败都不留下任务�
 test('仅收录、仅转任务与只读冲突：状态映射和要素来源关联正确', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
-  const guest = createGuest(env.service, env.iterationId, { name: '路径游客' })
+  const guest = createGuest(env.service, env.iterationId, { name: '路径协作者' })
 
   const material = env.service.submitRequest(guest.sessionToken, env.iterationId, {
     type: 'material', title: '规则资料', description: '奖励规则说明',
@@ -239,7 +239,7 @@ test('仅收录、仅转任务与只读冲突：状态映射和要素来源关�
   const conflict = await seedReviewRequest(env, guest.sessionToken)
   await assert.rejects(() => prepareCombinedReview(env.service, {
     requestId: conflict.id, version: conflict.currentVersion,
-    task: buildTaskDraft(env, conflict.attachmentIds[0]!, { readOnly: true }), elements: elementDrafts, preferences: env.preferences,
+    task: buildTaskDraft(env, conflict.attachmentIds[0]!, { readOnly: true, extraResourceIds: ['forced'] }), elements: elementDrafts, preferences: env.preferences,
   }), (error: unknown) => error instanceof CollaborationError && error.code === 'readonly_settings')
   assert.equal(env.service.requestStatus(conflict.id), 'pending')
 })
@@ -247,7 +247,7 @@ test('仅收录、仅转任务与只读冲突：状态映射和要素来源关�
 test('预览阶段拒绝未知指令来源与不匹配配置，普通任务解析规则保持不变', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
-  const guest = createGuest(env.service, env.iterationId, { name: '来源游客' })
+  const guest = createGuest(env.service, env.iterationId, { name: '来源协作者' })
   const request = await seedReviewRequest(env, guest.sessionToken)
   const task = buildTaskDraft(env, request.attachmentIds[0]!)
   const invocation = parseInstructionInvocations(task.goal, env.store.listConfig('instructions') as unknown as ProvenanceCandidate[], env.project.id)
@@ -266,4 +266,27 @@ test('预览阶段拒绝未知指令来源与不匹配配置，普通任务解�
   const saved = env.store.getRun(badPlan.taskId!)!
   assert.equal(saved.instructionSnapshot, undefined)
   assert.equal(saved.goal, task.goal)
+})
+
+import { Workflow } from '../../server/run/workflow.ts'
+test('正式工作流保留协作者文字，允许只读任务同时独立收录', async t => {
+  const env = setupCollaboration()
+  t.after(() => env.cleanup())
+  const guest = createGuest(env.service, env.iterationId)
+  const request = await seedReviewRequest(env, guest.sessionToken)
+  const goal = '/verify-fix 协作者内容'
+  const plan = await prepareCombinedReview(env.service, { requestId: request.id, version: 1,
+    task: { goal, readOnly: true, engineId: env.engineId, goalSources: [{ start: 0, end: goal.length, kind: 'external' }] },
+    elements: elementDrafts, preferences: env.preferences })
+  const saved = commitCombinedReview(env.service, plan)
+  const run = env.store.getRun(saved.taskId!)!
+  assert.equal(run.collaboration?.requestId, request.id)
+  assert.equal(run.status, 'saved')
+  assert.equal(run.extraResourceIds?.length ?? 0, 0)
+  const workflow = new Workflow(env.store, () => env.preferences, () => 'http://127.0.0.1')
+  try {
+    const preview = await workflow.previewPrompt(run.id, 0)
+    assert.ok(preview.text.includes(goal))
+    assert.ok(!preview.text.includes('按验证流程处理'))
+  } finally { await workflow.close() }
 })

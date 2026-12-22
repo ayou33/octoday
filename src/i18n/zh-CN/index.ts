@@ -1,3 +1,5 @@
+import collaboration from './collaboration.ts'
+import guest from './guest.ts'
 import about from './about.ts'
 import common from './common.ts'
 import components from './components.ts'
@@ -14,4 +16,4 @@ import run from './run.ts'
 import tasks from './tasks.ts'
 import workspace from './workspace.ts'
 
-export default { about, common, components, config, errors, experiences, help, labels, plans, preferences, projects, richText, run, tasks, workspace }
+export default { collaboration, guest, about, common, components, config, errors, experiences, help, labels, plans, preferences, projects, richText, run, tasks, workspace }

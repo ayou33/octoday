@@ -22,7 +22,7 @@ import { canArchiveTask, canDeleteUnstartedTask, terminalStatuses } from '../../
 import type { Account, Catalog, Config, ConfigKind, Entity, EventKind, Executor, InheritedArchive, Iteration, IterationAction, ProjectAction, Run, RunEvent, RunGroup, RunPage, RunState, RunStatus, RunSummary } from '../../shared/contracts.ts'
 import { byPlanOrder, planDatesOverlap } from '../../shared/plans.ts'
 import type { PlanDates, PlanStatus } from '../../shared/plans.ts'
-import { taskTypeLabel } from '../../shared/context.ts'
+import { taskInputPreview, taskTypeLabel } from '../../shared/context.ts'
 import type { TaskNotification } from '../../shared/task-notifications.ts'
 import type { StorageCleanupKind } from '../../shared/storage-management.ts'
 import type { ModelApiProfileDraft, PromptOptimizerSelection, PromptOptimizerSettings } from '../../shared/prompt-optimizer.ts'
@@ -105,7 +105,9 @@ export class Store {
     catch (error) { this.close(); throw error }
   }
 
-  copyTo(filename: string, commit: () => void) {
+  closeCollaborationScope?: (iterationId: string, deleted: boolean) => void
+
+  copyTo(filename: string, commit: (target: Store) => void) {
     this.flushOutput()
     const lock = lockDatabase(filename)
     const sidecars = ['-wal', '-shm', '-journal']
@@ -132,7 +134,7 @@ export class Store {
         throw HttpError.coded(409, 'key_missing')
       }
       target = new Store(filename, lock)
-      commit()
+      commit(target)
       return target
     } catch (error) {
       if (target) target.close()
@@ -350,6 +352,7 @@ export class Store {
         if (this.hasActiveRuns(current.projectId, id)) {
           throw HttpError.coded(409, 'iteration_busy')
         }
+        this.closeCollaborationScope?.(id,false)
         return this.saveConfig('iterations', { ...current, active: false, archivedAt: new Date().toISOString() }, id)
       }
       if (action === 'restore') return !current.archivedAt ? current
@@ -372,6 +375,7 @@ export class Store {
       if (this.hasActiveRuns(id)) {
         throw HttpError.coded(409, 'project_busy')
       }
+      for (const iteration of this.listConfig('iterations')) if (iteration.projectId === id) this.closeCollaborationScope?.(iteration.id,false)
       return this.saveConfig('projects', { ...current, archivedAt: new Date().toISOString() }, id)
     })
   }
@@ -445,6 +449,7 @@ export class Store {
     if (kind === 'projects') throw HttpError.coded(400, 'delete_confirmation')
     this.transaction(() => {
       if (kind === 'iterations') {
+        this.closeCollaborationScope?.(id,true)
         this.db.prepare('DELETE FROM project_experiences WHERE iteration_id = ?').run(id)
         this.db.prepare("DELETE FROM configs WHERE kind = 'resources' AND json_extract(json, '$.iterationId') = ?").run(id)
       } else if (kind === 'accounts') {
@@ -466,6 +471,7 @@ export class Store {
         throw HttpError.coded(409, 'project_mismatch')
       }
       if (this.hasActiveRuns(id)) throw HttpError.coded(409, 'delete_busy')
+      for (const iteration of this.listConfig('iterations')) if (iteration.projectId === id) this.closeCollaborationScope?.(iteration.id,true)
       deleteProjectData(this.db, id)
       this.db.prepare("DELETE FROM configs WHERE kind = 'projects' AND id = ?").run(id)
       this.deleteProjectIcon(id)
@@ -507,10 +513,12 @@ export class Store {
     invalidateEvidence(this, id)
     const root = rootId ?? (continuation && this.db.prepare('SELECT root_id FROM run_summaries WHERE id = ?').get(continuation.parentId)?.root_id) ?? id
     const effectiveTaskType = attempts.flat().findLast(item => item.projectExperiences?.length && item.focus)?.focus?.type
+    const inputPreview = taskInputPreview(goal)
     const summary: RunSummary = {
       readOnly, forcedParallel, resultBlocker: resultBlocker(status, attempts[stageIndex]?.at(-1)?.output),
       ...(!templateName && status === 'succeeded' && offeredProposal({ continuation, goal }, attempts[stageIndex]?.at(-1)) && proposalBody(attempts[stageIndex]?.at(-1)?.output) && { hasProposal: true }),
       ...(effectiveTaskType && { effectiveTaskType }),
+      ...(inputPreview && { inputPreview }),
       id, title, taskType, status, stageIndex, started, createdAt, updatedAt, durationMs, archivedAt, projectId: project.id, projectName: project.name, templateName,
       iterationId: iteration?.id, iterationName: iteration?.name,
       stageName: stages[stageIndex]?.name ?? '', stageCount: stages.length,
@@ -956,9 +964,9 @@ export class Store {
     this.persistRun(run, false, false, undefined, { itemId, content: screenshot, saveCorrection })
   }
 
-  saveRun(run: Run, contextChanged = false, taskChanged = false, images?: Dispatch['goalImages']) {
+  saveRun(run: Run, contextChanged = false, taskChanged = false, images?: Dispatch['goalImages'], onPersist?:(run:Run)=>void) {
     run.updatedAt = new Date().toISOString()
-    this.persistRun(run, contextChanged, taskChanged, images)
+    this.persistRun(run, contextChanged, taskChanged, images, undefined, undefined, onPersist)
   }
 
   saveRunTitle(run: Run, title: string) {
@@ -990,7 +998,7 @@ export class Store {
 
   private persistRun(run: Run, contextChanged: boolean, taskChanged: boolean, images?: Dispatch['goalImages'],
     reviewImage?: { itemId: string; content?: GoalImageContent | null; saveCorrection?: () => void },
-    transition?: { previous: PlanStatus; status: PlanStatus; change: PlanChange }) {
+    transition?: { previous: PlanStatus; status: PlanStatus; change: PlanChange }, onPersist?:(run:Run)=>void) {
     this.flushOutput()
     const attempt = run.attempts[run.stageIndex]?.at(-1)
     const previews = attempt && this.pendingFilePreviews.get(attempt)
@@ -1006,6 +1014,7 @@ export class Store {
       }
       if (taskChanged && !run.dueDate && !run.continuation) this.removeTaskCalendarRank(run.id)
       const event = this.writeRun(run, contextChanged, taskChanged, images)
+      onPersist?.(run)
       if (reviewImage?.content) this.writeImage(run.id, reviewImageId(reviewImage.itemId), reviewImage.content)
       if (reviewImage?.content === null) this.db.prepare('DELETE FROM goal_images WHERE run_id = ? AND id = ?').run(run.id, reviewImageId(reviewImage.itemId))
       if (run.status === 'queued' && run.reviewItems?.length) {

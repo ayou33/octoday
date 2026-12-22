@@ -49,6 +49,11 @@ export function defaultTaskTitle(goal?: string) {
   return (firstLine.length > 60 ? `${firstLine.slice(0, 60)}…` : firstLine).toWellFormed() || '任务执行'
 }
 
+export function taskInputPreview(goal?: string | null) {
+  const text = goal?.replace(/\s+/g, ' ').trim()
+  return text ? (text.length > 240 ? `${text.slice(0, 240)}…` : text).toWellFormed() : undefined
+}
+
 export function explicitTaskTitle({ title, goal, hasCustomTitle }: Pick<Run, 'title' | 'goal' | 'hasCustomTitle'>) {
   return (hasCustomTitle ?? (title !== defaultTaskTitle(goal))) ? title : undefined
 }

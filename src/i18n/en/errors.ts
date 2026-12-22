@@ -1,6 +1,14 @@
 import type zh from '../zh-CN/errors.ts'
 
 export default {
+  collaborationCertificate: "Check certificate dates, address coverage and the private key.",
+  collaborationPort: "Port in use. Choose another port.",
+  collaborationService: "The collaboration service is off. Enable it in System → Collaboration first.",
+  invalidProgress: "Check your text, links and screenshots.",
+  guestActive: "Disable this collaborator before deleting their identity details.",
+  guestMissing: "The collaborator does not exist or has been deleted.",
+  linksInvalid: "Enter an HTTP or HTTPS URL without credentials.",
+  configurationChanged: "State, configuration or source changed. Review and preview again.",
   cursorMcpEngine: "This engine does not support MCP management.",
   cursorMcpList: "Cannot read MCP status. Check agent mcp list in the same directory and try again.",
   cursorMcpChanged: "The engine configuration or directory changed, or the server ID is unsupported. Refresh MCP status.",

@@ -294,12 +294,18 @@ test('图片处理队列：全局并发、队列上限、内存预算、超时�
 
   const timeoutQueue = new CollaborationImageQueue({
     maxConcurrent: 1, maxQueue: 2, memoryBudgetBytes: 4096, timeoutMs: 20,
-    runner: () => new Promise(() => {}),
+    runner: async () => { await new Promise(resolve => setTimeout(resolve, 65)); throw Error('late failure') },
   })
   await assert.rejects(() => timeoutQueue.process(png), (error: unknown) =>
     error instanceof CollaborationImageError && error.code === 'image_timeout')
+  assert.equal(timeoutQueue.stats().active, 1)
+  const second = timeoutQueue.process(png)
+  await new Promise(resolve => setTimeout(resolve, 8))
+  assert.equal(timeoutQueue.stats().queued, 1)
+  await assert.rejects(second, /超时/)
+  await new Promise(resolve => setTimeout(resolve, 100))
   assert.equal(timeoutQueue.stats().active, 0)
-  assert.equal(timeoutQueue.stats().failed, 1)
+  assert.equal(timeoutQueue.stats().failed, 2)
 
   const memoryQueue = new CollaborationImageQueue({ memoryBudgetBytes: 10, maxConcurrent: 1, maxQueue: 1 })
   await assert.rejects(() => memoryQueue.process(png), (error: unknown) =>
@@ -323,7 +329,7 @@ test('附件配额、版本复用、保留期清理、项目删除与任务图�
     defaults: { guestQuotaBytes: rawLen * 2, globalQuotaBytes: 10 * 1024 * 1024, tempAttachmentTtlMs: 1000, requestRetentionMs: 2000 },
   })
   t.after(() => env.cleanup())
-  const guest = createGuest(env.service, env.iterationId, { name: '配额游客' })
+  const guest = createGuest(env.service, env.iterationId, { name: '配额协作者' })
   const token = guest.sessionToken
   const upload = (data = png) => env.service.uploadAttachment(token, env.iterationId, { data: data.toString('base64'), mimeType: 'image/png' })
   const first = upload()
@@ -362,7 +368,8 @@ test('附件配额、版本复用、保留期清理、项目删除与任务图�
   assert.equal(env.service.quotaUsage(guest.guest.id).guest, 0)
   const retainedText = env.service.getOwnRequest(token, withImage.id)
   assert.equal(retainedText.title, '带图请求 v2')
-  assert.deepEqual(retainedText.attachmentIds, [uploaded.id])
+  assert.deepEqual(retainedText.attachmentIds, [])
+  assert.ok(retainedText.versions.every(v=>v.cleaned && !v.attachmentIds.length))
 
   // Approved/collected originals stay until project deletion; task images are independent.
   const secondUpload = await (async () => {
@@ -391,7 +398,7 @@ test('附件配额、版本复用、保留期清理、项目删除与任务图�
     defaults: { guestQuotaBytes: rawLen * 2, globalQuotaBytes: 10 * 1024 * 1024 },
   })
   t.after(() => badEnv.cleanup())
-  const badGuest = createGuest(badEnv.service, badEnv.iterationId, { name: '失败游客' })
+  const badGuest = createGuest(badEnv.service, badEnv.iterationId, { name: '失败协作者' })
   await assert.rejects(() => badEnv.service.uploadAttachment(badGuest.sessionToken, badEnv.iterationId, { data: png.toString('base64') }),
     (error: unknown) => error instanceof CollaborationError && error.code === 'image_format')
   assert.equal(badEnv.service.quotaUsage(badGuest.guest.id).guest, 0)

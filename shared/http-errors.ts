@@ -1,4 +1,12 @@
 export const httpErrors = {
+  collaboration_certificate: "证书或私钥不可用，请检查日期、访问地址和证书配对。",
+  collaboration_port: "端口被占用，请选择其他端口。",
+  collaboration_service: "协作服务未开启，请先在「系统设置 → 协作」中开启。",
+  invalid_progress: "请检查说明、链接和截图。",
+  guest_active: "请先停用该协作者，再删除身份信息。",
+  guest_missing: "协作者不存在或已删除。",
+  links_invalid: "请输入不含登录信息的 HTTP 或 HTTPS 链接。",
+  configuration_changed: "状态、配置或来源已变化，请重新核对并预览。",
   cursor_mcp_engine: '当前引擎不支持 MCP 管理',
   cursor_mcp_list: '无法读取 MCP 状态，请在相同目录检查 agent mcp list 后重试',
   cursor_mcp_changed: '引擎配置或目录已变化，或服务标识不受支持，请刷新 MCP 状态',

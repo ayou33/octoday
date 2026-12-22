@@ -279,6 +279,19 @@ test('项目和迭代继承式归档，逐层恢复保留单独归档并保护�
   assert.equal(store.getConfig('iterations', archivedIteration.id)?.active, false)
 })
 
+test('任务摘要保存合并换行的用户输入，旧摘要启动时补齐', t => {
+  const store = new Store(':memory:')
+  t.after(() => store.close())
+  store.writeRun(run('multi-line', { goal: '1 移除 项目名称\n\n2   把明日提示放到排期后面\n' }))
+  store.writeRun(run('image-only', { goal: '' }))
+  const preview = () => Object.fromEntries(store.summaries().map(item => [item.id, item.inputPreview]))
+  assert.deepEqual(preview(), { 'multi-line': '1 移除 项目名称 2 把明日提示放到排期后面', 'image-only': undefined })
+  store.db.exec("UPDATE run_summaries SET json = json_remove(json, '$.inputPreview'); DELETE FROM settings WHERE key = 'run-summary-input-v1'")
+  assert.equal(preview()['multi-line'], undefined)
+  initializeStorage(store)
+  assert.deepEqual(preview(), { 'multi-line': '1 移除 项目名称 2 把明日提示放到排期后面', 'image-only': undefined })
+})
+
 test('最近任务接口返回同范围内最新一轮，保留历史归并、排序与分支数', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())

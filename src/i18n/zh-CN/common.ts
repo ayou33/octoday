@@ -106,6 +106,7 @@ export default {
   stopped: "已停止",
   stopping: "正在停止",
   storage: "存储",
+  collaboration: "协作",
   submitting: "正在提交…",
   succeeded: "执行成功",
   system: "跟随系统",

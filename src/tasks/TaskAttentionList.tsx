@@ -1,3 +1,4 @@
+import { iterationCollaborationHash, useCollaborationPending } from '../Collaboration.tsx'
 import { tr } from '../i18n/index.ts'
 import { attentionLabels } from '../i18n/labels.ts'
 import { useEffect, useState } from 'react'
@@ -46,6 +47,8 @@ export function TaskAttentionList({ catalog, dataDirectory, filters, attention }
       iterations.set(item.iterationId, { name: item.iteration, projectId: item.projectId })
     }
   }
+  const requests = useCollaborationPending().filter(item => !resolved && !kind && (!projectId || projectId === item.projectId)
+    && (!iterationId || iterationId === item.iterationId))
   const items = current?.items?.filter(item => (!projectId || item.projectId === projectId)
     && (!iterationId || (item.iterationId ?? 'unassigned') === iterationId) && (!kind || item.kind === kind))
   const filter = (patch: AttentionFilters) => { window.location.hash = attentionHash({ ...filters, ...patch }) }
@@ -97,14 +100,24 @@ export function TaskAttentionList({ catalog, dataDirectory, filters, attention }
           {Object.entries(attentionLabels).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
       </div>
-      <h2 className="history-count">{items ? tr('tasks.actionCount', { count: items.length, label: resolved ? tr('tasks.resolved') : tr('run.pending') }) : resolved ? tr('tasks.resolved') : tr('workspace.inbox')}</h2>
+      <h2 className="history-count">{items ? tr('tasks.actionCount', { count: items.length + requests.length, label: resolved ? tr('tasks.resolved') : tr('run.pending') }) : resolved ? tr('tasks.resolved') : tr('workspace.inbox')}</h2>
     </div>
     <ErrorLine text={actionError || current?.error || ''} />
     {!resolved && handled && <div className="task-attention-feedback">
       <span className="caption" role="status">{tr('tasks.resolvedMessage', { title: handled.title })}</span>
       <button type="button" className="button compact plain" disabled={resolving} onClick={() => void updateAttention(handled, 'restore')}>{tr('run.withdraw')}</button>
     </div>}
-    {items?.length ? <ul className="task-attention-list">{items.map(item =>
+    {items?.length || requests.length ? <ul className="task-attention-list">{requests.map(r =>
+      <li key={'collaboration:' + r.id}><a href={iterationCollaborationHash(r.projectId, r.iterationId, 'requests', r.id)}>
+        <span className="task-attention-body">
+          <strong>{r.title}</strong>
+          <small className="caption">{[tr('collaboration.requests'), r.project, r.iteration,
+            r.guestDeleted ? tr('collaboration.deletedGuest') : r.guestName, `v${r.version}`].filter(Boolean).join(' · ')}</small>
+        </span>
+        <span className="task-attention-state"><strong>{r.phase==='needs_followup'?tr('guest.needsFollowup'):tr('collaboration.pending')}</strong>
+          <small className="caption">{dateTime(new Date(r.updatedAt).toISOString())}</small></span>
+        <ArrowRight size={15} aria-hidden="true" />
+      </a></li>)}{items?.map(item =>
       <li key={item.id}><a href={attentionHash(filters, taskAttentionPath(item))}>
         <span className="task-attention-body">
           <strong>{item.title}</strong>

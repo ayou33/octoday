@@ -1,3 +1,7 @@
+import { TaskActions } from './tasks/TaskActionSlot.tsx'
+import { TaskSource } from './collaboration/TaskSource.tsx'
+import { TaskLauncher } from './tasks/TaskLauncher.ts'
+import { useCollaborationPending } from './Collaboration.tsx'
 import { useTranslation } from 'react-i18next'
 import { defaultPreferences } from '../shared/preferences.ts'
 import { serverMessage } from './i18n/server-errors.ts'
@@ -21,6 +25,7 @@ import { ErrorLine, message } from './components/ui.tsx'
 import { attentionHash, pageHash, pages, readRoute, taskHistoryHash } from './routes.ts'
 import type { Page } from './routes.ts'
 
+const taskActions = [{key:'collaboration.source',component:TaskSource}]
 const AccountsView = lazy(() => import('./config/AccountsView.tsx').then(module => ({ default: module.AccountsView })))
 const ProjectsView = lazy(() => import('./projects/ProjectsView.tsx').then(module => ({ default: module.ProjectsView })))
 const TemplatesView = lazy(() => import('./config/TemplatesView.tsx').then(module => ({ default: module.TemplatesView })))
@@ -30,6 +35,7 @@ const PlansView = lazy(() => import('./plans/PlansView.tsx').then(module => ({ d
 const PreferencesView = lazy(() => import('./preferences/PreferencesView.tsx').then(module => ({ default: module.PreferencesView })))
 const PromptsView = lazy(() => import('./preferences/PromptsView.tsx').then(module => ({ default: module.PromptsView })))
 const StorageView = lazy(() => import('./preferences/StorageView.tsx').then(module => ({ default: module.StorageView })))
+const CollaborationView = lazy(() => import('./preferences/CollaborationView.tsx').then(module => ({ default: module.CollaborationView })))
 const RunView = lazy(() => import('./run/RunView.tsx').then(module => ({ default: module.RunView })))
 const TaskHistory = lazy(() => import('./tasks/TaskHistory.tsx').then(module => ({ default: module.TaskHistory })))
 const ExperiencesView = lazy(() => import('./experiences/ExperiencesView.tsx').then(module => ({ default: module.ExperiencesView })))
@@ -43,7 +49,7 @@ const supportPages: Page[] = ['help', 'about']
 const catalogFreePages = new Set<Page>(['help', 'about'])
 const navigationGroups = [
   { get label() { return tr('workspace.execution') }, icon: Settings2, pages: ['settings', 'accounts', 'templates', 'commands', 'prompts'] },
-  { get label() { return tr('workspace.system') }, icon: Settings, pages: ['preferences', 'storage'] },
+  { get label() { return tr('workspace.system') }, icon: Settings, pages: ['preferences', 'storage', 'collaboration'] },
 ] satisfies { label: string; icon: typeof Settings; pages: Page[] }[]
 
 function revealLink(link: Element | null) {
@@ -98,6 +104,7 @@ export function App() {
     document.documentElement.lang = locale.value
     document.title = locale.title
   }, [locale])
+  const collaborationPending = useCollaborationPending()
   const attention = useTaskAttention(preferences.dataDirectory, service === 'ready')
   const usesCatalog = !catalogFreePages.has(route.page)
   const projectId = route.page === 'projects' ? landingProjectId(catalog.projects, route.id) : ''
@@ -107,7 +114,7 @@ export function App() {
   const [error, setError] = useState('')
   const [runVersion, setRunVersion] = useState(0)
   const [taskTarget, setTaskTarget] = useState<{ projectId: string; iterationId?: string; workspaceDirectory?: string; chooseProjectScope?: boolean
-    parent?: Run; edit?: Run; reviewItem?: ReviewItem; handoffOnly?: boolean; firstReadOnly?: boolean; intent?: ContinueIntent } | null>(null)
+    parent?: Run; edit?: Run; reviewItem?: ReviewItem; handoffOnly?: boolean; firstReadOnly?: boolean; intent?: ContinueIntent; source?:import('./tasks/TaskLauncher.ts').TaskSource } | null>(null)
   const setArchived = useCallback((id: string, archived: boolean) => runAction(id, archived ? 'archive' : 'unarchive'), [])
 
   useEffect(() => {
@@ -141,7 +148,7 @@ export function App() {
     setTaskTarget({ projectId: run.project.id, iterationId: run.iteration?.id, workspaceDirectory: run.workspaceDirectory, edit: run })
   }
 
-  async function newTask(project: Project, iteration?: Iteration, firstReadOnly = false) {
+  async function newTask(project: Project, iteration?: Iteration, firstReadOnly = false, source?:import('./tasks/TaskLauncher.ts').TaskSource) {
     const from = window.location.hash
     setError('')
     if (project.archivedAt) { setError(tr('workspace.restoreTheArchivedProjectFirst')); return }
@@ -149,7 +156,7 @@ export function App() {
       const selected = await request<Partial<WorkspaceOption>>(`/workspaces/${encodeURIComponent(project.id)}/default`)
       if (window.location.hash !== from) return
       setTaskTarget({ projectId: project.id, iterationId: iteration?.id ?? selected.iterationId, workspaceDirectory: selected.directory,
-        chooseProjectScope: !iteration, firstReadOnly })
+        chooseProjectScope: !iteration, source, firstReadOnly })
     } catch (error) {
       if (window.location.hash === from) setError(message(error))
     }
@@ -215,12 +222,12 @@ export function App() {
       <div className="topbar-actions">{briefing ? <PlanBrief briefing={briefing} />
         : planError && <a className="button compact plan-brief-fallback" href="#/plans" title={serverMessage(planError)}>{tr('workspace.scheduleUnavailable')}</a>}
         <a className="button compact" aria-current={route.attention && !route.id ? 'page' : undefined} href={attentionHash()}>
-          <Inbox size={16} aria-hidden="true" />{tr('workspace.inbox')}{attention?.items && <span className="chip">{attention.items.length}</span>}
+          <Inbox size={16} aria-hidden="true" />{tr('workspace.inbox')}{attention?.items && <span className="chip">{attention.items.length + collaborationPending.length}</span>}
         </a>
         {preferences.dataDirectory && <TaskNotifications key={preferences.dataDirectory} dataDirectory={preferences.dataDirectory} />}
       </div></header>
       <main ref={viewport} className="workspace-scroll">
-        <div className={`main-content${route.page === 'runs' && route.id ? ' run-main' : ''}${route.page === 'preferences' || route.page === 'prompts' || route.page === 'commands' || route.page === 'storage' ? ' preferences-main' : ''}`}>
+        <div className={`main-content${route.page === 'runs' && route.id ? ' run-main' : ''}${route.page === 'preferences' || route.page === 'prompts' || route.page === 'commands' || route.page === 'storage' || route.page === 'collaboration' ? ' preferences-main' : ''}`}>
           <ErrorLine text={error || serviceError} />
           {usesCatalog && catalogError && <ErrorLine text={`${tr('common.couldNotLoadProjectsAndSettings')}${catalogError}`} />}
           {route.page === 'plans' && planError && <ErrorLine text={`${tr('common.couldNotRefreshTheSchedule')}${serverMessage(planError)}`} />}
@@ -231,9 +238,12 @@ export function App() {
             : usesCatalog && catalogError === undefined && service === 'ready' && route.page !== 'runs'
               ? <div className="loading" role="status">{tr('workspace.loadingProjectsAndSettings')}</div>
               : <PageBoundary key={route.page} label={pages[route.page].label}>
-            {route.page === 'projects' && <ProjectsView catalog={catalog} refresh={refresh} projectId={projectId} projectLanding={!route.id} iterationId={route.iterationId}
+            {route.page === 'projects' && <TaskLauncher.Provider value={{
+              create:after=>{if(project&&iteration)void newTask(project,iteration,false,after)},
+              resume:(parent,goal,source)=>continueTask(parent,undefined,false,{goal,source}),
+            }}><ProjectsView catalog={catalog} refresh={refresh} projectId={projectId} projectLanding={!route.id} iterationId={route.iterationId}
               taskPlanBrief={taskPlanBrief} overviewTasks={overviewTasks} attention={attention.items} focusElements={route.focusElements} select={(id, iterationId) => go('projects', id, iterationId)}
-              startTask={(project, iteration, firstReadOnly) => void newTask(project, iteration, firstReadOnly)} runs={runs} openRun={openRun} />}
+              startTask={(project, iteration, firstReadOnly) => void newTask(project, iteration, firstReadOnly)} runs={runs} openRun={openRun} /></TaskLauncher.Provider>}
             {route.page === 'plans' && <PlansView key={preferences.dataDirectory} catalog={catalog} openRun={openRun}
               onChange={iterationChanged => {
                 void refreshStatus()
@@ -242,13 +252,13 @@ export function App() {
             {route.page === 'experiences' && <ExperiencesView key={preferences.dataDirectory + ':' + route.id} initialProject={route.id} catalog={catalog} refresh={refresh} taskRunning={running} />}
             {route.page === 'runs' && <>
               {route.id && route.attention && <a className="button compact attention-return" href={attentionHash(route.attention)}>{tr('workspace.backToInbox')}</a>}
-              {route.id && <RunView key={`${route.id}-${runVersion}`} id={route.id} followOutput={preferences.followOutput} setArchived={setArchived} onContinue={continueTask} onEdit={editTask}
+              {route.id && <TaskActions.Provider value={taskActions}><RunView key={`${route.id}-${runVersion}`} id={route.id} followOutput={preferences.followOutput} setArchived={setArchived} onContinue={continueTask} onEdit={editTask}
                 onNewTask={run => setTaskTarget({ projectId: run.project.id, iterationId: run.iteration?.id, workspaceDirectory: run.workspaceDirectory, chooseProjectScope: true })} optimizer={catalog.promptOptimizer} catalog={catalog}
                 onScheduleSaved={refreshStatus}
                 focusTurn={route.turn} executionFocus={route.executionFocus} focusOverview={route.focusOverview} focusInteraction={route.interaction}
                 focusReview={route.focusReview} reviewItemId={route.reviewItemId} evidence={route.evidence} focusRecovery={route.focusRecovery}
                 back={(projectId, iterationId) => go('projects', projectId,
-                catalog.iterations.some(item => item.id === iterationId && item.projectId === projectId) ? iterationId : undefined)} />}
+                catalog.iterations.some(item => item.id === iterationId && item.projectId === projectId) ? iterationId : undefined)} /></TaskActions.Provider>}
               <TaskHistory key={`${preferences.dataDirectory}:${historyScope?.projectId ?? ''}:${historyScope?.iterationId ?? ''}:${historyScope?.archived ?? ''}`}
                 dataDirectory={preferences.dataDirectory} visible={!route.id} catalog={catalog} initialScope={historyScope}
                 attentionFilters={route.attention} attentionState={attention}
@@ -263,6 +273,7 @@ export function App() {
               onSave={acceptPreferences} />}
             {route.page === 'prompts' && <PromptsView catalog={catalog} refresh={refresh} />}
             {route.page === 'storage' && <StorageView preferences={preferences} onSave={acceptPreferences} taskRunning={running} />}
+            {route.page === 'collaboration' && <CollaborationView key={preferences.dataDirectory} catalog={catalog} tab={route.collaborationTab} />}
             {route.page === 'help' && <HelpView />}
             {route.page === 'about' && <AboutView />}
           </PageBoundary>}
@@ -270,10 +281,10 @@ export function App() {
       </main>
     </div>
     {taskProject && (!taskTarget?.iterationId || taskIteration) && <Suspense fallback={null}>{taskTarget?.parent
-      ? <ContinueTaskDialog dataDirectory={preferences.dataDirectory} parent={taskTarget.parent} reviewItem={taskTarget.reviewItem} handoffOnly={taskTarget.handoffOnly} initialGoal={taskTarget.intent?.goal} initialStep={taskTarget.intent?.step} catalog={catalog} close={() => setTaskTarget(null)} onStart={taskReady} />
+      ? <ContinueTaskDialog collaborationSource={taskTarget.intent?.source} dataDirectory={preferences.dataDirectory} parent={taskTarget.parent} reviewItem={taskTarget.reviewItem} handoffOnly={taskTarget.handoffOnly} initialGoal={taskTarget.intent?.goal} initialStep={taskTarget.intent?.step} catalog={catalog} close={() => setTaskTarget(null)} onStart={taskReady} />
       : taskTarget?.firstReadOnly ? <FirstReadOnlyTask project={taskProject} iteration={taskIteration} directory={taskTarget.workspaceDirectory}
         engines={catalog.engines} modelApis={catalog.modelApis} instructions={effectiveInstructions([...catalog.instructions, ...(catalog.skills ?? [])], taskProject.id)} close={() => setTaskTarget(null)} onStart={taskReady} />
-      : <TaskDialog project={taskProject} iteration={taskIteration} workspaceDirectory={taskTarget?.workspaceDirectory} chooseProjectScope={taskTarget?.chooseProjectScope} run={taskTarget?.edit} catalog={catalog}
+      : <TaskDialog collaborationSource={taskTarget?.source} project={taskProject} iteration={taskIteration} workspaceDirectory={taskTarget?.workspaceDirectory} chooseProjectScope={taskTarget?.chooseProjectScope} run={taskTarget?.edit} catalog={catalog}
         preferences={preferences} close={() => setTaskTarget(null)} onStart={taskReady} />}</Suspense>}
   </div>
 }

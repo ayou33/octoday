@@ -45,7 +45,7 @@ export function setupCollaboration(options: CollaborationServiceOptions & {
   }, 'verify-instruction')
   const clock = { value: Date.now(), advance(ms: number) { this.value += ms; return this.value } }
   const service = new CollaborationService(store, { ...options, now: () => clock.value })
-  service.openIteration(iteration.id)
+  service.openIteration(iteration.id, '集卡活动', '对外说明：奖励展示调整')
   if (options.additionalIteration) {
     store.saveConfig('iterations', {
       projectId: project.id, name: options.additionalIteration.name, description: options.additionalIteration.description ?? '第二迭代', active: false,
@@ -66,7 +66,7 @@ export function createGuest(service: CollaborationService, iterationId: string, 
 } = {}) {
   const invitation = service.createInvitation({ iterationId, kind: options.kind ?? 'invite', guestId: options.guestId })
   const redeemed = service.redeemInvitation(invitation.token, {
-    name: options.name ?? '游客甲', temporary: options.temporary ?? false, ip: options.ip ?? '10.0.0.10',
+    name: options.name ?? '协作者甲', temporary: options.temporary ?? false, ip: options.ip ?? '10.0.0.10',
   })
   return { invitation, ...redeemed }
 }

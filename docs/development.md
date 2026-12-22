@@ -121,3 +121,21 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 SSE 使用事件的 `seq` 作为事件 ID。断线重连时携带 `Last-Event-ID` 请求头或 `after` 查询参数，服务会从指定序号之后补发已保存的事件。待发送缓冲超过 4 MiB 时，服务会关闭当前连接。
 
 服务校验 `Host`、`Origin` 和 `Sec-Fetch-Site`。常规 JSON 请求体上限为 2 MB，新建和编辑任务的请求会另计内联图片额度。构建模式启用 CSP 等响应头，限制可载入资源和嵌入页面的来源。[服务端实现](../server/index.ts) · [图片额度](../shared/goal-images.ts)
+
+## 迭代协作
+
+本机 GET /api/collaboration/source?taskId=… 回查来源，POST /api/collaboration/linkTask 传 requestId 和 taskId，限定同项目、同迭代。POST /api/collaboration/progress 传 requestId，支持 start、update、deliver、close。协作者仅能在本人请求上 POST /collab-api/requests/:id/progress，支持 feedback、complete。两端传 revision、operation（本次操作 UUID）、action、note，可选 instructions、links、attachments（每项含 base64 data）。重复操作按原操作去重，过期修订返回 409。列表 phase 与原始 status 独立，round 为交付轮次，详情 events 提供处理记录。
+
+本机 GET snapshot 传 requestId，GET candidates 另传 task（标题或 ID）、offset，每页 50 条。POST /api/runs 可传 collaborationSource {id,revision} 同事务关联并保护反馈输入。交付 source {id,stage,attempt} 仅内部可见，阶段从 0 开始，执行次数从 1 开始。同一操作内容变化返回 409。新请求可传 previousId 引用本人同迭代结束请求。
+
+本机 status 按 iterationId 限定范围。view=summary 仅取计数与状态，view=list 返回待处理、待补充和已处理摘要（page=0 最近 5 条，后续每页 25 条），view=detail 携带 requestId 获取单条版本和 taskMissing。settings=1 附带协作者。省略 view 保留原接口。HTTPS GET /check 提供无身份连接检查。协作者页面请求附带 X-Collab-Identity，身份变化返回 409。
+
+仅本机 · GET /api/collaboration/status?iterationId=… · POST /api/collaboration/{start,stop,open,close,invite,revoke,disable,enable,delete,preview,commit,needs_info,rejected}. 预览凭证十分钟过期。delete 对无请求和附件的协作者彻底删除，返回 `{deleted:"removed"}`；对已停用且有提交的协作者匿名化，返回 `{deleted:"anonymized"}`；有提交但未停用时返回 409 `guest_active`。
+
+HTTPS · GET /collab-api/session · POST /collab-api/invitation/:token/redeem · GET/POST /collab-api/iterations/:id/requests · POST /collab-api/requests/:id/{version,withdraw} · GET /collab-api/attachments/:id · X-Collab-CSRF.
+
+本机协作接口前缀 /api/collaboration/
+
+- GET pending 按请求列出未归档项目与迭代中的待处理请求（请求 ID、项目、迭代、标题、当前版本、协作者称呼及更新时间），按更新时间倒序。GET storage 返回字节用量、配额、留存天数、下一批请求及确认令牌。
+- POST limits 接收 global、guest（MiB）和 days（整天）。POST cleanup 使用最新 token，事务内复核引用，每批最多 100 件。POST renew 为本地 CA 重新签发服务证书。
+- POST preview 支持 elements 数组和可选 task，含 templateId、ranges、offsets、instructions、skills、args、excludeNew 序号。delivery 分开展示阶段选中、追加和发送方式。POST commit 重新核对版本、配置和技能内容。

@@ -13,6 +13,7 @@ export const noticeLabels = {
 export type TaskNotification = {
   id: number
   at: string
+  collaboration?: { projectId:string; iterationId:string; requestId?:string }
   runId: string
   title: string
   label: string
@@ -25,6 +26,8 @@ export type TaskNotification = {
 }
 
 export function taskNotificationPath(notice: TaskNotification) {
+  if (notice.collaboration) return '/#/projects/'+encodeURIComponent(notice.collaboration.projectId)+'/iterations/'+encodeURIComponent(notice.collaboration.iterationId)
+    +'?collaboration=requests'+(notice.collaboration.requestId ? '&request='+encodeURIComponent(notice.collaboration.requestId) : '')
   const query = notice.kind === 'action'
     ? `interaction=${encodeURIComponent(notice.interactionId ?? '')}`
     : notice.focus === 'review' ? 'review=1' : notice.kind === 'failed' ? 'execution=timeline' : 'records'

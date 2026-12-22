@@ -1,3 +1,4 @@
+import { validateCopy } from '../collaboration/integrity.ts'
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { chmod, copyFile, lstat, mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises'
@@ -67,7 +68,7 @@ export function createBackup(store: Store, parent: string, preferences: Preferen
     // copyTo takes a consistent SQLite snapshot and copies its matching key before the next request can write.
     const target = store.copyTo(join(directory, database), () => {})
     let counts: StorageBackupResult['counts']
-    try { counts = verifyStore(target) } finally { target.close() }
+    try { validateCopy(target.db, false); counts = verifyStore(target) } finally { target.close() }
     const preferencePath = join(directory, preferencesFile)
     savePreferences(preferencePath, { ...preferences, dataDirectory: directory })
     const hasKey = await lstat(join(directory, key)).then(info => info.isFile(), () => false)
@@ -102,7 +103,7 @@ export async function prepareRestore(source: string, parent: string) {
     const preferences = preferencesSchema.parse(JSON.parse(await readFile(preferencePath, 'utf8')))
     const target = new Store(join(directory, database))
     let counts: StorageBackupResult['counts']
-    try { counts = verifyStore(target) } finally { target.close() }
+    try { validateCopy(target.db, true); counts = verifyStore(target) } finally { target.close() }
     savePreferences(preferencePath, { ...preferences, dataDirectory: directory })
     return { directory, preferencesFile: preferencePath, counts }
   })

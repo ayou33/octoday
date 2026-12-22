@@ -18,7 +18,7 @@ test('工作区分组独立折叠，窄屏直接进入子页时显示当前入�
   await system.click()
   assert.deepEqual(await nav.getByRole('group', { name: '执行配置' }).getByRole('link').allTextContents(),
     ['引擎与 API', '资源账户', '流水线模板', '指令与技能', '提示词'])
-  assert.deepEqual(await nav.getByRole('group', { name: '系统设置' }).getByRole('link').allTextContents(), ['偏好设置', '存储'])
+  assert.deepEqual(await nav.getByRole('group', { name: '系统设置' }).getByRole('link').allTextContents(), ['偏好设置', '存储', '协作'])
   assert.deepEqual(await support.boundingBox(), position)
   await system.click()
   assert.equal(await execution.getAttribute('aria-expanded'), 'true')

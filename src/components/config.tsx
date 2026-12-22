@@ -48,13 +48,14 @@ export function Editor<K extends ConfigKind>({ kind, value, close, refresh, titl
   </Dialog>{dialog}</>
 }
 
-export function ItemActions({ onEdit, onDelete, name, deletePrompt, children }: {
-  onEdit?: () => void; onDelete?: () => Promise<void>; name: string; deletePrompt?: string; children?: ReactNode
+export function ItemActions({ onEdit, onDelete, name, deletePrompt, children, afterEdit }: {
+  onEdit?: () => void; onDelete?: () => Promise<void>; name: string; deletePrompt?: string; children?: ReactNode; afterEdit?: ReactNode
 }) {
   const [error, setError] = useState('')
   return <div className="item-actions"><ErrorLine text={error} />
     {children}
     {onEdit && <button className="icon-button" type="button" aria-label={tr('common.edit', { name })} title={tr('tasks.edit')} onClick={onEdit}><Pencil size={15} /></button>}
+    {afterEdit}
     {onDelete && <button className="icon-button danger-icon" type="button" aria-label={tr('common.delete', { name })} title={tr('tasks.delete')} onClick={() => {
       if (window.confirm(deletePrompt ?? tr('common.confirmDeleteConfig', { name }))) void onDelete().catch(error => setError(message(error)))
     }}><Trash2 size={15} /></button>}

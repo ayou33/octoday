@@ -26,7 +26,8 @@ function canResumeSource(catalog: Catalog, source: ReturnType<typeof continuatio
   return !!current && sameSessionEngine(source.engine, current)
 }
 
-export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffOnly, initialGoal, initialStep, catalog, close, onStart }: {
+export function ContinueTaskDialog({ collaborationSource, dataDirectory, parent, reviewItem, handoffOnly, initialGoal, initialStep, catalog, close, onStart }: {
+  collaborationSource?:import('./TaskLauncher.ts').TaskSource
   dataDirectory: string; parent: Run; reviewItem?: ReviewItem; handoffOnly?: boolean; initialGoal?: RichTextValue; initialStep?: 'handoff'
   catalog: Catalog; close: () => void; onStart: (run: Run) => void
 }) {
@@ -76,7 +77,7 @@ export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffO
 
   async function start(mode: 'resume' | 'handoff') {
     const result = await request<Run>('/runs', 'POST', {
-      requestId: requestIds[inspect ? 'inspect' : write ? 'write' : mode], projectId: parent.project.id, iterationId: parent.iteration?.id,
+      collaborationSource, requestId: requestIds[inspect ? 'inspect' : write ? 'write' : mode], projectId: parent.project.id, iterationId: parent.iteration?.id,
       ...(mode === 'handoff' && executorId && { engineId: executorId }), ...await taskGoalPayload(goal), brief: '',
       taskType: parent.taskType ?? '', readOnly: inspect || undefined,
       approvalMode: recovering || write ? 'manual' : parent.approvalMode,
@@ -109,7 +110,7 @@ export function ContinueTaskDialog({ dataDirectory, parent, reviewItem, handoffO
       {draft.notice}
       {!handoffStep ? <>
         <RichTextInput autoFocus label={tr('tasks.taskGoal')} value={goal} placeholder={tr('tasks.whatShouldChange')} onChange={setGoal}
-          instructions={instructionChoices} projectId={parent.project.id} />
+          instructions={collaborationSource||parent.collaboration?undefined:instructionChoices} projectId={parent.project.id} />
         {reviewItem && <a href={`#/runs/${encodeURIComponent(parent.id)}?review=1`} target="_blank" rel="noreferrer">{tr('tasks.viewOriginalReview')}</a>}
         {reviewItem?.review?.screenshot && <div>
           <Check checked={includeScreenshot} onChange={setIncludeScreenshot}>{tr('tasks.sendReviewScreenshotToExecutor')}</Check>

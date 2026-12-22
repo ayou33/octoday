@@ -71,7 +71,8 @@ function commandDecorations(doc: EditorNode, instructions: readonly InstructionC
 }
 
 export function RichTextInput({ label, placeholder, value, onChange, autoFocus = false, maxLength = 100_000, compact = false,
-  hideHint = false, onModEnter, onModShiftEnter, instructions, projectId, action }: {
+  trackEdits, hideHint = false, onModEnter, onModShiftEnter, instructions, projectId, action }: {
+  trackEdits?: (edits: {start:number;end:number;insertLength:number}[])=>void
   label: string; placeholder: string; value: RichTextValue; onChange: (value: RichTextValue) => void; autoFocus?: boolean; maxLength?: number
   compact?: boolean; hideHint?: boolean; onModEnter?: () => void; onModShiftEnter?: () => void
   instructions?: readonly InstructionChoice[]; projectId?: string; action?: ReactNode
@@ -79,8 +80,8 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
   const id = useId()
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
-  const latest = useRef({ value, onChange, maxLength, onModEnter, onModShiftEnter, instructions, projectId })
-  latest.current = { value, onChange, maxLength, onModEnter, onModShiftEnter, instructions, projectId }
+  const latest = useRef({ trackEdits, value, onChange, maxLength, onModEnter, onModShiftEnter, instructions, projectId })
+  latest.current = { trackEdits, value, onChange, maxLength, onModEnter, onModShiftEnter, instructions, projectId }
   const [error, setError] = useState('')
   const [preview, setPreview] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ query: string; slashPos: number; to: number } | null>(null)
@@ -171,6 +172,21 @@ export function RichTextInput({ label, placeholder, value, onChange, autoFocus =
           if (nextValue.text.length > latest.current.maxLength) {
             setError(tr('richText.characterLimit', { limit: latest.current.maxLength }))
             return
+          }
+          if (latest.current.trackEdits) {
+            const edits:{start:number;end:number;insertLength:number}[]=[]
+            transaction.mapping.maps.forEach((map,index)=>{
+              const before=transaction.docs[index]
+              const after=transaction.docs[index+1]??next.doc
+              // ProseMirror counts inline images. Source ranges count text only.
+              const changes:typeof edits=[]
+              map.forEach((from,to,start,end)=>changes.push({
+                start:before.textBetween(0,from).length,end:before.textBetween(0,to).length,
+                insertLength:after.textBetween(start,end).length,
+              }))
+              edits.push(...changes.reverse())
+            })
+            latest.current.trackEdits(edits)
           }
           latest.current.onChange(nextValue)
           setError('')

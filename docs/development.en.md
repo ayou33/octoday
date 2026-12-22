@@ -78,3 +78,21 @@ The UI calls the local server via same-origin `/api`. Common routes are listed b
 SSE uses each event's `seq` as its event ID. When reconnecting with a `Last-Event-ID` header or `after` query parameter, the server replays saved events after that sequence number. If the pending send buffer exceeds 4 MiB, the server closes the connection.
 
 The server validates `Host`, `Origin`, and `Sec-Fetch-Site`. Standard JSON request bodies are capped at 2 MB, with an additional inline image quota for creating and editing runs. Production build mode enables CSP and related security headers restricting resource origins and framing. [Server Implementation](../server/index.ts) · [Image Quota](../shared/goal-images.ts)
+
+## Iteration collaboration
+
+Local GET /api/collaboration/source?taskId=… returns the source. POST /api/collaboration/linkTask accepts requestId and taskId in the same project and iteration. POST /api/collaboration/progress takes requestId and supports start, update, deliver and close. Collaborators can only POST feedback or complete on their own /collab-api/requests/:id/progress. Both accept revision, operation (UUID), action, note and optional instructions, links and attachments (base64 data). Duplicate operations are deduplicated. Stale revisions return 409. The phase is separate from status. The round counts deliveries. Details include events.
+
+Local GET snapshot accepts requestId. GET candidates also accepts task (title or ID) and offset, 50 per page. POST /api/runs accepts collaborationSource {id,revision} for atomic linking and protected feedback. Delivery source {id,stage,attempt} is private, with zero-based stage and one-based attempt. Changed payloads using the same operation return 409. A new request may reference previousId for a finished request owned by the same collaborator in this iteration.
+
+Scope local status by iterationId. Use view=summary for counts and status, view=list for open summaries and processed records (page=0 for the latest five, then 25 per page), or view=detail with requestId for versions and taskMissing. Add settings=1 for collaborators. Omit view for legacy behavior. HTTPS GET /check tests connectivity without a session. Client requests include X-Collab-Identity to detect identity changes (409).
+
+Loopback only · GET /api/collaboration/status?iterationId=… · POST /api/collaboration/{start,stop,open,close,invite,revoke,disable,enable,delete,preview,commit,needs_info,rejected}. Preview tokens expire after ten minutes. delete permanently removes a collaborator without requests or attachments and returns `{deleted:"removed"}`. It anonymizes a disabled collaborator with submissions and returns `{deleted:"anonymized"}`. A collaborator with submissions who is still active gets 409 `guest_active`.
+
+HTTPS · GET /collab-api/session · POST /collab-api/invitation/:token/redeem · GET/POST /collab-api/iterations/:id/requests · POST /collab-api/requests/:id/{version,withdraw} · GET /collab-api/attachments/:id · X-Collab-CSRF.
+
+Local collaboration API under /api/collaboration/
+
+- GET pending lists each pending request in unarchived projects and iterations (request ID, project, iteration, title, current version, collaborator name and update time), newest first. GET storage returns byte counts, limits, retention days, requests in the next batch and a confirmation token.
+- POST limits accepts global and guest in MiB and days in whole days. POST cleanup requires the current token and rechecks references inside the transaction (100 attachments per batch). POST renew reissues the local leaf certificate.
+- POST preview accepts an elements array and optional task with templateId, ranges, offsets, instructions, skills, args and excludeNew indices. The delivery array separates stage selection, appending and effective sharing. POST commit rechecks request version, configuration and skill contents.

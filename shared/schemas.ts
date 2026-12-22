@@ -166,6 +166,7 @@ export const taskReviewSchema = z.object({
 export type TaskReviewWrite = z.infer<typeof taskReviewSchema>
 
 const dispatchFields = z.object({
+  collaborationSource: z.object({id,revision:z.number().int().nonnegative()}).optional(),
   requestId: z.uuid(), projectId: id, iterationId: id.nullish(), goal: notes.trim().min(1).optional(), title: name.optional(),
   workspaceDirectory: path.optional(),
   dueDate: planDateSchema.nullish(), planStartDate: planDateSchema.nullish(),

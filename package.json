@@ -3,15 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "bin": { "octoday": "scripts/octoday.mjs" },
-  "engines": { "node": ">=24" },
+  "bin": {
+    "octoday": "scripts/octoday.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "octoday": "node scripts/octoday.mjs",
     "dev": "node scripts/dev.ts",
     "build": "tsc --noEmit && vite build",
     "start": "node server/index.ts",
     "storage:compact": "node scripts/compact-storage.ts",
-    "test": "node --test tests/*.test.ts",
+    "test": "node --test tests/*.test.ts verification/collaboration/*.test.ts",
     "test:browser": "node --test --test-concurrency=1 tests/browser/*.spec.ts"
   },
   "dependencies": {
@@ -35,6 +39,7 @@
     "react-i18next": "^18.0.3",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
+    "sharp": "0.35.6",
     "zod": "^4.1.0"
   },
   "devDependencies": {

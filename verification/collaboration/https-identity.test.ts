@@ -9,7 +9,8 @@ import {
   validateCertificateKeyPair,
 } from './tls.ts'
 import { startCollaborationListener } from './listener.ts'
-import { CollaborationError } from './service.ts'
+import { CollaborationError, CollaborationService } from './service.ts'
+import { Store } from '../../server/storage/index.ts'
 import { cookieHeader, createGuest, httpsRequest, setupCollaboration, solidPng } from './helpers.ts'
 import { collaborationDefaults } from './collaboration.ts'
 
@@ -285,6 +286,10 @@ test('共享浏览器身份确认、主动退出、临时会话与持久会话�
     const tempSession = env.service.db.prepare('SELECT mode, idle_expires_at FROM collab_sessions WHERE id = ?').get(temp.session.id) as { mode: string; idle_expires_at: number }
     assert.equal(tempSession.mode, 'temporary')
     assert.equal(Number(tempSession.idle_expires_at), env.clock.value + collaborationDefaults.temporaryIdleMs)
+    env.clock.advance(90 * 60000)
+    assert.ok(env.service.authenticate(temp.sessionToken))
+    env.clock.advance(31 * 60000)
+    assert.ok(env.service.authenticate(temp.sessionToken))
     env.clock.advance(collaborationDefaults.temporaryIdleMs + 1)
     assert.equal(env.service.authenticate(temp.sessionToken), undefined)
     assert.ok(env.service.listGuests().some(item => item.id === temp.guest.id))
@@ -361,7 +366,7 @@ test('负责人核实后的恢复邀请：24 小时、替换旧邀请、禁止�
   } finally { env.cleanup() }
 })
 
-test('全局停用游客：立即拒绝会话和未兑换恢复邀请，且不恢复原权限', () => {
+test('全局停用协作者：立即拒绝会话和未兑换恢复邀请，且不恢复原权限', () => {
   const env = setupCollaboration({ additionalIteration: { name: '第二迭代' } })
   try {
     const guest = createGuest(env.service, env.iterationId, { name: '待停用' })
@@ -377,5 +382,56 @@ test('全局停用游客：立即拒绝会话和未兑换恢复邀请，且不�
     const invite = env.service.createInvitation({ iterationId: env.iterationId })
     const fresh = env.service.redeemInvitation(invite.token, { name: '新身份' })
     assert.notEqual(fresh.guest.id, guest.guest.id)
+  } finally { env.cleanup() }
+})
+
+test('旧库协作者表启动时补充删除时间列，原协作者照常列出', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'octoday-collab-schema-'))
+  const store = new Store(join(dir, 'data', 'workbench.sqlite'))
+  try {
+    store.db.exec(`CREATE TABLE collab_guests (id TEXT PRIMARY KEY, name TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL,
+      disabled_at INTEGER, last_ip TEXT NOT NULL DEFAULT '', last_seen_at INTEGER NOT NULL)`)
+    store.db.prepare("INSERT INTO collab_guests (id, name, created_at, last_seen_at) VALUES ('legacy', '旧协作者', 1, 1)").run()
+    const service = new CollaborationService(store)
+    assert.deepEqual(service.listGuests().map(item => item.name), ['旧协作者'])
+    assert.equal(service.deleteGuest('legacy'), 'removed')
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+  }
+})
+
+test('删除协作者：无提交时彻底删除，有提交时须先停用并匿名化，请求保留', () => {
+  const env = setupCollaboration()
+  try {
+    const empty = createGuest(env.service, env.iterationId, { name: '未提交' })
+    const recovery = env.service.createInvitation({ iterationId: env.iterationId, kind: 'recovery', guestId: empty.guest.id })
+    assert.equal(env.service.deleteGuest(empty.guest.id), 'removed')
+    assert.equal(env.service.authenticate(empty.sessionToken), undefined)
+    assert.throws(() => env.service.previewInvitation(recovery.token), (error: unknown) => error instanceof CollaborationError && error.status === 404)
+    for (const table of ['collab_guests', 'collab_sessions', 'collab_invites', 'collab_authorizations']) {
+      const column = table === 'collab_guests' ? 'id' : 'guest_id'
+      assert.equal((env.service.db.prepare(`SELECT COUNT(*) AS count FROM ${table} WHERE ${column} = ?`).get(empty.guest.id) as { count: number }).count, 0, table)
+    }
+    assert.throws(() => env.service.deleteGuest(empty.guest.id), (error: unknown) => error instanceof CollaborationError && error.code === 'guest_missing')
+
+    const author = createGuest(env.service, env.iterationId, { name: '提交者', ip: '10.0.0.77' })
+    const submitted = env.service.submitRequest(author.sessionToken, env.iterationId, { type: 'requirement', title: '保留的请求', description: '正文' })
+    assert.equal(env.service.listGuests().find(item => item.id === author.guest.id)?.requestCount, 1)
+    assert.throws(() => env.service.deleteGuest(author.guest.id), (error: unknown) => error instanceof CollaborationError && error.code === 'guest_active')
+    env.service.disableGuest(author.guest.id)
+    assert.equal(env.service.deleteGuest(author.guest.id), 'anonymized')
+    assert.equal(env.service.listGuests().some(item => item.id === author.guest.id), false)
+    const row = env.service.db.prepare('SELECT name, note, last_ip, deleted_at FROM collab_guests WHERE id = ?').get(author.guest.id) as Record<string, unknown>
+    assert.deepEqual([row.name, row.note, row.last_ip, row.deleted_at != null], ['', '', '', true])
+    assert.equal((env.service.db.prepare("SELECT COUNT(*) AS count FROM collab_sessions WHERE guest_id = ? AND ip <> ''").get(author.guest.id) as { count: number }).count, 0)
+    assert.equal((env.service.db.prepare('SELECT COUNT(*) AS count FROM collab_authorizations WHERE guest_id = ? AND revoked_at IS NULL').get(author.guest.id) as { count: number }).count, 0)
+    assert.equal(env.service.requestStatus(submitted.id), 'pending')
+    assert.throws(() => env.service.enableGuest(author.guest.id), (error: unknown) => error instanceof CollaborationError && error.code === 'guest_missing')
+    assert.throws(() => env.service.createInvitation({ iterationId: env.iterationId, kind: 'recovery', guestId: author.guest.id }),
+      (error: unknown) => error instanceof CollaborationError && error.code === 'guest_missing')
+    const audit = env.service.db.prepare('SELECT action FROM collab_audit WHERE guest_id IN (?, ?) ORDER BY id').all(empty.guest.id, author.guest.id) as { action: string }[]
+    assert.ok(audit.some(item => item.action === 'guest_removed'))
+    assert.ok(audit.some(item => item.action === 'guest_anonymized'))
   } finally { env.cleanup() }
 })

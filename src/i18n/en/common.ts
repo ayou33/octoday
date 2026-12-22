@@ -108,6 +108,7 @@ export default {
   stopped: "Stopped",
   stopping: "Stopping",
   storage: "Storage",
+  collaboration: "Collaboration",
   submitting: "Submitting…",
   succeeded: "Succeeded",
   system: "System",

@@ -45,9 +45,9 @@ export function NewTaskActions({ create, readOnly, primary = false }: { create: 
   </div>
 }
 
-export function IterationSummary({ refresh, iteration, projectArchived, frozen, iterationBusy, today, taskActions, onBack, onChangeIteration, onEdit, onDelete }: {
+export function IterationSummary({ refresh, iteration, projectArchived, frozen, iterationBusy, today, taskActions, collaborationAction, onBack, onChangeIteration, onEdit, onDelete }: {
   refresh: () => void; iteration: Iteration; projectArchived: boolean; frozen: boolean; iterationBusy: boolean; today: string
-  taskActions?: ReactNode; onBack: () => void; onChangeIteration: (item: Iteration, action: IterationAction) => Promise<void>
+  taskActions?: ReactNode; collaborationAction?: ReactNode; onBack: () => void; onChangeIteration: (item: Iteration, action: IterationAction) => Promise<void>
   onEdit: () => void; onDelete: () => Promise<void>
 }) {
   const archived = !!iteration.archivedAt
@@ -58,9 +58,12 @@ export function IterationSummary({ refresh, iteration, projectArchived, frozen, 
         : <PlanStatusControl kind="iterations" id={iteration.id} name={iteration.name}
           status={iteration.planStatus ?? iteration.schedule?.status ?? 'planned'} refresh={refresh} />}
     </div>
-    {iteration.schedule && <ScheduleDates {...iteration.schedule}>
+    {iteration.schedule ? <ScheduleDates {...iteration.schedule}>
       {iteration.schedule.status !== 'done' && <ScheduleDeadline schedule={iteration.schedule} today={today} />}
-    </ScheduleDates>}
+    </ScheduleDates> : <div className="schedule-dates">
+      <span className="caption">{tr('components.schedule')}</span>
+      <span>-</span>
+    </div>}
     {iteration.description.trim() && <p className="iteration-description">{iteration.description}</p>}
   </div>
     <div className="project-summary-actions">
@@ -72,9 +75,10 @@ export function IterationSummary({ refresh, iteration, projectArchived, frozen, 
           onClick={() => void onChangeIteration(iteration, 'activate')}><CheckCircle2 size={15} />{tr('projects.activateIteration')}</button>}
         {taskActions}
       </div>
-      {!frozen && <ItemActions name={iteration.name} onEdit={onEdit} deletePrompt={tr('common.deleteIterationAndItsResources', { name: iteration.name })} onDelete={onDelete}>
-        <button className="icon-button" type="button" aria-label={tr('projects.archiveIteration')} title={tr('projects.archiveIteration')} disabled={iterationBusy}
-          onClick={() => void onChangeIteration(iteration, 'archive')}><Archive size={15} aria-hidden="true" /></button>
+      {!frozen && <ItemActions name={iteration.name} onEdit={onEdit} deletePrompt={tr('common.deleteIterationAndItsResources', { name: iteration.name })} onDelete={onDelete}
+        afterEdit={<button className="icon-button" type="button" aria-label={tr('projects.archiveIteration')} title={tr('projects.archiveIteration')} disabled={iterationBusy}
+          onClick={() => void onChangeIteration(iteration, 'archive')}><Archive size={15} aria-hidden="true" /></button>}>
+        {collaborationAction}
       </ItemActions>}
     </div></section>
 }

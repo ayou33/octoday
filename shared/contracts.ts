@@ -157,6 +157,12 @@ export type ParallelCheck = {
 }
 
 export type Run = {
+  collaboration?: {
+    requestId: string
+    version: number
+    goalSources: readonly import('./collaboration-sources.ts').GoalSourceRange[]
+    explicitInstructions: readonly import('./collaboration-sources.ts').ExplicitInstructionRecord[]
+  }
   planStatus?: import('./plans.ts').PlanStatus
   completedAt?: string
   readOnly?: boolean
@@ -202,6 +208,7 @@ export type RunSummary = Pick<Run, 'readOnly' | 'forcedParallel' | 'id' | 'title
   resultBlocker?: string
   hasProposal?: boolean
   effectiveTaskType?: string
+  inputPreview?: string
   projectId: string; projectName: string; iterationId?: string; iterationName?: string; templateName: string; stageName: string; stageCount: number
   continuation?: Run['continuation']; contextMode?: Attempt['contextMode']
   openReviewIds?: string[]; stageNeedsReview?: true

@@ -1,5 +1,5 @@
 import { tr } from './i18n/index.ts'
-import { BookOpen, Cable, CalendarRange, Database, Folder, GitFork, Info, KeyRound, LifeBuoy, Settings, Sparkles, SquareSlash, WandSparkles } from 'lucide-react'
+import { BookOpen, Cable, CalendarRange, Database, Folder, GitFork, Info, KeyRound, LifeBuoy, Settings, Sparkles, SquareSlash, Users, WandSparkles } from 'lucide-react'
 import { attentionLabels } from '../shared/task-review.ts'
 import type { TaskAttentionKind } from '../shared/task-review.ts'
 
@@ -15,10 +15,13 @@ export const pages = {
   prompts: { get label() { return tr('common.prompts') }, icon: WandSparkles },
   preferences: { get label() { return tr('preferences.preferences') }, icon: Settings },
   storage: { get label() { return tr('common.storage') }, icon: Database },
+  collaboration: { get label() { return tr('common.collaboration') }, icon: Users },
   help: { get label() { return tr('common.help') }, icon: LifeBuoy },
   about: { get label() { return tr('common.about') }, icon: Info },
 }
 export type Page = keyof typeof pages
+export const collaborationTabs = ['service', 'storage', 'guests'] as const
+export type CollaborationTab = typeof collaborationTabs[number]
 export type TaskHistoryScope = { projectId: string; iterationId?: string; archived?: true }
 export type AttentionFilters = { projectId?: string; iterationId?: string; kind?: TaskAttentionKind; resolved?: true; returnScope?: TaskHistoryScope }
 
@@ -39,10 +42,12 @@ export function readRoute(hash: string) {
   const attentionKind = params.get('kind')
   const evidenceStage = params.get('stage')
   const evidenceAttempt = params.get('attempt')
+  const tab = params.get('tab')
   return { page: (page && Object.hasOwn(pages, page) ? page : 'projects') as Page,
     id: ['projects', 'runs', 'templates', 'experiences'].includes(page) && validId.test(id ?? '') ? id : '',
     iterationId: page === 'projects' && branch === 'iterations' && validId.test(iterationId ?? '') ? iterationId : '',
     focusElements: page === 'projects' && params.get('section') === 'elements',
+    collaborationTab: (collaborationTabs as readonly (string | null)[]).includes(tab) ? tab as CollaborationTab : 'service',
     attention: inAttention ? {
       projectId: validId.test(historyProjectId) ? historyProjectId : undefined,
       iterationId: validId.test(historyIterationId) ? historyIterationId : undefined,
@@ -65,6 +70,10 @@ export function readRoute(hash: string) {
 export function pageHash(page: Page, id = '', iterationId?: string) {
   const path = id ? `/${page}/${id}` : `/${page}`
   return `#${path}${id && page === 'projects' && iterationId ? `/iterations/${iterationId}` : ''}`
+}
+
+export function collaborationHash(tab: CollaborationTab = 'service') {
+  return tab === 'service' ? pageHash('collaboration') : `${pageHash('collaboration')}?tab=${tab}`
 }
 
 export function taskHistoryHash({ projectId, iterationId, archived }: TaskHistoryScope, runId?: string) {

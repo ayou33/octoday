@@ -26,8 +26,9 @@ import { ApprovalOptions, Check, Dialog, DisclosureSummary, EditForm, ErrorLine,
 import { planDateError } from '../i18n/plan-validation.ts'
 import { localPlanDate, taskPlanDates } from '../../shared/plans.ts'
 
-export function TaskDialog({ project, iteration: defaultIteration, workspaceDirectory, chooseProjectScope, run, catalog, preferences, close, onStart }: {
+export function TaskDialog({ collaborationSource, project, iteration: defaultIteration, workspaceDirectory, chooseProjectScope, run, catalog, preferences, close, onStart }: {
   project: Project; iteration?: Iteration; catalog: Catalog; preferences: Preferences; close: () => void; onStart: (run: Run) => void
+  collaborationSource?:Dispatch['collaborationSource']
   workspaceDirectory?: string; chooseProjectScope?: boolean; run?: Run
 }) {
   const runEngine = run?.stages.find(stage => stage.engine)?.engine?.id
@@ -161,7 +162,7 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
     try {
       const result = run
         ? await request<Run>(`/runs/${run.id}`, 'PUT', { ...task, requestId: run.id, start: false })
-        : await request<Run>('/runs', 'POST', { ...task, start })
+        : await request<Run>('/runs', 'POST', { ...task, start, collaborationSource })
       draft.finish()
       onStart(result)
     } catch (error) {
@@ -203,8 +204,9 @@ export function TaskDialog({ project, iteration: defaultIteration, workspaceDire
             }))} />
             {scheduleError && <ErrorLine text={scheduleError} />}
           </>}
+          {(collaborationSource||run?.collaboration) && <p className="caption">{tr('collaboration.sourceNote')}</p>}
           <RichTextInput autoFocus label={tr('tasks.taskGoal')} value={goal} placeholder={tr('tasks.goalExample')}
-            instructions={instructionChoices} projectId={project.id}
+            instructions={collaborationSource||run?.collaboration?undefined:instructionChoices} projectId={project.id}
             action={optimizer && <button type="button" className="button compact" title={tr('tasks.optimizeGoalNote', { executor: optimizer.executorName ?? optimizer.executorId })}
               disabled={optimizing || !goal.text.trim() || goal.text.trim().length > maxOptimizationInput}
               onClick={() => void optimize()}><Sparkles size={15} />{optimizing ? tr('tasks.optimizing') : tr('tasks.optimizeGoal')}</button>}

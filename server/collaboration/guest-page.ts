@@ -1,0 +1,1 @@
+export const pageHtml = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OctoDay 协作</title><link rel="stylesheet" href="/collab-assets/guest.css"></head><body><main id="app"></main><script src="/collab-assets/guest.js"></script></body></html>`

@@ -1,3 +1,4 @@
+import { CollaborationSettingsButton, IterationCollaboration, IterationPanelTabs, IterationRequests, iterationPanelTab, useIterationCollaboration } from '../Collaboration.tsx'
 import { factLabels, factDescriptions, elementTypeHints, projectFields, planStatusLabels, categoryGroups, categoryLabels } from '../i18n/labels.ts'
 import { tr } from '../i18n/index.ts'
 import { TaskQuality } from '../experiences/TaskQuality.tsx'
@@ -22,7 +23,7 @@ import { DeliveryShortcuts } from '../plans/DeliveryShortcuts.tsx'
 import { DirectoryPicker } from '../components/DirectoryPicker.tsx'
 import { ContextScope } from '../tasks/ContextScope.tsx'
 import { blankAccount, httpOrigin, ResourceAccountEditor } from '../config/ResourceAccountEditor.tsx'
-import { Check, CommandFields, Dialog, DisclosureSummary, Empty, ErrorLine, Field, SectionHeading, dateTime, displayTaskType, message } from '../components/ui.tsx'
+import { Check, CommandFields, Dialog, DisclosureSummary, Empty, ErrorLine, Field, SectionHeading, dateTime, displayTaskType, formatDuration, message } from '../components/ui.tsx'
 import { LatestExecutionStatus, TaskScheduleStatus } from '../tasks/TaskListStatus.tsx'
 import { Editor, blankProject, commandOrNull, filePickerStart, projectNameFromDirectory, remove } from '../components/config.tsx'
 import type { Props } from '../components/config.tsx'
@@ -121,6 +122,9 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
   })
   const archived = !!iteration?.archivedAt
   const frozen = archived || projectArchived
+  const collaboration = useIterationCollaboration({ iterationId: iteration && !frozen ? iteration.id : undefined, refresh })
+  const panelTab = iterationPanelTab(collaboration)
+  const panelId = useId()
   const pending = attention?.filter(item => item.projectId === project?.id && (!iteration || item.iterationId === iteration.id)).length ?? 0
   const elementsPanel = useRef<HTMLElement>(null)
   const elementsScope = iteration ? `iteration:${iteration.id}` : project ? `project:${project.id}` : ''
@@ -206,6 +210,24 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
   const today = localPlanDate()
   const taskActions = project && !frozen && <NewTaskActions key={iteration?.id ?? project.id} primary
     create={() => startTask(project, iteration)} readOnly={() => startTask(project, iteration, true)} />
+  const recentList = () => !frozen && (recent.length ? recent.map(({ source, latest, planStatus, planEndDate }) => <div className="list-row recent-task-row recent-task-item" key={source.id}
+    onClick={event => { if (!(event.target instanceof Element && event.target.closest('a, button'))) openRun(latest.id) }}>
+    <div className="recent-task-head">
+      <span className="recent-task-title">
+        <button type="button" className="row-link" title={source.title} onClick={() => openRun(latest.id)}>{source.title}</button>
+        {!iteration && latest.iterationId && project && <span className="recent-task-iteration"><span className="recent-task-dot" aria-hidden="true">/</span>
+          <a href={pageHash('projects', project.id, latest.iterationId)}>{latest.iterationName}</a></span>}
+        {!iteration && <TaskScheduleStatus status={planStatus} endDate={planEndDate} today={today} />}
+      </span>
+      <span className="recent-task-meta">
+        <span>{tr('plans.lastRun')}</span>
+        <span>{[displayTaskType(latest.taskType), dateTime(latest.createdAt), formatDuration(latest.durationMs)].filter(Boolean).join(' · ')}</span>
+        <LatestExecutionStatus status={latest.status} blocker={latest.resultBlocker} />
+      </span>
+    </div>
+    {latest.inputPreview && <p className="recent-task-input" title={latest.inputPreview}><span>{latest.inputPreview}</span></p>}
+  </div>) :
+    <div className="panel-note">{tr('projects.afterCreatingATaskReviewIts')}</div>)
   return <>
     <SectionHeading title={iteration ? tr('projects.iteration') : project && !projectLanding ? tr('projects.project') : tr('workspace.projects')} description={iteration ? tr('projects.manageResourcesForThisIteration') : tr('projects.pageDescription')}>
       <button type="button" className={`button${!openProjects.length ? ' primary' : ''}`} onClick={registerProject}><Plus size={17} />{tr('projects.addProject')}</button>
@@ -250,6 +272,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
           {iteration ? <IterationSummary refresh={refresh}
             iteration={iteration} projectArchived={projectArchived} frozen={frozen}
             iterationBusy={iterationBusy} today={today} taskActions={taskActions}
+            collaborationAction={<CollaborationSettingsButton owner={collaboration} />}
             onBack={() => select(project.id)} onChangeIteration={changeIteration}
             onEdit={() => setIterationEdit(iteration)}
             onDelete={async () => { await remove('iterations', iteration.id, refresh); select(project.id) }}
@@ -260,31 +283,25 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
             onDelete={() => setProjectToDelete({ id: project.id, name: project.name, archivedAt: projectArchivedAt! })}
           />}
           {iterationError && iterationError.id === iteration?.id && <ErrorLine text={iterationError.text} />}
+          {iteration && !frozen && <IterationCollaboration key={`collaboration:${iteration.id}`} owner={collaboration} catalog={catalog} />}
           {!frozen && <ProjectActions editIteration={setIterationEdit} projectId={project.id} iterationId={iteration?.id} iterations={openIterations}
             attention={attention ?? []} tasks={taskPlanBrief} />}
-          <section className="panel"><div className="panel-header"><h2>{frozen ? tr('projects.pastTasks') : tr('projects.recentTasks')}</h2>
+          <section className="panel"><div className={panelTab ? 'panel-header recent-panel-header' : 'panel-header'}>
+            {panelTab ? <IterationPanelTabs owner={collaboration} panelId={panelId} /> : <h2>{frozen ? tr('projects.pastTasks') : tr('projects.recentTasks')}</h2>}
             <div className="action-row">
-              {!frozen && <a className="button compact" href={attentionHash({ projectId: project.id, iterationId: iteration?.id,
-                returnScope: { projectId: project.id, iterationId: iteration?.id } })}>
-                <Inbox size={15} aria-hidden="true" />{tr('workspace.inbox')}{pending > 0 && <span className="chip">{pending}</span>}
-              </a>}
-              <a className="button compact" href={taskHistoryHash({ projectId: project.id, iterationId: iteration?.id, ...(frozen && { archived: true }) })}>
-                {frozen ? tr('projects.archivedTasks') : tr('projects.more')}<ArrowRight size={15} aria-hidden="true" /></a>
+              {panelTab === 'requests' ? <button type="button" className="button compact" onClick={() => void collaboration.load()}>{tr('guest.refresh')}</button> : <>
+                {!frozen && <a className="button compact" href={attentionHash({ projectId: project.id, iterationId: iteration?.id,
+                  returnScope: { projectId: project.id, iterationId: iteration?.id } })}>
+                  <Inbox size={15} aria-hidden="true" />{tr('workspace.inbox')}{pending > 0 && <span className="chip">{pending}</span>}
+                </a>}
+                <a className="button compact" href={taskHistoryHash({ projectId: project.id, iterationId: iteration?.id, ...(frozen && { archived: true }) })}>
+                  {frozen ? tr('projects.archivedTasks') : tr('projects.more')}<ArrowRight size={15} aria-hidden="true" /></a>
+              </>}
             </div>
           </div>
-            {!frozen && (recent.length ? recent.map(({ source, latest, forkCount, planStatus, planEndDate }) => <button type="button" className="list-row recent-task-row" key={source.id}
-              aria-label={source.title} onClick={() => openRun(latest.id)}>
-              <span className="list-description"><strong>{source.title}</strong>
-                <span className="muted">{[!iteration && latest.iterationName, displayTaskType(source.taskType), dateTime(latest.updatedAt)].filter(Boolean).join(' · ')}</span>
-                {(latest.id !== source.id || !!forkCount) && <span className="muted">
-                  {[latest.id !== source.id && tr('common.latestActivity', { name: latest.title }), forkCount && tr('common.branches', { total: forkCount })].filter(Boolean).join(' · ')}
-                </span>}
-              </span><span className="recent-task-states">
-                <span className="caption task-schedule-status">{tr('projects.taskStatus')} <TaskScheduleStatus status={planStatus} endDate={planEndDate} today={today} /></span>
-                <LatestExecutionStatus status={latest.status} blocker={latest.resultBlocker} showLabel />
-              </span>
-            </button>) :
-              <div className="panel-note">{tr('projects.afterCreatingATaskReviewIts')}</div>)}
+            {panelTab ? <div id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${panelTab}`} className="iteration-panel-body">
+              {panelTab === 'requests' ? <IterationRequests owner={collaboration} /> : recentList()}
+            </div> : recentList()}
           </section>
           {!iteration && <section className="panel"><div className="panel-header"><div><h2>{tr('projects.projectContext')}</h2><p>{tr('projects.savedContextAppliesToNewTasks')}</p></div>
             <div className="action-row">{!projectArchived && <><a className="button" href={pageHash('experiences', project.id)}>{tr('projects.projectMemory')}</a>

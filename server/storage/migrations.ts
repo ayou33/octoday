@@ -1,7 +1,7 @@
 import { initializeSearch } from './history-search.ts'
 import { engineGuides } from '../../shared/engines.ts'
 import type { Provider } from '../../shared/engines.ts'
-import { legacyIterationElements } from '../../shared/context.ts'
+import { legacyIterationElements, taskInputPreview } from '../../shared/context.ts'
 import { presetAssessInstruction, presetDeployInstruction, presetFixInstruction } from '../../shared/instructions.ts'
 import { terminalStatuses } from '../../shared/contracts.ts'
 import type { Iteration, IterationSnapshot, Run, RunEvent } from '../../shared/contracts.ts'
@@ -121,6 +121,7 @@ export function initializeStorage(store: Store) {
   migrateFolderResources(store)
   migrateRunStart(store)
   migrateRunSummaries(store)
+  migrateRunSummaryInput(store)
   migrateReadOnlyRuns(store)
   initializeSearch(store)
   migrateCursorExecutionErrors(store)
@@ -236,6 +237,20 @@ function migrateRunSummaries(store: Store) {
         visited.add(root.id)
       }
       store.saveSummary(run, root.id)
+    }
+    store.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(version, 'true')
+  })
+}
+
+function migrateRunSummaryInput(store: Store) {
+  const version = 'run-summary-input-v1'
+  if (store.db.prepare('SELECT 1 FROM settings WHERE key = ?').get(version)) return
+  store.transaction(() => {
+    const update = store.db.prepare(`UPDATE run_summaries SET json = json_set(json, '$.inputPreview', ?) WHERE id = ?`)
+    const rows = store.db.prepare(`SELECT id, json_extract(json, '$.goal') AS goal FROM runs`).all() as { id: string; goal: string | null }[]
+    for (const { id, goal } of rows) {
+      const preview = taskInputPreview(goal)
+      if (preview) update.run(preview, id)
     }
     store.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(version, 'true')
   })

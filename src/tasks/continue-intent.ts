@@ -1,3 +1,3 @@
 import type { RichTextValue } from '../rich-text/RichTextContent.tsx'
 
-export type ContinueIntent = { goal?: RichTextValue; step?: 'handoff' }
+export type ContinueIntent = { source?:import("./TaskLauncher.ts").TaskSource; goal?: RichTextValue; step?: 'handoff' }

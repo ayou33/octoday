@@ -1,3 +1,7 @@
+import { dispatchLink } from './collaboration/task-links.ts'
+import { CollaborationOwner } from './collaboration/owner.ts'
+import { CollaborationError } from './collaboration/service.ts'
+import { migrationLock, recoverTransfer, transfer } from './collaboration/migration.ts'
 import { createServer } from 'node:http'
 import type { ServerResponse } from 'node:http'
 import { relative, resolve } from 'node:path'
@@ -41,8 +45,11 @@ const vite = dev ? await (await import('vite')).createServer({ root, server: {
 const { defaultDataDirectory, preferencesFile } = workbenchPaths(root)
 let preferences = loadPreferences(preferencesFile, defaultDataDirectory)
 let store = new Store(resolve(preferences.dataDirectory, 'workbench.sqlite'))
+const transferFile = preferencesFile + '.transfer'
+recoverTransfer(store,transferFile)
 const skillCatalog = new SkillCatalog()
-let workflow = new Workflow(store, () => preferences, workbenchOrigin, skillCatalog)
+let collaboration = new CollaborationOwner(store)
+let workflow = new Workflow(store, () => preferences, workbenchOrigin, skillCatalog, dispatchLink)
 const automaticMcp = new AutomaticWorkspaceMcp(preferencesFile, () => store)
 let workspaceScan: NodeJS.Timeout | undefined
 let switchingDirectory = false
@@ -63,6 +70,29 @@ const taskNotifications = new TaskNotificationDelivery(notice => {
   if (process.platform === 'win32') desktopNoticeQueue = desktopNoticeQueue.then(sendNotice).catch(logFailure)
   else void sendNotice().catch(logFailure)
 })
+function watchCollaboration(owner: CollaborationOwner) {
+  const delivered = new Set<string>()
+  owner.onPending = (iterationId,requestId,version,phase='pending')=>{
+    const key='notice:'+requestId+':'+phase+':'+version
+    if(delivered.has(key) || closing || switchingDirectory || owner!==collaboration)return
+    if(owner.noticeSent(key))return
+    store.changes.notify('attention')
+    if(process.env.OCTODAY_DISABLE_COLLAB_NOTICES==='1')return
+    const iteration=store.getConfig('iterations',iterationId)
+    if(!iteration)return
+    const english=preferences.language==='en'
+    delivered.add(key)
+    const send=async()=>{
+      if(closing || owner!==collaboration || !owner.noticeCurrent(requestId,phase,version))return
+      await desktopNotification({id:Date.now(),at:new Date().toISOString(),kind:'action',runId:'',
+        label:phase==='completed'?(english?'Verification passed':'协作请求已完成'):phase==='needs_followup'?(english?'Follow-up needed':'协作请求待跟进'):english?'Collaboration request':'协作请求待处理',title:iteration.name,
+        collaboration:{iterationId,projectId:iteration.projectId,requestId}},workbenchOrigin())
+      if(!closing&&owner===collaboration)owner.recordNotice(key)
+    }
+    desktopNoticeQueue=desktopNoticeQueue.then(send).catch(error=>console.error(errorMessage(error))).finally(()=>{delivered.delete(key)})
+  }
+}
+watchCollaboration(collaboration)
 let unsubscribeTaskNotices = watchTaskNotices()
 
 function watchTaskNotices() {
@@ -111,10 +141,15 @@ async function updatePreferences(next: Preferences) {
       return preferences = updated
     }
     const previous = store
-    const target = store.copyTo(resolve(directory, 'workbench.sqlite'), () => savePreferences(preferencesFile, updated))
+    if (migrationLock(store)) throw HttpError.coded(409,'directory_busy')
+    await collaboration.stop()
+    const target = transfer(store,directory,transferFile,()=>savePreferences(preferencesFile,updated))
+    await collaboration.dispose()
+    collaboration = new CollaborationOwner(target)
+    watchCollaboration(collaboration)
     preferences = updated
     store = target
-    workflow = new Workflow(store, () => preferences, workbenchOrigin, skillCatalog)
+    workflow = new Workflow(store, () => preferences, workbenchOrigin, skillCatalog, dispatchLink)
     for (const stream of eventStreams) stream.end()
     unsubscribeTaskNotices()
     unsubscribeTaskNotices = watchTaskNotices()
@@ -158,6 +193,30 @@ server.on('request', (req, res) => {
       if (parts.length === 2 && parts[1] === 'preferences') {
         if (req.method === 'GET') return send(res, preferences)
         if (req.method === 'PUT') return send(res, await updatePreferences(preferencesSchema.parse(await json(req))))
+      }
+      if (parts[1] === 'collaboration' && parts.length === 3) {
+        if (switchingDirectory || closing) throw HttpError.coded(409,'service_busy')
+        res.setHeader('Cache-Control','no-store')
+        if(req.method==='GET'&&parts[2]==='snapshot')return send(res,collaboration.snapshot(url.searchParams.get('requestId')??''))
+        if(req.method==='GET'&&parts[2]==='candidates')return send(res,collaboration.candidates(url.searchParams.get('requestId')??'',url.searchParams))
+        if (req.method === 'GET' && parts[2] === 'storage') return send(res,collaboration.storage())
+        if (req.method === 'GET' && parts[2] === 'source') return send(res,collaboration.source(url.searchParams.get('taskId')??''))
+        if (req.method === 'GET' && parts[2] === 'pending') return send(res,collaboration.pending())
+        if (req.method === 'GET' && parts[2] === 'status') return send(res,collaboration.status(url.searchParams.get('iterationId') || undefined, url.searchParams))
+        if (req.method === 'GET' && parts[2] === 'image') {
+          const image = store.db.prepare("SELECT mime,data FROM collab_attachments WHERE id=? AND state='committed'").get(url.searchParams.get('id') ?? '')
+          if (!image) return send(res,{},404)
+          res.writeHead(200,{'Content-Type': String(image.mime)})
+          return res.end(image.data as Uint8Array)
+        }
+        if (req.method === 'POST') {
+          pendingWrites++
+          try { return send(res,await collaboration.action(parts[2],await json(req,parts[2]==='progress'?16*1024*1024:undefined),preferences)) }
+          catch (error) {
+            if (error instanceof CollaborationError) return send(res,{error:error.message,code:error.code},error.status)
+            throw error
+          } finally { pendingWrites-- }
+        }
       }
       if (req.method === 'GET' || req.method === 'HEAD') return api(apiDeps, req, res, url, parts)
       if (switchingDirectory || closing) throw HttpError.coded(409, 'service_busy')
@@ -217,6 +276,7 @@ async function shutdown() {
   clearInterval(workspaceScan)
   automaticMcp.stop()
   server.close()
+  await collaboration.dispose()
   await experienceLearning.close()
   await workflow.close()
   unsubscribeTaskNotices()

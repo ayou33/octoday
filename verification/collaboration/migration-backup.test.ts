@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync } from 'node:fs'
+import { renameSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -19,7 +19,7 @@ import {
 } from './migration.ts'
 import { createGuest, httpsRequest, setupCollaboration, solidPng } from './helpers.ts'
 
-async function seedRequest(env: ReturnType<typeof setupCollaboration>, token: string, iterationId: string, title = '待审核请求') {
+async function seedRequest(env: ReturnType<typeof setupCollaboration>, token: string, iterationId: string, title = '待处理请求') {
   const png = await solidPng()
   const upload = await env.service.uploadAttachment(token, iterationId, { data: png.toString('base64'), mimeType: 'image/png' })
   return env.service.submitRequest(token, iterationId, {
@@ -229,7 +229,7 @@ test('目录迁移失败与恢复：校验失败保留旧工作台，旧库保�
 test('备份还原：源会话不被撤销、私钥不进入备份、还原保留业务数据并作废旧凭据且拒绝损坏数据', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
-  const guest = createGuest(env.service, env.iterationId, { name: '备份游客' })
+  const guest = createGuest(env.service, env.iterationId, { name: '备份协作者' })
   const pending = await seedRequest(env, guest.sessionToken, env.iterationId)
   const invite = env.service.createInvitation({ iterationId: env.iterationId })
   const recovery = env.service.createInvitation({ iterationId: env.iterationId, kind: 'recovery', guestId: guest.guest.id })
@@ -267,18 +267,37 @@ test('备份还原：源会话不被撤销、私钥不进入备份、还原保�
     assert.ok(attachment.data.length > 0)
   } finally { target.close() }
 
-  // Corrupt collaboration data in a backup: existing backup creation still passes, isolated restore validation rejects it.
   const envBad = setupCollaboration()
   t.after(() => envBad.cleanup())
   const badGuest = createGuest(envBad.service, envBad.iterationId, { name: '损坏备份' })
   await seedRequest(envBad, badGuest.sessionToken, envBad.iterationId)
   envBad.service.db.prepare("UPDATE collab_attachments SET data = X'00' WHERE state = 'committed'").run()
-  const corruptBackup = await createBackup(envBad.store, backupParent, envBad.preferences)
-  const corruptRestoreParent = mkdtempSync(join(tmpdir(), 'octoday-restore-corrupt-'))
-  t.after(() => rmSync(corruptRestoreParent, { recursive: true, force: true }))
-  await assert.rejects(() => restoreBackupWithCollaborationScrub(corruptBackup.directory, corruptRestoreParent), /协作数据校验失败|校验失败/)
+  await assert.rejects(() => createBackup(envBad.store, backupParent, envBad.preferences), /校验值不一致/)
 })
 
 function readFileText(path: string) {
   return readFileSync(path, 'utf8')
 }
+
+test('完成迁移后旧目录移走，重复恢复不撤销目标新会话', t => {
+  const env = setupCollaboration()
+  const source = env.store.dataDirectory
+  const targetDirectory = join(env.dir,'after')
+  const preferencesFile = join(env.dir,'preferences.json')
+  mkdirSync(targetDirectory)
+  t.after(()=>env.cleanup())
+  const migrated = migrateDataDirectory({sourceStore:env.store,targetDirectory,preferencesFile,preferences:env.preferences})
+  migrated.targetStore.close()
+  env.store.close()
+  renameSync(source,join(env.dir,'former'))
+  const target = new Store(join(targetDirectory,'workbench.sqlite'))
+  try {
+    const s = new CollaborationService(target)
+    const guest = createGuest(s,env.iterationId)
+    const temp = createGuest(s,env.iterationId,{temporary:true})
+    for(let i=0;i<2;i++) assert.equal(recoverDataDirectoryMigration({preferencesFile,defaultDataDirectory:targetDirectory}).status,'completed')
+    const restarted = new CollaborationService(target)
+    assert.ok(restarted.authenticate(guest.sessionToken))
+    assert.equal(restarted.authenticate(temp.sessionToken),undefined)
+  } finally {target.close()}
+})
