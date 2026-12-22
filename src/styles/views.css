@@ -584,12 +584,9 @@ a.account-origin:hover { text-decoration: underline; }
 }
 .recent-task-input {
   margin: 0;
-  padding: 6px 10px;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.55;
-  background: var(--surface-2);
-  border-radius: var(--radius-sm);
 }
 .recent-task-input > span {
   display: -webkit-box;
