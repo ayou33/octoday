@@ -83,4 +83,6 @@ export default {
   newForm: "提交新请求",
   verifyInstructions: "验证说明",
   stale: "状态有变化，请刷新后核对。",
+  themeToLight: "切换到浅色主题",
+  themeToDark: "切换到深色主题",
 } as const

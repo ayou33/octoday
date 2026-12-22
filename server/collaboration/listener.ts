@@ -2,6 +2,7 @@ import { advance, history } from './progress.ts'
 import { guestCss } from './guest-styles.ts'
 import { guestJs } from './guest-client.ts'
 import { pageHtml } from './guest-page.ts'
+import { guestThemeJs } from './guest-theme.ts'
 import { randomBytes } from 'node:crypto'
 import { createServer, type Server } from 'node:https'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -202,6 +203,7 @@ export async function startCollaborationListener(options: CollaborationListenerO
 
     // Static guest shell and assets only. No workbench build, Vite middleware or source maps.
     if (method === 'GET' || method === 'HEAD') {
+      if (pathname === '/collab-assets/guest-theme.js') return asset(res, 'text/javascript; charset=utf-8', guestThemeJs)
       if (pathname === '/collab-assets/guest.js') return asset(res, 'text/javascript; charset=utf-8', guestJs)
       if (pathname === '/collab-assets/guest.css') return asset(res, 'text/css; charset=utf-8', guestCss)
       if (pathname === '/check') return html(res, pageHtml)

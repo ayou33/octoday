@@ -83,4 +83,6 @@ export default {
   newForm: "New request",
   verifyInstructions: "Verification steps",
   stale: "The request changed. Refresh and check its status.",
+  themeToLight: "Switch to light theme",
+  themeToDark: "Switch to dark theme",
 }

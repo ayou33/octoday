@@ -6,6 +6,17 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
   document.documentElement.lang = t===zh?'zh-CN':'en'
   document.title=t.title
   const root=document.getElementById('app')
+  const themeMedia=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null
+  let repaintTheme=()=>{}
+  function activeTheme(){
+    const explicit=document.documentElement.dataset.theme
+    if(explicit==='light'||explicit==='dark')return explicit
+    return themeMedia?.matches?'dark':'light'
+  }
+  function setTheme(theme){
+    document.documentElement.dataset.theme=theme
+    try{localStorage.setItem('octoday-collab-theme',theme)}catch{}
+  }
   function add(parent,tag,text,className) {
     const n=document.createElement(tag)
     if(text!=null) n.textContent=text
@@ -32,6 +43,16 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
     n.type='checkbox'
     add(container,'span',label)
     return n
+  }
+  function uploadField(parent,label) {
+    const container=add(parent,'label',null,'field files')
+    const zone=add(container,'span',null,'file-drop')
+    add(zone,'strong',label)
+    const input=add(zone,'input')
+    input.type='file'
+    input.accept='image/png,image/jpeg,image/webp'
+    input.multiple=true
+    return input
   }
   let identityId
   async function api(path,body) {
@@ -61,13 +82,52 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
     add(text,'small',label,'muted')
     add(text,'strong',name,'who-name')
   }
+  function themeIcon(parent,name) {
+    const ns='http://www.w3.org/2000/svg'
+    const svg=document.createElementNS(ns,'svg')
+    svg.setAttribute('viewBox','0 0 24 24')
+    svg.setAttribute('width','17')
+    svg.setAttribute('height','17')
+    svg.setAttribute('fill','none')
+    svg.setAttribute('stroke','currentColor')
+    svg.setAttribute('stroke-width','1.8')
+    svg.setAttribute('stroke-linecap','round')
+    svg.setAttribute('stroke-linejoin','round')
+    svg.setAttribute('aria-hidden','true')
+    const path=document.createElementNS(ns,'path')
+    path.setAttribute('d',name==='sun'
+      ?'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41'
+      :'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z')
+    svg.append(path)
+    parent.append(svg)
+    return svg
+  }
+  function themeButton(parent) {
+    const b=add(parent,'button',null,'btn ghost sm theme-toggle')
+    b.type='button'
+    const paint=()=>{
+      const dark=activeTheme()==='dark'
+      const label=dark?t.themeToLight:t.themeToDark
+      b.replaceChildren()
+      themeIcon(b,dark?'sun':'moon')
+      b.setAttribute('aria-label',label)
+      b.title=label
+    }
+    b.onclick=()=>{setTheme(activeTheme()==='dark'?'light':'dark');paint()}
+    repaintTheme=paint
+    paint()
+    return b
+  }
+  themeMedia?.addEventListener?.('change',()=>repaintTheme())
   function shell(guest) {
     root.replaceChildren()
     const bar=add(add(root,'header',null,'bar'),'div',null,'bar-inner')
     const brand=add(bar,'span','OctoDay','brand')
     add(brand,'small',t.title)
+    const actions=add(bar,'div',null,'bar-actions')
+    themeButton(actions)
     if(guest) {
-      const who=add(bar,'div',null,'who')
+      const who=add(actions,'div',null,'who')
       person(who,guest.name,t.current)
       button(who,t.logout,logout,'btn ghost sm')
     }
@@ -149,20 +209,21 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
     if(s.iterations.length<2) select.classList.add('single')
     for(const it of s.iterations) add(select,'option',it.name).value=it.id
     if(iterationId) select.value=iterationId
-    const description=add(intro,'p',null,'lead')
+    const description=add(intro,'p',null,'lead intro-description')
     const attention=add(page,'section',null,'requests')
     attention.hidden=true
-    const toggle=button(page,t.newForm,()=>{editor.hidden=!editor.hidden;toggle.setAttribute('aria-expanded',String(!editor.hidden))},'btn ghost')
+    const toggle=button(page,t.newForm,()=>{editor.hidden=!editor.hidden;toggle.setAttribute('aria-expanded',String(!editor.hidden))},'btn sm new-request-toggle')
     toggle.hidden=true
     const editor=add(page,'section',null,'card editor')
     const requests=add(page,'section',null,'requests')
     const head=add(requests,'div',null,'list-head')
     const heading=add(head,'h2',t.mine)
     const count=add(heading,'span','0','badge')
-    button(head,t.refresh,()=>load(),'btn sm')
-    const filter=add(requests,'select')
+    const tools=add(head,'div',null,'list-tools')
+    const filter=add(tools,'select')
     filter.setAttribute('aria-label',t.mine)
     for(const option of ['allRequests','ongoing','ended'])add(filter,'option',t[option]).value=option
+    button(tools,t.refresh,()=>load(),'btn sm')
     let latest=[],signature='',initialized=false
     filter.onchange=()=>render(latest)
     const list=add(requests,'div',null,'list')
@@ -214,12 +275,12 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
       more.open=!!(r?.expectedResult||r?.links.length)
       const keep=r?.attachmentIds.length?check(form,t.keep):null
       if(keep)keep.checked=true
-      const files=field(form,t.images)
-      files.parentElement.classList.add('files')
-      files.type='file';files.accept='image/png,image/jpeg,image/webp';files.multiple=true
+      const files=uploadField(form,t.images)
       const error=add(form,'p',null,'error')
       error.setAttribute('role','alert');error.hidden=true
-      const actions=add(form,'div',null,'actions end')
+      const footer=add(form,'div',null,'form-footer')
+      add(footer,'small',t.draftHint,'muted draft-hint')
+      const actions=add(footer,'div',null,'actions end')
       if(r||previousId) button(actions,t.cancel,()=>{if(!sending && (!drafts.has(key)||confirm(t.discardEdit))){drafts.delete(key);files.value='';edit()}},'btn ghost')
       const submit=add(actions,'button',t.submit,'btn primary')
       let clientRequestId=draft?.clientRequestId||crypto.randomUUID()
@@ -236,7 +297,6 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
         else drafts.delete(key)
       }
       form.oninput=form.onchange=remember
-      add(form,'small',t.draftHint,'muted')
       const path=r?'requests/'+r.id+'/version':'iterations/'+encodeURIComponent(select.value)+'/requests'
       form.onsubmit=async event=>{
         event.preventDefault()
@@ -345,10 +405,7 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
         const note=field(form,action==='complete'?t.verifyNote:t.issueNote,'textarea')
         note.required=action==='feedback';note.maxLength=10000
         let files
-        if(action==='feedback'){
-          files=field(form,t.images)
-          files.type='file';files.multiple=true;files.accept='image/png,image/jpeg,image/webp'
-        }
+        if(action==='feedback')files=uploadField(form,t.images)
         const error=add(form,'p',null,'error')
         error.hidden=true
         const operation=crypto.randomUUID()
@@ -404,9 +461,10 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
         const meta=add(card,'div',null,'meta')
         add(meta,'span',phaseLabel(r.phase),'badge s-'+r.phase)
         add(meta,'span',t[r.type],'tag')
-        add(meta,'span','v'+r.currentVersion,'muted')
-        add(meta,'time',format(t.updated,{time:when(r.updatedAt)}),'muted when').dateTime=new Date(r.updatedAt).toISOString()
-        add(meta,'small',finished.includes(r.phase)?t.endedHint:['needs_info','awaiting_verification'].includes(r.phase)?t.nextGuest:t.nextOwner,'muted')
+        add(meta,'span','v'+r.currentVersion,'muted meta-version')
+        const metaEnd=add(meta,'span',null,'meta-end')
+        add(metaEnd,'time',format(t.updated,{time:when(r.updatedAt)}),'muted when').dateTime=new Date(r.updatedAt).toISOString()
+        add(metaEnd,'small',finished.includes(r.phase)?t.endedHint:['needs_info','awaiting_verification'].includes(r.phase)?t.nextGuest:t.nextOwner,'muted')
         content(card,r)
         if(r.previousId)add(card,'small',t.previousRequest+' · '+(items.find(item=>item.id===r.previousId)?.title||r.previousId),'muted')
         if(finished.includes(r.phase))button(card,t.fromHistory,()=>{if(!responding&&edit(undefined,r)!==false)editor.scrollIntoView()},'btn sm')
