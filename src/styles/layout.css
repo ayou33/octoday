@@ -577,7 +577,7 @@ select {
 .optional-fields--quiet { border: 0; border-radius: 0; padding: 6px 0; background: transparent; }
 .optional-fields--quiet[open] { background: transparent; }
 .optional-body { display: grid; gap: 10px; margin-top: 10px; }
-.optional-fields summary, .resource-detail summary, .engine-guide summary, .missing-engines > summary {
+.optional-fields summary, .resource-detail summary, .engine-guide summary, .collab-guide summary, .missing-engines > summary {
   width: fit-content;
   color: var(--muted-2);
   cursor: pointer;

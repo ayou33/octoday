@@ -300,13 +300,19 @@ test('独立 HTTPS 协作者提交、修改与本机处理', async t => {
   assert.deepEqual(await settings.locator('.collab-guest .action-row .button').allInnerTexts(),['生成恢复邀请','撤销权限'])
   assert.ok(await settings.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   await owner.keyboard.press('Escape')
-  assert.deepEqual(await owner.locator('.iteration-summary .item-actions .icon-button').evaluateAll(els=>els.map(el=>el.getAttribute('title'))),['协作设置 · 协作开放中','编辑','归档迭代','删除'])
-  const activeIcon=owner.locator('.iteration-summary .item-actions .icon-button.is-active')
+  assert.deepEqual(await owner.locator('.iteration-summary .item-actions .icon-button').evaluateAll(els=>els.map(el=>el.getAttribute('title'))),['协作设置 · 已开启','编辑','归档迭代','删除'])
+  const activeIcon=owner.locator('.iteration-summary .item-actions .icon-button[data-state="active"]')
   assert.equal(await activeIcon.count(),1)
+  await owner.waitForTimeout(200)
   assert.deepEqual(await activeIcon.evaluate(el=>{
-    const plain=el.nextElementSibling!
-    return [getComputedStyle(el).backgroundColor,getComputedStyle(el).color===getComputedStyle(plain).color]
-  }),['rgba(0, 0, 0, 0)',false])
+    const probe=document.createElement('span')
+    probe.style.color='var(--ok)'
+    document.body.append(probe)
+    const ok=getComputedStyle(probe).color
+    probe.remove()
+    const style=getComputedStyle(el)
+    return [el.textContent,style.color===ok,style.borderTopColor===ok]
+  }),['已开启',true,true])
   await owner.goto(app.baseUrl+'/#/collaboration?tab=guests')
   await guestRow.getByRole('button',{name:'全局停用'}).click()
   await guestRow.getByRole('button',{name:'确认停用'}).click()
@@ -328,20 +334,20 @@ test('独立 HTTPS 协作者提交、修改与本机处理', async t => {
   assert.equal(await review.getByRole('link',{name:'查看任务'}).count(),0)
   assert.equal(await review.getByLabel('对外名称').count(),0)
   await owner.keyboard.press('Escape')
-  await owner.getByRole('button',{name:'协作设置 · 协作开放中'}).click()
+  await owner.getByRole('button',{name:'协作设置 · 已开启'}).click()
   await owner.getByRole('dialog',{name:/协作设置/}).getByRole('button',{name:'关闭迭代协作'}).click()
   await owner.getByRole('dialog',{name:/协作设置/}).getByRole('button',{name:'开放迭代'}).waitFor()
   await owner.keyboard.press('Escape')
-  const settingsIcon=owner.getByRole('button',{name:'协作设置',exact:true})
+  const settingsIcon=owner.getByRole('button',{name:'协作设置 · 可开启'})
   await settingsIcon.waitFor()
-  assert.equal(await settingsIcon.evaluate(el=>el.classList.contains('is-active')),false)
+  assert.equal(await settingsIcon.evaluate(el=>el.getAttribute('data-state')),'can-open')
   await action('stop')
   await owner.goto(app.baseUrl+'/#/projects/'+project.id+'/iterations/'+it.id)
   await owner.reload()
   await owner.getByRole('tab',{name:'协作请求'}).waitFor()
   assert.equal(await owner.getByRole('button',{name:/协作请求.*待处理/}).count(),0)
-  assert.deepEqual(await owner.locator('.iteration-summary .item-actions .icon-button').evaluateAll(els=>els.map(el=>el.getAttribute('title'))),['协作设置','编辑','归档迭代','删除'])
-  await settingsIcon.click()
+  assert.deepEqual(await owner.locator('.iteration-summary .item-actions .icon-button').evaluateAll(els=>els.map(el=>el.getAttribute('title'))),['协作设置 · 不可用','编辑','归档迭代','删除'])
+  await owner.locator('.collab-settings-button[data-state="unavailable"]').click()
   const stopped=owner.getByRole('dialog',{name:/协作设置/})
   await stopped.getByText('服务已关闭，可在「系统设置 → 协作」中开启').waitFor()
   assert.equal(await stopped.getByRole('button',{name:'生成一次性邀请'}).count(),0)
@@ -390,13 +396,24 @@ test('协作设置按钮按服务与迭代开放状态显示，服务未开启�
   const icon=page.locator('.iteration-summary .item-actions .collab-settings-button')
   const state=()=>icon.evaluate(el=>{
     const sibling=el.nextElementSibling as HTMLElement
-    const warning=el.querySelector<HTMLElement>('.collab-settings-warning')
-    return {active:el.classList.contains('is-active'),sameColor:getComputedStyle(el).color===getComputedStyle(sibling).color,
-      warning:warning?.textContent??'',warningColor:warning?getComputedStyle(warning).color:null}
+    const probe=(name:string)=>{
+      const span=document.createElement('span')
+      span.style.color='var('+name+')'
+      document.body.append(span)
+      const color=getComputedStyle(span).color
+      span.remove()
+      return color
+    }
+    const style=getComputedStyle(el)
+    return {state:el.getAttribute('data-state'),text:el.textContent,color:style.color,border:style.borderTopColor,
+      sameAsIcon:style.color===getComputedStyle(sibling).color,brand:probe('--brand-500'),ok:probe('--ok'),orange:probe('--orange')}
   })
   await load()
-  assert.deepEqual(await state(),{active:false,sameColor:true,warning:'',warningColor:null})
-  assert.equal(await icon.getAttribute('title'),'协作设置')
+  let current=await state()
+  assert.equal(current.state,'unavailable')
+  assert.equal(current.text,'不可用')
+  assert.equal(current.sameAsIcon,true)
+  assert.equal(await icon.getAttribute('title'),'协作设置 · 不可用')
   await assert.rejects(app.api('/collaboration/open','POST',{iterationId:it.id,title:'公开名称',description:''}),/409/)
   await icon.click()
   const initialDialog=page.getByRole('dialog',{name:'协作设置'})
@@ -404,20 +421,34 @@ test('协作设置按钮按服务与迭代开放状态显示，服务未开启�
   await page.keyboard.press('Escape')
 
   await app.api('/collaboration/start','POST',{iterationId:it.id,host:'127.0.0.1',port,dns:''})
+  await load(true)
+  await page.locator('.collab-settings-button[data-state="can-open"]').waitFor()
+  assert.equal(await page.getByRole('tab',{name:'协作请求'}).count(),0)
+  await page.waitForTimeout(200)
+  current=await state()
+  assert.equal(current.text,'可开启')
+  assert.equal(current.color,current.brand)
+  assert.equal(current.border,current.brand)
+  assert.equal(await icon.getAttribute('title'),'协作设置 · 可开启')
+
   await app.api('/collaboration/open','POST',{iterationId:it.id,title:'公开名称',description:''})
   await load(true)
-  await page.locator('.iteration-summary .collab-settings-button[title="协作设置 · 协作开放中"]').waitFor()
-  assert.deepEqual(await state(),{active:true,sameColor:false,warning:'',warningColor:null})
+  await page.locator('.collab-settings-button[data-state="active"]').waitFor()
+  await page.waitForTimeout(200)
+  current=await state()
+  assert.equal(current.text,'已开启')
+  assert.equal(current.color,current.ok)
+  assert.equal(current.border,current.ok)
 
   await app.api('/collaboration/stop','POST',{iterationId:it.id})
   await load(true)
-  await icon.locator('.collab-settings-warning').waitFor()
-  const warningState=await state()
-  assert.equal(warningState.active,false)
-  assert.equal(warningState.sameColor,true)
-  assert.equal(warningState.warning,'!')
-  assert.notEqual(warningState.warningColor,null)
-  assert.equal(await icon.getAttribute('title'),'协作设置 · 协作开放中 · 协作服务未开启')
+  await page.locator('.collab-settings-button[data-state="no-service"]').waitFor()
+  await page.waitForTimeout(200)
+  current=await state()
+  assert.equal(current.text,'无服务')
+  assert.equal(current.color,current.orange)
+  assert.equal(current.border,current.orange)
+  assert.equal(await icon.getAttribute('title'),'协作设置 · 无服务')
   await icon.click()
   const stoppedDialog=page.getByRole('dialog',{name:'协作设置'})
   await stoppedDialog.getByText('服务已关闭，可在「系统设置 → 协作」中开启').waitFor()
@@ -428,8 +459,8 @@ test('协作设置按钮按服务与迭代开放状态显示，服务未开启�
   await openButton.waitFor()
   assert.ok(await openButton.isDisabled())
   await page.keyboard.press('Escape')
-  await icon.locator('.collab-settings-warning').waitFor({state:'detached'})
-  assert.deepEqual(await state(),{active:false,sameColor:true,warning:'',warningColor:null})
+  await page.locator('.collab-settings-button[data-state="unavailable"]').waitFor()
+  assert.equal((await state()).text,'不可用')
 })
 
 test('关联任务首次启动、反馈续改和新建关联任务入口',async t=>{

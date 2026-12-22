@@ -73,6 +73,9 @@
   --alert: #b04a0c;
   --alert-soft: #fdf0e3;
   --alert-line: #f0d0b2;
+  --orange: #ea580c;
+  --orange-soft: #fff1e6;
+  --orange-line: #f5c6a5;
   --info: #136780;
   --info-soft: #e5f2f6;
   --info-line: #c2dde7;
@@ -221,6 +224,9 @@
     --alert: #e8a173;
     --alert-soft: rgba(232, 161, 115, .13);
     --alert-line: rgba(232, 161, 115, .24);
+    --orange: #fb923c;
+    --orange-soft: rgba(251, 146, 60, .14);
+    --orange-line: rgba(251, 146, 60, .28);
     --info: #8fc4d9;
     --info-soft: rgba(143, 196, 217, .13);
     --info-line: rgba(143, 196, 217, .22);

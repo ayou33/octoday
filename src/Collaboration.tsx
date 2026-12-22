@@ -3,12 +3,12 @@ import { ProgressPanel } from './collaboration/ProgressPanel.tsx'
 import { pollVisible,workspaceChanged } from './poll-visible.ts'
 import { ReviewForm } from './CollaborationReview.tsx'
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronRight, Users } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, Users } from 'lucide-react'
 import type { Catalog } from '../shared/contracts.ts'
 import type { CollaborationOwner } from '../server/collaboration/owner.ts'
 import type { PreparedReviewPlan } from '../server/collaboration/review.ts'
 import { request } from './api.ts'
-import { Dialog, ErrorLine, dateTime, formatBytes, message } from './components/ui.tsx'
+import { Dialog, DisclosureSummary, ErrorLine, ExternalLink, dateTime, formatBytes, message } from './components/ui.tsx'
 import { tr } from './i18n/index.ts'
 import { collaborationHash } from './routes.ts'
 import type labels from './i18n/zh-CN/collaboration.ts'
@@ -127,12 +127,11 @@ export type IterationCollaborationState = ReturnType<typeof useIterationCollabor
 export function CollaborationSettingsButton({owner}:{owner:IterationCollaborationState}) {
   const open=!!owner.data?.iterations[0]?.open
   const running=!!owner.data?.url
-  const warning=open&&!running
-  const label=open?t('settings')+' · '+t('iterationOpen'):t('settings')
-  const title=warning?label+' · '+t('serviceOffWarning'):label
-  return <button type="button" className={open&&running?'icon-button collab-settings-button is-active':'icon-button collab-settings-button'}
-    aria-label={label} aria-description={warning?t('serviceOffWarning'):undefined} title={title}
-    onClick={owner.openSettings}><Users size={15} aria-hidden="true"/>{warning&&<span className="collab-settings-warning" aria-hidden="true">!</span>}</button>
+  const state=open?(running?'active':'no-service'):(running?'can-open':'unavailable')
+  const status=state==='active'?t('stateActive'):state==='no-service'?t('stateNoService'):state==='can-open'?t('stateCanOpen'):t('stateUnavailable')
+  const label=t('settings')+' · '+status
+  return <button type="button" className="icon-button collab-settings-button" data-state={state}
+    aria-label={label} title={label} onClick={owner.openSettings}><Users size={15} aria-hidden="true"/><span>{status}</span></button>
 }
 
 export function ConfirmPanel({text,label,busy,onConfirm,onCancel}:{text:string;label:string;busy:boolean;onConfirm:()=>unknown;onCancel:()=>void}) {
@@ -162,12 +161,14 @@ export function CollaborationService({owner,catalog}:{owner:CollaborationOwnerSt
       {data && <>
         {data.url ? <section className="collab-card">
           <div className="collab-card-head"><strong className="collab-url">{data.url}</strong></div>
-          <details>
-            <summary>{t('guide')}</summary>
-            {new URL(data.url).hostname==='127.0.0.1' && <p className="collab-notice">{t('localOnly')}</p>}
-            {data.tls?.certificate && <p className="caption">{t('platformHelp')}</p>}
-            <p className="caption">{t('networkHelp')}</p>
-            <a className="collab-url" href={data.url+'/check'} target="_blank" rel="noreferrer">{data.url}/check</a>
+          <details className="collab-guide">
+            <DisclosureSummary>{t('guide')}</DisclosureSummary>
+            <div className="collab-guide-body">
+              {new URL(data.url).hostname==='127.0.0.1' && <p className="collab-notice">{t('localOnly')}</p>}
+              {data.tls?.certificate && <p>{t('platformHelp')}</p>}
+              <p>{t('networkHelp')}</p>
+              <ExternalLink href={data.url+'/check'}>{data.url}/check</ExternalLink>
+            </div>
           </details>
           {data.tls && <>
             <dl className="collab-facts"><dt>{t('fingerprint')}</dt><dd><code>{data.tls.fingerprint}</code></dd></dl>
@@ -228,7 +229,7 @@ const guestLabel=(r:Request)=>r.guestDeleted?t('deletedGuest'):r.guestName||r.gu
 
 export function iterationPanelTab(owner:IterationCollaborationState):IterationPanelTab|undefined {
   const {data,view}=owner
-  return (data ? data.url || data.requestCount : view.tab==='requests') ? view.tab : undefined
+  return (data ? data.requestCount > 0 : view.tab==='requests') ? view.tab : undefined
 }
 
 export function IterationPanelTabs({owner,panelId}:{owner:IterationCollaborationState;panelId:string}) {
@@ -382,7 +383,7 @@ function RequestBody({r,catalog,busy,act,projectId}:{projectId:string;r:Request;
       <div className="collab-version-head"><strong>v{item.version} · {item.title}</strong>{item.cleaned && <small className="caption">{tr('guest.cleaned')}</small>}</div>
       <pre className="collab-text">{[item.description,item.expectedResult,...item.links].filter(Boolean).join('\n')}</pre>
       {!!item.attachmentIds.length && <div className="collab-shots">{item.attachmentIds.map(id=><a key={id} href={'/api/collaboration/image?id='+id} target="_blank" rel="noreferrer">
-        <img src={'/api/collaboration/image?id='+id} alt={tr('guest.images')}/></a>)}</div>}
+        <img src={'/api/collaboration/image?id='+id} alt={tr('guest.images')}/><span className="collab-shot-open" aria-hidden="true"><ArrowUpRight size={13}/></span></a>)}</div>}
     </article>)}
     {r.status!=='pending' ? <div className="collab-card">
       <dl className="collab-facts">

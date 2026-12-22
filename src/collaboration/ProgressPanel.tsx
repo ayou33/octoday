@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react'
+import { ArrowUpRight } from 'lucide-react'
 import type { Run } from '../../shared/contracts.ts'
 import { phaseKey, isFinished, nextProgress, type ProgressState, type ProgressAction } from '../../shared/collaboration-progress.ts'
 import { tr } from '../i18n/index.ts'
@@ -96,7 +97,7 @@ export function ProgressPanel({request:r,busy,act}:{request:Item;busy:boolean;ac
       <small className="caption"> · {dateTime(new Date(event.at).toISOString())}</small>
       {event.source&&<p className="caption">{event.source.title} · {tr('collaboration.attemptLabel',{stage:event.source.stage+1,attempt:event.source.attempt})}</p>}
       <pre className="collab-text">{[event.note,event.instructions,...event.links].filter(Boolean).join('\n')}</pre>
-      <div className="collab-shots">{event.attachmentIds.map(id=><a key={id} href={imageUrl(id)} target="_blank" rel="noreferrer"><img src={imageUrl(id)} alt={tr('guest.images')}/></a>)}</div>
+      <div className="collab-shots">{event.attachmentIds.map(id=><a key={id} href={imageUrl(id)} target="_blank" rel="noreferrer"><img src={imageUrl(id)} alt={tr('guest.images')}/><span className="collab-shot-open" aria-hidden="true"><ArrowUpRight size={13}/></span></a>)}</div>
     </article>)}
     {!done && !mode && <div className="action-row">{(Object.keys(titles) as OwnerAction[]).map(action=>
       nextProgress(r.phase as ProgressState,action) && <button type="button" key={action} disabled={busy}
