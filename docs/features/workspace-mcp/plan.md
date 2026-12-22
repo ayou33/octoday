@@ -2,6 +2,8 @@
 
 [模块索引](../README.md) · [本机引擎的第三方服务管理](../engine-mcp/plan.md)
 
+规划关联见 [Agent 敏感资源访问控制](../agent-resource-access/plan.md)。工作区凭证继续限定共享范围，后续验证其与任务凭证、管理会话不能互用。
+
 **状态**　部分实施。工作区共享、五个只读工具和使用指引已接入当前工作区。P2 调用记录与验证仍待讨论，P2.5 暂缓。下文先说明当前行为，再列出后续计划。
 
 ## 现有功能与使用方法
@@ -40,9 +42,9 @@
 
 ### 实现与验证依据
 
-- [使用说明页面](../../src/config/WorkspaceMcpGuide.tsx)、[共享配置](../../src/projects/WorkspaceSharing.tsx)、[工具定义](../../shared/workspace-tools.ts)、[指引存取](../../server/workspace/instructions.ts)。`GET/PUT /api/workspace-guidance` 读写补充，写入时核对上次读取的值。
-- [工作区解析](../../server/workspace/sharing.ts)、[自动接入](../../server/workspace/mcp-setup.ts)、[上下文](../../server/workspace/context.ts)、[历史任务](../../server/workspace/tasks.ts)。接口范围见[开发文档](../../docs/development.md)。
-- [工作区集成测试](../../tests/workspaces.test.ts)覆盖手动与自动连接、钩子及工作区隔离。[页面测试](../../tests/browser/skill-sources.spec.ts)和[语言测试](../../tests/browser/language.spec.ts)覆盖编辑、刷新、恢复及窄屏。真实第三方客户端的实际加载情况须单独核对。
+- [使用说明页面](../../../src/config/WorkspaceMcpGuide.tsx)、[共享配置](../../../src/projects/WorkspaceSharing.tsx)、[工具定义](../../../shared/workspace-tools.ts)、[指引存取](../../../server/workspace/instructions.ts)。`GET/PUT /api/workspace-guidance` 读写补充，写入时核对上次读取的值。
+- [工作区解析](../../../server/workspace/sharing.ts)、[自动接入](../../../server/workspace/mcp-setup.ts)、[上下文](../../../server/workspace/context.ts)、[历史任务](../../../server/workspace/tasks.ts)。接口范围见[开发文档](../../development.md)。
+- [工作区集成测试](../../../tests/workspaces.test.ts)覆盖手动与自动连接、钩子及工作区隔离。[页面测试](../../../tests/browser/skill-sources.spec.ts)和[语言测试](../../../tests/browser/language.spec.ts)覆盖编辑、刷新、恢复及窄屏。真实第三方客户端的实际加载情况须单独核对。
 
 ## P2 使用情况与接入验证（待讨论）
 
@@ -52,8 +54,8 @@
 
 ### P2.1 · 记录调用与区分来源
 
-- [ ] 在[对外 MCP 服务](../../server/workspace/mcp.ts)统一记录工具调用，每次调用只记一次。覆盖手动 HTTP 和自动 stdio 转发，排除握手、工具列举与代理重复计数。
-- [ ] 分开记录接入方式（自动、手动）和调用类型（工具调用、会话钩子注入、接入验证）。核对 [stdio 代理](../../server/workspace-stdio.ts) 与[会话钩子](../../server/cursor-workspace-hook.ts)的来源标记。缺少可靠证据时显示未知，不根据代理名称推断客户端。
+- [ ] 在[对外 MCP 服务](../../../server/workspace/mcp.ts)统一记录工具调用，每次调用只记一次。覆盖手动 HTTP 和自动 stdio 转发，排除握手、工具列举与代理重复计数。
+- [ ] 分开记录接入方式（自动、手动）和调用类型（工具调用、会话钩子注入、接入验证）。核对 [stdio 代理](../../../server/workspace-stdio.ts) 与[会话钩子](../../../server/cursor-workspace-hook.ts)的来源标记。缺少可靠证据时显示未知，不根据代理名称推断客户端。
 - [ ] 分别标记执行结果和资料返回情况。执行结果区分正常、失败、超时、取消。正常返回再区分成功、仅引用、无匹配、受限、部分异常。认证失败单独汇总，不关联未经核实的项目。
 - [ ] 在当前数据目录的 SQLite 中保存时间、耗时、项目与工作区标识、迭代、工具、来源、结果、对象 ID、页码、数量和经过筛选的原因码。名称按 ID 查询，原对象删除后显示「原对象已删除」。
 - [ ] 不保存密钥、授权头、搜索原文、完整请求或响应、资料正文、任务回复和原始错误。提供关闭记录与清空入口，按保留期限清理。记录失败不影响 MCP 返回，不补造历史数据。
@@ -80,7 +82,7 @@
 - [ ] 支持今天、近 7 天、近 30 天及项目筛选。展示调用次数、活跃项目、调用成功率、异常调用和工具分布。点击工具或异常数进入带筛选条件的记录页。
 - [ ] 默认统计普通工具调用。会话注入单列，验证、握手、工具列举和鉴权拒绝不计入。活跃项目按期间有普通调用的项目去重。成功率按正常返回数除以正常、失败和超时总数计算，取消单列，无样本显示「暂无数据」。
 - [ ] 异常调用统计失败和超时。仅引用、受限、无匹配和部分异常单独显示，便于追查资料是否真正可读。
-- [ ] 项目概览复用[共享配置](../../src/projects/WorkspaceSharing.tsx)，展示接入方式、最近调用、调用量与异常数。展开区分主目录及各 worktree，提供验证接入、查看记录、前往共享上下文入口。
+- [ ] 项目概览复用[共享配置](../../../src/projects/WorkspaceSharing.tsx)，展示接入方式、最近调用、调用量与异常数。展开区分主目录及各 worktree，提供验证接入、查看记录、前往共享上下文入口。
 
 **验收** 相同筛选条件下，概览数字可与记录逐项核对。配置已启用但尚无调用的项目仍可见。
 
@@ -112,4 +114,4 @@
 ## 交付检查
 
 - [ ] 同步中英文界面、帮助和相关接口文档。运行 pnpm build、node --test tests/i18n.test.ts tests/browser/language.spec.ts 及对应模块测试。
-- [ ] 使用隔离服务与测试数据，验证桌面和窄屏的加载、成功、失败、空状态、筛选和取消。对外服务覆盖[工作区集成测试](../../tests/workspaces.test.ts)，分别记录自动与手动接入结果。
+- [ ] 使用隔离服务与测试数据，验证桌面和窄屏的加载、成功、失败、空状态、筛选和取消。对外服务覆盖[工作区集成测试](../../../tests/workspaces.test.ts)，分别记录自动与手动接入结果。

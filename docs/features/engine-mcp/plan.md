@@ -2,6 +2,8 @@
 
 [模块索引](../README.md) · [OctoDay 对外提供的服务](../workspace-mcp/plan.md)
 
+规划关联见 [Agent 敏感资源访问控制](../agent-resource-access/plan.md)。目录信任和第三方服务授权继续独立管理，后续按引擎验证工具调用能否在执行前受控。
+
 **状态**　部分实施。Cursor、Codex 和 Claude Code 已接入。OpenCode、GitHub Copilot、Antigravity 仍需逐个验证，重复服务治理暂缓。
 
 ## 现有功能与使用方法
@@ -16,9 +18,9 @@
 
 | 引擎 | 目录与服务检查 | 处理方式及限制 |
 | --- | --- | --- |
-| [Cursor](../../server/executors/local/cursor-mcp.ts) | 无额外信任参数建立临时会话，不发送任务。信任结论仅适用于本次检查的目录 | 刷新在目标目录执行 `agent mcp list`，授权调用 `agent mcp login <服务标识>`，等待最多 3 分钟，完成后复查。任务遇到明确的目录信任请求时由用户决定，允许仅对本次启动生效。服务授权不代替目录确认 |
-| [Codex](../../server/executors/local/codex-mcp.ts) | 临时只读线程核对服务、工具数量与项目配置。标明线程范围、仅全局、范围未知或不支持 | 认证、服务就绪和工具可见分别判断。授权后重载并复查。必要时在相同目录与 CODEX_HOME 下运行 `codex mcp login <服务名>`，同名服务待复查时逐项核对 |
-| [Claude Code](../../server/executors/local/claude-mcp.ts) | 默认运行 `claude mcp list`，可能连接已启用服务。区分目录信任、项目服务批准和认证。单目录可确认后核对 ACP | 在对应目录启动 `claude` 处理信任和项目配置批准，通过 `/mcp` 手动管理。未信任、待批准、CLI 检查不完整或适配器未经验证时不建立对照会话。批量检查不启动 ACP |
+| [Cursor](../../../server/executors/local/cursor-mcp.ts) | 无额外信任参数建立临时会话，不发送任务。信任结论仅适用于本次检查的目录 | 刷新在目标目录执行 `agent mcp list`，授权调用 `agent mcp login <服务标识>`，等待最多 3 分钟，完成后复查。任务遇到明确的目录信任请求时由用户决定，允许仅对本次启动生效。服务授权不代替目录确认 |
+| [Codex](../../../server/executors/local/codex-mcp.ts) | 临时只读线程核对服务、工具数量与项目配置。标明线程范围、仅全局、范围未知或不支持 | 认证、服务就绪和工具可见分别判断。授权后重载并复查。必要时在相同目录与 CODEX_HOME 下运行 `codex mcp login <服务名>`，同名服务待复查时逐项核对 |
+| [Claude Code](../../../server/executors/local/claude-mcp.ts) | 默认运行 `claude mcp list`，可能连接已启用服务。区分目录信任、项目服务批准和认证。单目录可确认后核对 ACP | 在对应目录启动 `claude` 处理信任和项目配置批准，通过 `/mcp` 手动管理。未信任、待批准、CLI 检查不完整或适配器未经验证时不建立对照会话。批量检查不启动 ACP |
 
 ### 项目概览
 
@@ -34,13 +36,13 @@
 
 ### 实现与验证依据
 
-- [单目录弹窗](../../src/config/EngineMcpDialog.tsx)、[项目概览](../../src/config/EngineMcpOverview.tsx)、[状态类型](../../shared/engine-mcp.ts)、[目录判断](../../server/executors/local/directory-trust.ts)。[HTTP 接口](../../docs/development.md)中 `GET /api/engines/:id/mcp` 只读缓存，`POST` 按能力进行检查、授权或核对。
-- [共用适配器测试](../../tests/engine-mcp.test.ts)、[目录信任测试](../../tests/cursor-trust.test.ts)、[Cursor](../../tests/cursor-mcp.test.ts)、[Codex](../../tests/codex-mcp.test.ts)、[Claude Code](../../tests/claude-mcp.test.ts)覆盖协议、降级和授权分支。模拟回调不能证明真实账户完成授权。
-- [批量检查](../../tests/browser/cursor-mcp-overview.spec.ts)、[Codex 页面](../../tests/browser/codex-mcp.spec.ts)、[Claude Code 页面](../../tests/browser/claude-mcp.spec.ts)用于验证筛选、取消、切换配置和错误提示。记录真实引擎版本与实际环境后再声明现场验证通过。
+- [单目录弹窗](../../../src/config/EngineMcpDialog.tsx)、[项目概览](../../../src/config/EngineMcpOverview.tsx)、[状态类型](../../../shared/engine-mcp.ts)、[目录判断](../../../server/executors/local/directory-trust.ts)。[HTTP 接口](../../development.md)中 `GET /api/engines/:id/mcp` 只读缓存，`POST` 按能力进行检查、授权或核对。
+- [共用适配器测试](../../../tests/engine-mcp.test.ts)、[目录信任测试](../../../tests/cursor-trust.test.ts)、[Cursor](../../../tests/cursor-mcp.test.ts)、[Codex](../../../tests/codex-mcp.test.ts)、[Claude Code](../../../tests/claude-mcp.test.ts)覆盖协议、降级和授权分支。模拟回调不能证明真实账户完成授权。
+- [批量检查](../../../tests/browser/cursor-mcp-overview.spec.ts)、[Codex 页面](../../../tests/browser/codex-mcp.spec.ts)、[Claude Code 页面](../../../tests/browser/claude-mcp.spec.ts)用于验证筛选、取消、切换配置和错误提示。记录真实引擎版本与实际环境后再声明现场验证通过。
 
 ## 后续接入计划
 
-以下待办针对[本机引擎适配器](../../server/executors/local/engine-mcp.ts)，与 OctoDay 对外提供的 MCP 服务分别推进。
+以下待办针对[本机引擎适配器](../../../server/executors/local/engine-mcp.ts)，与 OctoDay 对外提供的 MCP 服务分别推进。
 
 | 顺序 | 引擎 | MCP 管理 | 目录信任 |
 | --- | --- | --- | --- |
