@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { isPolicyBlock } from '../../shared/result-blocker.ts'
 import type { Attempt, Run, RunEvent, StageSnapshot } from '../../shared/contracts.ts'
 import { parallelFileWarning } from '../../shared/task-review.ts'
 import { continuationSession, sameSessionEngine, sessionFrom, splitHandoff } from '../../shared/continuations.ts'
@@ -35,7 +36,7 @@ export function handoffText(parent: Run) {
   if (parent.status === 'interrupted' || parent.status === 'stopped') {
     const stage = parent.stages[parent.stageIndex]
     const attempt = parent.attempts[parent.stageIndex]?.at(-1)
-    const latestOutput = attempt?.handoff?.changes || splitHandoff(attempt?.output ?? '').text
+    const latestOutput = !isPolicyBlock(attempt?.output) && (attempt?.handoff?.changes || splitHandoff(attempt?.output ?? '').text)
     const files = attempt?.fileChanges
     const test = attempt?.test
     return [
@@ -52,6 +53,11 @@ export function handoffText(parent: Run) {
   }
   const previous = sessionFrom(parent)?.attempt ?? parent.attempts.flat().findLast(item => item.status === 'succeeded' && item.output)
   const output = splitHandoff(previous?.output ?? '')
+  if (isPolicyBlock(output.text)) return [
+    `原任务：${excerpt(parent.title, 150)}`,
+    `原目标：${excerpt(parent.goal || parent.title, 600)}`,
+    '上轮请求受阻，未确认完成。请先核对工作区现状和授权范围。',
+  ].join('\n')
   const summary: Handoff = previous?.handoff ?? (output.handoff && compactHandoff(output.handoff)) ?? {
     changes: excerpt(output.text, 650) || excerpt(parent.goal ?? parent.title, 250),
     constraints: excerpt(parent.project.context?.constraints, 420),
@@ -81,11 +87,11 @@ export function readOnlyOutputs(parent: Run, events: RunEvent[]) {
         if (event.stageIndex !== index || event.attempt !== attempt.number || event.kind !== 'turn' || event.name !== 'finished') return []
         const data = event.data as { status?: string; text?: string; turn?: number } | undefined
         const value = data?.status === 'succeeded' && typeof data.text === 'string' ? splitHandoff(data.text).text : ''
-        return value.trim() ? [{ id: `${id}:${data?.turn ?? event.seq}`, label, value }] : []
+        return value.trim() && !isPolicyBlock(value) ? [{ id: `${id}:${data?.turn ?? event.seq}`, label, value }] : []
       })
       if (turns.length) return turns.map((turn, i) => turns.length === 1 ? turn : { ...turn, label: `${label} · 第 ${i + 1} 份输出` })
       const value = splitHandoff(attempt.output ?? '').text
-      if (value.trim()) return [{ id, label, value }]
+      if (value.trim() && !isPolicyBlock(value)) return [{ id, label, value }]
     }
     return []
   })

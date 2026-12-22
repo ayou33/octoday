@@ -1,4 +1,5 @@
 import type { Run } from '../../shared/contracts.ts'
+import { isPolicyBlock } from '../../shared/result-blocker.ts'
 import type { TaskTrail, TrailItem } from '../../shared/task-trail.ts'
 import { reviewLabels } from '../../shared/task-review.ts'
 import type { Store } from '../storage/index.ts'
@@ -29,7 +30,7 @@ export function taskTrail(store: Store, start: Run, forkAt?: number): TaskTrail 
     const cutoff = forkAt === undefined ? turns.length : turns.findIndex(turn => turn.seq === forkAt) + 1
     if (forkAt !== undefined && !cutoff) { truncated = true; break }
     const visible = turns.slice(0, cutoff)
-    const last = visible.at(-1)
+    const last = visible.findLast(turn => !isPolicyBlock(turn.reply))
     const goal = run.goal || run.title
     add('任务目标', goal)
     for (const decision of goal.split(/[。\n；]/).filter(text =>

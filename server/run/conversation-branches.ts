@@ -1,4 +1,4 @@
-import { resultBlocker } from '../../shared/result-blocker.ts'
+import { isPolicyBlock, resultBlocker } from '../../shared/result-blocker.ts'
 import { isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
 import { engineCapabilities } from '../../shared/engines.ts'
 import type { Conversation, ConversationBranch, ConversationTurn, Run, StageSnapshot } from '../../shared/contracts.ts'
@@ -47,7 +47,7 @@ export function conversationTurns(store: Store, run: Run, compact = false): Conv
     const current = [...recorded.values()].filter(turn => turn.stage === stageIndex && turn.attempt === attempt.number)
     if (current.length) {
       for (const turn of current) {
-        turn.canFork = !!turn.nativeId && allowFork
+        turn.canFork = !!turn.nativeId && allowFork && !isPolicyBlock(turn.reply || (turn === current.at(-1) ? attempt.output : undefined))
         turns.push(turn)
       }
       Object.assign(current.at(-1)!, evidence)
@@ -62,7 +62,7 @@ export function conversationTurns(store: Store, run: Run, compact = false): Conv
       attempt: attempt.number, input: run.goal || run.title, goalImages: run.goalImages, reply: attempt.output,
       at: attempt.startedAt, status: attempt.status === 'running' && stageIndex === run.stageIndex ? run.status : attempt.status,
       legacy: terminalStatuses.has(run.status), handoff: attempt.handoff ?? splitHandoff(attempt.output ?? '').handoff,
-      ...evidence, ...(nativeId && { nativeId, canFork: true, seq: legacyEvents[0].seq }),
+      ...evidence, ...(nativeId && { nativeId, canFork: !isPolicyBlock(attempt.output), seq: legacyEvents[0].seq }),
     })
   }
   if (!turns.length) turns.push({

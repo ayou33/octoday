@@ -1,5 +1,6 @@
 import type { Executor, Run } from './contracts.ts'
 import { isApiExecutor } from './contracts.ts'
+import { isPolicyBlock } from './result-blocker.ts'
 
 export function sameSessionEngine(previous: Executor, engine: Executor) {
   return !isApiExecutor(engine) && !isApiExecutor(previous) && engine.id === previous.id && engine.provider === previous.provider
@@ -52,6 +53,7 @@ export function stoppedSession(run: Run) {
 }
 
 export function continuationSession(run: Run) {
+  if (isPolicyBlock(run.attempts[run.stageIndex]?.at(-1)?.output)) return
   if (run.status === 'interrupted') return interruptedSession(run)
   if (run.status === 'stopped') return stoppedSession(run) ?? sessionFrom(run)
   return sessionFrom(run)
