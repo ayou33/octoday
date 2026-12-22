@@ -14,22 +14,26 @@ const articles: Record<Language, ComponentType> = {
 const topicGroups = [
   { id: 'start', label: 'help.groupStart', topics: [
     { id: 'start', label: 'help.topicStart' },
+  ] },
+  { id: 'resources', label: 'help.groupResources', topics: [
     { id: 'projects', label: 'help.topicProjects' },
-    { id: 'accounts', label: 'help.topicAccounts' },
+    { id: 'collaboration', label: 'help.topicCollaboration' },
+    { id: 'sharing', label: 'help.topicSharing' },
   ] },
   { id: 'tasks', label: 'help.groupTasks', topics: [
     { id: 'tasks', label: 'help.topicTasks' },
+    { id: 'context', label: 'help.topicContext' },
     { id: 'execution', label: 'help.topicExecution' },
     { id: 'continuations', label: 'help.topicContinuations' },
     { id: 'plans', label: 'help.topicPlans' },
   ] },
   { id: 'setup', label: 'help.groupSetup', topics: [
     { id: 'engines', label: 'help.topicEngines' },
+    { id: 'accounts', label: 'help.topicAccounts' },
     { id: 'templates', label: 'help.topicTemplates' },
     { id: 'commands', label: 'help.topicCommands' },
     { id: 'optimizer', label: 'help.topicOptimizer' },
     { id: 'experience', label: 'help.topicExperience' },
-    { id: 'sharing', label: 'help.topicSharing' },
   ] },
   { id: 'maintenance', label: 'help.groupMaintenance', topics: [
     { id: 'data', label: 'help.topicData' },

@@ -1,7 +1,7 @@
-import { BookOpen, Cable, CalendarRange, Database, FolderKanban, GitBranch, GitFork, KeyRound, Lightbulb, ListTodo, Network, PlayCircle, Rocket, Sparkles, SquareSlash } from 'lucide-react'
+import { BookOpen, Cable, CalendarRange, Database, FileText, FolderKanban, GitBranch, GitFork, KeyRound, Lightbulb, ListTodo, Network, PlayCircle, Rocket, Sparkles, SquareSlash, Users } from 'lucide-react'
 import { factStatuses } from '../../../shared/facts.ts'
 import { factDescriptions, factLabels, promptContextLabels } from '../labels.ts'
-import { DisclosureSummary } from '../../components/ui.tsx'
+import { DisclosureSummary, ExternalLink } from '../../components/ui.tsx'
 
 export default function HelpContent() {
   return <>
@@ -49,21 +49,12 @@ export default function HelpContent() {
       <div className="panel-header"><div className="icon-heading"><div className="section-icon"><FolderKanban size={20} /></div>
         <div><h2>Projects, iterations and resources</h2><p>Projects hold long-term background and shared resources. Iterations define the current scope.</p></div></div></div>
       <div className="help-body">
-        <section className="help-subsection">
-          <h3>Iteration collaboration</h3>
-          <p className="help-text">Iteration collaboration combines a local collaboration service with per-iteration sharing. Collaborators submit requests through a separate HTTPS page, and the owner reviews them, converts them to tasks and delivers results.</p>
-          <ul className="help-list">
-            <li><strong>Collaboration page</strong>. System → Collaboration has Service, Storage and Collaborators tabs, and the current tab is kept after refreshing.</li>
-            <li><strong>Start the collaboration service</strong>. In the Service tab, choose a private address and port, then turn on the Collaboration service switch at the right of the panel heading. The switch shows Running or Off; click it again to stop the service. Use a dedicated DNS name pointing to that address. The service defaults to off and must be started again after restarting OctoDay.</li>
-            <li><strong>Collaboration iterations</strong>. The Collaboration iterations list below shows iterations that are shared or have pending requests, with the project, sharing state and pending count. Click Handle on an iteration with pending requests to open it on the Collaboration requests tab; otherwise the Collaboration settings dialog opens. Attachment usage beside the list heading links to the Storage tab.</li>
-            <li><strong>Certificate trust</strong>. Download the public CA certificate locally and verify its fingerprint independently before trusting it on a collaborator device. Never bypass certificate warnings.</li>
-          </ul>
-        </section>
+
         <section className="help-subsection">
           <h3>Share an iteration</h3>
           <ul className="help-list">
             <li><strong>Collaboration settings entry</strong>. Open an iteration and click the Collaboration settings icon, the leftmost secondary button beside the iteration title, followed by Edit, Archive and Delete. It is always shown for unarchived iterations.</li>
-            <li><strong>Icon states</strong>. The icon matches other secondary buttons by default, is highlighted while the collaboration service is running and this iteration is shared, and shows an orange exclamation at its upper right while this iteration is shared but the service is off. While the collaboration service is off, the dialog asks you to turn it on in System → Collaboration, sharing a new iteration is disabled, and an iteration that is already shared can still be stopped.</li>
+            <li><strong>Collaboration settings states</strong>. Collaboration settings appears as a bordered pill with an icon and status text: Unavailable when the iteration is not shared and the service is unavailable, matching other secondary buttons; Can open when the service is available but sharing is off, with border, icon and text in logo blue; No service when sharing is on but the service is unavailable, in orange throughout; Enabled when both the service and iteration sharing are on, in green throughout. While the collaboration service is off, the dialog asks you to turn it on in System → Collaboration, sharing a new iteration is disabled, and an iteration that is already shared can still be stopped.</li>
             <li><strong>Share and stop sharing</strong>. In the Collaboration settings dialog, enter the public name and description and click Share iteration at the bottom right. Once shared, the bottom right shows Generate single-use invitation (7 days) and the bottom left shows Stop sharing iteration in red. Update public details is enabled only after you edit the public details.</li>
             <li><strong>Iteration collaborators</strong>. Collaborators lists this iteration's collaborators: Issue recovery link after verifying identity, or Revoke access. Verify identity before issuing a recovery link (24 hours). Redeeming it signs out old sessions. All collaborators beside the heading opens the Collaborators tab on the Collaboration page.</li>
           </ul>
@@ -71,7 +62,7 @@ export default function HelpContent() {
         <section className="help-subsection">
           <h3>Handle collaboration requests</h3>
           <ul className="help-list">
-            <li><strong>Request tabs</strong>. While the collaboration service is running or this iteration has requests, the Recent tasks panel heading shows Recent tasks | Collaboration requests tabs. Recent tasks is selected by default, and an orange count beside Collaboration requests shows requests needing attention. The address remembers the selected tab, so it is kept after refreshing. While Collaboration requests is selected, Refresh replaces Pending and More at the right of the heading. Project pages and archived iterations do not show these tabs.</li>
+            <li><strong>Request tabs</strong>. When this iteration has requests, the Recent tasks panel heading shows Recent tasks | Collaboration requests tabs. Recent tasks is selected by default, and an orange count beside Collaboration requests shows requests needing attention. The address remembers the selected tab, so it is kept after refreshing. While Collaboration requests is selected, Refresh replaces Pending and More at the right of the heading. Project pages and archived iterations do not show these tabs.</li>
             <li><strong>Request list and statuses</strong>. Requests are grouped as Pending, Active and Finished. Each row shows the title, collaborator, version, update time and status. Pending includes new requests and follow-up feedback. Active includes requests for information, accepted work, work in progress and deliveries awaiting verification. Finished includes completed, closed, rejected, collected and withdrawn requests. Only the 5 most recent finished requests are shown at first; later pages show up to 25 each. Click any request to open its detail dialog, read every version and handle it. Choose View task in the details. Deleted tasks are marked as deleted and request history is retained.</li>
             <li><strong>Handling and delivery</strong>. Only requests converted to tasks, including those also saved as resources, can be delivered. Starting a linked task marks work in progress. A successful run does not send a delivery. In request details, choose Start work, Update progress or Send for verification. A delivery summary is required. Add optional verification steps, HTTP or HTTPS links and up to three screenshots. Only selected text from a final reply is inserted. Check the public content and confirm. Internal notes and execution logs are never shared automatically.</li>
             <li><strong>Review and save</strong>. Owners can ask for more information, reject a request, or preview and save a task, an iteration resource, or both. Saved tasks stay not started and do not run automatically. Edit the goal with the rich text editor and restore a draft in the same tab for the same request version. Check unverified passages after pasting or optimizing; only explicitly selected and confirmed instructions or skills may expand. Add, edit or remove text and URL resources independently, then preview and confirm before saving. Select a task template to preview the prompt, resource selection, appending and sending scope for each stage. Appending a resource does not override API exclusions, and local agents are not restricted by API sharing preferences.</li>
@@ -104,9 +95,8 @@ export default function HelpContent() {
             <li><strong>Certificate expiry and directory changes</strong>. Within 30 days of certificate expiry, a warning appears above the Collaboration tabs, below the iteration title and in the Collaboration settings dialog. Reissue a local service certificate from the Service tab or replace custom PEM files and restart sharing. After an interrupted directory change, restart OctoDay with the same preferences file. If sharing stays locked, retain both directories and the transfer record and restore a verified backup.</li>
           </ul>
         </section>
+
         <section className="help-subsection">
-          <h3>Concurrent edits when saving</h3>
-          <p className="help-text">When you save a project, iteration, resource, pipeline template, local agent configuration or regular plan item, OctoDay compares it with the version you opened. Changes to separate fields merge automatically. For each conflicting field choose your input or the latest saved value. Cancel saving to keep editing. Project background fields, iteration schedules and template stages each count as a single unit. Conflicting calendar edits to an iteration schedule prompt a review. When editing agent guidance separately, changes to the guidance or project directory block saving and preserve your input.</p>
           <h3>Project background and test command</h3>
           <p className="help-text">Select Edit project background on the project page. Save once to apply it automatically to new tasks in this project. All fields are optional. The agent explores the working directory for missing details.</p>
           <div className="help-table-wrap">
@@ -195,17 +185,106 @@ export default function HelpContent() {
       </div>
     </section>
 
-    <section className="panel help-section" id="help-accounts" tabIndex={-1}>
-      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><KeyRound size={20} /></div>
-        <div><h2>Resource accounts</h2><p>Configure access credentials for online resources that require sign-in.</p></div></div></div>
+    <section className="panel help-section" id="help-collaboration" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Users size={20} /></div>
+        <div><h2>Iteration collaboration</h2><p>Let LAN collaborators submit requests through a separate HTTPS page; owners review them, convert them to tasks and deliver results.</p></div></div></div>
       <div className="help-body">
-        <ul className="help-list">
-          <li>In Resource accounts choose Add account or edit an existing one. Save account refreshes the list and displays the saved account. Each account row uses a name initial badge; the source address opens in a new window, and authentication and credential source appear as light chips. Edit and delete icons stay subdued until the row is hovered or receives keyboard focus.</li>
-          <li>Basic, Bearer and custom headers are supported. The account and URL must share protocol, host and port.</li>
-          <li>Store encrypted credentials locally or provide an environment variable name to read from the startup terminal at runtime.</li>
-          <li>Account notes accompany the linked materials so the agent knows the account’s purpose. Notes show up to three lines in the list; hover for the full text.</li>
-          <li>URL reads accept text, HTML and JSON up to 1 MB per response. Oversized responses and pages without extractable static text are marked unread, retaining the original link. Logs exclude passwords and secrets in fetched content.</li>
-        </ul>
+        <section className="help-subsection">
+          <h3>Iteration collaboration</h3>
+          <p className="help-text">Iteration collaboration combines a local collaboration service with per-iteration sharing. Collaborators submit requests through a separate HTTPS page, and the owner reviews them, converts them to tasks and delivers results.</p>
+          <ul className="help-list">
+            <li><strong>Collaboration page</strong>. System → Collaboration has Service, Storage and Collaborators tabs, and the current tab is kept after refreshing.</li>
+            <li><strong>Start the collaboration service</strong>. In the Service tab, choose a private address and port, then turn on the Collaboration service switch at the right of the panel heading. The switch shows Running or Off; click it again to stop the service. Use a dedicated DNS name pointing to that address. The service defaults to off and must be started again after restarting OctoDay.</li>
+            <li><strong>Collaboration iterations</strong>. The Collaboration iterations list below shows iterations that are shared or have pending requests, with the project, sharing state and pending count. Click Handle on an iteration with pending requests to open it on the Collaboration requests tab; otherwise the Collaboration settings dialog opens. Attachment usage beside the list heading links to the Storage tab.</li>
+            <li><strong>Certificate trust</strong>. Download the public CA certificate locally and verify its fingerprint independently before trusting it on a collaborator device. Never bypass certificate warnings.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-sharing" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Network size={20} /></div>
+        <div><h2>Shared context</h2><p>Let external GUIs read workspace materials and resume related tasks over MCP.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Connect an external GUI</h3>
+          <ol className="help-steps">
+            <li><div><strong>Register a project and keep OctoDay running</strong><p>Automatic Cursor and Claude Code setup is off by default. Enable it at registration or in Shared context. OctoDay checks the project and eligible Git worktrees, merging only its own connections and hooks. Connection keys stay local. Existing projects retain current settings.</p></div></li>
+            <li><div><strong>Check project configuration</strong><p>Choose the workspace in Project → Shared context. Cursor uses <code>.cursor/mcp.json</code> and <code>.cursor/hooks.json</code>. Claude Code uses <code>.mcp.json</code> and <code>.claude/settings.local.json</code>.</p></div></li>
+            <li><div><strong>Open the workspace and enable the connection</strong><p>Open the same directory in your GUI. Follow first-use instructions to trust the workspace or enable OctoDay. Session hooks read the background brief and resource index.</p></div></li>
+          </ol>
+          <p className="help-text">For other local MCP clients generate an MCP configuration in Shared context, merge it into user-level client settings and enable as prompted. Provided project instructions can guide agents to read latest materials on new tasks.</p>
+        </section>
+        <section className="help-subsection">
+          <h3>Connect Codex manually</h3>
+          <p className="help-text">Register MCP manually in Codex. Opening a workspace does not automatically load OctoDay briefs yet. The built-in Codex executor dispatches tasks. External Codex requires separate shared material configuration.</p>
+          <ol className="help-steps">
+            <li><div><strong>Generate a workspace connection</strong><p>Select workspace and shared iteration in Project → Shared context, then generate MCP configuration. Copy the full generated <code>url</code> and <code>Authorization</code> header value.</p></div></li>
+            <li><div><strong>Configure Codex</strong><p>Add a Streamable HTTP service to local <code>~/.codex/config.toml</code> and replace both example placeholders. Use distinct service names for separate projects.</p></div></li>
+          </ol>
+          <pre className="console"><code>{`[mcp_servers.octoday]
+url = "Replace with the complete generated URL"
+http_headers = { Authorization = "Replace with the full Bearer header value" }`}</code></pre>
+          <p className="help-text">Trusted projects may also use project-level <code>.codex/config.toml</code>. In project configuration replace <code>http_headers</code> with <code>bearer_token_env_var</code> and supply a local environment variable name readable by Codex. Store only the key without the <code>Bearer</code> prefix.</p>
+          <p className="help-text">Reopen the corresponding workspace in Codex and check <code>/mcp</code> in the session. Once connected, ask Codex to read project, iteration and resources in this workspace or find and continue OctoDay tasks.{' '}<ExternalLink href="https://learn.chatgpt.com/docs/extend/mcp?surface=cli#connect-codex-to-an-mcp-server">Codex MCP configuration documentation</ExternalLink></p>
+          <p className="help-text">MCP task lists and details distinguish execution status from delivery summaries, including pending manual checks, stages needing review and workbench links. Results stay within the shared workspace and iteration. Recheck fixes in the workbench after execution.</p>
+        </section>
+        <section className="help-subsection">
+          <h3>Choose a shared iteration per workspace</h3>
+          <p className="help-text">In Shared context select workspace and shared iteration and save workspace settings. New tasks from the OctoDay project page also use this workspace.</p>
+          <div className="help-table-wrap">
+            <table className="help-table help-table--sharing">
+              <thead><tr><th scope="col">Shared iteration setting</th><th scope="col">GUI access</th></tr></thead>
+              <tbody>
+                <tr><td>Automatically follow active iteration</td><td>Project and active iteration materials. Without an active iteration only project materials are available.</td></tr>
+                <tr><td>Specific iteration</td><td>Project and selected iteration materials. Once archived, only project materials remain. Select another association as needed.</td></tr>
+                <tr><td>Project only</td><td>Project background and common resources.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="help-text">Associate each worktree independently. Switching Git branches within a directory retains the association. For parallel signup page and API work, open two worktrees with different iterations.</p>
+        </section>
+        <section className="help-subsection">
+          <h3>How resources are read</h3>
+          <p className="help-text">Workspace context returns shareable project and iteration guidance and flags default on-demand resources. MCP excludes preferred guidance when sensitive resources exist at the same level. The index includes name, category, source and ID. Use IDs to distinguish identical names.</p>
+          <div className="help-table-wrap">
+            <table className="help-table help-table--sharing">
+              <thead><tr><th scope="col">Resource</th><th scope="col">On-demand response</th></tr></thead>
+              <tbody>
+                <tr><td>Text</td><td>Full text and parsing instructions.</td></tr>
+                <tr><td>URL</td><td>Normally the original link. With reading at task start enabled and no linked account, MCP can retrieve online text. Continue long documents using returned page numbers.</td></tr>
+                <tr><td>URL with account</td><td>Original link and access hints. Open with an account authorized in the target client.</td></tr>
+                <tr><td>File or folder</td><td>Relative path inside the project and absolute local path outside. The GUI reads with its own workspace permissions.</td></tr>
+                <tr><td>Excluded sensitive resource</td><td>Index information only. Choose this when editing a resource.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section className="help-subsection">
+          <h3>Which materials follow you between tools</h3>
+          <ul className="help-list">
+            <li>After background or resource edits in OctoDay, the GUI’s next MCP call gets the latest version. Opening the same worktree also exposes code saved by either side.</li>
+            <li>Existing GUI sessions retain previously read content. After switching iterations ask the agent to reread workspace context or open a fresh session for the current brief.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Continue OctoDay tasks in another GUI</h3>
+          <ul className="help-list">
+            <li>Ask the GUI to continue the OctoDay signup page task. The agent searches unarchived tasks within the current workspace and shared iteration via MCP, grouping rounds of the same task. It reads a single match directly or asks you to choose among several.</li>
+            <li>Project-only sharing finds only tasks without iterations in the current workspace. For missing tasks check the GUI worktree and shared iteration against the task.</li>
+            <li>Agents read goals, latest saved stage results, handoff summaries, file changes and verification on demand. Suggested next steps follow execution status and delivery evidence, such as replying in OctoDay or releasing a stage. Completed tasks show results. Long text is truncated. Open details for full text and goal attachments. Read full resources through the index.</li>
+            <li>To share or retain a snapshot, open Task execution → More actions → Export handoff in details. Copy or download Markdown.</li>
+            <li>After project archiving MCP retains access to its workspace materials and tasks. OctoDay stops accepting new tasks for it.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Troubleshoot sharing</h3>
+          <div className="help-faq">
+            <details><DisclosureSummary>OctoDay tools missing in the GUI</DisclosureSummary><p>Check the local service and confirm the GUI opened the registered directory or linked worktree. Review Shared context status and recheck if needed. For invalid formats or duplicate connections, inspect the configuration before reopening and enabling as prompted.</p></details>
+            <details><DisclosureSummary>Only project resources appear or the iteration differs</DisclosureSummary><p>Check workspace and shared iteration and confirm availability. In automatic mode activate the iteration from details. For restoration expand Archived iterations on the project page or Archived projects on the left.</p></details>
+            <details><DisclosureSummary>Stop external client access</DisclosureSummary><p>Disable automatic setup in Shared context to stop supplying materials through automatic connections. Revoke manual MCP connections too if you generated manual configuration.</p></details>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -218,6 +297,8 @@ export default function HelpContent() {
           <p className="help-text">Drafts sort by latest save. The left side shows save time above a name and goal preview, or just the goal for unnamed drafts. Use the curved arrow on the right to restore or the trash icon to delete. Older drafts without timestamps show Unknown save time.</p>
           <p className="help-text">New task and Edit task autosave substantive changes to the name or goal, retaining additional information, acceptance checklist and execution settings. Changes to those extras alone create no draft. Clearing both name and goal or reverting both to their opening values removes this draft. Continue editing and Resume interrupted task retain only goal text. After closing or refreshing, reopen with the same data directory, project, task scope, workspace and source task. Choose Restore draft or Delete draft. Restored text follows any new goal you entered. Review execution settings, reattach new images and reconfirm screenshot sharing or write access. Successful submission or manual saving clears the draft.</p>
           <p className="help-text">Drafts create no pending task and are excluded from database backups. Clearing browser site data removes them permanently. Delete sensitive drafts promptly in shared browsers.</p>
+        </section>
+        <section className="help-subsection">
           <h3>Goal, scope and acceptance criteria</h3>
           <ul className="help-list">
             <li><strong>Task scope</strong>. Tasks created on a project page default to the workspace’s shared iteration setting. Switch between the named iteration and Project for project-level context. Tasks created on an iteration page belong to it.</li>
@@ -268,6 +349,67 @@ export default function HelpContent() {
             <li>Start task first checks the working directory, stage executors and required test configuration. Blockers prevent queuing. Follow the reason and settings link shown. The current form or saved task remains available.</li>
             <li>Expand Preflight and check the current configuration to review materials early. See stage modes, permissions and acceptance settings. Checks cover applicable guidance and up to four local or online resources with text retrieval enabled for online reads. Online previews run only during manual checks.</li>
             <li>If at least two similar task chains failed first acceptance for the same clear reason, checks show up to two suggestions. Matching uses task type or the first 4,000 goal characters when unspecified. Suggestions leave executors, goals and tests unchanged.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-context" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><FileText size={20} /></div>
+        <div><h2>Task context and materials</h2><p>Organize resources and facts, preview materials for a task and review the context actually sent.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Organize and check resources</h3>
+          <p className="help-text">Expand business modules and links in the project or iteration resource editor. Enter a module and comma-separated tags, then select related resources below. The collapsed header retains the module and link count. Project resources can link within the project and iterations can also link within themselves. Same-module candidates appear first. Modules, tags and one level of direct links influence ordering without expanding stage selection or authorization.</p>
+          <p className="help-text">Expand resource checks to find duplicates by content or address, missing categories, broken links, conflicting facts, similar names and invalid key materials by resource name. Iteration checks include project resources. Usage covers tracked attempts in the latest 100 completed unarchived records. New materials may lack records. Checks leave resources unchanged. In unarchived projects and iterations, check individual paths or preview online text. Preview is available only for pages with retrieval enabled and accesses the page with the configured account when clicked.</p>
+        </section>
+        <section className="help-subsection">
+          <h3>Requirement facts and key materials</h3>
+          <p className="help-text">When adding or editing project or iteration text, set requirement fact status to tell the agent whether a requirement is settled. Change it anytime.</p>
+          <ul className="help-list">
+            <li><strong>Ordinary resource (default)</strong> {factDescriptions.ordinary}</li>
+            {factStatuses.map(status => <li key={status}><strong>{factLabels[status]}</strong>　{factDescriptions[status]}</li>)}
+          </ul>
+          <p className="help-text">For example, payment timeout changes from 30 to 15 minutes. Put the new requirement in the body and record source, date and applicable scenarios under evidence and scope. Give both facts the identifier payment.timeout to group them. With both identifiers blank, comparison requires matching module and name.</p>
+          <p className="help-text">If 15 minutes is final, mark it confirmed and select the old 30-minute rule under explicit replacements. A stage authorized to use both directly applies 15 minutes and keeps 30 for reference. Other stages and iterations follow their settings. Mark the old resource superseded to retire it for every task.</p>
+          <p className="help-text">Tasks compare requirements directly available to the current stage. Multiple active versions with different text prompt review without automatic selection. Superseded or expired material remains available on demand.</p>
+          <p className="help-text">Mark key materials to prioritize review within existing permissions. After execution check Task context → Material reads by stage and attempt for text, path or directory, page and failure counts per detail request. The fold heading warns when key materials lack recorded text reads. A detail request proves neither complete reading nor user acceptance. Direct workspace reads cannot be counted.</p>
+          <p className="help-text">After a successful attempt, the execution bar shows “Check key materials” if a key material failed to load or an on-demand key material was never requested. Compare the deliverable with the execution log. Reads through other tools may go unrecorded. This reminder leaves execution and verification results unchanged.</p>
+          <p className="help-text">Review evidence and delivery in Task overview → Item acceptance for this round. Record acceptance to link changed files or tests. For failed items specify a reason. New requirements produce no corrective experience. For other explicit reasons write one or, where supported, generate an editable draft from the reason. Saving puts it in pending confirmation in memory, deduplicated by scope and body. Leave blank to save acceptance alone. A later pass retains previous reasons.</p>
+          <p className="help-text">Expand task quality in project or iteration details for manual acceptance, retries, key reads and tests across the latest 100 completed unarchived records. Historical replay infers type from the first 4,000 goal characters, measures coverage and compares inferable results with specified built-in types. Offline replay compares old and current rules. Gains and losses in agreement include every specified built-in goal, even inconclusive ones. Material comparison ranks by historical names alone and counts resources returning text that reached the top five. Only automatically composed attempts with over five candidates qualify, deduplicated per attempt. Replay reads no bodies, calls no model and reruns no tasks. Type agreement and reads cannot establish delivery accuracy. Preparation spans stage start to first submission. Refresh statistics to update. Empty metrics are grouped. Expand notes at the bottom for scope. First acceptance counts original items with explicit first outcomes since recording began, excluding new requirements. Continuations count separately.</p>
+          <p className="help-text">Expand strategy results and rollback for trends. Samples use original creation time to group up to ten recent and ten preceding independent chains with first acceptance records. Within each group the second and subsequent chains sharing task type and explicit failure reason count as repeats, at most once per chain. New requirements are excluded from failures and other reasons from repeat detection.</p>
+          <p className="help-text">Group by configuration to compare first acceptance and retries by ranking strategy, executor and model, or main prompt version. Each row shows the configuration above type and statistics. Mixed or missing configurations are excluded for that dimension. Click a changed classification for its original record. Difficulty, sample size and visibility affect results. Avoid ranking models on these figures alone.</p>
+          <p className="help-text">Learned ranking is the default. For new local sessions with a clear type and over five comparable materials, OctoDay records the top five from baseline and learned ranking in the same run. Later comparisons count hits against actual text reads. Older records lacking either ranking stay unchanged. Later experience never rewrites past rankings.</p>
+          <p className="help-text">Confirm reverting to baseline ranking to pause priority adjustments from historical reads, acceptance and repeat failures across the project and its iterations starting with the next local prompt assembly. Current matching rules, experience conditions, manual feedback, permissions and history remain. Restore learned ranking to resume. Automatic summaries continue and model and prompt versions stay unchanged.</p>
+          <p className="help-text">Expand learning results for first failures, targeted continuations and current passes by reason. Rechecks follow continuations of the same item within scope. Direct changes to passed also count. Experience versions count separately, once per task per version. Several experiences may share outcomes, so individual effects cannot be inferred.</p>
+          <p className="help-text">Resource usage counts independent chains. A read means details returned text. A missed check means a linked original item failed first acceptance for missing key material review. Among directly permitted resources, local tasks slightly favor those read or missed by several independent similar chains. Online access stays unchanged. Missing read history carries no penalty.</p>
+        </section>
+        <section className="help-subsection">
+          <h3>Preview materials before execution</h3>
+          <p className="help-text">Expand actual results for evidence delivery and counts, experience feedback and failure reasons. Strategy V2 recorded intent early. V3 added acceptance evidence and experience conditions. Retry and first acceptance comparisons use execution-time versions and exclude targeted item continuations and missing or mixed versions. First acceptance also excludes new requirements. Task differences make these observations indicative only.</p>
+          <p className="help-text">Expand the source index in text editing for sections, rules, APIs, states, acceptance and open questions. Expand directly used text in previews for matching passages. Online text is parsed after authorized retrieval. Line numbers refer to parsed text. Local files retain path links without automatic directory scans.</p>
+          <p className="help-text">Parsing is reused by content in local memory and repeated on changes. After the first read, ETag-enabled pages can confirm versions with the source. Failed reads never substitute stale text. Reread page one to recheck. Consecutive pages briefly reuse the same version.</p>
+          <p className="help-text">In Task overview → Current branch status and decisions, review recent requests, constraints, checks and open issues grouped by task newest first, with related files on separate lines. Open the source via View task on the right. Local continuations use compact records of the latest 16 tasks sharing project, iteration and directory. Branches include only history through the fork round. Provider APIs, desktop exports and handwritten prompts exclude these notes.</p>
+          <p className="help-text">Enter the goal in New task, expand material preview, select an agent execution or analysis stage and preview it. Check executor, sources, excerpts and usage. Expand the expected prompt to inspect assembly. Preview again after changing goal or settings.</p>
+          <p className="help-text">Automatic detection uses goal keywords locally and flags boundaries for confirmation. Review results in task understanding. Combined requests show primary and secondary directions and recognize common negations and requests for confirmation first. Manual type wins. When resuming locally, short follow-ups may use up to eight rounds of goals sharing project, iteration and directory, stopping at forks or handoffs. Inference only assists selection. Type settings, permissions and acceptance stay unchanged. Manual stage text retains priority.</p>
+          <p className="help-text">Manual additions, stage selections and key resources take priority. Standard full prompts share 8,000 resource characters. Priority materials receive 40% first, with a 3,200-character cap per item. Relevance allocates the remainder. Matching uses goal phrases, common aliases, stage, category and directly permitted text, favoring relevant passages in long documents. On-demand items match only by name and category and require opening. Default all-resource stages with text goals screen online materials first, retaining key, manually added and directly linked readable pages. With over four other prefetchable pages, keep the top four and remaining matches. Other pages move to on-demand access. Explicit template selections skip screening. Expand materials for reasons. Automatic local tasks can also match experience by inferred type.</p>
+          <p className="help-text">Resumed sessions receive the current index and changes based on configuration, text or file metadata. On-demand pages stay unfetched. Verify originals when versions are unknown. Directory timestamps may miss child changes. Unchanged experience carries over.</p>
+          <p className="help-text">Preview creates no task, calls no model and retrieves no online text. Local agents can use matching project experience. Provider APIs exclude restricted materials. Unreadable items appear separately. Estimates use roughly one token per three expected stage prompt characters, excluding images, system instructions, runtime reads and actual prior stage outputs. Estimates are unsuitable for billing.</p>
+        </section>
+        <section className="help-subsection">
+          <h3>Task context and material details</h3>
+          <ul className="help-list">
+            <li>Before starting, review the current stage prompt and expected materials in Task context. Preview links online materials. Configured retrieval occurs at runtime. Custom text replaces automatic assembly. Restore automatic generation to revert. Checklists and applicable stage outcomes still follow.</li>
+            <li>After execution, open submitted materials for the selected stage and attempt to see what the agent received at the start and how. Subsequent reads are tracked separately. Differences appear first with original expectations below each. Expand matching materials for the remainder. Use the open icon beside a material name to inspect authorized details. Prompt sent to agent starts collapsed; expand it to inspect saved text for the current or older attempts.
+              <ul className="help-list">
+                <li>“{promptContextLabels.included}” means the prompt included the full text. “{promptContextLabels.excerpt}” indicates an excerpt.</li>
+                <li>“{promptContextLabels.reference}” means the prompt linked the material. “{promptContextLabels['on-demand']}” means the agent can consult available indexes or tools as needed.</li>
+                <li>“{promptContextLabels.inherited}” means the original session continues with existing materials, without resending them.</li>
+                <li>“{promptContextLabels.excluded}” indicates exclusion by stage scope or permissions. “{promptContextLabels.unavailable}” means OctoDay could not retrieve text.</li>
+                <li>“{promptContextLabels.omitted}” means the material was omitted from automatic assembly. “{promptContextLabels.removed}” means the prompt warned that previously available material was removed or became unavailable.</li>
+                <li>“{promptContextLabels.pending}” in preview requires runtime confirmation, such as whether a previous stage result will accompany the prompt.</li>
+              </ul>
+            </li>
           </ul>
         </section>
       </div>
@@ -334,54 +476,6 @@ export default function HelpContent() {
           </ul>
         </section>
         <section className="help-subsection">
-          <h3>Organize and check resources</h3>
-          <p className="help-text">Expand business modules and links in the project or iteration resource editor. Enter a module and comma-separated tags, then select related resources below. The collapsed header retains the module and link count. Project resources can link within the project and iterations can also link within themselves. Same-module candidates appear first. Modules, tags and one level of direct links influence ordering without expanding stage selection or authorization.</p>
-          <p className="help-text">Expand resource checks to find duplicates by content or address, missing categories, broken links, conflicting facts, similar names and invalid key materials by resource name. Iteration checks include project resources. Usage covers tracked attempts in the latest 100 completed unarchived records. New materials may lack records. Checks leave resources unchanged. In unarchived projects and iterations, check individual paths or preview online text. Preview is available only for pages with retrieval enabled and accesses the page with the configured account when clicked.</p>
-          <h3>Requirement facts and key materials</h3>
-          <p className="help-text">When adding or editing project or iteration text, set requirement fact status to tell the agent whether a requirement is settled. Change it anytime.</p>
-          <ul className="help-list">
-            <li><strong>Ordinary resource (default)</strong> {factDescriptions.ordinary}</li>
-            {factStatuses.map(status => <li key={status}><strong>{factLabels[status]}</strong>　{factDescriptions[status]}</li>)}
-          </ul>
-          <p className="help-text">For example, payment timeout changes from 30 to 15 minutes. Put the new requirement in the body and record source, date and applicable scenarios under evidence and scope. Give both facts the identifier payment.timeout to group them. With both identifiers blank, comparison requires matching module and name.</p>
-          <p className="help-text">If 15 minutes is final, mark it confirmed and select the old 30-minute rule under explicit replacements. A stage authorized to use both directly applies 15 minutes and keeps 30 for reference. Other stages and iterations follow their settings. Mark the old resource superseded to retire it for every task.</p>
-          <p className="help-text">Tasks compare requirements directly available to the current stage. Multiple active versions with different text prompt review without automatic selection. Superseded or expired material remains available on demand.</p>
-          <p className="help-text">Mark key materials to prioritize review within existing permissions. After execution check Task context → Material reads by stage and attempt for text, path or directory, page and failure counts per detail request. The fold heading warns when key materials lack recorded text reads. A detail request proves neither complete reading nor user acceptance. Direct workspace reads cannot be counted.</p>
-          <p className="help-text">After a successful attempt, the execution bar shows “Check key materials” if a key material failed to load or an on-demand key material was never requested. Compare the deliverable with the execution log. Reads through other tools may go unrecorded. This reminder leaves execution and verification results unchanged.</p>
-          <p className="help-text">Review evidence and delivery in Task overview → Item acceptance for this round. Record acceptance to link changed files or tests. For failed items specify a reason. New requirements produce no corrective experience. For other explicit reasons write one or, where supported, generate an editable draft from the reason. Saving puts it in pending confirmation in memory, deduplicated by scope and body. Leave blank to save acceptance alone. A later pass retains previous reasons.</p>
-          <p className="help-text">Expand task quality in project or iteration details for manual acceptance, retries, key reads and tests across the latest 100 completed unarchived records. Historical replay infers type from the first 4,000 goal characters, measures coverage and compares inferable results with specified built-in types. Offline replay compares old and current rules. Gains and losses in agreement include every specified built-in goal, even inconclusive ones. Material comparison ranks by historical names alone and counts resources returning text that reached the top five. Only automatically composed attempts with over five candidates qualify, deduplicated per attempt. Replay reads no bodies, calls no model and reruns no tasks. Type agreement and reads cannot establish delivery accuracy. Preparation spans stage start to first submission. Refresh statistics to update. Empty metrics are grouped. Expand notes at the bottom for scope. First acceptance counts original items with explicit first outcomes since recording began, excluding new requirements. Continuations count separately.</p>
-          <p className="help-text">Expand strategy results and rollback for trends. Samples use original creation time to group up to ten recent and ten preceding independent chains with first acceptance records. Within each group the second and subsequent chains sharing task type and explicit failure reason count as repeats, at most once per chain. New requirements are excluded from failures and other reasons from repeat detection.</p>
-          <p className="help-text">Group by configuration to compare first acceptance and retries by ranking strategy, executor and model, or main prompt version. Each row shows the configuration above type and statistics. Mixed or missing configurations are excluded for that dimension. Click a changed classification for its original record. Difficulty, sample size and visibility affect results. Avoid ranking models on these figures alone.</p>
-          <p className="help-text">Learned ranking is the default. For new local sessions with a clear type and over five comparable materials, OctoDay records the top five from baseline and learned ranking in the same run. Later comparisons count hits against actual text reads. Older records lacking either ranking stay unchanged. Later experience never rewrites past rankings.</p>
-          <p className="help-text">Confirm reverting to baseline ranking to pause priority adjustments from historical reads, acceptance and repeat failures across the project and its iterations starting with the next local prompt assembly. Current matching rules, experience conditions, manual feedback, permissions and history remain. Restore learned ranking to resume. Automatic summaries continue and model and prompt versions stay unchanged.</p>
-          <p className="help-text">Expand learning results for first failures, targeted continuations and current passes by reason. Rechecks follow continuations of the same item within scope. Direct changes to passed also count. Experience versions count separately, once per task per version. Several experiences may share outcomes, so individual effects cannot be inferred.</p>
-          <p className="help-text">Resource usage counts independent chains. A read means details returned text. A missed check means a linked original item failed first acceptance for missing key material review. Among directly permitted resources, local tasks slightly favor those read or missed by several independent similar chains. Online access stays unchanged. Missing read history carries no penalty.</p>
-          <h3>Preview materials before execution</h3>
-          <p className="help-text">Expand actual results for evidence delivery and counts, experience feedback and failure reasons. Strategy V2 recorded intent early. V3 added acceptance evidence and experience conditions. Retry and first acceptance comparisons use execution-time versions and exclude targeted item continuations and missing or mixed versions. First acceptance also excludes new requirements. Task differences make these observations indicative only.</p>
-          <p className="help-text">Expand the source index in text editing for sections, rules, APIs, states, acceptance and open questions. Expand directly used text in previews for matching passages. Online text is parsed after authorized retrieval. Line numbers refer to parsed text. Local files retain path links without automatic directory scans.</p>
-          <p className="help-text">Parsing is reused by content in local memory and repeated on changes. After the first read, ETag-enabled pages can confirm versions with the source. Failed reads never substitute stale text. Reread page one to recheck. Consecutive pages briefly reuse the same version.</p>
-          <p className="help-text">In Task overview → Current branch status and decisions, review recent requests, constraints, checks and open issues grouped by task newest first, with related files on separate lines. Open the source via View task on the right. Local continuations use compact records of the latest 16 tasks sharing project, iteration and directory. Branches include only history through the fork round. Provider APIs, desktop exports and handwritten prompts exclude these notes.</p>
-          <p className="help-text">Enter the goal in New task, expand material preview, select an agent execution or analysis stage and preview it. Check executor, sources, excerpts and usage. Expand the expected prompt to inspect assembly. Preview again after changing goal or settings.</p>
-          <p className="help-text">Automatic detection uses goal keywords locally and flags boundaries for confirmation. Review results in task understanding. Combined requests show primary and secondary directions and recognize common negations and requests for confirmation first. Manual type wins. When resuming locally, short follow-ups may use up to eight rounds of goals sharing project, iteration and directory, stopping at forks or handoffs. Inference only assists selection. Type settings, permissions and acceptance stay unchanged. Manual stage text retains priority.</p>
-          <p className="help-text">Manual additions, stage selections and key resources take priority. Standard full prompts share 8,000 resource characters. Priority materials receive 40% first, with a 3,200-character cap per item. Relevance allocates the remainder. Matching uses goal phrases, common aliases, stage, category and directly permitted text, favoring relevant passages in long documents. On-demand items match only by name and category and require opening. Default all-resource stages with text goals screen online materials first, retaining key, manually added and directly linked readable pages. With over four other prefetchable pages, keep the top four and remaining matches. Other pages move to on-demand access. Explicit template selections skip screening. Expand materials for reasons. Automatic local tasks can also match experience by inferred type.</p>
-          <p className="help-text">Resumed sessions receive the current index and changes based on configuration, text or file metadata. On-demand pages stay unfetched. Verify originals when versions are unknown. Directory timestamps may miss child changes. Unchanged experience carries over.</p>
-          <p className="help-text">Preview creates no task, calls no model and retrieves no online text. Local agents can use matching project experience. Provider APIs exclude restricted materials. Unreadable items appear separately. Estimates use roughly one token per three expected stage prompt characters, excluding images, system instructions, runtime reads and actual prior stage outputs. Estimates are unsuitable for billing.</p>
-          <h3>Task context and material details</h3>
-          <ul className="help-list">
-            <li>Before starting, review the current stage prompt and expected materials in Task context. Preview links online materials. Configured retrieval occurs at runtime. Custom text replaces automatic assembly. Restore automatic generation to revert. Checklists and applicable stage outcomes still follow.</li>
-            <li>After execution, open submitted materials for the selected stage and attempt to see what the agent received at the start and how. Subsequent reads are tracked separately. Differences appear first with original expectations below each. Expand matching materials for the remainder. Use the open icon beside a material name to inspect authorized details. Prompt sent to agent starts collapsed; expand it to inspect saved text for the current or older attempts.
-              <ul className="help-list">
-                <li>“{promptContextLabels.included}” means the prompt included the full text. “{promptContextLabels.excerpt}” indicates an excerpt.</li>
-                <li>“{promptContextLabels.reference}” means the prompt linked the material. “{promptContextLabels['on-demand']}” means the agent can consult available indexes or tools as needed.</li>
-                <li>“{promptContextLabels.inherited}” means the original session continues with existing materials, without resending them.</li>
-                <li>“{promptContextLabels.excluded}” indicates exclusion by stage scope or permissions. “{promptContextLabels.unavailable}” means OctoDay could not retrieve text.</li>
-                <li>“{promptContextLabels.omitted}” means the material was omitted from automatic assembly. “{promptContextLabels.removed}” means the prompt warned that previously available material was removed or became unavailable.</li>
-                <li>“{promptContextLabels.pending}” in preview requires runtime confirmation, such as whether a previous stage result will accompany the prompt.</li>
-              </ul>
-            </li>
-          </ul>
-        </section>
-        <section className="help-subsection">
           <h3>Files, tests and item acceptance</h3>
           <ul className="help-list">
             <li>Open File changes for affected files or Test results for commands, logs and exit codes. These tabs stay available across stages; when the selected stage has not run or has no tests, a hint offers to open the relevant stage's results. Select the relevant stage and attempt first if several exist.</li>
@@ -396,7 +490,7 @@ export default function HelpContent() {
 
     <section className="panel help-section" id="help-continuations" tabIndex={-1}>
       <div className="panel-header"><div className="icon-heading"><div className="section-icon"><GitBranch size={20} /></div>
-        <div><h2>Task history, continuations and archives</h2><p>Find past tasks and choose continuation, retry, handoff or archiving.</p></div></div></div>
+        <div><h2>Task history, continuations and restoration</h2><p>Find past tasks and choose continuation, retry, handoff, archiving or restoration.</p></div></div></div>
       <div className="help-body">
         <section className="help-subsection">
           <h3>History and filters</h3>
@@ -607,6 +701,20 @@ export default function HelpContent() {
       </div>
     </section>
 
+    <section className="panel help-section" id="help-accounts" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><KeyRound size={20} /></div>
+        <div><h2>Resource accounts</h2><p>Configure access credentials for online resources that require sign-in.</p></div></div></div>
+      <div className="help-body">
+        <ul className="help-list">
+          <li>In Resource accounts choose Add account or edit an existing one. Save account refreshes the list and displays the saved account. Each account row uses a name initial badge; the source address opens in a new window, and authentication and credential source appear as light chips. Edit and delete icons stay subdued until the row is hovered or receives keyboard focus.</li>
+          <li>Basic, Bearer and custom headers are supported. The account and URL must share protocol, host and port.</li>
+          <li>Store encrypted credentials locally or provide an environment variable name to read from the startup terminal at runtime.</li>
+          <li>Account notes accompany the linked materials so the agent knows the account’s purpose. Notes show up to three lines in the list; hover for the full text.</li>
+          <li>URL reads accept text, HTML and JSON up to 1 MB per response. Oversized responses and pages without extractable static text are marked unread, retaining the original link. Logs exclude passwords and secrets in fetched content.</li>
+        </ul>
+      </div>
+    </section>
+
     <section className="panel help-section" id="help-templates" tabIndex={-1}>
       <div className="panel-header"><div className="icon-heading"><div className="section-icon"><GitFork size={20} /></div>
         <div><h2>Pipeline templates</h2><p>Arrange analysis, implementation, tests and manual gates in sequence.</p></div></div></div>
@@ -715,7 +823,7 @@ export default function HelpContent() {
         <div><h2>Prompts and optimization</h2><p>Manage task and stage prompts and decide when to optimize, try or set defaults.</p></div></div></div>
       <div className="help-body">
         <section className="help-subsection">
-          <h3>Edit and restore templates</h3>
+          <h3>Edit prompt templates and restore defaults</h3>
           <ul className="help-list">
             <li>Choose scope and template under Prompt templates on the Prompts page. The current preview can collapse; a chip on the right of its header shows the active source (system default, global default, project override or one-time trial), and expanding shows the effective text in a dedicated preview area. The light-blue Edit prompt button adds requirements. Automatically filled sections use actual task materials.</li>
             <li>General instructions apply to new sessions and test analysis. Image instructions appear only for goals with images. Pipeline stage instructions fill in the stage mode automatically. Manually saved stage text takes precedence over automatic assembly.</li>
@@ -764,6 +872,8 @@ export default function HelpContent() {
             <li>Choose Add memory and select a project, or expand an execution round and choose Remember this beside a goal or result. Review and shorten text and optionally enter triggers. Restrict iteration messages to their source iteration if desired. After saving, View source returns to the original round.</li>
             <li>Manually confirmed experience, preferences and past decisions activate immediately for local tasks within existing matching and budget rules. Business facts await confirmation and conversion to resources. Record decisions with reasons. Editing active decision text can supersede the previous version, accessible only under superseded decisions.</li>
           </ul>
+        </section>
+        <section className="help-subsection">
           <h3>Extract and review experience</h3>
           <ul className="help-list">
             <li>For eligible completed tasks open Task execution → More actions → Extract experience. Select any finished round in the current conversation, including continuations. Entire task covers only the current submission. Enter manually or generate suggestions with an executor, then adjust scope and submit.</li>
@@ -811,96 +921,14 @@ export default function HelpContent() {
       </div>
     </section>
 
-    <section className="panel help-section" id="help-sharing" tabIndex={-1}>
-      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Network size={20} /></div>
-        <div><h2>Shared context</h2><p>Let external GUIs read workspace materials and resume related tasks over MCP.</p></div></div></div>
-      <div className="help-body">
-        <section className="help-subsection">
-          <h3>Connect an external GUI</h3>
-          <ol className="help-steps">
-            <li><div><strong>Register a project and keep OctoDay running</strong><p>Automatic Cursor and Claude Code setup is off by default. Enable it at registration or in Shared context. OctoDay checks the project and eligible Git worktrees, merging only its own connections and hooks. Connection keys stay local. Existing projects retain current settings.</p></div></li>
-            <li><div><strong>Check project configuration</strong><p>Choose the workspace in Project → Shared context. Cursor uses <code>.cursor/mcp.json</code> and <code>.cursor/hooks.json</code>. Claude Code uses <code>.mcp.json</code> and <code>.claude/settings.local.json</code>.</p></div></li>
-            <li><div><strong>Open the workspace and enable the connection</strong><p>Open the same directory in your GUI. Follow first-use instructions to trust the workspace or enable OctoDay. Session hooks read the background brief and resource index.</p></div></li>
-          </ol>
-          <p className="help-text">For other local MCP clients generate an MCP configuration in Shared context, merge it into user-level client settings and enable as prompted. Provided project instructions can guide agents to read latest materials on new tasks.</p>
-        </section>
-        <section className="help-subsection">
-          <h3>Connect Codex manually</h3>
-          <p className="help-text">Register MCP manually in Codex. Opening a workspace does not automatically load OctoDay briefs yet. The built-in Codex executor dispatches tasks. External Codex requires separate shared material configuration.</p>
-          <ol className="help-steps">
-            <li><div><strong>Generate a workspace connection</strong><p>Select workspace and shared iteration in Project → Shared context, then generate MCP configuration. Copy the full generated <code>url</code> and <code>Authorization</code> header value.</p></div></li>
-            <li><div><strong>Configure Codex</strong><p>Add a Streamable HTTP service to local <code>~/.codex/config.toml</code> and replace both example placeholders. Use distinct service names for separate projects.</p></div></li>
-          </ol>
-          <pre className="console"><code>{`[mcp_servers.octoday]
-url = "Replace with the complete generated URL"
-http_headers = { Authorization = "Replace with the full Bearer header value" }`}</code></pre>
-          <p className="help-text">Trusted projects may also use project-level <code>.codex/config.toml</code>. In project configuration replace <code>http_headers</code> with <code>bearer_token_env_var</code> and supply a local environment variable name readable by Codex. Store only the key without the <code>Bearer</code> prefix.</p>
-          <p className="help-text">Reopen the corresponding workspace in Codex and check <code>/mcp</code> in the session. Once connected, ask Codex to read project, iteration and resources in this workspace or find and continue OctoDay tasks.{' '}<a href="https://learn.chatgpt.com/docs/extend/mcp?surface=cli#connect-codex-to-an-mcp-server" target="_blank" rel="noreferrer">Codex MCP configuration documentation</a></p>
-          <p className="help-text">MCP task lists and details distinguish execution status from delivery summaries, including pending manual checks, stages needing review and workbench links. Results stay within the shared workspace and iteration. Recheck fixes in the workbench after execution.</p>
-        </section>
-        <section className="help-subsection">
-          <h3>Choose a shared iteration per workspace</h3>
-          <p className="help-text">In Shared context select workspace and shared iteration and save workspace settings. New tasks from the OctoDay project page also use this workspace.</p>
-          <div className="help-table-wrap">
-            <table className="help-table help-table--sharing">
-              <thead><tr><th scope="col">Shared iteration setting</th><th scope="col">GUI access</th></tr></thead>
-              <tbody>
-                <tr><td>Automatically follow active iteration</td><td>Project and active iteration materials. Without an active iteration only project materials are available.</td></tr>
-                <tr><td>Specific iteration</td><td>Project and selected iteration materials. Once archived, only project materials remain. Select another association as needed.</td></tr>
-                <tr><td>Project only</td><td>Project background and common resources.</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p className="help-text">Associate each worktree independently. Switching Git branches within a directory retains the association. For parallel signup page and API work, open two worktrees with different iterations.</p>
-        </section>
-        <section className="help-subsection">
-          <h3>How resources are read</h3>
-          <p className="help-text">Workspace context returns shareable project and iteration guidance and flags default on-demand resources. MCP excludes preferred guidance when sensitive resources exist at the same level. The index includes name, category, source and ID. Use IDs to distinguish identical names.</p>
-          <div className="help-table-wrap">
-            <table className="help-table help-table--sharing">
-              <thead><tr><th scope="col">Resource</th><th scope="col">On-demand response</th></tr></thead>
-              <tbody>
-                <tr><td>Text</td><td>Full text and parsing instructions.</td></tr>
-                <tr><td>URL</td><td>Normally the original link. With reading at task start enabled and no linked account, MCP can retrieve online text. Continue long documents using returned page numbers.</td></tr>
-                <tr><td>URL with account</td><td>Original link and access hints. Open with an account authorized in the target client.</td></tr>
-                <tr><td>File or folder</td><td>Relative path inside the project and absolute local path outside. The GUI reads with its own workspace permissions.</td></tr>
-                <tr><td>Excluded sensitive resource</td><td>Index information only. Choose this when editing a resource.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-        <section className="help-subsection">
-          <h3>Which materials follow you between tools</h3>
-          <ul className="help-list">
-            <li>After background or resource edits in OctoDay, the GUI’s next MCP call gets the latest version. Opening the same worktree also exposes code saved by either side.</li>
-            <li>Existing GUI sessions retain previously read content. After switching iterations ask the agent to reread workspace context or open a fresh session for the current brief.</li>
-          </ul>
-        </section>
-        <section className="help-subsection">
-          <h3>Continue OctoDay tasks in another GUI</h3>
-          <ul className="help-list">
-            <li>Ask the GUI to continue the OctoDay signup page task. The agent searches unarchived tasks within the current workspace and shared iteration via MCP, grouping rounds of the same task. It reads a single match directly or asks you to choose among several.</li>
-            <li>Project-only sharing finds only tasks without iterations in the current workspace. For missing tasks check the GUI worktree and shared iteration against the task.</li>
-            <li>Agents read goals, latest saved stage results, handoff summaries, file changes and verification on demand. Suggested next steps follow execution status and delivery evidence, such as replying in OctoDay or releasing a stage. Completed tasks show results. Long text is truncated. Open details for full text and goal attachments. Read full resources through the index.</li>
-            <li>To share or retain a snapshot, open Task execution → More actions → Export handoff in details. Copy or download Markdown.</li>
-            <li>After project archiving MCP retains access to its workspace materials and tasks. OctoDay stops accepting new tasks for it.</li>
-          </ul>
-        </section>
-        <section className="help-subsection">
-          <h3>Troubleshoot sharing</h3>
-          <div className="help-faq">
-            <details><DisclosureSummary>OctoDay tools missing in the GUI</DisclosureSummary><p>Check the local service and confirm the GUI opened the registered directory or linked worktree. Review Shared context status and recheck if needed. For invalid formats or duplicate connections, inspect the configuration before reopening and enabling as prompted.</p></details>
-            <details><DisclosureSummary>Only project resources appear or the iteration differs</DisclosureSummary><p>Check workspace and shared iteration and confirm availability. In automatic mode activate the iteration from details. For restoration expand Archived iterations on the project page or Archived projects on the left.</p></details>
-            <details><DisclosureSummary>Stop external client access</DisclosureSummary><p>Disable automatic setup in Shared context to stop supplying materials through automatic connections. Revoke manual MCP connections too if you generated manual configuration.</p></details>
-          </div>
-        </section>
-      </div>
-    </section>
-
     <section className="panel help-section" id="help-data" tabIndex={-1}>
       <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Database size={20} /></div>
         <div><h2>Data, preferences and maintenance</h2><p>Manage local data locations, backup, recovery and appearance.</p></div></div></div>
       <div className="help-body">
+        <section className="help-subsection">
+          <h3>Concurrent edits when saving</h3>
+          <p className="help-text">When you save a project, iteration, resource, pipeline template, local agent configuration or regular plan item, OctoDay compares it with the version you opened. Changes to separate fields merge automatically. For each conflicting field choose your input or the latest saved value. Cancel saving to keep editing. Project background fields, iteration schedules and template stages each count as a single unit. Conflicting calendar edits to an iteration schedule prompt a review. When editing agent guidance separately, changes to the guidance or project directory block saving and preserve your input.</p>
+        </section>
         <section className="help-subsection">
           <h3>Interface language</h3>
           <ul className="help-list">
@@ -929,8 +957,11 @@ http_headers = { Authorization = "Replace with the full Bearer header value" }`}
           </ul>
         </section>
         <section className="help-subsection">
+          <h3>Refresh and connection</h3>
+          <p className="help-text">In the foreground, running task counts, pending memories and schedule summaries refresh together. Project materials and preferences load initially, on return and periodically. Saving updates related data. Individual refresh failures show module errors while retaining loaded content. Background tabs pause polling but task details continue receiving live output.</p>        </section>
+        <section className="help-subsection">
           <h3>Preferences</h3>
-          <p className="help-text">In the foreground, running task counts, pending memories and schedule summaries refresh together. Project materials and preferences load initially, on return and periodically. Saving updates related data. Individual refresh failures show module errors while retaining loaded content. Background tabs pause polling but task details continue receiving live output.</p>
+
           <div className="help-table-wrap">
             <table className="help-table">
               <thead><tr><th scope="col">Preference</th><th scope="col">Effect</th></tr></thead>
@@ -949,13 +980,7 @@ http_headers = { Authorization = "Replace with the full Bearer header value" }`}
           <h3>Interface fonts</h3>
           <p className="help-text">See About in the sidebar for fonts and licensing. Body text uses HarmonyOS Sans. Code and logs prefer Consolas among system monospace fonts.</p>
         </section>
-        <section className="help-subsection">
-          <h3>Maintenance and development checks</h3>
-          <div className="help-faq">
-            <details><DisclosureSummary>How can I repeat release checks with real executors?</DisclosureSummary><p>With the workbench running, use <code>node scripts/release-smoke.ts</code> from the project directory to check Codex and Cursor connections. Add <code>--execute</code> for full checks with synthetic materials. Include provider APIs with <code>--api</code> and a configuration ID. Successful regression projects archive automatically.</p><p>Run <code>node scripts/release-baseline.ts</code> to measure backup and recovery with temporary data. Add <code>--run</code> and a task ID for real history size or <code>--workspace</code> and a directory to time actual file checks. Browser first load uses <code>--browser</code> and requires the service to have loaded the release candidate.</p></details>
-            <details><DisclosureSummary>Do pages update when I save development changes?</DisclosureSummary><p>With <code>pnpm octoday dev</code>, Vite hot updates the frontend. Saving TypeScript under <code>server/</code> or <code>shared/</code> restarts development services automatically after running and queued tasks finish, then reloads the browser. With <code>pnpm octoday start</code> rebuild and restart after changes.</p></details>
-          </div>
-        </section>
+
       </div>
     </section>
 
@@ -980,6 +1005,13 @@ http_headers = { Authorization = "Replace with the full Bearer header value" }`}
             <details><DisclosureSummary>What if asked to restore an archived project or iteration first?</DisclosureSummary><p>Check archive origin in history or details and restore the corresponding project or iteration. If archived independently, restore the project first and then the iteration.</p></details>
             <details><DisclosureSummary>How do archiving and deletion differ?</DisclosureSummary><p>Archiving preserves content for restoration anytime. Permanently delete an archived conversation in history. Archived projects support permanent deletion after a second confirmation, including iterations, task records and materials.</p></details>
             <details><DisclosureSummary>Why is Start or Complete unavailable?</DisclosureSummary><p>Start requires an unstarted plan and Complete requires an ongoing one. Only ongoing plans past their end become overdue and support extending to today. Unstarted plans retain their state past the end. Starting moves a past end date to today.</p></details>
+          </div>
+        </section>
+        <section className="help-subsection">
+          <h3>Maintenance and development checks</h3>
+          <div className="help-faq">
+            <details><DisclosureSummary>How can I repeat release checks with real executors?</DisclosureSummary><p>With the workbench running, use <code>node scripts/release-smoke.ts</code> from the project directory to check Codex and Cursor connections. Add <code>--execute</code> for full checks with synthetic materials. Include provider APIs with <code>--api</code> and a configuration ID. Successful regression projects archive automatically.</p><p>Run <code>node scripts/release-baseline.ts</code> to measure backup and recovery with temporary data. Add <code>--run</code> and a task ID for real history size or <code>--workspace</code> and a directory to time actual file checks. Browser first load uses <code>--browser</code> and requires the service to have loaded the release candidate.</p></details>
+            <details><DisclosureSummary>Do pages update when I save development changes?</DisclosureSummary><p>With <code>pnpm octoday dev</code>, Vite hot updates the frontend. Saving TypeScript under <code>server/</code> or <code>shared/</code> restarts development services automatically after running and queued tasks finish, then reloads the browser. With <code>pnpm octoday start</code> rebuild and restart after changes.</p></details>
           </div>
         </section>
       </div>

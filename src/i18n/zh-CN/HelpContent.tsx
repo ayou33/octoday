@@ -1,7 +1,7 @@
-import { BookOpen, Cable, CalendarRange, Database, FolderKanban, GitBranch, GitFork, KeyRound, Lightbulb, ListTodo, Network, PlayCircle, Rocket, Sparkles, SquareSlash } from 'lucide-react'
+import { BookOpen, Cable, CalendarRange, Database, FileText, FolderKanban, GitBranch, GitFork, KeyRound, Lightbulb, ListTodo, Network, PlayCircle, Rocket, Sparkles, SquareSlash, Users } from 'lucide-react'
 import { factDescriptions, factLabels, factStatuses } from '../../../shared/facts.ts'
 import { promptContextLabels } from '../../../shared/prompt-context.ts'
-import { DisclosureSummary } from '../../components/ui.tsx'
+import { DisclosureSummary, ExternalLink } from '../../components/ui.tsx'
 
 export default function HelpContent() {
   return <>
@@ -49,21 +49,12 @@ export default function HelpContent() {
       <div className="panel-header"><div className="icon-heading"><div className="section-icon"><FolderKanban size={20} /></div>
         <div><h2>项目、迭代与要素</h2><p>项目保存长期背景和通用要素，迭代补充当期范围。</p></div></div></div>
       <div className="help-body">
-        <section className="help-subsection">
-          <h3>迭代协作</h3>
-          <p className="help-text">迭代协作由本机协作服务和按迭代开放的协作空间组成。协作者通过独立 HTTPS 页面提交请求，负责人统一审核、转为任务并交付。</p>
-          <ul className="help-list">
-            <li><strong>系统协作页</strong>。「系统设置 → 协作」分为「服务」「存储」「协作者」三个标签，刷新后保留当前标签。</li>
-            <li><strong>开启协作服务</strong>。在「服务」标签选择内网地址和端口，打开标题右侧的「协作服务」开关。开关左侧显示「运行中」或「未开启」，再次点击停止服务。建议填写解析到该地址的专用主机名。服务默认关闭，重启后需重新开启。</li>
-            <li><strong>协作迭代列表</strong>。下方「协作迭代」列出已开放或有待处理请求的迭代，每行显示所属项目、开放状态和待处理数。有待处理请求时点击「去处理」进入该迭代并切到「协作请求」页签，否则打开「协作设置」弹窗。列表标题右侧的附件用量链接到「存储」标签。</li>
-            <li><strong>证书信任</strong>。从本机下载 CA 公共证书，通过独立渠道核对指纹后再在协作者设备上信任。不要跳过证书警告。</li>
-          </ul>
-        </section>
+
         <section className="help-subsection">
           <h3>开放迭代协作</h3>
           <ul className="help-list">
             <li><strong>协作设置入口</strong>。进入迭代，点击迭代标题右侧次要按钮中最左侧的「协作设置」图标，依次为协作设置、编辑、归档、删除。未归档的迭代始终显示该图标。</li>
-            <li><strong>图标状态</strong>。图标默认与其他次要按钮同色；协作服务已开启且本迭代协作开放时图标高亮；本迭代已开放但协作服务未开启时，图标右上角显示橙色叹号。协作服务未开启时，弹窗内提示先到「系统设置 → 协作」开启服务，不能开放新的迭代协作，已经开放的状态仍可关闭。</li>
+            <li><strong>协作设置状态</strong>。「协作设置」以带边框的胶囊显示图标和状态文字：迭代协作未开放且服务不可用时显示「不可用」，图标和文字与其他次要按钮同色；服务可用但协作未开放时显示「可开启」，边框、图标和文字为 logo 蓝色；协作已开放但服务不可用时显示「无服务」，统一为橙色；服务和迭代协作均已开放时显示「已开启」，统一为绿色。协作服务未开启时，弹窗内提示先到「系统设置 → 协作」开启服务，不能开放新的迭代协作，已经开放的状态仍可关闭。</li>
             <li><strong>开放与关闭</strong>。在「协作设置」弹窗中填写对外名称与说明，点击底部右侧的「开放迭代」。开放后底部右侧为「生成一次性邀请」（7 天），左侧为红色的「关闭迭代协作」。修改对外信息后「更新公开信息」才可点击。</li>
             <li><strong>本迭代协作者</strong>。「协作者管理」列出本迭代的协作者，可在核实身份后「生成恢复邀请」或「撤销权限」。核实身份后才能发恢复邀请（24 小时），兑换后旧会话失效。标题右侧的「跨迭代管理」进入协作页的协作者标签。</li>
           </ul>
@@ -71,7 +62,7 @@ export default function HelpContent() {
         <section className="help-subsection">
           <h3>处理协作请求</h3>
           <ul className="help-list">
-            <li><strong>请求页签</strong>。协作服务运行中或本迭代已有请求时，迭代页「最近任务」面板标题处显示「最近任务 | 协作请求」页签，默认停在「最近任务」，有待处理请求时「协作请求」页签旁显示橙色数量。切换后地址会记住当前页签，刷新后保留。选中「协作请求」时，面板标题右侧的「待处理」「更多」换成「刷新」。项目页和已归档迭代不显示该页签。</li>
+            <li><strong>请求页签</strong>。本迭代已有请求时，迭代页「最近任务」面板标题处显示「最近任务 | 协作请求」页签，默认停在「最近任务」，有待处理请求时「协作请求」页签旁显示橙色数量。切换后地址会记住当前页签，刷新后保留。选中「协作请求」时，面板标题右侧的「待处理」「更多」换成「刷新」。项目页和已归档迭代不显示该页签。</li>
             <li><strong>请求列表与状态</strong>。请求分为待处理、进行中和已结束，每行显示标题、协作者、版本号、更新时间和状态。「待处理」包括新请求和待跟进反馈；「进行中」包括待补充、已受理、处理中和待验证；「已结束」包括已完成、已关闭、已拒绝、已收录和已撤回。已结束请求默认只显示最近 5 条，后续每页 25 条。点击任意请求打开详情，查看各版本并处理。在详情中点击「查看任务」；关联任务删除后保留处理记录并提示任务已删除。</li>
             <li><strong>处理与交付</strong>。仅转为任务的请求或同时转任务和保存要素的请求可交付。关联任务首次启动时同步为处理中，执行成功不会自动交付。负责人在请求详情选择「开始处理」「更新进度」或「提交验证」。交付说明必填，可附验证说明、HTTP 或 HTTPS 链接和最多三张截图。选取任务最终回复时只带入选中文字。核对公开内容并确认发送，内部备注及执行日志不会自动公开。</li>
             <li><strong>审核与保存</strong>。负责人可退回补充、拒绝，或预览后转为任务、保存为迭代要素或同时保存，任务保持未开始。审核目标使用富文本编辑器，同一标签页内可恢复对应请求版本的草稿，粘贴或优化后请核对来源不明的段落，仅明确选中并确认的指令或技能会展开。文本和网址要素可以分别新增、修改或移除，预览后确认保存。选择执行模板可逐阶段核对提示词、选中、追加和发送范围；追加不会绕过 API 排除，本机执行器不受 API 发送设置限制。</li>
@@ -104,9 +95,8 @@ export default function HelpContent() {
             <li><strong>证书到期与目录切换</strong>。证书到期前 30 天，协作页标签上方、迭代标题下方和「协作设置」弹窗中会显示提醒。可在「服务」标签重新签发本机服务证书，自定义证书需替换 PEM 文件后重新开启。切换数据目录中断时，使用原偏好文件重启。若仍锁定，请保留两端数据和迁移记录，从已验证备份恢复。</li>
           </ul>
         </section>
+
         <section className="help-subsection">
-          <h3>保存时遇到其他修改</h3>
-          <p className="help-text">编辑项目、迭代、要素、流水线模板、本机 Agent 配置或普通计划项时，保存会核对打开编辑器时的内容。不同字段的修改会自动合并。同一字段有两份改动时，逐项选择「使用本次输入」或「使用最新保存」。选择「取消保存」可保留表单继续编辑。项目背景中的多项约定、迭代排期和模板阶段各按一个整体比较。在月历直接调整迭代排期时，同一字段发生冲突会提示重新核对。单独编辑 Agent 指引时，如指引或项目目录已变化，系统会保留输入并阻止保存。</p>
           <h3>项目背景与测试命令</h3>
           <p className="help-text">在项目页点「编辑项目背景」填写，保存一次后同项目的新任务会自动使用。各项都可以留空，留空时 Agent 会从工作目录自行探索。</p>
           <div className="help-table-wrap">
@@ -195,17 +185,106 @@ export default function HelpContent() {
       </div>
     </section>
 
-    <section className="panel help-section" id="help-accounts" tabIndex={-1}>
-      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><KeyRound size={20} /></div>
-        <div><h2>资源账户</h2><p>为需要登录的在线要素配置访问凭据。</p></div></div></div>
+    <section className="panel help-section" id="help-collaboration" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Users size={20} /></div>
+        <div><h2>迭代协作</h2><p>让局域网协作者通过独立 HTTPS 页面提交请求，负责人统一审核、转为任务并交付。</p></div></div></div>
       <div className="help-body">
-        <ul className="help-list">
-          <li>在「资源账户」选择「添加账户」或编辑已有账户。点击「保存账户」后，列表会刷新并显示保存后的账户。账户行使用名称首字母徽标区分；来源地址可用新窗口打开，认证方式和凭据来源显示为轻量标签。编辑和删除图标默认弱化，悬停或键盘聚焦时突出。</li>
-          <li>支持 Basic、Bearer 和自定义请求头；账户与 URL 的协议、主机和端口必须一致。</li>
-          <li>凭据可以保存在本机（加密），也可以只填写环境变量名，执行时从启动终端读取。</li>
-          <li>账户的「说明」会在读取绑定资料时一并交给 Agent，说明这个账户的用途。列表中的说明最多显示三行，悬停可查看完整内容。</li>
-          <li>URL 读取接受文本、HTML 和 JSON，单个响应最多 1 MB。超限或网页响应没有可提取的静态正文时，会提示资料未读到并保留原链接。密码和抓取内容中的密钥不会出现在日志中。</li>
-        </ul>
+        <section className="help-subsection">
+          <h3>迭代协作</h3>
+          <p className="help-text">迭代协作由本机协作服务和按迭代开放的协作空间组成。协作者通过独立 HTTPS 页面提交请求，负责人统一审核、转为任务并交付。</p>
+          <ul className="help-list">
+            <li><strong>系统协作页</strong>。「系统设置 → 协作」分为「服务」「存储」「协作者」三个标签，刷新后保留当前标签。</li>
+            <li><strong>开启协作服务</strong>。在「服务」标签选择内网地址和端口，打开标题右侧的「协作服务」开关。开关左侧显示「运行中」或「未开启」，再次点击停止服务。建议填写解析到该地址的专用主机名。服务默认关闭，重启后需重新开启。</li>
+            <li><strong>协作迭代列表</strong>。下方「协作迭代」列出已开放或有待处理请求的迭代，每行显示所属项目、开放状态和待处理数。有待处理请求时点击「去处理」进入该迭代并切到「协作请求」页签，否则打开「协作设置」弹窗。列表标题右侧的附件用量链接到「存储」标签。</li>
+            <li><strong>证书信任</strong>。从本机下载 CA 公共证书，通过独立渠道核对指纹后再在协作者设备上信任。不要跳过证书警告。</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-sharing" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Network size={20} /></div>
+        <div><h2>共享上下文</h2><p>通过 MCP 让外部 GUI 读取当前工作区的资料，并接续相关任务。</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>接入外部 GUI</h3>
+          <ol className="help-steps">
+            <li><div><strong>登记项目并保持 OctoDay 服务运行</strong><p>新项目登记时可选择「自动接入 Cursor 和 Claude Code」，默认关闭，也可在「共享上下文」开启。启用后，OctoDay 会为项目和符合条件的 Git worktree 检查配置，只合并自己的连接和钩子。连接密钥保存在本机。已有项目沿用当前设置。</p></div></li>
+            <li><div><strong>查看项目级配置状态</strong><p>在「项目 → 共享上下文」选择对应的工作区。Cursor 使用 <code>.cursor/mcp.json</code> 和 <code>.cursor/hooks.json</code>。Claude Code 使用 <code>.mcp.json</code> 和 <code>.claude/settings.local.json</code>。</p></div></li>
+            <li><div><strong>打开对应工作区并启用连接</strong><p>在 GUI 中打开相同目录，首次按客户端提示信任工作区或启用 OctoDay 连接。会话钩子会读取背景简报和要素索引。</p></div></li>
+          </ol>
+          <p className="help-text">其他支持 MCP 的本机客户端可以在「共享上下文」点「生成 MCP 配置」，将内容合并到客户端的用户级配置，再按提示启用。界面同时提供项目指令，可引导 Agent 在新任务开始时读取最新资料。</p>
+        </section>
+        <section className="help-subsection">
+          <h3>手动接入 Codex</h3>
+          <p className="help-text">Codex 需要手动注册 MCP，打开工作区时暂不会自动加载 OctoDay 简报。OctoDay 内置的 Codex 执行器用于派发任务，外部 Codex 要读取共享资料需单独配置。</p>
+          <ol className="help-steps">
+            <li><div><strong>生成工作区连接</strong><p>在 OctoDay 的「项目 → 共享上下文」选择工作区和共享迭代，点「生成 MCP 配置」。复制生成的完整 <code>url</code> 和 <code>Authorization</code> 请求头值。</p></div></li>
+            <li><div><strong>写入 Codex 配置</strong><p>在本机 <code>~/.codex/config.toml</code> 加入 Streamable HTTP 服务配置，替换示例中的两处占位内容。多个项目可各用一个服务名。</p></div></li>
+          </ol>
+          <pre className="console"><code>{`[mcp_servers.octoday]
+url = "替换为生成的完整 URL"
+http_headers = { Authorization = "替换为完整的 Bearer 请求头值" }`}</code></pre>
+          <p className="help-text">受信任项目也可用项目级 <code>.codex/config.toml</code>。采用项目级配置时，将示例里的 <code>http_headers</code> 换成 <code>bearer_token_env_var</code>，值填写 Codex 能读取的本机环境变量名。该变量只保存密钥，省略 <code>Bearer</code> 前缀。</p>
+          <p className="help-text">重新打开 Codex 的对应工作区，在会话中用 <code>/mcp</code> 检查连接。接入后可让 Codex 读取当前工作区的项目、迭代和要素，也可以请它查找并继续 OctoDay 中的任务。{' '}<ExternalLink href="https://learn.chatgpt.com/docs/extend/mcp?surface=cli#connect-codex-to-an-mcp-server">Codex MCP 配置文档</ExternalLink></p>
+          <p className="help-text">MCP 的任务列表和任务详情会分别给出执行状态与交付摘要，包括人工待验数量、需核对的阶段和工作台任务链接。结果限于当前共享工作区及迭代。修复任务执行结束后，仍需在工作台复验。</p>
+        </section>
+        <section className="help-subsection">
+          <h3>为工作区选择共享迭代</h3>
+          <p className="help-text">在「共享上下文」选择「工作区」和「共享迭代」，点「保存工作区设置」。这个工作区也会用于从 OctoDay 项目页新建的任务。</p>
+          <div className="help-table-wrap">
+            <table className="help-table help-table--sharing">
+              <thead><tr><th scope="col">共享迭代设置</th><th scope="col">GUI 读取范围</th></tr></thead>
+              <tbody>
+                <tr><td>自动使用已激活的迭代</td><td>项目资料和当前激活迭代的资料。当前没有激活迭代时，只提供项目资料。</td></tr>
+                <tr><td>指定一个迭代</td><td>项目资料和指定的迭代资料。该迭代归档后，只提供项目资料，可以重新选择关联。</td></tr>
+                <tr><td>只使用项目资料</td><td>项目背景和项目通用要素。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="help-text">每个 worktree 可以单独关联迭代。在同一个目录切换 Git 分支时，继续沿用该目录的关联。并行做报名页和接口联调时，可以分别打开两个 worktree，并给它们各自选择迭代。</p>
+        </section>
+        <section className="help-subsection">
+          <h3>要素如何被读取</h3>
+          <p className="help-text">工作区上下文返回允许共享的项目和迭代 Agent 指引，并标出默认按需读取的要素。含有同级敏感要素的优先指引不会通过 MCP 返回。要素索引标明名称、类别、来源和 ID，同名要素也可按各自 ID 查阅。</p>
+          <div className="help-table-wrap">
+            <table className="help-table help-table--sharing">
+              <thead><tr><th scope="col">要素</th><th scope="col">按需读取时返回</th></tr></thead>
+              <tbody>
+                <tr><td>文本</td><td>要素全文和解析说明。</td></tr>
+                <tr><td>URL</td><td>通常返回原链接。勾选「任务开始时读取内容」且未绑定账户时，MCP 可以读取在线正文。长文档可按返回的页码继续读取。</td></tr>
+                <tr><td>绑定账户的 URL</td><td>原链接和访问提示。请使用目标客户端有权访问的账户打开。</td></tr>
+                <tr><td>文件或文件夹</td><td>项目内返回相对路径，项目外返回本机绝对路径。GUI 用自己的工作区权限读取。</td></tr>
+                <tr><td>排除敏感要素</td><td>仅提供索引信息。可在编辑要素时选用这个设置。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section className="help-subsection">
+          <h3>来回切换时会用到哪些资料</h3>
+          <ul className="help-list">
+            <li>在 OctoDay 修改项目背景或要素后，GUI 下一次调用 MCP 会读取新版。两边打开同一个 worktree，也能看到对方保存的代码。</li>
+            <li>GUI 的已有会话仍保留此前读过的内容。切换迭代后，可让当前 Agent 重新读取工作区上下文，或打开新会话加载当前简报。</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>在外部 GUI 继续 OctoDay 任务</h3>
+          <ul className="help-list">
+            <li>在 GUI 中说「继续 OctoDay 的报名页任务」即可。Agent 会通过 MCP 搜索当前工作区和共享迭代中的未归档任务，合并同一任务的多轮记录。只有一个匹配时直接读取，多个匹配时会请你选择。</li>
+            <li>选择「只使用项目资料」时，只能找到当前工作区未关联迭代的任务。找不到任务时，确认 GUI 打开的 worktree 和「共享迭代」与任务一致。</li>
+            <li>Agent 按需读取任务目标、最新保存的阶段结果、交接摘要、文件变更和验证结果。下一步根据执行状态与交付证据给出，例如在 OctoDay 回复问题或放行下个阶段。执行已结束时会显示结果。长篇任务文本会截取，完整内容和目标附件可在任务详情查看。要素全文可继续按索引读取。</li>
+            <li>需要发送给别人或留存快照时，在任务详情打开「任务执行 → 更多操作 → 导出交接」，可复制或下载 Markdown。</li>
+            <li>项目归档后，MCP 仍可读取该项目工作区的资料和任务，但 OctoDay 不会再接受该项目的新任务。</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>共享问题排查</h3>
+          <div className="help-faq">
+            <details><DisclosureSummary>GUI 没有显示 OctoDay 工具</DisclosureSummary><p>确认 OctoDay 本机服务在线，GUI 打开的是登记目录或关联的 worktree。在「共享上下文」检查配置状态，必要时点「重新检查」。如果提示配置格式有误或已有同名连接，先核对该配置，再重新打开工作区并按客户端提示启用。</p></details>
+            <details><DisclosureSummary>只能看到项目要素，或迭代与预期不符</DisclosureSummary><p>核对「工作区」与「共享迭代」，确认迭代仍可用。使用自动模式时，到迭代详情点「激活迭代」。需要查看恢复入口时，展开项目页的「已归档迭代」或左侧的「已归档项目」。</p></details>
+            <details><DisclosureSummary>怎样停止外部客户端访问</DisclosureSummary><p>在「共享上下文」点「停用自动接入」即可停止自动连接提供资料。若曾生成手动配置，可再点「撤销手动 MCP 连接」。</p></details>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -218,6 +297,8 @@ export default function HelpContent() {
           <p className="help-text">草稿按最近保存时间排列。左侧第一行显示保存时间，第二行预览「名称 · 目标」；没有名称时只显示目标。点击右侧回转箭头恢复，点击垃圾桶删除。旧草稿没有时间记录时显示「保存时间未知」。</p>
           <p className="help-text">「新建任务」「编辑任务」仅在任务名称或目标文本有实质修改时自动保存草稿，同时保留补充信息、验收清单和执行设置。只改设置、补充信息或验收清单不会生成草稿。名称和目标都清空或恢复到打开时的内容，会清除本次草稿。「继续修改」和「恢复中断任务」仅保留目标文本。关闭弹窗或刷新后，在同一数据目录、项目、任务归属、工作区和来源任务下重新打开，选择「恢复草稿」或「删除草稿」。如果已输入新目标，恢复的文字会追加在后面。恢复后请核对执行设置，重新添加新图片、确认是否发送截图或允许写入。提交或手动保存成功后会清除本次草稿。</p>
           <p className="help-text">草稿不会创建待开始任务，也不随数据库备份。浏览器清理网站数据后无法恢复。共用浏览器时请及时删除含敏感信息的草稿。</p>
+        </section>
+        <section className="help-subsection">
           <h3>任务目标、范围与验收条件</h3>
           <ul className="help-list">
             <li><strong>任务归属</strong>。从项目页新建时默认沿用工作区的「共享迭代」设置。可在「迭代-迭代名称」和「项目」之间切换；选择「项目」时使用项目级上下文。从迭代页新建时，任务归入该迭代。</li>
@@ -268,6 +349,67 @@ export default function HelpContent() {
             <li>点击「开始任务」时，工作台先检查工作目录、阶段执行器和必要的测试配置。发现阻塞时，任务暂不进入队列，界面显示原因及配置入口，当前表单或已保存任务可继续使用。</li>
             <li>要提前核对资料，可展开「启动前检查」并点「检查本次配置」。这里还会展示各阶段模式、授权方式和验收配置，检查适用的 Agent 指引及最多 4 项本地文件或启用了正文读取的在线要素。在线试读只在手动检查时发起。</li>
             <li>如果至少两条同类任务链曾因同一个明确原因首次验收未通过，检查结果最多给出两条「同类任务建议」。按本次任务类型匹配，未指定时参考目标前 4,000 字。建议只供参考，不会替换执行器、改写目标或自动增加测试。</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section className="panel help-section" id="help-context" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><FileText size={20} /></div>
+        <div><h2>任务资料与上下文</h2><p>组织要素与事实，预览任务将使用的资料，并核对实际发送的上下文。</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>要素组织与检查</h3>
+          <p className="help-text">在项目或迭代的「添加要素」或编辑窗口展开「业务模块与关联」，在分组内填写业务模块和用逗号分隔的标签，再按需勾选下方的「关联要素」。收起后，标题栏仍显示模块名称和关联数量。项目要素可关联同项目的项目要素，迭代还可关联本迭代要素。同模块的候选会优先列出。任务会参考模块、标签和一层直接关联调整资料顺序，关联不会扩大阶段选择或授权范围。</p>
+          <p className="help-text">在要素面板展开「要素检查」，按要素名称查看重复内容或地址、分类缺失、失效关联、事实冲突、相近名称和失效关键资料。迭代检查包含项目要素。近期使用情况参考最近 100 条已结束且未归档记录中有追踪数据的尝试，新资料也可能没有记录。检查不会自动修改资料。在未归档项目及迭代中，可逐项「检查路径」或「试读在线正文」，后者仅对启用读取的网页开放，点击时使用已配置的账户访问。</p>
+        </section>
+        <section className="help-subsection">
+          <h3>需求事实与关键资料</h3>
+          <p className="help-text">在项目或迭代中添加或编辑文本要素时，用「需求事实状态」告诉 Agent 这条要求是否已经定下来。以后可以随时修改。</p>
+          <ul className="help-list">
+            <li><strong>普通要素（默认）</strong>　{factDescriptions.ordinary}</li>
+            {factStatuses.map(status => <li key={status}><strong>{factLabels[status]}</strong>　{factDescriptions[status]}</li>)}
+          </ul>
+          <p className="help-text">例如，原来规定「付款超时为 30 分钟」，现在改成了 15 分钟。把新要求写在正文里，在「依据与适用范围」注明来源、时间和适用场景。两条要求的「事实标识」都填 payment.timeout，系统就知道它们说的是同一件事。两边都不填时，业务模块和名称都相同才会放在一起核对。</p>
+          <p className="help-text">如果 15 分钟已经确定，选「已确认」，再在下方的「明确替代」中选择原来的 30 分钟。如果当前阶段获准直接使用这两条要求，就按 15 分钟执行，30 分钟仅供查阅。其他迭代或阶段仍按各自配置处理。若所有任务都应停用旧要求，直接把旧要素改为「已被替代」。</p>
+          <p className="help-text">任务只核对当前阶段可直接使用的要求。如果同一件事有多条仍在使用的记录，正文不同就会提示核对，系统不会自动选择其中一条。已被替代或已失效的内容仅在需要时查阅。</p>
+          <p className="help-text">勾选「关键资料」可优先提示核对，不改变资料授权。执行后在「任务上下文 → 资料读取记录」按阶段和尝试查看每次详情请求的正文、路径或目录、页码和失败次数；关键资料缺少正文读取记录时，折叠标题会显示提示。记录详情请求不代表完整阅读或用户验收，直接在工作区读取文件无法统计。</p>
+          <p className="help-text">执行成功后，若关键资料读取失败或按需资料尚未请求，执行栏会提示「关键资料待核对」。请结合执行过程核对交付内容。执行器通过其他工具自行读取的结果可能未被记录，提醒不改变执行或验收状态。</p>
+          <p className="help-text">在「任务概览 → 本轮逐项验收」核对依据和资料送达情况。点击「记录验收」，可关联变更文件或测试结果。选择「未通过」后可标记原因，选择「新增需求」时不会生成纠正经验。其他明确原因可手写纠正经验，部分原因也可点「按原因填入经验草稿」后再修改。保存后进入记忆库「待确认」，相同范围和正文会去重。留空只保存验收。改为通过后仍保留此前标记的原因。</p>
+          <p className="help-text">在项目或迭代详情展开「任务质量评估」，查看最近 100 条已结束且未归档记录的人工验收、重试、关键资料读取和测试情况。历史目标回放用目标前 4,000 字重新推测类型，统计覆盖率，并对有指定内置类型且能推测的记录计算一致率。展开「离线回放」可对比旧规则和当前规则的推测变化，新增或失去一致的数量按全部指定内置类型的目标统计，含无法推测的记录。资料对比只按历史名称排序，统计返回过正文的资料有多少进入前五，仅纳入候选超过 5 项的非手写尝试，每次按资料去重。回放不读取资料正文、不调用模型，也不重新执行任务。类型一致或读取过资料不能代表交付准确率。准备耗时从阶段开始算到首次提交前。点击「刷新统计」更新。无样本的指标合并显示，展开底部「统计说明」可查看各项计算范围。首次验收只统计启用记录后有明确首次结论的原验收项，排除「新增需求」，续改单独计数。</p>
+          <p className="help-text">展开「策略效果与回退」查看趋势。样本按原任务创建时间分为最近和此前各最多 10 条有首次验收记录的独立任务链。同一组内，任务类型和明确失败原因都相同时，从第二条任务链起计为重复。每条链最多计一次。「新增需求」不算失败，「其他原因」不用于判断重复。</p>
+          <p className="help-text">在「按配置分组」中可按排序策略、执行器与模型或主提示词版本查看首次验收和重试；每行主标题是当前维度的配置，次行是任务类型与统计。混用不同配置或未记录配置时，不纳入对应分组。点击类型判断有变化的任务可查看原记录。任务难度、样本量和资料可见性会影响结果，不能直接据此判定模型优劣。</p>
+          <p className="help-text">默认使用「学习排序」。本机新会话在类型明确、可比较的资料超过五项时，记录同次执行中基础排序和学习排序的前五项。后续根据实际读取过正文的资料对比命中数。没有双份排序的旧记录不补算，不使用后来积累的经验重写过去的排序。</p>
+          <p className="help-text">点击「回退到基础排序」并确认后，整个项目及其迭代从下次组装本机任务提示词起暂停根据历史读取、验收和重复失败调整优先级。仍保留当前任务匹配规则、经验适用条件、人工反馈、授权和历史数据。可点「恢复学习排序」重新启用。此操作不会关闭自动总结，也不会回退模型或提示词版本。</p>
+          <p className="help-text">展开「学习效果」可按未通过原因查看首次失败、指定续改和目前通过的项数。复验沿同一验收项的续改关系追踪，只看统计范围内的记录，直接改判通过也计入目前通过。不同版本的经验分别统计。一个任务多次选用同一版本只算一次，多条经验共用同一批验收结果，不能据此认定谁有效。</p>
+          <p className="help-text">要素使用情况按独立任务链统计。读取指详情返回正文，漏核对指关联的原验收项首次未通过且原因标为「未核对关键资料」。本机任务只在允许直接使用的要素中，略微优先考虑在同类任务中被多条独立任务链读取或漏核对的资料，不增加在线读取范围。没有读取记录不扣分。</p>
+        </section>
+        <section className="help-subsection">
+          <h3>执行前资料预览</h3>
+          <p className="help-text">展开「实际结果 · 验收依据与经验反馈」查看关联依据的送达和证据数量、经验反馈与未通过原因。策略 V2 为早期记录意图的版本，V3 加入验收依据和经验条件。按执行时的版本比较重试和首次验收，排除指定验收项续改、版本缺失或混用的任务，首次验收还排除标记为新增需求的项。任务不同，结果仅供观察。</p>
+          <p className="help-text">编辑文本要素时展开「原文索引」可查看章节、规则、接口、状态、验收与待确认内容。预览中展开直接使用的文本要素可查看匹配片段。在线正文按授权读取后再解析，行号对应解析后的文本。本地文件保留路径入口，不自动扫描目录。</p>
+          <p className="help-text">解析结果在本机内存中按内容复用，正文变化会重新解析。支持 ETag 的网页首次读取后可向来源确认版本，读取失败时不使用过期正文。重新读取第一页可重新核对网页，连续翻页短时复用同一版本。</p>
+          <p className="help-text">在「任务概览 → 当前分支的任务状态与决定」查看近期要求、约束、检查结果与待核对事项，记录按任务从新到旧分组，关联文件逐行展示。点击历史任务右侧的「查看任务」回到来源任务。本机续改会参考同项目、迭代和工作目录下最近 16 个任务的精简记录，分叉只取分叉点之前及当轮的内容。该补充记录不加入厂商 API、桌面导出或手写正文。</p>
+          <p className="help-text">在「新建任务」里填好目标，展开「执行前资料预览」，选择需要 Agent 执行或分析的阶段，点「预览本阶段」。可核对执行器、资料来源、内容节选和使用方式，展开「查看预计提示词」阅读组装结果。调整目标或执行设置后请重新预览。</p>
+          <p className="help-text">自动判断时，工作台在本机用目标关键词推测任务类型，提示需要确认的边界。有结果时可在预览的「任务理解」中核对。组合任务会提示主要类型和同时涉及的方向，并识别常见的否定动作和先确认要求。手选类型优先。连续短句续改可在本机恢复会话时回看最多 8 轮同项目、同迭代、同目录的目标，遇到分叉或交接时停止。推测仅辅助选材，不改变任务类型设置、执行权限和验收条件。手写阶段正文仍优先使用。</p>
+          <p className="help-text">手动追加、阶段指定和关键资料优先。常规完整提示词的要素正文共用 8,000 字符预算，其中优先资料先分配 40%，单项最多 3,200 字符，剩余额度按相关性再分配。工作台结合目标词组、常见业务别名、阶段、分类和允许直接发送的内容匹配资料，在长文中优先节选相关片段。按需资料只用名称和分类匹配，仍需通过入口查阅。带文字目标的默认全选阶段会先筛选在线资料，关键、手动追加和直接关联的可读网页优先保留。其余可预读的网页超过 4 项时，保留排序前 4 项和其余有匹配的网页，未命中的延后到按需读取。模板逐项指定的阶段不做此筛选。展开资料可查看匹配原因。自动判断的本机任务也能匹配推测类型的经验。</p>
+          <p className="help-text">继续会话时会附上本轮资料索引，并根据配置、正文或文件元数据提示变化。按需网页不会主动抓取，版本未知时请核对原文。目录时间无法反映所有子文件变化。未变化的经验沿用原会话。</p>
+          <p className="help-text">预览不会创建任务、调用模型或抓取在线正文。本机 Agent 可以使用匹配的项目经验，厂商 API 仍按发送权限排除资料。未能读取的项目会单独提示。估算按本阶段预计提示词每 3 个字符约 1 token 计算，不含图片、系统指令、执行时读取的资料及先前阶段的实际产出，不用于计费。</p>
+        </section>
+        <section className="help-subsection">
+          <h3>任务上下文与资料明细</h3>
+          <ul className="help-list">
+            <li>任务开始前，可以在「任务上下文」查看当前阶段的提示词和「本阶段预计使用的资料」。预览先给在线资料入口，执行时才会按配置尝试读取。修改后的自定义正文会替代自动组装部分，点「恢复自动生成」可以还原；验收清单和适用的阶段结果仍会附加。</li>
+            <li>执行后，在所选阶段和尝试的「本次提交的资料明细」查看尝试开始时哪些资料发给了 Agent、是怎么发的。Agent 后续有没有打开查看，不在这里记录。有差异时，优先展示变化项，每项下方标明「原预计」。展开「与预计一致的资料」可以查看其余条目。点击资料名旁的打开图标可在当前权限范围内查看详情。「本次发送给 Agent 的提示词」默认收起；需要排查时可展开，回看当前或更早尝试已有的正文。
+              <ul className="help-list">
+                <li>「{promptContextLabels.included}」表示提示词带了这份资料的正文。「{promptContextLabels.excerpt}」表示提示词只带了节选。</li>
+                <li>「{promptContextLabels.reference}」表示提示词里给了打开资料的入口。「{promptContextLabels['on-demand']}」表示 Agent 可以在需要时从可用的资料索引或工具查阅。</li>
+                <li>「{promptContextLabels.inherited}」表示这次继续原会话，沿用原会话里的资料，无需重发。</li>
+                <li>「{promptContextLabels.excluded}」表示资料被本阶段范围或发送权限排除。「{promptContextLabels.unavailable}」表示 OctoDay 没有读到正文。</li>
+                <li>「{promptContextLabels.omitted}」表示系统没有自动把这份资料加进提示词。「{promptContextLabels.removed}」表示提示词已提醒 Agent，先前可用的资料现在已移除或无法使用。</li>
+                <li>预览里的「{promptContextLabels.pending}」表示要等执行时才能确认，例如上一阶段结果是否会随提示词附上。</li>
+              </ul>
+            </li>
           </ul>
         </section>
       </div>
@@ -334,54 +476,6 @@ export default function HelpContent() {
           </ul>
         </section>
         <section className="help-subsection">
-          <h3>要素组织与检查</h3>
-          <p className="help-text">在项目或迭代的「添加要素」或编辑窗口展开「业务模块与关联」，在分组内填写业务模块和用逗号分隔的标签，再按需勾选下方的「关联要素」。收起后，标题栏仍显示模块名称和关联数量。项目要素可关联同项目的项目要素，迭代还可关联本迭代要素。同模块的候选会优先列出。任务会参考模块、标签和一层直接关联调整资料顺序，关联不会扩大阶段选择或授权范围。</p>
-          <p className="help-text">在要素面板展开「要素检查」，按要素名称查看重复内容或地址、分类缺失、失效关联、事实冲突、相近名称和失效关键资料。迭代检查包含项目要素。近期使用情况参考最近 100 条已结束且未归档记录中有追踪数据的尝试，新资料也可能没有记录。检查不会自动修改资料。在未归档项目及迭代中，可逐项「检查路径」或「试读在线正文」，后者仅对启用读取的网页开放，点击时使用已配置的账户访问。</p>
-          <h3>需求事实与关键资料</h3>
-          <p className="help-text">在项目或迭代中添加或编辑文本要素时，用「需求事实状态」告诉 Agent 这条要求是否已经定下来。以后可以随时修改。</p>
-          <ul className="help-list">
-            <li><strong>普通要素（默认）</strong>　{factDescriptions.ordinary}</li>
-            {factStatuses.map(status => <li key={status}><strong>{factLabels[status]}</strong>　{factDescriptions[status]}</li>)}
-          </ul>
-          <p className="help-text">例如，原来规定「付款超时为 30 分钟」，现在改成了 15 分钟。把新要求写在正文里，在「依据与适用范围」注明来源、时间和适用场景。两条要求的「事实标识」都填 payment.timeout，系统就知道它们说的是同一件事。两边都不填时，业务模块和名称都相同才会放在一起核对。</p>
-          <p className="help-text">如果 15 分钟已经确定，选「已确认」，再在下方的「明确替代」中选择原来的 30 分钟。如果当前阶段获准直接使用这两条要求，就按 15 分钟执行，30 分钟仅供查阅。其他迭代或阶段仍按各自配置处理。若所有任务都应停用旧要求，直接把旧要素改为「已被替代」。</p>
-          <p className="help-text">任务只核对当前阶段可直接使用的要求。如果同一件事有多条仍在使用的记录，正文不同就会提示核对，系统不会自动选择其中一条。已被替代或已失效的内容仅在需要时查阅。</p>
-          <p className="help-text">勾选「关键资料」可优先提示核对，不改变资料授权。执行后在「任务上下文 → 资料读取记录」按阶段和尝试查看每次详情请求的正文、路径或目录、页码和失败次数；关键资料缺少正文读取记录时，折叠标题会显示提示。记录详情请求不代表完整阅读或用户验收，直接在工作区读取文件无法统计。</p>
-          <p className="help-text">执行成功后，若关键资料读取失败或按需资料尚未请求，执行栏会提示「关键资料待核对」。请结合执行过程核对交付内容。执行器通过其他工具自行读取的结果可能未被记录，提醒不改变执行或验收状态。</p>
-          <p className="help-text">在「任务概览 → 本轮逐项验收」核对依据和资料送达情况。点击「记录验收」，可关联变更文件或测试结果。选择「未通过」后可标记原因，选择「新增需求」时不会生成纠正经验。其他明确原因可手写纠正经验，部分原因也可点「按原因填入经验草稿」后再修改。保存后进入记忆库「待确认」，相同范围和正文会去重。留空只保存验收。改为通过后仍保留此前标记的原因。</p>
-          <p className="help-text">在项目或迭代详情展开「任务质量评估」，查看最近 100 条已结束且未归档记录的人工验收、重试、关键资料读取和测试情况。历史目标回放用目标前 4,000 字重新推测类型，统计覆盖率，并对有指定内置类型且能推测的记录计算一致率。展开「离线回放」可对比旧规则和当前规则的推测变化，新增或失去一致的数量按全部指定内置类型的目标统计，含无法推测的记录。资料对比只按历史名称排序，统计返回过正文的资料有多少进入前五，仅纳入候选超过 5 项的非手写尝试，每次按资料去重。回放不读取资料正文、不调用模型，也不重新执行任务。类型一致或读取过资料不能代表交付准确率。准备耗时从阶段开始算到首次提交前。点击「刷新统计」更新。无样本的指标合并显示，展开底部「统计说明」可查看各项计算范围。首次验收只统计启用记录后有明确首次结论的原验收项，排除「新增需求」，续改单独计数。</p>
-          <p className="help-text">展开「策略效果与回退」查看趋势。样本按原任务创建时间分为最近和此前各最多 10 条有首次验收记录的独立任务链。同一组内，任务类型和明确失败原因都相同时，从第二条任务链起计为重复。每条链最多计一次。「新增需求」不算失败，「其他原因」不用于判断重复。</p>
-          <p className="help-text">在「按配置分组」中可按排序策略、执行器与模型或主提示词版本查看首次验收和重试；每行主标题是当前维度的配置，次行是任务类型与统计。混用不同配置或未记录配置时，不纳入对应分组。点击类型判断有变化的任务可查看原记录。任务难度、样本量和资料可见性会影响结果，不能直接据此判定模型优劣。</p>
-          <p className="help-text">默认使用「学习排序」。本机新会话在类型明确、可比较的资料超过五项时，记录同次执行中基础排序和学习排序的前五项。后续根据实际读取过正文的资料对比命中数。没有双份排序的旧记录不补算，不使用后来积累的经验重写过去的排序。</p>
-          <p className="help-text">点击「回退到基础排序」并确认后，整个项目及其迭代从下次组装本机任务提示词起暂停根据历史读取、验收和重复失败调整优先级。仍保留当前任务匹配规则、经验适用条件、人工反馈、授权和历史数据。可点「恢复学习排序」重新启用。此操作不会关闭自动总结，也不会回退模型或提示词版本。</p>
-          <p className="help-text">展开「学习效果」可按未通过原因查看首次失败、指定续改和目前通过的项数。复验沿同一验收项的续改关系追踪，只看统计范围内的记录，直接改判通过也计入目前通过。不同版本的经验分别统计。一个任务多次选用同一版本只算一次，多条经验共用同一批验收结果，不能据此认定谁有效。</p>
-          <p className="help-text">要素使用情况按独立任务链统计。读取指详情返回正文，漏核对指关联的原验收项首次未通过且原因标为「未核对关键资料」。本机任务只在允许直接使用的要素中，略微优先考虑在同类任务中被多条独立任务链读取或漏核对的资料，不增加在线读取范围。没有读取记录不扣分。</p>
-          <h3>执行前资料预览</h3>
-          <p className="help-text">展开「实际结果 · 验收依据与经验反馈」查看关联依据的送达和证据数量、经验反馈与未通过原因。策略 V2 为早期记录意图的版本，V3 加入验收依据和经验条件。按执行时的版本比较重试和首次验收，排除指定验收项续改、版本缺失或混用的任务，首次验收还排除标记为新增需求的项。任务不同，结果仅供观察。</p>
-          <p className="help-text">编辑文本要素时展开「原文索引」可查看章节、规则、接口、状态、验收与待确认内容。预览中展开直接使用的文本要素可查看匹配片段。在线正文按授权读取后再解析，行号对应解析后的文本。本地文件保留路径入口，不自动扫描目录。</p>
-          <p className="help-text">解析结果在本机内存中按内容复用，正文变化会重新解析。支持 ETag 的网页首次读取后可向来源确认版本，读取失败时不使用过期正文。重新读取第一页可重新核对网页，连续翻页短时复用同一版本。</p>
-          <p className="help-text">在「任务概览 → 当前分支的任务状态与决定」查看近期要求、约束、检查结果与待核对事项，记录按任务从新到旧分组，关联文件逐行展示。点击历史任务右侧的「查看任务」回到来源任务。本机续改会参考同项目、迭代和工作目录下最近 16 个任务的精简记录，分叉只取分叉点之前及当轮的内容。该补充记录不加入厂商 API、桌面导出或手写正文。</p>
-          <p className="help-text">在「新建任务」里填好目标，展开「执行前资料预览」，选择需要 Agent 执行或分析的阶段，点「预览本阶段」。可核对执行器、资料来源、内容节选和使用方式，展开「查看预计提示词」阅读组装结果。调整目标或执行设置后请重新预览。</p>
-          <p className="help-text">自动判断时，工作台在本机用目标关键词推测任务类型，提示需要确认的边界。有结果时可在预览的「任务理解」中核对。组合任务会提示主要类型和同时涉及的方向，并识别常见的否定动作和先确认要求。手选类型优先。连续短句续改可在本机恢复会话时回看最多 8 轮同项目、同迭代、同目录的目标，遇到分叉或交接时停止。推测仅辅助选材，不改变任务类型设置、执行权限和验收条件。手写阶段正文仍优先使用。</p>
-          <p className="help-text">手动追加、阶段指定和关键资料优先。常规完整提示词的要素正文共用 8,000 字符预算，其中优先资料先分配 40%，单项最多 3,200 字符，剩余额度按相关性再分配。工作台结合目标词组、常见业务别名、阶段、分类和允许直接发送的内容匹配资料，在长文中优先节选相关片段。按需资料只用名称和分类匹配，仍需通过入口查阅。带文字目标的默认全选阶段会先筛选在线资料，关键、手动追加和直接关联的可读网页优先保留。其余可预读的网页超过 4 项时，保留排序前 4 项和其余有匹配的网页，未命中的延后到按需读取。模板逐项指定的阶段不做此筛选。展开资料可查看匹配原因。自动判断的本机任务也能匹配推测类型的经验。</p>
-          <p className="help-text">继续会话时会附上本轮资料索引，并根据配置、正文或文件元数据提示变化。按需网页不会主动抓取，版本未知时请核对原文。目录时间无法反映所有子文件变化。未变化的经验沿用原会话。</p>
-          <p className="help-text">预览不会创建任务、调用模型或抓取在线正文。本机 Agent 可以使用匹配的项目经验，厂商 API 仍按发送权限排除资料。未能读取的项目会单独提示。估算按本阶段预计提示词每 3 个字符约 1 token 计算，不含图片、系统指令、执行时读取的资料及先前阶段的实际产出，不用于计费。</p>
-          <h3>任务上下文与资料明细</h3>
-          <ul className="help-list">
-            <li>任务开始前，可以在「任务上下文」查看当前阶段的提示词和「本阶段预计使用的资料」。预览先给在线资料入口，执行时才会按配置尝试读取。修改后的自定义正文会替代自动组装部分，点「恢复自动生成」可以还原；验收清单和适用的阶段结果仍会附加。</li>
-            <li>执行后，在所选阶段和尝试的「本次提交的资料明细」查看尝试开始时哪些资料发给了 Agent、是怎么发的。Agent 后续有没有打开查看，不在这里记录。有差异时，优先展示变化项，每项下方标明「原预计」。展开「与预计一致的资料」可以查看其余条目。点击资料名旁的打开图标可在当前权限范围内查看详情。「本次发送给 Agent 的提示词」默认收起；需要排查时可展开，回看当前或更早尝试已有的正文。
-              <ul className="help-list">
-                <li>「{promptContextLabels.included}」表示提示词带了这份资料的正文。「{promptContextLabels.excerpt}」表示提示词只带了节选。</li>
-                <li>「{promptContextLabels.reference}」表示提示词里给了打开资料的入口。「{promptContextLabels['on-demand']}」表示 Agent 可以在需要时从可用的资料索引或工具查阅。</li>
-                <li>「{promptContextLabels.inherited}」表示这次继续原会话，沿用原会话里的资料，无需重发。</li>
-                <li>「{promptContextLabels.excluded}」表示资料被本阶段范围或发送权限排除。「{promptContextLabels.unavailable}」表示 OctoDay 没有读到正文。</li>
-                <li>「{promptContextLabels.omitted}」表示系统没有自动把这份资料加进提示词。「{promptContextLabels.removed}」表示提示词已提醒 Agent，先前可用的资料现在已移除或无法使用。</li>
-                <li>预览里的「{promptContextLabels.pending}」表示要等执行时才能确认，例如上一阶段结果是否会随提示词附上。</li>
-              </ul>
-            </li>
-          </ul>
-        </section>
-        <section className="help-subsection">
           <h3>文件、测试与逐项验收</h3>
           <ul className="help-list">
             <li>要看改了哪些文件，选「文件变更」。要核对命令、日志和退出码，选「测试结果」。切换阶段时这两个 Tab 仍会保留；当前阶段尚未执行或没有测试时，会提示并可直接打开对应阶段的结果。有多次尝试时，先切到要核对的阶段和尝试。</li>
@@ -396,7 +490,7 @@ export default function HelpContent() {
 
     <section className="panel help-section" id="help-continuations" tabIndex={-1}>
       <div className="panel-header"><div className="icon-heading"><div className="section-icon"><GitBranch size={20} /></div>
-        <div><h2>任务记录、续改与归档</h2><p>找回历史任务，选择续改、重试、交接或归档。</p></div></div></div>
+        <div><h2>任务记录、续改与恢复</h2><p>找回历史任务，选择续改、重试、交接、归档或恢复。</p></div></div></div>
       <div className="help-body">
         <section className="help-subsection">
           <h3>任务记录与筛选</h3>
@@ -607,6 +701,20 @@ export default function HelpContent() {
       </div>
     </section>
 
+    <section className="panel help-section" id="help-accounts" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><KeyRound size={20} /></div>
+        <div><h2>资源账户</h2><p>为需要登录的在线要素配置访问凭据。</p></div></div></div>
+      <div className="help-body">
+        <ul className="help-list">
+          <li>在「资源账户」选择「添加账户」或编辑已有账户。点击「保存账户」后，列表会刷新并显示保存后的账户。账户行使用名称首字母徽标区分；来源地址可用新窗口打开，认证方式和凭据来源显示为轻量标签。编辑和删除图标默认弱化，悬停或键盘聚焦时突出。</li>
+          <li>支持 Basic、Bearer 和自定义请求头；账户与 URL 的协议、主机和端口必须一致。</li>
+          <li>凭据可以保存在本机（加密），也可以只填写环境变量名，执行时从启动终端读取。</li>
+          <li>账户的「说明」会在读取绑定资料时一并交给 Agent，说明这个账户的用途。列表中的说明最多显示三行，悬停可查看完整内容。</li>
+          <li>URL 读取接受文本、HTML 和 JSON，单个响应最多 1 MB。超限或网页响应没有可提取的静态正文时，会提示资料未读到并保留原链接。密码和抓取内容中的密钥不会出现在日志中。</li>
+        </ul>
+      </div>
+    </section>
+
     <section className="panel help-section" id="help-templates" tabIndex={-1}>
       <div className="panel-header"><div className="icon-heading"><div className="section-icon"><GitFork size={20} /></div>
         <div><h2>流水线模板</h2><p>按顺序组织分析、实施、测试与人工放行。</p></div></div></div>
@@ -715,7 +823,7 @@ export default function HelpContent() {
         <div><h2>提示词与优化</h2><p>管理任务与阶段提示词，决定何时优化、试用或设为默认。</p></div></div></div>
       <div className="help-body">
         <section className="help-subsection">
-          <h3>编辑与恢复模板</h3>
+          <h3>编辑提示词模板与恢复默认</h3>
           <ul className="help-list">
             <li>在「提示词」页的「提示词模板」选择范围和模板。下方的「当前模板预览」可以收起，标题栏右侧以胶囊显示当前来源（系统默认、全局默认、项目专用或单次试用），展开后在独立预览区显示该范围当前使用的正文。点浅蓝色的「编辑提示词」可补充要求，标有「自动填入」的内容会换成当次任务资料。</li>
             <li>「通用执行说明」用于新会话和测试分析。「图片任务说明」仅在目标含图片时加入。「流水线阶段执行说明」中的执行模式会按阶段自动填入。手动保存的阶段正文仍优先于自动组装的正文。</li>
@@ -764,6 +872,8 @@ export default function HelpContent() {
             <li>点「新增记忆」选择项目，或在任务执行记录中展开一轮，点目标或结果旁的「记住这条」。核对并精简正文，可填写触发词。来自迭代任务的消息可仅用于来源迭代。保存后可从「查看来源」回到原轮次。</li>
             <li>手动确认的执行经验、用户偏好和历史决策会立即启用，按已有匹配条件及预算用于本机任务。业务事实进入待确认，需转为要素。历史决策请写明决定和原因，编辑已启用决策的正文可替代旧版，旧版仅在「已替代决策」中供查阅。</li>
           </ul>
+        </section>
+        <section className="help-subsection">
           <h3>提炼与审核经验</h3>
           <ul className="help-list">
             <li>在符合条件的已结束任务中，打开「任务执行 → 更多操作 → 提炼经验」。可选当前会话的任一已结束轮次，包括同会话续改的轮次。「整个任务」仅包含当前这次提交。可以手动填写或让执行器生成建议，再调整适用范围并提交。</li>
@@ -811,96 +921,14 @@ export default function HelpContent() {
       </div>
     </section>
 
-    <section className="panel help-section" id="help-sharing" tabIndex={-1}>
-      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Network size={20} /></div>
-        <div><h2>共享上下文</h2><p>通过 MCP 让外部 GUI 读取当前工作区的资料，并接续相关任务。</p></div></div></div>
-      <div className="help-body">
-        <section className="help-subsection">
-          <h3>接入外部 GUI</h3>
-          <ol className="help-steps">
-            <li><div><strong>登记项目并保持 OctoDay 服务运行</strong><p>新项目登记时可选择「自动接入 Cursor 和 Claude Code」，默认关闭，也可在「共享上下文」开启。启用后，OctoDay 会为项目和符合条件的 Git worktree 检查配置，只合并自己的连接和钩子。连接密钥保存在本机。已有项目沿用当前设置。</p></div></li>
-            <li><div><strong>查看项目级配置状态</strong><p>在「项目 → 共享上下文」选择对应的工作区。Cursor 使用 <code>.cursor/mcp.json</code> 和 <code>.cursor/hooks.json</code>。Claude Code 使用 <code>.mcp.json</code> 和 <code>.claude/settings.local.json</code>。</p></div></li>
-            <li><div><strong>打开对应工作区并启用连接</strong><p>在 GUI 中打开相同目录，首次按客户端提示信任工作区或启用 OctoDay 连接。会话钩子会读取背景简报和要素索引。</p></div></li>
-          </ol>
-          <p className="help-text">其他支持 MCP 的本机客户端可以在「共享上下文」点「生成 MCP 配置」，将内容合并到客户端的用户级配置，再按提示启用。界面同时提供项目指令，可引导 Agent 在新任务开始时读取最新资料。</p>
-        </section>
-        <section className="help-subsection">
-          <h3>手动接入 Codex</h3>
-          <p className="help-text">Codex 需要手动注册 MCP，打开工作区时暂不会自动加载 OctoDay 简报。OctoDay 内置的 Codex 执行器用于派发任务，外部 Codex 要读取共享资料需单独配置。</p>
-          <ol className="help-steps">
-            <li><div><strong>生成工作区连接</strong><p>在 OctoDay 的「项目 → 共享上下文」选择工作区和共享迭代，点「生成 MCP 配置」。复制生成的完整 <code>url</code> 和 <code>Authorization</code> 请求头值。</p></div></li>
-            <li><div><strong>写入 Codex 配置</strong><p>在本机 <code>~/.codex/config.toml</code> 加入 Streamable HTTP 服务配置，替换示例中的两处占位内容。多个项目可各用一个服务名。</p></div></li>
-          </ol>
-          <pre className="console"><code>{`[mcp_servers.octoday]
-url = "替换为生成的完整 URL"
-http_headers = { Authorization = "替换为完整的 Bearer 请求头值" }`}</code></pre>
-          <p className="help-text">受信任项目也可用项目级 <code>.codex/config.toml</code>。采用项目级配置时，将示例里的 <code>http_headers</code> 换成 <code>bearer_token_env_var</code>，值填写 Codex 能读取的本机环境变量名。该变量只保存密钥，省略 <code>Bearer</code> 前缀。</p>
-          <p className="help-text">重新打开 Codex 的对应工作区，在会话中用 <code>/mcp</code> 检查连接。接入后可让 Codex 读取当前工作区的项目、迭代和要素，也可以请它查找并继续 OctoDay 中的任务。{' '}<a href="https://learn.chatgpt.com/docs/extend/mcp?surface=cli#connect-codex-to-an-mcp-server" target="_blank" rel="noreferrer">Codex MCP 配置文档</a></p>
-          <p className="help-text">MCP 的任务列表和任务详情会分别给出执行状态与交付摘要，包括人工待验数量、需核对的阶段和工作台任务链接。结果限于当前共享工作区及迭代。修复任务执行结束后，仍需在工作台复验。</p>
-        </section>
-        <section className="help-subsection">
-          <h3>为工作区选择共享迭代</h3>
-          <p className="help-text">在「共享上下文」选择「工作区」和「共享迭代」，点「保存工作区设置」。这个工作区也会用于从 OctoDay 项目页新建的任务。</p>
-          <div className="help-table-wrap">
-            <table className="help-table help-table--sharing">
-              <thead><tr><th scope="col">共享迭代设置</th><th scope="col">GUI 读取范围</th></tr></thead>
-              <tbody>
-                <tr><td>自动使用已激活的迭代</td><td>项目资料和当前激活迭代的资料。当前没有激活迭代时，只提供项目资料。</td></tr>
-                <tr><td>指定一个迭代</td><td>项目资料和指定的迭代资料。该迭代归档后，只提供项目资料，可以重新选择关联。</td></tr>
-                <tr><td>只使用项目资料</td><td>项目背景和项目通用要素。</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p className="help-text">每个 worktree 可以单独关联迭代。在同一个目录切换 Git 分支时，继续沿用该目录的关联。并行做报名页和接口联调时，可以分别打开两个 worktree，并给它们各自选择迭代。</p>
-        </section>
-        <section className="help-subsection">
-          <h3>要素如何被读取</h3>
-          <p className="help-text">工作区上下文返回允许共享的项目和迭代 Agent 指引，并标出默认按需读取的要素。含有同级敏感要素的优先指引不会通过 MCP 返回。要素索引标明名称、类别、来源和 ID，同名要素也可按各自 ID 查阅。</p>
-          <div className="help-table-wrap">
-            <table className="help-table help-table--sharing">
-              <thead><tr><th scope="col">要素</th><th scope="col">按需读取时返回</th></tr></thead>
-              <tbody>
-                <tr><td>文本</td><td>要素全文和解析说明。</td></tr>
-                <tr><td>URL</td><td>通常返回原链接。勾选「任务开始时读取内容」且未绑定账户时，MCP 可以读取在线正文。长文档可按返回的页码继续读取。</td></tr>
-                <tr><td>绑定账户的 URL</td><td>原链接和访问提示。请使用目标客户端有权访问的账户打开。</td></tr>
-                <tr><td>文件或文件夹</td><td>项目内返回相对路径，项目外返回本机绝对路径。GUI 用自己的工作区权限读取。</td></tr>
-                <tr><td>排除敏感要素</td><td>仅提供索引信息。可在编辑要素时选用这个设置。</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-        <section className="help-subsection">
-          <h3>来回切换时会用到哪些资料</h3>
-          <ul className="help-list">
-            <li>在 OctoDay 修改项目背景或要素后，GUI 下一次调用 MCP 会读取新版。两边打开同一个 worktree，也能看到对方保存的代码。</li>
-            <li>GUI 的已有会话仍保留此前读过的内容。切换迭代后，可让当前 Agent 重新读取工作区上下文，或打开新会话加载当前简报。</li>
-          </ul>
-        </section>
-        <section className="help-subsection">
-          <h3>在外部 GUI 继续 OctoDay 任务</h3>
-          <ul className="help-list">
-            <li>在 GUI 中说「继续 OctoDay 的报名页任务」即可。Agent 会通过 MCP 搜索当前工作区和共享迭代中的未归档任务，合并同一任务的多轮记录。只有一个匹配时直接读取，多个匹配时会请你选择。</li>
-            <li>选择「只使用项目资料」时，只能找到当前工作区未关联迭代的任务。找不到任务时，确认 GUI 打开的 worktree 和「共享迭代」与任务一致。</li>
-            <li>Agent 按需读取任务目标、最新保存的阶段结果、交接摘要、文件变更和验证结果。下一步根据执行状态与交付证据给出，例如在 OctoDay 回复问题或放行下个阶段。执行已结束时会显示结果。长篇任务文本会截取，完整内容和目标附件可在任务详情查看。要素全文可继续按索引读取。</li>
-            <li>需要发送给别人或留存快照时，在任务详情打开「任务执行 → 更多操作 → 导出交接」，可复制或下载 Markdown。</li>
-            <li>项目归档后，MCP 仍可读取该项目工作区的资料和任务，但 OctoDay 不会再接受该项目的新任务。</li>
-          </ul>
-        </section>
-        <section className="help-subsection">
-          <h3>共享问题排查</h3>
-          <div className="help-faq">
-            <details><DisclosureSummary>GUI 没有显示 OctoDay 工具</DisclosureSummary><p>确认 OctoDay 本机服务在线，GUI 打开的是登记目录或关联的 worktree。在「共享上下文」检查配置状态，必要时点「重新检查」。如果提示配置格式有误或已有同名连接，先核对该配置，再重新打开工作区并按客户端提示启用。</p></details>
-            <details><DisclosureSummary>只能看到项目要素，或迭代与预期不符</DisclosureSummary><p>核对「工作区」与「共享迭代」，确认迭代仍可用。使用自动模式时，到迭代详情点「激活迭代」。需要查看恢复入口时，展开项目页的「已归档迭代」或左侧的「已归档项目」。</p></details>
-            <details><DisclosureSummary>怎样停止外部客户端访问</DisclosureSummary><p>在「共享上下文」点「停用自动接入」即可停止自动连接提供资料。若曾生成手动配置，可再点「撤销手动 MCP 连接」。</p></details>
-          </div>
-        </section>
-      </div>
-    </section>
-
     <section className="panel help-section" id="help-data" tabIndex={-1}>
       <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Database size={20} /></div>
         <div><h2>数据、偏好与维护</h2><p>管理本机数据目录、备份、恢复和界面偏好。</p></div></div></div>
       <div className="help-body">
+        <section className="help-subsection">
+          <h3>保存时遇到其他修改</h3>
+          <p className="help-text">编辑项目、迭代、要素、流水线模板、本机 Agent 配置或普通计划项时，保存会核对打开编辑器时的内容。不同字段的修改会自动合并。同一字段有两份改动时，逐项选择「使用本次输入」或「使用最新保存」。选择「取消保存」可保留表单继续编辑。项目背景中的多项约定、迭代排期和模板阶段各按一个整体比较。在月历直接调整迭代排期时，同一字段发生冲突会提示重新核对。单独编辑 Agent 指引时，如指引或项目目录已变化，系统会保留输入并阻止保存。</p>
+        </section>
         <section className="help-subsection">
           <h3>界面语言</h3>
           <ul className="help-list">
@@ -929,8 +957,11 @@ http_headers = { Authorization = "替换为完整的 Bearer 请求头值" }`}</c
           </ul>
         </section>
         <section className="help-subsection">
+          <h3>刷新与连接</h3>
+          <p className="help-text">前台合并刷新执行中任务数、待确认记忆数和排期摘要。项目资料与偏好在首开、回到前台和定期刷新时读取，保存后更新相关数据。单个模块刷新失败时，该模块显示错误，已加载的内容仍可查看。切到后台后暂停定时刷新，任务详情仍接收实时输出。</p>        </section>
+        <section className="help-subsection">
           <h3>偏好</h3>
-          <p className="help-text">前台合并刷新执行中任务数、待确认记忆数和排期摘要。项目资料与偏好在首开、回到前台和定期刷新时读取，保存后更新相关数据。单个模块刷新失败时，该模块显示错误，已加载的内容仍可查看。切到后台后暂停定时刷新，任务详情仍接收实时输出。</p>
+
           <div className="help-table-wrap">
             <table className="help-table">
               <thead><tr><th scope="col">偏好</th><th scope="col">作用</th></tr></thead>
@@ -949,13 +980,7 @@ http_headers = { Authorization = "替换为完整的 Bearer 请求头值" }`}</c
           <h3>界面字体</h3>
           <p className="help-text">界面字体与许可说明见侧栏「关于」。正文使用 HarmonyOS Sans，代码与日志使用 Consolas 优先的系统等宽字体。</p>
         </section>
-        <section className="help-subsection">
-          <h3>运行维护与开发检查</h3>
-          <div className="help-faq">
-            <details><DisclosureSummary>如何复跑真实执行器的发布检查？</DisclosureSummary><p>在已启动的工作台服务上，从项目目录运行 <code>node scripts/release-smoke.ts</code> 检查 Codex 和 Cursor 连接。追加 <code>--execute</code> 可用合成资料执行完整检查。要包含厂商 API，可追加 <code>--api</code> 和配置 ID。成功的回归项目会自动归档。</p><p>运行 <code>node scripts/release-baseline.ts</code> 可用临时数据测量备份和恢复。追加 <code>--run</code> 和任务 ID 可读取真实历史的规模，追加 <code>--workspace</code> 和目录可测量实际文件核对耗时。浏览器首开使用 <code>--browser</code>，需要服务已加载待发布版本。</p></details>
-            <details><DisclosureSummary>开发时保存代码后，页面会自动更新吗？</DisclosureSummary><p>用 <code>pnpm octoday dev</code> 启动时，前端由 Vite 热更新。保存 <code>server/</code> 或 <code>shared/</code> 下的 TypeScript 后，开发服务会等正在执行和排队的任务结束再自动重启，浏览器随后重新加载。用 <code>pnpm octoday start</code> 运行时，更新代码后请重新构建并重启服务。</p></details>
-          </div>
-        </section>
+
       </div>
     </section>
 
@@ -980,6 +1005,13 @@ http_headers = { Authorization = "替换为完整的 Bearer 请求头值" }`}</c
             <details><DisclosureSummary>提示「请先恢复归档项目」或「请先恢复归档迭代」怎么办？</DisclosureSummary><p>在任务记录或任务详情中查看归档来源，前往恢复对应的项目或迭代。若项目和迭代都曾单独归档，请先恢复项目，再恢复迭代。</p></details>
             <details><DisclosureSummary>归档和删除有什么区别？</DisclosureSummary><p>归档会保留内容，随时可以恢复。已归档的任务可以在任务记录里永久删除整个会话。项目归档后可通过二次确认永久删除，项目下的迭代、任务记录和资料会一并清理。</p></details>
             <details><DisclosureSummary>为什么计划的「开始」或「完成」不可用？</DisclosureSummary><p>开始只对未开始计划开放，完成只对进行中计划开放。只有进行中的计划会在结束日期过去后标记逾期，可「延期到今天」；未开始计划即使结束日期已过仍按未开始处理，开始时会把结束日期顺延到今天。</p></details>
+          </div>
+        </section>
+        <section className="help-subsection">
+          <h3>运行维护与开发检查</h3>
+          <div className="help-faq">
+            <details><DisclosureSummary>如何复跑真实执行器的发布检查？</DisclosureSummary><p>在已启动的工作台服务上，从项目目录运行 <code>node scripts/release-smoke.ts</code> 检查 Codex 和 Cursor 连接。追加 <code>--execute</code> 可用合成资料执行完整检查。要包含厂商 API，可追加 <code>--api</code> 和配置 ID。成功的回归项目会自动归档。</p><p>运行 <code>node scripts/release-baseline.ts</code> 可用临时数据测量备份和恢复。追加 <code>--run</code> 和任务 ID 可读取真实历史的规模，追加 <code>--workspace</code> 和目录可测量实际文件核对耗时。浏览器首开使用 <code>--browser</code>，需要服务已加载待发布版本。</p></details>
+            <details><DisclosureSummary>开发时保存代码后，页面会自动更新吗？</DisclosureSummary><p>用 <code>pnpm octoday dev</code> 启动时，前端由 Vite 热更新。保存 <code>server/</code> 或 <code>shared/</code> 下的 TypeScript 后，开发服务会等正在执行和排队的任务结束再自动重启，浏览器随后重新加载。用 <code>pnpm octoday start</code> 运行时，更新代码后请重新构建并重启服务。</p></details>
           </div>
         </section>
       </div>
