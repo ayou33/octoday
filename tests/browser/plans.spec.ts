@@ -118,6 +118,22 @@ test('月历保留日期标记和已有计划操作，隐藏新建入口', { tim
   const briefText = (await page.locator('.plan-brief').textContent() ?? '').replace(/\s+/g, '')
   assert.ok(briefText.includes('今天1'), briefText)
   assert.ok(briefText.includes('进行中2'), briefText)
+  const briefTones = await page.locator('.plan-brief-item').evaluateAll(items => {
+    const probe = document.createElement('span')
+    document.body.append(probe)
+    const token = (name: string) => { probe.style.color = `var(${name})`; return getComputedStyle(probe).color }
+    const brand = token('--brand-ink')
+    const result = items.map(item => {
+      const b = item.querySelector('b')!
+      return { text: item.textContent, count: b.textContent, color: getComputedStyle(b).color, textColor: getComputedStyle(item).color, brand }
+    })
+    probe.remove()
+    return result
+  })
+  for (const item of briefTones) {
+    if (item.count === '0') assert.equal(item.color, item.textColor, item.text ?? '')
+    else assert.equal(item.color, item.brand, item.text ?? '')
+  }
   const span = await event('跨日发布').boundingBox()
   const dayBounds = await day(nov(27)).boundingBox()
   assert.ok(short && span && dayBounds)
@@ -235,6 +251,28 @@ test('月历保留日期标记和已有计划操作，隐藏新建入口', { tim
   await postponement.getByRole('button', { name: '确认延期' }).click()
   await calendar.getByRole('button', { name: `编辑计划项 跨日发布，${dec(1)} 至 ${dec(7)}，进行中`, exact: true }).first().waitFor()
   assert.equal((await app.api<PlanItem[]>('/config/plan-items')).find(item => item.name === '跨日发布')?.postponementNote, '等待联调确认')
+})
+
+test('顶部计划逾期数量使用醒目红色', { timeout: 30000 }, async t => {
+  const { app, browser } = await browserHarness(t)
+  await app.api('/config/plan-items', 'POST', { name: '逾期核对', startDate: '2026-11-25', endDate: '2026-11-26', status: 'in-progress', notes: '', order: 0 })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Shanghai' })
+  page.setDefaultTimeout(8000)
+  await page.clock.setFixedTime(new Date('2026-11-27T12:00:00+08:00'))
+  await page.goto(app.baseUrl)
+  const overdue = page.locator('.plan-brief-overdue')
+  await page.waitForFunction(() => document.querySelector('.plan-brief-overdue b')?.textContent === '1')
+  const colors = await overdue.evaluate(item => {
+    const probe = document.createElement('span')
+    document.body.append(probe)
+    probe.style.color = 'var(--danger)'
+    const danger = getComputedStyle(probe).color
+    probe.remove()
+    return { number: getComputedStyle(item.querySelector('b')!).color, text: getComputedStyle(item).color, danger }
+  })
+  assert.notEqual(colors.number, colors.text)
+  assert.equal(colors.number, colors.danger)
+  assert.equal(await page.locator('.inbox-count-badge').count(), 0)
 })
 
 test('月历关联未排期任务沿用完成状态，改回未开始后任务概览同步', { timeout: 30000 }, async t => {

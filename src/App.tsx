@@ -106,6 +106,7 @@ export function App() {
   }, [locale])
   const collaborationPending = useCollaborationPending()
   const attention = useTaskAttention(preferences.dataDirectory, service === 'ready')
+  const inboxCount = (attention?.items?.length ?? 0) + collaborationPending.length
   const usesCatalog = !catalogFreePages.has(route.page)
   const projectId = route.page === 'projects' ? landingProjectId(catalog.projects, route.id) : ''
   const runs = useRecentRuns(projectId, route.iterationId, preferences.recentTaskLimit, preferences.dataDirectory)
@@ -221,8 +222,11 @@ export function App() {
       </Fragment>)}</div>
       <div className="topbar-actions">{briefing ? <PlanBrief briefing={briefing} />
         : planError && <a className="button compact plan-brief-fallback" href="#/plans" title={serverMessage(planError)}>{tr('workspace.scheduleUnavailable')}</a>}
-        <a className="button compact" aria-current={route.attention && !route.id ? 'page' : undefined} href={attentionHash()}>
-          <Inbox size={16} aria-hidden="true" />{tr('workspace.inbox')}{attention?.items && <span className="chip">{attention.items.length + collaborationPending.length}</span>}
+        <a className="button compact topbar-inbox" aria-current={route.attention && !route.id ? 'page' : undefined} href={attentionHash()}
+          aria-label={inboxCount > 0 ? tr('workspace.inboxCount', { count: inboxCount }) : undefined}>
+          <Inbox size={16} aria-hidden="true" />{tr('workspace.inbox')}{inboxCount > 0 && <span
+            className={`topbar-badge topbar-badge--alert inbox-count-badge${inboxCount > 99 ? ' topbar-badge--overflow' : ''}`}
+            aria-hidden="true">{inboxCount > 99 ? '99+' : inboxCount}</span>}
         </a>
         {preferences.dataDirectory && <TaskNotifications key={preferences.dataDirectory} dataDirectory={preferences.dataDirectory} />}
       </div></header>

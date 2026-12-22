@@ -33,6 +33,7 @@ test('任务通知弹窗不分组，未读优先、单条已读与全部标为�
   const badge = page.locator('.task-notice-badge')
   await badge.waitFor()
   assert.equal(await badge.textContent(), '3')
+  assert.equal(await page.locator('.inbox-count-badge').count(), 0)
   await openBell(page)
   const list = page.locator('.task-notice-list')
   await list.waitFor()
@@ -107,6 +108,20 @@ test('待处理通知在全部标为已读后仍保留在列表和铃铛计数�
   await page.goto(app.baseUrl)
   await page.locator('.task-notice-badge').waitFor()
   assert.equal(await page.locator('.task-notice-badge').textContent(), '1')
+  const inboxBadge = page.locator('.inbox-count-badge')
+  await inboxBadge.waitFor()
+  assert.equal(await inboxBadge.textContent(), '1')
+  const inboxStyle = await page.evaluate(() => {
+    const badge = document.querySelector<HTMLElement>('.inbox-count-badge')!
+    const probe = document.createElement('span')
+    probe.style.backgroundColor = 'var(--alert)'
+    document.body.append(probe)
+    const alert = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return { position: getComputedStyle(badge).position, background: getComputedStyle(badge).backgroundColor, alert }
+  })
+  assert.equal(inboxStyle.position, 'absolute')
+  assert.equal(inboxStyle.background, inboxStyle.alert)
   await openBell(page)
   const list = page.locator('.task-notice-list')
   await list.waitFor()

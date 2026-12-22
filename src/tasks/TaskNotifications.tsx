@@ -175,7 +175,7 @@ export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) 
     }}>
       <summary aria-label={count ? tr('tasks.notificationCount', { count: count }) : tr('tasks.taskNotifications')} title={tr('tasks.taskNotifications')}>
         <Bell size={18} aria-hidden="true" />
-        {count > 0 && <span className={`task-notice-badge${countOverflow ? ' task-notice-badge--overflow' : ''}`} aria-hidden="true">
+        {count > 0 && <span className={`topbar-badge topbar-badge--brand task-notice-badge${countOverflow ? ' topbar-badge--overflow' : ''}`} aria-hidden="true">
           {countOverflow ? '99+' : count}
         </span>}
       </summary>

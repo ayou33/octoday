@@ -4,6 +4,7 @@ export default {
   connectingToWorkspace: "正在连接工作台…",
   execution: "执行配置",
   inbox: "待处理",
+  inboxCount: "待处理，{{count}} 项",
   loadingProjectsAndSettings: "正在读取项目与配置…",
   localData: "本地数据",
   localServiceOffline: "本机服务未连接",

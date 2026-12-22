@@ -6,6 +6,7 @@ export default {
   connectingToWorkspace: "Connecting to workspace…",
   execution: "Execution",
   inbox: "Pending",
+  inboxCount: "Pending, {{count}} items",
   loadingProjectsAndSettings: "Loading projects and settings…",
   localData: "Local data",
   localServiceOffline: "Local service offline",
