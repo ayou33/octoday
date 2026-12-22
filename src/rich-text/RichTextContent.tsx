@@ -1,5 +1,6 @@
 import { tr } from '../i18n/index.ts'
 import { Fragment as ReactFragment, useState } from 'react'
+import { ArrowUpRight } from 'lucide-react'
 import { inlineParts } from '../../shared/goal-images.ts'
 import type { InlineImage } from '../../shared/goal-images.ts'
 import { RichImagePreview } from './RichImagePreview.tsx'
@@ -30,7 +31,7 @@ export function RichTextContent({ value }: { value: RichTextValue }) {
       const nodes = links(part).map(link => {
         const before = part.slice(start, link.start)
         start = link.end
-        return <ReactFragment key={link.start}>{before}<a className="rich-link" href={link.href} title={link.href} aria-label={link.value} target="_blank" rel="noreferrer">{linkLabel(link.value)}</a></ReactFragment>
+        return <ReactFragment key={link.start}>{before}<a className="rich-link" href={link.href} title={link.href} aria-label={link.value} target="_blank" rel="noreferrer">{linkLabel(link.value)}<ArrowUpRight size={12} aria-hidden="true" /></a></ReactFragment>
       })
       return <ReactFragment key={index}>{nodes}{part.slice(start)}</ReactFragment>
     })}</div>

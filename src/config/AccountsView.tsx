@@ -4,7 +4,7 @@ import { ClipboardList, KeyRound, Plus } from 'lucide-react'
 import type { Account, Catalog } from '../../shared/contracts.ts'
 import { ItemActions, remove } from '../components/config.tsx'
 import { blankAccount, httpOrigin, ResourceAccountEditor } from './ResourceAccountEditor.tsx'
-import { Empty, SectionHeading } from '../components/ui.tsx'
+import { Empty, ExternalLink, SectionHeading } from '../components/ui.tsx'
 
 function accountInitial(name: string) {
   return Array.from(name.trim())[0]?.toUpperCase() ?? ''
@@ -36,7 +36,7 @@ export function AccountsView({ catalog, refresh }: { catalog: Catalog; refresh: 
               <strong>{account.name}</strong>
               <div className="account-meta">
                 {originLink
-                  ? <a className="account-origin mono" href={originLink} target="_blank" rel="noreferrer" title={account.origin}>{account.origin}</a>
+                  ? <ExternalLink className="account-origin mono" href={originLink} title={account.origin}>{account.origin}</ExternalLink>
                   : <span className="account-origin mono" title={account.origin}>{account.origin}</span>}
                 <span className="chip account-meta-chip">{accountAuthLabel(account)}</span>
                 {storage}

@@ -1,6 +1,6 @@
 import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
-import { ExternalLink } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
 import { engineCapabilities } from '../../shared/engines.ts'
 import type { Attempt, Run } from '../../shared/contracts.ts'
@@ -23,7 +23,7 @@ export function DesktopHandoff({ run, stageIndex, attempt }: { run: Run; stageIn
   }
 
   return <>
-    {url && <a className="button" href={url}><ExternalLink size={15} />{tr('run.openInCodexDesktop')}</a>}
+    {url && <a className="button" href={url}><ArrowUpRight size={15} aria-hidden="true" />{tr('run.openInCodexDesktop')}</a>}
     <CopyButton label={tr('run.copyContext')} text={contextText} pendingLabel={tr('run.preparing')} onStart={() => setError('')}
       onError={(failure, text) => { if (text === undefined) setError(message(failure)); else setManualCopy(text) }} />
     <ErrorLine text={error} />

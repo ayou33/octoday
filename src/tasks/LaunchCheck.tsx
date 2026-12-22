@@ -5,16 +5,16 @@ import { useState } from 'react'
 import type { LaunchCheckResult } from '../../shared/contracts.ts'
 
 import { request } from '../api.ts'
-import { DisclosureSummary, ErrorLine, message } from '../components/ui.tsx'
+import { DisclosureSummary, ErrorLine, ExternalLink, message } from '../components/ui.tsx'
 import { pageHash } from '../routes.ts'
 
 const modes = { get agent() { return tr('tasks.develop') }, get ask() { return tr('tasks.ask') }, get plan() { return tr('common.plans') } }
 
 export function LaunchSettingsLinks({ projectId, templateId }: { projectId: string; templateId?: string }) {
   return <div className="action-row" role="group" aria-label={tr('tasks.launchSettings')}>
-    <a className="button compact" href={pageHash('projects', projectId)} target="_blank" rel="noopener">{tr('tasks.projectSettings')}</a>
-    {templateId && <a className="button compact" href={pageHash('templates', templateId)} target="_blank" rel="noopener">{tr('common.pipelines')}</a>}
-    <a className="button compact" href={pageHash('settings')} target="_blank" rel="noopener">{tr('common.enginesApis')}</a>
+    <ExternalLink className="button compact" href={pageHash('projects', projectId)}>{tr('tasks.projectSettings')}</ExternalLink>
+    {templateId && <ExternalLink className="button compact" href={pageHash('templates', templateId)}>{tr('common.pipelines')}</ExternalLink>}
+    <ExternalLink className="button compact" href={pageHash('settings')}>{tr('common.enginesApis')}</ExternalLink>
   </div>
 }
 

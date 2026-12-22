@@ -1020,6 +1020,7 @@ button.run-evidence-card-action:hover .run-evidence-card-arrow { color: var(--br
 .markdown tbody td { border-top: 1px solid var(--line-soft); }
 .markdown .task-list-item { list-style: none; }
 .markdown a { font-weight: 550; }
+.markdown a svg { margin-inline-start: 2px; vertical-align: -1px; }
 .agent-progress { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
 .agent-progress-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; min-height: 28px; }
 .agent-progress-title { color: var(--ink-2); font-size: 12.5px; font-weight: 650; line-height: 28px; }

@@ -3,7 +3,7 @@ import { claudeDenialReason } from '../../shared/permission-denial.ts'
 import { proposalBody } from '../../shared/proposal.ts'
 import { CopyButton } from '../components/CopyButton.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { Activity, Bot, Brain, ChevronRight, ClipboardList, Download, FlaskConical, Send, Terminal, User } from 'lucide-react'
+import { Activity, ArrowUpRight, Bot, Brain, ChevronRight, ClipboardList, Download, FlaskConical, Send, Terminal, User } from 'lucide-react'
 import { RichTextContent } from '../rich-text/RichTextContent.tsx'
 import { taskGoalValue } from '../tasks/task-goal.ts'
 import type { InlineImage } from '../../shared/goal-images.ts'
@@ -235,7 +235,7 @@ export function MessageText({ text, filename, snippetDownloads = !!filename }: {
       </div>
     },
     img: ({ alt }) => <span>{alt}</span>,
-    a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noreferrer" />,
+    a: ({ node: _node, children, ...props }) => <a {...props} target="_blank" rel="noreferrer">{children}<ArrowUpRight size={12} aria-hidden="true" /></a>,
     table: ({ node: _node, ...props }) => <div className="markdown-table"><table {...props} /></div>,
   }}>{text}</Markdown>
     {filename && <ReplyActions filename={filename} text={text} />}

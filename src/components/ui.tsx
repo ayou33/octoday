@@ -246,6 +246,6 @@ export function CommandFields({ value, onChange }: { value: TestCommand | null; 
   </div>
 }
 
-export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
-  return <a className="external" href={href} target="_blank" rel="noreferrer">{children}<ArrowUpRight size={13} /></a>
+export function ExternalLink({ href, children, className, title }: { href: string; children: ReactNode; className?: string; title?: string }) {
+  return <a className={className ? `external ${className}` : 'external'} href={href} target="_blank" rel="noreferrer" title={title}>{children}<ArrowUpRight size={13} aria-hidden="true" /></a>
 }

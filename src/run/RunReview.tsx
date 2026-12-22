@@ -8,7 +8,7 @@ import { goalImageTypes, goalImageUrl, maxGoalImageBytes } from '../../shared/go
 import { parallelFileWarning, reviewCauses, deliveryLabel, deliveryPath, maxReviewNote, reviewImageId, reviewStatuses } from '../../shared/task-review.ts'
 import type { ReviewCause, ReviewEvidence, ReviewItem, ReviewStatus, TaskDelivery } from '../../shared/task-review.ts'
 import { request } from '../api.ts'
-import { Dialog, EditForm, Field } from '../components/ui.tsx'
+import { Dialog, EditForm, ExternalLink, Field } from '../components/ui.tsx'
 import { readImageContent } from '../tasks/task-goal.ts'
 
 const correctionHints: Partial<Record<ReviewCause, string>> = {
@@ -92,7 +92,7 @@ function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewIte
         }} />
         <button type="button" className="button compact" data-file-picker onClick={() => fileInput.current?.click()}>{tr('run.chooseScreenshot')}</button>
         {screenshot && <span className="caption path">{screenshot.name}</span>}
-        {screenshot === undefined && item.review?.screenshot && <a href={screenshotUrl(run, item)} target="_blank" rel="noreferrer">{tr('run.viewSavedScreenshot')}</a>}
+        {screenshot === undefined && item.review?.screenshot && <ExternalLink href={screenshotUrl(run, item)}>{tr('run.viewSavedScreenshot')}</ExternalLink>}
         {(screenshot || screenshot === undefined && item.review?.screenshot) && <button type="button" className="button compact"
           onClick={() => setScreenshot(null)}>{tr('run.removeScreenshot')}</button>}
       </div>
@@ -128,8 +128,8 @@ export function ChainDeliverySummary({ delivery, runId }: { delivery: TaskDelive
             {item.review?.evidence && <a className="run-evidence-action" href={deliveryPath(item.runId, item.id, item.review.evidence)}>
               {item.review.evidence.kind === 'test' ? tr('run.viewLinkedTests') : item.review.evidence.path}<ArrowRight size={13} />
             </a>}
-            {item.review?.screenshot && <a className="run-evidence-action" href={goalImageUrl(item.runId, reviewImageId(item.id))}
-              target="_blank" rel="noreferrer">{tr('run.viewReviewScreenshot')}<ArrowRight size={13} /></a>}
+            {item.review?.screenshot && <ExternalLink className="run-evidence-action" href={goalImageUrl(item.runId, reviewImageId(item.id))}>
+              {tr('run.viewReviewScreenshot')}</ExternalLink>}
           </div>
         </li>
       })}
@@ -178,8 +178,7 @@ export function RunReview({ run, focus, reviewItemId, editable, followups, onSav
             {evidence && <button type="button" className="run-evidence-action" onClick={() => onInspect(evidence)}>
               {evidence.kind === 'files' ? evidence.path : tr('run.viewLinkedTests')}<ArrowRight size={13} />
             </button>}
-            {item.review?.screenshot && <a className="run-evidence-action" href={screenshotUrl(run, item)}
-              target="_blank" rel="noreferrer">{tr('run.viewScreenshot')}<ArrowRight size={13} /></a>}
+            {item.review?.screenshot && <ExternalLink className="run-evidence-action" href={screenshotUrl(run, item)}>{tr('run.viewScreenshot')}</ExternalLink>}
             {editable && !followups?.[item.id] && <button type="button" className="run-evidence-action" onClick={() => setEditing(item.id)}><Pencil size={13} />{tr('run.recordDecision')}</button>}
             {followups?.[item.id]
               ? <a className="run-evidence-action" href={`#/runs/${encodeURIComponent(followups[item.id])}`}>{tr('run.viewFollowUp')}<ArrowRight size={13} /></a>

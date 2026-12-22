@@ -18,7 +18,7 @@ import { RichTextInput } from '../rich-text/RichTextInput.tsx'
 import { draftPrefix, restoreText } from './task-draft.ts'
 import { useTaskDraft } from './useTaskDraft.tsx'
 import { taskGoalPayload, taskGoalValue } from './task-goal.ts'
-import { Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, hasExecutor } from '../components/ui.tsx'
+import { Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, ExternalLink, Field, hasExecutor } from '../components/ui.tsx'
 
 function canResumeSource(catalog: Catalog, source: ReturnType<typeof continuationSession>) {
   if (!source || isApiExecutor(source.engine)) return false
@@ -111,10 +111,10 @@ export function ContinueTaskDialog({ collaborationSource, dataDirectory, parent,
       {!handoffStep ? <>
         <RichTextInput autoFocus label={tr('tasks.taskGoal')} value={goal} placeholder={tr('tasks.whatShouldChange')} onChange={setGoal}
           instructions={collaborationSource||parent.collaboration?undefined:instructionChoices} projectId={parent.project.id} />
-        {reviewItem && <a href={`#/runs/${encodeURIComponent(parent.id)}?review=1`} target="_blank" rel="noreferrer">{tr('tasks.viewOriginalReview')}</a>}
+        {reviewItem && <ExternalLink href={`#/runs/${encodeURIComponent(parent.id)}?review=1`}>{tr('tasks.viewOriginalReview')}</ExternalLink>}
         {reviewItem?.review?.screenshot && <div>
           <Check checked={includeScreenshot} onChange={setIncludeScreenshot}>{tr('tasks.sendReviewScreenshotToExecutor')}</Check>
-          <a href={goalImageUrl(parent.id, reviewImageId(reviewItem.id))} target="_blank" rel="noreferrer">{tr('tasks.viewOriginalScreenshot')}</a>
+          <ExternalLink href={goalImageUrl(parent.id, reviewImageId(reviewItem.id))}>{tr('tasks.viewOriginalScreenshot')}</ExternalLink>
         </div>}
         {recovering && <p className="caption">{tr('tasks.continuationHint')}{parent.readOnly && !write ? tr('tasks.readOnlyPermissions') : tr('tasks.writesRequireManualApproval')}</p>}
         {recovering && !!parent.recovery?.followups.length && <details className="optional-fields">

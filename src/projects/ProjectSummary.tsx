@@ -2,7 +2,7 @@ import { PlanStatusControl, TaskScheduleStatus } from '../tasks/TaskListStatus.t
 import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Archive, ArchiveRestore, ArrowLeft, CheckCircle2, ChevronDown, Milestone, Plus, Terminal, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, CheckCircle2, ChevronDown, Milestone, Plus, Terminal, Trash2 } from 'lucide-react'
 import type { Iteration, IterationAction, Project, ProjectAction } from '../../shared/contracts.ts'
 import type { PlanSchedule } from '../../shared/plans.ts'
 import { request } from '../api.ts'
@@ -100,7 +100,7 @@ export function ProjectSummary({ project, projectArchived, projectBusy, activeIt
   }
   return <section className="panel project-summary"><div className="section-icon"><ProjectIcon project={project} size={21} /></div><div className="project-info">
     <div className="action-row"><h2>{project.name}</h2>{projectArchived && <span className="chip">{tr('common.archived')}</span>}<button type="button" className="project-directory-path mono path" disabled={openingDirectory}
-        title={tr('projects.openProjectDirectory')} onClick={() => void openDirectory()}>{project.directory}</button></div>
+        title={tr('projects.openProjectDirectory')} onClick={() => void openDirectory()}><span>{project.directory}</span><ArrowUpRight size={13} aria-hidden="true" /></button></div>
     {directoryError && <ErrorLine text={directoryError} />}
     {!projectArchived && <div className="project-current-iteration">
       <span className="caption">{tr('projects.currentIteration')}</span>

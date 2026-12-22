@@ -1,6 +1,6 @@
 import { tr } from '../i18n/index.ts'
 import { Info } from 'lucide-react'
-import { SectionHeading } from '../components/ui.tsx'
+import { ExternalLink, SectionHeading } from '../components/ui.tsx'
 import '../styles/about.css'
 
 const appVersion = '0.1.0'
@@ -31,7 +31,7 @@ export function AboutView() {
         <ul className="about-points">
           <li>{tr('about.fontLoading')}</li>
           <li>{tr('about.codeLogsAndIdentifiersUseSystem')}</li>
-          <li>{tr('about.licenseFile')} <a href="/fonts/LICENSE-HarmonyOS-Sans.txt" target="_blank" rel="noreferrer">fonts/LICENSE-HarmonyOS-Sans.txt</a>。</li>
+          <li>{tr('about.licenseFile')} <ExternalLink href="/fonts/LICENSE-HarmonyOS-Sans.txt">fonts/LICENSE-HarmonyOS-Sans.txt</ExternalLink>。</li>
         </ul>
       </section>
     </div>

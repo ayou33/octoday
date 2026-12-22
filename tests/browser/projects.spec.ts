@@ -164,6 +164,7 @@ test('项目详情目录路径带下划线并可点击在系统资源管理器�
   const button = page.locator('.project-directory-path')
   await button.waitFor()
   assert.equal(await button.textContent(), h.project)
+  assert.equal(await button.locator('svg.lucide-arrow-up-right').count(), 1)
   assert.equal(await button.getAttribute('title'), '在系统资源管理器中打开项目目录')
   assert.equal(await button.evaluate(node => getComputedStyle(node).textDecorationLine), 'underline')
   const hoverColor = await page.evaluate(() => {

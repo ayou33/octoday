@@ -100,7 +100,7 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, mode
         {guide && health?.auth === 'required' && <EngineCommand label={tr('tasks.signInFromATerminal')} command={guide.login} executable={guide.authExecutable ? undefined : health.executable} codexHome={health.codexHome} />}
         {!ready && !checking && <div className="action-row">
           {guide && !health?.installed && <ExternalLink href={guide.docs}>{guide.name} {tr('tasks.installationGuide')}</ExternalLink>}
-          <a href="#/settings" target="_blank" rel="noreferrer">{tr('tasks.openEnginesAndApis')}</a>
+          <ExternalLink href="#/settings">{tr('tasks.openEnginesAndApis')}</ExternalLink>
         </div>}
         {selected && <div className="action-row"><button type="button" className="button compact" disabled={checking}
           onClick={() => setCheckVersion(value => value + 1)}>{tr('tasks.checkAgain')}</button></div>}

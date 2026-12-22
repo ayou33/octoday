@@ -2,7 +2,7 @@ import { instructionDisplayDescription } from '../i18n/labels.ts'
 import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
-import { BookOpen, ChevronRight, ExternalLink, FolderOpen, Monitor, Plus, RefreshCw, SquareSlash, User } from 'lucide-react'
+import { ArrowUpRight, BookOpen, ChevronRight, FolderOpen, Monitor, Plus, RefreshCw, SquareSlash, User } from 'lucide-react'
 import type { Instruction, InstructionChoice, Project, Skill, SkillSourceStatus } from '../../shared/contracts.ts'
 import type { SkillSourceState } from '../../shared/skills.ts'
 import { instructionBodyMaxLength, instructionConflicts, instructionDescriptionMaxLength, instructionError, instructionInputPlaceholder, instructionNameMaxLength, instructionScope } from '../../shared/instructions.ts'
@@ -413,7 +413,7 @@ function SkillPreviewDialog({ skill, scopeLabel, close }: { skill: Skill; scopeL
             <span>{skill.path}</span>
             <button type="button" className="icon-button" disabled={opening} aria-label={tr('config.openWithDefaultApp')}
               title={tr('config.openWithDefaultApp')} onClick={() => void openSkillFile()}>
-              <ExternalLink size={15} />
+              <ArrowUpRight size={15} aria-hidden="true" />
             </button>
           </div>
           {openError && <ErrorLine text={openError} />}
