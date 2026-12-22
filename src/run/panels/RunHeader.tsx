@@ -1,6 +1,7 @@
+import { TaskActionSlot } from '../../tasks/TaskActionSlot.tsx'
 import { tr } from '../../i18n/index.ts'
 import { inheritedArchiveLabels } from '../../i18n/labels.ts'
-import { Archive, ArrowRight, MessageSquare, MessageSquarePlus, Pencil, Play, Plus, RotateCcw, Square, Trash2 } from 'lucide-react'
+import { Archive, ArrowRight, MessageSquare, MessageSquarePlus, Pencil, Play, Plus, ShieldAlert, RotateCcw, Square, Trash2 } from 'lucide-react'
 import { canDeleteUnstartedTask } from '../../../shared/contracts.ts'
 import type { Run, RunRecord, RunStatus } from '../../../shared/contracts.ts'
 import { ExecutionBadge, RunNow } from '../../tasks/RunNow.tsx'
@@ -8,13 +9,13 @@ import { ExecutionBadge, RunNow } from '../../tasks/RunNow.tsx'
 export function RunHeader({
   run, title, canRename, titleDraft, titleError, renaming, busy, busyAction, status, atBranchTip, branchLatestRunId,
   inheritedArchive, iterationArchived, projectArchived, editable, canContinue, retry, retryLabel, actionable, pending,
-  needsReply, onStart, onPending, onContinue, onNewTask, onEdit, onDelete, onStop, onRetry, onTitleBegin, onTitleChange,
+  permission, needsReply, onStart, onPending, onContinue, onNewTask, onEdit, onDelete, onStop, onRetry, onTitleBegin, onTitleChange,
   onTitleCancel, onTitleSave, onError, accept,
 }: {
   run: Run; title: string; canRename: boolean; titleDraft: string | null; titleError: string; renaming: boolean
   busy: boolean; busyAction: string; status: RunStatus; atBranchTip: boolean; branchLatestRunId?: string
   inheritedArchive?: 'project' | 'iteration'; iterationArchived: boolean; projectArchived: boolean; editable: boolean
-  canContinue: boolean; retry: boolean; retryLabel: string; actionable: boolean; pending: boolean; needsReply: boolean
+  canContinue: boolean; retry: boolean; retryLabel: string; actionable: boolean; pending: boolean; permission: boolean; needsReply: boolean
   onStart: () => void; onPending: () => void; onContinue: () => void; onNewTask: (run: Run) => void
   onEdit: (run: Run) => void; onDelete: () => void; onStop: () => void; onRetry: () => void
   onTitleBegin: () => void; onTitleChange: (value: string) => void; onTitleCancel: () => void
@@ -44,9 +45,11 @@ export function RunHeader({
       {inheritedArchive && <span className="chip"><Archive size={13} aria-hidden="true" />{inheritedArchiveLabels[inheritedArchive]}</span>}
     </div>
     <div className="action-row" role="group" aria-label={tr('run.taskActions')}>
+      {run.iteration && !iterationArchived && !projectArchived && <TaskActionSlot key={run.id} id={run.id} project={run.project.id} iteration={run.iteration.id}/>}
       {saved && !iterationArchived && !projectArchived && <button className="button compact primary" disabled={busy} onClick={onStart}><Play size={15} />{busyAction === 'start' ? tr('run.checking') : tr('tasks.startTask')}</button>}
       {pending && actionable && <button className="button compact primary" type="button" onClick={onPending}>
-        <MessageSquare size={15} aria-hidden="true" />{needsReply ? tr('run.reply') : tr('run.viewPendingRequest')}</button>}
+        {permission ? <><ShieldAlert size={15} aria-hidden="true" />{tr('run.reviewPermission')}</>
+          : <><MessageSquare size={15} aria-hidden="true" />{needsReply ? tr('run.reply') : tr('run.viewPendingRequest')}</>}</button>}
       {canContinue && status !== 'interrupted' && <div className="new-task-actions">
         <button className={`button compact${continuePrimary ? ' primary' : ''}`} type="button" disabled={busy}
           onClick={onContinue}><MessageSquarePlus size={15} />{tr('run.continue')}</button>

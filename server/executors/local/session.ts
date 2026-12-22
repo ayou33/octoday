@@ -9,6 +9,8 @@ import { array, object, RpcTimeoutError, string } from '../../rpc.ts'
 import type { EngineRpc, JsonObject, RpcId, RpcTiming } from '../../rpc.ts'
 import { engineLaunch } from './discovery.ts'
 import { interactionId, toInteraction } from './interactions.ts'
+import { permissionCheckReader } from './permission-check.ts'
+import { claudeDenialReason } from '../../../shared/permission-denial.ts'
 import type { Pending } from './interactions.ts'
 import { acpAuthRequired } from './transports/acp.ts'
 import { codexAuth } from './transports/codex.ts'
@@ -21,6 +23,8 @@ export class EngineSession {
   private acceptsImages = false
   private sentImages = false
   private waiting = new Map<string, Pending>()
+  private failedTools = new Set<string>()
+  private checking = new Set<string>()
   private active?: Turn
   model = ''
   private turnNumber = 0
@@ -44,8 +48,16 @@ export class EngineSession {
     this.approvalMode = config.approvalMode ?? 'manual'
     this.transport = localTransports[engineTransports[config.provider]]
     const args = engineGuides[config.provider].args
+    const check = config.provider === 'claude' && permissionCheckReader((toolCallId, status) => {
+      if (status === 'checking') this.checking.add(toolCallId)
+      else if (!this.checking.delete(toolCallId)) return
+      hooks.emit('system', 'permission_check_status', { toolCallId, status })
+    })
     this.rpc = this.transport.connect(engineLaunch(config.provider, executable, cwd, excludeEnv), [...args, ...trustArguments(config.provider, cwd, trustedDirectory)],
-      (method, params, id) => this.receive(method, params, id), text => hooks.emit('native', 'stderr', { text }),
+      (method, params, id) => this.receive(method, params, id), text => {
+        hooks.emit('native', 'stderr', { text })
+        if (check && this.active) check(text, this.sessionId)
+      },
       id => this.resolveWireRequest(id))
     void this.rpc.done.then(result => {
       this.closed = true
@@ -159,6 +171,8 @@ export class EngineSession {
       throw error
     } finally {
       if (this.transport.id !== 'acp') this.lastNativeTurnId = turn.id || undefined
+      this.failedTools.clear()
+      this.checking.clear()
       this.active = undefined
       this.clearRequests()
     }
@@ -271,6 +285,22 @@ export class EngineSession {
     }
     if (method === 'serverRequest/resolved' && (typeof params.requestId === 'number' || typeof params.requestId === 'string')) {
       this.resolveWireRequest(params.requestId)
+    }
+    // The execution timeline deliberately excludes tool payloads.
+    if (this.active && this.config.provider === 'claude' && method === 'session/update') {
+      const update = object(params.update)
+      const toolCallId = string(update.toolCallId)
+      if (update.sessionUpdate === 'tool_call_update' && toolCallId) {
+        if ((update.status === 'failed' || update.status === 'completed') && this.checking.delete(toolCallId)) {
+          this.hooks.emit('system', 'permission_check_status', { toolCallId, status: 'done' })
+        }
+        // Claude can send failed and rawOutput in separate updates for the same tool.
+        if (update.status === 'failed') this.failedTools.add(toolCallId)
+        const reason = claudeDenialReason(update.rawOutput)
+        if (reason && this.failedTools.delete(toolCallId)) {
+          this.hooks.emit('system', 'permission_denied', { toolCallId, text: reason })
+        }
+      }
     }
     this.transport.receive(this.active, this.sessionId, method, params, this.hooks.emit)
   }

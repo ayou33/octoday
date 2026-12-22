@@ -6,7 +6,7 @@ export type LogInput = { text: string; goal: boolean }
 const makeBucket = () => ({ timeline: createTimeline(), raw: undefined as RawChunk | undefined, input: undefined as LogInput | undefined })
 type Bucket = ReturnType<typeof makeBucket>
 export type RunActivity = 'thinking' | 'output' | 'executing'
-type Stage = { all: Bucket; active?: { seq: number; log: Bucket }; latestTurn?: RunEvent; firstInput?: RunEvent; activity?: RunActivity }
+type Stage = { all: Bucket; active?: { seq: number; log: Bucket }; latestTurn?: RunEvent; firstInput?: RunEvent; activity?: RunActivity; checks: Map<string, string> }
 
 function turnInput(event: RunEvent): LogInput | undefined {
   const data = details(event.data)
@@ -33,7 +33,7 @@ export function rawLogEvents(chunk?: RawChunk) {
 
 export function createRunLog() {
   const stages = new Map<string, Stage>()
-  const logs = new Map<string, { frames: ReturnType<Bucket['timeline']['read']>; raw?: RawChunk; latestTurn?: RunEvent; firstInput?: RunEvent; activity?: RunActivity; input?: LogInput }>()
+  const logs = new Map<string, { frames: ReturnType<Bucket['timeline']['read']>; raw?: RawChunk; latestTurn?: RunEvent; firstInput?: RunEvent; activity?: RunActivity; checkingSince?: string; input?: LogInput }>()
   let turnRevision: number | undefined
 
   function append(events: RunEvent[]) {
@@ -45,19 +45,20 @@ export function createRunLog() {
         changed.set(key, update)
       }
       if (event.kind === 'native') update.raw.push(event)
-      else bucket.timeline.append(event)
+      else if (event.kind !== 'system' || event.name !== 'permission_check_status') bucket.timeline.append(event)
     }
     for (const event of events) {
       if (event.kind === 'state' && !cursorPlanApproval(event)) continue
       const key = stageLogKey(event.stageIndex, event.attempt)
       let stage = stages.get(key)
       if (!stage) {
-        stage = { all: makeBucket() }
+        stage = { all: makeBucket(), checks: new Map() }
         stages.set(key, stage)
       }
       if (event.kind === 'input' && event.name !== '补充消息') stage.firstInput ??= event
       add(key, stage.all, event, stage)
       if (event.kind === 'turn') {
+        stage.checks.clear()
         turnRevision = event.seq
         if (event.name === 'started') {
           stage.latestTurn = event
@@ -81,6 +82,15 @@ export function createRunLog() {
         }
       }
       if (stage.active) {
+        const { toolCallId, status } = details(event.data)
+        if (typeof toolCallId === 'string') {
+          if (event.kind === 'system' && event.name === 'permission_check_status') {
+            if (status === 'checking' && !stage.checks.has(toolCallId)) stage.checks.set(toolCallId, event.at)
+            if (status === 'done') stage.checks.delete(toolCallId)
+          } else if (event.kind === 'agent_item' && (status === 'completed' || status === 'failed')) {
+            stage.checks.delete(toolCallId)
+          }
+        }
         stage.activity = activityFromEvent(event) ?? stage.activity
         add(turnLogKey(stage.active.seq), stage.active.log, event)
       }
@@ -88,6 +98,7 @@ export function createRunLog() {
     for (const [key, { bucket, raw, stage }] of changed) {
       if (raw.length) bucket.raw = { previous: bucket.raw, events: raw }
       logs.set(key, { frames: bucket.timeline.read(), raw: bucket.raw, latestTurn: stage?.latestTurn,
+        checkingSince: stage?.checks.values().next().value,
         firstInput: stage?.firstInput, activity: stage?.activity, input: bucket.input })
     }
     return { logs: new Map(logs), turnRevision }

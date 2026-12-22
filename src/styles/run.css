@@ -60,6 +60,9 @@
 .run-interactions--reply { order: -1; }
 .run-interactions--approval { grid-template-columns: minmax(0, 1fr); }
 .pending-card { min-width: 0; }
+.permission-request { outline: 2px solid var(--warn); outline-offset: -2px; border-radius: 8px; }
+.permission-denial { min-width: 0; padding: 8px 12px; border-inline-start: 3px solid var(--warn); overflow-wrap: anywhere; white-space: pre-wrap; }
+.permission-denial strong { color: var(--warn); }
 
 .run-layout { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 16px; align-items: start; }
 .run-layout.direct-task { grid-template-columns: minmax(0, 1fr); }
@@ -793,6 +796,7 @@ button.run-evidence-card-action:hover .run-evidence-card-arrow { color: var(--br
 .transcript, .raw-events { display: grid; gap: var(--run-content-gap); padding: var(--run-tab-padding, 14px); }
 .transcript--compact { grid-template-columns: minmax(0, 1fr); padding: var(--run-tab-padding, 14px); }
 .transcript-activity {
+  font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
   gap: 6px;

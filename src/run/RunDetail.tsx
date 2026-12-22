@@ -112,8 +112,10 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
       .finally(() => { if (active) setConversationLoaded(true) })
     return () => { active = false }
   }, [id, unarchived, run?.status, run?.title, savedRevision, turnRevision, renaming, scheduleVersion])
+  const liveStatus = run?.status
+  const statusTab = liveStatus === 'saved' ? 'context' : 'timeline'
   const deliveryRevision = run?.reviewItems?.length ? run.revision : undefined
-  const showDelivery = !!run && (tab === 'overview' || !tab && terminalStatuses.has(run.status))
+  const showDelivery = !!run && (tab ?? defaultTab ?? statusTab) === 'overview'
   useEffect(() => {
     if (!showDelivery) return
     return pollVisible(async signal => {
@@ -144,8 +146,6 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
       setTab(focusTurn || focusOverview ? 'overview' : null)
     }
   }, [focusTurn, executionFocus, focusOverview])
-  const liveStatus = run?.status
-  const statusTab = liveStatus === 'saved' ? 'context' : liveStatus && terminalStatuses.has(liveStatus) ? 'overview' : 'timeline'
   const targetInteraction = run?.pending.find(item => item.id === focusInteraction)?.id
   useEffect(() => {
     const atGate = focusInteraction === '' && liveStatus === 'waiting_stage'
@@ -246,9 +246,10 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const filesStageWithChanges = run.stages.findLastIndex((_, index) => run.attempts[index]?.some(attempt =>
     (attempt.fileChanges?.files.length ?? 0) > 0 || (attempt.fileChanges?.total ?? 0) > 0 || !!attempt.acceptance?.files?.length))
   const filesStageIndex = filesStageWithChanges >= 0 ? filesStageWithChanges : run.attempts.findLastIndex(attempts => attempts.length > 0)
-  const visibleTabs = ([['overview', tr('run.overview')], ['timeline', tr('run.execution')], ['context', tr('run.context')], ['files', tr('run.fileChanges')], ['test', tr('run.testResults')], ['tools', tr('run.toolsAndLogs')]] as const)
+  const visibleTabs = ([['timeline', tr('run.execution')], ['overview', tr('run.overview')], ['context', tr('run.context')], ['files', tr('run.fileChanges')], ['test', tr('run.testResults')], ['tools', tr('run.toolsAndLogs')]] as const)
     .filter(([key]) => (key !== 'test' || runHasTestTab) && (key !== 'files' || runHasAttempts))
   const activeTab = preferredTab === 'native' || visibleTabs.some(([key]) => key === preferredTab) ? preferredTab : 'timeline'
+  const anchorFinalReply = activeTab === 'timeline' && !!liveStatus && terminalStatuses.has(liveStatus)
   const diagnostics = activeTab === 'tools' || activeTab === 'native'
   const logViewSwitch = <LogViewSwitch activeTab={activeTab} onSelect={setTab} />
   const liveStage = run.stages[run.stageIndex]
@@ -460,6 +461,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
       actionable={actionable}
       pending={!!pending}
       needsReply={needsReply}
+      permission={pending?.purpose === 'permission'}
       onStart={() => void startRun()}
       onPending={() => {
         pendingCard.current?.scrollIntoView({ block: 'nearest' })
@@ -560,6 +562,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
           attempt={attempt}
           onSelectAttempt={value => setAttemptOverride(value)}
           followOutput={followOutput}
+          anchorFinalReply={anchorFinalReply}
           focusTurn={focusTurn}
           activeTab={activeTab}
           narrowedTurn={narrowedTurn}
@@ -605,6 +608,8 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
             {history?.failed && <p className="caption" role="status">{logMessage}</p>}
             {activeTab === 'timeline' && (userInput || messageFrames.length || activity
               ? <Transcript frames={messageFrames} activity={activity} compact
+                checkingTime={connected && !pending && stageLog?.checkingSince
+                  ? formatDuration(Math.max(0, Date.now() - Date.parse(stageLog.checkingSince)), 'clock') : undefined}
                   input={userInput && { text: userInput.text, runId: run.id, goalImages: userInput.goal ? run.goalImages : undefined }} />
               : !history?.ready ? <p role="status">{logMessage}</p>
               : <Empty icon={Activity} title={tr('run.noMessagesYet')}>{tr('run.emptyProgressHint')}</Empty>)}
@@ -685,7 +690,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
           {run.pending.map(item => {
             const selected = item.id === pending?.id
             const path = `interactions/${encodeURIComponent(item.id)}`
-            return <div className="pending-card" key={item.id} ref={selected ? pendingCard : undefined} hidden={!selected} tabIndex={-1}>
+            return <div className={item.purpose === 'permission' ? 'pending-card permission-request' : 'pending-card'} key={item.id} ref={selected ? pendingCard : undefined} hidden={!selected} tabIndex={-1}>
               <InteractionCard interaction={item} implementation={run.templateName ? undefined : needsWrite ? 'handoff' : 'session'}
                 disabled={busy || !actionable} submitting={busyAction === path}
                 onAnswer={(body, onError) => void action(path, body, onError)} />

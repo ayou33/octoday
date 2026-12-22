@@ -1,4 +1,5 @@
 import { currentLocale, tr } from '../i18n/index.ts'
+import { claudeDenialReason } from '../../shared/permission-denial.ts'
 import { proposalBody } from '../../shared/proposal.ts'
 import { CopyButton } from '../components/CopyButton.tsx'
 import { useEffect, useRef, useState } from 'react'
@@ -102,7 +103,8 @@ function AgentItem({ frame, expandSignal }: { frame: Frame; expandSignal?: Expan
 
   const { data, title, text } = frame
   const type = textOf(data.type ?? data.sessionUpdate) || title
-  const label = itemLabels[type] || type
+  const denied = data.status === 'failed' && claudeDenialReason(data.rawOutput)
+  const label = denied ? tr('run.autoDenied') : itemLabels[type] || type
   const rawInput = details(data.rawInput)
   const rawStatus = textOf(data.status)
   const statusInfo = statusMap[rawStatus] ?? (rawStatus ? { label: rawStatus } : undefined)
@@ -138,6 +140,7 @@ function AgentItem({ frame, expandSignal }: { frame: Frame; expandSignal?: Expan
   const errorText = textOf(data.error) || textOf(details(data.error).message)
   const output = isThought ? '' : textOf(data.aggregatedOutput ?? data.diff)
     || text
+    || (data.status === 'failed' && textOf(data.rawOutput))
     || content
     || [textOf(rawOutput.stdout), textOf(rawOutput.stderr)].filter(Boolean).join('\n')
     || errorText
@@ -266,7 +269,7 @@ export function AgentResult({ text, handoff, final = false, pending = false }: {
   const proposal = proposalBody(output.text)
   const reply = final || pending
   const showHead = reply && !!output.text && !proposal
-  return <div className={`agent-result${reply ? ' agent-reply' : ''}`}>
+  return <div className={`agent-result${reply ? ' agent-reply' : ''}`} data-final-reply={final ? '' : undefined}>
     {showHead && <div className="agent-reply-head">
       <strong className="agent-reply-title">{final ? tr('run.finalReply') : tr('run.replyInProgress')}</strong>
       {final && <ReplyActions filename={tr('run.replyMd')} text={output.text} />}
@@ -390,7 +393,7 @@ function SystemLogGroup({ view }: { view: Extract<SystemLogView, { kind: 'system
   </details>
 }
 
-export function Transcript({ frames, expandSignal, activity, compact, input }: { frames: Frame[]; expandSignal?: ExpandSignal; activity?: RunActivity; compact?: boolean; input?: TranscriptInput }) {
+export function Transcript({ frames, expandSignal, activity, checkingTime, compact, input }: { frames: Frame[]; expandSignal?: ExpandSignal; activity?: RunActivity; checkingTime?: string; compact?: boolean; input?: TranscriptInput }) {
   const lastAgentId = frames.findLast(frame => frame.kind === 'agent_text' && !!frame.text)?.id
   const finalAgentId = activity ? undefined : lastAgentId
   const liveAgentId = activity ? lastAgentId : undefined
@@ -399,6 +402,10 @@ export function Transcript({ frames, expandSignal, activity, compact, input }: {
     if (view.kind === 'system-log') return <SystemLogGroup key={view.key} view={view} />
     const frame = view.frame
     const count = frame.occurrences && <span className="message-count" title={tr('run.occurrences', { count: frame.occurrences })}>x{frame.occurrences}</span>
+    if (frame.kind === 'system' && frame.title === 'permission_denied') return <div key={frame.id} className="permission-denial" role="status">
+      <strong>{tr('run.autoDenied')}</strong>{count}
+      <div>{readable(frame.text ?? '')}</div>
+    </div>
     if (frame.kind === 'cursor_plan' && frame.text) return <details className="event-item transcript-entry transcript-plan" key={frame.id}>
       <summary><ClipboardList size={14} /><strong>{tr('run.implementProposal')}</strong><span>{frame.title}</span>{count}<FoldChevron /></summary>
       <ProposalContent text={frame.text} />
@@ -424,6 +431,6 @@ export function Transcript({ frames, expandSignal, activity, compact, input }: {
     </details>
     return <SystemEventRow key={frame.id} frame={frame} />
   })}
-    {activity && <div className="transcript-activity" role="status"><ThreeBodyIcon />{activityLabels[activity]}</div>}
+    {activity && <div className="transcript-activity" role="status"><ThreeBodyIcon />{checkingTime ? tr('run.permissionChecking', { time: checkingTime }) : activityLabels[activity]}</div>}
   </div>
 }

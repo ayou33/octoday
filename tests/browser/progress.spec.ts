@@ -79,7 +79,21 @@ test('Cursor 进度仅折叠早期条目，保留完整下载和最终 Markdown'
     const page = await browser.newPage({ locale, viewport: { width, height: 844 } })
     page.setDefaultTimeout(8000)
     await page.goto(app.baseUrl + '/#/runs/' + run.id)
-    await page.getByRole('tab', { name, exact: true }).click()
+    const executionTab = page.getByRole('tab', { name, exact: true })
+    await executionTab.waitFor()
+    assert.equal(await executionTab.getAttribute('aria-selected'), 'true')
+    assert.deepEqual((await page.locator('.run-toolbar [role="tab"]').allInnerTexts()).slice(0, 2),
+      locale === 'zh-CN' ? ['执行过程', '任务概览'] : ['Execution', 'Overview'])
+    const finalReply = page.locator('.transcript [data-final-reply]')
+    await finalReply.waitFor()
+    const anchored = await page.evaluate(() => {
+      const viewport = document.querySelector<HTMLElement>('.output-viewport')!
+      const reply = document.querySelector<HTMLElement>('.transcript [data-final-reply]')!
+      return { offset: Math.round(reply.getBoundingClientRect().top - viewport.getBoundingClientRect().top), scrollTop: viewport.scrollTop }
+    })
+    assert.ok(anchored.scrollTop > 0)
+    assert.ok(Math.abs(anchored.offset) <= 2, `final reply offset ${anchored.offset}`)
+    await executionTab.click()
     const rows = page.locator('.agent-progress-row')
     await rows.first().waitFor()
     assert.equal(await rows.count(), 5)

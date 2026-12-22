@@ -106,7 +106,7 @@ export function RunExecutionPanel({
   executorLabel, modelTipLines, taskTypeLabel, taskTypeTip, metaParts,
   timeTooltip, alert, canChangeApproval, run, liveStage, contextStage,
   desktopAttempt, catalog, selectedTurnId, canExtractExperience, stageIndex, attempt, onSelectAttempt, followOutput,
-  focusTurn, activeTab, narrowedTurn, attemptKey, wholeAttempt, onToggleWholeAttempt, visibleTabs, diagnostics,
+  anchorFinalReply, focusTurn, activeTab, narrowedTurn, attemptKey, wholeAttempt, onToggleWholeAttempt, visibleTabs, diagnostics,
   onSelectTab, onApproval, children,
 }: {
   executionState: RunStatus; stageHeading: string; stage: Run['stages'][number]; current?: Attempt; status: RunStatus
@@ -116,7 +116,7 @@ export function RunExecutionPanel({
   canChangeApproval: boolean; run: Run; liveStage?: Run['stages'][number]
   contextStage: number; desktopAttempt?: Attempt
   catalog: Catalog; selectedTurnId?: string; canExtractExperience: boolean; stageIndex: number; attempt: number
-  onSelectAttempt: (value: number | null) => void; followOutput: boolean; focusTurn?: string; activeTab: RunTab
+  onSelectAttempt: (value: number | null) => void; followOutput: boolean; anchorFinalReply?: boolean; focusTurn?: string; activeTab: RunTab
   narrowedTurn?: number; attemptKey: string; wholeAttempt: string; onToggleWholeAttempt: () => void
   visibleTabs: readonly (readonly [RunTab, string])[]; diagnostics: boolean; onSelectTab: (key: RunTab) => void
   onApproval: (mode: string | undefined) => void; children: ReactNode
@@ -152,6 +152,7 @@ export function RunExecutionPanel({
       </select>}
     </div></div>
     <OutputReader viewKey={`${stageIndex}:${attempt}:${activeTab}:${focusTurn ?? ''}`} followInitially={followOutput && !focusTurn && (activeTab === 'timeline' || activeTab === 'tools')}
+      initialAnchor={anchorFinalReply ? '[data-final-reply]' : undefined}
       attemptScope={narrowedTurn && (activeTab === 'timeline' || activeTab === 'tools' || activeTab === 'native') ? {
         expanded: wholeAttempt === attemptKey,
         onToggle: onToggleWholeAttempt,

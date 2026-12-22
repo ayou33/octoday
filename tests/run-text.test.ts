@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { permissionCheckReader } from '../server/executors/local/permission-check.ts'
 import type { RunEvent } from '../shared/contracts.ts'
 import { createRunLog, stageLogKey, turnLogKey } from '../src/run/log/run-log.ts'
 import { approvalDetail, createTimeline, groupSystemLogs, placeReplies, progressParts, systemLogSummary, timeline, transcriptMessages } from '../src/run/log/run-text.ts'
@@ -7,6 +8,27 @@ import { approvalDetail, createTimeline, groupSystemLogs, placeReplies, progress
 function event(seq: number, kind: RunEvent['kind'], data: unknown, name = ''): RunEvent {
   return { seq, kind, data, stageIndex: 0, attempt: 1, at: '', name }
 }
+
+test('检查信号按会话和工具隔离，兼容分片、重复和并行工具', () => {
+  const log = createRunLog()
+  const append = (e: RunEvent) => log.append([e]).logs.get(stageLogKey(0, 1))?.checkingSince
+  append(event(1, 'turn', {}, 'started'))
+  let seq = 1
+  const times: (string | undefined)[] = []
+  const read = permissionCheckReader((toolCallId, status) => {
+    times.push(append({ ...event(++seq, 'system', { toolCallId, status }, 'permission_check_status'), at: String(seq) }))
+  })
+  const line = (id: string, status = 'checking') => 'Unexpected case: ' + JSON.stringify({
+    type: 'system', subtype: 'permission_check_status', session_id: 's', tool_use_id: id, status,
+  }) + '\n'
+  read(line('x'), 'other')
+  read('permission_check_status bad\n' + line('a').slice(0, 15), 's')
+  read(line('a').slice(15) + line('a') + line('b') + line('a', 'done'), 's')
+  assert.deepEqual(times, ['2', '2', '2', '4'])
+  assert.equal(append(event(++seq, 'agent_item', { toolCallId: 'b', status: 'failed' }, 'tool_call_update')), undefined)
+  read(line('c'), 's')
+  assert.equal(append(event(++seq, 'turn', { turn: 1 }, 'finished')), undefined)
+})
 
 test('当前轮按事件切换思考和输出信号，轮次结束后清除', () => {
   const log = createRunLog()

@@ -91,6 +91,11 @@ function complete() {
     : ''
   if (acp) {
     if (!cancelled) {
+      if (prompt.includes('FIXTURE_POLICY_BLOCK') && !existsSync('policy-recovered.flag')) {
+        update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Request blocked by the safety policy.' } })
+        result(request, { stopReason: 'end_turn' })
+        return
+      }
       if (cursor && prompt.includes('FIXTURE_CURSOR_RETRIABLE_ERROR')) {
         const recovered = existsSync('cursor-recovered.flag')
         update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: recovered ? '已处理。先前的错误记录：\n\n```text\n' : '\n\n' } })
@@ -321,6 +326,24 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
         : image.url.startsWith('data:image/png;base64,iVBORw0KGgo'))) throw new Error('Expected a pasted PNG')
     }
     current = { request: id, prompt, id: `turn-${process.pid}-${++turn}` }
+    if (provider === 'claude' && prompt.includes('FIXTURE_PERMISSION_CHECK')) {
+      const toolCallId = 'permission-tool'
+      update({ sessionUpdate: 'tool_call', toolCallId, title: 'Terminal', status: 'pending' })
+      const check = (status: string) => console.error('Unexpected case: ' + JSON.stringify({
+        type: 'system', subtype: 'permission_check_status', session_id: sessionId, tool_use_id: toolCallId, status,
+      }))
+      check('checking')
+      const timer = setInterval(() => {
+        if (!existsSync('finish-check.flag')) return
+        clearInterval(timer)
+        check('done')
+        update({ sessionUpdate: 'tool_call_update', toolCallId, status: 'failed' })
+        update({ sessionUpdate: 'tool_call_update', toolCallId,
+          rawOutput: 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: Fixture reason' })
+        result(id, { stopReason: 'end_turn' })
+      }, 50)
+      return
+    }
     // A resumed prompt can quote the previous goal in its task history.
     const holdForCancel = /^HOLD_FOR_CANCEL$/m.test(prompt)
     if (!acp && holdForCancel) {

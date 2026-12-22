@@ -19,7 +19,7 @@ test('普通回复不显示方案卡片，明确标记的方案保留实施主�
     await page.goto(app.baseUrl + '/#/runs/' + run.id)
     const card = page.getByRole('group', { name: '本轮后续操作' })
     const modify = page.getByRole('group', { name: '任务操作' }).getByRole('button', { name: '继续修改', exact: true })
-    await page.getByRole('region', { name: '执行轮次' }).waitFor()
+    await page.getByRole('tab', { name: '执行过程', selected: true }).waitFor()
     await page.getByRole('button', { name: '更多操作' }).click()
     const more = page.getByRole('group', { name: '更多操作' })
     await more.waitFor()

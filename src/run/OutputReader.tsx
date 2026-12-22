@@ -3,11 +3,12 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ArrowDownToLine, ArrowUpToLine } from 'lucide-react'
 
-export function OutputReader({ viewKey, followInitially, attemptScope, toolbar, children }: {
-  viewKey: string; followInitially: boolean; attemptScope?: { expanded: boolean; onToggle: () => void }
+export function OutputReader({ viewKey, followInitially, initialAnchor, attemptScope, toolbar, children }: {
+  viewKey: string; followInitially: boolean; initialAnchor?: string; attemptScope?: { expanded: boolean; onToggle: () => void }
   toolbar: (navigation: ReactNode) => ReactNode; children: ReactNode
 }) {
   const viewport = useRef<HTMLDivElement>(null)
+  const anchored = useRef('')
   const [scroll, setScroll] = useState({ viewKey, following: followInitially })
   const [layout, setLayout] = useState({ viewKey, scrollable: false })
   const following = scroll.viewKey === viewKey ? scroll.following : followInitially
@@ -23,9 +24,18 @@ export function OutputReader({ viewKey, followInitially, attemptScope, toolbar, 
   useLayoutEffect(() => {
     if (scroll.viewKey !== viewKey) setScroll({ viewKey, following: followInitially })
     const element = viewport.current
+    if (!element) return
+    const target = initialAnchor && anchored.current !== viewKey ? element.querySelector<HTMLElement>(initialAnchor) : null
+    if (target) {
+      anchored.current = viewKey
+      element.scrollTop = Math.max(0, target.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop)
+      setScroll(previous => previous.viewKey === viewKey && !previous.following ? previous : { viewKey, following: false })
+      measure()
+      return
+    }
     if (following && element) element.scrollTop = element.scrollHeight
     measure()
-  }, [children, followInitially, following, scroll.viewKey, viewKey])
+  }, [children, followInitially, following, initialAnchor, scroll.viewKey, viewKey])
 
   useLayoutEffect(() => {
     const element = viewport.current
