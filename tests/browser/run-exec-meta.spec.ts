@@ -207,3 +207,85 @@ test('执行过程的最终回复标题右侧提供图标下载与复制操作',
   await actions.waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 })
+
+async function assertInlineReplyActions(result: import('playwright-core').Locator) {
+  assert.equal(await result.locator('.agent-reply-head').count(), 0)
+  const actions = result.locator(':scope > .result-actions')
+  const markdown = result.locator(':scope > .markdown')
+  await actions.waitFor()
+  assert.equal(await markdown.locator('.result-actions').count(), 0)
+  const download = actions.getByRole('button', { name: '下载回复', exact: true })
+  const copy = actions.getByRole('button', { name: '复制回复', exact: true })
+  assert.equal(await download.getAttribute('title'), '下载回复')
+  assert.equal(await copy.getAttribute('title'), '复制回复')
+  const [resultBox, actionBox, markdownBox] = await Promise.all([result, actions, markdown].map(item => item.evaluate(el => {
+    const box = el.getBoundingClientRect()
+    return { top: box.top, right: box.right, bottom: box.bottom }
+  })))
+  assert.ok(actionBox.top <= markdownBox.top + 2)
+  assert.ok(Math.abs(actionBox.right - resultBox.right) <= 2)
+  assert.ok(actionBox.bottom <= markdownBox.top + 32)
+  const align = await result.evaluate(node => {
+    const first = node.querySelector('.markdown > :first-child')
+    if (!first) return null
+    const range = document.createRange()
+    range.selectNodeContents(first)
+    const line = range.getClientRects()[0]
+    const actions = node.querySelector(':scope > .result-actions')!.getBoundingClientRect()
+    const icon = node.closest('.message-card')?.querySelector('.message-agent-icon svg')?.getBoundingClientRect()
+    return {
+      lineCenter: line ? line.top + line.height / 2 : null,
+      actionCenter: actions.top + actions.height / 2,
+      iconCenter: icon ? icon.top + icon.height / 2 : null,
+    }
+  })
+  assert.ok(align?.lineCenter != null)
+  assert.ok(Math.abs(align.lineCenter - align.actionCenter) <= 2)
+  if (align.iconCenter != null) assert.ok(Math.abs(align.iconCenter - align.actionCenter) <= 2)
+  return { actions, download, copy }
+}
+
+test('未使用执行进度样式的 Agent 输出把下载和复制放在正文右上角', { timeout: 60_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  await app.api('/config/engines/cursor-default', 'PUT', {
+    name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
+  })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '普通输出操作', directory: h.project })
+  const created = await app.api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: 'FIXTURE_PROGRESS_HOLD', start: true,
+  })
+  await waitForRun(app.api, created.id, 'running', current => !!current.attempts[0]?.[0]?.sessionId)
+  await app.api(`/runs/${created.id}/followup`, 'POST', { text: '补充指令', delivery: 'next' })
+  const run = await waitForRun(app.api, created.id, 'succeeded')
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto(`${app.baseUrl}/#/runs/${run.id}`)
+  await page.getByRole('tab', { name: '执行过程', exact: true }).click()
+  await page.locator('.transcript .agent-reply-head .result-actions').waitFor()
+  assert.equal(await page.locator('.transcript .agent-result.has-inline-actions').count(), 0)
+  await page.getByRole('button', { name: '整个尝试', exact: true }).click()
+  const timelineResult = page.locator('.transcript .agent-result.has-inline-actions').first()
+  await timelineResult.waitFor()
+  const timelineActions = await assertInlineReplyActions(timelineResult)
+  const [fileDownload] = await Promise.all([page.waitForEvent('download'), timelineActions.download.click()])
+  assert.equal(fileDownload.suggestedFilename(), '回复.md')
+  await timelineActions.copy.click()
+  await timelineActions.copy.locator('svg.lucide-check').waitFor()
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /核对完成。/)
+  assert.equal(await page.locator('.transcript .agent-reply-head .result-actions').count(), 1)
+
+  await page.getByRole('tab', { name: '任务概览', exact: true }).click()
+  const overviewResult = page.locator('.conversation-evidence .agent-result.has-inline-actions').first()
+  await overviewResult.waitFor()
+  await assertInlineReplyActions(overviewResult)
+
+  await page.setViewportSize({ width: 390, height: 760 })
+  await overviewResult.locator(':scope > .result-actions').waitFor()
+  const narrow = await Promise.all([overviewResult, overviewResult.locator(':scope > .result-actions')].map(item => item.evaluate(el => {
+    const box = el.getBoundingClientRect()
+    return { right: box.right }
+  })))
+  assert.ok(Math.abs(narrow[1].right - narrow[0].right) <= 2)
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+})

@@ -269,13 +269,15 @@ export function AgentResult({ text, handoff, final = false, pending = false }: {
   const proposal = proposalBody(output.text)
   const reply = final || pending
   const showHead = reply && !!output.text && !proposal
-  return <div className={`agent-result${reply ? ' agent-reply' : ''}`} data-final-reply={final ? '' : undefined}>
+  const inlineActions = !reply && !!output.text && !proposal
+  return <div className={`agent-result${reply ? ' agent-reply' : ''}${inlineActions ? ' has-inline-actions' : ''}`} data-final-reply={final ? '' : undefined}>
     {showHead && <div className="agent-reply-head">
       <strong className="agent-reply-title">{final ? tr('run.finalReply') : tr('run.replyInProgress')}</strong>
       {final && <ReplyActions filename={tr('run.replyMd')} text={output.text} />}
     </div>}
+    {inlineActions && <ReplyActions filename={tr('run.replyMd')} text={output.text} />}
     {proposal ? <section className="proposal-card"><strong>{tr('run.implementProposal')}</strong><ProposalContent text={proposal} /></section>
-      : output.text && <MessageText text={output.text} snippetDownloads filename={reply ? undefined : tr('run.replyMd')} />}
+      : output.text && <MessageText text={output.text} snippetDownloads />}
     {summary && <HandoffSummary handoff={summary} />}
   </div>
 }

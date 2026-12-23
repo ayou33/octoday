@@ -122,6 +122,15 @@ test('Cursor 进度仅折叠早期条目，保留完整下载和最终 Markdown'
     assert.equal((await progress.locator('.agent-progress-title').innerText()).trim() !== '', true)
     assert.equal((await progress.locator('.agent-progress-count').innerText()).trim() !== '', true)
     assert.equal(await progress.locator('.agent-progress-node').count(), 5)
+    const railAlign = await rows.evaluateAll(nodes => nodes.slice(0, -1).map(row => {
+      const node = row.querySelector('.agent-progress-node')!.getBoundingClientRect()
+      const box = row.getBoundingClientRect()
+      const before = getComputedStyle(row, '::before')
+      const shift = before.transform === 'none' ? 0 : new DOMMatrix(before.transform).m41
+      const lineCenter = box.left + Number.parseFloat(before.left) + Number.parseFloat(before.width) / 2 + shift
+      return Math.abs(lineCenter - (node.left + node.width / 2))
+    }))
+    assert.ok(railAlign.every(delta => delta <= 0.3), `progress rail offset ${railAlign.join(',')}`)
     const rowColors = await rows.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).color))
     assert.equal(rowColors[0], rowColors.at(-1))
     assert.equal(await progress.evaluate(el => el.classList.contains('is-live')), false)
