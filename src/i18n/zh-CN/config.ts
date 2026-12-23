@@ -396,6 +396,7 @@ export default {
   quotaReached: "配额受限",
   readFailed: "读取失败",
   ready: "已就绪",
+  readyDescription: "检查分支同步和工作区是否干净，作为编辑或修改前的前置门槛。未通过时停止改动。",
   registerScanDirectory: "登记扫描目录",
   remove: "移除",
   removeProvider: "删除 {{name}} API",

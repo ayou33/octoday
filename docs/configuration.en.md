@@ -4,6 +4,14 @@
 
 For installation and running your first task, see [Quick Start](../README.en.md).
 
+## Pairing and task permissions
+
+Edit the project to set task history access. New projects default to Development records; existing projects without a setting use Summaries only. Summaries include titles, status and execution facts across directories, iterations and archived tasks in the project, plus instruction names. Keep secrets out of titles. Development records also provides filtered text. Provider access to this text requires separate opt-in, disabled by default and independent of file access. Restricting access keeps history and cannot recall delivered content. See the [review endpoints](development.en.md).
+
+After startup, enter the latest one-time pairing code from the service terminal in the browser. You can refresh or open another tab at the same address in the same browser. Foreground interaction renews access. Background updates do not. After 12 idle hours, management access pauses while tasks keep running. For the next 12 hours, confirm in the original paired tab with its cookie intact to resume progress updates and blocked actions. After a service restart, lost credentials or a longer absence, enter the latest code in the dialog. Your edits stay in place without a reload. Keep pairing codes, sessions and task credentials away from agents.
+
+Ordinary actions keep the existing permission mode. Recognized secret access is denied. Restricted operations need confirmation even in auto-approve mode. Auto-deny still applies. Check sensitive access events on the timeline. Authorized materials remain available on demand. Protection depends on engine reporting and does not isolate processes with the same privileges.
+
 ## Startup Modes
 
 Run these commands from the root of the OctoDay repository. Both modes require Node.js 24+, pnpm, and installed dependencies (`pnpm install`).

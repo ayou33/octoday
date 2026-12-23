@@ -1,5 +1,5 @@
 import { projectFields as projectDefinitions, taskFields as taskDefinitions, taskTypeGroups as typeGroups } from '../../shared/context.ts'
-import { presetAssessInstruction, presetDeployInstruction, presetFixInstruction } from '../../shared/instructions.ts'
+import { presetAssessInstruction, presetDeployInstruction, presetFixInstruction, presetReadyInstruction } from '../../shared/instructions.ts'
 import { themeOptions as themes } from '../../shared/preferences.ts'
 import { tr } from './index.ts'
 
@@ -252,6 +252,7 @@ const builtinInstructionDescriptions: Record<string, { original: string; get lab
   [presetFixInstruction.name]: { original: presetFixInstruction.description, get label() { return tr('config.fixDescription') } },
   [presetDeployInstruction.name]: { original: presetDeployInstruction.description, get label() { return tr('config.deployDescription') } },
   [presetAssessInstruction.name]: { original: presetAssessInstruction.description, get label() { return tr('config.assessDescription') } },
+  [presetReadyInstruction.name]: { original: presetReadyInstruction.description, get label() { return tr('config.readyDescription') } },
 }
 
 export function instructionDisplayDescription(item: { name: string; description?: string; builtin?: boolean }) {

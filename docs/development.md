@@ -4,6 +4,18 @@
 
 安装和启动步骤见[快速上手](../README.md)，环境变量和数据路径见[运行与配置](configuration.md)。
 
+## 本机调用方
+
+通过 `POST /api/session` (`{"code":"…"}`) 换取 HttpOnly 会话 Cookie，GET 检查会话。验收脚本从环境变量 `OCTODAY_PAIR_CODE` 读取一次性配对码。未认证返回 HTTP 401。
+
+前台交互通过 `POST /api/session` 发送 `{"activity":true}`，滑动续期 12 小时。GET 不续期。配对和有效 GET 返回的 `proof` 仅保留在页面内存。空闲过期后的 12 小时内，用户确认时提交 `{"confirm":"<proof>"}` 和原 Cookie，成功后两者轮换。仅对分发前返回 401 且带 `X-Octoday-Session`（`confirm` 或 `pair`）的请求在恢复后重试一次。SSE 收到 `session-expired` 后复核会话，恢复时用 `after` 续接任务进度。
+
+仅本机任务进程获得 `OCTODAY_CONTEXT_TOKEN`，使用 `Authorization: Bearer <token>` 读取本次尝试的 `GET /api/runs/:id/context[/:entry]?stage=N` 和以下[项目历史](features/project-history/plan.md)投影。MCP 独立认证。禁止在 URL 中传递凭证。
+
+当前任务 `/api/runs/:id/` 下增加五个 GET（均须 `?stage=N`，从 0 开始）：`project-runs`、`project-runs/:targetId`、`project-runs/:targetId/events`、`instructions`、`instructions/:instructionId`。厂商工具依次为 `list_project_runs`、`read_project_run`、`read_project_run_events`、`list_instructions`、`read_instruction`，目标参数为 `id`，不分发令牌。
+
+列表按 `nextCursor` 续传 `cursor`，`limit` 默认 20、最多 50。任务按标题或 ID 的 `query`、`status`、`archived`、`executor`、`iterationId`、更新时间 `from/to` 筛选。事件按 `stageIndex/attempt/kinds` 筛选，`limit` 默认 100、最多 200，固定首次 `through`，有 `hasMore` 时将 `nextAfter` 传给 `after`（即使本页为空）。HTTP 多值使用逗号分隔，工具使用数组。`kinds=audit` 查历史访问审计。长正文按 `nextOffset` 续传 `offset`，拼接 `fragment` 后解析 JSON。`access=summary` 或 `disclosure=filtered` 表示证据受限。授权关闭返回 403，越界及不存在均为 404。
+
 ## 代码入口
 
 | 目录 | 内容 |
@@ -73,7 +85,7 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `GET /api/skills?projectId=…`、`POST /api/skills/refresh` | 扫描项目和用户级技能及手动登记目录，返回技能与扫描源状态；刷新会清空解析缓存后重新扫描 |
 | `PUT /api/skills/:id`、`GET /api/skills/:id/content`、`POST /api/skills/:id/open`、`GET/POST /api/skills/sources`、`PUT/DELETE /api/skills/sources/:id` | 启停单个技能；按需读取技能文件全文供管理页预览；用本机系统默认应用打开技能文件；读取或登记手动扫描目录（绝对路径，可选关联项目），停用、启用或移除手动目录并立即返回最新扫描结果 |
 | `GET /api/directories?path=&files=1` | 浏览目录，可包含文件 |
-| `POST /api/config/accounts`、`PUT /api/config/accounts/:id` | 表单登录使用 `type=form`、`credentialSource=saved`、`username` 和 `webLogin`（target 必填，login、submit、marker 可省略或留空自动识别）。首次或更改绑定时传入 password，仅写。绑定 URL 要素的 value 必须等于 target。`webLogin.detailPath` 可选，如 `/items/`。活动尝试的资料入口接受正文中返回的 `resource:<id>:detail:<ref>`。响应 `access` 记录方式、来源、抓取时间和分页，系统事件 `resource_access` 记录登录尝试和读取结果。 |
+| `POST /api/config/accounts`、`PUT /api/config/accounts/:id` | 表单登录使用 `type=form`、`credentialSource=saved`、`username` 和 `webLogin`（target 必填，login、submit、marker 可省略或留空自动识别）。首次或更改绑定时传入 password，仅写。绑定 URL 要素的 value 必须等于 target。`webLogin.detailPath` 可选，如 `/items/`。活动尝试的资料入口接受正文中返回的 `resource:<id>:detail:<ref>`。响应 `access` 记录方式、来源、抓取时间和分页，系统事件 `resource_access` 记录登录尝试和读取结果。`basis` 为 `explicit`、`matched` 或 `on-demand`，仅说明资料选择依据。新请求的 `cacheMiss` 为 `empty`、`expired`、`changed` 或 `policy`，成功响应的 `storage` 表示是否允许复用。旧事件可缺省这些字段。 |
 | `POST /api/config/:kind`、`PUT/DELETE /api/config/:kind/:id` | 新建、编辑或删除项目、迭代、要素、账户、引擎、模板等配置 |
 | `POST /api/resource-health/:id` | 按已保存配置检查本地路径或试读启用正文读取的网页，只返回 `available`。归档和仅链接资料不可试读 |
 | `PUT /api/task-quality/strategy` | 传入 `projectId`、`mode`（`adaptive` 或 `baseline`）和当前 `revision`，切换整个项目的学习排序。修订号冲突返回 409 |

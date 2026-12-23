@@ -56,7 +56,7 @@ pnpm install
 pnpm octoday dev
 ```
 
-Open [http://127.0.0.1:4317](http://127.0.0.1:4317). For a production build, run `pnpm octoday` to build and start the workbench.
+Open [http://127.0.0.1:4317](http://127.0.0.1:4317). Enter the latest one-time pairing code from the service terminal. For a production build, run `pnpm octoday` to build and start the workbench.
 
 > [!NOTE]
 > The interface supports Simplified Chinese and English. The workbench listens on localhost only. Fresh installations store data in `.octoday/` inside the repository. Your chosen agent or provider API may send task content and relevant files to a model service.

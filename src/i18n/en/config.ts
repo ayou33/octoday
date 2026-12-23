@@ -398,6 +398,7 @@ export default {
   quotaReached: "Quota reached",
   readFailed: "Read failed",
   ready: "Ready",
+  readyDescription: "Check branch sync and a clean working tree before edits or modifications. Stop changing files if either check fails.",
   registerScanDirectory: "Register scan directory",
   remove: "Remove",
   removeProvider: "Delete {{name}} API",

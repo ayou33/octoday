@@ -2,7 +2,7 @@ import { initializeSearch } from './history-search.ts'
 import { engineGuides } from '../../shared/engines.ts'
 import type { Provider } from '../../shared/engines.ts'
 import { legacyIterationElements, taskInputPreview } from '../../shared/context.ts'
-import { presetAssessInstruction, presetDeployInstruction, presetFixInstruction } from '../../shared/instructions.ts'
+import { presetAssessInstruction, presetDeployInstruction, presetFixInstruction, presetReadyInstruction } from '../../shared/instructions.ts'
 import { terminalStatuses } from '../../shared/contracts.ts'
 import type { Iteration, IterationSnapshot, Run, RunEvent } from '../../shared/contracts.ts'
 import { isCursorExecutionError } from '../executors/local/output.ts'
@@ -135,6 +135,7 @@ const instructionSeeds = [
   { version: 'instructions-seed-v1', instruction: presetFixInstruction },
   { version: 'instructions-seed-v2', instruction: presetDeployInstruction },
   { version: 'instructions-seed-v3', instruction: presetAssessInstruction },
+  { version: 'instructions-seed-v4', instruction: presetReadyInstruction },
 ] as const
 
 function seedInstructions(store: Store) {

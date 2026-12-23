@@ -47,6 +47,15 @@ export const presetAssessInstruction: InstructionFields & { builtin: true } = {
   builtin: true,
 }
 
+export const presetReadyInstruction: InstructionFields & { builtin: true } = {
+  name: 'is-ready',
+  description: '检查分支同步和工作区是否干净，作为编辑或修改前的前置门槛。未通过时停止改动。',
+  body: '只读检查当前仓库是否具备开始编辑或修改的条件，作为后续改动的前置门槛。先确认当前分支：非 main 分支检查是否与 main 同步，main 分支检查是否与 origin/main 同步；同时检查当前工作区是否干净。仅报告同步情况、工作区状态和无法确认的缺口，不拉取、不合并、不提交，也不丢弃、回退或清理已有改动。任一检查未通过、缺少对照分支或无法确认时，说明尚未就绪及原因，不开始编辑或修改。两项都通过时明确报告已就绪，再继续本轮其余已授权工作。',
+  scope: 'global',
+  enabled: true,
+  builtin: true,
+}
+
 const placeholderReference = /\{\{\s*input\s*\}\}/g
 const extraPlaceholder = '请使用 {{input}} 占位符'
 

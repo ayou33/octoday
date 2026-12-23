@@ -4,6 +4,18 @@
 
 For installation and startup steps, see [Quick Start](../README.en.md). For environment variables and data paths, see [Configuration & Runtime](configuration.en.md).
 
+## Local clients
+
+Pair via `POST /api/session` (`{"code":"…"}`) and retain the HttpOnly session cookie. Check via GET. Release scripts exchange the environment variable `OCTODAY_PAIR_CODE` once. Unauthenticated requests receive HTTP 401.
+
+Foreground activity posts `{"activity":true}` to `/api/session` to renew access for 12 hours. GET does not renew access. Keep the `proof` returned by pairing and authenticated GET in page memory only. For 12 hours after idle expiry, user confirmation posts `{"confirm":"<proof>"}` with the original cookie. Success rotates both. Retry once after recovery only for pre-dispatch 401 responses marked with `X-Octoday-Session` (`confirm` or `pair`). On the SSE event `session-expired`, check the session and resume task progress with `after` after recovery.
+
+Only local task processes receive `OCTODAY_CONTEXT_TOKEN` for `GET /api/runs/:id/context[/:entry]?stage=N` and the following [project history](features/project-history/plan.md) projections (`Authorization: Bearer <token>`) during the current attempt. MCP authentication is independent. Never place credentials in URLs.
+
+Five GET paths under the caller’s `/api/runs/:id/` require zero-based `?stage=N`: `project-runs`, `project-runs/:targetId`, `project-runs/:targetId/events`, `instructions`, `instructions/:instructionId`. Provider tools are `list_project_runs`, `read_project_run`, `read_project_run_events`, `list_instructions`, `read_instruction` respectively. Pass the target as `id`; providers receive no token.
+
+Pass `nextCursor` as `cursor` (default `limit` 20, maximum 50). Filter runs by title or ID via `query`, `status`, `archived`, `executor`, `iterationId` and update dates `from/to`. Filter events by `stageIndex/attempt/kinds` (default 100, maximum 200). Keep the initial `through` and pass `nextAfter` as `after` while `hasMore`, even on empty pages. Use comma-separated values over HTTP and arrays in tools. Request `kinds=audit` for history access audits. For long records pass `nextOffset` as `offset`, concatenate `fragment` values and parse JSON. `access=summary` or `disclosure=filtered` signals limited evidence. Disabled access returns 403; missing and out-of-scope targets both return 404.
+
 ## Code Entry Points
 
 | Directory | Contents |
@@ -38,7 +50,7 @@ The UI calls the local server via same-origin `/api`. Common routes are listed b
 | `GET /api/skills?projectId=…`, `POST /api/skills/refresh` | Scan project, user, and manually registered skill directories, returning skills and source status; refresh clears the parse cache before scanning |
 | `PUT /api/skills/:id`, `GET /api/skills/:id/content`, `POST /api/skills/:id/open`, `GET/POST /api/skills/sources`, `PUT/DELETE /api/skills/sources/:id` | Enable or disable a skill; read a skill file's full text on demand for management preview; open the skill file with the local system's default application; read or register manual scan directories (absolute path, optional project association); disable, enable, or remove manual sources and return the updated scan immediately |
 | `GET /api/directories?path=&files=1` | Browse directories, optionally including files |
-| `POST /api/config/accounts`, `PUT /api/config/accounts/:id` | Form login uses `type=form`, `credentialSource=saved`, `username` and `webLogin` (target required, login, submit and marker omitted or blank for automatic detection). Supply a write-only password on creation or binding changes. The URL resource value must equal target. Optional `webLogin.detailPath` accepts a path such as `/items/`. During an active attempt the context endpoint accepts `resource:<id>:detail:<ref>` from the returned text. Response `access` includes method, source, fetch time and pagination. System event `resource_access` records login attempts and read results. |
+| `POST /api/config/accounts`, `PUT /api/config/accounts/:id` | Form login uses `type=form`, `credentialSource=saved`, `username` and `webLogin` (target required, login, submit and marker omitted or blank for automatic detection). Supply a write-only password on creation or binding changes. The URL resource value must equal target. Optional `webLogin.detailPath` accepts a path such as `/items/`. During an active attempt the context endpoint accepts `resource:<id>:detail:<ref>` from the returned text. Response `access` includes method, source, fetch time and pagination. System event `resource_access` records login attempts and read results. `basis` describes selection only (`explicit`, `matched`, `on-demand`). New requests include `cacheMiss` (`empty`, `expired`, `changed`, `policy`) and successful network responses indicate reuse permission in `storage`. Older events may omit these fields. |
 | `POST /api/config/:kind`, `PUT/DELETE /api/config/:kind/:id` | Create, update, or delete projects, iterations, resources, accounts, engines, templates, etc. |
 | `POST /api/resource-health/:id` | Check a saved local path or fetch an enabled online document. Returns only `available`. Archived and link-only resources cannot be checked |
 | `PUT /api/task-quality/strategy` | Set project-wide ranking with `projectId`, `mode` (`adaptive` or `baseline`) and current `revision`. Stale revisions return 409 |
