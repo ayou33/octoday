@@ -10,6 +10,7 @@ import { previewDraft } from './draft-preview.ts'
 import { redact, redactText } from '../security.ts'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { apiAgentInstructions, requirePromptTemplate, runPromptTemplates } from '../prompts/templates.ts'
+import { apiHistoryProtocol } from '../prompts/catalog.ts'
 import { promptTemplateError } from '../../shared/prompt-templates.ts'
 import type { PromptTemplateSnapshot, PromptTemplateTrial } from '../../shared/prompt-templates.ts'
 import { realpath, stat } from 'node:fs/promises'
@@ -573,7 +574,7 @@ export class Workflow {
       const apiRun = effectiveApiRun(this.store, run)
       return { text: apiAgentInstructions(draft, {
         files: usesProjectFiles(apiRun.project, apiRun), readOnly: stage.kind === 'test' || stage.engine.mode !== 'agent',
-      }) }
+      }) + '\n' + apiHistoryProtocol }
     }
     const templates = { ...run.promptTemplates, ...attempt.promptTemplates, [templateId]: draft }
     const test = stage.kind === 'test' ? JSON.stringify({ code: attempt.test?.code }) : undefined
