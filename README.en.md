@@ -82,6 +82,6 @@ Some local engines display **Read-only access not guaranteed**, meaning they can
 
 ## Learn more
 
-[Configuration & runtime](docs/configuration.en.md) · [Tasks, pipelines & context](docs/task-workflows.en.md) · [Development & HTTP API](docs/development.en.md)
+[Configuration & runtime](docs/configuration.en.md) · [Tasks, pipelines & context](docs/task-workflows.en.md) · [Development & HTTP API](docs/development.en.md) · [Architecture & modules (Chinese)](docs/FEATURES.md)
 
 Open **Help** in the workbench and search for step-by-step instructions and troubleshooting.

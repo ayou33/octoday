@@ -1,10 +1,12 @@
 # 本机引擎的目录信任与第三方 MCP 管理
 
-[模块索引](../README.md) · [OctoDay 对外提供的服务](../workspace-mcp/plan.md)
+状态：部分实施
 
-规划关联见 [Agent 敏感资源访问控制](../agent-resource-access/plan.md)。目录信任和第三方服务授权继续独立管理，后续按引擎验证工具调用能否在执行前受控。
+[模块索引](../README.md) · [OctoDay 对外提供的服务](../workspace-mcp/README.md)
 
-**状态**　部分实施。Cursor、Codex 和 Claude Code 已接入。OpenCode、GitHub Copilot、Antigravity 仍需逐个验证，重复服务治理暂缓。
+规划关联见 [Agent 敏感资源访问控制](../agent-resource-access/README.md)。目录信任和第三方服务授权继续独立管理，后续按引擎验证工具调用能否在执行前受控。
+
+Cursor、Codex 和 Claude Code 已接入。OpenCode、GitHub Copilot、Antigravity 仍需逐个验证，重复服务治理暂缓。
 
 ## 现有功能与使用方法
 

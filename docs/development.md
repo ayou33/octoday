@@ -10,7 +10,7 @@
 
 前台交互通过 `POST /api/session` 发送 `{"activity":true}`，滑动续期 12 小时。GET 不续期。配对和有效 GET 返回的 `proof` 仅保留在页面内存。空闲过期后的 12 小时内，用户确认时提交 `{"confirm":"<proof>"}` 和原 Cookie，成功后两者轮换。仅对分发前返回 401 且带 `X-Octoday-Session`（`confirm` 或 `pair`）的请求在恢复后重试一次。SSE 收到 `session-expired` 后复核会话，恢复时用 `after` 续接任务进度。
 
-仅本机任务进程获得 `OCTODAY_CONTEXT_TOKEN`，使用 `Authorization: Bearer <token>` 读取本次尝试的 `GET /api/runs/:id/context[/:entry]?stage=N` 和以下[项目历史](features/project-history/plan.md)投影。MCP 独立认证。禁止在 URL 中传递凭证。
+仅本机任务进程获得 `OCTODAY_CONTEXT_TOKEN`，使用 `Authorization: Bearer <token>` 读取本次尝试的 `GET /api/runs/:id/context[/:entry]?stage=N` 和以下[项目历史](features/project-history/README.md)投影。MCP 独立认证。禁止在 URL 中传递凭证。
 
 当前任务 `/api/runs/:id/` 下增加五个 GET（均须 `?stage=N`，从 0 开始）：`project-runs`、`project-runs/:targetId`、`project-runs/:targetId/events`、`instructions`、`instructions/:instructionId`。厂商工具依次为 `list_project_runs`、`read_project_run`、`read_project_run_events`、`list_instructions`、`read_instruction`，目标参数为 `id`，不分发令牌。
 

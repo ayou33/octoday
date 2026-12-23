@@ -10,7 +10,7 @@ Pair via `POST /api/session` (`{"code":"…"}`) and retain the HttpOnly session 
 
 Foreground activity posts `{"activity":true}` to `/api/session` to renew access for 12 hours. GET does not renew access. Keep the `proof` returned by pairing and authenticated GET in page memory only. For 12 hours after idle expiry, user confirmation posts `{"confirm":"<proof>"}` with the original cookie. Success rotates both. Retry once after recovery only for pre-dispatch 401 responses marked with `X-Octoday-Session` (`confirm` or `pair`). On the SSE event `session-expired`, check the session and resume task progress with `after` after recovery.
 
-Only local task processes receive `OCTODAY_CONTEXT_TOKEN` for `GET /api/runs/:id/context[/:entry]?stage=N` and the following [project history](features/project-history/plan.md) projections (`Authorization: Bearer <token>`) during the current attempt. MCP authentication is independent. Never place credentials in URLs.
+Only local task processes receive `OCTODAY_CONTEXT_TOKEN` for `GET /api/runs/:id/context[/:entry]?stage=N` and the following [project history](features/project-history/README.md) projections (`Authorization: Bearer <token>`) during the current attempt. MCP authentication is independent. Never place credentials in URLs.
 
 Five GET paths under the caller’s `/api/runs/:id/` require zero-based `?stage=N`: `project-runs`, `project-runs/:targetId`, `project-runs/:targetId/events`, `instructions`, `instructions/:instructionId`. Provider tools are `list_project_runs`, `read_project_run`, `read_project_run_events`, `list_instructions`, `read_instruction` respectively. Pass the target as `id`; providers receive no token.
 

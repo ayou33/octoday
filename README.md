@@ -82,6 +82,6 @@ pnpm octoday dev
 
 ## 深入了解
 
-[运行与配置](docs/configuration.md) · [任务、流水线与上下文](docs/task-workflows.md) · [开发与 HTTP 接口](docs/development.md)
+[运行与配置](docs/configuration.md) · [任务、流水线与上下文](docs/task-workflows.md) · [开发与 HTTP 接口](docs/development.md) · [架构与模块](docs/FEATURES.md)
 
 工作台内的「帮助」也可以按功能搜索操作步骤和常见问题。

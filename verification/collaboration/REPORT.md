@@ -1,7 +1,7 @@
 # 迭代协作 · 技术验证记录
 
 **日期**　2026-12-21  
-**范围**　[迭代协作计划](../../docs/features/iteration-collaboration/plan.md) 第 7 节技术验证 1–4<br>
+**范围**　[迭代协作计划](../../docs/features/iteration-collaboration/README.md) 第 7 节技术验证 1–4<br>
 **约束**　未修改正式业务代码、页面导航、API、生产数据库结构或现有服务；验证实现全部位于 `verification/collaboration/`，使用独立端口、临时数据目录与临时 SQLite 数据库；新增依赖 `sharp@0.35.6` 仅安装在本目录。
 
 ## 运行方式
