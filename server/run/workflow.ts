@@ -976,7 +976,7 @@ export class Workflow {
       ? new ModelApiSession(engine, this.store.modelApiKey(engine.id), run.project.directory, hooks,
           (signal, id, readLocal, page) => this.readContext(run.id, run.stageIndex, id, signal, readLocal, page),
           { files, excluded: excludedPaths.flatMap(({ path, actual }) => [path, actual]) }, systemPrompt)
-      : new EngineSession(engine, executable!, trustedDirectory ?? run.project.directory, this.excludeEnv(run), hooks, sessionWaitSeconds, trustedDirectory)
+      : new EngineSession(engine, executable!, trustedDirectory ?? run.project.directory, this.excludeEnv(run), hooks, sessionWaitSeconds, trustedDirectory, this.store.dataDirectory)
     let agent = connect()
     control.agent = agent
     let resumed = Boolean(useResume && source?.attempt.sessionId)

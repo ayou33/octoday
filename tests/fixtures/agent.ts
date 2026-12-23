@@ -161,6 +161,11 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
   const message = JSON.parse(line)
   const { method, id, params } = message
   if (!method && current) {
+    if (id === 'private-storage') {
+      current.cancelled = message.result?.outcome?.optionId !== 'deny-once'
+      complete()
+      return
+    }
     if (id === 'proposal') {
       if (current.prompt.includes('UNTRACKED_WRITE')) writeFileSync('changed.ts', 'export const changed = true')
       if (current.prompt.includes('ONLY_READ')) {

@@ -3,6 +3,7 @@ import type { Engine } from '../../../shared/contracts.ts'
 import type { GoalImageContent } from '../../../shared/goal-images.ts'
 import type { ApprovalMode } from '../../../shared/engines.ts'
 import { trustArguments } from './directory-trust.ts'
+import { requestsPrivateStorage } from './credential-access.ts'
 import { engineGuides, engineTransports } from '../../../shared/engines.ts'
 import { HttpError } from '../../errors.ts'
 import { array, object, RpcTimeoutError, string } from '../../rpc.ts'
@@ -40,7 +41,9 @@ export class EngineSession {
   sessionId = ''
   lastNativeTurnId?: string
 
-  constructor(config: Engine, executable: string, cwd: string, excludeEnv: string[], hooks: EngineHooks, sessionWaitSeconds?: number, trustedDirectory?: string) {
+  private dataDirectory?: string
+  constructor(config: Engine, executable: string, cwd: string, excludeEnv: string[], hooks: EngineHooks, sessionWaitSeconds?: number, trustedDirectory?: string, dataDirectory?: string) {
+    this.dataDirectory = dataDirectory
     this.config = config
     this.cwd = cwd
     this.hooks = hooks
@@ -271,6 +274,14 @@ export class EngineSession {
       if (update.sessionUpdate === 'user_message_chunk' && object(update.content).type === 'image') {
         update.content = { type: 'image', mimeType: object(update.content).mimeType }
       }
+    }
+    if (wireId !== undefined && requestsPrivateStorage(method, params, this.cwd, this.dataDirectory)) {
+      const request = toInteraction(engineGuides[this.config.provider].name, method, params, interactionId(wireId))
+      if (!request) { this.rpc.unsupported(wireId); return }
+      const choice = request.auto?.deny
+      this.rpc.reply(wireId, choice ? request.answer({ choice }) : request.cancel)
+      this.hooks.emit('system', '自动拒绝授权', { text: '禁止直接访问工作台或浏览器的凭据存储。请使用任务已绑定的资料。' })
+      return
     }
     this.hooks.emit('native', method, params)
     if (wireId !== undefined) {
