@@ -13,7 +13,7 @@ import { ProjectIconField, projectIconPayload } from './ProjectIconField.tsx'
 import type { ProjectIconDraft } from './ProjectIconField.tsx'
 import { normalizeProjectEmoji } from '../../shared/project-icons.ts'
 import { elementTypeGroups, taskElements } from '../../shared/context.ts'
-import type { Account, Iteration, IterationAction, Project, ProjectAction, RecentProjectTasks, Resource, RunGroup } from '../../shared/contracts.ts'
+import type { Account, Iteration, IterationAction, Project, ProjectAction, ProjectHistoryAccess, RecentProjectTasks, Resource, RunGroup } from '../../shared/contracts.ts'
 import { localPlanDate, planPostponementNoteMax, planStatuses } from '../../shared/plans.ts'
 import type { PlanStatus, ScheduledTaskBrief } from '../../shared/plans.ts'
 import type { TaskAttention } from '../../shared/task-review.ts'
@@ -370,6 +370,21 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
       <Check checked={projectEdit.apiFiles !== false} onChange={apiFiles => setProjectEdit({ ...projectEdit, apiFiles })}
         detail={tr('projects.apiAccessHint')}>
         {tr('projects.allowProviderApisToAccessThe')} </Check>
+      <Field label={tr('projects.historyAccess')} detail={tr('projects.historyAccessHint')}>
+        <select value={projectEdit.historyAccess ?? 'summary'} onChange={event => {
+          const historyAccess = event.target.value as ProjectHistoryAccess
+          setProjectEdit({ ...projectEdit, historyAccess, apiHistory: false })
+        }}>
+          <option value="off">{tr('projects.historyOff')}</option>
+          <option value="summary">{tr('projects.historySummary')}</option>
+          <option value="records">{tr('projects.historyRecords')}</option>
+        </select>
+      </Field>
+      <Check checked={projectEdit.historyAccess === 'records' && projectEdit.apiHistory === true}
+        disabled={projectEdit.historyAccess !== 'records'} detail={tr('projects.apiHistoryHint')}
+        onChange={apiHistory => setProjectEdit({ ...projectEdit, apiHistory })}>
+        {tr('projects.apiHistory')}
+      </Check>
       <details className="optional-fields"><DisclosureSummary>{tr('projects.testCommandOptional')}</DisclosureSummary><div className="optional-body"><CommandFields value={projectEdit.testCommand} onChange={testCommand => setProjectEdit({ ...projectEdit, testCommand })} /></div></details>
     </Editor>}
     {projectEdit && pickingDirectory && <DirectoryPicker initial={projectEdit.directory} close={() => setPickingDirectory(false)} select={directory => {

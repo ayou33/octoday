@@ -109,7 +109,7 @@ test('网页登录仅使用已保存凭据在指定站点获取正文，拒绝�
   assert.equal(accepted, 1)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   await writeFile(join(h.project, 'hold-resource.flag'), '')
-  const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, goal: 'read report', start: true })
+  const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, goal: 'read report CHECK_AUTH_SCOPE', start: true })
   await waitForRun(app.api, run.id, 'running', r => !!r.attempts[0][0]?.promptContext)
   assert.equal(accepted, 1)
   const uri = '/runs/' + run.id + '/context/resource%3A' + resource.id
@@ -120,7 +120,7 @@ test('网页登录仅使用已保存凭据在指定站点获取正文，拒绝�
   await unlink(join(h.project, 'hold-resource.flag'))
   await waitForRun(app.api, run.id, 'succeeded')
   const snapshot = JSON.stringify(await app.api('/runs/' + run.id))
-  const stream = await fetch(app.baseUrl + '/api/runs/' + run.id + '/events', { signal: AbortSignal.timeout(5000) })
+  const stream = await app.managerFetch(app.baseUrl + '/api/runs/' + run.id + '/events', { signal: AbortSignal.timeout(5000) })
   const reader = stream.body!.pipeThrough(new TextDecoderStream()).getReader()
   let events = ''
   try {
@@ -130,6 +130,8 @@ test('网页登录仅使用已保存凭据在指定站点获取正文，拒绝�
       events += next.value
     }
   } finally { await reader.cancel() }
+  assert.equal(accepted, 2)
+  assert.ok(events.includes('"source":"snapshot"'))
   assert.ok(!events.includes('Private report 231'))
   assert.ok(events.includes('resource_access') && events.includes('"loginAttempted":true'))
   for (const value of [password, session, 'csrf-fixture']) assert.ok(!(snapshot + events).includes(value))
@@ -177,7 +179,7 @@ test('网页登录仅使用已保存凭据在指定站点获取正文，拒绝�
   await assert.rejects(app.api(context + encodeURIComponent('resource:' + linked.id + ':detail:' + randomUUID())))
   await unlink(join(h.project, 'hold-resource.flag'))
   await waitForRun(app.api, first.id, 'succeeded')
-  const output = await fetch(app.baseUrl + '/api/runs/' + first.id + '/events', { signal: AbortSignal.timeout(5000) })
+  const output = await app.managerFetch(app.baseUrl + '/api/runs/' + first.id + '/events', { signal: AbortSignal.timeout(5000) })
   const chunks = output.body!.pipeThrough(new TextDecoderStream()).getReader()
   let history = ''
   try {
@@ -189,6 +191,8 @@ test('网页登录仅使用已保存凭据在指定站点获取正文，拒绝�
   } finally { await chunks.cancel() }
   assert.ok(!history.includes('Automatic report 832'))
   assert.ok(history.includes('"source":"snapshot"'))
+  assert.ok(history.includes('"basis":"on-demand"'))
+  assert.ok(history.includes('"cacheMiss":"empty"'))
   assert.ok(history.includes('自动拒绝授权'))
   for (const value of [password, session, 'csrf-fixture', 'ready-fixture', 'workbench.sqlite.key']) assert.ok(!history.includes(value))
   for (const [mode, message] of [['cross', '允许范围'], ['reject', '登录未成功'], ['big', '超过'], ['overflow', '超过']]) {

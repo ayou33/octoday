@@ -161,6 +161,11 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
   const message = JSON.parse(line)
   const { method, id, params } = message
   if (!method && current) {
+    if (id === 'restricted-fixture') {
+      current.cancelled = message.result?.outcome?.optionId !== 'one'
+      complete()
+      return
+    }
     if (id === 'private-storage') {
       current.cancelled = message.result?.outcome?.optionId !== 'deny-once'
       complete()
@@ -361,11 +366,50 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
       send({ id: 'proposal', method: 'cursor/create_plan', params: { sessionId, name: '表单改版', plan: '先核对表单，再调整布局' } })
       return
     }
+    if (cursor && prompt.includes('CHECK_CONTEXT_SCOPE')) {
+      void (async () => {
+        const address = prompt.match(/http:\/\/127\.0\.0\.1:\d+\/api\/runs\/[\w-]+\/context/)?.[0]
+        if (!address || !process.env.OCTODAY_CONTEXT_TOKEN || process.env.UNRELATED_API_KEY || process.env.OPENAI_API_KEY) throw new Error('Fixture scope')
+        const headers = { Authorization: 'Bearer ' + process.env.OCTODAY_CONTEXT_TOKEN }
+        const index = await fetch(address, { headers })
+        const records = await index.json() as { id: string; label: string }[]
+        const entry = records.find(row => row.label === 'Scoped resource')!
+        const data = await fetch(address + '/' + encodeURIComponent(entry.id), { headers })
+        if (!(await data.text()).includes('authorized fixture')) throw new Error('Missing body')
+        const base = new URL(address).origin
+        const root = address.slice(0, -'/context'.length)
+        const own = root.split('/').at(-1)!
+        const list = await fetch(root + '/project-runs?stage=0', { headers })
+        const items = (await list.json() as { items: { id: string }[] }).items
+        if (!items.some(item => item.id === own)) throw new Error('History index missing')
+        for (const suffix of ['project-runs/' + own, 'project-runs/' + own + '/events', 'instructions']) {
+          if (!(await fetch(root + '/' + suffix + '?stage=0', { headers })).ok) throw new Error('History unavailable')
+        }
+        for (const target of [base + '/api/preferences', base + '/api/config/accounts', address + '?stage=1',
+          root + '/project-runs', root + '/instructions?stage=1', root + '/project-runs/' + own + '/export?stage=0',
+          base + '/api/runs/other/project-runs?stage=0',
+          base + '/api/runs/other/context']) {
+          if ((await fetch(target, { headers })).status !== 401) throw new Error('Unexpected access')
+        }
+        send({ id: 'restricted-fixture', method: 'session/request_permission', params: { sessionId,
+          toolCall: { title: 'Read', rawInput: { path: '.env.local', password: 'fixture-never-visible' } },
+          options: [{ optionId: 'one', kind: 'allow_once' }, { optionId: 'all', kind: 'allow_always' }, { optionId: 'no', kind: 'reject_once' }] } })
+      })()
+      return
+    }
     if (cursor && existsSync('hold-resource.flag')) {
       const timer = setInterval(() => {
         if (existsSync('hold-resource.flag')) return
         clearInterval(timer)
-        if (existsSync('check-private-storage.flag')) requestPrivateStorage()
+        if (prompt.includes('CHECK_AUTH_SCOPE')) {
+          const endpoint = prompt.match(/http:\/\/127\.0\.0\.1:\d+\/api\/runs\/[\w-]+\/context\/resource%3A[\w-]+\?stage=0/)?.[0]
+          if (!endpoint) throw new Error('Missing bound resource')
+          void fetch(endpoint, { headers: { Authorization: 'Bearer ' + process.env.OCTODAY_CONTEXT_TOKEN } })
+            .then(response => response.json()).then((doc: { content: string; access: { source: string } }) => {
+              if (!doc.content.includes('Private report 231') || doc.access.source !== 'snapshot') throw new Error('Missing authenticated snapshot')
+              complete()
+            })
+        } else if (existsSync('check-private-storage.flag')) requestPrivateStorage()
         else complete()
       }, 30)
       return

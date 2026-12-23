@@ -1,6 +1,9 @@
+import { resourceRecommendations } from './resource-selection.ts'
+import { requiresAuthentication } from '../../shared/task-context.ts'
 import { instructionMessage } from '../../shared/instructions.ts'
 import { proposalGuidance } from '../../shared/proposal.ts'
 import { withReadOnlyBoundary } from '../../shared/read-only.ts'
+import { historyGuidance } from '../prompts/catalog.ts'
 import { requirePromptTemplate, promptBody, promptInstructions } from '../prompts/templates.ts'
 import type { PromptTemplateSnapshot } from '../../shared/prompt-templates.ts'
 import { explicitTaskTitle, taskFields, taskTypeDefinition, taskTypeLabel } from '../../shared/context.ts'
@@ -109,11 +112,18 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
     delegation && `### 子 Agent 协作\n${delegation}`,
     stage.kind === 'agent' && !(standaloneQuestion && defaultHandoff) && `### 交接记录\n${promptInstructions('handoff-guidance', handoffGuide)}`,
   ].filter(Boolean).join('\n\n')
-  const contextUrl = `${origin}/api/runs/${encodeURIComponent(run.id)}/context`
+  const runUrl = `${origin}/api/runs/${encodeURIComponent(run.id)}`
+  const contextUrl = `${runUrl}/context`
+  const localHistory = !apiExecutor && !desktop && run.project.historyAccess !== 'off'
   const contextIndex = `${contextUrl}?stage=${run.stageIndex}`
   const entryLink = (id: string) => apiExecutor ? `使用 read_context 读取 ${id}` : `${contextUrl}/${encodeURIComponent(id)}?stage=${run.stageIndex}`
   const selected = new Set((stage.allResources ? run.extraResourceIds ?? [] : stageResourceIds(stage, run)).map(id => 'resource:' + id))
-  for (const source of sources) if (source.critical) selected.add(source.id)
+  const reasons = resourceRecommendations(run, stage)
+  const protectedIds = new Set(run.resources.filter(requiresAuthentication).map(item => 'resource:' + item.id))
+  const relevant = (id: string) => reasons.has(id) || (!protectedIds.has(id) && !!matches?.get(id)?.score)
+  for (const item of sources) {
+    if (reasons.get(item.id) === 'explicit' || (item.critical && relevant(item.id))) selected.add(item.id)
+  }
   const bases = new Set(run.reviewItems?.flatMap(item => item.resourceId ? ['resource:' + item.resourceId] : []))
   for (const item of sources) if (bases.has(item.id) && item.disposition !== 'on-demand') selected.add(item.id)
   const inactive = new Set(run.resources.filter(retired).map(item => 'resource:' + item.id))
@@ -125,7 +135,7 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
     baseline: eligible(rankSources(sources, focus, selected, baseline)).slice(0, 5), adaptive: candidates.slice(0, 5),
   } : undefined
   const limits = sourceBudgets(ranked)
-  const details = new Map(ranked.map(({ source, reason }) => [source.id, [source.critical && '关键资料', bases.has(source.id) && '验收依据', source.fact, reason,
+  const details = new Map(ranked.map(({ source, reason }) => [source.id, [source.critical && relevant(source.id) && '关键资料', bases.has(source.id) && '验收依据', source.fact, reason,
     source.delayed && '未匹配目标，保留按需入口', source.onlineUnknown && '在线正文版本未核实'].filter(Boolean).join(' · ')]))
   const sourceById = new Map(sources.map(source => [source.id, source]))
   const guides = new Map(agentGuides(run).map(guide => [guide.id, guide]))
@@ -179,6 +189,7 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
       ? compactEntries(scopedSources.map(source => ({ id: source.id, text: entryLine({ id: source.id, label: source.name, value: '' }),
         status: sourceDisposition(source, 240) })), run.iteration ? 1050 : 2100, facts)
       : JSON.stringify(scopedSources.map(({ id, reference, disposition, delayed, onlineUnknown, evidence, ...source }) => {
+        if (source.critical && !relevant(id)) delete source.critical
         const sourceTextLimit = limits.get(id) ?? 0
         facts.set(id, sourceDisposition({ id, reference, disposition, ...source }, sourceTextLimit))
         if (reference || source.content.length <= sourceTextLimit) return apiExecutor ? { ...source, contextId: id } : source
@@ -221,10 +232,11 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
     ...items.map(entry => entry.value),
   ].join('\n\n') : ''
   const resourceGuide = sources.length && prompt('resource-guidance')
-  const priorities = ranked.filter(row => !inactive.has(row.source.id) && (row.pinned || row.reason)).slice(0, 4)
+  const priorities = ranked.filter(({ source, pinned, reason }) => !inactive.has(source.id) &&
+    (protectedIds.has(source.id) || source.critical ? relevant(source.id) : pinned || reason)).slice(0, 4)
   const factsToCheck = ranked.filter(row => row.source.fact && row.source.disposition !== 'on-demand')
   const critical = [
-    ...sources.filter(item => item.critical).map(item => ({ id: item.id, label: item.name })),
+    ...sources.filter(item => item.critical && (relevant(item.id) || item.readError)).map(item => ({ id: item.id, label: item.name })),
     ...scopeItems.filter(item => item.critical && item.status === 'unavailable'),
   ]
   const indexGuide = [
@@ -232,10 +244,12 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
       factsToCheck.slice(0, 12).map(({ source }) => JSON.stringify(source.name) + ' · ' + source.fact).join('\n'),
     critical.length && '关键资料 · ' + critical.map(item => JSON.stringify(item.label) + '（' + item.id + '）').join('、') +
       '。涉及这些资料时优先通过本轮入口核对原文，无法核对时说明缺口及其对交付的影响。',
-    sources.some(source => run.resources.some(r => source.id === 'resource:' + r.id && r.accountId && r.fetch)) &&
-      '已绑定账户的在线要素只按需读取。任务涉及该要素时直接使用本轮资料入口，工作台负责认证。返回的 access 说明认证方式与正文来源，详情引用可作为同一入口的资料 ID 读取。按需翻页，区分网页正文分页与网站实际记录总数。不要直连受保护页面或自行查找、解密、转用凭据。失败时说明缺口，不向用户索取密码。',
+    sources.some(source => protectedIds.has(source.id)) &&
+      '已绑定账户的在线要素只按需读取。目录收录或上轮读取不要求本轮核对。仅当当前目标需要其中的信息时使用资料入口，未推荐的授权资料也可按需读取。工作台负责认证。已有足够证据时停止翻页。返回的 access 说明认证方式与正文来源，详情引用可作为同一入口的资料 ID 读取。按需翻页，区分网页正文分页与网站实际记录总数。不要直连受保护页面或自行查找、解密、转用凭据。失败时说明缺口，不向用户索取密码。',
     sources.some(item => item.url || item.onlineUnknown) &&
       '未绑定账户的在线资料正文读取失败或不足时，从本轮资料或按需详情获取原始地址，保留定位参数，尝试使用已授权的原生工具或 MCP 服务核对。仅获得链接不代表已读取正文，缺少权限时请说明，不要绕过授权。',
+    !apiExecutor && !desktop && '本机资料请求仅向本轮工作台地址发送 Authorization 请求头，值为 Bearer 加空格及环境变量 OCTODAY_CONTEXT_TOKEN 的值。请在本机进程内读取变量并构造请求，不打印凭证，不跟随重定向，不发送给其他目标。',
+    localHistory && `项目历史沿用上述认证，仅 GET ${runUrl}/ 下的 project-runs、project-runs/{id}、project-runs/{id}/events、instructions、instructions/{id}，ID 需 URL 编码，均带 ?stage=${run.stageIndex}。任务列表可按 query、status、iterationId、executor、archived、from、to 筛选，事件可按 stageIndex、attempt、kinds 筛选。${historyGuidance}`,
     prompt(apiExecutor ? 'api-context-index' : 'local-context-index', { index: contextIndex, stage: String(run.stageIndex) }),
     priorities.length && '建议优先核对（按需读取，资料名称仅供定位）\n' + priorities.map(({ source }) =>
       JSON.stringify(source.name) + ' · ' + source.id).join('\n'),
@@ -262,7 +276,7 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
     for (const { id, label } of entries) {
       const source = sourceById.get(id)
       const link = !id.startsWith('experience:')
-      rows.set(id, { id, label, ...(source?.conflict && { conflict: true }), ...(source?.critical && { critical: true }), ...(link && { link: true }),
+      rows.set(id, { id, label, ...(source?.conflict && { conflict: true }), ...(source?.critical && (!protectedIds.has(id) || relevant(id)) && { critical: true }), ...(link && { link: true }),
         status: source?.readError ? 'unavailable' : facts.get(id) ?? (index && link ? 'on-demand' : 'omitted'),
         ...(details.get(id) && { detail: details.get(id) }),
         ...(source?.readError && { detail: '正文未读到，可查看原资料入口' }) })
@@ -305,7 +319,7 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
     const project = new Map<string, PromptContextStatus>()
     const iteration = new Map<string, PromptContextStatus>()
     const used = new Set<string>()
-    const hasIndex = !!(compact || sources.length || critical.length || hasLongBackground)
+    const hasIndex = !!(localHistory || compact || sources.length || critical.length || hasLongBackground)
     const text = prompt(testLogs !== undefined ? 'task-test' : 'task-fresh', {
       title: titleSection || '', guides: guideSection || '', experiences: experienceText(experiences),
       resourceGuide: resourceGuide || '', project: renderScope('project', compact, project), iteration: renderScope('iteration', compact, iteration),

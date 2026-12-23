@@ -63,6 +63,7 @@ export function initializeStorage(store: Store) {
     );
     CREATE INDEX IF NOT EXISTS summary_by_archive ON run_summaries(archived, updated_at DESC, id DESC);
     CREATE INDEX IF NOT EXISTS summary_by_project ON run_summaries(archived, project_id, updated_at DESC, id DESC);
+    CREATE INDEX IF NOT EXISTS summary_project_history ON run_summaries(project_id, updated_at DESC, id DESC);
     CREATE INDEX IF NOT EXISTS summary_by_iteration ON run_summaries(archived, project_id, iteration_id, updated_at DESC, id DESC);
     CREATE INDEX IF NOT EXISTS summary_by_iteration_only ON run_summaries(archived, iteration_id, updated_at DESC, id DESC);
     CREATE INDEX IF NOT EXISTS summary_scopes ON run_summaries(project_id, iteration_id, project_name, iteration_name);

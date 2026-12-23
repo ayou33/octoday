@@ -4,6 +4,15 @@ import { focusedExcerpt, legacyType, rankSources, sourceBudgets, taskFocus } fro
 import { taskTypeGroups, taskTypeLabel } from '../shared/context.ts'
 import { preferencesSchema } from '../server/preferences.ts'
 
+test('排查和实现分析不自动要求修复，明确修复和任务类型仍优先', () => {
+  const focus = (goal: string) => taskFocus({ goal, brief: '', title: '' }, '修复上轮故障')
+  assert.equal(focus('排查集卡活动的预载策略与实施逻辑').type, undefined)
+  assert.match(focus('排查加载异常').hint, /排查原因/)
+  assert.match(focus('分析当前预载实现').hint, /分析现有实现/)
+  assert.equal(focus('排查并修复加载异常').type, 'bugfix')
+  assert.equal(focus('继续排查加载异常').type, undefined)
+})
+
 test('业务调整可选为默认类型，关联专用指引、需求和验收资料', () => {
   const type = 'business-change'
   assert.equal(taskTypeLabel(type), '业务调整')

@@ -1,3 +1,5 @@
+import { redact } from '../security.ts'
+import { historyParams, historyRoute } from '../project-history/http.ts'
 import { changeStrategy } from '../run/strategy.ts'
 import { taskQuality } from '../run/quality.ts'
 import { taskTrail } from '../run/task-trail.ts'
@@ -691,6 +693,11 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     return send(res, await inspectEngine(engine, cwd, store.listConfig('accounts').map(account => account.secretEnv), project?.id))
   }
   if (section === 'runs') {
+    if (req.method === 'GET' && historyRoute(parts)) {
+      const { stage, request } = historyParams(parts, url.searchParams)
+      const key = req.headers.authorization?.slice(7) ?? ''
+      return send(res, workflow.readProjectHistory(id, stage, key, request))
+    }
     if (id && action && (req.method === 'PUT' || req.method === 'POST') &&
       !['archive', 'unarchive', 'preview-template'].includes(action)) workflow.requireActiveRun(id)
     if (id && !requestId && action === 'attention-resolution' && req.method === 'PUT') {
@@ -853,7 +860,10 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     if (id && req.method === 'GET' && action === 'context') {
       const stage = z.coerce.number().int().min(0).parse(url.searchParams.get('stage') ?? 0)
       const page = z.coerce.number().int().min(1).parse(url.searchParams.get('page') ?? 1)
-      return send(res, await workflow.readContext(id, stage, requestId, undefined, undefined, page))
+      const result = await workflow.readContext(id, stage, requestId, undefined, undefined, page)
+      const key = req.headers.authorization?.slice(7)
+      if (key?.startsWith('odt_') && !workflow.acceptsContextKey(id, stage, key)) throw HttpError.coded(401, 'local_only')
+      return send(res, redact(result))
     }
     if (id && req.method === 'GET' && !action) {
       const compact = url.searchParams.get('view') === '1'

@@ -26,6 +26,7 @@ const categories: Partial<Record<TaskType, string[]>> = {
   'business-change': ['需求', '验收', '开发约定'],
   verification: ['验收', '测试'], development: ['需求', '开发约定'], refactor: ['规范', '开发约定'],
 }
+const genericTerms = new Set('列表 清单 文档 说明 资源 资料 页面 信息 数据 记录 查看 核对 调整 排查 分析 需求 相关 逻辑 list report docs data'.split(' '))
 const noise = new Set('一下 看下 这个 任务 当前 继续 之前 需要 相关 进行 问题 还有 剩下 下的 其他 保持 不变 修复 优化 实现 根据'.split(' '))
 
 function keywords(input: string) {
@@ -70,14 +71,20 @@ export function legacyType(goal: string) {
 function intents(goal: string) {
   const positive = goal.replace(/(?:不要|不用|无需|不必|禁止|不允许|暂不|不做|别|不再|不)(?:再|做|进行|去)?(?:修复|排查|验证|验收|复测|实现|新增|重构|联调|对接接口|迁移|优化性能|还原界面|业务调整|调整|修改|变更|更改)/g, ' ')
   const actions = positive.replace(/(?:现有|当前|已有|分析|检查|查看)实现|实现(?:方式|方案|原理|细节|逻辑|代码|情况)/g, ' ')
-  const types = signals.filter(([, pattern]) => pattern.test(actions)).map(([type]) => type)
+  const investigation = /排查|排障|定位原因|分析原因|为什么|原因分析/.test(actions)
+  const analysis = /(?:分析|梳理|解释|查看|了解)[^，。；\n]*(?:实现|逻辑|策略|机制|流程)/.test(positive)
+  const types = signals.filter(([type, pattern]) => {
+    if (type === 'bugfix' && (investigation || analysis) && !/修复|解决|修正|修好/.test(actions)) return false
+    if (type === 'development' && (investigation || analysis) && !/新增|开发功能|添加功能/.test(actions)) return false
+    return pattern.test(actions)
+  }).map(([type]) => type)
   const visual = visualPattern.test(positive)
   if (visual && !types.includes('design')) types.push('design')
   const first = /^(?:请|先|只需|仅需|只|仅|帮我|\s)*(?:验证|复测|验收|回归测试)/.test(positive) ? 'verification'
     : types.includes('development') && !/如何实现/.test(positive)
       && !types.some(type => ['requirements', 'feasibility', 'bugfix', 'migration', 'refactor', 'business-change'].includes(type)) ? 'development'
     : types[0]
-  return { first, types, visual }
+  return { first, types, visual, investigation, analysis }
 }
 
 export function shortFollow(goal: string) {
@@ -89,7 +96,7 @@ export function taskFocus(run: Pick<Run, 'taskType' | 'goal' | 'title' | 'hasCus
   const follow = shortFollow(goal)
   const previous = follow ? priorGoal : undefined
   const current = intents(goal)
-  const inherited = !current.first && previous ? intents(previous) : undefined
+  const inherited = !current.first && !current.investigation && !current.analysis && previous ? intents(previous) : undefined
   const active = inherited ?? current
   const type = run.taskType || active.first
   const secondary = run.taskType ? [] : active.types.filter(item => item !== type)
@@ -117,14 +124,21 @@ export function taskFocus(run: Pick<Run, 'taskType' | 'goal' | 'title' | 'hasCus
     : follow ? '核对前文指代、已确认决定和未完成项，保留无关行为'
     : /^(分析|看下|看看|解释|评估)|如何|有什么建议/.test(goal) ? '核对是否仅需分析或建议' : ''
   const visualHint = active.visual && !run.taskType && '涉及视觉或动效，核对目标状态与实际渲染，未实测时注明'
-  const hint = [!run.taskType && type && (inherited ? '结合上轮目标推测为' : '推测为') + taskTypeLabel(type),
+  const diagnostic = !run.taskType && !type && (current.investigation ? '排查原因，区分现象、证据和推断'
+    : current.analysis ? '分析现有实现，说明执行路径和适用条件' : '')
+  const hint = [diagnostic, !run.taskType && type && (inherited ? '结合上轮目标推测为' : '推测为') + taskTypeLabel(type),
     secondary.length && '同时涉及' + secondary.map(taskTypeLabel).join('、'), visualHint, boundary].filter(Boolean).join('。')
   const relevant = [type, ...secondary].flatMap(item => item && Object.hasOwn(categories, item) ? categories[item as TaskType] ?? [] : [])
   const stageCategories = intents(stageName).types.flatMap(item => categories[item] ?? [])
   if (/测试|验收/.test(stageName)) stageCategories.push('测试', '验收')
   if (/设计/.test(stageName)) stageCategories.push('设计')
   if (/接口/.test(stageName)) stageCategories.push('接口')
-  return { type, secondary, hits, aliasHit, hint, categories: [...new Set(relevant)], stageCategories,
+  const subjectTerms = terms.filter(term => !genericTerms.has(term))
+  const subjectHit = (text: string) => {
+    const lower = text.toLowerCase()
+    return subjectTerms.some(term => lower.includes(term))
+  }
+  return { type, secondary, hits, subjectHit, aliasHit, hint, categories: [...new Set(relevant)], stageCategories,
     phrase: (name: string) => name.trim().length >= 3 && input.includes(name.trim().toLowerCase()) }
 }
 

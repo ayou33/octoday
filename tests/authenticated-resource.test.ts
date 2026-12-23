@@ -29,10 +29,14 @@ test('快照按尝试隔离，尊重凭据轮换、撤销、时效和 no-store',
       'Cache-Control': noStore ? 'no-store' : 'private' } })
   })
   const attempt = {}
+  const misses: (string | undefined)[] = []
   const read = (owner = attempt, page = 1) => authenticatedPage({
     owner, account, resource, page, signal: new AbortController().signal, linked: new Map(), directory: process.cwd(),
     authorize: () => { if (!token) throw new Error('revoked'); return token },
-    audit: event => assert.doesNotMatch(JSON.stringify(event), /test-token|正文/),
+    audit: event => {
+      misses.push(event.cacheMiss)
+      assert.doesNotMatch(JSON.stringify(event), /test-token|正文/)
+    },
   })
   await read()
   assert.equal((await read(attempt, 2)).access.source, 'snapshot')
@@ -54,6 +58,7 @@ test('快照按尝试隔离，尊重凭据轮换、撤销、时效和 no-store',
   await read()
   await read()
   assert.equal(calls, 7)
+  assert.deepEqual(misses, ['empty', undefined, 'empty', 'changed', undefined, 'empty', 'expired', 'empty', 'policy'])
 })
 
 test('关联详情要求明确授权的同源只读路径和单个记录标识', () => {

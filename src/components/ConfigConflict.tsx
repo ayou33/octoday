@@ -7,6 +7,7 @@ import type { ConfigKind, Entity } from '../../shared/contracts.ts'
 import { Dialog } from './ui.tsx'
 
 const names: Record<string, string> = {
+  get historyAccess() { return tr('projects.historyAccess') }, get apiHistory() { return tr('projects.apiHistory') },
   get name() { return tr('components.name') }, get directory() { return tr('components.projectDirectory') }, get description() { return tr('projects.resourceDescription') }, get context() { return tr('projects.projectContext') }, get schedule() { return tr('components.iterationSchedule') },
   get icon() { return tr('projects.projectIcon') }, get apiFiles() { return tr('components.apiFileAccess') }, get testCommand() { return tr('projects.testCommand') }, get stages() { return tr('components.pipelineStages') }, get value() { return tr('components.resourceContent') }, get prompt() { return tr('components.instructions') },
   get category() { return tr('projects.resourceType') }, get kind() { return tr('components.source') }, get accountId() { return tr('components.account') }, get apiShare() { return tr('components.sharingScope') }, get fetch() { return tr('components.readMode') },

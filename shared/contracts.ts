@@ -17,6 +17,7 @@ export type Catalog = { [K in Exclude<ConfigKind, 'plan-items' | 'plan-day-marks
   skills?: Skill[]; skillSources?: SkillSourceStatus[]
 }
 export type Project = Entity<'projects'>
+export type ProjectHistoryAccess = NonNullable<Project['historyAccess']>
 export type ProjectAction = z.infer<typeof projectActionSchema>
 export type PlanItem = Entity<'plan-items'>
 export type PlanDayMarks = Entity<'plan-day-marks'>

@@ -7,7 +7,8 @@ import { releaseAuthenticatedPages } from '../resources/authenticated.ts'
 import { recordAccess } from '../../shared/task-quality.ts'
 import { mayWrite, parallelCheck, scheduling, trackOverlap, type Execution } from './scheduling.ts'
 import { previewDraft } from './draft-preview.ts'
-import { randomUUID } from 'node:crypto'
+import { redact, redactText } from '../security.ts'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { apiAgentInstructions, requirePromptTemplate, runPromptTemplates } from '../prompts/templates.ts'
 import { promptTemplateError } from '../../shared/prompt-templates.ts'
 import type { PromptTemplateSnapshot, PromptTemplateTrial } from '../../shared/prompt-templates.ts'
@@ -31,6 +32,7 @@ import type { PlanStatus, PlanScheduleChange, TaskPlanSnapshot } from '../../sha
 import { findExecutable } from '../executors/local/discovery.ts'
 import { compatibleSession, saveHandoff, stamp } from './continuation-context.ts'
 import { forkSource } from './conversation-branches.ts'
+import { sensitiveToolEvent } from '../executors/local/credential-access.ts'
 import { EngineSession } from '../executors/local/session.ts'
 import { DirectoryTrustRequired } from '../executors/local/directory-trust.ts'
 import { engineGuides, type Provider } from '../../shared/engines.ts'
@@ -55,6 +57,7 @@ import { defaultSkillCatalog, SkillCatalog } from '../skills.ts'
 
 import { contextDifference as storeContextDifference, contextSnapshot, latestContext, normalizeTask, planRun, requireActiveRun as storeActiveRun, requireEditableRun as storeEditableRun, requireRun as storeRun, requireUnarchivedRun as storeUnarchivedRun, taskIteration as storeTaskIteration } from './workflow-plan.ts'
 import { effectiveApiRun, preparePrompts, readRunContext } from './workflow-context.ts'
+import { historyReader } from '../project-history/service.ts'
 import { instructionPromptText, instructionSnapshot, taskInstructionSnapshot } from './instructions.ts'
 import type { InstructionSnapshot } from '../../shared/instructions.ts'
 import { hasLocalExperienceContext, saveCorrection } from '../project-experiences.ts'
@@ -90,6 +93,22 @@ type DispatchBinding = {
 type BindDispatch = (store:Store,input:Dispatch)=>DispatchBinding|undefined
 
 export class Workflow {
+  private contextKeys = new WeakMap<Attempt, string>()
+
+  acceptsContextKey(id: string, stage: number, key: string) {
+    const control = this.active.get(id)
+    if (!control || control.abort.signal.aborted || control.run.stageIndex !== stage) return false
+    const attempt = control.run.attempts[stage]?.at(-1)
+    return attempt?.status === 'running' && this.contextKeys.get(attempt) === key
+  }
+
+  readProjectHistory(id: string, stage: number, key: string, request: unknown) {
+    const control = this.active.get(id)
+    if (!control) throw HttpError.coded(401, 'local_only')
+    return historyReader(this.store, { run: control.run, api: false,
+      active: () => this.acceptsContextKey(id, stage, key) })(request)
+  }
+
   private active = new Map<string, Control>()
   private closing = false
   readonly store: Store
@@ -578,7 +597,7 @@ export class Workflow {
     }
     const result = await buildHandoffExport(run, context, source, includeSensitive)
     this.requireUnarchivedRun(id)
-    return result
+    return redact(result)
   }
 
   updatePrompt(id: string, stageIndex: number, text: string | null, revision?: number) {
@@ -683,13 +702,13 @@ export class Workflow {
         followups, unconfirmed }
     }
     run.durationMs = this.runDuration(run)
-    run.error = error
+    run.error = error && redactText(error)
     run.pending = []
     run.queuedFollowups = undefined
     run.sendingFollowup = undefined
     if (run.sessionWait) run.sessionWait = null
     const attempt = run.attempts[run.stageIndex]?.at(-1)
-    if (attempt?.status === 'running') Object.assign(attempt, { status, endedAt: time(), error })
+    if (attempt?.status === 'running') Object.assign(attempt, { status, endedAt: time(), error: run.error })
     this.save(run, status)
     if (error) this.store.append(run, 'system', '执行说明', { text: error })
   }
@@ -736,7 +755,7 @@ export class Workflow {
               try { attempt.output = await this.runAgent(control, stage, attempt, templates, logs) }
               catch (error) {
                 abort.signal.throwIfAborted()
-                attempt.analysisError = errorMessage(error)
+                attempt.analysisError = redactText(errorMessage(error))
                 this.store.append(run, 'system', '测试解读失败', { text: attempt.analysisError })
               }
             }
@@ -770,6 +789,7 @@ export class Workflow {
           }
           this.save(run, 'running')
         } finally {
+          this.contextKeys.delete(attempt)
           releaseAuthenticatedPages(attempt)
           const agent = control.agent
           control.agent = undefined
@@ -786,7 +806,7 @@ export class Workflow {
       }
     } catch (error) {
       if (abort.signal.aborted) this.endRun(run, this.closing ? 'interrupted' : 'stopped')
-      else this.endRun(run, 'failed', errorMessage(error))
+      else this.endRun(run, 'failed', redactText(errorMessage(error)))
     } finally {
       if (control.stopTimer) clearTimeout(control.stopTimer)
     }
@@ -802,7 +822,7 @@ export class Workflow {
       const attempt = current?.attempts[current.stageIndex].at(-1)
       if (current && attempt?.proposal?.id === proposalId && !attempt.implementationRunId) {
         attempt.proposal.state = 'failed'
-        attempt.implementationError = errorMessage(error)
+        attempt.implementationError = redactText(errorMessage(error))
         this.save(current)
       }
     }
@@ -871,6 +891,7 @@ export class Workflow {
     let tail = ''
     this.store.append(run, 'system', '测试命令', { text: [command.program, ...command.args].map(arg => JSON.stringify(arg)).join(' ') })
     const child = new CommandProcess({ ...command, cwd: run.project.directory, excludeEnv: this.excludeEnv(run) }, (stream, text) => {
+      text = redactText(text)
       tail = `${tail}[${stream}] ${text}`.slice(-18_000)
       this.store.appendOutput(run, 'test_output', stream, { text })
     })
@@ -927,9 +948,12 @@ export class Workflow {
     abort.signal.throwIfAborted()
     const { freshAssembly, resumePrompt, resumeContext, useResume, parent, source, fork, history, entries, shareHandoff, experiences } = prepared
     this.store.append(run, 'system', isApiExecutor(engine) ? '连接 API' : '连接 Agent', { text: engine.name })
+    const hiddenTools = new Set<string>()
     const hooks: EngineHooks = {
       emit: (kind, name, data) => {
         if (kind === 'agent_item') control.approvedPlan?.evidence?.observe(name, data)
+        if ((kind === 'native' || kind === 'agent_item') &&
+          sensitiveToolEvent(hiddenTools, name, object(data), run.project.directory, this.store.dataDirectory)) return
         if (kind === 'agent_text' || kind === 'agent_item') attempt.historyChars = (attempt.historyChars ?? 0) + (JSON.stringify(data)?.length ?? 0)
         if (name === '写入授权已拒绝' || name === '自动拒绝授权') {
           attempt.acceptance = { status: 'blocked', message: '执行中有授权请求被拒绝，请核对目标完成情况' }
@@ -944,7 +968,7 @@ export class Workflow {
         if (request.purpose === 'proposal' && !run.templateName && !run.readOnly && engine.mode === 'agent') {
           control.proposalEvidence = { id: request.id, evidence: new PlanEvidence(run.project.directory, abort.signal) }
         }
-        run.pending = [...run.pending.filter(item => item.id !== request.id), request]
+        run.pending = [...run.pending.filter(item => item.id !== request.id), redact(request)]
         this.syncWaiting(run)
       },
       resolved: id => {
@@ -977,11 +1001,15 @@ export class Workflow {
     const files = isApiExecutor(engine) && usesProjectFiles(apiRun.project, apiRun)
     const systemPrompt = isApiExecutor(engine) ? apiAgentInstructions(templates['api-agent'], { files, readOnly: engine.mode !== 'agent' }) : undefined
     let trustedDirectory: string | undefined
+    const contextKey = isApiExecutor(engine) ? undefined : 'odt_' + randomBytes(32).toString('hex')
+    if (contextKey) this.contextKeys.set(attempt, contextKey)
     const connect = () => isApiExecutor(engine)
       ? new ModelApiSession(engine, this.store.modelApiKey(engine.id), run.project.directory, hooks,
           (signal, id, readLocal, page) => this.readContext(run.id, run.stageIndex, id, signal, readLocal, page),
-          { files, excluded: excludedPaths.flatMap(({ path, actual }) => [path, actual]) }, systemPrompt)
-      : new EngineSession(engine, executable!, trustedDirectory ?? run.project.directory, this.excludeEnv(run), hooks, sessionWaitSeconds, trustedDirectory, this.store.dataDirectory)
+          { files, excluded: excludedPaths.flatMap(({ path, actual }) => [path, actual]), dataDirectory: this.store.dataDirectory }, systemPrompt,
+          historyReader(this.store, { run, api: true, active: () => this.active.get(run.id) === control &&
+            !abort.signal.aborted && run.attempts[run.stageIndex]?.at(-1) === attempt && attempt.status === 'running' }))
+      : new EngineSession(engine, executable!, trustedDirectory ?? run.project.directory, this.excludeEnv(run), hooks, sessionWaitSeconds, trustedDirectory, this.store.dataDirectory, contextKey)
     let agent = connect()
     control.agent = agent
     let resumed = Boolean(useResume && source?.attempt.sessionId)
@@ -1099,7 +1127,7 @@ export class Workflow {
       const response = await agent!.prompt(prompt, images).finally(() => {
         if (control.steering?.size) return Promise.allSettled(control.steering)
       })
-      const output = saveHandoff(attempt, response)
+      const output = saveHandoff(attempt, redactText(response))
       if (isPolicyBlock(output)) {
         delete attempt.handoff
         throw new Error(output.trim())

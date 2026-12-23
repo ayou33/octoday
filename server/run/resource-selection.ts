@@ -1,5 +1,22 @@
-import type { Resource } from '../../shared/contracts.ts'
-import type { TaskFocus } from './task-focus.ts'
+import { taskFocus, type TaskFocus } from './task-focus.ts'
+import type { Run, StageSnapshot, Resource } from '../../shared/contracts.ts'
+
+// Selection only describes current-turn relevance. Never use it to grant or deny access.
+export function resourceRecommendations(run: Run, stage: StageSnapshot, items = run.resources) {
+  const explicit = new Set(run.extraResourceIds)
+  if (!stage.allResources) for (const id of stage.resourceIds) explicit.add(id)
+  for (const item of run.reviewItems ?? []) if (item.resourceId) explicit.add(item.resourceId)
+  const focus = taskFocus(run.continuation && run.goal?.trim()
+    ? { goal: run.goal, title: '', brief: '' } : run)
+  const reasons = new Map<string, 'explicit' | 'matched'>()
+  for (const item of items) {
+    const key = 'resource:' + item.id
+    if (explicit.has(item.id)) reasons.set(key, 'explicit')
+    else if ([item.name, item.module, ...(item.tags ?? [])].some(value =>
+      value && (focus.phrase(value) || focus.subjectHit(value) || focus.aliasHit(value)))) reasons.set(key, 'matched')
+  }
+  return reasons
+}
 
 export type Match = { score: number; reason: string }
 

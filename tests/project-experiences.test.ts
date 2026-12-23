@@ -647,7 +647,7 @@ test('自动类型的负反馈仅抑制同类任务，连续短句沿已恢复�
   const root = await completed('按设计稿还原弹窗', { taskType: '' })
   store.db.prepare('INSERT INTO project_experiences VALUES (?, ?, NULL, ?, ?, ?)').run('x', project.id, 'x', root.createdAt,
     JSON.stringify({ id: 'x', text: '核对弹窗间距', revision: 1, status: 'active', projectId: project.id }))
-  for (const goal of ['修复余额异常', '排查支付报错']) {
+  for (const goal of ['修复余额异常', '排查并修复支付报错']) {
     const run = await completed(goal, { taskType: '' })
     const prepared = await preparePrompts(store, origin, run, run.stages[0], AbortSignal.timeout(2000))
     assert.equal(prepared.focusSnapshot.type, 'bugfix')
@@ -658,6 +658,7 @@ test('自动类型的负反馈仅抑制同类任务，连续短句沿已恢复�
   }
   assert.equal(matchingExperiences(store, root).length, 1)
   assert.equal(matchingExperiences(store, { ...root, goal: '修复闪退' }).length, 0)
+  assert.equal(matchingExperiences(store, { ...root, goal: '排查支付报错' }).length, 1)
   const second = await completed('继续第二批', { taskType: '', continuation: { parentId: root.id, mode: 'resume' } })
   second.attempts[0][0].contextMode = 'resume'
   store.saveRun(second)

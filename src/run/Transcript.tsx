@@ -345,17 +345,40 @@ function SystemEventRow({ frame }: { frame: Frame }) {
   const method = textOf(frame.data.method)
   const count = frame.occurrences && <span className="message-count" title={tr('run.occurrences', { count: frame.occurrences })}>x{frame.occurrences}</span>
   const approval = approvalDetail(frame)
+  const sensitive = frame.title === 'sensitive_access' && frame.data
   const audit = frame.title === 'resource_access' && frame.data
   const locale = currentLocale().locale
-  const summary = audit && tr('run.readAudit', {
-    method, source: audit.source === 'snapshot' ? tr('run.cachedPage') : audit.source === 'shared' ? tr('run.sharedPage') : tr('run.networkPage'),
-    login: audit.loginAttempted ? tr('run.loginSubmitted') : tr('run.noLoginSubmitted'),
-    result: audit.outcome === 'success' ? tr('run.readSuccess') : tr('run.readFailed'),
-    page: Number(audit.page).toLocaleString(locale), elapsed: Number(audit.elapsedMs).toLocaleString(locale),
-  })
+  if (frame.title === 'project_history_access') {
+    const { operation, decision, targetId, count: records, bytes } = frame.data
+    const outcome = decision === 'allowed' ? tr('run.historyAllowed')
+      : decision === 'partial' ? tr('run.historyLimited') : tr('run.historyDenied')
+    return <div className="system-event">
+      <span className="system-event-mark" aria-hidden="true"><Activity size={14} /></span>
+      <div className="system-event-body"><strong>{tr('run.historyRead')}</strong>
+        <span>{tr('run.historyResult', { operation: [textOf(operation), textOf(targetId)].filter(Boolean).join(' '),
+          decision: outcome, count: Number(records).toLocaleString(locale), bytes: Number(bytes).toLocaleString(locale) })}</span>{count}
+      </div>
+    </div>
+  }
+  const summary = audit && [
+    audit.basis === 'explicit' ? tr('run.readExplicit') : audit.basis === 'matched' ? tr('run.readMatched')
+      : audit.basis === 'on-demand' ? tr('run.readRequested') : '',
+    audit.cacheMiss === 'expired' ? tr('run.snapshotExpired') : audit.cacheMiss === 'changed' ? tr('run.snapshotChanged')
+      : audit.cacheMiss === 'policy' ? tr('run.snapshotRestricted') : audit.cacheMiss === 'empty' ? tr('run.snapshotEmpty') : '',
+    audit.storage === 'forbidden' && audit.cacheMiss !== 'policy' && tr('run.snapshotRestricted'),
+    tr('run.readAudit', {
+      method, source: audit.source === 'snapshot' ? tr('run.cachedPage') : audit.source === 'shared' ? tr('run.sharedPage') : tr('run.networkPage'),
+      login: audit.loginAttempted ? tr('run.loginSubmitted') : tr('run.noLoginSubmitted'),
+      result: audit.outcome === 'success' ? tr('run.readSuccess') : tr('run.readFailed'),
+      page: Number(audit.page).toLocaleString(locale), elapsed: Number(audit.elapsedMs).toLocaleString(locale),
+    }),
+  ].filter(Boolean).join(' · ')
   return <div className="system-event" data-method={method || undefined}>
     <span className="system-event-mark" aria-hidden="true"><Activity size={14} /></span>
-    <div className="system-event-body"><strong>{audit ? (audit.detail ? tr('run.detailRead') : tr('run.resourceRead')) : frame.title}</strong><span>{summary || approval?.detail || frame.text}</span>{count}
+    <div className="system-event-body"><strong>{audit ? (audit.detail ? tr('run.detailRead') : tr('run.resourceRead')) : sensitive ? tr('run.accessDecision') : frame.title}</strong><span>{sensitive
+      ? tr('run.accessDecisionDetail', { engine: textOf(sensitive.provider), category: sensitive.category === 'secret' ? tr('run.secretAccess') : tr('run.restrictedAccess'),
+        decision: sensitive.decision === 'confirm' ? tr('run.waitRestricted') : sensitive.decision === 'allow-once' ? tr('run.confirmRestricted') : tr('run.declineRestricted') })
+      : summary || approval?.detail || frame.text}</span>{count}
       {!!approval?.fields.length && <dl className="system-event-fields">{approval.fields.map(({ label, value, code }) =>
         <div key={label}><dt>{label}</dt><dd className={code ? 'mono' : undefined}>{value}</dd></div>)}</dl>}
     </div>

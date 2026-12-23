@@ -80,6 +80,7 @@ export const configSchemas = {
     style: z.enum(planMarkStyles), color: z.string().regex(/^#[0-9a-f]{6}$/i, '请选择有效的标记颜色'), notes: notes.optional(),
   })) }),
   projects: z.object({ name, directory: path, description: notes.default(''), context: projectContext.optional(), apiFiles: z.boolean().optional(),
+    historyAccess: z.enum(['off', 'summary', 'records']).optional(), apiHistory: z.boolean().optional(),
     testCommand: testCommand.nullable().default(null), archivedAt: z.iso.datetime().optional(), agentGuide,
     icon: z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('emoji'), emoji: z.string().trim().min(1).max(16)

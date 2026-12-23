@@ -1,4 +1,6 @@
 import { apiAgentInstructions } from '../../prompts/templates.ts'
+import { apiHistoryProtocol } from '../../prompts/catalog.ts'
+import type { HistoryReader } from '../../project-history/service.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import { link, lstat, open, readdir, realpath, rename, rm, stat } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
@@ -7,9 +9,11 @@ import type { GoalImageContent } from '../../../shared/goal-images.ts'
 import type { ApiExecutor, ApiMetrics, FileChange, Interaction } from '../../../shared/contracts.ts'
 import type { ApprovalMode } from '../../../shared/engines.ts'
 import { apiFileLimits } from '../../../shared/prompt-optimizer.ts'
+import { historyToolSchemas, isHistoryTool } from '../../../shared/project-history.ts'
 import { HttpError, errorMessage } from '../../errors.ts'
 import { withinDirectory } from '../../resources/index.ts'
 import type { JsonObject } from '../../rpc.ts'
+import { classifyPath, redact, redactText } from '../../security.ts'
 import { previewText, protectedFilePath } from '../../run/file-preview.ts'
 import type { EngineSession } from '../local/session.ts'
 import type { EngineHooks } from '../local/types.ts'
@@ -28,6 +32,7 @@ const tools = z.discriminatedUnion('tool', [
     content: z.string().max(apiFileLimits.patchBytes), expectedHash }),
   z.object({ tool: z.literal('list_context') }),
   z.object({ tool: z.literal('read_context'), id: z.string().min(1).max(250), path: pathSchema.optional(), page: z.number().int().positive().optional(), ...readRange }),
+  ...historyToolSchemas,
 ])
 type Tool = z.infer<typeof tools>
 type WriteTool = Extract<Tool, { tool: 'write_file' | 'patch_file' }>
@@ -133,11 +138,15 @@ function toolRequests(text: string, deepseek: boolean): Tool[] {
       throw new InvalidToolRequest()
     }
   }
-  return payloads.map(payload => {
+  const requests = payloads.map(payload => {
     const parsed = tools.safeParse(payload)
     if (!parsed.success) throw new InvalidToolRequest('模型返回了未知工具或无效参数')
     return parsed.data
   })
+  if (requests.length > 1 && requests.some(request => isHistoryTool(request.tool))) {
+    throw new InvalidToolRequest('项目历史工具须单独请求')
+  }
+  return requests
 }
 
 export class ModelApiSession implements Session {
@@ -154,20 +163,23 @@ export class ModelApiSession implements Session {
   private cwd: string
   private hooks: EngineHooks
   private readContext: ContextReader
+  private readHistory?: HistoryReader
   private instructions: string
-  private scope: { files: boolean; excluded: string[] }
+  private scope: { files: boolean; excluded: string[]; dataDirectory?: string }
   private writes = new Map<string, { baseline?: string; before?: string; applied: string }>()
   private modelOutputTokens?: number
   readonly metrics: ApiMetrics
 
   constructor(config: ApiExecutor, key: string, cwd: string, hooks: EngineHooks, readContext: ContextReader,
-    scope: { files: boolean; excluded: string[] }, instructions = apiAgentInstructions(undefined, { files: scope.files, readOnly: config.mode !== 'agent' })) {
+    scope: { files: boolean; excluded: string[]; dataDirectory?: string }, instructions = apiAgentInstructions(undefined, { files: scope.files, readOnly: config.mode !== 'agent' }),
+    readHistory?: HistoryReader) {
     this.config = config
     this.key = key
     this.cwd = cwd
     this.hooks = hooks
     this.readContext = readContext
-    this.instructions = instructions
+    this.readHistory = readHistory
+    this.instructions = readHistory ? `${instructions}\n${apiHistoryProtocol}` : instructions
     this.scope = scope
     this.approvalMode = config.approvalMode ?? 'manual'
     this.metrics = { rounds: 0, elapsedMs: 0, measuredRounds: 0, executionLimits: config.executionLimits ?? {} }
@@ -195,6 +207,7 @@ export class ModelApiSession implements Session {
     this.history.push({ user: text })
     const { rounds, totalTokens, inputChars, outputTokens } = this.config.executionLimits ?? {}
     let invalidRequest: InvalidToolRequest | undefined
+    let pendingHistory: Tool | undefined
     for (;;) {
       this.signal.throwIfAborted()
       const reached = rounds !== undefined && this.metrics.rounds >= rounds ? `API 执行已达到 ${rounds} 轮上限`
@@ -208,7 +221,10 @@ export class ModelApiSession implements Session {
           this.history[i] = { tool: item.tool, result: { note: '较早的工具正文已缩减，可按需重新读取' } }
         }
       }
-      const input = this.history.length === 1 ? text : JSON.stringify({ history: this.history })
+      // Authorize at delivery and never cache a history page for replay on later rounds.
+      const history = pendingHistory ? [...this.history, this.historyResult(pendingHistory)] : this.history
+      pendingHistory = undefined
+      const input = history.length === 1 ? text : JSON.stringify({ history })
       if (inputChars !== undefined && input.length > inputChars) {
         throw HttpError.coded(400, 'input_limit', { limit: inputChars })
       }
@@ -256,7 +272,28 @@ export class ModelApiSession implements Session {
         return response
       }
       invalidRequest = undefined
-      for (const tool of requests) await this.executeTool(tool)
+      for (const tool of requests) {
+        if (isHistoryTool(tool.tool)) pendingHistory = tool
+        else await this.executeTool(tool)
+      }
+    }
+  }
+
+  private historyResult(tool: Tool) {
+    const id = randomUUID()
+    const title = tool.tool
+    this.hooks.emit('agent_item', 'tool_call', { id, title, status: 'in_progress' })
+    try {
+      this.signal.throwIfAborted()
+      if (!this.readHistory) throw new HttpError(403, '项目历史读取不可用')
+      const result = redact(this.readHistory(tool))
+      this.hooks.emit('agent_item', 'tool_call_update', { id, title, status: 'completed' })
+      return { tool: title, result }
+    } catch (error) {
+      this.signal.throwIfAborted()
+      const message = error instanceof HttpError ? redactText(error.message) : '项目历史读取失败'
+      this.hooks.emit('agent_item', 'tool_call_update', { id, title, status: 'failed', error: message })
+      return { tool: title, result: { error: message } }
     }
   }
 
@@ -268,12 +305,12 @@ export class ModelApiSession implements Session {
     this.hooks.emit('agent_item', 'tool_call', { id, title, status: 'in_progress' })
     try {
       const result = await this.runTool(tool)
-      this.history.push({ tool: title, result })
+      this.history.push({ tool: redactText(title), result: redact(result) })
       this.hooks.emit('agent_item', 'tool_call_update', { id, title, status: 'completed' })
     } catch (error) {
       this.signal.throwIfAborted()
       const message = errorMessage(error)
-      this.history.push({ tool: title, result: { error: message } })
+      this.history.push({ tool: redactText(title), result: { error: redactText(message) } })
       this.hooks.emit('agent_item', 'tool_call_update', { id, title, status: 'failed', error: message })
     }
   }
@@ -332,7 +369,7 @@ export class ModelApiSession implements Session {
   }
 
   private excluded(path: string) {
-    return this.scope.excluded.some(root => withinDirectory(root, path))
+    return classifyPath(path, this.scope.dataDirectory) !== 'ordinary' || this.scope.excluded.some(root => withinDirectory(root, path))
   }
 
   private async fileBytes(path: string, signal = this.signal) {

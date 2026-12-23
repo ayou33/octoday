@@ -1,6 +1,6 @@
 import { projectStrategy } from './strategy.ts'
 import { learningReport } from './learning.ts'
-import { selectResources } from './resource-selection.ts'
+import { resourceRecommendations, selectResources } from './resource-selection.ts'
 import { effectiveFacts, factConflicts, factNote, retired } from '../../shared/facts.ts'
 import { taskTrail, trailPrompt } from './task-trail.ts'
 import { createHash } from 'node:crypto'
@@ -98,7 +98,8 @@ export async function readRunContext(store: Store, saved: Run, stageIndex: numbe
           return store.readResourcePassword(account, resource)
         },
         audit: event => {
-          if (currentAttempt() === owner) store.append(saved, 'system', 'resource_access', { ...event, resourceId: resource.id })
+          if (currentAttempt() === owner) store.append(saved, 'system', 'resource_access', { ...event, resourceId: resource.id,
+            basis: resourceRecommendations(run, stage, [resource]).get('resource:' + resource.id) ?? 'on-demand' })
         },
       })
       return resource.factStatus ? { ...resolved, fact: factNote(resource, conflicts) } : resolved

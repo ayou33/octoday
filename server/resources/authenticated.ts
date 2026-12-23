@@ -34,6 +34,8 @@ export type AccessAudit = {
   detail: boolean
   outcome: 'success' | 'failed'
   loginAttempted: boolean
+  cacheMiss?: 'empty' | 'expired' | 'changed' | 'policy'
+  storage?: 'allowed' | 'forbidden'
   elapsedMs: number
 }
 
@@ -69,24 +71,31 @@ export async function authenticatedPage(options: {
   const event: AccessAudit = { method: account.type, source: 'network', page, detail: !!detailId, outcome: 'failed', loginAttempted: false, elapsedMs: 0 }
   const cache = attempts.get(owner) ?? new Map<string, Entry>()
   attempts.set(owner, cache)
-  for (const [id, entry] of cache) if (entry.expires <= started) cache.delete(id)
+  let miss: AccessAudit['cacheMiss'] = 'empty'
   // A change of credentials invalidates the body and every derived detail reference.
   const fingerprint = () => createHash('sha256').update(JSON.stringify([resource, account, authorize()])).digest('hex')
   try {
     signal.throwIfAborted()
     const invalidate = (version?: string) => {
       for (const [key, entry] of cache) {
-        if (entry.resourceId === resource.id && entry.version !== version) cache.delete(key)
+        if (entry.resourceId === resource.id && entry.version !== version) {
+          miss = 'changed'
+          cache.delete(key)
+        }
       }
     }
     let root: string
     try { root = fingerprint() }
     catch (error) { invalidate(); throw error }
     invalidate(root)
+    const key = detailId ? root + ':' + detailId : root
+    for (const [id, entry] of cache) if (entry.expires <= started) {
+      if (id === key) miss = 'expired'
+      cache.delete(id)
+    }
     const parent = cache.get(root)
     const detail = detailId && parent?.refs.get(detailId)
     if (detailId && !detail) throw HttpError.coded(403, 'detail_expired')
-    const key = detail ? root + ':' + detailId : root
     const entry = cache.get(key)
     const verify = () => {
       signal.throwIfAborted()
@@ -105,6 +114,7 @@ export async function authenticatedPage(options: {
         if (!oldest) throw HttpError.coded(429, 'service_busy')
         cache.delete(oldest[0])
       }
+      event.cacheMiss = entry ? 'policy' : miss
       const row: Entry = { resourceId: resource.id, version: root, expires: started + lifetime, refs: new Map() }
       cache.set(key, row)
       const link = linkRenderer(resource, account, row.refs, linked, !!detail, entry?.refs)
@@ -116,6 +126,7 @@ export async function authenticatedPage(options: {
         if (document.readError) throw HttpError.coded(502, 'resource_failure', { name: resource.name, detail: document.readError })
         const value = { document, pagination: paginateUrlDocument(document.content), fetchedAt: Date.now() }
         if (cacheOwner(owner, document)) row.snapshot = value
+        event.storage = row.snapshot ? 'allowed' : 'forbidden'
         return value
       })
       try { snapshot = await row.pending }
@@ -129,7 +140,7 @@ export async function authenticatedPage(options: {
     return { ...document, ...section, access: {
       method: account.type === 'form' ? 'web-login' : account.type,
       authenticated: account.type === 'form' ? true : undefined, credentialsApplied: true,
-      source: event.source, fetchedAt: new Date(fetchedAt).toISOString(), page, pageCount: pagination.pages.length,
+      source: event.source, cacheMiss: event.cacheMiss, storage: event.storage, fetchedAt: new Date(fetchedAt).toISOString(), page, pageCount: pagination.pages.length,
       detail: !!detail,
     } }
   } finally {

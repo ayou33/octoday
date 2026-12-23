@@ -9,7 +9,7 @@ import { Dialog, EditForm, ErrorLine, message } from './ui.tsx'
 
 export type Props = { catalog: Catalog; refresh: () => Promise<void> }
 export const modes = { get agent() { return tr('components.agentDevelop') }, get plan() { return tr('components.planDesign') }, get ask() { return tr('components.askReadOnly') } }
-export const blankProject: Project = { id: '', name: '', description: '', directory: '', testCommand: null }
+export const blankProject: Project = { id: '', name: '', description: '', directory: '', testCommand: null, historyAccess: 'records', apiHistory: false }
 export const blankEngine: Engine = { id: '', name: '', provider: 'cursor', executable: '', model: '', mode: 'agent' }
 export const blankStage: Stage = { name: '', kind: 'agent', prompt: '', engineId: '', mode: '', resourceIds: [], allResources: true, advance: 'auto', testCommand: null, analyzeTest: false }
 

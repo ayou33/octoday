@@ -1,3 +1,4 @@
+import { redact, redactText } from '../security.ts'
 import { resultBlocker } from '../../shared/result-blocker.ts'
 import { offeredProposal, proposalBody } from '../../shared/proposal.ts'
 import { invalidateEvidence } from '../run/learning.ts'
@@ -38,6 +39,7 @@ import { deliveryLabel } from '../../shared/task-review.ts'
 import { ModelApiSettings } from './model-apis.ts'
 import { packRunEvents, readEventPage, sessionUsageFilter } from './event-blocks.ts'
 import type { EventSelection } from './event-blocks.ts'
+import { readHistoryRuns, type HistoryRunQuery } from './project-history.ts'
 import { parse } from './parse.ts'
 import { deleteProjectData, deleteRunData, removePlanOrderItems, removeRunExperienceSources } from './project-cleanup.ts'
 import { archivedRunParentSql } from './run-archive.ts'
@@ -100,6 +102,7 @@ export class Store {
       this.db.function('same_workspace', { deterministic: true }, (directory, path) =>
         Number(typeof path === 'string' && isAbsolute(path) && relative(String(directory), path) === ''))
       this.db.function('fold_task_title', { deterministic: true }, value => String(value ?? '').toLowerCase())
+      this.db.function('history_title', { deterministic: true }, value => redactText(String(value ?? '')))
       initializeStorage(this)
       initializePlanState(this)
       this.changes.watch(this.db)
@@ -223,6 +226,14 @@ export class Store {
 
   saveConfig<K extends ConfigKind>(kind: K, config: Config<K>, id = randomUUID() as string): Entity<K> {
     const entity = { ...config, id } as Entity<K>
+    if (kind === 'projects') {
+      const project = entity as Entity<'projects'>
+      const previous = this.getConfig('projects', id)
+      // Older clients omit both fields. Never upgrade an existing project by omission.
+      project.historyAccess ??= previous ? previous.historyAccess ?? 'summary' : 'records'
+      project.apiHistory = project.historyAccess === 'records' &&
+        (project.apiHistory ?? (previous?.historyAccess === 'records' && previous.apiHistory === true))
+    }
     this.db.prepare('INSERT INTO configs VALUES (?, ?, ?) ON CONFLICT(kind, id) DO UPDATE SET json = excluded.json').run(kind, id, JSON.stringify(entity))
     return entity
   }
@@ -572,6 +583,10 @@ export class Store {
     const iteration = iterationId === undefined ? '' : 'AND iteration_id = ?'
     return !!this.db.prepare(`SELECT 1 FROM run_summaries WHERE status IN ('queued', 'running', 'waiting_input', 'waiting_approval', 'waiting_stage', 'stopping')
       ${scope} ${iteration} LIMIT 1`).get(...(projectId === undefined ? [] : [projectId]), ...(iterationId === undefined ? [] : [iterationId]))
+  }
+
+  historyRuns(projectId: string, query: HistoryRunQuery) {
+    return readHistoryRuns(this.db, projectId, query)
   }
 
   recentRuns(project: string, iteration: string | undefined, limit: number) {
@@ -1181,7 +1196,7 @@ export class Store {
 
   private event(run: Run, kind: EventKind, name: string, data: unknown): Omit<RunEvent, 'seq'> {
     return { stageIndex: run.stageIndex, attempt: run.attempts[run.stageIndex]?.length ?? 0,
-      at: new Date().toISOString(), kind, name, data }
+      at: new Date().toISOString(), kind, name: redactText(name), data: redact(data) }
   }
 
   insertEvent(run: Run, kind: EventKind, name: string, data: unknown): RunEvent {
@@ -1224,6 +1239,16 @@ export class Store {
 
   history(runId: string, after: number, limit = 500, selection?: EventSelection): RunEvent[] {
     return readEventPage(this.db, runId, after, limit, selection)
+  }
+
+  historyThrough(runId: string): number {
+    this.flushOutput()
+    const row = this.db.prepare(`SELECT max(seq) AS through FROM (
+      SELECT max(seq) AS seq FROM run_events WHERE run_id = ?
+      UNION ALL SELECT max(last_seq) FROM run_native_event_blocks WHERE run_id = ?
+      UNION ALL SELECT max(last_seq) FROM run_display_event_blocks WHERE run_id = ?
+    )`).get(runId, runId, runId)
+    return Number(row?.through ?? 0)
   }
 
   eventCursor(runId: string) {

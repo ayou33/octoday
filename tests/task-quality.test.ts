@@ -71,6 +71,29 @@ test('记录路径、页码和失败次数，已结束的尝试不受回看影�
   assert.doesNotMatch(JSON.stringify(attempt.materialAccess), /private|内容/)
 })
 
+test('认证资料按本轮目标推荐，保留无关入口，明确指定优先', async t => {
+  const { workflow, input, store, project } = fixture(t)
+  const doc = store.saveConfig('resources', { projectId: project.id, name: '缺陷清单', category: '需求',
+    kind: 'url', value: 'https://docs.example.invalid/issues', prompt: '', fetch: true, accountId: '', critical: true,
+    tags: ['崩溃报告'] })
+  const run = await workflow.dispatch({ ...input, goal: '排查集卡活动的预载策略' })
+  const entry = run.resources.find(item => item.id === doc.id)!
+  entry.accountId = 'fixture-account'
+  const prepare = async () => (await preparePrompts(store, () => '', run, run.stages[0], AbortSignal.timeout(2000))).freshAssembly()
+  const first = await prepare()
+  assert.ok(first.text.includes('resource:' + doc.id))
+  assert.equal(first.context.items.find(item => item.id === 'resource:' + doc.id)?.status, 'on-demand')
+  assert.doesNotMatch(first.text, /关键资料 · .*缺陷清单|"缺陷清单" · resource:|docs.example.invalid/)
+  run.goal = '核对崩溃报告'
+  assert.match((await prepare()).text, /关键资料 · .*缺陷清单/)
+  run.goal = '调整预载资源清单'
+  const parent = await workflow.dispatch({ ...input, requestId: randomUUID(), goal: '核对缺陷清单' })
+  run.continuation = { parentId: parent.id, mode: 'handoff', parentTitle: '核对缺陷清单' }
+  assert.doesNotMatch((await prepare()).text, /关键资料 · .*缺陷清单|"缺陷清单" · resource:/)
+  run.extraResourceIds = [doc.id]
+  assert.match((await prepare()).text, /关键资料 · .*缺陷清单/)
+})
+
 test('按需关键链接仅在工具请求后返回，降级计入失败且不算已读正文', async t => {
   const { workflow, store, input, project } = fixture(t)
   const value = 'https://docs.example.invalid/design?node-id=947-3467#canvas'
