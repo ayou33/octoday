@@ -7,7 +7,7 @@ import { extname, isAbsolute, resolve } from 'node:path'
 import { agentGuides, resourceUse, stageResourceIds } from '../../shared/agent-guides.ts'
 import { isApiExecutor } from '../../shared/contracts.ts'
 import type { Executor, LaunchCheckResult, Resource, Run, StageSnapshot } from '../../shared/contracts.ts'
-import { sharing } from '../../shared/task-context.ts'
+import { requiresAuthentication, sharing } from '../../shared/task-context.ts'
 import { errorMessage } from '../errors.ts'
 import { findExecutable, locateExecutable } from '../executors/local/discovery.ts'
 import { resolveGuideScope } from '../resources/guide-files.ts'
@@ -95,6 +95,8 @@ export async function checkLaunch(store: Store, run: LaunchTarget): Promise<Laun
         if (stage.promptOverride || sharing(resource, scope, stage) === 'on-demand' || resourceUse(resource, guides.scope, stage, scope) === 'on-demand') check.apiScope.onDemand++
         else check.apiScope.automatic++
       }
+      // Preflight must not send credentials or log in.
+      if (requiresAuthentication(resource)) continue
       if (resource.kind === 'file' || (resource.kind === 'url' && resource.fetch)) eligible.set(resource.id, resource)
     }
   }

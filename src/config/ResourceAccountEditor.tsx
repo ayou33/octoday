@@ -18,13 +18,15 @@ export function ResourceAccountEditor({ account, close, onSaved, lockOrigin }: {
 }) {
   const [draft, setDraft] = useState(account)
   const [password, setPassword] = useState('')
-  const saved = draft.type === 'basic' && draft.credentialSource === 'saved'
-  const keepPassword = !!account.id && account.credentialSource === 'saved' && account.username === draft.username && account.origin === httpOrigin(draft.origin)
+  const web = draft.type === 'form'
+  const fields = draft.webLogin ?? { login: '', submit: '', target: '', marker: '' }
+  const saved = (web || draft.type === 'basic') && draft.credentialSource === 'saved'
+  const keepPassword = account.type === draft.type && (!web || JSON.stringify(account.webLogin) === JSON.stringify(fields)) && !!account.id && account.credentialSource === 'saved' && account.username === draft.username && account.origin === httpOrigin(draft.origin)
 
   return <Dialog title={account.id ? tr('config.editResourceAccount') : tr('config.addResourceAccount')} onClose={close}>
     <EditForm onClose={close} submitLabel={tr('config.saveAccount')} onSubmit={async () => {
       const route = draft.id ? `/config/accounts/${encodeURIComponent(draft.id)}` : '/config/accounts'
-      const created = await request<Account>(route, draft.id ? 'PUT' : 'POST', { ...draft, password: saved && password ? password : undefined })
+      const created = await request<Account>(route, draft.id ? 'PUT' : 'POST', { ...draft, webLogin: web ? fields : undefined, password: saved && password ? password : undefined })
       await onSaved(created)
       close()
     }}>
@@ -33,12 +35,25 @@ export function ResourceAccountEditor({ account, close, onSaved, lockOrigin }: {
         onChange={event => setDraft({ ...draft, origin: event.target.value })} /></Field>
       <Field label={tr('config.accountAuth')}><select value={draft.type} onChange={event => {
         const type = event.target.value as Account['type']
-        setDraft({ ...draft, type, credentialSource: type === 'basic' ? 'saved' : 'environment' })
+        setDraft({ ...draft, type, credentialSource: type === 'basic' || type === 'form' ? 'saved' : 'environment' })
         setPassword('')
-      }}><option value="bearer">Bearer</option><option value="basic">{tr('config.usernameAndPasswordHttpBasic')}</option><option value="header">{tr('config.customHeader')}</option></select></Field>
-      {draft.type === 'basic' && <div className="form-columns">
+      }}><option value="bearer">Bearer</option><option value="basic">{tr('config.usernameAndPasswordHttpBasic')}</option><option value="form">{tr('config.webLogin')}</option><option value="header">{tr('config.customHeader')}</option></select></Field>
+      {web && <>
+        <p>{tr('config.webLoginHint')}</p>
+        {(['target', 'login', 'submit', 'marker'] as const).map(key => <Field key={key} label={tr(({
+          login: 'config.webLoginPage', submit: 'config.webLoginSubmit', target: 'config.webLoginTarget', marker: 'config.webLoginMarker',
+        } as const)[key])}>
+          <input required={key === 'target'} type={key === 'marker' ? 'text' : 'url'} value={fields[key]}
+            onChange={event => setDraft({ ...draft, webLogin: { ...fields, [key]: event.target.value } })} />
+        </Field>)}
+        <Field label={tr('config.webDetailPath')} detail={tr('config.webDetailHint')}>
+          <input placeholder="/items/" value={fields.detailPath ?? ''}
+            onChange={event => setDraft({ ...draft, webLogin: { ...fields, detailPath: event.target.value || undefined } })} />
+        </Field>
+      </>}
+      {(draft.type === 'basic' || web) && <div className="form-columns">
         <Field label={tr('config.username')}><input required autoComplete="username" value={draft.username} onChange={event => setDraft({ ...draft, username: event.target.value })} /></Field>
-        <Field label={tr('config.passwordSource')}><select value={draft.credentialSource ?? 'environment'} onChange={event => {
+        <Field label={tr('config.passwordSource')}><select disabled={web} value={draft.credentialSource ?? 'environment'} onChange={event => {
           setDraft({ ...draft, credentialSource: event.target.value as Account['credentialSource'] })
           setPassword('')
         }}><option value="saved">{tr('config.encryptedLocally')}</option><option value="environment">{tr('config.environmentVariable')}</option></select></Field>

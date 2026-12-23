@@ -1,3 +1,4 @@
+import { responseError } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import type { Resource } from '../../shared/contracts.ts'
@@ -75,8 +76,8 @@ function Availability({ item }: { item: Resource }) {
     setChecking(true)
     setStatus(tr('config.checkingProgress'))
     try {
-      const result = await request<{ available: boolean }>('/resource-health/' + encodeURIComponent(item.id), 'POST', {}, AbortSignal.timeout(15000))
-      setStatus(result.available ? tr('projects.available') : item.kind === 'file' ? tr('projects.checkTheLocalPath') : tr('projects.checkUrlPermissionsOrAccount'))
+      const result = await request<{ available: boolean } & Parameters<typeof responseError>[0]>('/resource-health/' + encodeURIComponent(item.id), 'POST', {}, AbortSignal.timeout(15000))
+      setStatus(result.code ? responseError(result) : result.available ? tr('projects.available') : item.kind === 'file' ? tr('projects.checkTheLocalPath') : tr('projects.checkUrlPermissionsOrAccount'))
     } catch { setStatus(tr('projects.checkFailedTryAgain')) }
     finally { setChecking(false) }
   }

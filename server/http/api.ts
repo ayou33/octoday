@@ -129,9 +129,12 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     if (item.kind !== 'file' && !(item.kind === 'url' && item.fetch)) throw HttpError.coded(400, 'resource_read_disabled')
     try {
       const result = await resolveResource(item, store.listConfig('accounts'), project.directory, AbortSignal.timeout(12000),
-        account => store.readAccountPassword(account), store)
+        account => store.readResourcePassword(account, item), store)
       return send(res, { available: !result.readError })
-    } catch {
+    } catch (error) {
+      if (error instanceof HttpError && error.errorCode === 'resource_failure') {
+        return send(res, { available: false, code: error.errorCode, params: error.params })
+      }
       return send(res, { available: false })
     }
   }
@@ -583,9 +586,10 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       }
       if (kind === 'accounts') {
         const { password, ...account } = accountWriteSchema.parse(body)
+        if (account.type !== 'form') delete account.webLogin
         account.origin = accountOrigin(account)
         if (account.credentialSource === 'saved') {
-          if (account.type !== 'basic') throw HttpError.coded(400, 'basic_required')
+          if (account.type !== 'basic' && account.type !== 'form') throw HttpError.coded(400, 'basic_required')
           account.secretEnv = ''
         } else if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(account.secretEnv)) throw HttpError.coded(400, 'invalid_environment')
         return send(res, store.saveAccount(account, password, action), action ? 200 : 201)
@@ -631,6 +635,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
           const url = webUrl(resource.value)
           if (resource.fetch && resource.accountId) {
             const account = store.getConfig('accounts', resource.accountId)
+            if (account?.type === 'form' && account.webLogin?.target !== resource.value) throw HttpError.coded(400, 'web_login_invalid')
             if (!account || account.origin !== url.origin) throw HttpError.coded(400, 'account_origin')
           }
         }

@@ -73,6 +73,7 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `GET /api/skills?projectId=…`、`POST /api/skills/refresh` | 扫描项目和用户级技能及手动登记目录，返回技能与扫描源状态；刷新会清空解析缓存后重新扫描 |
 | `PUT /api/skills/:id`、`GET /api/skills/:id/content`、`POST /api/skills/:id/open`、`GET/POST /api/skills/sources`、`PUT/DELETE /api/skills/sources/:id` | 启停单个技能；按需读取技能文件全文供管理页预览；用本机系统默认应用打开技能文件；读取或登记手动扫描目录（绝对路径，可选关联项目），停用、启用或移除手动目录并立即返回最新扫描结果 |
 | `GET /api/directories?path=&files=1` | 浏览目录，可包含文件 |
+| `POST /api/config/accounts`、`PUT /api/config/accounts/:id` | 表单登录使用 `type=form`、`credentialSource=saved`、`username` 和 `webLogin`（target 必填，login、submit、marker 可省略或留空自动识别）。首次或更改绑定时传入 password，仅写。绑定 URL 要素的 value 必须等于 target。`webLogin.detailPath` 可选，如 `/items/`。活动尝试的资料入口接受正文中返回的 `resource:<id>:detail:<ref>`。响应 `access` 记录方式、来源、抓取时间和分页，系统事件 `resource_access` 记录登录尝试和读取结果。 |
 | `POST /api/config/:kind`、`PUT/DELETE /api/config/:kind/:id` | 新建、编辑或删除项目、迭代、要素、账户、引擎、模板等配置 |
 | `POST /api/resource-health/:id` | 按已保存配置检查本地路径或试读启用正文读取的网页，只返回 `available`。归档和仅链接资料不可试读 |
 | `PUT /api/task-quality/strategy` | 传入 `projectId`、`mode`（`adaptive` 或 `baseline`）和当前 `revision`，切换整个项目的学习排序。修订号冲突返回 409 |

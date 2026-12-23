@@ -4,7 +4,7 @@ import { effectiveFacts, factConflicts, factNote, retired } from '../../shared/f
 import { agentGuides, apiGuideSourceRestricted, resourceUse, sharedGuideScope } from '../../shared/agent-guides.ts'
 import type { ReactNode } from 'react'
 import type { Dispatch, Iteration, Project, Resource, Stage } from '../../shared/contracts.ts'
-import { resourceConflicts, sharing, usesProjectFiles } from '../../shared/task-context.ts'
+import { requiresAuthentication, resourceConflicts, sharing, usesProjectFiles } from '../../shared/task-context.ts'
 import { Check, FoldChevron } from '../components/ui.tsx'
 
 type ScopeStage = Pick<Stage, 'name' | 'allResources' | 'resourceIds'> & { api: boolean; promptOverride?: string }
@@ -93,7 +93,7 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
                 </small>
               })}
                 {!included.length && <small>{tr('tasks.notSelected')}</small>}
-                {edit && !task.readOnly && (extra || stages.some(stage => use(stage) !== 'included')) && <Check checked={extra}
+                {edit && !task.readOnly && (extra || stages.some(stage => use(stage) === 'unselected' || (!requiresAuthentication(resource) && use(stage) !== 'included'))) && <Check checked={extra}
                   onChange={checked => edit({ ...task, extraResourceIds: checked
                     ? [...(task.extraResourceIds ?? []), resource.id] : task.extraResourceIds?.filter(id => id !== resource.id) })}>
                   {tr('tasks.includeForThisTask')} </Check>}

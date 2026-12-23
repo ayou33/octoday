@@ -106,7 +106,13 @@ export const configSchemas = {
     .refine(item => !item.factKey || !!item.factStatus, '事实标识仅用于需求事实')
     .refine(item => !item.replacesId || item.factStatus === 'confirmed', '仅已确认事实可替代其他事实'),
   accounts: z.object({
-    name, origin: z.url(), type: z.enum(['bearer', 'basic', 'header']),
+    name, origin: z.url(), type: z.enum(['bearer', 'basic', 'header', 'form']),
+    webLogin: z.object({
+      login: z.union([z.literal(''), z.url().max(2048)]).default(''),
+      submit: z.union([z.literal(''), z.url().max(2048)]).default(''),
+      target: z.url().max(4096), marker: z.string().trim().max(160).default(''),
+      detailPath: z.string().trim().max(256).optional(),
+    }).optional(),
     credentialSource: z.enum(['environment', 'saved']).optional(), secretEnv: z.string().max(100).default(''),
     username: z.string().max(200), header: z.string().max(100), usage: notes.default(''),
   }),

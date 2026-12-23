@@ -8,8 +8,8 @@
 | [迭代协作](iteration-collaboration/plan.md) | 已实施 | 处理进度、交付验收、任务衔接、接入指引、临时草稿、请求回查与按需加载、HTTPS 邀请、处理与来源、待办、附件留存、跨迭代协作者管理、迁移恢复及证书管理 | 可靠性与追踪见第 21 节，真机与双设备验收见第 18 节 |
 | [OctoDay 对外 MCP 服务](workspace-mcp/plan.md) | 部分实施 | 已有只读工具、工作区接入、指引维护与使用示例 | 确认调用记录、统计和接入验证的首批范围及隐私策略 |
 | [本机引擎的目录信任与第三方 MCP 管理](engine-mcp/plan.md) | 部分实施 | 已接入 Cursor、Codex、Claude Code | 逐个验证 OpenCode、GitHub Copilot、Antigravity |
-| [Agent 敏感资源访问控制](agent-resource-access/plan.md) | 规划中 | 已梳理审批、进程和本机接口边界，新增保护尚未实施 | 先验证各引擎审批覆盖率与正常任务兼容性 |
-| [网页登录与要素读取](web-login/plan.md) | 规划中 | 设计由本机登录组件使用已保存凭据，向任务提供授权正文 | 用模拟站点验证登录与会话销毁，联测敏感资源访问控制 |
+| [Agent 敏感资源访问控制](agent-resource-access/plan.md) | 部分实施 | 认证要素按需授权、复核凭据和会话范围，拒绝可识别的机密存储审批 | 验证各引擎审批覆盖率与进程隔离 |
+| [网页登录与要素读取](web-login/plan.md) | 部分实施 | 同源 HTTPS 登录入口与表单识别、CSRF、JSON 结果、按需分页、限定详情和读取记录 | 真实站点兼容验证和动态登录评估 |
 | [执行结果与续改](execution-results/plan.md) | 已实施 | 策略拦截识别、历史上下文过滤与权限反馈 | 持续核对引擎返回格式和误判 |
 
 ## 如何定位

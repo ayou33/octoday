@@ -345,9 +345,17 @@ function SystemEventRow({ frame }: { frame: Frame }) {
   const method = textOf(frame.data.method)
   const count = frame.occurrences && <span className="message-count" title={tr('run.occurrences', { count: frame.occurrences })}>x{frame.occurrences}</span>
   const approval = approvalDetail(frame)
+  const audit = frame.title === 'resource_access' && frame.data
+  const locale = currentLocale().locale
+  const summary = audit && tr('run.readAudit', {
+    method, source: audit.source === 'snapshot' ? tr('run.cachedPage') : audit.source === 'shared' ? tr('run.sharedPage') : tr('run.networkPage'),
+    login: audit.loginAttempted ? tr('run.loginSubmitted') : tr('run.noLoginSubmitted'),
+    result: audit.outcome === 'success' ? tr('run.readSuccess') : tr('run.readFailed'),
+    page: Number(audit.page).toLocaleString(locale), elapsed: Number(audit.elapsedMs).toLocaleString(locale),
+  })
   return <div className="system-event" data-method={method || undefined}>
     <span className="system-event-mark" aria-hidden="true"><Activity size={14} /></span>
-    <div className="system-event-body"><strong>{frame.title}</strong><span>{approval?.detail || frame.text}</span>{count}
+    <div className="system-event-body"><strong>{audit ? (audit.detail ? tr('run.detailRead') : tr('run.resourceRead')) : frame.title}</strong><span>{summary || approval?.detail || frame.text}</span>{count}
       {!!approval?.fields.length && <dl className="system-event-fields">{approval.fields.map(({ label, value, code }) =>
         <div key={label}><dt>{label}</dt><dd className={code ? 'mono' : undefined}>{value}</dd></div>)}</dl>}
     </div>

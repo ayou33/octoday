@@ -361,6 +361,22 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
       send({ id: 'proposal', method: 'cursor/create_plan', params: { sessionId, name: '表单改版', plan: '先核对表单，再调整布局' } })
       return
     }
+    if (cursor && existsSync('hold-resource.flag')) {
+      const timer = setInterval(() => {
+        if (existsSync('hold-resource.flag')) return
+        clearInterval(timer)
+        if (existsSync('check-private-storage.flag')) requestPrivateStorage()
+        else complete()
+      }, 30)
+      return
+    }
+    if (cursor && existsSync('check-private-storage.flag')) { requestPrivateStorage(); return }
+    function requestPrivateStorage() {
+      send({ id: 'private-storage', method: 'session/request_permission', params: { sessionId,
+        toolCall: { title: 'Fixture', rawInput: { path: '.octoday/workbench.sqlite.key' } },
+        options: [{ optionId: 'allow-once', kind: 'allow_once' }, { optionId: 'deny-once', kind: 'reject_once' }] } })
+      return
+    }
     if (cursor && prompt.includes('CANCEL_APPROVAL')) {
       send({ id: 'approval', method: 'session/request_permission', params: { sessionId,
         toolCall: { title: '等待撤回的授权' }, options: [{ optionId: 'allow-once', name: 'Allow', kind: 'allow_once' }] } })

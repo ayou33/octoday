@@ -3,6 +3,8 @@ import { realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import type { Account, Resource } from '../../shared/contracts.ts'
 import { HttpError, errorMessage } from '../errors.ts'
+import type { DocumentLink } from './url-document.ts'
+import { loginSettings, readLoginPage } from './web-login.ts'
 import { indexedResource } from './knowledge.ts'
 import { extractHtmlDocument, paginateUrlDocument, urlDocumentPage } from './url-document.ts'
 
@@ -32,12 +34,14 @@ export function accountOrigin(account: Omit<Account, 'id'>) {
   if (url.pathname !== '/' || url.search || url.hash) throw HttpError.coded(400, 'origin_format')
   if (account.type === 'header' && !allowedHeader.test(account.header)) throw HttpError.coded(400, 'header_format')
   if (account.type === 'basic' && (!account.username.trim() || account.username.includes(':'))) throw HttpError.coded(400, 'basic_username')
+  if (account.type === 'form') loginSettings(account)
   return url.origin
 }
 
 type ReadPassword = (account: Account) => string
 
 function authHeaders(url: URL, account: Account | undefined, readPassword: ReadPassword): { headers: Record<string, string>; redact: string[] } {
+  if (account?.type === 'form') throw HttpError.coded(400, 'web_login_invalid')
   if (!account) return { headers: {}, redact: [] }
   if (url.origin !== account.origin) throw new Error(`URL 来源与账户「${account.name}」不匹配`)
   const secret = account.credentialSource === 'saved' ? readPassword(account) : process.env[account.secretEnv]
@@ -59,7 +63,7 @@ export function cacheOwner(owner: object, resolved: object) {
 const validators = new WeakMap<object, Map<string, CachedBody>>()
 
 async function fetchText(url: URL, { headers, redact }: ReturnType<typeof authHeaders>, signal: AbortSignal,
-  owner?: object, resource?: Resource) {
+  owner?: object, resource?: Resource, link?: DocumentLink) {
   // Revalidate even on hits. Never use a previous body on error or after a credential change.
   const cache = owner && (validators.get(owner) ?? new Map<string, CachedBody>())
   if (owner && cache) validators.set(owner, cache)
@@ -102,7 +106,7 @@ async function fetchText(url: URL, { headers, redact }: ReturnType<typeof authHe
   const secrets = [...new Set(redact)].sort((a, b) => b.length - a.length)
   for (const secret of secrets) text = text.replaceAll(secret, '[REDACTED]')
   if (html) {
-    text = extractHtmlDocument(text)
+    text = extractHtmlDocument(text, undefined, link)
     if (!text) throw new UnavailableUrlBody('网页响应中没有可读取的正文，请使用文档的正文地址或导出文件')
     for (const secret of secrets) text = text.replaceAll(secret, '[REDACTED]')
   }
@@ -130,7 +134,7 @@ export async function localPath(value: string, directory: string) {
   return { path: withinDirectory(directory, target) ? relative(directory, target) : target, folder: !!stats?.isDirectory() }
 }
 
-export async function resolveResource(resource: Resource, accounts: Account[], directory: string, signal: AbortSignal, readPassword: ReadPassword, owner?: object) {
+export async function resolveResource(resource: Resource, accounts: Account[], directory: string, signal: AbortSignal, readPassword: ReadPassword, owner?: object, options?: { link?: DocumentLink; detail?: string; onLogin?: () => void }) {
   try {
     signal.throwIfAborted()
     let noStore = false
@@ -151,17 +155,23 @@ export async function resolveResource(resource: Resource, accounts: Account[], d
       if (resource.fetch) {
         const account = accounts.find(candidate => candidate.id === resource.accountId)
         if (resource.accountId && !account) throw new Error('所选 HTTP 账户已删除')
-        const auth = authHeaders(url, account, readPassword)
+        const auth = account?.type === 'form' ? undefined : authHeaders(url, account, readPassword)
         signal.throwIfAborted()
         try {
-          const fetched = await fetchText(url, auth, signal, owner, resource)
+          const fetched = auth ? await fetchText(url, auth, signal, owner, resource, options?.link)
+            : await readLoginPage(account!, resource.value, readPassword, signal, options)
           content = fetched.content
-          noStore = fetched.noStore
+          noStore = fetched.noStore || (account?.type === 'form' && !options)
           accountUsage = account?.usage?.trim() ?? ''
-          source = `从 ${url.origin}${url.pathname} 读取的原始资料`
+          source = options?.detail ? '已授权的关联详情' : `从 ${url.origin}${url.pathname} 读取的原始资料`
         } catch (error) {
           signal.throwIfAborted()
           // Transport errors can include request details. Only expose known, safe reasons.
+          // Do not invite the agent to work around a rejected sign-in via the URL fallback.
+          if (account?.type === 'form') {
+            if (error instanceof HttpError && error.errorCode?.startsWith('web_login_')) throw error
+            throw HttpError.coded(502, 'web_login_auth')
+          }
           const reason = error instanceof UnavailableUrlBody ? error.message
             : error instanceof Error && error.name === 'TimeoutError' ? '读取超时' : '网络请求失败'
           readError = `资源「${resource.name}」读取失败 · ${reason}`
@@ -169,11 +179,14 @@ export async function resolveResource(resource: Resource, accounts: Account[], d
       }
     }
     const result = { name: resource.name, category: resource.category, source, content, prompt: resource.prompt,
-      ...(resource.kind === 'url' && resource.fetch && !readError && { url: resource.value }),
+      ...(resource.kind === 'url' && resource.fetch && !readError && !options?.detail && { url: resource.value }),
       ...(accountUsage ? { accountUsage } : {}), ...(readError ? { readError } : {}) }
     if (noStore) transient.add(result)
     return result
   } catch (error) {
+    if (error instanceof HttpError && error.errorCode?.startsWith('web_login_')) {
+      throw HttpError.coded(502, 'resource_failure', { name: resource.name, detail: error.message })
+    }
     throw new Error(`资源「${resource.name}」读取失败 · ${errorMessage(error)}`)
   }
 }
@@ -190,6 +203,10 @@ export async function resolveResourcePage(owner: object, scope: string, resource
   if (resource.kind !== 'url' || !resource.fetch) return resolveResource(resource, accounts, directory, signal, readPassword, owner)
   signal.throwIfAborted()
   const account = accounts.find(item => item.id === resource.accountId)
+  if (account?.type === 'form') {
+    const result = await resolveResource(resource, accounts, directory, signal, readPassword, owner)
+    return result.readError ? result : { ...result, ...urlDocumentPage(result.content, page) }
+  }
   // Recheck credential access on every page. Only a digest is used as part of the cache key.
   let key: string
   try {

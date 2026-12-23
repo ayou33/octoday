@@ -455,13 +455,13 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
             {resourceIndex(resourceEdit.value).slice(0, 12).map(entry => <p key={entry.line}>{indexLine(entry)}</p>)}
           </details>}
           {resourceEdit.kind === 'url' && <Check checked={resourceEdit.fetch} onChange={fetch => setResourceEdit({ ...resourceEdit, fetch })}
-            detail={tr('projects.onlyTheLinkIsIncludedBy')}>{tr('projects.readContentAtTaskStart')}</Check>}
+            detail={tr('projects.onlyTheLinkIsIncludedBy')}>{resourceEdit.accountId ? tr('projects.authenticatedRead') : tr('projects.readContentAtTaskStart')}</Check>}
           {resourceEdit.fetch && <>
             <Field label={tr('projects.httpAccount')}><select value={resourceEdit.accountId} onChange={event => setResourceEdit({ ...resourceEdit, accountId: event.target.value })}>
               <option value="">{tr('projects.noAccountRequired')}</option>{catalog.accounts.map(account => <option key={account.id} value={account.id}>{account.name} · {account.origin}</option>)}
             </select></Field>
             <button type="button" className="button" disabled={!httpOrigin(resourceEdit.value)} onClick={() => setResourceAccount({ ...blankAccount,
-              origin: httpOrigin(resourceEdit.value), type: 'basic', credentialSource: 'saved' })}><KeyRound size={16} />{tr('projects.saveLoginDetailsForThisResource')}</button>
+              origin: httpOrigin(resourceEdit.value), webLogin: { login: '', submit: '', target: resourceEdit.value, marker: '' }, type: 'basic', credentialSource: 'saved' })}><KeyRound size={16} />{tr('projects.saveLoginDetailsForThisResource')}</button>
           </>}
           <Field label={resourceEdit.factStatus ? tr('projects.sourceAndScope') : tr('projects.resourceDescription')} detail={resourceEdit.factStatus ? tr('projects.factSourceHint') : tr('projects.optionalTellTheAgentWhatTo')}><textarea rows={3} value={resourceEdit.prompt} onChange={event => setResourceEdit({ ...resourceEdit, prompt: event.target.value })} /></Field>
         </div>

@@ -232,8 +232,10 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
       factsToCheck.slice(0, 12).map(({ source }) => JSON.stringify(source.name) + ' · ' + source.fact).join('\n'),
     critical.length && '关键资料 · ' + critical.map(item => JSON.stringify(item.label) + '（' + item.id + '）').join('、') +
       '。涉及这些资料时优先通过本轮入口核对原文，无法核对时说明缺口及其对交付的影响。',
+    sources.some(source => run.resources.some(r => source.id === 'resource:' + r.id && r.accountId && r.fetch)) &&
+      '已绑定账户的在线要素只按需读取。任务涉及该要素时直接使用本轮资料入口，工作台负责认证。返回的 access 说明认证方式与正文来源，详情引用可作为同一入口的资料 ID 读取。按需翻页，区分网页正文分页与网站实际记录总数。不要直连受保护页面或自行查找、解密、转用凭据。失败时说明缺口，不向用户索取密码。',
     sources.some(item => item.url || item.onlineUnknown) &&
-      '在线资料的 url 或 URL 引用中的 content 是原始地址。正文读取失败或不足时，从本轮资料或按需详情获取原始地址，保留定位参数，尝试使用已授权的原生工具或 MCP 服务核对。仅获得链接不代表已读取正文，缺少权限时请说明，不要绕过授权。',
+      '未绑定账户的在线资料正文读取失败或不足时，从本轮资料或按需详情获取原始地址，保留定位参数，尝试使用已授权的原生工具或 MCP 服务核对。仅获得链接不代表已读取正文，缺少权限时请说明，不要绕过授权。',
     prompt(apiExecutor ? 'api-context-index' : 'local-context-index', { index: contextIndex, stage: String(run.stageIndex) }),
     priorities.length && '建议优先核对（按需读取，资料名称仅供定位）\n' + priorities.map(({ source }) =>
       JSON.stringify(source.name) + ' · ' + source.id).join('\n'),

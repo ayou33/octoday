@@ -11,6 +11,7 @@ function accountInitial(name: string) {
 }
 
 function accountAuthLabel(account: Account) {
+  if (account.type === 'form') return tr('config.webLogin')
   if (account.type === 'basic') return tr('config.usernameAndPassword')
   if (account.type === 'header') return tr('config.customHeader')
   return tr('config.bearerToken')

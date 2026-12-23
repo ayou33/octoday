@@ -19,7 +19,7 @@ import { maxProjectIconBytes } from '../../shared/project-icons.ts'
 import { reviewAttentionId, reviewImageId } from '../../shared/task-review.ts'
 import type { ArchivedRun, Attempt, Dispatch, FileChangePreview, PlanCalendarData, PlanDayMarks, PlanTaskCandidatePage, RecentProjectTasks } from '../../shared/contracts.ts'
 import { canArchiveTask, canDeleteUnstartedTask, terminalStatuses } from '../../shared/contracts.ts'
-import type { Account, Catalog, Config, ConfigKind, Entity, EventKind, Executor, InheritedArchive, Iteration, IterationAction, ProjectAction, Run, RunEvent, RunGroup, RunPage, RunState, RunStatus, RunSummary } from '../../shared/contracts.ts'
+import type { Account, Resource, Catalog, Config, ConfigKind, Entity, EventKind, Executor, InheritedArchive, Iteration, IterationAction, ProjectAction, Run, RunEvent, RunGroup, RunPage, RunState, RunStatus, RunSummary } from '../../shared/contracts.ts'
 import { byPlanOrder, planDatesOverlap } from '../../shared/plans.ts'
 import type { PlanDates, PlanStatus } from '../../shared/plans.ts'
 import { taskInputPreview, taskTypeLabel } from '../../shared/context.ts'
@@ -43,7 +43,9 @@ import { deleteProjectData, deleteRunData, removePlanOrderItems, removeRunExperi
 import { archivedRunParentSql } from './run-archive.ts'
 
 function accountBinding(account: Account) {
-  return JSON.stringify([account.id, account.origin, account.username])
+  const binding = [account.id, account.origin, account.username]
+  if (account.type === 'form') binding.push(JSON.stringify(account.webLogin))
+  return JSON.stringify(binding)
 }
 
 type HistoryFilters = { searchScope?: SearchScope; archived: boolean; limit: number; projectId?: string; iterationId?: string; status?: string; query?: string; cursor?: string }
@@ -434,6 +436,29 @@ export class Store {
   deleteModelApi(id: string) { return this.modelApiSettings.deleteModelApi(id) }
 
   modelApiKey(profileId: string) { return this.modelApiSettings.modelApiKey(profileId) }
+
+  readResourcePassword(account: Account, resource: Resource) {
+    if (resource.accountId) {
+      const bound = this.getConfig('accounts', resource.accountId)
+      if (!bound || bound.id !== account.id || accountBinding(bound) !== accountBinding(account) ||
+        bound.type !== account.type || bound.credentialSource !== account.credentialSource ||
+        bound.header !== account.header || bound.secretEnv !== account.secretEnv) throw HttpError.coded(403, 'resource_read_disabled')
+      const current = this.getConfig('resources', resource.id)
+      const project = this.getConfig('projects', resource.projectId)
+      const iteration = resource.iterationId ? this.getConfig('iterations', resource.iterationId) : undefined
+      if (!current?.fetch || current.kind !== 'url' || current.accountId !== account.id || current.value !== resource.value ||
+        current.projectId !== resource.projectId || current.iterationId !== resource.iterationId || !project || project.archivedAt ||
+        (resource.iterationId && (!iteration || iteration.archivedAt)) || current.apiShare !== resource.apiShare) {
+        throw HttpError.coded(403, 'resource_read_disabled')
+      }
+    }
+    if (account.credentialSource !== 'saved') {
+      const value = process.env[account.secretEnv]
+      if (!value) throw HttpError.coded(403, 'resource_read_disabled')
+      return value
+    }
+    return this.readAccountPassword(account)
+  }
 
   readAccountPassword(account: Account) {
     const current = this.getConfig('accounts', account.id)

@@ -3,6 +3,7 @@ import { isPolicyBlock } from '../../shared/result-blocker.ts'
 import { reviewedSnapshot } from '../collaboration/provenance.ts'
 import { implementationGoal, isImplementation, proposalBody } from '../../shared/proposal.ts'
 import { checkImplementation, linkImplementation, planDigest, PlanEvidence, recordReplyPlan } from './proposal.ts'
+import { releaseAuthenticatedPages } from '../resources/authenticated.ts'
 import { recordAccess } from '../../shared/task-quality.ts'
 import { mayWrite, parallelCheck, scheduling, trackOverlap, type Execution } from './scheduling.ts'
 import { previewDraft } from './draft-preview.ts'
@@ -769,6 +770,7 @@ export class Workflow {
           }
           this.save(run, 'running')
         } finally {
+          releaseAuthenticatedPages(attempt)
           const agent = control.agent
           control.agent = undefined
           try { await agent?.close() }
@@ -884,12 +886,15 @@ export class Workflow {
 
   async readContext(id: string, stageIndex: number, entryId?: string, signal = AbortSignal.timeout(20_000), readLocal?: ReadLocalContext, page?: number) {
     const saved = this.requireUnarchivedRun(id)
-    const active = this.active.get(id)?.run
+    const control = this.active.get(id)
+    const active = control?.run
     const attempt = active?.stageIndex === stageIndex ? active.attempts[stageIndex]?.at(-1) : undefined
-    const resource = entryId && saved.resources.find(item => 'resource:' + item.id === entryId)
+    const resource = entryId && saved.resources.find(item => 'resource:' + item.id === entryId.split(':detail:')[0])
+    const currentAttempt = () => !!control && this.active.get(id) === control && !control.abort.signal.aborted &&
+      control.run.stageIndex === stageIndex && attempt?.status === 'running' && control.run.attempts[stageIndex]?.at(-1) === attempt ? attempt : undefined
     let result
     try {
-      result = await readRunContext(this.store, saved, stageIndex, entryId, signal, readLocal, page)
+      result = await readRunContext(this.store, saved, stageIndex, entryId, signal, readLocal, page, currentAttempt)
       return result
     } finally {
       // The normal attempt saves persist these counts. Index requests and historical browsing never count.

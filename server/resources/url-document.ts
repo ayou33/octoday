@@ -9,7 +9,8 @@ const headings = /^h([1-6])$/
 
 function omitted(node: DefaultTreeAdapterMap['element']) {
   return omittedTags.has(node.tagName) || node.attrs.some(({ name, value }) =>
-    name === 'hidden' || (name === 'aria-hidden' && value === 'true'))
+    name === 'hidden' || (name === 'aria-hidden' && value === 'true') ||
+    (name === 'style' && /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\s*(?:!important)?\s*(?:;|$)/i.test(value)))
 }
 
 function* elements(root: Node) {
@@ -24,15 +25,17 @@ function* elements(root: Node) {
   }
 }
 
-export function extractHtmlDocument(html: string) {
-  const document = parse(html)
+export type DocumentLink = (href: string) => string
+
+export function extractHtmlDocument(html: string, document = parse(html), link?: DocumentLink) {
   const htmlElement = document.childNodes.find(node => defaultTreeAdapter.isElementNode(node) && node.tagName === 'html')
   const body = htmlElement && defaultTreeAdapter.isElementNode(htmlElement)
     ? htmlElement.childNodes.find(node => defaultTreeAdapter.isElementNode(node) && node.tagName === 'body') : undefined
   if (!body) return ''
   const candidates = [...elements(body)]
   const main = candidates.find(node => node.tagName === 'main' || node.attrs.some(({ name, value }) => name === 'role' && value === 'main'))
-  const root = main ?? candidates.find(node => node.tagName === 'article') ?? body
+  const articles = candidates.filter(node => node.tagName === 'article')
+  const root = main ?? (articles.length === 1 ? articles[0] : body)
   const parts: string[] = []
   const stack: { node: Node; pre?: boolean; closing?: string }[] = [{ node: root }]
   while (stack.length) {
@@ -48,7 +51,30 @@ export function extractHtmlDocument(html: string) {
     else if (blockTags.has(tagName) || tagName === 'hr') parts.push('\n\n')
     const separator = heading || blockTags.has(tagName) ? '\n\n' : tagName === 'td' || tagName === 'th' ? '\t' : ''
     if (separator) stack.push({ node, closing: separator })
-    for (let i = node.childNodes.length - 1; i >= 0; i--) stack.push({ node: node.childNodes[i], pre: pre || tagName === 'pre' })
+    if (link && tagName === 'a') {
+      const href = node.attrs.find(a => a.name === 'href')?.value
+      const label = href && link(href)
+      if (label) stack.push({ node, closing: ' ' + label + ' ' })
+    }
+    // Collapse adjacent duplicate presentation nodes only, never distinct list/table rows or code.
+    let next = ''
+    for (let i = node.childNodes.length - 1; i >= 0; i--) {
+      const child = node.childNodes[i]
+      if (link && !pre && tagName !== 'pre' && tagName !== 'code') {
+        if (defaultTreeAdapter.isTextNode(child) && !child.value.trim()) {
+          stack.push({ node: child, pre })
+          continue
+        }
+        if (defaultTreeAdapter.isElementNode(child) && omitted(child)) continue
+        const leaf = defaultTreeAdapter.isElementNode(child) && ['span', 'div', 'p', 'strong', 'label'].includes(child.tagName)
+          && !child.attrs.some(attr => attr.name === 'id' || attr.name === 'role' || attr.name.startsWith('data-'))
+          && child.childNodes.length === 1 ? child.childNodes[0] : undefined
+        const value = leaf && defaultTreeAdapter.isTextNode(leaf) ? leaf.value.trim() : ''
+        if (value && value === next) continue
+        next = value
+      }
+      stack.push({ node: child, pre: pre || tagName === 'pre' })
+    }
   }
   return parts.join('').replace(/[ \t]+(?=\r?\n)/g, '').replace(/\n{3,}/g, '\n\n').trim()
 }

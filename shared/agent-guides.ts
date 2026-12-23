@@ -1,3 +1,4 @@
+import { requiresAuthentication } from './task-context.ts'
 import { retired } from './facts.ts'
 import type { Dispatch, Iteration, Project, Resource, Stage } from './contracts.ts'
 
@@ -23,7 +24,7 @@ export function agentGuides(scope: GuideScope) {
 export function resourceUse(resource: Resource, scope: GuideScope, stage: GuideStage, task: GuideTask) {
   const extra = task.extraResourceIds?.includes(resource.id)
   if (!extra && !stage.allResources && !stage.resourceIds.includes(resource.id)) return 'unselected'
-  if (retired(resource)) return 'on-demand'
+  if (retired(resource) || requiresAuthentication(resource)) return 'on-demand'
   if (extra || !stage.allResources) return 'included'
   const guide = (resource.iterationId ? scope.iteration : scope.project)?.agentGuide
   return guide?.mode === 'guide-first' ? 'on-demand' : 'included'

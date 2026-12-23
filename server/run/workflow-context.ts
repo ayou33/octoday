@@ -13,11 +13,12 @@ import { canEditTask, isApiExecutor } from '../../shared/contracts.ts'
 import type { Attempt, Executor, Run, StageSnapshot } from '../../shared/contracts.ts'
 import { agentGuides, apiGuideSourceRestricted, hasHiddenGuides, resourceUse, sharedGuideScope, stageResourceIds } from '../../shared/agent-guides.ts'
 import { taskElements } from '../../shared/context.ts'
-import { applyApiRestrictions, sharing, usesProjectFiles } from '../../shared/task-context.ts'
+import { applyApiRestrictions, requiresAuthentication, sharing, usesProjectFiles } from '../../shared/task-context.ts'
 import { resolveGuideScope } from '../resources/guide-files.ts'
 import { HttpError, errorMessage } from '../errors.ts'
 import { hasLocalExperienceContext, matchingExperiences } from '../project-experiences.ts'
 import type { ReadLocalContext } from '../executors/api/session.ts'
+import { authenticatedPage } from '../resources/authenticated.ts'
 import { cacheOwner, localPath, resolveResource, resolveResourcePage } from '../resources/index.ts'
 import type { Store } from '../storage/index.ts'
 import { indexedResource } from '../resources/knowledge.ts'
@@ -54,7 +55,7 @@ export function sessionHasNewerTurns(store: Store, run: Run, parent: Run, provid
   return store.sessionHasNewerTurns(run.project.directory, parent.id, provider, source)
 }
 
-export async function readRunContext(store: Store, saved: Run, stageIndex: number, entryId?: string, signal = AbortSignal.timeout(15_000), readLocal?: ReadLocalContext, page?: number) {
+export async function readRunContext(store: Store, saved: Run, stageIndex: number, entryId?: string, signal = AbortSignal.timeout(15_000), readLocal?: ReadLocalContext, page?: number, currentAttempt: () => Attempt | undefined = () => undefined) {
   const snapshot = canEditTask(saved) ? { ...saved, ...latestContext(store, saved) } : saved
   const stage = snapshot.stages[stageIndex]
   if (!stage) throw HttpError.coded(404, 'stage_missing')
@@ -80,11 +81,30 @@ export async function readRunContext(store: Store, saved: Run, stageIndex: numbe
   const guide = agentGuides(run).find(item => item.id === entryId)
   if (entry && guide?.path) return { ...entry, ...(readLocal ? { local: await readLocal(guide.path) } : { path: guide.path }) }
   if (entry) return entry
-  const resource = resources.find(item => `resource:${item.id}` === entryId)
-  if (!resource) throw HttpError.coded(404, 'context_missing')
+  const detail = entryId.match(/^(resource:[^:]+):detail:([\da-f-]{36})$/)
+  const resource = resources.find(item => `resource:${item.id}` === (detail?.[1] ?? entryId))
+  if (!resource || (detail && !requiresAuthentication(resource))) throw HttpError.coded(404, 'context_missing')
   try {
+    if (requiresAuthentication(resource)) {
+      const account = run.accounts.find(a => a.id === resource.accountId)
+      const owner = currentAttempt()
+      if (!account || !owner) throw HttpError.coded(404, 'context_missing')
+      const linked = new Map(resources.filter(item => item.id !== resource.id && item.kind === 'url' && item.fetch)
+        .map(item => [item.value, 'resource:' + item.id]))
+      const resolved = await authenticatedPage({
+        owner, resource, account, directory: run.project.directory, signal, page, detailId: detail?.[2], linked,
+        authorize: () => {
+          if (currentAttempt() !== owner) throw HttpError.coded(404, 'context_missing')
+          return store.readResourcePassword(account, resource)
+        },
+        audit: event => {
+          if (currentAttempt() === owner) store.append(saved, 'system', 'resource_access', { ...event, resourceId: resource.id })
+        },
+      })
+      return resource.factStatus ? { ...resolved, fact: factNote(resource, conflicts) } : resolved
+    }
     const resolved = await resolveResourcePage(store, `run:${run.id}:${stageIndex}`, resource, run.accounts,
-      run.project.directory, signal, account => store.readAccountPassword(account), page)
+      run.project.directory, signal, account => store.readResourcePassword(account, resource), page)
     if (resource.kind === 'file' && readLocal) return { ...resolved, local: await readLocal(resolved.content) }
     return resource.factStatus ? { ...resolved, fact: factNote(resource, conflicts) } : resolved
   }
@@ -181,7 +201,7 @@ export async function preparePrompts(store: Store, getOrigin: () => string, run:
   })
   const deferUrl = !!preview || !!stage.promptOverride || (!!parent && !compareContext)
   const readResource = (resource: Run['resources'][number]) => resolveResource(resource, run.accounts,
-    run.project.directory, signal, account => store.readAccountPassword(account), store)
+    run.project.directory, signal, account => store.readResourcePassword(account, resource), store)
   async function prepareResource(resource: Run['resources'][number], fetched?: PromiseSettledResult<Awaited<ReturnType<typeof readResource>> | undefined>) {
     const use = resourceUse(resource, run, stage, run)
     try {
@@ -198,7 +218,8 @@ export async function preparePrompts(store: Store, getOrigin: () => string, run:
       if (delayed || share === 'on-demand' || use === 'on-demand') {
         const apiTool = apiExecutor && !desktop
         sources.push({ id: entryId, level, reference: true, fact: note || undefined, critical: retired(resource) ? undefined : resource.critical, name: resource.name, category: resource.category,
-          source: apiTool ? '通过资料工具按需读取' : '通过任务资料索引按需读取', content: apiTool ? '' : detailUrl, prompt: '',
+          source: requiresAuthentication(resource) ? '已绑定账户，工作台按需认证' : apiTool ? '通过资料工具按需读取' : '通过任务资料索引按需读取',
+          content: apiTool ? '' : detailUrl, prompt: '',
           disposition: 'on-demand', delayed, onlineUnknown: resource.kind === 'url' })
         let version = config
         if (resource.kind === 'file') {

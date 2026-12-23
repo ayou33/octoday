@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { join } from 'node:path'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile, unlink } from 'node:fs/promises'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import { canArchiveTask } from '../shared/contracts.ts'
@@ -96,7 +96,15 @@ test('资源凭据按来源使用，阶段按目录排队，重启后可从失�
   await api(`/config/resources/${resource.id}`, 'PUT', { ...form, value: `${origin}/spec` })
   await api(`/config/projects/${project.id}`, 'PUT', { ...project, description: '已更新的项目背景' })
   await api(`/config/iterations/${iteration.id}`, 'PUT', { ...iteration, description: '已更新的迭代背景' })
+  await writeFile(join(h.project, 'hold-resource.flag'), '')
   await api(`/runs/${first.id}/retry`, 'POST', {})
+  await waitForRun(api, first.id, 'running', run => !!run.attempts[0].at(-1)?.promptContext)
+  const doc = await api<{ content: string; prompt: string; accountUsage: string }>(`/runs/${first.id}/context/resource%3A${resource.id}?stage=0`)
+  assert.match(doc.content, /接口示例/)
+  assert.match(doc.prompt, /提取接口字段/)
+  assert.match(doc.accountUsage, /读取内部接口文档时使用/)
+  assert.ok(!doc.content.includes(secret))
+  await unlink(join(h.project, 'hold-resource.flag'))
   const retried = await waitForRun(api, first.id, 'waiting_stage')
   assert.equal(retried.error, undefined)
   assert.match(retried.attempts[0][0].error ?? '', /接口说明.*读取失败/)
@@ -105,14 +113,16 @@ test('资源凭据按来源使用，阶段按目录排队，重启后可从失�
   const reader = events.body!.getReader()
   let payload = ''
   const decoder = new TextDecoder()
-  while (!payload.includes('接口示例')) {
+  while (!payload.includes('"status":"waiting_stage"')) {
     const next = await reader.read()
     if (next.done) break
     payload += decoder.decode(next.value, { stream: true })
   }
   await reader.cancel()
-  assert.match(payload, /提取接口字段/)
-  assert.match(payload, /读取内部接口文档时使用/)
+  const taskInput = payload.split('\n').filter(line => line.startsWith('data: ')).map(line => JSON.parse(line.slice(6)))
+    .findLast(event => event.kind === 'input')?.data.text
+  assert.ok(taskInput)
+  assert.doesNotMatch(taskInput, /接口示例|提取接口字段|读取内部接口文档时使用/)
   assert.match(payload, /已更新的项目背景/)
   assert.match(payload, /已更新的迭代背景/)
   assert.doesNotMatch(payload, new RegExp(secret))
@@ -460,7 +470,14 @@ test('绑定资料按需读取本机保存的账号密码，并在重启后继�
   assert.ok(preview.text.includes(`/context/${encodeURIComponent(`resource:${resource.id}`)}?stage=0`))
   assert.doesNotMatch(preview.text, /认证后的迭代资料/)
   assert.equal(reads, 0)
+  await writeFile(join(h.project, 'hold-resource.flag'), '')
   await app.api(`/runs/${fetched.id}/start`, 'POST', {})
+  await waitForRun(app.api, fetched.id, 'running', run => !!run.attempts[0].at(-1)?.promptContext)
+  assert.equal(reads, 0)
+  const doc = await app.api<{ content: string }>(`/runs/${fetched.id}/context/resource%3A${resource.id}?stage=0`)
+  assert.match(doc.content, /认证后的迭代资料/)
+  assert.match(doc.content, /\[REDACTED\]/)
+  await unlink(join(h.project, 'hold-resource.flag'))
   await waitForRun(app.api, fetched.id, 'succeeded')
   assert.equal(reads, 1)
   const stream = await fetch(`${app.baseUrl}/api/runs/${fetched.id}/events`)
@@ -475,8 +492,7 @@ test('绑定资料按需读取本机保存的账号密码，并在重启后继�
   await reader.cancel()
   const input = payload.split('\n').filter(line => line.startsWith('data: ')).map(line => JSON.parse(line.slice(6)))
     .find(event => event.kind === 'input')?.data.text as string
-  assert.match(input, /认证后的迭代资料/)
-  assert.match(input, /\[REDACTED\]/)
+  assert.doesNotMatch(input, /认证后的迭代资料/)
   assert.equal(input.includes(password) || input.includes(JSON.stringify(password).slice(1, -1)) || input.includes(basic), false)
   assert.equal(Object.hasOwn(fetched.accounts[0], 'password'), false)
 })
