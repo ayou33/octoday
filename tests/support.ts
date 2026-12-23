@@ -49,14 +49,25 @@ export async function serve(dir: string, env: NodeJS.ProcessEnv = {}, preload?: 
     child.once('error', error => { clearTimeout(timeout); reject(error) })
     child.once('exit', code => { clearTimeout(timeout); reject(new Error(`服务退出 ${code}\n${stderr}`)) })
   })
+  const code = stdout.match(/OctoDay pairing .*?([a-f0-9]{24})/)?.[1]
+  const pair = await fetch(baseUrl + '/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }) })
+  const cookie = pair.headers.get('set-cookie')?.split(';')[0]
+  if (!cookie) { child.kill(); throw new Error('Fixture pairing failed') }
+  const managerFetch = (url: string, init?: RequestInit) => {
+    if (new URL(url).origin !== baseUrl) throw new Error('Unexpected test service')
+    const headers = new Headers(init?.headers)
+    headers.set('Cookie', cookie)
+    return fetch(url, { ...init, headers, redirect: 'error' })
+  }
   async function api<T = unknown>(path: string, method = 'GET', body?: unknown): Promise<T> {
-    const response = await fetch(`${baseUrl}/api${path}`, { method,
+    const response = await managerFetch(`${baseUrl}/api${path}`, { method,
       ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) })
     const value = await response.json()
     if (!response.ok) throw new Error(`${method} ${path} -> ${response.status} ${JSON.stringify(value)}\n${stderr}`)
     return value as T
   }
-  return { baseUrl, api, async stop() { if (child.exitCode !== null || child.signalCode) return; const exited = once(child, 'exit'); child.kill(); await exited } }
+  return { baseUrl, api, managerFetch, cookie, pairingCode: () => [...stdout.matchAll(/OctoDay pairing .*?([a-f0-9]{24})/g)].at(-1)?.[1], async stop() { if (child.exitCode !== null || child.signalCode) return; const exited = once(child, 'exit'); child.kill(); await exited } }
 }
 
 export function browserPath() {
@@ -84,6 +95,13 @@ export async function browserHarness(t: TestContext, options: {
   let browser
   try {
     browser = await launchBrowser({ downloadsPath: options.downloadsPath })
+    const [name, value] = app.cookie.split('=')
+    const storageState = { cookies: [{ name, value, domain: '127.0.0.1', path: '/api', expires: -1,
+      httpOnly: true, secure: false, sameSite: 'Strict' as const }], origins: [] }
+    const newPage = browser.newPage.bind(browser)
+    const newContext = browser.newContext.bind(browser)
+    browser.newPage = options => newPage({ storageState, ...options })
+    browser.newContext = options => newContext({ storageState, ...options })
   } catch (error) {
     await app.stop()
     await h.cleanup()

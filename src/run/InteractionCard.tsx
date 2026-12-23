@@ -16,7 +16,8 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
 }) {
   const trust = interaction.purpose === 'cursorTrust' || interaction.purpose === 'directoryTrust'
   const engine = engineGuides[interaction.trustProvider ?? 'cursor'].name
-  const title = trust ? tr('run.directoryTrust', { engine }) : interaction.title
+  const sensitive = interaction.sensitive
+  const title = sensitive ? tr('run.restrictedAccess') : trust ? tr('run.directoryTrust', { engine }) : interaction.title
   const group = useId()
   const [replies, setReplies] = useState<Record<string, typeof emptyReply>>({})
   const [form, setForm] = useState(interaction.defaultValue ?? '')
@@ -61,7 +62,8 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
     <div className="icon-heading"><Icon size={20} aria-hidden="true" /><h3>{proposal && tr('run.reviewProposal') + ' '}{title}</h3></div>
     <div className="interaction-body">
       {trust && <p>{tr('run.directoryTrustHint', { engine })}</p>}
-      {proposal ? <ProposalContent text={interaction.detail} /> : interaction.detail && !legacyRaw && <p className="interaction-description">{interaction.detail}</p>}
+      {proposal ? <ProposalContent text={interaction.detail} /> : interaction.detail && !legacyRaw && <p className="interaction-description">{sensitive ? (sensitive.operation === 'command' ? tr('run.restrictedCommand')
+        : sensitive.operation === 'permission' ? tr('run.restrictedTurn') : tr('run.restrictedFile')) : interaction.detail}</p>}
       {!!interaction.fields?.length && <dl className="approval-fields">{interaction.fields.map(({ label, value, code }) =>
         <div key={label}><dt>{label}</dt><dd className={code ? 'mono' : undefined}>{value}</dd></div>)}</dl>}
       {interaction.change && <details className="resource-detail">
@@ -112,6 +114,6 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
       </div>
     </div> : <div className="action-row interaction-actions">{interaction.choices?.map((choice, index) =>
       <button type="button" key={choice.id} disabled={disabled} className={`button ${index === 0 ? 'primary' : ''}`}
-        onClick={() => send({ choice: choice.id, value: form, write: write && choice.id === 'accepted' ? true : undefined })}>{proposal ? choice.id === 'accepted' ? approveLabel : tr('run.rejectProposal') : trust ? tr(choice.id === 'trust' ? 'run.trustAndContinue' : 'run.denyAndStop') : choice.label}</button>)}</div>}
+        onClick={() => send({ choice: choice.id, value: form, write: write && choice.id === 'accepted' ? true : undefined })}>{proposal ? choice.id === 'accepted' ? approveLabel : tr('run.rejectProposal') : trust ? tr(choice.id === 'trust' ? 'run.trustAndContinue' : 'run.denyAndStop') : sensitive ? tr(choice.id === sensitive.allow ? 'run.confirmRestricted' : 'run.declineRestricted') : choice.label}</button>)}</div>}
   </form>
 }

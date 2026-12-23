@@ -3,7 +3,7 @@ import type { Engine } from '../../../shared/contracts.ts'
 import type { GoalImageContent } from '../../../shared/goal-images.ts'
 import type { ApprovalMode } from '../../../shared/engines.ts'
 import { trustArguments } from './directory-trust.ts'
-import { requestsPrivateStorage } from './credential-access.ts'
+import { permissionScope } from './credential-access.ts'
 import { engineGuides, engineTransports } from '../../../shared/engines.ts'
 import { HttpError } from '../../errors.ts'
 import { array, object, RpcTimeoutError, string } from '../../rpc.ts'
@@ -42,7 +42,7 @@ export class EngineSession {
   lastNativeTurnId?: string
 
   private dataDirectory?: string
-  constructor(config: Engine, executable: string, cwd: string, excludeEnv: string[], hooks: EngineHooks, sessionWaitSeconds?: number, trustedDirectory?: string, dataDirectory?: string) {
+  constructor(config: Engine, executable: string, cwd: string, excludeEnv: string[], hooks: EngineHooks, sessionWaitSeconds?: number, trustedDirectory?: string, dataDirectory?: string, contextKey?: string) {
     this.dataDirectory = dataDirectory
     this.config = config
     this.cwd = cwd
@@ -56,7 +56,9 @@ export class EngineSession {
       else if (!this.checking.delete(toolCallId)) return
       hooks.emit('system', 'permission_check_status', { toolCallId, status })
     })
-    this.rpc = this.transport.connect(engineLaunch(config.provider, executable, cwd, excludeEnv), [...args, ...trustArguments(config.provider, cwd, trustedDirectory)],
+    const launch = engineLaunch(config.provider, executable, cwd, excludeEnv)
+    if (contextKey) launch.env = { ...launch.env, OCTODAY_CONTEXT_TOKEN: contextKey }
+    this.rpc = this.transport.connect(launch, [...args, ...trustArguments(config.provider, cwd, trustedDirectory)],
       (method, params, id) => this.receive(method, params, id), text => {
         hooks.emit('native', 'stderr', { text })
         if (check && this.active) check(text, this.sessionId)
@@ -210,7 +212,14 @@ export class EngineSession {
   answer(id: string, data: JsonObject) {
     const request = this.waiting.get(id)
     if (!request) throw HttpError.coded(409, 'request_expired')
+    const level = request.check?.()
+    if (level === 'secret' || (level === 'restricted' && !request.restricted)) {
+      this.denySensitive(request)
+      return
+    }
+    if (request.restricted && !request.interaction.choices?.some(item => item.id === data.choice)) throw HttpError.coded(400, 'approval_invalid')
     const answer = request.answer(data)
+    if (request.restricted) this.audit(request, data.choice === request.auto?.deny ? 'deny' : 'allow-once')
     this.rpc.reply(request.wireId, answer)
     this.resolveRequest(id)
   }
@@ -221,7 +230,24 @@ export class EngineSession {
     for (const request of this.waiting.values()) this.autoRespond(request)
   }
 
+  private audit(request: Pending, decision: string) {
+    this.hooks.emit('system', 'sensitive_access', { requestId: request.interaction.id, provider: this.config.provider,
+      category: request.check?.() === 'secret' ? 'secret' : 'restricted', operation: request.operation, mode: this.approvalMode, decision })
+  }
+
+  private denySensitive(request: Pending) {
+    const choice = request.auto?.deny
+    this.rpc.reply(request.wireId, choice ? request.answer({ choice }) : request.cancel)
+    this.audit(request, 'deny')
+    this.hooks.emit('system', '自动拒绝授权', { text: '敏感资源访问已拒绝。请使用任务已绑定的资料。' })
+    this.resolveRequest(request.interaction.id)
+    return true
+  }
+
   private autoRespond(request: Pending) {
+    const level = request.check?.()
+    if (level === 'secret' || (level === 'restricted' && !request.restricted)) return this.denySensitive(request)
+    if (request.restricted) return this.approvalMode === 'auto-deny' ? this.denySensitive(request) : false
     if (!request.auto || this.approvalMode === 'manual') return false
     const allow = this.approvalMode === 'auto-approve'
     const choice = allow ? request.auto.approve : request.auto.deny
@@ -275,21 +301,28 @@ export class EngineSession {
         update.content = { type: 'image', mimeType: object(update.content).mimeType }
       }
     }
-    if (wireId !== undefined && requestsPrivateStorage(method, params, this.cwd, this.dataDirectory)) {
-      const request = toInteraction(engineGuides[this.config.provider].name, method, params, interactionId(wireId))
-      if (!request) { this.rpc.unsupported(wireId); return }
-      const choice = request.auto?.deny
-      this.rpc.reply(wireId, choice ? request.answer({ choice }) : request.cancel)
-      this.hooks.emit('system', '自动拒绝授权', { text: '禁止直接访问工作台或浏览器的凭据存储。请使用任务已绑定的资料。' })
-      return
-    }
-    this.hooks.emit('native', method, params)
+    const check = () => permissionScope(method, params, this.cwd, this.dataDirectory)
+    const level = wireId === undefined ? 'ordinary' : check()
+    if (level === 'ordinary') this.hooks.emit('native', method, params)
     if (wireId !== undefined) {
       // Cursor may reuse the same RPC id in a later turn. Never expose it as a plan approval token.
-      const id = method === 'cursor/create_plan' ? randomUUID() : interactionId(wireId)
+      const id = level !== 'ordinary' || method === 'cursor/create_plan' ? randomUUID() : interactionId(wireId)
       const request = toInteraction(engineGuides[this.config.provider].name, method, params, id)
       if (!request) { this.rpc.unsupported(wireId); return }
-      const pending = { ...request, wireId }
+      const input = object(object(params.toolCall).rawInput)
+      const operation = method === 'item/permissions/requestApproval' ? 'permission'
+        : params.command || input.command || input.cmd ? 'command' : 'file'
+      const pending: Pending = { ...request, wireId, check, operation, restricted: level === 'restricted' }
+      if (level === 'secret') { this.denySensitive(pending); return }
+      if (pending.restricted) {
+        const once = method === 'item/permissions/requestApproval' ? 'allow' : request.auto?.approve
+        const choices = request.interaction.choices?.filter(item => item.id === once || item.id === request.auto?.deny)
+        if (!once || !choices?.some(item => item.id === request.auto?.deny)) { this.denySensitive(pending); return }
+        request.interaction.sensitive = { allow: once, operation }
+        Object.assign(request.interaction, { title: '受限资源访问', detail: '仅允许本次操作。无法确认用途时请拒绝。',
+          raw: undefined, fields: undefined, choices })
+        if (this.approvalMode !== 'auto-deny') this.audit(pending, 'confirm')
+      }
       this.waiting.set(id, pending)
       if (!this.autoRespond(pending)) this.hooks.request(request.interaction)
       return

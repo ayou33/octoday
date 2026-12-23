@@ -15,11 +15,13 @@ const { values: options } = parseArgs({ options: {
 } })
 const port = Number(options.port)
 if (!/^\d+$/.test(options.port) || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error('请指定有效的本机服务端口')
+import { managementSession } from './management-session.ts'
 const origin = `http://127.0.0.1:${port}`
+const managerCookie = managementSession(origin)
 
-function request(path: string, method = 'GET', body?: object, signal = AbortSignal.timeout(25_000)) {
+async function request(path: string, method = 'GET', body?: object, signal = AbortSignal.timeout(25_000)) {
   return fetch(`${origin}/api${path}`, { method, signal, redirect: 'error',
-    ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) })
+    headers: { Cookie: await managerCookie(), 'Content-Type': 'application/json' }, ...(body && { body: JSON.stringify(body) }) })
 }
 
 async function json<T>(path: string, method = 'GET', body?: object): Promise<T> {
@@ -46,7 +48,7 @@ async function waitForRun(id: string, expected: string, matches: (run: Run) => b
 
 async function readEvent(id: string, accept: (event: RunEvent) => boolean, after = 0) {
   const response = await fetch(`${origin}/api/runs/${id}/events`, {
-    redirect: 'error', signal: AbortSignal.timeout(15_000), headers: { 'Last-Event-ID': String(after) },
+    redirect: 'error', signal: AbortSignal.timeout(15_000), headers: { Cookie: await managerCookie(), 'Last-Event-ID': String(after) },
   })
   const reader = response.body?.getReader()
   if (!response.ok || !reader) {

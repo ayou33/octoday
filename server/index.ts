@@ -2,6 +2,7 @@ import { dispatchLink } from './collaboration/task-links.ts'
 import { CollaborationOwner } from './collaboration/owner.ts'
 import { CollaborationError } from './collaboration/service.ts'
 import { migrationLock, recoverTransfer, transfer } from './collaboration/migration.ts'
+import { LocalAccess } from './http/access.ts'
 import { createServer } from 'node:http'
 import type { ServerResponse } from 'node:http'
 import { relative, resolve } from 'node:path'
@@ -33,6 +34,7 @@ const dist = resolve(root, 'dist')
 const dev = process.argv.includes('--dev')
 const managedDev = dev && !!process.send
 const server = createServer()
+const access = new LocalAccess()
 const vite = dev ? await (await import('vite')).createServer({ root, server: {
   middlewareMode: true, hmr: { server }, watch: {
     // The dev launcher reloads shared code together with the backend.
@@ -190,6 +192,7 @@ server.on('request', (req, res) => {
       } finally { pendingWrites-- }
     }
     if (parts[0] === 'api') {
+      if (!await access.authorize(req, res, parts, url, (id, stage, key) => workflow.acceptsContextKey(id, stage, key))) return
       if (parts.length === 2 && parts[1] === 'preferences') {
         if (req.method === 'GET') return send(res, preferences)
         if (req.method === 'PUT') return send(res, await updatePreferences(preferencesSchema.parse(await json(req))))
@@ -247,6 +250,7 @@ server.listen(port, '127.0.0.1', () => {
   workspaceScan = setInterval(() => { if (!switchingDirectory && !closing) void refreshWorkspaceMcp(true) }, 5000)
   workspaceScan.unref()
   const address = server.address()
+  access.rotate()
   if (address && typeof address !== 'string') console.log(`OctoDay · http://127.0.0.1:${address.port}`)
   if (managedDev && process.connected) process.send?.('ready', () => {})
 })

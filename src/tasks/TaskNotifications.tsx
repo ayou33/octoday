@@ -1,3 +1,4 @@
+import { managedStream, checkStreamSession } from '../management-session.ts'
 import { tr } from '../i18n/index.ts'
 import { workspaceChanged, workspaceConnection } from '../poll-visible.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -70,30 +71,37 @@ export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) 
   useEffect(() => {
     const id = crypto.randomUUID()
     const url = `/api/task-notifications/${id}`
-    const stream = new EventSource(`/api/task-notifications/events?client=${id}`)
+    let stream: EventSource | undefined
     let disposed = false
     let revision = 0
     let available = new Set<number>()
     const report = (active: boolean, delivered?: number) => fetch(url, { method: 'POST', keepalive: true,
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision: ++revision, active, delivered }) })
-    const presence = () => { if (stream.readyState === EventSource.OPEN) void report(foreground()).catch(() => {}) }
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision: ++revision, active, delivered }) }).then(response => {
+        if (response.status === 401) checkStreamSession()
+        return response
+      })
+    const presence = () => { if (stream?.readyState === EventSource.OPEN) void report(foreground()).catch(() => {}) }
     const leave = () => navigator.sendBeacon(url, new Blob([JSON.stringify({ revision: ++revision, active: false })], { type: 'application/json' }))
-    stream.addEventListener('open', () => { workspaceConnection(true); presence() })
-    stream.addEventListener('error', () => workspaceConnection(false))
-    stream.addEventListener('workspace', event => workspaceChanged(JSON.parse(event.data)))
-    stream.addEventListener('notices', event => {
-      const next = JSON.parse(event.data) as TaskNotification[]
-      available = new Set(next.map(item => item.id))
-      setNotices(next)
-      setToasts(current => current.filter(item => available.has(item.id)))
-    })
-    stream.addEventListener('delivery', event => {
-      if (!foreground()) return
-      const notice = JSON.parse(event.data) as TaskNotification
-      void report(true, notice.id).then(response => response.ok && response.json()).then(result => {
-        if (disposed || !result?.accepted || !available.has(notice.id)) return
-        setToasts(current => [notice, ...current.filter(item => item.id !== notice.id)].slice(0, 3))
-      }).catch(() => {})
+    const stop = managedStream(() => {
+      stream = new EventSource(`/api/task-notifications/events?client=${id}`)
+      stream.addEventListener('open', () => { workspaceConnection(true); presence() })
+      stream.addEventListener('error', () => workspaceConnection(false))
+      stream.addEventListener('workspace', event => workspaceChanged(JSON.parse(event.data)))
+      stream.addEventListener('notices', event => {
+        const next = JSON.parse(event.data) as TaskNotification[]
+        available = new Set(next.map(item => item.id))
+        setNotices(next)
+        setToasts(current => current.filter(item => available.has(item.id)))
+      })
+      stream.addEventListener('delivery', event => {
+        if (!foreground()) return
+        const notice = JSON.parse(event.data) as TaskNotification
+        void report(true, notice.id).then(response => response.ok && response.json()).then(result => {
+          if (disposed || !result?.accepted || !available.has(notice.id)) return
+          setToasts(current => [notice, ...current.filter(item => item.id !== notice.id)].slice(0, 3))
+        }).catch(() => {})
+      })
+      return stream
     })
     const timer = window.setInterval(() => { if (foreground()) presence() }, 5000)
     window.addEventListener('focus', presence)
@@ -103,7 +111,7 @@ export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) 
     document.addEventListener('visibilitychange', presence)
     return () => {
       disposed = true
-      stream.close()
+      stop()
       workspaceConnection(false)
       window.clearInterval(timer)
       window.removeEventListener('focus', presence)

@@ -22,7 +22,9 @@ const port = integer(values.port, 1, 65_535)
 const samples = integer(values.samples, 1, 10)
 if (values.browser && !values.run) throw new Error('浏览器首开基线需要 --run')
 if (values.run && !/^[a-z\d-]{1,100}$/i.test(values.run)) throw new Error('请指定有效的任务 ID')
+import { managementSession } from './management-session.ts'
 const origin = `http://127.0.0.1:${port}`
+const managerCookie = managementSession(origin)
 
 function integer(value: string, min: number, max: number) {
   const number = Number(value)
@@ -38,7 +40,7 @@ function distribution(times: number[]) {
 }
 
 async function configuredData() {
-  const response = await fetch(`${origin}/api/preferences`, { redirect: 'error', signal: AbortSignal.timeout(3000) })
+  const response = await fetch(`${origin}/api/preferences`, { headers: { Cookie: await managerCookie() }, redirect: 'error', signal: AbortSignal.timeout(3000) })
   if (!response.ok) throw new Error(`无法读取运行中服务的偏好 · HTTP ${response.status}`)
   const result = await response.json() as { dataDirectory: string }
   return realpath(result.dataDirectory)
@@ -88,7 +90,7 @@ async function historyBaseline(runId: string) {
 }
 
 async function browserBaseline(runId: string) {
-  const probe = await fetch(`${origin}/api/runs/${runId}?view=1`, { redirect: 'error', signal: AbortSignal.timeout(5000) })
+  const probe = await fetch(`${origin}/api/runs/${runId}?view=1`, { headers: { Cookie: await managerCookie() }, redirect: 'error', signal: AbortSignal.timeout(5000) })
   if (!probe.ok || !('record' in (await probe.json() as RunRecord | { record: RunRecord }))) {
     await probe.body?.cancel().catch(() => {})
     throw new Error('当前服务尚未加载按需读取接口，浏览器首开基线需要由你重启服务后复跑')
@@ -102,6 +104,8 @@ async function browserBaseline(runId: string) {
   try {
     for (let index = 0; index < samples; index++) {
       const page = await browser.newPage()
+      const [name, value] = (await managerCookie()).split('=')
+      await page.context().addCookies([{ name, value, domain: '127.0.0.1', path: '/api', httpOnly: true, sameSite: 'Strict' }])
       try {
         const started = performance.now()
         await page.goto(`${origin}/#/runs/${runId}`, { waitUntil: 'domcontentloaded', timeout: 20_000 })

@@ -1,3 +1,4 @@
+import { childEnvironment } from './security.ts'
 import { fork } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import { fileURLToPath } from 'node:url'
@@ -5,7 +6,7 @@ import type { TestResult } from '../shared/contracts.ts'
 import { errorMessage } from './errors.ts'
 
 export type Output = (stream: 'stdout' | 'stderr', text: string) => void
-export type Launch = { program: string; args: string[]; cwd: string; excludeEnv?: string[]; env?: Record<string, string> }
+export type Launch = { provider?: string; program: string; args: string[]; cwd: string; excludeEnv?: string[]; env?: Record<string, string> }
 type WorkerMessage = { type: 'output'; stream: 'stdout' | 'stderr'; text: string }
   | { type: 'stdin-written'; id: number }
   | { type: 'exit'; code: number | null; signal: string | null; error?: string }
@@ -20,7 +21,7 @@ export class CommandProcess {
   constructor(launch: Launch, onOutput: Output) {
     const started = performance.now()
     this.child = fork(fileURLToPath(new URL('./process-worker.ts', import.meta.url)), [], {
-      execArgv: [], windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+      env: childEnvironment(launch.provider, launch.excludeEnv), execArgv: [], windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
     })
     this.done = new Promise(resolve => {
       const finish = (result: Omit<TestResult, 'ms'>) => resolve({ ...result, ms: Math.round(performance.now() - started) })

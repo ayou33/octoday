@@ -64,7 +64,7 @@ test('Cursor 和 Codex 的原生审批、提问、补充轮次与中断', async 
       const turns = conversation.branches[0].turns.filter(turn => turn.stage === 0)
       assert.deepEqual(turns.map(turn => turn.input), provider === 'cursor' ? ['交互任务', '补充指令（当前执行中）', '补充指令'] : ['交互任务', '补充指令'])
       assert.deepEqual(turns[0].supplements ?? [], provider === 'codex' ? ['补充指令（当前执行中）'] : [])
-      const response = await fetch(`${app.baseUrl}/api/runs/${run.id}/events?after=0`, { signal: AbortSignal.timeout(15_000) })
+      const response = await app.managerFetch(`${app.baseUrl}/api/runs/${run.id}/events?after=0`, { signal: AbortSignal.timeout(15_000) })
       const reader = response.body!.getReader()
       let events = ''
       const decoder = new TextDecoder()
@@ -141,7 +141,7 @@ test('引擎默认授权可由任务覆盖，执行中切换只处理权限请�
   assert.equal(question.type, 'question')
   await api(`/runs/${allowed.id}/interactions/${encodeURIComponent(question.id)}`, 'POST', { answers: { scope: ['full'] } })
   await waitForRun(api, allowed.id, 'succeeded')
-  const response = await fetch(`${app.baseUrl}/api/runs/${allowed.id}/events?after=0`, { signal: AbortSignal.timeout(15_000) })
+  const response = await app.managerFetch(`${app.baseUrl}/api/runs/${allowed.id}/events?after=0`, { signal: AbortSignal.timeout(15_000) })
   const reader = response.body!.getReader()
   const decoder = new TextDecoder()
   let events = ''

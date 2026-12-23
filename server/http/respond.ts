@@ -1,3 +1,4 @@
+import { redact } from '../security.ts'
 import { proposalBody } from '../../shared/proposal.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
@@ -137,7 +138,7 @@ export function events(req: IncomingMessage, res: ServerResponse, id: string, ur
   }
 
   function write(event: RunEvent) {
-    const payload = streamPayload(event, scope)
+    const payload = redact(streamPayload(event, scope))
     const ready = res.write(`id: ${event.seq}\ndata: ${JSON.stringify(payload)}\n\n`)
     last = event.seq
     if (event.seq === archiveSeq) {

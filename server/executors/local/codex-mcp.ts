@@ -1,3 +1,4 @@
+import { childEnvironment } from '../../security.ts'
 import { spawn } from 'node:child_process'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { engineGuides } from '../../../shared/engines.ts'
@@ -121,7 +122,7 @@ async function openLogin(url: URL) {
     : process.platform === 'darwin' ? '/usr/bin/open' : 'xdg-open'
   const args = windows ? ['url.dll,FileProtocolHandler', url.href] : [url.href]
   await new Promise<void>((ok, fail) => {
-    const child = spawn(program, args, { stdio: 'ignore', windowsHide: true })
+    const child = spawn(program, args, { env: childEnvironment(), stdio: 'ignore', windowsHide: true })
     child.once('error', fail)
     child.once('spawn', () => { child.unref(); ok() })
   })

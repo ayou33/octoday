@@ -1,3 +1,4 @@
+import { childEnvironment } from './security.ts'
 import { execFile, spawn } from 'node:child_process'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -12,12 +13,12 @@ const macNotificationScript = `on run argv
 end run`
 
 async function desktopCommand(program: string, args: string[], timeout = 5000) {
-  const { stdout } = await exec(program, args, { timeout, maxBuffer: 32_768, windowsHide: true })
+  const { stdout } = await exec(program, args, { env: childEnvironment(), timeout, maxBuffer: 32_768, windowsHide: true })
   return stdout
 }
 
 function openDesktopUrl(url: string) {
-  const child = spawn('xdg-open', [url], { stdio: 'ignore' })
+  const child = spawn('xdg-open', [url], { env: childEnvironment(), stdio: 'ignore' })
   child.once('error', error => console.error(`无法从任务通知打开浏览器 · ${error.message}`))
   child.once('exit', code => { if (code) console.error(`无法从任务通知打开浏览器 · 退出码 ${code}`) })
   child.unref()
@@ -65,7 +66,7 @@ function windowsTaskNotification(notice: DesktopPayload) {
   const root = process.env.SystemRoot
   const program = root ? join(root, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe') : 'powershell.exe'
   const child = spawn(program, ['-NoProfile', '-NonInteractive', '-STA', '-EncodedCommand', windowsScript], {
-    env: { ...process.env, OCTODAY_NOTICE_PAYLOAD: payload }, windowsHide: true, stdio: 'ignore', timeout: 15_000,
+    env: { ...childEnvironment(), OCTODAY_NOTICE_PAYLOAD: payload }, windowsHide: true, stdio: 'ignore', timeout: 15_000,
   })
   child.once('error', error => console.error(`Windows 任务通知无法启动 · ${error.message}`))
   child.once('exit', code => { if (code) console.error(`Windows 任务通知未送达 · 退出码 ${code}`) })

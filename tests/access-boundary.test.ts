@@ -1,0 +1,126 @@
+import { LocalAccess } from '../server/http/access.ts'
+import { createServer } from 'node:http'
+import { once } from 'node:events'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import type { Project, Run } from '../shared/contracts.ts'
+import { childEnvironment, redact } from '../server/security.ts'
+import { permissionScope } from '../server/executors/local/credential-access.ts'
+import { harness, serve, waitForRun } from './support.ts'
+
+test('管理会话按时失效，重启不能沿用旧 Cookie', async t => {
+  const access = new LocalAccess()
+  let code = ''
+  t.mock.method(console, 'log', (line: string) => { code = line.split(' ').at(-1)! })
+  access.rotate()
+  let active = access
+  let ended = false
+  const server = createServer((req, res) => {
+    const url = new URL(req.url!, 'http://' + req.headers.host)
+    void active.authorize(req, res, url.pathname.slice(1).split('/'), url, () => false)
+      .then(allowed => {
+        if (!allowed) return
+        res.on('finish', () => { ended = true })
+        res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+        res.flushHeaders()
+      })
+      .catch(() => { res.writeHead(401); res.end() })
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => { server.close(); server.closeAllConnections() })
+  const address = server.address()
+  assert.ok(address && typeof address !== 'string')
+  const url = 'http://127.0.0.1:' + address.port + '/api/session'
+  const pair = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) })
+  const cookie = pair.headers.get('set-cookie')!.split(';')[0]
+  const status = async () => (await fetch(url, { headers: { cookie } })).status
+  assert.equal(await status(), 200)
+  active = new LocalAccess()
+  assert.equal(await status(), 401)
+  active = access
+  const { proof } = await pair.json() as { proof: string }
+  const post = (body: object, credential = cookie) => fetch(url, { method: 'POST',
+    headers: { cookie: credential, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const hour = 60 * 60 * 1000
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.now() })
+  const stream = await fetch(url.replace('/session', '/events'), { headers: { cookie } })
+  assert.equal(stream.status, 200)
+  assert.equal((await post({ confirm: proof })).status, 401)
+  t.mock.timers.tick(11 * hour)
+  assert.equal((await post({ activity: true })).status, 200)
+  t.mock.timers.tick(2 * hour)
+  assert.equal(await status(), 200)
+  assert.equal(ended, false)
+  t.mock.timers.tick(11 * hour)
+  assert.match(await stream.text(), /event: session-expired/)
+  assert.equal(await status(), 401)
+  assert.equal((await post({ activity: true })).status, 401)
+  assert.equal((await post({ confirm: 'invalid' })).status, 401)
+  const resumed = await post({ confirm: proof })
+  assert.equal(resumed.status, 200)
+  assert.equal((await post({ confirm: proof })).status, 401)
+  const renewed = resumed.headers.get('set-cookie')!.split(';')[0]
+  const next = await resumed.json() as { proof: string }
+  t.mock.timers.tick(25 * hour)
+  assert.equal((await post({ confirm: next.proof }, renewed)).status, 401)
+})
+
+test('受控环境和字段脱敏保留普通工具链', () => {
+  const env = { PATH: 'tools', HTTPS_PROXY: 'proxy', CURSOR_API_KEY: 'cursor', OPENAI_API_KEY: 'other',
+    BUSINESS: 'private', OCTODAY_CONTEXT_TOKEN: 'task' }
+  assert.deepEqual(childEnvironment('cursor', ['business'], env), { PATH: 'tools', HTTPS_PROXY: 'proxy', CURSOR_API_KEY: 'cursor' })
+  assert.deepEqual(childEnvironment(undefined, ['business'], env), { PATH: 'tools', HTTPS_PROXY: 'proxy' })
+  const data = redact({ nested: [{ password: 'fake', text: 'Authorization: Bearer fake' }], normal: 'ordinary' })
+  assert.doesNotMatch(JSON.stringify(data), /fake/)
+  assert.equal(data.normal, 'ordinary')
+  const scope = (command: string) => permissionScope('item/commandExecution/requestApproval', { command }, process.cwd())
+  assert.equal(scope('git status'), 'ordinary')
+  assert.equal(scope('cat .env.local'), 'restricted')
+  assert.equal(scope('cat .ssh/id_rsa'), 'secret')
+  assert.equal(scope('cat ~/.ssh/id_ed25519'), 'secret')
+  assert.equal(scope('cat .env.example'), 'ordinary')
+  assert.equal(scope('ls /'), 'restricted')
+  assert.equal(scope('cat .octoday.preferences.json'), 'secret')
+})
+
+test('配对后管理，任务只读本轮资料和项目历史，受限操作在自动允许模式下仍须单次确认', async t => {
+  const h = await harness()
+  const app = await serve(h.dir, { UNRELATED_API_KEY: 'fixture', OPENAI_API_KEY: 'fixture' })
+  t.after(async () => { await app.stop(); await h.cleanup() })
+  const { api, baseUrl } = app
+  assert.equal((await fetch(baseUrl + '/api/preferences')).status, 401)
+  assert.equal((await fetch(baseUrl + '/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: 'bad' }) })).status, 401)
+  const project = await api<Project>('/config/projects', 'POST', { name: 'Scope', directory: h.project })
+  await api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
+  await api('/config/resources', 'POST', { name: 'Scoped resource', projectId: project.id, kind: 'text', fetch: false, accountId: '', prompt: '', value: 'authorized fixture', category: '参考' })
+  const run = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, goal: 'CHECK_CONTEXT_SCOPE', start: true, approvalMode: 'auto-approve' })
+  const pending = (await waitForRun(api, run.id, 'waiting_approval')).pending[0]
+  assert.deepEqual(pending.choices?.map(item => item.id), ['one', 'no'])
+  assert.doesNotMatch(JSON.stringify(pending), /fixture-never-visible/)
+  const path = '/runs/' + run.id
+  await api(path + '/approval', 'POST', { mode: 'manual' })
+  await api(path + '/approval', 'POST', { mode: 'auto-approve' })
+  await waitForRun(api, run.id, 'waiting_approval')
+  const answer = path + '/interactions/' + encodeURIComponent(pending.id)
+  await assert.rejects(api(answer, 'POST', { choice: 'all' }))
+  await api(answer, 'POST', { choice: 'one' })
+  const done = await waitForRun(api, run.id, 'succeeded')
+  const response = await app.managerFetch(baseUrl + '/api' + path + '/events', { signal: AbortSignal.timeout(5000) })
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
+  let history = ''
+  try {
+    while (!history.includes('"status":"succeeded"')) {
+      const next = await reader.read()
+      if (next.done) break
+      history += next.value
+    }
+  } finally { await reader.cancel() }
+  assert.match(history, /"decision":"allow-once"/)
+  assert.match(history, /"decision":"confirm"/)
+  assert.match(history, /project_history_access/)
+  const exported = await api(path + '/handoff?includeSensitive=true')
+  assert.doesNotMatch(history + JSON.stringify([done, exported]), /fixture-never-visible|odt_[a-f0-9]{64}/)
+})

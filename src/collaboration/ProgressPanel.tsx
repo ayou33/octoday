@@ -1,3 +1,4 @@
+import { managementFetch } from '../management-session.ts'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import type { Run } from '../../shared/contracts.ts'
@@ -61,7 +62,7 @@ export function ProgressPanel({request:r,busy,act}:{request:Item;busy:boolean;ac
       const text=tr('collaboration.externalFeedback')+'\n'+feedback.note
       const images=await Promise.all((include?feedback.attachmentIds:[]).map(async key=>{
         const src=imageUrl(key)
-        const res=await fetch(src)
+        const res=await managementFetch(src)
         if(!res.ok)throw Error(tr('guest.stale'))
         const blob=await res.blob()
         return {id:crypto.randomUUID(),src,offset:text.length,file:new File([blob],key,{type:blob.type})}

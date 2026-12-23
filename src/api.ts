@@ -1,3 +1,4 @@
+import { managementFetch } from './management-session.ts'
 import { responseError } from './i18n/server-errors.ts'
 import { tr } from './i18n/index.ts'
 import type { ConfigKind, Entity, Run, RunRecord } from '../shared/contracts.ts'
@@ -11,10 +12,10 @@ export class ConfigChanged extends Error {
   }
 }
 
-export async function request<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(`/api${path}`, {
+export async function request<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal, timeout?: number): Promise<T> {
+  const response = await managementFetch(`/api${path}`, {
     method, signal, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
-  })
+  }, timeout)
   const result = await response.json()
   if (response.status === 409 && result.currentConfig) throw new ConfigChanged(result.currentConfig)
   if (!response.ok) {
@@ -24,8 +25,7 @@ export async function request<T>(path: string, method = 'GET', body?: unknown, s
 }
 
 export function read<T>(path: string, signal?: AbortSignal) {
-  const timeout = AbortSignal.timeout(30_000)
-  return request<T>(path, 'GET', undefined, signal ? AbortSignal.any([signal, timeout]) : timeout)
+  return request<T>(path, 'GET', undefined, signal, 30_000)
 }
 
 export function saveConfig<K extends ConfigKind>(kind: K, value: Entity<K>, expectedConfig?: Entity<K>) {

@@ -1,3 +1,4 @@
+import { managedStream } from '../management-session.ts'
 import { useEffect, useState } from 'react'
 import { archivedRun } from '../../shared/contracts.ts'
 import type { Run, RunEvent, RunRecord, RunState } from '../../shared/contracts.ts'
@@ -19,7 +20,7 @@ export function useRun(id: string) {
   const [connected, setConnected] = useState(false)
   useEffect(() => {
     let disposed = false
-    let es: EventSource | undefined
+    let stop: (() => void) | undefined
     let last = 0
     let frame = 0
     let batch: RunEvent[] = []
@@ -45,18 +46,21 @@ export function useRun(id: string) {
       setRecord(current => !current || isCurrent(result, current) ? result : current)
       if (result.archivedAt) return
       last = cursor
-      es = new EventSource(`/api/runs/${id}/events?scope=meta&after=${cursor}`)
-      es.onopen = () => setConnected(true)
-      es.onerror = () => setConnected(false)
-      es.onmessage = message => {
-        const event = JSON.parse(message.data) as RunEvent
-        if (event.seq <= last || (event.kind !== 'state' && event.kind !== 'turn')) return
-        last = event.seq
-        batch.push(event)
-        if (!frame) frame = window.requestAnimationFrame(flush)
-      }
+      stop = managedStream(() => {
+        const es = new EventSource(`/api/runs/${id}/events?scope=meta&after=${last}`)
+        es.onopen = () => setConnected(true)
+        es.onerror = () => setConnected(false)
+        es.onmessage = message => {
+          const event = JSON.parse(message.data) as RunEvent
+          if (event.seq <= last || (event.kind !== 'state' && event.kind !== 'turn')) return
+          last = event.seq
+          batch.push(event)
+          if (!frame) frame = window.requestAnimationFrame(flush)
+        }
+        return es
+      })
     }).catch(error => { if (!disposed) setError(message(error)) })
-    return () => { disposed = true; es?.close(); if (frame) window.cancelAnimationFrame(frame) }
+    return () => { disposed = true; stop?.(); if (frame) window.cancelAnimationFrame(frame) }
   }, [id, streamVersion])
   function accept(next: RunRecord) {
     if (record && !isCurrent(next, record)) return
@@ -77,7 +81,6 @@ export function useExecutionLog(id: string, scope: LogScope | undefined, stage: 
   useEffect(() => {
     if (!key) { setState(undefined); return }
     setState({ key })
-    const source = new EventSource(`/api/runs/${key}`)
     const log = createRunLog()
     let frame = 0
     let last = 0
@@ -89,22 +92,26 @@ export function useExecutionLog(id: string, scope: LogScope | undefined, stage: 
       batch = []
       setState(current => ({ ...(current?.key === key && current), key: key!, log: next, failed: false }))
     }
-    source.onmessage = message => {
-      const event = JSON.parse(message.data) as RunEvent
-      if (event.seq <= last) return
-      last = event.seq
-      batch.push(event)
-      if (!frame) frame = requestAnimationFrame(flush)
-    }
-    source.addEventListener('ready', () => {
-      if (frame) cancelAnimationFrame(frame)
-      flush()
-      setState(current => ({ ...(current?.key === key && current), key, ready: true, failed: false }))
-      if (finished) source.close()
+    const stop = managedStream(() => {
+      const source = new EventSource(`/api/runs/${key}${last ? '&after=' + last : ''}`)
+      source.onmessage = message => {
+        const event = JSON.parse(message.data) as RunEvent
+        if (event.seq <= last) return
+        last = event.seq
+        batch.push(event)
+        if (!frame) frame = requestAnimationFrame(flush)
+      }
+      source.addEventListener('ready', () => {
+        if (frame) cancelAnimationFrame(frame)
+        flush()
+        setState(current => ({ ...(current?.key === key && current), key, ready: true, failed: false }))
+        if (finished) stop()
+      })
+      source.onopen = () => setState(current => ({ ...(current?.key === key && current), key, failed: false }))
+      source.onerror = () => setState(current => ({ ...(current?.key === key && current), key, failed: true }))
+      return source
     })
-    source.onopen = () => setState(current => ({ ...(current?.key === key && current), key, failed: false }))
-    source.onerror = () => setState(current => ({ ...(current?.key === key && current), key, failed: true }))
-    return () => { source.close(); if (frame) cancelAnimationFrame(frame) }
+    return () => { stop(); if (frame) cancelAnimationFrame(frame) }
   }, [key, finished])
   return state?.key === key ? state : undefined
 }

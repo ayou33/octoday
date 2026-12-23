@@ -1,4 +1,13 @@
 export default {
+  pairTitle: "连接 OctoDay",
+  pairHelp: "请输入启动服务的终端中最新的配对码。连续 12 小时未操作后会话过期。",
+  resumeTitle: "恢复工作台连接",
+  resumeHelp: "已连续 12 小时未操作。确认后将恢复连接并保留当前编辑内容，后台任务仍在运行。",
+  repairHelp: "请输入启动服务的终端中最新的配对码。当前页面和编辑内容会保留。",
+  resumeAction: "确认并继续",
+  pairCode: "一次性配对码",
+  pairFailed: "配对失败，请检查服务和最新配对码。",
+  pairAction: "连接工作台",
   about: "关于",
   acceptanceAndVerification: "验收与验证",
   accounts: "资源账户",

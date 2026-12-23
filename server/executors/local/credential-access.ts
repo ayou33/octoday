@@ -1,8 +1,11 @@
+import { homedir } from 'node:os'
+import { classifyPath } from '../../security.ts'
+import type { Sensitivity } from '../../security.ts'
 import { resolve } from 'node:path'
 import type { JsonObject } from '../../rpc.ts'
 import { array, object, string } from '../../rpc.ts'
 
-// This runs only on pre-execution permission requests. Do not scan patch bodies,
+// Only inspect structured locations and command operands. Do not scan patch bodies,
 // agent replies or tool results, which may legitimately discuss credential handling.
 export function requestsPrivateStorage(method: string, params: JsonObject, cwd: string, dataDirectory?: string) {
   const normalize = (value: string) => value.replace(/\\+/g, '/').toLowerCase()
@@ -28,4 +31,46 @@ export function requestsPrivateStorage(method: string, params: JsonObject, cwd: 
   const text = Array.isArray(command) ? command.map(string).join(' ') : string(command)
   return protectedTarget(text) || /\b(?:from|join|update|into)\s+["'[]?account_secrets\b/i.test(text) ||
     (!!dataDirectory && normalize(cwd) === normalize(dataDirectory) && /\bworkbench\.sqlite\b/i.test(text))
+}
+
+// Discard structured tool payloads when either the operation or its approval is sensitive.
+export function sensitiveToolEvent(hidden: Set<string>, name: string, event: JsonObject, cwd: string, data: string) {
+  const update = object(event.update)
+  const tool = Object.keys(update).length ? update : event.item ? object(event.item) : event
+  const id = string(tool.toolCallId ?? tool.id ?? event.itemId)
+  if (id && hidden.has(id)) return true
+  if (!['tool_call', 'tool_call_update', 'commandExecution'].includes(string(tool.sessionUpdate ?? tool.type ?? name))) return false
+  const scope = tool.command ? permissionScope('item/commandExecution/requestApproval', tool, cwd, data)
+    : permissionScope('session/request_permission', { toolCall: tool }, cwd, data)
+  if (scope === 'ordinary') return false
+  if (id) hidden.add(id)
+  return true
+}
+
+export function permissionScope(method: string, params: JsonObject, cwd: string, data?: string): Sensitivity {
+  if (requestsPrivateStorage(method, params, cwd, data)) return 'secret'
+  if (!['item/permissions/requestApproval', 'item/fileChange/requestApproval', 'item/commandExecution/requestApproval',
+    'session/request_permission'].includes(method)) return 'ordinary'
+  const fs = object(object(params.permissions).fileSystem)
+  const tool = object(params.toolCall)
+  const input = object(tool.rawInput)
+  const command = params.command ?? input.command ?? input.cmd ?? tool.title
+  const text = Array.isArray(command) ? command.map(string).join(' ') : string(command)
+  const paths = [params.grantRoot, ...array(fs.read), ...array(fs.write), input.path, input.filePath, input.file_path,
+    ...array(tool.locations).map(value => object(value).path)].map(string).filter(Boolean)
+  const base = resolve(cwd, string(params.cwd) || '.')
+  // Inspect path operands only. Do not classify ordinary code that merely discusses passwords.
+  for (const part of text.match(/"[^"]+"|'[^']+'|[^\s;&|]+/g) ?? []) {
+    const value = part.replace(/^['"]|['"]$/g, '').replace(/^--?[\w-]+=/, '')
+    if (value && !value.includes('://') && /[\\/.~]/.test(value)) paths.push(value)
+  }
+  let level: Sensitivity = /(?:^|\s)(?:printenv|Get-ChildItem\s+env:|dir\s+env:|get-item\s+env:|env\s*$)|(?:^|\s)~(?:\s|$)/i.test(text) ? 'restricted' : 'ordinary'
+  if (/\b(?:OCTODAY_PAIR_CODE|OCTODAY_MANAGER_TOKEN|OCTODAY_ADMIN_KEY)\b/i.test(text)) return 'secret'
+  for (const path of paths) {
+    const homePath = path.replace(/^(?:~|%USERPROFILE%|\$HOME|\$env:USERPROFILE)(?=[\\/]|$)/i, () => homedir())
+    const risk = classifyPath(resolve(base, homePath), data)
+    if (risk === 'secret') return risk
+    if (risk === 'restricted') level = risk
+  }
+  return level
 }

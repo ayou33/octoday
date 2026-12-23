@@ -62,7 +62,7 @@ test('局域网监听与工作台隔离：拒绝工作台 API/MCP/SSE/源码，�
   const h = await harness()
   const workbench = await serve(h.dir)
   t.after(async () => { await workbench.stop(); await h.cleanup() })
-  const prefs = await fetch(`${workbench.baseUrl}/api/preferences`)
+  const prefs = await workbench.managerFetch(`${workbench.baseUrl}/api/preferences`)
   assert.equal(prefs.status, 200)
   const port = new URL(workbench.baseUrl).port
   const hostStatus = await new Promise<{ status: number; body: string }>((resolve, reject) => {

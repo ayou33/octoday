@@ -97,5 +97,5 @@ export function codexProfile(excludeEnv: string[]) {
 
 export function engineLaunch(provider: Engine['provider'], program: string, cwd: string, excludeEnv: string[]): Omit<Launch, 'args'> {
   const profile = provider === 'codex' ? codexProfile(excludeEnv) : undefined
-  return { program, cwd, excludeEnv, env: profile ? { CODEX_HOME: profile } : undefined }
+  return { provider, program, cwd, excludeEnv, env: profile ? { CODEX_HOME: profile } : undefined }
 }

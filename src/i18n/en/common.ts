@@ -1,6 +1,15 @@
 import type zh from '../zh-CN/common.ts'
 
 export default {
+  pairTitle: "Connect to OctoDay",
+  pairHelp: "Enter the latest pairing code from the service terminal. The session expires after 12 hours of inactivity.",
+  resumeTitle: "Resume your session",
+  resumeHelp: "Your session expired after 12 hours of inactivity. Continue to reconnect and keep your edits. Running tasks are unaffected.",
+  repairHelp: "Enter the latest pairing code from the service terminal. Your current page and edits will stay in place.",
+  resumeAction: "Continue",
+  pairCode: "One-time pairing code",
+  pairFailed: "Check the service and the latest code, then try again.",
+  pairAction: "Connect",
   about: "About",
   acceptanceAndVerification: "Acceptance and verification",
   accounts: "Accounts",

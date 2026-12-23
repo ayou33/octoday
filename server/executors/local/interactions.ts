@@ -12,7 +12,7 @@ export type InteractionRequest = {
   cancel: JsonObject
   auto?: { approve?: string; deny?: string }
 }
-export type Pending = InteractionRequest & { wireId: RpcId }
+export type Pending = InteractionRequest & { wireId: RpcId; check?: () => import('../../security.ts').Sensitivity; restricted?: boolean; operation?: 'command' | 'file' | 'permission' }
 
 export function interactionId(id: RpcId) { return `${typeof id}:${id}` }
 

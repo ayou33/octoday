@@ -109,7 +109,7 @@ test('资源凭据按来源使用，阶段按目录排队，重启后可从失�
   assert.equal(retried.error, undefined)
   assert.match(retried.attempts[0][0].error ?? '', /接口说明.*读取失败/)
   assert.equal(retried.resources[0].value, `${origin}/spec`)
-  const events = await fetch(`${app.baseUrl}/api/runs/${first.id}/events`)
+  const events = await app.managerFetch(`${app.baseUrl}/api/runs/${first.id}/events`)
   const reader = events.body!.getReader()
   let payload = ''
   const decoder = new TextDecoder()
@@ -258,7 +258,7 @@ test('继续修改可复用原生会话和资料差异，也可用交接摘要�
   const removed = await api<Resource>('/config/resources', 'POST', { ...resource, name: '待移除材料', value: '旧材料全文' })
 
   async function trace(run: Run) {
-    const response = await fetch(`${app.baseUrl}/api/runs/${run.id}/events`)
+    const response = await app.managerFetch(`${app.baseUrl}/api/runs/${run.id}/events`)
     const reader = response.body!.getReader()
     const decoder = new TextDecoder()
     let contents = ''
@@ -376,7 +376,7 @@ test('项目是必选项，直接任务可补充类型和细节并自行探索�
   assert.equal(run.stages[0].engine?.id, engine.id)
   assert.equal(run.stages[0].engine?.mode, 'ask')
   await waitForRun(api, run.id, 'succeeded')
-  const stream = await fetch(`${app.baseUrl}/api/runs/${run.id}/events`)
+  const stream = await app.managerFetch(`${app.baseUrl}/api/runs/${run.id}/events`)
   const reader = stream.body!.getReader()
   const decoder = new TextDecoder()
   let events = ''
@@ -480,7 +480,7 @@ test('绑定资料按需读取本机保存的账号密码，并在重启后继�
   await unlink(join(h.project, 'hold-resource.flag'))
   await waitForRun(app.api, fetched.id, 'succeeded')
   assert.equal(reads, 1)
-  const stream = await fetch(`${app.baseUrl}/api/runs/${fetched.id}/events`)
+  const stream = await app.managerFetch(`${app.baseUrl}/api/runs/${fetched.id}/events`)
   const reader = stream.body!.getReader()
   const decoder = new TextDecoder()
   let payload = ''
@@ -511,7 +511,7 @@ test('本地文件夹要素按项目相对路径交给 Agent', async t => {
   assert.equal(resource.value, '素材')
   const run = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: engine.id, goal: '读取素材目录' })
   await waitForRun(api, run.id, 'succeeded')
-  const stream = await fetch(`${app.baseUrl}/api/runs/${run.id}/events`)
+  const stream = await app.managerFetch(`${app.baseUrl}/api/runs/${run.id}/events`)
   const reader = stream.body!.getReader()
   const decoder = new TextDecoder()
   let payload = ''
@@ -576,7 +576,7 @@ test('任务可以只保存不执行，并可在重启后开始', async t => {
   await assert.rejects(() => app.api(`/runs/${run.id}`, 'PUT', { ...form, goal: '完成后修改的记录' }), /已保存且未开始/)
   await assert.rejects(() => app.api(path, 'PUT', { text: '完成后修改提示词' }), /已保存且未开始/)
   await assert.rejects(() => app.api(`/runs/${run.id}/optimize-prompt`, 'POST', { text }), /已保存且未开始/)
-  const stream = await fetch(`${app.baseUrl}/api/runs/${run.id}/events`, { signal: AbortSignal.timeout(5000) })
+  const stream = await app.managerFetch(`${app.baseUrl}/api/runs/${run.id}/events`, { signal: AbortSignal.timeout(5000) })
   const reader = stream.body!.getReader()
   const decoder = new TextDecoder()
   let received = ''

@@ -61,7 +61,7 @@ test('按项目执行 MCP 授权，拒绝跨目录、并发和未确认的服务
   assert.equal((await check(sub.id)).servers[0].status, 'requires_authentication')
   await writeFile(join(subdir, 'mcp-slow.flag'), '')
   const controller = new AbortController()
-  const pending = fetch(app.baseUrl + '/api' + path, {
+  const pending = app.managerFetch(app.baseUrl + '/api' + path, {
     method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ projectId: sub.id, login: { server: 'design', directory: sub.directory } }),
   })

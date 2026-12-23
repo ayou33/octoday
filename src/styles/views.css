@@ -1,3 +1,39 @@
+.management-pair {
+  width: min(400px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+  margin: auto;
+  padding: 0;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  overflow: auto;
+}
+.management-pair[open] { animation: dialog-in .18s var(--ease); }
+.management-pair::backdrop { background: rgba(9, 15, 32, .54); backdrop-filter: blur(4px); }
+.management-pair form { display: grid; gap: 12px; padding: 22px 22px 20px; }
+.management-pair-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.management-pair-head h2 { margin: 0; font-size: 18px; line-height: 1.35; }
+.management-pair-head p { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+.management-pair [role="status"] {
+  min-height: 3em;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.management-pair [role="status"].is-fail { color: var(--danger); }
+.management-pair .button { width: 100%; min-height: var(--control-md); }
+@media (max-width: 420px) {
+  .management-pair form { padding: 18px 16px 16px; }
+}
+
 /* ==========================================================================
    Projects
    ========================================================================== */

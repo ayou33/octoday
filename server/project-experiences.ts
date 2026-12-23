@@ -1,3 +1,4 @@
+import { redactText } from './security.ts'
 import { ruleSignature, ruleRelation, sameScope } from '../shared/knowledge.ts'
 import { configSchemas } from '../shared/schemas.ts'
 import type { memorySchema, factDraftSchema, mergeSchema } from '../shared/project-experience-schemas.ts'
@@ -312,7 +313,8 @@ function agentSources(store: Store, run: Run, external = false, turn?: Conversat
     const attempt = turn ? attempts.find(item => item.number === turn.attempt) : attempts.at(-1)
     if (!attempt || attempt.status !== 'succeeded' || !run.stages[stageIndex]?.engine
       || attempt.acceptance?.status === 'failed' || attempt.acceptance?.status === 'blocked') return []
-    const stageResult = !turn || turn.legacy || (!!turn.reply && turn.reply === attempt.output)
+    const stageResult = !turn || turn.legacy || (!!turn.reply &&
+      (turn.reply === attempt.output || turn.reply === redactText(attempt.output ?? '')))
     const reported = agentSummary(stageResult ? attempt.handoff?.verification : undefined).split('\n')
       .filter(line => !/未验证|未运行|无法验证|尚未验证|not (?:run|verified|tested)/i.test(line)).join('\n').trim()
     const verification = (stageResult ? attempt.test?.code : turn?.test?.code) === 0 ? 'test'

@@ -92,7 +92,7 @@ test('通过模拟 CLI 获取模型、执行指定强度并独立保存和重置
   const lookup = (apiKey?: string) => api<ModelList>('/model-options/api', 'POST', { profileId: 'api:openai', provider: 'openai', apiKey })
   assert.equal((await lookup('secret-draft')).models[0].id, 'draft')
   assert.equal((await lookup()).models[0].id, 'saved')
-  const mismatch = await fetch(app.baseUrl + '/api/model-options/api', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  const mismatch = await app.managerFetch(app.baseUrl + '/api/model-options/api', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ profileId: 'api:openai', provider: 'gemini' }) })
   assert.equal(mismatch.status, 400)
   await mismatch.body?.cancel()

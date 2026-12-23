@@ -1,3 +1,4 @@
+import { classifyPath, redactText } from '../security.ts'
 import type { FileChangePreview } from '../../shared/contracts.ts'
 
 export const maxPreviewTextBytes = 32 * 1024
@@ -11,8 +12,8 @@ export function protectedFilePath(path: string) {
 }
 
 export function previewText(path: string, bytes: Buffer) {
-  if (bytes.length > maxPreviewTextBytes || bytes.includes(0) || protectedFilePath(path)) return undefined
-  try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes) }
+  if (bytes.length > maxPreviewTextBytes || bytes.includes(0) || protectedFilePath(path) || classifyPath(path) !== 'ordinary') return undefined
+  try { return redactText(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)) }
   catch { return undefined }
 }
 

@@ -113,6 +113,7 @@ export type Attempt = {
   localExperienceContext?: true
 }
 export type Interaction = {
+  sensitive?: { operation: 'command' | 'file' | 'permission'; allow: string }
   purpose?: 'proposal' | 'permission' | 'cursorTrust' | 'directoryTrust'
   trustProvider?: import('./engines.ts').Provider
   id: string; type: 'approval' | 'question' | 'form'; title: string; detail: string

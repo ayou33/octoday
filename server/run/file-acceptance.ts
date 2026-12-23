@@ -1,3 +1,4 @@
+import { childEnvironment } from '../security.ts'
 import { createHash } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { createReadStream } from 'node:fs'
@@ -24,7 +25,7 @@ async function gitPaths(directory: string, abort: AbortSignal) {
   try {
     const { stdout } = await execGit('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', '.'],
       { cwd: directory, windowsHide: true, signal: abort, timeout: 5000, maxBuffer: 8 * 1024 ** 2,
-        env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' } })
+        env: { ...childEnvironment(), GIT_OPTIONAL_LOCKS: '0' } })
     if (stdout.includes('\uFFFD')) return
     return new Set(stdout.split('\0').map(path => path.replace(/\/$/, '')).filter(path => path && !isAbsolute(path)
       && !path.split('/').some(name => name === '.' || name === '..' || ignoredName(name))))
