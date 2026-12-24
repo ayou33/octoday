@@ -1,6 +1,6 @@
 export const skillFileName = 'SKILL.md'
 export const skillNameMaxLength = 40
-export const skillDescriptionMaxLength = 240
+export const skillDescriptionMaxLength = 1024
 export const skillPathUnavailableNote = '当前执行器可能无法读取该路径，仅说明可用'
 export const skillNamePattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 

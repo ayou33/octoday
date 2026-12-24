@@ -36,7 +36,7 @@ test('解析 SKILL.md frontmatter，保留名称、说明和标题且不读取�
   assert.equal(parseSkillMarkdown('# 标题\nSECRET_BODY', 'My Skill')?.description, '')
   assert.equal(parseSkillMarkdown('# 标题\nSECRET_BODY', 'My Skill')?.name, 'my-skill')
   assert.equal(parseSkillMarkdown('---\nname: "Bad Name"\n---\n', 'folder')?.name, 'bad-name')
-  const long = '说明'.repeat(200)
+  const long = '说明'.repeat(600)
   const cut = skillPromptDescription(long)
   assert.equal(cut.truncated, true)
   assert.equal(cut.text.length, skillDescriptionMaxLength)
@@ -124,7 +124,7 @@ test('技能快照只注入名称、说明和源路径，截断与路径可读�
   assert.equal(unknown.instructions.length, 0)
   assert.match(unknown.remainingText, /\/review-changes/)
 
-  const longDescription = '很长的说明内容'.repeat(60)
+  const longDescription = '很长的说明内容'.repeat(200)
   const cut = snapshotInstructions('/review-changes', [{ ...skill, description: longDescription, pathReadable: true }], 'p1')
   assert.equal(cut.instructions[0]?.truncated, true)
   assert.ok(cut.instructions[0]?.body.endsWith('…'))
