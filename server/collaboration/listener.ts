@@ -1,5 +1,6 @@
 import { advance, history } from './progress.ts'
 import { guestCss } from './guest-styles.ts'
+import { guestFontCss, readGuestFontAsset } from './guest-fonts.ts'
 import { guestJs } from './guest-client.ts'
 import { pageHtml } from './guest-page.ts'
 import { guestThemeJs } from './guest-theme.ts'
@@ -94,9 +95,9 @@ function html(res: ServerResponse, body: string) {
   res.end(data)
 }
 
-function asset(res: ServerResponse, contentType: string, body: string) {
-  const data = Buffer.from(body, 'utf8')
-  res.writeHead(200, { ...responseHeaders, 'Content-Type': contentType, 'Cache-Control': 'no-store', 'Content-Length': data.length })
+function asset(res: ServerResponse, contentType: string, body: string | Buffer, cacheControl = 'no-store') {
+  const data = typeof body === 'string' ? Buffer.from(body, 'utf8') : body
+  res.writeHead(200, { ...responseHeaders, 'Content-Type': contentType, 'Cache-Control': cacheControl, 'Content-Length': data.length })
   res.end(data)
 }
 
@@ -206,6 +207,14 @@ export async function startCollaborationListener(options: CollaborationListenerO
       if (pathname === '/collab-assets/guest-theme.js') return asset(res, 'text/javascript; charset=utf-8', guestThemeJs)
       if (pathname === '/collab-assets/guest.js') return asset(res, 'text/javascript; charset=utf-8', guestJs)
       if (pathname === '/collab-assets/guest.css') return asset(res, 'text/css; charset=utf-8', guestCss)
+      if (pathname === '/collab-assets/fonts.css') {
+        return asset(res, 'text/css; charset=utf-8', await guestFontCss(), 'private, max-age=86400')
+      }
+      if (pathParts[0] === 'collab-assets' && pathParts[1] === 'fonts' && pathParts.length === 3 && pathParts[2]) {
+        const font = await readGuestFontAsset(pathParts[2])
+        if (!font) return json(res, 404, { error: 'not_found' })
+        return asset(res, font.mime, font.data, 'private, max-age=86400')
+      }
       if (pathname === '/check') return html(res, pageHtml)
       if (pathname === '/' || /^\/invite\/[^/]+$/.test(pathname)) {
         ensureCsrfCookie(req, res)

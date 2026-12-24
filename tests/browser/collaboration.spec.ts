@@ -24,6 +24,38 @@ test('独立 HTTPS 协作者提交、修改与本机处理', async t => {
   page.on('pageerror',e=>console.error(e))
   await page.emulateMedia({colorScheme:'light'})
   await page.goto(link)
+  const fontCheck=await page.evaluate(async()=>{
+    await document.fonts.load('15px "HarmonyOS Sans"','协作请求 Abc123')
+    await document.fonts.ready
+    const faces=[...document.fonts].filter(face=>face.family.replace(/['"]/g,'')==='HarmonyOS Sans')
+    const ctx=document.createElement('canvas').getContext('2d')
+    if(!ctx) throw new Error('no canvas context')
+    ctx.font='16px "HarmonyOS Sans", monospace'
+    const withHarmony=ctx.measureText('Abcdefghijk').width
+    ctx.font='16px monospace'
+    const mono=ctx.measureText('Abcdefghijk').width
+    const status=(path:string)=>fetch(path,{cache:'no-store'}).then(res=>res.status)
+    return {
+      faces:faces.length,
+      loaded:faces.filter(face=>face.status==='loaded').length,
+      withHarmony,mono,
+      fontCssStatus:await status('/collab-assets/fonts.css'),
+      latinStatus:await status('/collab-assets/fonts/latin.woff2'),
+      licenseStatus:await status('/collab-assets/fonts/LICENSE-HarmonyOS-Sans.txt'),
+      traversalStatus:await status('/collab-assets/fonts/..%2F..%2Fpackage.json'),
+      unlistedStatus:await status('/collab-assets/fonts/unknown.woff2'),
+      nestedStatus:await status('/collab-assets/fonts/nested/latin.woff2'),
+    }
+  })
+  assert.equal(fontCheck.fontCssStatus,200)
+  assert.equal(fontCheck.latinStatus,200)
+  assert.equal(fontCheck.licenseStatus,200)
+  assert.equal(fontCheck.traversalStatus,404)
+  assert.equal(fontCheck.unlistedStatus,404)
+  assert.equal(fontCheck.nestedStatus,404)
+  assert.equal(fontCheck.faces,32)
+  assert.ok(fontCheck.loaded>0)
+  assert.notEqual(fontCheck.withHarmony,fontCheck.mono)
   const themeToggle=page.locator('.theme-toggle')
   await themeToggle.waitFor()
   const lightBackground=await page.evaluate(()=>getComputedStyle(document.body).backgroundColor)

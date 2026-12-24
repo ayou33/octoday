@@ -1001,7 +1001,7 @@ http_headers = { Authorization = "替换为完整的 Bearer 请求头值" }`}</c
         </section>
         <section className="help-subsection">
           <h3>界面字体</h3>
-          <p className="help-text">界面字体与许可说明见侧栏「关于」。正文使用 HarmonyOS Sans，代码与日志使用 Consolas 优先的系统等宽字体。</p>
+          <p className="help-text">界面字体与许可说明见侧栏「关于」。工作台、独立 Todo 页面与协作者页面正文均使用 HarmonyOS Sans（协作者页面由协作服务从本机随包分片提供，不访问外部字体服务），代码与日志使用 Consolas 优先的系统等宽字体。</p>
         </section>
 
       </div>

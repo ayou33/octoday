@@ -1001,7 +1001,7 @@ http_headers = { Authorization = "Replace with the full Bearer header value" }`}
         </section>
         <section className="help-subsection">
           <h3>Interface fonts</h3>
-          <p className="help-text">See About in the sidebar for fonts and licensing. Body text uses HarmonyOS Sans. Code and logs prefer Consolas among system monospace fonts.</p>
+          <p className="help-text">See About in the sidebar for fonts and licensing. Body text uses HarmonyOS Sans on the workbench, the standalone Todo page, and collaborator pages (served from bundled subsets by the local collaboration service without external font requests). Code and logs prefer Consolas among system monospace fonts.</p>
         </section>
 
       </div>
