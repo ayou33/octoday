@@ -27,7 +27,7 @@
   --ink-2: #1e293b;
   --ink-3: #3d4c60;
   --muted: #5a6b80;
-  --muted-2: #6b7a90;
+  --muted-2: #5f6e83;
 
   /* Lines */
   --line: #e4e7ec;
@@ -38,18 +38,14 @@
   --brand-logo: #005fff;
   --brand-500: #005fff;
   --brand-600: #0054e1;
-  --brand-700: #0046c4;
-  --brand-800: #0039a3;
   --brand-ink: #0054e1;
   --brand-tint: #e6efff;
   --brand-tint-2: #cce0ff;
-  --brand-glow: rgba(0, 95, 255, .13);
   --ring: rgba(0, 95, 255, .28);
 
   /* Solid brand fills stay deep enough for white text in either theme. */
   --brand-fill-500: #005fff;
   --brand-fill-600: #0054e1;
-  --brand-fill-700: #0046c4;
 
   /* Primary action surface: solid brand fill with white text in both themes. */
   --on-brand: #ffffff;
@@ -61,7 +57,7 @@
     0 10px 20px -14px rgba(15, 23, 42, .42);
 
   /* Semantic tone */
-  --ok: #0dad5b;
+  --ok: #0f7a43;
   --ok-soft: #e7f5ec;
   --ok-line: #b9dcc7;
   --warn: #8a5a00;
@@ -75,37 +71,45 @@
   --alert-line: #f0d0b2;
   --orange: #ea580c;
   --orange-soft: #fff1e6;
-  --orange-line: #f5c6a5;
   --info: #136780;
   --info-soft: #e5f2f6;
   --info-line: #c2dde7;
-  --plan-active: #b45309;
-  --plan-active-ink: #ffffff;
-  --plan-done: #0f7a43;
-  --plan-done-ink: #ffffff;
-  --plan-overdue: #b3261e;
-  --plan-overdue-ink: #ffffff;
   --violet: #6b3fa0;
   --violet-soft: #f2edfb;
   --violet-line: #ddd0f2;
 
-  /* Task & schedule text tones (vivid, ordered from high to low emphasis). */
-  --schedule-overdue: #e11d48;
+  /* Schedule states are the single source for calendar and task status tones. */
+  --schedule-overdue: #be123c;
   --schedule-active: #005fff;
   --schedule-planned: #7c3aed;
-  --schedule-done: #0dad5b;
+  --schedule-done: var(--ok);
   --schedule-unscheduled: #64748b;
   --schedule-today: #c2410c;
   --schedule-tomorrow: #b45309;
   --schedule-date: #475569;
 
+  /* Legacy plan aliases stay aligned with the schedule palette. */
+  --plan-done: var(--schedule-done);
+  --plan-overdue: var(--schedule-overdue);
+
   /* Running badge: solid fill with readable ink; light theme uses a brighter green. */
   --status-running-bg: #12b76a;
-  --status-running-ink: #ffffff;
+  --status-running-ink: #06281a;
 
   /* Console */
   --console-bg: #101827;
   --console-ink: #e2e8f0;
+
+  /* Overlay, focus and form depth */
+  --overlay: rgba(9, 15, 32, .54);
+  --focus-outline: var(--brand-500);
+  --field-inset-shadow: inset 0 1px 2px rgba(9, 15, 32, .04);
+
+  /* Help search highlights */
+  --help-match-bg: #ffeb92;
+  --help-match-ink: #332b09;
+  --help-current-bg: #fc9e42;
+  --help-current-ink: #251602;
 
   /* Native select chevron (data URI, colour baked per theme) */
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -114,6 +118,7 @@
   --radius-xs: 6px;
   --radius-sm: 8px;
   --radius-md: 10px;
+  --radius-card: 12px;
   --radius-lg: 14px;
   --radius-xl: 18px;
   --radius-pill: 999px;
@@ -136,23 +141,39 @@
   --text-xl: 15px;
   --text-2xl: 18px;
 
+  /* Font weights: regular text, subtle emphasis, labels, controls, titles, strong headings */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-emphasis: 550;
+  --weight-control: 600;
+  --weight-title: 650;
+  --weight-strong: 700;
+
+  /* Line heights: single-line tracks, tight headings, headings, compact labels, UI text, body, reading, longform */
+  --leading-solid: 1;
+  --leading-tight: 1.2;
+  --leading-heading: 1.35;
+  --leading-compact: 1.4;
+  --leading-ui: 1.5;
+  --leading-body: 1.55;
+  --leading-reading: 1.6;
+  --leading-longform: 1.65;
+  --leading-markdown: 1.7;
+
   /* Controls & icons */
   --control-xs: 28px;
   --control-sm: 32px;
   --control-md: 34px;
   --control-lg: 38px;
-  --icon-sm: 15px;
-  --icon-md: 17px;
-  --icon-lg: 20px;
 
   /* Interaction */
   --disabled-opacity: .5;
   --quiet-opacity: .55;
 
   /* Layering */
-  --z-sticky: 10;
   --z-popover: 20;
-  --z-dialog: 30;
+  --z-tooltip: 40;
+  --z-menu: 80;
 
   /* Elevation */
   --shadow-xs: 0 1px 1px rgba(15, 23, 42, .05);
@@ -186,7 +207,7 @@
     --ink-2: #c7ccce;
     --ink-3: #a4abae;
     --muted: #8a9194;
-    --muted-2: #737a7d;
+    --muted-2: #858d90;
 
     --line: rgba(236, 238, 240, .10);
     --line-strong: rgba(236, 238, 240, .17);
@@ -194,18 +215,14 @@
 
     --brand-500: #4d8fff;
     --brand-600: #337fff;
-    --brand-700: #1a6fff;
-    --brand-800: #0054e1;
     --brand-ink: #99bfff;
     --brand-tint: rgba(51, 127, 255, .16);
     --brand-tint-2: rgba(51, 127, 255, .26);
-    --brand-glow: rgba(51, 127, 255, .15);
     --ring: rgba(51, 127, 255, .38);
 
     --on-brand: #ffffff;
     --brand-fill-500: #005fff;
     --brand-fill-600: #0054e1;
-    --brand-fill-700: #0046c4;
     --primary-1: var(--brand-logo);
     --primary-2: #126bff;
     --primary-hover-1: #0052e0;
@@ -226,16 +243,9 @@
     --alert-line: rgba(232, 161, 115, .24);
     --orange: #fb923c;
     --orange-soft: rgba(251, 146, 60, .14);
-    --orange-line: rgba(251, 146, 60, .28);
     --info: #8fc4d9;
     --info-soft: rgba(143, 196, 217, .13);
     --info-line: rgba(143, 196, 217, .22);
-    --plan-active: #b5611c;
-    --plan-active-ink: #ffffff;
-    --plan-done: #2f6f57;
-    --plan-done-ink: #f3fbf6;
-    --plan-overdue: #b84f45;
-    --plan-overdue-ink: #fff5f3;
     --violet: #c3a7ea;
     --violet-soft: rgba(195, 167, 234, .13);
     --violet-line: rgba(195, 167, 234, .24);
@@ -243,7 +253,7 @@
     --schedule-overdue: #fb7185;
     --schedule-active: #4d8fff;
     --schedule-planned: #a78bfa;
-    --schedule-done: #34d399;
+    --schedule-done: var(--ok);
     --schedule-unscheduled: #94a3b8;
     --schedule-today: #fb923c;
     --schedule-tomorrow: #fbbf24;
@@ -254,6 +264,13 @@
 
     --console-bg: #0b0d0e;
     --console-ink: #dfe3e4;
+
+    --field-inset-shadow: inset 0 1px 2px rgba(0, 0, 0, .32);
+
+    --help-match-bg: #4f4418;
+    --help-match-ink: #fff3c4;
+    --help-current-bg: #7a3d00;
+    --help-current-ink: #fff7e6;
 
     --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%238a9194' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
