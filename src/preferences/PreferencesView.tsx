@@ -89,15 +89,13 @@ export function PreferencesView({ preferences, catalog, onSave }: {
       </section>
       <section className="panel"><div className="panel-header"><h2>{tr('preferences.defaults')}</h2></div>
         <div className="preference-fields">
-          <div className="form-columns">
+          <div className="preference-default-fields">
             <Field label={tr('preferences.defaultExecutor')}><select value={draft.defaultEngineId} disabled={busy} onChange={event => edit({ defaultEngineId: event.target.value })}>
               <option value="">{tr('preferences.automaticEngine')}</option><ExecutorOptions catalog={catalog} />
             </select></Field>
             <Field label={tr('preferences.defaultTaskType')} detail={taskTypeDefinition(draft.defaultTaskType)?.hint ?? ''}><select value={draft.defaultTaskType} disabled={busy} onChange={event => edit({ defaultTaskType: event.target.value as Preferences['defaultTaskType'] })}>
               <option value="">{tr('preferences.letTheAgentDecideBasedOn')}</option><TaskTypeOptions />
             </select></Field>
-          </div>
-          <div className="form-columns">
             <Field label={tr('preferences.sessionTimeoutSeconds')} detail={tr('preferences.sessionTimeoutHint')}><input type="number" required
               min={sessionWaitLimits.min} max={sessionWaitLimits.max} step={1} disabled={busy}
               value={Number.isNaN(draft.sessionWaitSeconds) ? '' : draft.sessionWaitSeconds}
@@ -105,7 +103,7 @@ export function PreferencesView({ preferences, catalog, onSave }: {
             <Field label={tr('preferences.recentTasksToShow')} detail={tr('preferences.projectAndIterationPagesShow5')}><input type="number" required min={1} max={30} step={1} disabled={busy}
               value={Number.isNaN(draft.recentTaskLimit) ? '' : draft.recentTaskLimit} onChange={event => edit({ recentTaskLimit: event.target.valueAsNumber })} /></Field>
           </div>
-          <Check checked={draft.followOutput} onChange={followOutput => { if (!busy) edit({ followOutput }) }}>{tr('preferences.followOutput')}</Check>
+          <Check soft checked={draft.followOutput} onChange={followOutput => { if (!busy) edit({ followOutput }) }}>{tr('preferences.followOutput')}</Check>
         </div>
       </section>
       <ErrorLine text={error} />
