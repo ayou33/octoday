@@ -1669,3 +1669,86 @@ a.collab-row:hover { background: var(--surface-hover); }
   .collab-facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .collab-option { padding: 10px; }
 }
+
+/* ==========================================================================
+   Projects page alignment refinements
+   ========================================================================== */
+
+.projects-main > .section-heading { align-items: center; margin-bottom: 18px; }
+.projects-main > .section-heading p { margin-top: 6px; }
+.projects-main > .section-heading .heading-actions { align-items: center; }
+.projects-main > .section-heading .heading-actions .button { min-height: var(--control-lg); }
+
+/* Left navigation: tighter rows, clearer project/iteration grouping */
+.projects-main .project-navigation { gap: 10px; }
+.projects-main .projects-menu { padding: 4px 6px; }
+.projects-main .project-navigation > .projects-menu:first-of-type { padding: 8px 8px 10px; }
+.projects-main .project-navigation > .projects-menu:first-of-type .small-panel-header { padding: 4px 4px 8px; gap: 8px; }
+.projects-main .projects-menu .small-panel-header h2 { font-size: 10px; font-weight: 650; letter-spacing: .11em; }
+.projects-main .projects-menu .small-panel-header span { font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.projects-main .projects-menu .project-choice { padding: 6px 9px; gap: 8px; font-size: 12.5px; font-weight: 500; line-height: 1.35; }
+.projects-main .project-navigation > .projects-menu:first-of-type .project-choice { min-height: 34px; padding: 8px 10px; gap: 10px; line-height: 1.4; }
+.projects-main .project-navigation > .projects-menu:first-of-type .project-choice + .project-choice { margin-top: 2px; }
+.projects-main .projects-menu .project-choice-label { line-height: 1.35; }
+.projects-main .project-navigation > .projects-menu:first-of-type .project-choice-label { line-height: 1.4; }
+.projects-main .projects-menu .project-choice.active { font-weight: 600; }
+.projects-main .project-navigation > .projects-menu:first-of-type .archived-projects { margin: 8px 0 2px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+.projects-main .project-navigation > .projects-menu:first-of-type .archived-projects > summary { padding: 2px 4px; }
+.projects-main .project-navigation > .projects-menu:first-of-type .archived-projects[open] > summary { margin-bottom: 4px; }
+.projects-main .project-navigation > .projects-menu:first-of-type .archived-projects .project-choice { margin-top: 2px; }
+.projects-main .iteration-menu-group + .iteration-menu-group { margin-top: 12px; }
+.projects-main .iteration-menu-group h3 { padding: 1px 9px 2px; font-size: 11px; font-weight: 600; line-height: 1.35; }
+.projects-main .iteration-menu-group .project-choice { padding-block: 6px; }
+.projects-main .iteration-menu-group .chip { gap: 4px; padding: 1px 6px; font-size: 10px; font-weight: 500; line-height: 1.45; }
+.projects-main .iteration-menu-empty { padding: 4px 9px; font-size: 11px; }
+
+/* Overview rows: fixed deadline axis, clearer title hierarchy, uniform action group */
+.projects-main .project-overview-list { padding: 0 14px; }
+.projects-main .project-overview-row { padding: 12px 0; }
+.projects-main .project-overview-header { grid-template-columns: minmax(0, 1fr) 112px auto; gap: 8px 14px; }
+.projects-main .project-overview-name > .project-icon { margin-top: 2.5px; }
+.projects-main .project-overview-path { gap: 2px 4px; line-height: 22px; }
+.projects-main .project-overview-project { font-size: 12.5px; font-weight: 500; }
+.projects-main .project-overview-iteration { gap: 6px; font-size: 13.5px; font-weight: 600; line-height: 22px; }
+.projects-main .project-overview-iteration svg { margin: 0 1px; }
+.projects-main .project-overview .project-deadline { justify-self: stretch; width: 100%; padding: 3px 2px; text-align: right; font-variant-numeric: tabular-nums; }
+
+.projects-main .project-overview-activity {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 14px;
+  margin: 6px 0 0 26px;
+  padding-right: 8px;
+  max-width: 100%;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 20px;
+}
+.projects-main .project-overview-activity > span { line-height: 20px; white-space: nowrap; }
+.projects-main .project-overview-activity ul { display: flex; flex-wrap: wrap; gap: 4px 24px; min-width: 0; max-width: 100%; padding: 0; overflow: visible; overflow-clip-margin: 0; }
+.projects-main .project-overview-activity li { position: relative; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.projects-main .project-overview-activity li::before { left: -14px; top: 8px; }
+.projects-main .project-overview-activity li:first-child::before { left: -9px; }
+.projects-main .project-overview-activity a { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; font-weight: 400; }
+
+/* Detail page recent task rows: quieter secondary text and consistent spacing */
+.projects-main .recent-task-item { gap: 5px; padding-block: 11px 12px; }
+.projects-main .recent-task-item .recent-task-head { gap: 4px 12px; }
+.projects-main .recent-task-item .recent-task-title { gap: 4px 6px; }
+.projects-main .recent-task-item .recent-task-title .row-link { font-size: 12.5px; font-weight: 500; line-height: 1.45; }
+.projects-main .recent-task-item .recent-task-title a { font-size: 12px; }
+.projects-main .recent-task-item .recent-task-title .task-schedule-status { margin-left: 2px; font-size: 11.5px; }
+.projects-main .recent-task-item .recent-task-meta { gap: 4px 8px; font-size: 11.5px; font-weight: 400; line-height: 1.4; }
+.projects-main .recent-task-details { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 4px; }
+.projects-main .recent-task-sep { margin: 0 3px; }
+.projects-main .recent-task-item .recent-task-input { font-size: 11.5px; line-height: 1.5; }
+
+@container (max-width: 650px) {
+  .projects-main .project-overview-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+  .projects-main .project-overview .project-deadline { width: auto; min-width: 84px; justify-self: end; padding-inline: 2px; }
+  .projects-main .project-overview-actions { margin: 6px 0 0 26px; justify-content: flex-start; }
+}
+
+@media (max-width: 760px) {
+  .projects-main > .section-heading { align-items: flex-start; margin-bottom: 14px; }
+}

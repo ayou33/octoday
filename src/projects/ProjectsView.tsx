@@ -6,7 +6,7 @@ import { ResourceFields } from './ResourceOrganization.tsx'
 import { effectiveFacts, factStatuses, factConflicts, retired } from '../../shared/facts.ts'
 import { indexLine, resourceIndex } from '../../shared/resource-index.ts'
 import { ProjectActions } from './ProjectActions.tsx'
-import { useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { Archive, ArrowRight, ChevronDown, Folder, FolderOpen, Inbox, KeyRound, Milestone, Pencil, Plus } from 'lucide-react'
 import { ProjectIcon } from './ProjectIcon.tsx'
 import { ProjectIconField, projectIconPayload } from './ProjectIconField.tsx'
@@ -221,7 +221,13 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
       </span>
       <span className="recent-task-meta">
         <span>{tr('plans.lastRun')}</span>
-        <span>{[displayTaskType(latest.taskType), dateTime(latest.createdAt), formatDuration(latest.durationMs)].filter(Boolean).join(' · ')}</span>
+        <span className="recent-task-details">
+          {[displayTaskType(latest.taskType), dateTime(latest.createdAt), formatDuration(latest.durationMs)]
+            .filter((part): part is string => !!part)
+            .map((part, index) => <Fragment key={index}>
+              {index > 0 && <span className="recent-task-sep" aria-hidden="true">·</span>}{part}
+            </Fragment>)}
+        </span>
         <LatestExecutionStatus status={latest.status} blocker={latest.resultBlocker} />
       </span>
     </div>

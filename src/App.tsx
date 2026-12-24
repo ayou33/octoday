@@ -231,7 +231,7 @@ export function App() {
         {preferences.dataDirectory && <TaskNotifications key={preferences.dataDirectory} dataDirectory={preferences.dataDirectory} />}
       </div></header>
       <main ref={viewport} className="workspace-scroll">
-        <div className={`main-content${route.page === 'runs' && route.id ? ' run-main' : ''}${route.page === 'preferences' || route.page === 'prompts' || route.page === 'commands' || route.page === 'storage' || route.page === 'collaboration' ? ' preferences-main' : ''}`}>
+        <div className={`main-content${route.page === 'projects' ? ' projects-main' : ''}${route.page === 'runs' && route.id ? ' run-main' : ''}${route.page === 'preferences' || route.page === 'prompts' || route.page === 'commands' || route.page === 'storage' || route.page === 'collaboration' ? ' preferences-main' : ''}`}>
           <ErrorLine text={error || serviceError} />
           {usesCatalog && catalogError && <ErrorLine text={`${tr('common.couldNotLoadProjectsAndSettings')}${catalogError}`} />}
           {route.page === 'plans' && planError && <ErrorLine text={`${tr('common.couldNotRefreshTheSchedule')}${serverMessage(planError)}`} />}
