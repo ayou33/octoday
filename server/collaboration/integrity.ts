@@ -101,7 +101,7 @@ export function scrubCollaborationCredentials(db: DatabaseSync, now = Date.now()
   ensureCollaborationSchema(db)
   const invites = db.prepare('UPDATE collab_invites SET revoked_at = COALESCE(revoked_at, ?) WHERE revoked_at IS NULL').run(now)
   const sessions = db.prepare('UPDATE collab_sessions SET revoked_at = COALESCE(revoked_at, ?) WHERE revoked_at IS NULL').run(now)
-  db.prepare("DELETE FROM collab_meta WHERE key IN ('migration.protected','migration.pending','migration.ready','migration.last')").run()
+  db.prepare("DELETE FROM collab_meta WHERE key IN ('migration.protected','migration.pending','migration.ready','migration.last','service.autoStart','service.lastConfig')").run()
   return { invites: Number(invites.changes), sessions: Number(sessions.changes) }
 }
 

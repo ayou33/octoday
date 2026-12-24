@@ -145,7 +145,7 @@ SSE 使用事件的 `seq` 作为事件 ID。断线重连时携带 `Last-Event-ID
 
 本机 status 按 iterationId 限定范围。view=summary 仅取计数与状态，view=list 返回待处理、待补充和已处理摘要（page=0 最近 5 条，后续每页 25 条），view=detail 携带 requestId 获取单条版本和 taskMissing。settings=1 附带协作者。省略 view 保留原接口。HTTPS GET /check 提供无身份连接检查。协作者页面请求附带 X-Collab-Identity，身份变化返回 409。
 
-仅本机 · GET /api/collaboration/status?iterationId=… · POST /api/collaboration/{start,stop,open,close,invite,revoke,disable,enable,delete,preview,commit,needs_info,rejected}. 预览凭证十分钟过期。delete 对无请求和附件的协作者彻底删除，返回 `{deleted:"removed"}`；对已停用且有提交的协作者匿名化，返回 `{deleted:"anonymized"}`；有提交但未停用时返回 409 `guest_active`。
+仅本机 · GET /api/collaboration/status?iterationId=… · POST /api/collaboration/{start,stop,autoStart,open,close,invite,revoke,disable,enable,delete,preview,commit,needs_info,rejected}. `status` 另返回 `autoStart`（重启后自动开启勾选）、`autoStartError`（自动开启失败原因，为空表示无错误）和 `lastConfig`（最近保存的 `{host,port,dns}`）；`autoStart` 传 `{enabled,host?,port?,dns?}`，`enabled` 为 true 时须同时提供有效的 `host`、`port`（1024-65535）和 `dns`（可空串）。预览凭证十分钟过期。delete 对无请求和附件的协作者彻底删除，返回 `{deleted:"removed"}`；对已停用且有提交的协作者匿名化，返回 `{deleted:"anonymized"}`；有提交但未停用时返回 409 `guest_active`。
 
 HTTPS · GET /collab-api/session · POST /collab-api/invitation/:token/redeem · GET/POST /collab-api/iterations/:id/requests · POST /collab-api/requests/:id/{version,withdraw} · GET /collab-api/attachments/:id · X-Collab-CSRF.
 

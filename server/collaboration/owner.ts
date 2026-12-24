@@ -20,8 +20,12 @@ import { startCollaborationListener, type CollaborationListener } from './listen
 import { commitCombinedReview, prepareCombinedReview, type PreparedReviewPlan } from './review.ts'
 import { parseInstructionInvocations } from '../../shared/instructions.ts'
 import { explicitRecordFromInvocation } from './provenance.ts'
+import { errorMessage } from '../errors.ts'
 
 const id = z.string().min(1).max(128)
+const serviceConfig = z.object({ host: id, port: z.number().int().min(1024).max(65535),
+  dns: z.string().trim().toLowerCase().max(253).regex(/^$|^(?:[a-z0-9][a-z0-9-]{0,62}\.)*[a-z][a-z0-9-]{0,62}$/) })
+type ServiceConfig = z.infer<typeof serviceConfig>
 const review = z.object({ requestId: id, version: z.number().int().positive() })
 const note = z.object({ externalNote: z.string().max(4000), internalNote: z.string().max(4000) })
 const draft = review.extend({
@@ -47,6 +51,7 @@ export class CollaborationOwner {
   private tls?: { certificate: string; fingerprint: string; expires: string }
   private names?:{dnsNames:string[];ipAddresses:string[]}
   private busy = false
+  private autoStartError = ''
   private previews = new Map<string, PreparedReviewPlan>()
   private unsubscribe:()=>void
   private cleanup: NodeJS.Timeout
@@ -77,6 +82,59 @@ export class CollaborationOwner {
     this.previews.clear()
   }
   async dispose() { this.unsubscribe(); clearInterval(this.cleanup); await this.stop() }
+
+  private lastConfig(): ServiceConfig | undefined {
+    try {
+      const raw = getMeta(this.service.db, 'service.lastConfig')
+      if (!raw) return undefined
+      const parsed = serviceConfig.safeParse(JSON.parse(raw))
+      return parsed.success ? parsed.data : undefined
+    } catch { return undefined }
+  }
+
+  private async startListener(body: unknown): Promise<ServiceConfig> {
+    const { host, port, dns } = serviceConfig.parse(body)
+    if (this.listener || !addresses().includes(host)) conflict()
+    try {
+      const names = { dnsNames: dns ? [dns] : [], ipAddresses: dns ? [] : [host] }
+      const cert = process.env.OCTODAY_COLLAB_CERT
+      const key = process.env.OCTODAY_COLLAB_KEY
+      if (!!cert !== !!key) invalidCertificate()
+      const tls = cert && key
+        ? { certPem: readFileSync(cert, 'utf8'), keyPem: readFileSync(key, 'utf8'), caCertPem: '' }
+        : loadOrCreateServiceTls({ dataDirectory: this.service.store.dataDirectory, ...names })
+      const leaf = validateCertificateKeyPair(tls.certPem, tls.keyPem)
+      if (!certificateCovers(tls.certPem, names).ok) invalidCertificate()
+      for (const x of [leaf, ...(tls.caCertPem ? [new X509Certificate(tls.caCertPem)] : [])]) {
+        if (Date.parse(x.validFrom) > Date.now() || Date.parse(x.validTo) <= Date.now()) invalidCertificate()
+      }
+      this.listener = await startCollaborationListener({ service: this.service, onPending: this.onPending, host, port, publicHosts: [dns || host], certPem: tls.certPem, keyPem: tls.keyPem })
+      this.names = names
+      this.tls = { certificate: tls.caCertPem, fingerprint: certificateFingerprint(tls.caCertPem || tls.certPem), expires: new Date(Math.min(Date.parse(leaf.validTo), tls.caCertPem ? Date.parse(new X509Certificate(tls.caCertPem).validTo) : Infinity)).toISOString() }
+      return { host, port, dns }
+    } catch (error) {
+      if (error instanceof CollaborationError || error instanceof z.ZodError) throw error
+      if ((error as NodeJS.ErrnoException).code === 'EADDRINUSE') throw new CollaborationError('collaboration_port', 409, '端口被占用')
+      invalidCertificate()
+    }
+  }
+
+  async restoreAutoStart() {
+    const { db, store } = this.service
+    if (this.listener || this.busy || migrationLock(store) || getMeta(db, 'service.autoStart') !== '1') return
+    this.busy = true
+    try {
+      const saved = this.lastConfig()
+      if (!saved) throw new Error('协作监听配置不可用，请检查后手动开启')
+      const started = await this.startListener(saved)
+      setMeta(db, 'service.lastConfig', JSON.stringify(started))
+      this.autoStartError = ''
+    } catch (error) {
+      this.autoStartError = errorMessage(error)
+    } finally {
+      this.busy = false
+    }
+  }
 
   storage() { return usage(this.service) }
 
@@ -160,6 +218,7 @@ export class CollaborationOwner {
     const scope = iterations.flatMap(i=>i && !i.archivedAt && !store.getConfig('projects',i.projectId)?.archivedAt?[i]:[])
     return {
       addresses: addresses(), url: this.listener?.urls[0], tls: this.tls, bytes: this.service.quotaUsage().global,
+      autoStart: getMeta(db, 'service.autoStart') === '1', autoStartError: this.autoStartError, lastConfig: this.lastConfig(),
       protected: !!migrationLock(store), transfer,
       iterations: scope.map(i => ({ id:i.id, projectId:i.projectId, name:i.name, open:this.service.isIterationOpen(i.id),
         title:getMeta(db,'public.name:'+i.id) ?? '', description:getMeta(db,'public.description:'+i.id) ?? '',
@@ -229,29 +288,19 @@ export class CollaborationOwner {
       this.busy = true
       try {
         if (action === 'stop') { await this.stop(); return {} }
-        const {host,port,dns} = z.object({host:id, port:z.number().int().min(1024).max(65535),
-          dns:z.string().trim().toLowerCase().max(253).regex(/^$|^(?:[a-z0-9][a-z0-9-]{0,62}\.)*[a-z][a-z0-9-]{0,62}$/) }).parse(body)
-        if (this.listener || !addresses().includes(host)) conflict()
-        const names = {dnsNames:dns?[dns]:[],ipAddresses:dns?[]:[host]}
-        const cert = process.env.OCTODAY_COLLAB_CERT
-        const key = process.env.OCTODAY_COLLAB_KEY
-        if (!!cert !== !!key) invalidCertificate()
-        const tls = cert && key
-          ? {certPem:readFileSync(cert,'utf8'),keyPem:readFileSync(key,'utf8'),caCertPem:''}
-          : loadOrCreateServiceTls({dataDirectory:store.dataDirectory,...names})
-        const leaf = validateCertificateKeyPair(tls.certPem,tls.keyPem)
-        if (!certificateCovers(tls.certPem,names).ok) invalidCertificate()
-        for (const x of [leaf,...(tls.caCertPem?[new X509Certificate(tls.caCertPem)]:[])]) {
-          if (Date.parse(x.validFrom)>Date.now() || Date.parse(x.validTo)<=Date.now()) invalidCertificate()
-        }
-        this.listener = await startCollaborationListener({ service:s, onPending:this.onPending, host,port,publicHosts:[dns || host],certPem:tls.certPem,keyPem:tls.keyPem })
-        this.names=names
-        this.tls = { certificate:tls.caCertPem, fingerprint:certificateFingerprint(tls.caCertPem || tls.certPem), expires:new Date(Math.min(Date.parse(leaf.validTo),tls.caCertPem?Date.parse(new X509Certificate(tls.caCertPem).validTo):Infinity)).toISOString() }
-      } catch(error) {
-        if(error instanceof CollaborationError || error instanceof z.ZodError)throw error
-        if((error as NodeJS.ErrnoException).code==='EADDRINUSE')throw new CollaborationError('collaboration_port',409,'端口被占用')
-        invalidCertificate()
+        const started = await this.startListener(body)
+        setMeta(db, 'service.lastConfig', JSON.stringify(started))
+        this.autoStartError = ''
       } finally { this.busy = false }
+    } else if (action === 'autoStart') {
+      const { enabled, ...config } = z.object({ enabled: z.boolean(), host: id.optional(), port: z.number().int().optional(), dns: z.string().optional() }).parse(body)
+      const checked = enabled ? serviceConfig.parse(config) : undefined
+      if (checked && !addresses().includes(checked.host)) conflict()
+      store.transaction(() => {
+        setMeta(db, 'service.autoStart', enabled ? '1' : '0')
+        if (checked) setMeta(db, 'service.lastConfig', JSON.stringify(checked))
+      })
+      this.autoStartError = ''
     } else if (action === 'open') {
       const input = z.object({iterationId:id,title:z.string().trim().min(1).max(150),description:z.string().max(4000)}).parse(body)
       if (!this.listener && !s.isIterationOpen(input.iterationId)) throw new CollaborationError('collaboration_service',409,'协作服务未开启')

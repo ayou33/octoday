@@ -3,7 +3,7 @@ import { ProgressPanel } from './collaboration/ProgressPanel.tsx'
 import { pollVisible,workspaceChanged } from './poll-visible.ts'
 import { ReviewForm } from './CollaborationReview.tsx'
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowUpRight, ChevronRight, Users } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, Info, Users } from 'lucide-react'
 import type { Catalog } from '../shared/contracts.ts'
 import type { CollaborationOwner } from '../server/collaboration/owner.ts'
 import type { PreparedReviewPlan } from '../server/collaboration/review.ts'
@@ -149,14 +149,46 @@ export function CollaborationService({owner,catalog}:{owner:CollaborationOwnerSt
   const shared=data?.iterations.filter(i=>i.open||i.pending)??[]
   const projectName=(id:string)=>catalog.projects.find(p=>p.id===id)?.name
   const formId=useId()
+  const formRef=useRef<HTMLFormElement>(null)
+  const [autoStartDraft,setAutoStartDraft]=useState<boolean>()
+  const [autoStartTip,setAutoStartTip]=useState(false)
+  const tipId=useId()
   const running=!!data?.url
   return <section className="panel">
-    <div className="panel-header"><div><h2>{t('title')}</h2><p>{t('hint')}</p></div>
-      <button type={running?'button':'submit'} form={running?undefined:formId} role="switch" aria-checked={running} aria-label={t('serviceSwitch')}
-        title={t(running?'stop':'start')} className="enabled-switch has-label" disabled={!data||busy||(!running&&data.protected)}
-        onClick={running?()=>void act('stop'):undefined}>
-        {data?t(running?'running':'serviceOff'):'…'}<span className="enabled-switch-track" aria-hidden="true"/>
-      </button></div>
+    <div className="panel-header collab-service-header"><div><h2>{t('title')}</h2><p>{t('hint')}</p></div>
+      <div className="collab-service-controls">
+        {data && <>
+          <span className="collab-auto-start-group">
+            <label className="collab-auto-start check-soft">
+              <input type="checkbox" checked={autoStartDraft??data.autoStart} disabled={busy||data.protected} onChange={e=>{
+                const enabled=e.target.checked
+                setAutoStartDraft(enabled)
+                const f=formRef.current?new FormData(formRef.current):undefined
+                const config=data.lastConfig?data.lastConfig:f?{host:String(f.get('host')??''),port:Number(f.get('port')),dns:String(f.get('dns')??'')}:undefined
+                void act('autoStart',{enabled,...config}).finally(()=>setAutoStartDraft(undefined))
+              }}/>
+              <svg className="check-soft-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 8.3 2.5 2.5L12 5.3"/></svg>
+              <span>{t('autoStart')}</span>
+            </label>
+            <span className="collab-auto-start-info" onMouseEnter={()=>setAutoStartTip(true)} onMouseLeave={()=>setAutoStartTip(false)}
+              onFocus={()=>setAutoStartTip(true)} onBlur={()=>setAutoStartTip(false)}
+              onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setAutoStartTip(false)}}}>
+              <button type="button" className="collab-info-trigger" aria-label={t('autoStartInfo')} aria-describedby={tipId} aria-expanded={autoStartTip}
+                onClick={()=>setAutoStartTip(true)}>
+                <Info size={14} aria-hidden="true"/>
+              </button>
+              {autoStartTip && <span id={tipId} role="tooltip" className="collab-auto-start-tip">{t('autoStartHint')}</span>}
+            </span>
+          </span>
+          <span className="collab-header-divider" aria-hidden="true"/>
+        </>}
+        <button type={running?'button':'submit'} form={running?undefined:formId} role="switch" aria-checked={running} aria-label={t('serviceSwitch')}
+          title={t(running?'stop':'start')} className="enabled-switch has-label" disabled={!data||busy||(!running&&data.protected)}
+          onClick={running?()=>void act('stop'):undefined}>
+          {data?t(running?'running':'serviceOff'):'…'}<span className="enabled-switch-track" aria-hidden="true"/>
+        </button>
+      </div>
+    </div>
     <div className="preference-fields collaboration">
       {data && <>
         {data.url ? <section className="collab-card">
@@ -178,16 +210,16 @@ export function CollaborationService({owner,catalog}:{owner:CollaborationOwnerSt
               <button type="button" className="button compact" disabled={busy} onClick={()=>act('renew')}>{t('renew')}</button>
             </div>}
           </>}
-        </section> : <form id={formId} className="collab-card collab-start" onSubmit={e=>{
+        </section> : <form id={formId} ref={formRef} className="collab-card collab-start" onSubmit={e=>{
           e.preventDefault()
           const f=new FormData(e.currentTarget)
           void act('start',{host:f.get('host'),port:Number(f.get('port')),dns:f.get('dns')})
         }}>
           <div className="collab-start-fields">
-            <label className="field"><span>{t('host')}</span><select name="host">{data.addresses.map(a=><option key={a}>{a}</option>)}</select></label>
-            <label className="field"><span>{t('port')}</span><input name="port" type="number" min={1024} max={65535} required defaultValue={4318}/></label>
+            <label className="field"><span>{t('host')}</span><select name="host" defaultValue={data.lastConfig&&data.addresses.includes(data.lastConfig.host)?data.lastConfig.host:undefined}>{data.addresses.map(a=><option key={a}>{a}</option>)}</select></label>
+            <label className="field"><span>{t('port')}</span><input name="port" type="number" min={1024} max={65535} required defaultValue={data.lastConfig?.port??4318}/></label>
+            <label className="field"><span>{t('dns')}</span><input name="dns" placeholder={t('dnsPlaceholder')} defaultValue={data.lastConfig?.dns??''}/><small>{t('dnsHint')}</small></label>
           </div>
-          <label className="field"><span>{t('dns')}</span><input name="dns" placeholder={t('dnsPlaceholder')}/><small>{t('dnsHint')}</small></label>
         </form>}
         <section className="collab-section">
           <div className="collab-section-head"><h3>{t('sharedIterations')}</h3>
@@ -204,7 +236,7 @@ export function CollaborationService({owner,catalog}:{owner:CollaborationOwnerSt
           </li>)}</ul> : <p className="collab-notice">{t('noShared')}</p>}
         </section>
       </>}
-      <ErrorLine text={error}/>
+      <ErrorLine text={error||data?.autoStartError||''}/>
     </div>
   </section>
 }

@@ -256,6 +256,7 @@ server.listen(port, '127.0.0.1', () => {
   access.rotate()
   if (address && typeof address !== 'string') console.log(`OctoDay · http://127.0.0.1:${address.port}`)
   if (managedDev && process.connected) process.send?.('ready', () => {})
+  void collaboration.restoreAutoStart()
 })
 
 let reloadTimer: NodeJS.Timeout | undefined
