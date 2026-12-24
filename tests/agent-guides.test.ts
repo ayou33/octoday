@@ -93,7 +93,11 @@ test('厂商 API 的优先指引遵循同级资料权限，受限时回退到普
   const f = fixture()
   t.after(f.close)
   const api = f.store.saveModelApi({ provider: 'openai', model: 'test' }, 'test-key')
-  const run = await f.dispatch({ engineId: api.id })
+  const draft = await f.dispatch()
+  const run = { ...draft, stages: draft.stages.map(stage => ({
+    ...stage, engine: { id: api.id, name: api.name, kind: 'api' as const, provider: api.provider, model: api.model, mode: stage.engine?.mode ?? 'ask' },
+  })) }
+  f.store.saveRun(run)
   assert.match((await f.workflow.previewPrompt(run.id, 0)).text, /迭代验收规则/)
   f.store.saveAgentGuide('projects', f.project.id, { ...f.project.agentGuide!, share: 'local' })
   f.store.saveConfig('resources', { ...f.iterationElement, apiShare: 'excluded' }, f.iterationElement.id)
@@ -145,7 +149,11 @@ test('文件指引传递工作区相对路径，API 按需读新版，文件缺�
   assert.match(prompt, /从当前工作目录读取指引文件 "AGENTS.md"/)
   assert.doesNotMatch(prompt, /初版文件正文|审核流程原稿全文/)
   const api = f.store.saveModelApi({ provider: 'openai', model: 'test' }, 'test-key')
-  const apiRun = await f.dispatch({ engineId: api.id })
+  const apiDraft = await f.dispatch()
+  const apiRun = { ...apiDraft, stages: apiDraft.stages.map(stage => ({
+    ...stage, engine: { id: api.id, name: api.name, kind: 'api' as const, provider: api.provider, model: api.model, mode: stage.engine?.mode ?? 'ask' },
+  })) }
+  f.store.saveRun(apiRun)
   assert.match((await f.workflow.previewPrompt(apiRun.id, 0)).text, /使用 read_context 读取 iteration:agent-guide/)
   const before = workspaceOverview(await workspaceContext(f.store, f.project.id))
   assert.deepEqual(before.agentGuides.find(item => item.level === 'iteration'),

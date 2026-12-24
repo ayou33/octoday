@@ -1,5 +1,5 @@
 import { createInterface } from 'node:readline'
-import { existsSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { relative } from 'node:path'
 import { engineGuides } from '../../shared/engines.ts'
 import type { Provider } from '../../shared/engines.ts'
@@ -330,12 +330,29 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
   }
   if (method === 'session/prompt' || method === 'turn/start') {
     const prompt = String((params.prompt ?? params.input)[0].text)
+    if (prompt.includes('FIXTURE_FAIL_TURNS')) {
+      const file = '.fixture-turn-count'
+      const count = existsSync(file) ? Number(readFileSync(file, 'utf8')) : 0
+      writeFileSync(file, String(count + 1))
+      if (count < 4) { send({ id, error: { code: -32000, message: 'Fixture turn failed' } }); return }
+    }
     if (prompt.includes('FIXTURE_GOAL_IMAGE')) {
       const image = (params.prompt ?? params.input)[1]
       if (image?.type !== 'image' || !(acp ? image.mimeType === 'image/png' && image.data.startsWith('iVBORw0KGgo')
         : image.url.startsWith('data:image/png;base64,iVBORw0KGgo'))) throw new Error('Expected a pasted PNG')
     }
     current = { request: id, prompt, id: `turn-${process.pid}-${++turn}` }
+    if (prompt.includes('FIXTURE_CONTEXT_READS') || prompt.includes('FIXTURE_CONTEXT_FAIL')) {
+      void (async () => {
+        const address = prompt.match(/http:\/\/127\.0\.0\.1:\d+\/api\/runs\/[\w-]+\/context/)?.[0]
+        if (!address || !process.env.OCTODAY_CONTEXT_TOKEN) throw new Error('Missing context address')
+        const headers = { Authorization: 'Bearer ' + process.env.OCTODAY_CONTEXT_TOKEN }
+        const index = await fetch(address, { headers }).then(response => response.json()) as { id: string }[]
+        for (const entry of index) await fetch(address + '/' + encodeURIComponent(entry.id), { headers })
+        complete()
+      })()
+      return
+    }
     if (provider === 'claude' && prompt.includes('FIXTURE_PERMISSION_CHECK')) {
       const toolCallId = 'permission-tool'
       update({ sessionUpdate: 'tool_call', toolCallId, title: 'Terminal', status: 'pending' })

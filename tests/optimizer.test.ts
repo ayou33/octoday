@@ -138,7 +138,7 @@ test('优化 Agent 提示词只提交当前正文，并返回建议正文', asyn
   assert.deepEqual(result, { text: suggestion })
 })
 
-test('本地引擎与 API 都能优化，API 可执行任务、审批写入、续改和解读测试', { timeout: 35_000 }, async t => {
+test('本地引擎与 API 都能优化提示词，但厂商 API 不能执行任务', { timeout: 35_000 }, async t => {
   const h = await harness()
   const app = await serve(h.dir, { CODEX_HOME: h.dir }, new URL('./fixtures/model-fetch.ts', import.meta.url))
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -157,60 +157,11 @@ test('本地引擎与 API 都能优化，API 可执行任务、审批写入、�
   await assert.rejects(() => optimize(api.id), /启用提示词优化/)
   await select(api.id)
 
-  const directory = join(h.dir, 'migrated')
-  await mkdir(directory)
   const prefs = await app.api<Preferences>('/preferences')
-  await app.api('/preferences', 'PUT', { ...prefs, dataDirectory: directory, defaultEngineId: api.id })
-  assert.deepEqual(await optimize(api.id), { goal: 'API 优化建议' })
+  await assert.rejects(() => app.api('/preferences', 'PUT', { ...prefs, defaultEngineId: api.id }), /执行器/)
   const project = await app.api<Project>('/config/projects', 'POST', { name: 'API 示例', directory: h.project })
-  const file = join(h.project, 'app.js')
-  await writeFile(file, 'export const base = 1\n')
-  const dispatch = (goal: string, options: Record<string, unknown> = {}) =>
-    app.api<Run>('/runs', 'POST', { requestId: randomUUID(), title: goal, goal, projectId: project.id, ...options })
-  const reference = join(h.dir, 'reference')
-  await mkdir(reference)
-  await writeFile(join(reference, 'reference.md'), 'API 已读取已关联的外部参考')
-  await app.api('/config/resources', 'POST', { projectId: project.id, name: '外部参考', kind: 'file', category: '参考', value: reference,
-    prompt: '', fetch: false, accountId: '' })
-  const linked = await dispatch('FIXTURE_LINKED_RESOURCE', { engineId: api.id })
-  assert.equal((await waitForRun(app.api, linked.id, 'succeeded')).attempts[0][0].output, 'API 已读取已关联的外部参考')
-  const saved = await dispatch('FIXTURE_WRITE_API', { engineId: '', start: false })
-  assert.equal(saved.status, 'saved')
-  assert.equal(saved.stages[0].engine?.id, api.id)
-  assert.deepEqual(await app.api(`/runs/${saved.id}/optimize-prompt`, 'POST', { text: '核对项目文件', executorId: api.id }), { text: 'API 优化建议' })
-  await app.api(`/runs/${saved.id}/start`, 'POST', {})
-  const pending = await waitForRun(app.api, saved.id, 'waiting_approval')
-  assert.equal(await readFile(file, 'utf8'), 'export const base = 1\n')
-  assert.equal(pending.pending[0].fields?.[0].value, 'app.js')
-  await app.api(`/runs/${saved.id}/interactions/${pending.pending[0].id}`, 'POST', { choice: 'allow' })
-  const completed = await waitForRun(app.api, saved.id, 'succeeded')
-  assert.equal(await readFile(file, 'utf8'), 'export const base = 2\n')
-  assert.equal(completed.attempts[0][0].output, 'API 文件已更新')
-  assert.ok(!JSON.stringify(completed).includes(config.apiKey))
+  await assert.rejects(() => app.api('/runs', 'POST', {
+    requestId: randomUUID(), title: 'API 任务', goal: '核对资料', projectId: project.id, engineId: api.id,
+  }), /仅用于提示词优化/)
   assert.ok(!JSON.stringify(await app.api<Catalog>('/catalog')).includes(config.apiKey))
-
-  const parentId = saved.id
-  await assert.rejects(() => dispatch('继续整理', { continuation: { parentId, mode: 'resume' } }), /交接摘要/)
-  const next = await dispatch('继续整理', { continuation: { parentId, mode: 'auto' } })
-  assert.equal((await waitForRun(app.api, next.id, 'succeeded')).attempts[0][0].contextMode, 'handoff')
-  const template = await app.api<Template>('/config/templates', 'POST', { name: 'API 检查', description: '', stages: [
-    stage('测试并解读', { kind: 'test', analyzeTest: true, engineId: api.id, testCommand: { program: process.execPath, args: ['--version'] } }),
-  ] })
-  const diagnostics = await dispatch('输出测试结论', { templateId: template.id })
-  const tested = (await waitForRun(app.api, diagnostics.id, 'succeeded')).attempts[0][0]
-  assert.equal(tested.test?.code, 0)
-  assert.equal(tested.output, 'API 任务已处理')
-
-  await writeFile(file, 'export const base = 1\n')
-  const denied = await dispatch('FIXTURE_WRITE_API', { approvalMode: 'auto-deny' })
-  assert.equal((await waitForRun(app.api, denied.id, 'succeeded')).attempts[0][0].output, '本次写入未获授权')
-  const readonly = await dispatch('FIXTURE_WRITE_API', { taskType: 'requirements', approvalMode: 'auto-approve' })
-  assert.equal((await waitForRun(app.api, readonly.id, 'succeeded')).attempts[0][0].output, '当前任务为只读运行模式')
-  assert.equal(await readFile(file, 'utf8'), 'export const base = 1\n')
-  const stopped = await dispatch('FIXTURE_WAIT_API')
-  await waitForRun(app.api, stopped.id, 'running')
-  await app.api(`/runs/${stopped.id}/stop`, 'POST', {})
-  await waitForRun(app.api, stopped.id, 'stopped')
-  const failed = await dispatch('FIXTURE_AUTH_ERROR')
-  assert.match((await waitForRun(app.api, failed.id, 'failed')).error ?? '', /认证失败/)
 })

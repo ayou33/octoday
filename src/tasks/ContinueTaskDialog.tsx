@@ -53,7 +53,7 @@ export function ContinueTaskDialog({ collaborationSource, dataDirectory, parent,
   const resumeCompatible = canResumeSource(catalog, source)
   const canResume = !handoffOnly && !write && !inspect && resumeCompatible
   const resumeDrift = !handoffOnly && !write && !inspect && !!source && !isApiExecutor(source.engine) && !resumeCompatible
-  const choices = readOnlyOptions([...catalog.engines, ...(catalog.modelApis ?? [])], parent.project, parent)
+  const choices = readOnlyOptions(catalog.engines, parent.project, parent)
   const selectedChoice = choices.find(({ engine }) => engine.id === executorId)
   const selectedExecutor = selectedChoice?.engine
   const mustReadOnly = inspect || (readOnly && !write)
@@ -93,8 +93,7 @@ export function ContinueTaskDialog({ collaborationSource, dataDirectory, parent,
   const shortcutHint = handoffStep ? tr('tasks.handoffShortcutHint') : write ? tr('tasks.ctrlEnterToStartAWriting') : canResume
     ? tr('tasks.ctrlEnterToContinueCtrlShift')
     : tr('tasks.ctrlShiftEnterToStartWith')
-  const localReadOnly = choices.filter(({ engine }) => !('hasApiKey' in engine) && !('kind' in engine))
-  const apiReadOnly = choices.filter(({ engine }) => 'hasApiKey' in engine || 'kind' in engine)
+  const localReadOnly = choices
 
   return <Dialog title={dialogTitle} note={shortcutHint} closeLabel={handoffStep ? tr('common.back') : undefined}
     onClose={handoffStep ? () => setStep('continue') : close}>
@@ -143,9 +142,6 @@ export function ContinueTaskDialog({ collaborationSource, dataDirectory, parent,
             {!executorId && <option value="" disabled>{tr('tasks.chooseAnExecutor')}</option>}
             {mustReadOnly ? <>
               {localReadOnly.length > 0 && <optgroup label={tr('common.localAgents')}>{localReadOnly.map(({ engine, reason, warning }) =>
-                <option key={engine.id} value={engine.id} disabled={!!reason}>{engine.name}{
-                  reason ? ' · ' + reason : warning && ' ' + tr('tasks.readOnlyAccessNotGuaranteed')}</option>)}</optgroup>}
-              {apiReadOnly.length > 0 && <optgroup label={tr('common.providerApis')}>{apiReadOnly.map(({ engine, reason, warning }) =>
                 <option key={engine.id} value={engine.id} disabled={!!reason}>{engine.name}{
                   reason ? ' · ' + reason : warning && ' ' + tr('tasks.readOnlyAccessNotGuaranteed')}</option>)}</optgroup>}
             </> : <ExecutorOptions catalog={catalog} />}

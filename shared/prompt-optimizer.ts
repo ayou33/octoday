@@ -22,8 +22,9 @@ export type ModelApiPurpose = (typeof modelApiPurposes)[number]
 export type ModelApiProfileDraft = ModelApiConfig & { name?: string; purpose?: ModelApiPurpose; executionLimits?: ModelApiExecutionLimits }
 export type ModelApiProfile = ModelApiProfileDraft & { id: string; name: string; hasApiKey: boolean }
 export type ModelApiHealth = { status: 'ready' | 'key' | 'model' | 'quota' | 'network' | 'service'; message: string; elapsedMs: number }
+// Provider APIs assist prompt optimization and summaries only; task execution uses local engines.
 export const supportsApiPurpose = (api: { purpose?: ModelApiPurpose }, purpose: 'execution' | 'optimization') =>
-  !api.purpose || api.purpose === 'both' || api.purpose === purpose
+  purpose === 'optimization' && (!api.purpose || api.purpose === 'both' || api.purpose === 'optimization')
 export const modelApiId = (provider: PromptOptimizerProvider) => `api:${provider}`
 export const modelApiName = ({ provider, model }: ModelApiConfig) => `${optimizerProviderOptions[provider].label} · ${model}`
 

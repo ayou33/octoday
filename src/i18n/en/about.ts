@@ -1,7 +1,7 @@
 import type zh from '../zh-CN/about.ts'
 
 export default {
-  aLocalKnowledgeBaseAndAgent: "A local knowledge base and agent workspace. Register project folders, maintain project and iteration context, run tasks with local agents or provider APIs, review results and continue work.",
+  aLocalKnowledgeBaseAndAgent: "A local knowledge base and agent workspace. Register project folders, maintain project and iteration context, run tasks with local agents, review results and continue work.",
   byDefaultTheServiceListensOnly: "By default, the service listens only on",
   codeLogsAndIdentifiersUseSystem: "Code, logs and identifiers use system monospace fonts, preferring Consolas, JetBrains Mono and Cascadia Mono.",
   dataAndPreferencesStayOnThis: ". Data and preferences stay on this computer.",

@@ -1,5 +1,5 @@
 export default {
-  aLocalKnowledgeBaseAndAgent: "本机项目知识库和 Agent 工作台。登记项目目录，维护项目与迭代背景和要素，再通过本机 Agent 或厂商 API 执行任务，回看运行记录并继续修改。",
+  aLocalKnowledgeBaseAndAgent: "本机项目知识库和 Agent 工作台。登记项目目录，维护项目与迭代背景和要素，再通过本机 Agent 执行任务，回看运行记录并继续修改。",
   byDefaultTheServiceListensOnly: "默认只监听",
   codeLogsAndIdentifiersUseSystem: "代码、日志和等宽标识继续使用系统等宽字体（优先 Consolas，其次 JetBrains Mono、Cascadia Mono 等）。",
   dataAndPreferencesStayOnThis: "，数据和偏好保存在本机。",

@@ -41,7 +41,7 @@ export default {
   defaultExecutor: "默认执行器",
   defaults: "默认偏好",
   defaultTaskType: "默认任务类型",
-  definesTheAgentRoleAndWorkflow: "使用厂商 API 执行任务时，这份提示词用于说明 Agent 的角色和工作方式。",
+  definesTheAgentRoleAndWorkflow: "用于历史厂商 API 任务或辅助生成调用时，说明模型角色和工作方式。",
   diffCleanupHint: "移除保存的文本差异，保留文件名和变更类型。",
   diffPreviews: "文件差异预览",
   diffSize: "差异预览",

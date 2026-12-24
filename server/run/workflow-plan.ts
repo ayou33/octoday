@@ -86,7 +86,16 @@ export async function planRun(store: Store, preferences: Preferences, input: Dis
   const taskType = input.taskType ?? preferences.defaultTaskType
   const previousExecutor = parent && (continuationSession(parent)?.engine ?? parent.stages[parent.stageIndex]?.engine)
   const reuseMode = input.continuation?.mode === 'resume' || input.continuation?.mode === 'fork'
-  const configured = store.getExecutor(input.engineId || previousExecutor?.id || preferences.defaultEngineId)
+  const taskEngine = (id: string | undefined) => {
+    if (!id) return undefined
+    if (id.startsWith('api:')) {
+      throw HttpError.coded(400, 'provider_execution', { name: store.modelApis().find(api => api.id === id)?.name ?? id })
+    }
+    return store.getExecutor(id)
+  }
+  const requestedExecutor = input.engineId || previousExecutor?.id
+  if (!requestedExecutor && preferences.defaultEngineId?.startsWith('api:')) preferences = { ...preferences, defaultEngineId: '' }
+  const configured = taskEngine(requestedExecutor || preferences.defaultEngineId)
   const readOnly = input.readOnly
   if (readOnly) {
     if (!configured || (!parent && configured.id !== input.engineId)) throw HttpError.coded(400, 'readonly_executor')
@@ -115,7 +124,7 @@ export async function planRun(store: Store, preferences: Preferences, input: Dis
   const primary = configured ?? (input.engineId || !needsPrimary ? undefined : await defaultEngine(catalog.engines, project.directory, catalog.accounts.map(account => account.secretEnv)))
   const stages: StageSnapshot[] = planned.map(stage => {
     const usesEngine = stage.kind === 'agent' || stage.analyzeTest
-    const engine = usesEngine ? (stage.engineId ? store.getExecutor(stage.engineId) : primary) : null
+    const engine = usesEngine ? (stage.engineId ? taskEngine(stage.engineId) : primary) : null
     const testCommand = stage.kind === 'test' || stage.acceptance === 'test' ? stage.testCommand ?? project.testCommand : null
     if (usesEngine && !engine) throw HttpError.coded(400, 'stage_engine', { stage: stage.name })
     if ((stage.kind === 'test' || stage.acceptance === 'test') && !testCommand) throw HttpError.coded(400, 'stage_test', { stage: stage.name })

@@ -143,7 +143,6 @@ export type LaunchCheckResult = {
   directory: string
   guidance?: string[]
   firstReadOnlyHealth?: EngineHealth
-  firstReadOnlyApi?: { id: string; model: string }
   stages: {
     name: string; executor?: string; mode?: Executor['mode']; approval?: ApprovalMode; acceptance: string; test?: string
     apiScope?: { automatic: number; onDemand: number; excluded: number }

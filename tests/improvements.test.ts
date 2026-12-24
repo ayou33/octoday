@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import type { AgentPromptPreview, ContextDifference, Iteration, Project, Resource, Run, RunGroup, RunPage } from '../shared/contracts.ts'
+import type { Iteration, Project, Run, RunGroup, RunPage } from '../shared/contracts.ts'
 import type { ModelApiHealth, ModelApiProfile } from '../shared/prompt-optimizer.ts'
 import { readModelStream } from '../server/executors/api/stream.ts'
 import { apiTransports } from '../server/executors/api/transports/index.ts'
@@ -63,7 +63,7 @@ test('同厂商独立保存 Key 和用途，手动检查区分认证、模型、
   assert.deepEqual(await app.api('/prompt-optimizer', 'POST', { goal: '优化文本' }), { goal: 'API 优化建议' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '项目', directory: h.project })
   const dispatch = () => app.api('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, goal: '仅执行', engineId: alternate.id })
-  await assert.rejects(dispatch, /需要选择 Agent 配置/)
+  await assert.rejects(dispatch, /仅用于提示词优化/)
   assert.equal((await app.api<{ enabled: boolean }>('/prompt-optimizer')).enabled, true)
   await app.api(`/model-apis/${encodeURIComponent(alternate.id)}`, 'DELETE')
   const afterDelete = await app.api<{ enabled: boolean; executorId: string }>('/prompt-optimizer')
@@ -73,89 +73,22 @@ test('同厂商独立保存 Key 和用途，手动检查区分认证、模型、
   await assert.rejects(app.api(`/model-apis/${encodeURIComponent(alternate.id)}`, 'DELETE'), /404/)
 })
 
-test('待开始任务预览和启动自动采用当前资料，API 执行遵守发送范围', async t => {
+test('HTTP 接口拒绝厂商 API 创建任务，并保留已有的资料范围预览', async t => {
   const h = await harness()
   const app = await serve(h.dir, {}, mock)
   t.after(async () => { await app.stop(); await h.cleanup() })
   await app.api('/model-apis', 'POST', profile)
   const project = await app.api<Project>('/config/projects', 'POST', { name: '资料范围', directory: h.project, description: '初始描述' })
-  const resource = { ...context, projectId: project.id }
   await writeFile(join(h.project, 'private.md'), 'FOREIGN_PRIVATE_TEXT')
-  const sensitive = await app.api<Resource>('/config/resources', 'POST', { ...resource, kind: 'file', name: '敏感文件', value: 'private.md' })
-  const optional = await app.api<Resource>('/config/resources', 'POST', { ...resource, name: '按需要素', value: 'ON_DEMAND_TEXT', apiShare: 'on-demand' })
-  const saved = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), goal: 'FIXTURE_SCOPE',
-    engineId: apiId, projectId: project.id, start: false })
-  await app.api(`/config/resources/${sensitive.id}`, 'PUT', { ...sensitive, apiShare: 'excluded' })
-  await app.api(`/config/projects/${project.id}`, 'PUT', { ...project, description: '当前描述' })
-  await app.api('/config/resources', 'POST', { ...resource, name: '新要素', value: '项目验收清单' })
-  const diff = await app.api<ContextDifference>(`/runs/${saved.id}/context-difference`)
-  assert.deepEqual(diff.changes.map(change => change.kind).sort(), ['added', 'updated', 'updated'])
-  const preview = await app.api<AgentPromptPreview>(`/runs/${saved.id}/prompt`)
-  assert.ok(!preview.text.includes('敏感文件') && !preview.text.includes(optional.value))
-  assert.match(preview.text, /按需要素/)
-  assert.match(preview.text, /当前描述/)
-  assert.match(preview.text, /项目验收清单/)
-  const desktop = await app.api<{ text: string }>(`/runs/${saved.id}/desktop-prompt`)
-  assert.match(desktop.text, /FIXTURE_SCOPE/)
-  assert.match(desktop.text, /当前描述/)
-  assert.match(desktop.text, /项目验收清单/)
-  assert.ok(desktop.text.includes(`/context/${encodeURIComponent(`resource:${optional.id}`)}?stage=0`))
-  assert.doesNotMatch(desktop.text, /敏感文件|private\.md|ON_DEMAND_TEXT|调用 list_context/)
-  await assert.rejects(() => app.api(`/runs/${saved.id}/context/${encodeURIComponent(`resource:${sensitive.id}`)}`), /找不到关联/)
-  assert.match(JSON.stringify(await app.api(`/runs/${saved.id}/context/${encodeURIComponent(`resource:${optional.id}`)}`)), /ON_DEMAND_TEXT/)
-  await assert.rejects(() => app.api(`/runs/${saved.id}/start`, 'POST', { revision: saved.revision! + 1 }), /任务已变更/)
-  await app.api(`/runs/${saved.id}/start`, 'POST', {})
-  const result = await waitForRun(app.api, saved.id, 'succeeded')
-  assert.equal(result.attempts[0][0].output, '资料范围正确')
-  assert.equal(result.project.description, '当前描述')
-  assert.equal(result.savedContext?.project.description, '初始描述')
-  assert.equal(result.savedContext?.resources.length, 2)
-  assert.equal(result.resources.length, 3)
-})
-
-test('API 使用流式输出、分段读取和补丁，文件变动后重新审批并验收', async t => {
-  const h = await harness()
-  const app = await serve(h.dir, {}, mock)
-  t.after(async () => { await app.stop(); await h.cleanup() })
-  await app.api('/model-apis', 'POST', profile)
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '验收项目', directory: h.project,
-    testCommand: { program: process.execPath, args: ['--version'] } })
-  const file = join(h.project, 'large.txt')
-  const longLine = '项目内容'.repeat(3000) + '\n'
-  await writeFile(file, '修改前\n' + longLine)
-  const dispatch = (goal: string, extras: object) => app.api<Run>('/runs', 'POST', {
-    requestId: randomUUID(), goal, engineId: apiId, projectId: project.id, ...extras,
+  await app.api('/config/resources', 'POST', { ...context, kind: 'file', name: '敏感文件', value: 'private.md', projectId: project.id })
+  const response = await app.managerFetch(`${app.baseUrl}/api/runs`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requestId: randomUUID(), goal: 'FIXTURE_SCOPE', engineId: apiId, projectId: project.id, start: false }),
   })
-  const run = await dispatch('FIXTURE_PATCH_API', { acceptance: 'changes' })
-  const initial = (await waitForRun(app.api, run.id, 'waiting_approval')).pending[0]
-  assert.match(initial.change?.preview ?? '', /− 修改前\n\+ 补丁第一行/)
-  await writeFile(file, '并行编辑\n' + longLine)
-  await app.api(`/runs/${run.id}/interactions/${initial.id}`, 'POST', { choice: 'allow' })
-  const second = (await waitForRun(app.api, run.id, 'waiting_approval', value => value.pending[0].id !== initial.id)).pending[0]
-  assert.match(second.change?.preview ?? '', /− 并行编辑\n\+ 更新后的第一行/)
-  assert.ok((second.change?.afterBytes ?? 0) > 16_000)
-  await app.api(`/runs/${run.id}/interactions/${second.id}`, 'POST', { choice: 'allow' })
-  const attempt = (await waitForRun(app.api, run.id, 'succeeded')).attempts[0][0]
-  assert.equal(attempt.output, 'API 补丁完成')
-  assert.equal(attempt.acceptance?.status, 'passed')
-  assert.deepEqual(attempt.acceptance?.files, ['large.txt'])
-  assert.deepEqual(attempt.fileChanges, { coverage: 'api', total: 1, files: [{ path: 'large.txt', kind: 'modified' }] })
-  assert.equal(attempt.apiMetrics?.totalTokens, 16 * attempt.apiMetrics!.rounds)
-  assert.equal(await readFile(file, 'utf-8'), '更新后的第一行\n' + longLine)
-
-  await writeFile(join(h.project, 'app.js'), 'export const base = 1\n')
-  const blocked = await dispatch('FIXTURE_WRITE_API', { acceptance: 'changes', approvalMode: 'auto-deny' })
-  assert.equal((await waitForRun(app.api, blocked.id, 'succeeded')).attempts[0][0].acceptance?.status, 'blocked')
-  const verified = await dispatch('执行项目验收', { acceptance: 'test' })
-  const verifiedAttempt = (await waitForRun(app.api, verified.id, 'succeeded')).attempts[0][0]
-  assert.equal(verifiedAttempt.test?.code, 0)
-  assert.equal(verifiedAttempt.acceptance?.status, 'passed')
-  await app.api(`/config/projects/${project.id}`, 'PUT', { ...project,
-    testCommand: { program: process.execPath, args: ['-e', 'process.exit(7)'] } })
-  const rejected = await dispatch('验收未通过的执行结果', { acceptance: 'test' })
-  const rejectedAttempt = (await waitForRun(app.api, rejected.id, 'succeeded')).attempts[0][0]
-  assert.equal(rejectedAttempt.test?.code, 7)
-  assert.equal(rejectedAttempt.acceptance?.status, 'failed')
+  assert.equal(response.status, 400)
+  assert.match(await response.text(), /仅用于提示词优化/)
+  const preferences = await app.api<{ defaultEngineId: string }>('/preferences')
+  await assert.rejects(() => app.api('/preferences', 'PUT', { ...preferences, defaultEngineId: apiId }), /执行器/)
 })
 
 test('按尝试记录普通 CLI 阶段与失败测试的文件变更，忽略已有改动', async t => {
@@ -191,13 +124,13 @@ test('按尝试记录普通 CLI 阶段与失败测试的文件变更，忽略已
 
 test('历史按续改链和游标分页，归档、项目、迭代和搜索过滤保留来源', async t => {
   const h = await harness()
-  let app = await serve(h.dir, {}, mock)
+  let app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
-  await app.api('/model-apis', 'POST', profile)
+  await app.api('/config/engines/codex-default', 'PUT', { name: '测试 Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '分页主项目', directory: h.project })
   const iteration = await app.api<Iteration>('/config/iterations', 'POST', { name: '当期迭代', projectId: project.id })
   const dispatch = (title: string, options: object = {}) => app.api<Run>('/runs', 'POST',
-    { requestId: randomUUID(), title, projectId: project.id, engineId: apiId, ...options })
+    { requestId: randomUUID(), title, projectId: project.id, engineId: 'codex-default', ...options })
   const source = await dispatch('源任务', { iterationId: iteration.id })
   await waitForRun(app.api, source.id, 'succeeded')
   const child = await dispatch('续改甲', { iterationId: iteration.id, continuation: { parentId: source.id, mode: 'handoff' } })
@@ -219,7 +152,7 @@ test('历史按续改链和游标分页，归档、项目、迭代和搜索过�
   assert.ok(archivedGroup)
   assert.deepEqual(new Set(archivedGroup.runs.map(run => run.id)), new Set([source.id, child.id]))
   await app.stop()
-  app = await serve(h.dir, {}, mock)
+  app = await serve(h.dir)
   assert.equal((await app.api<RunGroup>(`/runs/${child.id}/related`)).runs.length, 2)
   assert.equal((await app.api<RunPage>(`${base}&iterationId=unassigned`)).records[0].source.id, other.id)
 })

@@ -287,7 +287,7 @@ export function App() {
     {taskProject && (!taskTarget?.iterationId || taskIteration) && <Suspense fallback={null}>{taskTarget?.parent
       ? <ContinueTaskDialog collaborationSource={taskTarget.intent?.source} dataDirectory={preferences.dataDirectory} parent={taskTarget.parent} reviewItem={taskTarget.reviewItem} handoffOnly={taskTarget.handoffOnly} initialGoal={taskTarget.intent?.goal} initialStep={taskTarget.intent?.step} catalog={catalog} close={() => setTaskTarget(null)} onStart={taskReady} />
       : taskTarget?.firstReadOnly ? <FirstReadOnlyTask project={taskProject} iteration={taskIteration} directory={taskTarget.workspaceDirectory}
-        engines={catalog.engines} modelApis={catalog.modelApis} instructions={effectiveInstructions([...catalog.instructions, ...(catalog.skills ?? [])], taskProject.id)} close={() => setTaskTarget(null)} onStart={taskReady} />
+        engines={catalog.engines} instructions={effectiveInstructions([...catalog.instructions, ...(catalog.skills ?? [])], taskProject.id)} close={() => setTaskTarget(null)} onStart={taskReady} />
       : <TaskDialog collaborationSource={taskTarget?.source} project={taskProject} iteration={taskIteration} workspaceDirectory={taskTarget?.workspaceDirectory} chooseProjectScope={taskTarget?.chooseProjectScope} run={taskTarget?.edit} catalog={catalog}
         preferences={preferences} close={() => setTaskTarget(null)} onStart={taskReady} />}</Suspense>}
   </div>

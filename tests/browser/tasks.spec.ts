@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Conversation, Engine, Project, Run } from '../../shared/contracts.ts'
 import { deliveryDates } from '../../shared/plans.ts'
@@ -94,7 +92,7 @@ test('任务文字回复保留草稿并支持重试，执行中可以发送引�
 })
 
 
-test('保存和编辑任务提示词后启动，并在浏览器批准 API 写入', { timeout: 60_000 }, async t => {
+test('保存和编辑任务提示词后启动', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, { preload: new URL('../fixtures/model-fetch.ts', import.meta.url) })
   await app.api<Engine>('/config/engines/cursor-default', 'PUT', { name: 'Cursor 保存测试', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '保存任务项目', directory: h.project })
@@ -203,61 +201,6 @@ test('保存和编辑任务提示词后启动，并在浏览器批准 API 写入
   await page.getByRole('columnheader', { name: '最近活动时间', exact: true }).waitFor()
   assert.equal(await page.getByRole('columnheader', { name: '耗时', exact: true }).count(), 0)
 
-  const file = join(h.project, 'app.js')
-  await writeFile(file, 'export const base = 1\n')
-  await page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name: '项目与迭代', exact: true }).click()
-  await page.getByRole('button', { name: '保存任务项目', exact: true }).click()
-  await page.getByRole('button', { name: '新建任务', exact: true }).click()
-  await dialog.getByLabel('任务目标', { exact: true }).fill('FIXTURE_WRITE_API')
-  const executionSummary = dialog.locator('details.execution-settings > summary')
-  await executionSummary.getByText('自动选择执行器', { exact: true }).waitFor()
-  const engineLabel = executionSummary.locator('.composer-engine')
-  const automaticEngineColor = await engineLabel.evaluate(node => getComputedStyle(node).color)
-  await dialog.getByText('执行设置（可选）', { exact: true }).click()
-  await dialog.getByLabel('执行器', { exact: true }).selectOption('api:deepseek')
-  await executionSummary.getByText('DeepSeek · deepseek-flash', { exact: true }).waitFor()
-  await dialog.getByLabel('目标验收', { exact: true }).selectOption('changes')
-  await executionSummary.click()
-  await executionSummary.getByText('DeepSeek · deepseek-flash', { exact: true }).waitFor()
-  const explicitEngineStyle = await engineLabel.evaluate(node => {
-    const probe = document.createElement('span')
-    probe.style.color = 'var(--brand-ink)'
-    node.parentElement!.append(probe)
-    const brandColor = getComputedStyle(probe).color
-    probe.remove()
-    return { brandColor, color: getComputedStyle(node).color, fits: node.scrollWidth <= node.clientWidth }
-  })
-  assert.notEqual(explicitEngineStyle.color, automaticEngineColor)
-  assert.equal(explicitEngineStyle.color, explicitEngineStyle.brandColor)
-  assert.equal(explicitEngineStyle.fits, true)
-  await dialog.getByText(/厂商 API 资料发送范围/).click()
-  await dialog.getByRole('checkbox', { name: '允许 API 浏览及修改项目工作区' }).waitFor()
-  await dialog.getByRole('button', { name: '开始任务', exact: true }).click()
-  await page.getByText('API 文件写入请求', { exact: true }).waitFor()
-  await page.getByText(/查看文件差异/).click()
-  await page.getByText('+ export const base = 2', { exact: false }).waitFor()
-  assert.equal(await readFile(file, 'utf8'), 'export const base = 1\n')
-  await page.getByRole('tab', { name: '工具与日志', exact: true }).click()
-  await page.getByRole('button', { name: '本次允许', exact: true }).click()
-  await page.getByRole('status').filter({ hasText: '执行成功' }).waitFor()
-  await page.getByRole('tab', { name: '工具与日志', exact: true, selected: true }).waitFor()
-  assert.equal(await readFile(file, 'utf8'), 'export const base = 2\n')
-  await page.getByRole('tab', { name: '执行过程', exact: true }).click()
-  await page.getByText('API 文件已更新', { exact: true }).waitFor()
-  await page.getByRole('tab', { name: '文件变更', exact: true }).click()
-  const changes = page.getByRole('region', { name: '本次尝试的文件变更' })
-  await changes.getByText('app.js', { exact: true }).waitFor()
-  await changes.getByText('修改', { exact: true }).waitFor()
-  const fileRow = changes.getByRole('listitem').filter({ hasText: 'app.js' })
-  const fileButton = fileRow.getByRole('button', { name: /app\.js/ })
-  await fileButton.click()
-  const diff = fileRow.getByRole('region', { name: '文本差异' })
-  await diff.getByText('export const base = 1', { exact: true }).waitFor()
-  await diff.getByText('export const base = 2', { exact: true }).waitFor()
-  assert.equal(await fileButton.getAttribute('aria-expanded'), 'true')
-  await fileButton.click()
-  await diff.waitFor({ state: 'detached' })
-  assert.equal(await fileButton.getAttribute('aria-expanded'), 'false')
   await page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name: '帮助', exact: true }).click()
   await page.getByRole('heading', { name: '帮助', exact: true }).waitFor()
   const helpInput = page.getByRole('searchbox', { name: '搜索帮助' })

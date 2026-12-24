@@ -70,6 +70,7 @@ export class ModelApiSettings {
 
   getExecutor(id: string, purpose: 'execution' | 'optimization' = 'execution'): Executor | undefined {
     if (!id.startsWith('api:')) return this.getEngine(id)
+    if (purpose !== 'optimization') return undefined
     const profile = this.modelApis().find(api => api.id === id && api.hasApiKey && supportsApiPurpose(api, purpose))
     if (!profile) return undefined
     const { provider, model, name, executionLimits, effort } = profile

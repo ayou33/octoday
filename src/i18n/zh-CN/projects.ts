@@ -23,7 +23,7 @@ export default {
   apiHistory: "允许厂商 API 读取历史正文",
   apiHistoryHint: "仅在选择「开发记录」时可开启。正文可能包含敏感信息，已发送的内容无法撤回。",
   api: "接口",
-  apiAccessHint: "只控制厂商 API 任务的工作区文件工具。提示词和关联要素由该任务的资料发送范围决定。",
+  apiAccessHint: "控制历史厂商 API 任务的工作区文件工具。厂商 API 不能执行新任务，任务只能选择本机 Agent 引擎。",
   apiContractsUsageAndSampleData: "接口契约、调用方式和数据示例。",
   apiDelivery: "厂商 API 传送方式",
   archivedIterations: "已归档迭代 ·",

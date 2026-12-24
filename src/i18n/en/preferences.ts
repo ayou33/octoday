@@ -43,7 +43,7 @@ export default {
   defaultExecutor: "Default executor",
   defaults: "Defaults",
   defaultTaskType: "Default task type",
-  definesTheAgentRoleAndWorkflow: "Defines the agent role and workflow for provider API tasks.",
+  definesTheAgentRoleAndWorkflow: "Defines the model role and workflow for historical provider API tasks and helper calls.",
   diffCleanupHint: "Remove stored text diffs. Keep filenames and change types.",
   diffPreviews: "Diff previews",
   diffSize: "Diff previews",

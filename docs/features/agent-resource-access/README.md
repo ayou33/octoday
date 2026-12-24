@@ -22,7 +22,7 @@
 | --- | --- |
 | 用户管理界面、维护脚本 | POST /api/session 换取会话，管理配置、账户试读、任务、审批、附件、SSE 和导出。验收脚本从 OCTODAY_PAIR_CODE 取码 |
 | 本机 Agent | OCTODAY_CONTEXT_TOKEN 仅供当前尝试的 GET context 及[项目历史只读投影](../project-history/README.md)。目标图片随任务输入传递。未被选择的资源不开放 |
-| 厂商 API | 内部资料工具、原有文件范围与项目历史工具，历史正文单独授权，不分发本机令牌，保留路径硬拒绝 |
+| 厂商 API（历史任务与实现参考） | 内部资料工具、原有文件范围与项目历史工具，历史正文单独授权，不分发本机令牌，保留路径硬拒绝。厂商 API 不再作为任务执行器，新任务拒绝选择 |
 | 工作区 MCP | 独立认证与工作区规则，无法兑换管理会话 |
 
 见[入口鉴权](../../../server/http/access.ts)、[分级与过滤](../../../server/security.ts)、[集成测试](../../../tests/access-boundary.test.ts)和[浏览器配对测试](../../../tests/browser/management-access.spec.ts)。
@@ -47,7 +47,7 @@
 | --- | --- |
 | [本机交互](../../../server/executors/local/interactions.ts) 与 [会话](../../../server/executors/local/session.ts) | ACP 和 Codex 将部分请求映射为可自动回复的选项。切换模式时会重试等待项。没有对应允许选项的请求不能自动放行，未上报的读取无法在此拦截。 |
 | [Codex 传输](../../../server/executors/local/transports/codex.ts) | 按模式选择原生沙箱。只读限制修改，需单独验证可读范围。 |
-| [厂商 API](../../../server/executors/api/session.ts) 与 [文件保护](../../../server/run/file-preview.ts) | 已校验路径、受保护文件及排除目录，写入另有审批。需检查列目录、上下文、预览等路径的一致性。 |
+| [历史厂商 API 任务会话](../../../server/executors/api/session.ts) 与 [文件保护](../../../server/run/file-preview.ts) | 已校验路径、受保护文件及排除目录，写入另有审批。需检查列目录、上下文、预览等路径的一致性。厂商 API 不再作为任务执行器，新任务拒绝选择。 |
 | [工作流](../../../server/run/workflow.ts) 与 [子进程](../../../server/process-worker.ts) | 引擎及测试命令排除已登记账户变量，仍继承其他环境。工作目录本身不能限制进程读取范围。 |
 | [本机入口](../../../server/index.ts) 与 [HTTP 路由](../../../server/http/api.ts) | Host、Origin 和浏览器请求来源检查不能单独识别本机调用者。管理、审批、配置、历史和上下文已按调用身份分权。 |
 | [要素读取](../../../server/resources/index.ts) | 已有账户来源匹配、禁止重定向和脱敏。绑定要素可继续由服务端读取，禁止扩展为任意地址代理。 |

@@ -2,7 +2,6 @@ import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import { Folder } from 'lucide-react'
 import type { Engine, InstructionChoice, Iteration, LaunchCheckResult, Project, Run } from '../../shared/contracts.ts'
-import type { ModelApiProfile } from '../../shared/prompt-optimizer.ts'
 import { preferredReadOnlyEngine, readOnlyOptions, readOnlyWarning } from '../i18n/read-only.ts'
 import { engineGuides } from '../../shared/engines.ts'
 import { request } from '../api.ts'
@@ -16,16 +15,15 @@ import { taskGoalPayload } from './task-goal.ts'
 
 const example = '请检查这个项目。用三点说明项目用途、如何启动和主要代码入口，并为每一点列出依据的文件路径。'
 
-export function FirstReadOnlyTask({ project, iteration, directory, engines, modelApis = [], instructions, close, onStart }: {
-  project: Project; iteration?: Iteration; directory?: string; engines: Engine[]; modelApis?: ModelApiProfile[]; instructions?: readonly InstructionChoice[]; close: () => void; onStart: (run: Run) => void
+export function FirstReadOnlyTask({ project, iteration, directory, engines, instructions, close, onStart }: {
+  project: Project; iteration?: Iteration; directory?: string; engines: Engine[]; instructions?: readonly InstructionChoice[]; close: () => void; onStart: (run: Run) => void
 }) {
   const [requestId] = useState(() => crypto.randomUUID())
   const [goal, setGoal] = useState<RichTextValue>({ text: example, images: [] })
-  const options = readOnlyOptions([...engines, ...modelApis], project)
+  const options = readOnlyOptions(engines, project)
   const [selection, setSelection] = useState(() => preferredReadOnlyEngine(engines)?.id ?? '')
   const selected = options.find(option => option.engine.id === selection && !option.reason)?.engine
   const engineId = selected?.id ?? ''
-  const api = selected && 'hasApiKey' in selected ? selected : undefined
   const directoryForTask = directory ?? project.directory
   const instructionChoices = instructions?.map(item => isSkill(item)
     ? { ...item, pathReadable: previewSkillPathReadable(item, project, { engine: selected, directory: directoryForTask }) }
@@ -38,15 +36,13 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, mode
   const result = check?.key === key ? check.result : undefined
   const health = result?.firstReadOnlyHealth
   const warning = readOnlyWarning(selected)
-  const ready = api ? result?.firstReadOnlyApi?.id === api.id && result.firstReadOnlyApi.model === api.model
-    : !!health?.connected && (health.auth === 'ready' || (!!warning && health.auth === 'unknown')) && !!health.sessionReady
+  const ready = !!health?.connected && (health.auth === 'ready' || (!!warning && health.auth === 'unknown')) && !!health.sessionReady
   const checking = !!engineId && check?.key !== key
-  const guide = selected && 'provider' in selected && !('hasApiKey' in selected) ? engineGuides[selected.provider] : undefined
+  const guide = selected ? engineGuides[selected.provider] : undefined
 
   function statusText() {
     if (!selected) return options.some(option => !option.reason) ? tr('tasks.chooseAnExecutor') : tr('tasks.readOnlyUnavailable')
-    if (checking) return api ? tr('tasks.checkingApiSettings') : tr('tasks.checking') + ' ' + selected.name + ' ' + tr('tasks.connection')
-    if (api) return ready ? tr('tasks.readOnlyApiReadyNoModel') : tr('tasks.apiCheckFailed')
+    if (checking) return tr('tasks.checking') + ' ' + selected.name + ' ' + tr('tasks.connection')
     if (ready) return selected.name + (warning ? ' ' + tr('tasks.sessionEstablished') : ' ' + tr('tasks.readOnlySessionReady')) + (health?.auth === 'unknown' ? tr('tasks.signInStatusUnknown') : '')
     if (health?.auth === 'required') return selected.name + ' ' + tr('tasks.requiresSignIn')
     return health && !health.installed ? tr('tasks.notFound') + ' ' + selected.name + ' CLI' : tr('tasks.readOnlyConnectionUnavailable')
@@ -85,18 +81,16 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, mode
         <select value={engineId} onChange={event => setSelection(event.target.value)}>
           {!engineId && <option value="" disabled>{tr('tasks.chooseAReadOnlyExecutor')}</option>}
           {options.map(({ engine, reason, warning }) => <option key={engine.id} value={engine.id} disabled={!!reason}>
-            {'hasApiKey' in engine ? tr('common.providerApis') : tr('tasks.local')} · {engine.name}{reason ? '（' + reason + '）' : warning && ' ' + tr('tasks.readOnlyAccessNotGuaranteed')}
+            {tr('tasks.local')} · {engine.name}{reason ? '（' + reason + '）' : warning && ' ' + tr('tasks.readOnlyAccessNotGuaranteed')}
           </option>)}
         </select>
       </Field>
       {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
-      <p className="caption">{api
-        ? tr('tasks.theProviderApi') + api.model + tr('tasks.apiDisclosureSuffix')
-        : selected ? (warning ? tr('tasks.taskContentAndCodeMayBe') : tr('tasks.readOnlyWarning')) : ''}
+      <p className="caption">{selected ? (warning ? tr('tasks.taskContentAndCodeMayBe') : tr('tasks.readOnlyWarning')) : ''}
         {tr('tasks.readOnlyRestrictions')}</p>
       <div className="event-item scope-body">
         <strong role="status">{statusText()}</strong>
-        <ErrorLine text={check?.key === key ? check.error ?? (api && !ready ? tr('tasks.refreshThePageAndCheckThe') : !ready ? health?.message : undefined) ?? '' : ''} />
+        <ErrorLine text={check?.key === key ? check.error ?? (!ready ? health?.message : undefined) ?? '' : ''} />
         {guide && health?.auth === 'required' && <EngineCommand label={tr('tasks.signInFromATerminal')} command={guide.login} executable={guide.authExecutable ? undefined : health.executable} codexHome={health.codexHome} />}
         {!ready && !checking && <div className="action-row">
           {guide && !health?.installed && <ExternalLink href={guide.docs}>{guide.name} {tr('tasks.installationGuide')}</ExternalLink>}

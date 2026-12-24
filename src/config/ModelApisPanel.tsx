@@ -5,17 +5,10 @@ import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
 import { Braces, Pencil, Plus, Trash2 } from 'lucide-react'
 import { modelApiName, optimizerProviderOptions, promptOptimizerProviders } from '../../shared/prompt-optimizer.ts'
-import type { ModelApiExecutionLimits, ModelApiHealth, ModelApiProfile, ModelApiPurpose, PromptOptimizerProvider } from '../../shared/prompt-optimizer.ts'
+import type { ModelApiHealth, ModelApiProfile, PromptOptimizerProvider } from '../../shared/prompt-optimizer.ts'
 import { request } from '../api.ts'
 import { Check, Dialog, EditForm, Empty, Field, message } from '../components/ui.tsx'
 
-const purposes: Record<ModelApiPurpose, string> = { get both() { return tr('config.executionAndOptimization') }, get execution() { return tr('config.executionOnly') }, get optimization() { return tr('config.promptOptimizationOnly') } }
-const executionLimitFields = [
-  ['rounds', 'config.roundsPerAttempt'],
-  ['totalTokens', 'config.totalTokensPerAttempt'],
-  ['inputChars', 'config.inputCharactersPerRound'],
-  ['outputTokens', 'config.outputTokensPerRound'],
-] as const
 const healthLabels: Record<ModelApiHealth['status'], string> = {
   get ready() { return tr('config.modelResponded') }, get key() { return tr('config.authenticationFailed') }, get model() { return tr('config.modelOrPermissionError') }, get quota() { return tr('config.quotaReached') }, get network() { return tr('config.networkError') }, get service() { return tr('config.serviceError') },
 }
@@ -65,7 +58,7 @@ function ModelApiRow({ profile, edit, refresh }: { profile: ModelApiProfile; edi
   const provider = optimizerProviderOptions[profile.provider].label
   const defaultName = profile.name === modelApiName(profile)
   const subtitle = [...(defaultName ? [] : [provider, profile.model]), ...(profile.effort ? [effortLabel(profile.effort)] : []),
-    purposes[profile.purpose ?? 'both']].join(' · ')
+    tr('config.promptOptimizationOnly')].join(' · ')
   return <article className="list-row model-api-row quiet-actions" aria-label={profile.name}>
     <div className="list-icon"><Braces size={18} /></div>
     <div className="list-description"><strong>{profile.name}</strong><div className="mono ellipsis muted">{subtitle}</div>
@@ -89,14 +82,12 @@ function ModelApiEditor({ provider, profile, onProvider, close, refresh }: {
   const options = optimizerProviderOptions[provider]
   const [model, setModel] = useState(profile?.model ?? options.models[0])
   const [name, setName] = useState(profile?.name ?? '')
-  const [purpose, setPurpose] = useState<ModelApiPurpose>(profile?.purpose ?? 'both')
-  const [executionLimits, setExecutionLimits] = useState<ModelApiExecutionLimits>(profile?.executionLimits ?? {})
   const [effort, setEffort] = useState(profile?.effort)
   const [key, setKey] = useState('')
   const [remove, setRemove] = useState(false)
   async function save() {
     await request(profile ? `/model-apis/${encodeURIComponent(profile.id)}` : '/model-apis', profile ? 'PUT' : 'POST',
-      { provider, model, effort, name: name.trim() || undefined, purpose, executionLimits, apiKey: remove ? null : key.trim() || undefined })
+      { provider, model, effort, name: name.trim() || undefined, purpose: 'optimization', apiKey: remove ? null : key.trim() || undefined })
     await refresh()
     close()
   }
@@ -108,27 +99,10 @@ function ModelApiEditor({ provider, profile, onProvider, close, refresh }: {
     </div>
     <ModelFields source={{ kind: 'api', provider, profileId: remove ? undefined : profile?.id, apiKey: remove ? undefined : key }}
       model={model} effort={effort} change={(value, level) => { setModel(value); setEffort(level) }} />
-    <div className="form-columns">
-      <Field label={tr('config.configurationName')}><input maxLength={150} placeholder={`${options.label} · ${model}`} value={name} onChange={event => setName(event.target.value)} /></Field>
-      <Field label={tr('config.purpose')}><select value={purpose} onChange={event => setPurpose(event.target.value as ModelApiPurpose)}>
-        {Object.entries(purposes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select></Field>
-    </div>
+    <Field label={tr('config.configurationName')}><input maxLength={150} placeholder={`${options.label} · ${model}`} value={name} onChange={event => setName(event.target.value)} /></Field>
     <Field label={`${options.label} API Key`} detail={profile?.hasApiKey ? tr('config.leaveBlankToKeepTheEncrypted') : tr('config.keysAreEncryptedLocally')}>
       <input type="password" autoComplete="new-password" maxLength={1024} value={key} disabled={remove} onChange={event => setKey(event.target.value)} />
     </Field>
     {profile?.hasApiKey && <Check checked={remove} onChange={setRemove}>{tr('config.removeSavedApiKey')}</Check>}
-    <div role="group" aria-label={tr('config.executionLimits')}>
-      <p className="caption">{tr('config.executionLimitsLeaveBlankForNo')}</p>
-      <div className="form-columns">
-        {executionLimitFields.map(([field, label]) => <Field key={field} label={tr(label)}>
-          <input type="number" min={1} step={1} max={Number.MAX_SAFE_INTEGER} placeholder={tr('config.unlimited')} value={executionLimits[field] ?? ''}
-            onChange={event => {
-              const { value, valueAsNumber } = event.currentTarget
-              setExecutionLimits(previous => ({ ...previous, [field]: value === '' ? undefined : valueAsNumber }))
-            }} />
-        </Field>)}
-      </div>
-    </div>
   </EditForm>
 }

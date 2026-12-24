@@ -59,7 +59,7 @@ pnpm octoday dev
 Open [http://127.0.0.1:4317](http://127.0.0.1:4317). Enter the latest one-time pairing code from the service terminal. For a production build, run `pnpm octoday` to build and start the workbench.
 
 > [!NOTE]
-> The interface supports Simplified Chinese and English. The workbench listens on localhost only. Fresh installations store data in `.octoday/` inside the repository. Your chosen agent or provider API may send task content and relevant files to a model service.
+> The interface supports Simplified Chinese and English. The workbench listens on localhost only. Fresh installations store data in `.octoday/` inside the repository. Your chosen local agent may send task content and relevant files to a model service.
 
 ## Try your first task
 
@@ -72,9 +72,9 @@ Open [http://127.0.0.1:4317](http://127.0.0.1:4317). Enter the latest one-time p
 4. **Check the result.** Follow live output in **Execution** and review the answer in **Overview**. Try **Continue** and ask for an onboarding checklist.
 
 <details>
-<summary>Using a provider API or another local engine for read-only tasks?</summary>
+<summary>Using another local engine for read-only tasks?</summary>
 
-In **Engines & APIs**, click **Configure provider API**, select a provider and model, enter your API key, and choose **Execution and optimization** or **Execution only**. Save and check the connection. Enable **Allow provider APIs to access the workspace** in project settings and select the configuration in the read-only dialog. The provider receives the task, project context, and files read on demand.
+Read-only tasks accept only local agent engines. Provider APIs are for helper generation such as prompt optimization, experience summaries and plan reports; they cannot execute tasks. After configuring a provider API in **Engines & APIs**, select it as an optimization executor in **Prompts**.
 
 Some local engines display **Read-only access not guaranteed**, meaning they cannot guarantee read-only access. For enforced read-only access, use Codex after its sandbox check passes.
 

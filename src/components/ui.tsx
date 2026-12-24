@@ -121,11 +121,12 @@ export function EngineOptions({ engines, availability }: { engines: Engine[]; av
 }
 
 export function hasExecutor(catalog: Catalog, id: string, purpose: 'execution' | 'optimization' = 'execution') {
-  return catalog.engines.some(engine => engine.id === id) || catalog.modelApis?.some(api => api.id === id && api.hasApiKey && supportsApiPurpose(api, purpose)) === true
+  if (catalog.engines.some(engine => engine.id === id)) return true
+  return purpose === 'optimization' && catalog.modelApis?.some(api => api.id === id && api.hasApiKey && supportsApiPurpose(api, purpose)) === true
 }
 
 export function ExecutorOptions({ catalog, purpose = 'execution' }: { catalog: Catalog; purpose?: 'execution' | 'optimization' }) {
-  const apis = catalog.modelApis?.filter(api => api.hasApiKey && supportsApiPurpose(api, purpose)) ?? []
+  const apis = purpose === 'optimization' ? catalog.modelApis?.filter(api => api.hasApiKey && supportsApiPurpose(api, purpose)) ?? [] : []
   return <>
     {catalog.engines.length > 0 && <optgroup label={tr('common.localAgents')}><EngineOptions engines={catalog.engines} availability={catalog.engineAvailability} /></optgroup>}
     {apis.length > 0 && <optgroup label={tr('common.providerApis')}>{apis.map(api => <option key={api.id} value={api.id}>{api.name}</option>)}</optgroup>}

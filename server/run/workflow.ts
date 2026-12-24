@@ -301,11 +301,8 @@ export class Workflow {
     const { catalog, resources, stages, taskType } = await planRun(this.store, this.preferences(), { ...input, iterationId }, project, template)
     if (input.firstReadOnly) {
       const engine = stages[0].engine
-      if (!engine) throw HttpError.coded(400, 'readonly_required')
-      const api = isApiExecutor(engine)
-      if (api) this.store.modelApiKey(engine.id)
-      const status = api ? { firstReadOnlyApi: { id: engine.id, model: engine.model } }
-        : { firstReadOnlyHealth: await checkEngine(engine, project.directory, catalog.accounts.map(account => account.secretEnv), false, project.id) }
+      if (!engine || isApiExecutor(engine)) throw HttpError.coded(400, 'readonly_required')
+      const status = { firstReadOnlyHealth: await checkEngine(engine, project.directory, catalog.accounts.map(account => account.secretEnv), false, project.id) }
       const warning = readOnlyWarning(engine)
       return { directory: project.directory, ...status, checked: [], skipped: 0, warnings: warning ? [warning] : [],
         stages: [{ name: stages[0].name, executor: engine.name, mode: engine.mode, approval: engine.approvalMode, acceptance: '查看输出' }] }

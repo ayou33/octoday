@@ -6,12 +6,9 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { terminalStatuses } from '../shared/contracts.ts'
 import type { Catalog, EngineHealth, LaunchCheckResult, Project, Run, RunEvent, Template } from '../shared/contracts.ts'
-import { supportsApiPurpose } from '../shared/prompt-optimizer.ts'
-import type { ModelApiHealth } from '../shared/prompt-optimizer.ts'
-
 const { values: options } = parseArgs({ options: {
   port: { type: 'string', default: '4317' }, execute: { type: 'boolean' },
-  codex: { type: 'string', default: 'codex-default' }, cursor: { type: 'string', default: 'cursor-default' }, api: { type: 'string' },
+  codex: { type: 'string', default: 'codex-default' }, cursor: { type: 'string', default: 'cursor-default' },
 } })
 const port = Number(options.port)
 if (!/^\d+$/.test(options.port) || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error('请指定有效的本机服务端口')
@@ -78,7 +75,7 @@ async function readEvent(id: string, accept: (event: RunEvent) => boolean, after
   throw new Error('任务事件流结束，未收到预期状态')
 }
 
-type CheckTarget = { id: string; label: string; api?: true }
+type CheckTarget = { id: string; label: string }
 
 async function exercise(target: CheckTarget, template: Template) {
   const directory = await mkdtemp(join(await realpath(tmpdir()), 'octoday-release-'))
@@ -122,15 +119,15 @@ async function exercise(target: CheckTarget, template: Template) {
 
     const nextId = randomUUID()
     runIds.push(nextId)
-    const mode = target.api ? 'handoff' : 'resume'
+    const mode = 'resume' as const
     await json('/runs', 'POST', { requestId: nextId, projectId: project.id, brief: '',
       goal: '只回复 RELEASE_CHECK_OK。不要调用工具，不要修改文件。', taskType: '',
       approvalMode: 'auto-deny', apiFiles: false, continuation: { parentId: id, mode } })
     const next = await waitForRun(nextId, '续改完成', run => run.status === 'succeeded')
     const attempt = next.attempts[0]?.at(-1)
     if (attempt?.contextMode !== mode || !attempt.output?.includes('RELEASE_CHECK_OK')
-      || (!target.api && attempt.sessionId !== completed.attempts[0]?.at(-1)?.sessionId)) throw new Error('续改结果或会话模式不符')
-    console.log(`${target.label} 通过 · 启动检查、资料、补充、测试证据、事件重连、${mode === 'resume' ? '原会话续接' : '交接续改'} · ${id}`)
+      || attempt.sessionId !== completed.attempts[0]?.at(-1)?.sessionId) throw new Error('续改结果或会话模式不符')
+    console.log(`${target.label} 通过 · 启动检查、资料、补充、测试证据、事件重连、原会话续接 · ${id}`)
     await json(`/config/projects/${project.id}`, 'PATCH', { action: 'archive' })
   } catch (error) {
     for (const id of runIds) {
@@ -148,12 +145,6 @@ for (const target of targets) {
     throw new Error(`找不到 ${target.label} 配置 ${target.id}`)
   }
 }
-if (options.api) {
-  const profile = catalog.modelApis?.find(item => item.id === options.api && item.hasApiKey && supportsApiPurpose(item, 'execution'))
-  if (!profile) throw new Error('指定的厂商 API 配置缺少密钥或未启用任务执行')
-  targets.push({ id: profile.id, label: profile.provider, api: true })
-}
-
 const version = await request('/runs/launch-check', 'POST', {})
 await version.body?.cancel()
 console.log(version.status === 400 ? '启动检查接口已加载' : `启动检查接口不可用 · HTTP ${version.status}`)
@@ -174,7 +165,6 @@ if (options.execute) {
 } else {
   const results = await Promise.all(targets.map(async target => {
     const path = encodeURIComponent(target.id)
-    if (target.api) return { label: target.label, status: (await json<ModelApiHealth>(`/model-apis/${path}/health`, 'POST', {})).status }
     const health = await json<EngineHealth>(`/engines/${path}/health`)
     return { label: target.label, status: health.connected && health.auth === 'ready' ? 'ready' : health.connected ? health.auth : 'disconnected' }
   }))

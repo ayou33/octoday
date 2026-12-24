@@ -25,7 +25,7 @@ OctoDay 是本机项目知识库和 Agent 工作台，采用模块化单体。�
 - [项目、迭代与要素](../src/projects/ProjectsView.tsx)：登记目录、维护背景和资源、设置共享及历史权限。要素即 `Resource`；[资料选取](../shared/context.ts)和[厂商发送规则](../shared/task-context.ts)共同约束可用范围。
 - [项目记忆](../src/experiences/ExperiencesView.tsx)：整理来源、复用经验并反馈，由[经验服务](../server/project-experiences.ts)维护。记忆是经整理的材料，不能替代历史取证。
 - [流水线](../src/config/TemplatesView.tsx)、[提示模板](../src/preferences/PromptsView.tsx)、[指令与技能](features/instructions/README.md)：分别配置阶段、组织提示和复用指令。技能可用性还受执行器与目录范围影响。
-- [引擎与 API](../src/config/EnginesView.tsx)：本机会话通过[本机传输映射](../server/executors/local/transports/index.ts)接入不同协议；[厂商会话](../server/executors/api/session.ts)通过[厂商传输映射](../server/executors/api/transports/index.ts)调用模型并调度受控工具。[引擎目录信任与第三方 MCP](features/engine-mcp/README.md)管理执行器连接的外部服务。
+- [引擎与 API](../src/config/EnginesView.tsx)：本机会话通过[本机传输映射](../server/executors/local/transports/index.ts)接入不同协议；任务执行器只能选择本机 Agent 引擎。[厂商模型接口](../server/executors/api/model.ts)通过[厂商传输映射](../server/executors/api/transports/index.ts)为提示词优化、经验总结和计划报告等辅助生成提供文本，不作为任务执行器；历史厂商会话记录仍可查看。[引擎目录信任与第三方 MCP](features/engine-mcp/README.md)管理执行器连接的外部服务。
 
 ### 权限、执行与复查
 

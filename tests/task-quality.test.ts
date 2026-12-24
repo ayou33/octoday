@@ -20,9 +20,9 @@ function fixture(t: test.TestContext) {
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://localhost')
   t.after(async () => { await workflow.close(); store.close() })
   const project = store.saveConfig('projects', { name: '项目', directory: process.cwd(), description: '', testCommand: null })
-  const api = store.saveModelApi({ provider: 'deepseek', model: 'fixture' }, 'fixture-key')
+  const engine = store.getConfig('engines', 'codex-default')!
   const resource = store.saveConfig('resources', { ...base, projectId: project.id })
-  const input = dispatchSchema.parse({ requestId: randomUUID(), goal: '核对发放条件', projectId: project.id, engineId: api.id, start: false })
+  const input = dispatchSchema.parse({ requestId: randomUUID(), goal: '核对发放条件', projectId: project.id, engineId: engine.id, start: false })
   return { store, workflow, project, resource, input }
 }
 
@@ -45,8 +45,6 @@ test('事实按任务授权和层级比对，不自动采纳冲突或历史结�
   const preview = await workflow.previewNewTask(input, 0)
   assert.match(preview.text, /存在冲突/)
   assert.equal(preview.items.filter(item => item.conflict).length, 2)
-  const hidden = await workflow.previewNewTask({ ...input, apiExcluded: [other.id] }, 0)
-  assert.doesNotMatch(hidden.text, /手动领取|存在冲突/)
   store.saveConfig('resources', { ...other, factStatus: 'superseded' }, other.id)
   const latest = await workflow.previewNewTask(input, 0)
   assert.doesNotMatch(latest.text, /手动领取|存在冲突/)
@@ -77,6 +75,7 @@ test('认证资料按本轮目标推荐，保留无关入口，明确指定优�
     kind: 'url', value: 'https://docs.example.invalid/issues', prompt: '', fetch: true, accountId: '', critical: true,
     tags: ['崩溃报告'] })
   const run = await workflow.dispatch({ ...input, goal: '排查集卡活动的预载策略' })
+  run.stages[0].engine = { id: 'api:test', name: 'API', kind: 'api', provider: 'openai', model: 'test', mode: 'ask' }
   const entry = run.resources.find(item => item.id === doc.id)!
   entry.accountId = 'fixture-account'
   const prepare = async () => (await preparePrompts(store, () => '', run, run.stages[0], AbortSignal.timeout(2000))).freshAssembly()
@@ -94,55 +93,20 @@ test('认证资料按本轮目标推荐，保留无关入口，明确指定优�
   assert.match((await prepare()).text, /关键资料 · .*缺陷清单/)
 })
 
-test('按需关键链接仅在工具请求后返回，降级计入失败且不算已读正文', async t => {
-  const { workflow, store, input, project } = fixture(t)
-  const value = 'https://docs.example.invalid/design?node-id=947-3467#canvas'
-  const resource = store.saveConfig('resources', { ...base, projectId: project.id, name: '设计节点',
-    kind: 'url', value, fetch: true, apiShare: 'on-demand', critical: true })
-  const id = 'resource:' + resource.id
-  const requests: string[] = []
-  let reads = 0
-  t.mock.method(globalThis, 'fetch', async (url: URL, init: RequestInit) => {
-    if (String(url) === value) {
-      reads++
-      throw new TypeError('fetch failed')
-    }
-    requests.push(String(init.body))
-    const content = requests.length === 1 ? JSON.stringify({ tool: 'read_context', id }) : '完成'
-    return Response.json({ choices: [{ message: { content }, finish_reason: 'stop' }] })
-  })
-  const draft = await workflow.dispatch({ ...input, goal: '核对设计节点' })
-  await workflow.start(draft.id, draft.revision)
-  await workflow.waitForCleanup()
-  const run = store.getRun(draft.id)!
-  assert.equal(run.status, 'succeeded')
-  assert.equal(reads, 1)
-  assert.equal(requests.length, 2)
-  assert.ok(!requests[0].includes(value))
-  assert.ok(requests[1].includes(value))
-  assert.match(requests[1], /网络请求失败/)
-  assert.deepEqual(run.attempts[0][0].materialAccess, [{ id, channel: 'tool', body: 0, reference: 0, failed: 1, pages: [] }])
-})
-
-test('模拟 API 真实执行，索引与回看不计数，验收修改保留首个明确结论，归档后移出评估', async t => {
-  const { workflow, store, resource, input, project } = fixture(t)
+test('厂商 API 任务不能开始，已执行记录仍可统计和归档', async t => {
+  const { store, workflow, resource, input, project } = fixture(t)
+  const api = store.saveModelApi({ provider: 'deepseek', model: 'fixture' }, 'fixture-key')
+  await assert.rejects(workflow.dispatch({ ...input, requestId: randomUUID(), engineId: api.id, goal: '核对发放条件' }), /仅用于提示词优化/)
   const itemId = randomUUID()
-  const id = 'resource:' + resource.id
-  const replies = ['{"tool":"list_context"}', JSON.stringify({ tool: 'read_context', id }), '完成']
-  const draft = await workflow.dispatch({ ...input, taskType: 'design', goal: '按设计稿还原发放按钮', reviewItems: [{ id: itemId, text: '奖励到账' }] })
-  t.mock.method(globalThis, 'fetch', async () => {
-    if (replies.length === 3) await workflow.readContext(draft.id, 0, id)
-    return Response.json({ choices: [{ message: { content: replies.shift() }, finish_reason: 'stop' }] })
-  })
-  await workflow.readContext(draft.id, 0, id)
-  await workflow.start(draft.id, draft.revision)
-  await workflow.waitForCleanup()
-  const run = store.getRun(draft.id)!
-  assert.equal(run.status, 'succeeded')
-  assert.equal(run.attempts[0][0].focus?.version, 3)
-  assert.equal(run.attempts[0][0].focus?.type, 'design')
-  await workflow.readContext(run.id, 0, id)
-  assert.deepEqual(run.attempts[0][0].materialAccess?.map(entry => [entry.channel, entry.body]), [['http', 1], ['tool', 1]])
+  const run = await workflow.dispatch({ ...input, taskType: 'design', goal: '按设计稿还原发放按钮', reviewItems: [{ id: itemId, text: '奖励到账' }] })
+  run.status = 'succeeded'
+  run.started = true
+  run.attempts = [[{ number: 1, status: 'succeeded', startedAt: run.createdAt,
+    preparation: { ms: 1, promptChars: 10 },
+    focus: { type: 'design', version: 3, stage: '实现', secondary: [], specified: false },
+    materialAccess: [{ id: 'resource:' + resource.id, channel: 'http', body: 1, reference: 0, failed: 0, pages: [] }],
+    promptContext: { submitted: { mode: 'fresh', items: [{ id: 'resource:' + resource.id, label: '规则', status: 'included', critical: true }] } } }]]
+  store.saveRun(run)
   for (const status of ['failed', 'passed'] as const) {
     workflow.review(run.id, itemId, { status, revision: store.getRun(run.id)!.revision! })
   }
@@ -198,9 +162,6 @@ test('事实标识与显式替代按授权生效，原项目事实不变，拒�
   assert.match(preview.text, /改为手动/)
   assert.doesNotMatch(preview.text, /自动发放|存在冲突/)
   assert.match(preview.text, /已被替代/)
-  const hidden = await workflow.previewNewTask({ ...current, apiExcluded: [other.id] }, 0)
-  assert.match(hidden.text, /自动发放/)
-  assert.doesNotMatch(hidden.text, /已被替代|改为手动/)
   assert.equal(store.getConfig('resources', original.id)?.factStatus, 'confirmed')
   assert.ok(resourceIssues([original, { ...other, replacesId: undefined, value: original.value }]).some(row => row.message.includes('相同')))
 })
@@ -224,6 +185,7 @@ test('仅预取授权的高相关网页，关键与关联资料保留，低相�
   assert.equal(seen.length, 0)
   assert.match(preview.items.find(item => item.id === 'resource:' + urls[9].id)?.detail ?? '', /标签/)
   const run = await workflow.dispatch(task)
+  run.stages[0].engine = { id: 'api:test', name: 'API', kind: 'api', provider: 'openai', model: 'test', mode: 'ask' }
   const prepared = await preparePrompts(store, () => 'http://localhost', run, run.stages[0], AbortSignal.timeout(2000))
   assert.ok(['/5', '/6', '/9'].every(path => seen.includes(path)))
   assert.ok(!seen.includes('/7') && !seen.includes('/8'))
@@ -269,8 +231,6 @@ test('验收依据不扩大授权，按实际送达和人工结论分组，新�
   const task = { ...input, reviewItems: [item] }
   const preview = await workflow.previewNewTask(task, 0)
   assert.ok(preview.text.includes('验收依据'))
-  const hidden = await workflow.previewNewTask({ ...task, apiExcluded: [resource.id] }, 0)
-  assert.ok(!hidden.text.includes(resource.id))
   await assert.rejects(workflow.dispatch({ ...task, reviewItems: [{ ...item, resourceId: 'outside' }] }), /验收依据/)
   const run = await workflow.dispatch(task)
   run.status = 'succeeded'

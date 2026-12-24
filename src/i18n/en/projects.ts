@@ -25,7 +25,7 @@ export default {
   apiHistory: "Allow provider APIs to read history content",
   apiHistoryHint: "Available only with Development records. Content may include sensitive information. Data already sent cannot be recalled.",
   api: "API",
-  apiAccessHint: "Controls workspace file tools for API tasks. Each task determines which prompts and resources are sent.",
+  apiAccessHint: "Controls workspace file tools for historical provider API tasks. Provider APIs cannot run new tasks; tasks require a local agent engine.",
   apiContractsUsageAndSampleData: "API contracts, usage and sample data.",
   apiDelivery: "API delivery",
   archivedIterations: "Archived iterations ·",

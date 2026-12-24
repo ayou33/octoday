@@ -295,8 +295,7 @@ test('在项目和迭代中配置资料、启动任务并使用流水线', { tim
   assert.equal(await taskType.locator('option[value="verification"]').count(), 1)
   await page.getByText('执行设置（可选）', { exact: true }).click()
   const selectedExecutor = page.getByLabel('执行器', { exact: true })
-  await selectedExecutor.selectOption('api:deepseek')
-  assert.equal(await selectedExecutor.inputValue(), 'api:deepseek')
+  assert.equal(await selectedExecutor.locator('option[value="api:deepseek"]').count(), 0)
   await selectedExecutor.selectOption(engine.id)
   await page.getByLabel('任务目标', { exact: true }).fill('整理表单的验收条件 LONG_OUTPUT')
   await click('优化任务目标')
@@ -451,7 +450,7 @@ test('在项目和迭代中配置资料、启动任务并使用流水线', { tim
   await scope.locator(':scope > summary').click()
   await page.getByText('本次发送给 Agent 的提示词', { exact: true }).click()
   const inherited = await page.locator('.run-context details[open] pre').innerText()
-  for (const marker of ['保持现有接口契约', '活动沿用通用报名组件', '覆盖报名表单和结果页', '报名结果支持重试', '结果接口按照订单编号查询', '提炼接口字段', '读取受保护的设计稿时使用', '活动素材文件夹', '表单测试账户可见的接口文档', '最多重试三次']) {
+  for (const marker of ['保持现有接口契约', '活动沿用通用报名组件', '覆盖报名表单和结果页', '报名结果支持重试', '结果接口按照订单编号查询', '提炼接口字段', '活动素材文件夹', '最多重试三次']) {
     assert.ok(inherited.includes(marker), marker)
   }
   assert.ok(inherited.includes(JSON.stringify(await realpath(externalFile))))

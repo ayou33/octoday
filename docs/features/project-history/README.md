@@ -8,7 +8,7 @@
 
 项目设置 `historyAccess` 为 off / summary / records，新项目默认开发记录，旧项目缺字段按摘要；`apiHistory` 默认关闭，只有开发记录且明确开启才允许厂商工具读取正文。管理用户保存后生效，关闭不删除数据，不回写旧事件。禁止发送的资料不因历史读取解禁；既有自由文本无法保证追溯来源，需保守限制并显示缺失。已交付内容无法撤回。
 
-运行中的当前尝试可用本机任务令牌 GET `project-runs`、单项、单项 `events`，以及 `instructions`、单项；厂商 API 对应 list_project_runs、read_project_run、read_project_run_events、list_instructions、read_instruction。先检索后取证，不注入全部历史，不按页审批。项目内跨目录、迭代、归档和状态，跨项目或删除均同不存在。全局和本项目指令含停用项，快照只作证据。不得开放管理、附件、原生协议、敏感命令、账户或数据目录，不改 MCP。
+运行中的当前尝试可用本机任务令牌 GET `project-runs`、单项、单项 `events`，以及 `instructions`、单项；历史厂商 API 任务对应 list_project_runs、read_project_run、read_project_run_events、list_instructions、read_instruction。厂商 API 不再作为任务执行器，保留这些工具用于历史实现和兼容。先检索后取证，不注入全部历史，不按页审批。项目内跨目录、迭代、归档和状态，跨项目或删除均同不存在。全局和本项目指令含停用项，快照只作证据。不得开放管理、附件、原生协议、敏感命令、账户或数据目录，不改 MCP。
 
 ## 使用与证据范围
 

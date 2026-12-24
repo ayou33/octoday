@@ -57,7 +57,7 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
   const basisOptions = resources.slice().sort((a, b) => Number(!!(b.critical || b.factStatus)) - Number(!!(a.critical || a.factStatus)))
   const elements = resources.length
   const readOnly = run?.continuation?.write ? false : !!(form.readOnly || (run?.continuation && run.readOnly))
-  const choices = readOnlyOptions([...catalog.engines, ...(catalog.modelApis ?? [])], project, form)
+  const choices = readOnlyOptions(catalog.engines, project, form)
   const [regularEngine, setRegularEngine] = useState<string>()
   const selected = choices.find(({ engine, reason }) => !reason && engine.id === form.engineId)?.engine
   const readEngine = readOnly ? selected : undefined
