@@ -1,6 +1,6 @@
 import { pipelineLabel } from '../i18n/catalog.ts'
 import { tr } from '../i18n/index.ts'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, Braces, FlaskConical, GitFork, ListChecks, Plus, Search, Trash2, Wrench } from 'lucide-react'
 import type { Stage, Template } from '../../shared/contracts.ts'
 import { Check, CommandFields, Empty, ExecutorOptions, Field, SectionHeading } from '../components/ui.tsx'
@@ -21,7 +21,18 @@ function stageTone(stage: Stage) {
 
 export function TemplatesView({ catalog, refresh, editId }: Props & { editId?: string }) {
   const [edit, setEdit] = useState<Template | null>(() => catalog.templates.find(template => template.id === editId) ?? null)
-  const create = () => setEdit({ id: '', name: '', description: '', stages: [{ ...blankStage }] })
+  const [focusStage, setFocusStage] = useState<number | null>(null)
+  const stageRefs = useRef<(HTMLFieldSetElement | null)[]>([])
+  const create = () => { setFocusStage(null); setEdit({ id: '', name: '', description: '', stages: [{ ...blankStage }] }) }
+  const openEditor = (template: Template, stageIndex: number | null) => { setFocusStage(stageIndex); setEdit(template) }
+  const closeEditor = () => { setFocusStage(null); setEdit(null) }
+  useEffect(() => {
+    if (!edit || focusStage === null) return
+    const fieldset = stageRefs.current[focusStage]
+    if (!fieldset) return
+    fieldset.scrollIntoView({ block: 'center' })
+    fieldset.querySelector('input')?.focus({ preventScroll: true })
+  }, [edit, focusStage])
   function changeStage(index: number, patch: Partial<Stage>) {
     setEdit(current => current && { ...current, stages: current.stages.map((stage, i) => i === index ? { ...stage, ...patch } : stage) })
   }
@@ -39,29 +50,34 @@ export function TemplatesView({ catalog, refresh, editId }: Props & { editId?: s
     <div className="template-list">
       {catalog.templates.map(template => <section className="panel template-card quiet-actions" key={template.id}>
         <div className="panel-header"><div className="template-heading"><h2>{pipelineLabel(template.id, template.name)}</h2>{template.description && <p>{pipelineLabel(template.id, template.description, 'summary')}</p>}</div>
-          <ItemActions name={pipelineLabel(template.id, template.name)} onEdit={() => setEdit(template)} onDelete={() => remove('templates', template.id, refresh)} /></div>
-        <div className="template-flow">{template.stages.map((stage, index) => <div className="template-step" data-tone={stageTone(stage)} key={index}>
-          <div className="list-icon"><StageIcon stage={stage} /></div>
-          <div className="template-step-body">
-            <strong>{pipelineLabel(template.id, stage.name, index)}</strong>
-            <div className="template-step-meta">
-              <small>{stage.kind === 'test' ? tr('projects.testCommand') : stage.mode ? modes[stage.mode] : tr('config.useEngineMode')}</small>
-              {index < template.stages.length - 1 && (stage.advance === 'manual'
-                ? <span className="template-gate template-gate--manual">{tr('config.manualApproval')}</span>
-                : <span className="template-gate">{tr('config.continueAutomatically')}</span>)}
+          <ItemActions name={pipelineLabel(template.id, template.name)} onEdit={() => openEditor(template, null)} onDelete={() => remove('templates', template.id, refresh)} /></div>
+        <div className="template-flow">{template.stages.map((stage, index) => {
+          const label = pipelineLabel(template.id, stage.name, index)
+          return <button type="button" className="template-step" data-tone={stageTone(stage)} key={index}
+            title={tr('config.editHint', { name: label })} aria-label={tr('common.edit', { name: label })} onClick={() => openEditor(template, index)}>
+            <div className="list-icon"><StageIcon stage={stage} /></div>
+            <div className="template-step-body">
+              <strong>{label}</strong>
+              <div className="template-step-meta">
+                <small>{stage.kind === 'test' ? tr('projects.testCommand') : stage.mode ? modes[stage.mode] : tr('config.useEngineMode')}</small>
+                {index < template.stages.length - 1 && (stage.advance === 'manual'
+                  ? <span className="template-gate template-gate--manual">{tr('config.manualApproval')}</span>
+                  : <span className="template-gate">{tr('config.continueAutomatically')}</span>)}
+              </div>
             </div>
-          </div>
-          {index < template.stages.length - 1 && <ArrowRight size={16} className="flow-arrow" aria-hidden="true" />}
-        </div>)}</div>
+            {index < template.stages.length - 1 && <ArrowRight size={16} className="flow-arrow" aria-hidden="true" />}
+          </button>
+        })}</div>
       </section>)}
       {!catalog.templates.length && <section className="panel"><Empty icon={GitFork} title={tr('config.noPipelineTemplates')} action={<button className="button" onClick={create}>{tr('config.newTemplate')}</button>} /></section>}
     </div>
-    {edit && <Editor kind="templates" value={edit} close={() => setEdit(null)} refresh={refresh} title={edit.id ? tr('config.editPipeline') : tr('config.newPipeline')} wide
+    {edit && <Editor kind="templates" value={edit} close={closeEditor} refresh={refresh} title={edit.id ? tr('config.editPipeline') : tr('config.newPipeline')} wide
       prepare={() => ({ ...edit, stages: edit.stages.map(stage => ({ ...stage, testCommand: stage.kind === 'test' || stage.acceptance === 'test' ? commandOrNull(stage.testCommand) : null,
         acceptance: stage.kind === 'agent' ? stage.acceptance : undefined, delegate: stage.kind === 'agent' ? stage.delegate : undefined })) })}>
       <Field label={tr('config.templateName')}><input required value={edit.name} onChange={event => setEdit({ ...edit, name: event.target.value })} /></Field>
       <Field label={tr('config.description')}><input value={edit.description} onChange={event => setEdit({ ...edit, description: event.target.value })} /></Field>
-      {edit.stages.map((stage, index) => <fieldset className="stage-editor" key={index}>
+      {edit.stages.map((stage, index) => <fieldset className={`stage-editor${focusStage === index ? ' is-target' : ''}`} key={index}
+        ref={element => { stageRefs.current[index] = element }}>
         <legend>{tr('config.stage')} {index + 1}</legend>
         <div className="stage-toolbar"><div className="caption">{stage.name || tr('config.untitledStage')}</div><div className="item-actions">
           <button className="icon-button" type="button" title={tr('config.moveUp')} aria-label={tr('config.moveUpLabel', { name: index + 1 })} disabled={!index} onClick={() => moveStage(index, -1)}><ArrowUp size={15} /></button>

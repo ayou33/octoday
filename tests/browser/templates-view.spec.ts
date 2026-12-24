@@ -40,3 +40,52 @@ test('流水线模板卡片双列展示、阶段图标区分模式并突出人�
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true)
   assert.deepEqual(errors, [])
 })
+
+test('点击阶段节点卡片直接定位并编辑对应节点', { timeout: 45_000 }, async t => {
+  const { app, browser } = await browserHarness(t)
+  await app.api('/config/templates', 'POST', {
+    name: '可点击节点流水线', description: '', stages: Array.from({ length: 6 }, (_, i) => ({
+      name: `节点${i + 1}`, kind: 'agent', prompt: '', engineId: '', mode: '', resourceIds: [],
+      allResources: true, advance: 'auto', testCommand: null, analyzeTest: false,
+    })),
+  })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 800 } })
+  page.setDefaultTimeout(8_000)
+  await page.goto(`${app.baseUrl}/#/templates`)
+  await page.getByRole('heading', { name: '可点击节点流水线', exact: true }).waitFor()
+  const card = page.locator('.template-card').filter({ hasText: '可点击节点流水线' })
+  const steps = card.locator('button.template-step')
+  assert.equal(await steps.count(), 6)
+
+  await steps.nth(5).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.waitFor()
+  const fieldsets = dialog.locator('fieldset.stage-editor')
+  assert.equal(await dialog.locator('fieldset.stage-editor.is-target').count(), 1)
+  assert.equal(await fieldsets.evaluateAll(els => els.findIndex(el => el.classList.contains('is-target'))), 5)
+  const targetInput = fieldsets.nth(5).locator('input').first()
+  assert.equal(await targetInput.evaluate(el => document.activeElement === el), true)
+  const geometry = await targetInput.evaluate(el => {
+    const rect = el.closest('fieldset')!.getBoundingClientRect()
+    return { top: rect.top, bottom: rect.bottom, height: innerHeight }
+  })
+  assert.ok(geometry.top >= 60 && geometry.bottom <= geometry.height, JSON.stringify(geometry))
+
+  await targetInput.fill('节点六已改')
+  await dialog.locator('.dialog-footer .button.primary').click()
+  await dialog.waitFor({ state: 'detached' })
+  assert.equal(await steps.nth(5).locator('strong').textContent(), '节点六已改')
+
+  await card.hover()
+  await card.locator('.panel-header .item-actions .icon-button').first().click()
+  await dialog.waitFor()
+  assert.equal(await dialog.locator('fieldset.stage-editor.is-target').count(), 0)
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await dialog.waitFor({ state: 'detached' })
+
+  await steps.nth(2).focus()
+  await steps.nth(2).press('Enter')
+  await dialog.waitFor()
+  assert.equal(await fieldsets.evaluateAll(els => els.findIndex(el => el.classList.contains('is-target'))), 2)
+  assert.equal(await fieldsets.nth(2).locator('input').first().evaluate(el => document.activeElement === el), true)
+})
