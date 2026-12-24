@@ -27,8 +27,31 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
   function button(parent,label,fn,className='btn') {
     const b=add(parent,'button',label,className)
     b.type='button'
-    b.onclick=async()=>{ b.disabled=true; try{await fn()}catch(e){alert(e.message)}finally{b.disabled=false} }
+    b.onclick=async()=>{ b.disabled=true; try{await fn()}catch(e){reportError(e.message)}finally{b.disabled=false} }
     return b
+  }
+  let errorSeq=0
+  function reportError(message) {
+    for(const old of document.querySelectorAll('dialog.error-dialog')){old.close();old.remove()}
+    const n=++errorSeq
+    const dialog=document.createElement('dialog')
+    dialog.className='confirm-dialog error-dialog'
+    dialog.setAttribute('role','alertdialog')
+    dialog.setAttribute('aria-labelledby','guest-error-title-'+n)
+    dialog.setAttribute('aria-describedby','guest-error-message-'+n)
+    const card=add(dialog,'div',null,'card')
+    const heading=add(card,'h2',t.errorTitle)
+    heading.id='guest-error-title-'+n
+    const body=add(card,'p',message)
+    body.id='guest-error-message-'+n
+    const actions=add(card,'div',null,'actions end')
+    const close=add(actions,'button',t.closeAction,'btn primary')
+    close.type='button'
+    close.onclick=()=>dialog.close()
+    dialog.onclose=()=>dialog.remove()
+    document.body.append(dialog)
+    dialog.showModal()
+    close.focus()
   }
   function field(parent,label,tag='input') {
     const container=add(parent,'label',null,'field')
@@ -54,6 +77,34 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
     input.multiple=true
     return input
   }
+  function confirmDialog(message) {
+    return new Promise(resolve=>{
+      const dialog=document.createElement('dialog')
+      dialog.className='confirm-dialog'
+      dialog.setAttribute('aria-label',t.confirmAction)
+      const card=add(dialog,'div',null,'card')
+      add(card,'h2',t.confirmAction)
+      add(card,'p',message)
+      const actions=add(card,'div',null,'actions end')
+      let settled=false
+      const finish=value=>{
+        if(settled)return
+        settled=true
+        if(dialog.open)dialog.close()
+        dialog.remove()
+        resolve(value)
+      }
+      const cancel=add(actions,'button',t.cancelAction,'btn ghost sm')
+      cancel.type='button';cancel.onclick=()=>finish(false)
+      const ok=add(actions,'button',t.confirmAction,'btn primary sm')
+      ok.type='button';ok.onclick=()=>finish(true)
+      dialog.oncancel=event=>{event.preventDefault();finish(false)}
+      dialog.onclose=()=>finish(false)
+      document.body.append(dialog)
+      dialog.showModal()
+      cancel.focus()
+    })
+  }
   let identityId
   async function api(path,body) {
     const csrf=document.cookie.split('; ').find(x=>x.startsWith('__Host-octoday_collab_csrf='))?.split('=')[1]
@@ -72,7 +123,7 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
   function guard(event){if(drafts.size){event.preventDefault();event.returnValue=true}}
   window.addEventListener('beforeunload',guard)
   window.addEventListener('pageshow',event=>{if(event.persisted){drafts.clear();location.reload()}})
-  async function logout(){if(drafts.size&&!confirm(t.discard))return;await api('logout',{});drafts.clear();location.replace('/')}
+  async function logout(){if(drafts.size&&!(await confirmDialog(t.discard)))return;await api('logout',{});drafts.clear();location.replace('/')}
   const phaseLabel=key=>t[key.replace(/_([a-z])/g,(_,c)=>c.toUpperCase())]
   function format(text,values){return text.replace(/{{(\w+)}}/g,(_,key)=>values[key]??'')}
   function when(ms){return new Date(ms).toLocaleString(document.documentElement.lang,{dateStyle:'medium',timeStyle:'short'})}
@@ -160,7 +211,7 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
       form.onsubmit=async event=>{
         event.preventDefault()
         submit.disabled=true
-        try{await redeem('new',name?.value,temporary.checked)}catch(e){alert(e.message)}finally{submit.disabled=false}
+        try{await redeem('new',name?.value,temporary.checked)}catch(e){reportError(e.message)}finally{submit.disabled=false}
       }
       name?.focus()
     }
@@ -232,18 +283,18 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
     loadError.hidden=true
     let iteration=select.value,activeKey,sending=false,sequence=0
     const keyFor=r=>JSON.stringify([identityId,iteration,r?.id,r?.currentVersion])
-    function edit(r,source) {
+    async function edit(r,source) {
       if(sending)return false
       const previous=editor.querySelector('input[type=file]')
       if(previous?.files.length){
-        if(!confirm(t.dropFiles))return false
+        if(!(await confirmDialog(t.dropFiles)))return false
         previous.value=''
         previous.dispatchEvent(new Event('change',{bubbles:true}))
       }
       iteration=select.value
       const key=activeKey=keyFor(r)
       if(source){
-        if(drafts.has(key)&&!confirm(t.discardEdit))return false
+        if(drafts.has(key)&&!(await confirmDialog(t.discardEdit)))return false
         drafts.set(key,{values:[source.type,source.title,source.description,source.expectedResult,source.links.join('\n')],previousId:source.id})
       }
       const draft=drafts.get(key)
@@ -281,7 +332,7 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
       const footer=add(form,'div',null,'form-footer')
       add(footer,'small',t.draftHint,'muted draft-hint')
       const actions=add(footer,'div',null,'actions end')
-      if(r||previousId) button(actions,t.cancel,()=>{if(!sending && (!drafts.has(key)||confirm(t.discardEdit))){drafts.delete(key);files.value='';edit()}},'btn ghost')
+      if(r||previousId) button(actions,t.cancel,async()=>{if(!sending && (!drafts.has(key)||await confirmDialog(t.discardEdit))){drafts.delete(key);files.value='';await edit()}},'btn ghost')
       const submit=add(actions,'button',t.submit,'btn primary')
       let clientRequestId=draft?.clientRequestId||crypto.randomUUID()
       const fields=[type,title,body,expected,links]
@@ -313,10 +364,10 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
           drafts.delete(key)
           files.value=''
           sending=false
-          edit()
+          await edit()
           await load()
         }catch(e){
-          if(!r&&e.code==='version_conflict'&&confirm(t.retryChanged)){
+          if(!r&&e.code==='version_conflict'&&await confirmDialog(t.retryChanged)){
             clientRequestId=crypto.randomUUID()
             remember()
           }
@@ -394,7 +445,7 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
             observers.add(observer)
             observer.observe(log.lastElementChild||log)
           }
-        }catch(e){details.open=false;alert(e.message)}
+        }catch(e){details.open=false;reportError(e.message)}
       }
       if(r.phase!=='awaiting_verification')return
       details.open=true
@@ -410,8 +461,8 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
         error.hidden=true
         const operation=crypto.randomUUID()
         const buttons=add(form,'div',null,'actions')
-        button(buttons,t.dismiss,()=>{
-          if(drafts.has(operation)&&!confirm(t.discardEdit))return
+        button(buttons,t.dismiss,async()=>{
+          if(drafts.has(operation)&&!(await confirmDialog(t.discardEdit)))return
           form.remove();actions.hidden=false;select.disabled=filter.disabled=false;responding=false;drafts.delete(operation)
           void load()
         },'btn ghost')
@@ -467,7 +518,7 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
         add(metaEnd,'small',finished.includes(r.phase)?t.endedHint:['needs_info','awaiting_verification'].includes(r.phase)?t.nextGuest:t.nextOwner,'muted')
         content(card,r)
         if(r.previousId)add(card,'small',t.previousRequest+' · '+(items.find(item=>item.id===r.previousId)?.title||r.previousId),'muted')
-        if(finished.includes(r.phase))button(card,t.fromHistory,()=>{if(!responding&&edit(undefined,r)!==false)editor.scrollIntoView()},'btn sm')
+        if(finished.includes(r.phase))button(card,t.fromHistory,async()=>{if(!responding&&await edit(undefined,r)!==false)editor.scrollIntoView()},'btn sm')
         if(r.externalNote) {
           const note=add(card,'div',null,'feedback')
           add(note,'span',t.feedback,'eyebrow')
@@ -478,13 +529,13 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
         if(!editable && r.currentVersion<2) continue
         const actions=add(card,'div',null,'actions')
         if(editable) {
-          button(actions,t.edit,()=>{edit(r);editor.scrollIntoView({behavior:'smooth',block:'start'})},'btn sm')
+          button(actions,t.edit,async()=>{if(await edit(r)!==false)editor.scrollIntoView({behavior:'smooth',block:'start'})},'btn sm')
           button(actions,t.withdraw,async()=>{
             const key=keyFor(r)
-            if(sending || (drafts.has(key)&&!confirm(t.discardEdit)))return
+            if(sending || (drafts.has(key)&&!(await confirmDialog(t.discardEdit))))return
             await api('requests/'+r.id+'/withdraw',{expectedVersion:r.currentVersion})
             drafts.delete(key)
-            if(key===activeKey){editor.querySelector('input[type=file]').value='';edit()}
+            if(key===activeKey){editor.querySelector('input[type=file]').value='';await edit()}
             await load()
           },'btn sm ghost danger')
         }
@@ -503,8 +554,8 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
         },'btn sm ghost')
       }
     }
-    select.onchange=()=>{if(!edit()){select.value=iteration;return}list.replaceChildren();attention.replaceChildren();signature='';latest=[];initialized=false;count.textContent='0';load()}
-    edit();await load()
+    select.onchange=async()=>{if(!await edit()){select.value=iteration;return}list.replaceChildren();attention.replaceChildren();signature='';latest=[];initialized=false;count.textContent='0';load()}
+    await edit();await load()
   }
   if(location.pathname==='/check'){empty(shell(),t.connected);return}
   const token=location.pathname.split('/')[2]
