@@ -34,7 +34,7 @@ Built-in templates are seeded on initial setup. A one-time migration updates tem
 - Each stage can be configured to auto-advance on success or wait for manual release. Direct tasks and pipeline stages also support goal acceptance checks using file changes or command exit codes, with acceptance results displayed separately.
 - Approval modes include **Confirm Manually**, **Auto-Allow This Operation**, and **Auto-Deny**. Auto modes only apply to tool permission requests; questions, plan confirmations, and stage releases still require user action.
 - Tasks in the same directory or parent/child directories are queued serially, while tasks in unrelated directories can run in parallel. Stopping a task terminates the active Agent and test command. After a server restart, unfinished tasks are marked **Interrupted** with their history preserved.
-- Retrying re-runs the current stage. **Use latest project, iteration, and resources** is checked by default; uncheck it to reuse the previous snapshot.
+- Retrying re-runs the current stage. **Use latest project, iteration, and resources** is checked by default; uncheck it to reuse the previous snapshot. When the failed attempt has a local session, the retry dialog also offers **Continue** to finish remaining work in that session; **Retry** restarts the current stage in a new session.
 
 ## Provider APIs and Prompt Optimization
 

@@ -51,7 +51,7 @@ export function originalContext(run: Run, stage: StageSnapshot) {
 
 /** Builds the fresh prompt plus the optional resume/continuation prompt for one agent turn. */
 export function buildPrompts({ run, stage, parent, source, previous, sources, entries, missing, matches, baseline, scopeItems = [], outputs, testLogs, trail, focus = taskFocus(run),
-  restrictDerived, origin, compareContext, original, preview, desktop, templates }: {
+  restrictDerived, origin, compareContext, original, preview, desktop, retryContinue, templates }: {
   run: Run; stage: StageSnapshot; parent?: Run; source?: { stage: StageSnapshot; attempt: Attempt }
   previous?: Attempt; sources: ContextSource[]; entries: ContextEntry[]; missing: string[]; testLogs?: string
   outputs?: ContextEntry[]
@@ -61,7 +61,7 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
   focus?: ReturnType<typeof taskFocus>
   scopeItems?: PromptContextItem[]
   restrictDerived?: boolean
-  origin: string; compareContext: boolean | undefined; original: ContextStamp[]; preview?: boolean; desktop?: boolean; templates?: PromptTemplateSnapshot
+  origin: string; compareContext: boolean | undefined; original: ContextStamp[]; preview?: boolean; desktop?: boolean; retryContinue?: boolean; templates?: PromptTemplateSnapshot
 }) {
   const prompt = (id: string, values?: Record<string, string>, used?: Set<string>) => promptBody(id, templates?.[id], values, used)
   const images = run.goalImages ?? []
@@ -343,7 +343,7 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
     changedContext.length && `新增或更新的上下文（按条目来源替换旧信息）\n${changedContext.map(entryLine).join('\n\n')}`,
     removed.length && `已移除或当前不可用的旧上下文\n${removed.map(entry => entry.label).join('、')}`,
   ].filter(Boolean).join('\n\n')
-  const useResume = compareContext && (run.continuation?.mode === 'resume' || run.continuation?.mode === 'fork' || delta.length <= resumeDeltaLimit)
+  const useResume = compareContext && (retryContinue || run.continuation?.mode === 'resume' || run.continuation?.mode === 'fork' || delta.length <= resumeDeltaLimit)
   if (!preview && run.continuation?.mode === 'fork' && run.stageIndex === 0 && !useResume) {
     throw new Error('无法从所选轮次创建分支，请核对项目目录和 Codex 引擎配置。')
   }
@@ -354,8 +354,11 @@ export function buildPrompts({ run, stage, parent, source, previous, sources, en
   const priorItems = source?.attempt.promptContext?.submitted.items
   const resumeExperiences = experiences.filter(item => !compareContext || changed.includes(item) ||
     priorItems?.some(row => row.id === item.id && row.status === 'omitted'))
+  const resumeGuidance = [retryContinue
+    ? '上一轮尝试因执行器或后端错误中断，尚未完成当前阶段。请在已有会话中继续完成当前目标的剩余工作：先核对已经完成的部分和工作区状态，复用已有结果，避免重复已完成的操作；完成后按当前目标自检并如实汇报。'
+    : '', prompt('resume-guidance')].filter(Boolean).join('\n')
   const resumePrompt = source && withReadOnlyBoundary(run, prompt('task-resume', {
-    title: titleSection || '', resume: prompt('resume-guidance'), experiences: experienceText(resumeExperiences),
+    title: titleSection || '', resume: resumeGuidance, experiences: experienceText(resumeExperiences),
     delta, index: indexGuide, evidence: taskEvidence || '', execution: taskExecution, goal: goalSection,
   }, resumeUsed))
   const resumeFacts: Facts = new Map(entries.map(item => [item.id, 'inherited']))

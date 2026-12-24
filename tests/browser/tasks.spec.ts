@@ -289,7 +289,7 @@ test('保存和编辑任务提示词后启动，并在浏览器批准 API 写入
   assert.deepEqual(errors, [])
 })
 
-test('已停止任务保留继续修改并可用新的输入续接会话', { timeout: 60_000 }, async t => {
+test('已停止任务保留继续并可用新的输入续接会话', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const engine = await app.api<Engine>('/config/engines/cursor-default', 'PUT',
     { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
@@ -304,13 +304,13 @@ test('已停止任务保留继续修改并可用新的输入续接会话', { tim
   page.on('pageerror', error => errors.push(String(error)))
   await page.goto(`${app.baseUrl}/#/runs/${run.id}`)
   const actions = page.getByRole('group', { name: '任务操作' })
-  const continueButton = actions.getByRole('button', { name: '继续修改', exact: true })
+  const continueButton = actions.getByRole('button', { name: '继续', exact: true })
   await continueButton.waitFor()
   assert.match(await continueButton.getAttribute('class') ?? '', /\bprimary\b/)
   const retryButton = actions.getByRole('button', { name: '重试任务', exact: true })
   assert.doesNotMatch(await retryButton.getAttribute('class') ?? '', /\bprimary\b/)
   await continueButton.click()
-  const dialog = page.getByRole('dialog', { name: '继续修改' })
+  const dialog = page.getByRole('dialog', { name: '继续' })
   await dialog.getByLabel('任务目标').fill('换一个输入继续任务')
   await page.keyboard.press('Control+Enter')
   await page.waitForURL(url => !url.hash.startsWith(`#/runs/${run.id}`))

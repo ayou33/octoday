@@ -231,6 +231,7 @@ export const httpErrors = {
   wait_changed: "任务的等待状态已变化，请刷新后再操作",
   retry_unavailable: "当前运行无法重试",
   handoff_unavailable: "当前任务无法用交接摘要重试",
+  continue_unavailable: "当前尝试的会话无法继续，请使用全量重试",
   project_data_changed: "项目资料已变更，请重试",
   test_missing: "最新项目配置缺少测试命令，请补充后重试",
   task_prompt_changed: "任务或提示词已变更，请重新选择",

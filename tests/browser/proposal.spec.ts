@@ -18,7 +18,7 @@ test('普通回复不显示方案卡片，明确标记的方案保留实施主�
     await page.setViewportSize({ width: marked ? 390 : 1280, height: 844 })
     await page.goto(app.baseUrl + '/#/runs/' + run.id)
     const card = page.getByRole('group', { name: '本轮后续操作' })
-    const modify = page.getByRole('group', { name: '任务操作' }).getByRole('button', { name: '继续修改', exact: true })
+    const modify = page.getByRole('group', { name: '任务操作' }).getByRole('button', { name: '继续', exact: true })
     await page.getByRole('tab', { name: '执行过程', selected: true }).waitFor()
     await page.getByRole('button', { name: '更多操作' }).click()
     const more = page.getByRole('group', { name: '更多操作' })
@@ -43,7 +43,7 @@ test('普通回复不显示方案卡片，明确标记的方案保留实施主�
     assert.equal(child.continuation?.implementation, true)
     assert.equal(child.approvalMode, 'manual')
     await page.reload()
-    await page.getByRole('button', { name: '继续修改', exact: true }).first().waitFor()
+    await page.getByRole('button', { name: '继续', exact: true }).first().waitFor()
     assert.equal(await card.count(), 0)
     await page.goto(app.baseUrl + '/#/runs/' + run.id)
     const link = page.getByRole('link', { name: '查看方案实施任务' })
@@ -88,7 +88,7 @@ test('原生方案一次批准衔接实施，拒绝和已自行执行不重复�
       assert.equal(child.stages[0].engine?.mode, 'agent')
       await page.getByRole('link', { name: '查看方案实施任务' }).click()
     }
-    await page.getByRole('button', { name: '继续修改', exact: true }).first().waitFor()
+    await page.getByRole('button', { name: '继续', exact: true }).first().waitFor()
     assert.equal(await page.locator('.proposal-actions').count(), 0)
   }
 })

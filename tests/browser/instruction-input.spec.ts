@@ -127,7 +127,7 @@ test('追加消息单行输入支持 / 菜单和展开预览', { timeout: 45_000
 })
 
 
-test('继续修改和只读首任务弹窗共用 / 菜单与展开预览', { timeout: 60_000 }, async t => {
+test('继续和只读首任务弹窗共用 / 菜单与展开预览', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, { env: dir => ({ CODEX_HOME: dir }) })
   const engine = await app.api<Engine>('/config/engines/codex-default', 'PUT',
     { name: 'Codex 续改输入测试', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
@@ -137,8 +137,8 @@ test('继续修改和只读首任务弹窗共用 / 菜单与展开预览', { tim
   const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
   await page.goto(`${app.baseUrl}/#/runs/${run.id}`)
-  await page.getByRole('button', { name: '继续修改', exact: true }).click()
-  const continuation = page.getByRole('dialog', { name: '继续修改', exact: true })
+  await page.getByRole('button', { name: '继续', exact: true }).click()
+  const continuation = page.getByRole('dialog', { name: '继续', exact: true })
   const continueGoal = continuation.getByRole('textbox', { name: '任务目标' })
   await continueGoal.fill('/fix')
   const continueMenu = continuation.getByRole('listbox', { name: '指令菜单' })

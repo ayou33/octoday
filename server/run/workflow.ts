@@ -21,7 +21,7 @@ import { parallelFileWarning, retryableVerification, reviewImageId } from '../..
 import { maxGoalImages } from '../../shared/goal-images.ts'
 import type { TaskReviewWrite } from '../../shared/schemas.ts'
 import { defaultTaskTitle } from '../../shared/context.ts'
-import { handoffRetrySource } from '../../shared/continuations.ts'
+import { continueRetrySource, handoffRetrySource, sameSessionEngine } from '../../shared/continuations.ts'
 import { sharing, usesProjectFiles } from '../../shared/task-context.ts'
 import { editablePrompt, readOnlyBlocker, readOnlyWarning, withReadOnlyBoundary } from '../../shared/read-only.ts'
 import { approvalLabels } from '../../shared/engines.ts'
@@ -530,9 +530,11 @@ export class Workflow {
     const instructionSnapshot = canEditTask(run)
       ? run.collaboration ? await reviewedSnapshot(this.store,run) : await this.taskSnapshot({ ...latest.project, directory: run.project.directory }, run.goal, latest.stages, run.apiFiles, run.goalImages)
       : run.instructionSnapshot
+    const pendingResume = run.nextRetryResume && run.attempts[stageIndex]?.at(-1)?.number === run.nextRetryResume.attempt
+      ? run.attempts[stageIndex].at(-1) : undefined
     const { freshAssembly, resumePrompt, resumeContext, useResume, parent, shareHandoff } = await preparePrompts(this.store, this.origin,
       { ...run, ...latest, stageIndex, instructionSnapshot }, latest.stages[stageIndex], AbortSignal.timeout(15_000),
-      stage.kind === 'test' ? '测试执行后提供结果。' : undefined, true,
+      stage.kind === 'test' ? '测试执行后提供结果。' : undefined, true, false, undefined, pendingResume,
     )
     if (this.requireEditableRun(id).revision !== run.revision) throw HttpError.coded(409, 'prompt_changed')
     if (!stage.promptOverride && useResume && resumePrompt) return { text: resumePrompt, edited: false, context: resumeContext }
@@ -731,6 +733,8 @@ export class Workflow {
         abort.signal.throwIfAborted()
         const stage = run.stages[run.stageIndex]
         const attempts = run.attempts[run.stageIndex]
+        const previousAttempt = attempts.at(-1)
+        const resumeAttempt = run.nextRetryResume?.attempt === previousAttempt?.number ? previousAttempt : undefined
         const attempt: Attempt = { number: attempts.length + 1, status: 'running', startedAt: time() }
         const trial = run.nextPromptTrial
         if (stage.engine) {
@@ -738,6 +742,7 @@ export class Workflow {
         }
         const templates = { ...run.promptTemplates, ...trial }
         run.nextPromptTrial = undefined
+        run.nextRetryResume = undefined
         attempts.push(attempt)
         for (const other of trackOverlap(run, attempt, this.active.values())) this.save(other)
         this.save(run, 'running')
@@ -761,7 +766,7 @@ export class Workflow {
               }
             }
           } else {
-            attempt.output = await this.runAgent(control, stage, attempt, templates)
+            attempt.output = await this.runAgent(control, stage, attempt, templates, undefined, resumeAttempt)
             if (stage.acceptance === 'test') await this.runTest(control, stage, attempt)
           }
           abort.signal.throwIfAborted()
@@ -924,7 +929,7 @@ export class Workflow {
     }
   }
 
-  private async runAgent(control: Control, stage: StageSnapshot, attempt: Attempt, templates: PromptTemplateSnapshot, testLogs?: string) {
+  private async runAgent(control: Control, stage: StageSnapshot, attempt: Attempt, templates: PromptTemplateSnapshot, testLogs?: string, resumeAttempt?: Attempt) {
     const { run, abort } = control
     const engine = { ...stage.engine!, mode: testLogs === undefined ? stage.engine!.mode : 'ask' as const,
       approvalMode: run.approvalMode ?? stage.engine!.approvalMode }
@@ -939,12 +944,12 @@ export class Workflow {
     const executable = isApiExecutor(engine) ? undefined : await findExecutable(engine)
     if (!isApiExecutor(engine) && !executable) throw new Error(`未找到 ${engine.name} 的本地 CLI，请检查引擎设置`)
     const estimated = preparePrompts(this.store, this.origin, run, stage, AbortSignal.any([abort.signal, AbortSignal.timeout(5000)]),
-      testLogs === undefined ? undefined : '测试执行后提供结果。', true, false, templates).then(preview =>
+      testLogs === undefined ? undefined : '测试执行后提供结果。', true, false, templates, resumeAttempt).then(preview =>
         !stage.promptOverride && preview.useResume && preview.resumePrompt ? preview.resumeContext
           : preview.freshAssembly(preview.parent, preview.shareHandoff).context)
       .catch(() => undefined)
     const [estimate, prepared] = await Promise.all([
-      estimated, preparePrompts(this.store, this.origin, run, stage, abort.signal, testLogs, false, false, templates),
+      estimated, preparePrompts(this.store, this.origin, run, stage, abort.signal, testLogs, false, false, templates, resumeAttempt),
     ])
     abort.signal.throwIfAborted()
     const { freshAssembly, resumePrompt, resumeContext, useResume, parent, source, fork, history, entries, shareHandoff, experiences } = prepared
@@ -1046,7 +1051,7 @@ export class Workflow {
     if (agent instanceof EngineSession && agent.model && attempt.modelSettings) attempt.modelSettings.sessionModel = agent.model
     if (agent instanceof ModelApiSession) attempt.apiMetrics = agent.metrics
     attempt.contextStamps = stage.promptOverride ? [] : entries.map(stamp)
-    attempt.contextMode = parent ? resumed ? fork ? 'fork' : 'resume' : 'handoff' : undefined
+    attempt.contextMode = resumed ? (fork ? 'fork' : 'resume') : parent ? 'handoff' : undefined
     if (!isApiExecutor(engine)) {
       if (experiences.length) attempt.projectExperiences = experiences
       if (Object.keys(prepared.experienceSkips).length) attempt.experienceSkips = prepared.experienceSkips
@@ -1398,7 +1403,7 @@ export class Workflow {
     }
   }
 
-  async retry(id: string, refreshContext = true, mode?: 'handoff', refreshTemplates = false, trial?: PromptTemplateTrial) {
+  async retry(id: string, refreshContext = true, mode?: 'handoff' | 'continue', refreshTemplates = false, trial?: PromptTemplateTrial) {
     const run = this.requireUnarchivedRun(id)
     const verificationFailed = run.status === 'succeeded' && retryableVerification(run.attempts[run.stageIndex]?.at(-1), run.stages[run.stageIndex])
     if (this.closing || (!verificationFailed && !['failed', 'stopped', 'interrupted'].includes(run.status))) {
@@ -1406,6 +1411,8 @@ export class Workflow {
     }
     const source = mode === 'handoff' ? handoffRetrySource(run) : undefined
     if (mode === 'handoff' && !source) throw HttpError.coded(409, 'handoff_unavailable')
+    const continueSource = mode === 'continue' ? continueRetrySource(run) : undefined
+    if (mode === 'continue' && !continueSource) throw HttpError.coded(409, 'continue_unavailable')
     // A terminal status can arrive while the previous Agent subprocess is still closing.
     await this.active.get(id)?.done
     if (refreshContext) {
@@ -1418,10 +1425,16 @@ export class Workflow {
       }
       Object.assign(run, latest, { project: { ...latest.project, directory } })
     }
+    if (continueSource) {
+      const current = continueRetrySource(run)
+      if (!current || !sameSessionEngine(continueSource.engine, current.engine)
+        || current.attempt.sessionId !== continueSource.attempt.sessionId) throw HttpError.coded(409, 'continue_unavailable')
+    }
     if (this.closing || this.active.has(id) || this.requireRun(id).revision !== run.revision) throw HttpError.coded(409, 'task_status_changed')
     if (this.store.getConfig('projects', run.project.id)?.archivedAt) throw HttpError.coded(409, 'project_archived')
     if (run.iteration && this.store.getConfig('iterations', run.iteration.id)?.archivedAt) throw HttpError.coded(409, 'iteration_archived')
     run.nextPromptTrial = undefined
+    run.nextRetryResume = continueSource ? { attempt: continueSource.attempt.number } : undefined
     if (trial) {
       const stage = run.stages[run.stageIndex]
       const latestAttempt = run.attempts[run.stageIndex]?.at(-1)

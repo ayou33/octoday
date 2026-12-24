@@ -7,6 +7,8 @@ import { test } from 'node:test'
 import { conversationTurns } from '../server/run/conversation-branches.ts'
 import { Store } from '../server/storage/index.ts'
 import { Workflow } from '../server/run/workflow.ts'
+import { continueRetrySource } from '../shared/continuations.ts'
+import { isRetryableExecutionError } from '../shared/execution-errors.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
 import { harness } from './support.ts'
 
@@ -45,6 +47,52 @@ test('Cursor 以普通回复返回执行错误时，任务失败并可重试', a
   assert.equal(retried.error, undefined)
   assert.deepEqual(retried.attempts[0].map(attempt => attempt.status), ['failed', 'succeeded'])
   assert.ok(retried.attempts[0][1].output?.includes(cursorError))
+})
+
+test('可重试的执行错误可在原会话中继续重试', async t => {
+  const h = await harness()
+  const store = new Store(':memory:')
+  const workflow = new Workflow(store, () => defaultPreferences, () => '')
+  const uniqueSessions = 'FRONT_DAY_FIXTURE_UNIQUE_CURSOR_SESSIONS'
+  const previous = process.env[uniqueSessions]
+  process.env[uniqueSessions] = '1'
+  t.after(async () => {
+    if (previous === undefined) delete process.env[uniqueSessions]
+    else process.env[uniqueSessions] = previous
+    await workflow.close()
+    store.close()
+    await h.cleanup()
+  })
+  const project = store.saveConfig('projects', { name: '测试项目', directory: h.project, description: '', testCommand: null })
+  const engine = store.saveConfig('engines', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
+  const { id } = await workflow.dispatch({ requestId: randomUUID(), projectId: project.id, engineId: engine.id,
+    goal: 'FIXTURE_CURSOR_RETRIABLE_ERROR', brief: '' })
+  await workflow.waitForCleanup()
+
+  const failed = workflow.requireRun(id)
+  const first = failed.attempts[0][0]
+  assert.equal(failed.status, 'failed')
+  assert.ok(first.sessionId)
+  assert.equal(isRetryableExecutionError(first.error), true)
+  assert.equal(continueRetrySource(failed)?.attempt.number, 1)
+
+  await writeFile(join(h.project, 'cursor-recovered.flag'), '')
+  await workflow.retry(id, false, 'continue')
+  await workflow.waitForCleanup()
+
+  const retried = workflow.requireRun(id)
+  assert.equal(retried.status, 'succeeded', retried.error)
+  assert.deepEqual(retried.attempts[0].map(attempt => attempt.status), ['failed', 'succeeded'])
+  const resumed = retried.attempts[0][1]
+  assert.equal(resumed.sessionId, first.sessionId)
+  assert.equal(resumed.contextMode, 'resume')
+  assert.equal(resumed.promptTemplateId, 'task-resume')
+  assert.equal(resumed.promptContext?.submitted.mode, 'resume')
+  const events = store.history(id, 0)
+  const prompt = events.filter(event => event.kind === 'input').at(-1)?.data as { text: string }
+  assert.match(prompt.text, /上一轮尝试因执行器或后端错误中断/)
+  const connected = events.filter(event => event.name === 'Agent 会话请求已响应').at(-1)?.data as Record<string, unknown>
+  assert.equal(connected?.method, 'session/load')
 })
 
 test('历史 Cursor 错误任务在打开数据库时修正状态并恢复重试', async t => {

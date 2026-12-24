@@ -59,6 +59,16 @@ export function continuationSession(run: Run) {
   return sessionFrom(run)
 }
 
+// A failed attempt with a recorded local session can retry by continuing it.
+export function continueRetrySource(run: Run) {
+  const stage = run.stages[run.stageIndex]
+  const attempt = run.attempts[run.stageIndex]?.at(-1)
+  if (!stage || stage.kind !== 'agent' || !stage.engine || isApiExecutor(stage.engine) || stage.promptOverride) return
+  if (!attempt?.sessionId || !['failed', 'stopped', 'interrupted'].includes(attempt.status) ||
+    isPolicyBlock(attempt.output)) return
+  return { index: run.stageIndex, stage, engine: stage.engine, attempt }
+}
+
 export type Handoff = { changes: string; constraints: string; files: string; verification: string }
 export type ContextStamp = { id: string; label: string; digest: string }
 

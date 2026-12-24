@@ -126,17 +126,22 @@ function previousGoal(store: Store, run: Run, parent?: Run) {
   }
 }
 
-export async function preparePrompts(store: Store, getOrigin: () => string, run: Run, stage: StageSnapshot, signal: AbortSignal, testLogs?: string, preview: boolean | 'draft' = false, desktop = false, templates?: PromptTemplateSnapshot) {
+export async function preparePrompts(store: Store, getOrigin: () => string, run: Run, stage: StageSnapshot, signal: AbortSignal, testLogs?: string, preview: boolean | 'draft' = false, desktop = false, templates?: PromptTemplateSnapshot, resumeAttempt?: Attempt) {
   const origin = getOrigin()
   const parent = run.continuation && requireRun(store, run.continuation.parentId)
-  const fork = parent && run.continuation?.mode === 'fork'
+  const fork = !resumeAttempt && parent && run.continuation?.mode === 'fork'
     ? forkSource(store, parent, run.project.directory, stage, run.continuation.turn) : undefined
-  const source = parent && run.stageIndex === 0 && !run.templateName && run.continuation?.mode !== 'handoff'
-    ? run.continuation?.mode === 'fork' ? fork : compatibleSession(parent, run.project.directory, stage) : undefined
-  const history = parent && source ? source.attempt.historyChars ?? store.attemptHistorySize(parent.id, source.index, source.attempt.number) : 0
-  const canResume = parent && source && (fork || !sessionHasNewerTurns(store, run, parent, stage.engine!.provider, source.attempt))
+  const source = resumeAttempt
+    ? { index: run.stageIndex, stage, ...(stage.engine && { engine: stage.engine }), attempt: resumeAttempt }
+    : parent && run.stageIndex === 0 && !run.templateName && run.continuation?.mode !== 'handoff'
+      ? run.continuation?.mode === 'fork' ? fork : compatibleSession(parent, run.project.directory, stage) : undefined
+  const history = resumeAttempt
+    ? resumeAttempt.historyChars ?? store.attemptHistorySize(run.id, run.stageIndex, resumeAttempt.number)
+    : parent && source ? source.attempt.historyChars ?? store.attemptHistorySize(parent.id, source.index, source.attempt.number) : 0
+  const canResume = resumeAttempt ? true
+    : parent && source && (fork || !sessionHasNewerTurns(store, run, parent, stage.engine!.provider, source.attempt))
   const scopeChanged = parent && !!run.details?.scope && run.details.scope !== parent.details?.scope
-  const compareContext = !!canResume && (run.continuation?.mode === 'resume' || !!fork ||
+  const compareContext = !!canResume && (!!resumeAttempt || run.continuation?.mode === 'resume' || !!fork ||
     (history <= resumeHistoryLimit && !scopeChanged && run.taskType !== 'migration'))
   const sources: ContextSource[] = []
   const missing: string[] = []
@@ -289,7 +294,7 @@ export async function preparePrompts(store: Store, getOrigin: () => string, run:
     run, stage, parent, source, previous, sources, entries, missing, scopeItems, focus, matches: selection.matches, baseline,
     outputs: parent && !hiddenGuides ? continuationOutputs(store, run, stage, parent) : undefined,
     testLogs: outgoingLogs, restrictDerived: restricted,
-    origin, compareContext, preview: !!preview, desktop,
+    origin, compareContext, preview: !!preview, desktop, retryContinue: !!resumeAttempt,
     templates: templates ?? run.promptTemplates ?? runPromptTemplates(store, run.project.id, run.taskType),
     original: source?.attempt.contextStamps ?? (parent && source ? originalContext(parent, source.stage) : []),
   })

@@ -7,7 +7,7 @@ import type { ContinueIntent } from '../tasks/continue-intent.ts'
 import type { ReviewItem } from '../../shared/task-review.ts'
 import type { RecordData } from './log/run-text.ts'
 import { implementationGoal, implementationInstruction, proposalBody, proposalId } from '../../shared/proposal.ts'
-import { splitHandoff } from '../../shared/continuations.ts'
+import { continueRetrySource, splitHandoff } from '../../shared/continuations.ts'
 import { explicitTaskTitle } from '../../shared/context.ts'
 import { mergeGoalAppend, taskGoalPayload } from '../tasks/task-goal.ts'
 import { pageHash } from '../routes.ts'
@@ -54,6 +54,7 @@ export function useRunActions({
   const [refreshResources, setRefreshResources] = useState(true)
   const [refreshPromptTemplates, setRefreshPromptTemplates] = useState(false)
   const [retryOpen, setRetryOpen] = useState(false)
+  const continueRetry = !!run && !!continueRetrySource(run)
   const [titleDraft, setTitleDraft] = useState<string | null>(null)
   const [titleError, setTitleError] = useState('')
   const [preview, setPreview] = useState<{ id: string; text: string }>()
@@ -115,7 +116,7 @@ export function useRunActions({
     setTitleError('')
   }
 
-  async function retryRun(mode?: 'handoff') {
+  async function retryRun(mode?: 'handoff' | 'continue') {
     let error = ''
     const updated = await action('retry', { refreshResources, refreshPromptTemplates, mode }, value => { error = value })
     if (!updated) throw new Error(error || tr('run.retryHasNotStarted'))
@@ -258,7 +259,8 @@ export function useRunActions({
   }
   return {
     actionError, setActionError, startError, setStartError,
-    retryOpen, setRetryOpen, refreshResources, setRefreshResources, refreshPromptTemplates, setRefreshPromptTemplates,
+    retryOpen, setRetryOpen, continueRetry,
+    refreshResources, setRefreshResources, refreshPromptTemplates, setRefreshPromptTemplates,
     titleDraft, setTitleDraft, titleError, setTitleError, preview, setPreview,
     action, saveTitle, retryRun, continueRun, startRun, deleteUnstarted, appendGoalAndStart, quickContinue,
     discuss, implement, reviewProposal,

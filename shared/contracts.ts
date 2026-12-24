@@ -186,6 +186,7 @@ export type Run = {
   started?: boolean
   promptTemplates?: PromptTemplateSnapshot
   nextPromptTrial?: PromptTemplateSnapshot
+  nextRetryResume?: { attempt: number }
   sessionWait?: SessionWait | null
   apiFiles?: boolean; apiExcluded?: string[]; extraResourceIds?: string[]; savedContext?: ContextSnapshot
   createdAt: string; updatedAt: string; archivedAt?: string; error?: string; revision?: number; approvalMode?: ApprovalMode; durationMs?: number

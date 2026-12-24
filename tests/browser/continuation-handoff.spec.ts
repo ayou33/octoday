@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { Engine, Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('继续修改的交接步骤可选择执行器并保留已填写的目标', { timeout: 45_000 }, async t => {
+test('继续的交接步骤可选择执行器并保留已填写的目标', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const cursor = await app.api<Engine>('/config/engines/cursor-default', 'PUT',
     { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
@@ -20,8 +20,8 @@ test('继续修改的交接步骤可选择执行器并保留已填写的目标',
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(`${app.baseUrl}/#/runs/${parent.id}`)
   const before = page.url()
-  await page.getByRole('button', { name: '继续修改', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: '继续修改', exact: true })
+  await page.getByRole('button', { name: '继续', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '继续', exact: true })
   await dialog.getByRole('textbox', { name: '任务目标', exact: true }).fill('换执行器继续')
   await dialog.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
   const handoff = page.getByRole('dialog', { name: '用交接摘要开启新会话', exact: true })
@@ -32,7 +32,7 @@ test('继续修改的交接步骤可选择执行器并保留已填写的目标',
   await handoff.getByText('原任务和当前会话保持不变。', { exact: false }).waitFor()
   assert.equal(page.url(), before)
   await page.keyboard.press('Escape')
-  const returned = page.getByRole('dialog', { name: '继续修改', exact: true })
+  const returned = page.getByRole('dialog', { name: '继续', exact: true })
   await returned.getByRole('textbox', { name: '任务目标', exact: true }).waitFor()
   assert.equal(page.url(), before)
   await returned.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
@@ -68,13 +68,13 @@ test('快捷续改选择交接时打开执行器步骤并保留输入', { timeou
   await page.goto(`${app.baseUrl}/#/runs/${parent.id}`)
   const before = page.url()
   const guidance = page.locator('.run-guidance')
-  const goal = guidance.getByRole('textbox', { name: '继续修改', exact: true })
+  const goal = guidance.getByRole('textbox', { name: '继续', exact: true })
   await goal.fill('从快捷入口换执行器')
   await guidance.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
   const handoff = page.getByRole('dialog', { name: '用交接摘要开启新会话', exact: true })
   await handoff.locator('.handoff-goal').getByText('从快捷入口换执行器', { exact: true }).waitFor()
   await page.keyboard.press('Escape')
-  const stepOne = page.getByRole('dialog', { name: '继续修改', exact: true })
+  const stepOne = page.getByRole('dialog', { name: '继续', exact: true })
   await stepOne.getByRole('textbox', { name: '任务目标', exact: true }).waitFor()
   await page.keyboard.press('Escape')
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
@@ -94,7 +94,7 @@ test('快捷续改选择交接时打开执行器步骤并保留输入', { timeou
   assert.deepEqual(errors, [])
 })
 
-test('继续修改的交接步骤和返回后保留粘贴图片', { timeout: 45_000 }, async t => {
+test('继续的交接步骤和返回后保留粘贴图片', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const cursor = await app.api<Engine>('/config/engines/cursor-default', 'PUT',
     { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
@@ -107,8 +107,8 @@ test('继续修改的交接步骤和返回后保留粘贴图片', { timeout: 45_
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(`${app.baseUrl}/#/runs/${parent.id}`)
-  await page.getByRole('button', { name: '继续修改', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: '继续修改', exact: true })
+  await page.getByRole('button', { name: '继续', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '继续', exact: true })
   const goal = dialog.getByRole('textbox', { name: '任务目标', exact: true })
   await goal.fill('FIXTURE_GOAL_IMAGE')
   await goal.evaluate(async field => {
@@ -133,7 +133,7 @@ test('继续修改的交接步骤和返回后保留粘贴图片', { timeout: 45_
     return (img as HTMLImageElement).naturalWidth > 0
   }), true)
   await page.keyboard.press('Escape')
-  const returned = page.getByRole('dialog', { name: '继续修改', exact: true })
+  const returned = page.getByRole('dialog', { name: '继续', exact: true })
   const restoredGoal = returned.getByRole('textbox', { name: '任务目标', exact: true })
   assert.equal(await restoredGoal.getByRole('img', { name: '任务图片', exact: true }).evaluate(async img => {
     await (img as HTMLImageElement).decode()
@@ -167,8 +167,8 @@ test('只读续改的交接步骤先限制只读执行器并在允许写入后�
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
   await page.goto(`${app.baseUrl}/#/runs/${parent.id}`)
-  await page.getByRole('button', { name: '继续修改', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: '继续修改', exact: true })
+  await page.getByRole('button', { name: '继续', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '继续', exact: true })
   await dialog.getByRole('textbox', { name: '任务目标', exact: true }).fill('只读交接')
   await dialog.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
   const handoff = page.getByRole('dialog', { name: '用交接摘要开启新会话', exact: true })

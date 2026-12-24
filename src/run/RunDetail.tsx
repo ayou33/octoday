@@ -308,7 +308,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const editedSchedule = scheduleEditor?.schedule
 
   const {
-    actionError, setActionError, startError, retryOpen, setRetryOpen,
+    actionError, setActionError, startError, retryOpen, setRetryOpen, continueRetry,
     refreshResources, setRefreshResources, refreshPromptTemplates, setRefreshPromptTemplates,
     titleDraft, setTitleDraft, titleError, setTitleError, preview, setPreview,
     action, saveTitle, retryRun, continueRun, startRun, deleteUnstarted, appendGoalAndStart,
@@ -483,9 +483,11 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
     {retry && retryOpen && <Dialog title={retryLabel} onClose={() => { if (!busy) setRetryOpen(false) }}
       note={status === 'interrupted' ? tr('run.retryRunsThisStageAgainReview') : undefined}>
       <EditForm onClose={() => setRetryOpen(false)} submitLabel={tr('run.confirmRetry')} onSubmit={() => retryRun()}
-        onSave={retryWithHandoff ? () => retryRun('handoff') : undefined} saveLabel={continuationLabels.handoff}>
+        onSave={continueRetry ? () => retryRun('continue') : retryWithHandoff ? () => retryRun('handoff') : undefined}
+        saveLabel={continueRetry ? tr('run.retryContinue') : continuationLabels.handoff}>
         <Check checked={refreshResources} onChange={setRefreshResources} disabled={busy}>{tr('run.useLatestContext')}</Check>
         <Check checked={refreshPromptTemplates} onChange={setRefreshPromptTemplates} disabled={busy}>{tr('run.useLatestPromptTemplate')}</Check>
+        {continueRetry && <p className="caption">{tr('run.retryContinueHint')}</p>}
       </EditForm>
     </Dialog>}
     <ErrorLine text={titleError} />

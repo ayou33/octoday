@@ -233,6 +233,7 @@ export default {
   waitChanged: "Task wait state changed. Refresh before continuing.",
   retryUnavailable: "Cannot retry this run.",
   handoffUnavailable: "Cannot retry this task via handoff.",
+  continueUnavailable: "The previous session cannot continue. Use a full retry instead.",
   projectDataChanged: "Project materials changed. Retry.",
   testMissing: "Add the missing test command to current project settings and retry.",
   taskPromptChanged: "Task or prompt changed. Select again.",
