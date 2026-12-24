@@ -206,9 +206,9 @@ test('月历保留日期标记和已有计划操作，隐藏新建入口', { tim
   assert.equal(await planMenu.getByRole('menuitem', { name: /^开始/ }).isDisabled(), true)
   await page.keyboard.press('Escape')
   await planMenu.waitFor({ state: 'hidden' })
-  page.once('dialog', dialog => dialog.accept())
   await event('框选计划').first().click({ button: 'right' })
   await planMenu.getByRole('menuitem', { name: /^删除/ }).click()
+  await page.getByRole('dialog', { name: /删除计划项「框选计划」/ }).getByRole('button', { name: '删除计划项' }).click()
   await page.waitForFunction(() => ![...document.querySelectorAll('.plan-event')].some(node => node.getAttribute('aria-label')?.includes('框选计划')))
   await app.api('/config/plan-items', 'POST', { name: '逾期计划', startDate: dec(1), endDate: dec(1), status: 'planned', notes: '' })
 

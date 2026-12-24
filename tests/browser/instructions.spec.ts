@@ -58,8 +58,8 @@ test('指令与技能页创建、编辑、停用、删除全局和项目指令',
   await globalGroup.locator('.settings-row').filter({ hasText: 'fix' }).waitFor()
   assert.equal(await globalGroup.locator('.settings-row').filter({ hasText: 'review' }).count(), 0)
 
-  page.once('dialog', dialog => void dialog.accept())
   await row.getByRole('button', { name: '删除/review' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '删除', exact: true }).click()
   await row.waitFor({ state: 'detached' })
   await projectGroup.waitFor({ state: 'detached' })
   assert.equal(await page.locator('.settings-row').filter({ hasText: 'review' }).count(), 0)

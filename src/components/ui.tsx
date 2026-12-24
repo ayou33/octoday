@@ -133,12 +133,12 @@ export function ExecutorOptions({ catalog, purpose = 'execution' }: { catalog: C
   </>
 }
 
-export function Check({ checked, onChange, children, detail, disabled }: {
-  checked: boolean; onChange: (value: boolean) => void; children: ReactNode; detail?: string; disabled?: boolean
+export function Check({ checked, onChange, children, detail, disabled, soft }: {
+  checked: boolean; onChange: (value: boolean) => void; children: ReactNode; detail?: string; disabled?: boolean; soft?: boolean
 }) {
   const detailId = useId()
-  const checkbox = <label className="checkbox"><input type="checkbox" checked={checked} disabled={disabled} aria-describedby={detail ? detailId : undefined}
-    onChange={event => onChange(event.target.checked)} />{children}</label>
+  const checkbox = <label className={soft ? 'checkbox check-soft' : 'checkbox'}><input type="checkbox" checked={checked} disabled={disabled} aria-describedby={detail ? detailId : undefined}
+    onChange={event => onChange(event.target.checked)} />{soft && <svg className="check-soft-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 8.3 2.5 2.5L12 5.3"/></svg>}{soft ? <span>{children}</span> : children}</label>
   return detail ? <div className="field">{checkbox}<small id={detailId}>{detail}</small></div> : checkbox
 }
 
@@ -198,6 +198,21 @@ export function Dialog({ title, note, onClose, children, wide, closeLabel = tr('
 }
 
 type FormShortcut = 'Control+Enter' | 'Control+Shift+Enter'
+
+export function ConfirmDialog({ title, description, confirmLabel, cancelLabel = tr('common.cancel'), danger = true, busy = false, onConfirm, onClose }: {
+  title: string; description?: ReactNode; confirmLabel?: string; cancelLabel?: string; danger?: boolean; busy?: boolean
+  onConfirm: () => void; onClose: () => void
+}) {
+  return <Dialog title={title} onClose={() => { if (!busy) onClose() }}>
+    {description && <div className="dialog-body"><div className="dialog-message">{description}</div></div>}
+    <div className="dialog-footer">
+      <button type="button" className="button" disabled={busy} onClick={onClose}>{cancelLabel}</button>
+      <button type="button" className={`button ${danger ? 'danger' : 'primary'}`} disabled={busy} onClick={onConfirm}>
+        {busy ? tr('common.submitting') : confirmLabel ?? tr('common.confirmAction')}
+      </button>
+    </div>
+  </Dialog>
+}
 
 export function EditForm({ onSubmit, onSave, onClose, children, submitLabel = tr('preferences.saveSettings'), saveLabel = tr('common.save'), closeLabel = tr('common.cancel'), submitDisabled = false, saveDisabled = false, shortcuts }: {
   onSubmit: () => Promise<void>; onSave?: () => Promise<void>; onClose: () => void; children: ReactNode

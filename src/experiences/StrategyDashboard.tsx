@@ -4,7 +4,7 @@ import { RotateCcw, Undo2 } from 'lucide-react'
 import type { StrategyReport, StrategyRow, StrategySetting } from '../../shared/task-quality.ts'
 import { displayTaskType } from '../components/ui.tsx'
 import { request } from '../api.ts'
-import { DisclosureSummary, ErrorLine, message } from '../components/ui.tsx'
+import { ConfirmDialog, DisclosureSummary, ErrorLine, message } from '../components/ui.tsx'
 import { pageHash } from '../routes.ts'
 
 const modes = { get baseline() { return tr('experiences.baseline') }, get adaptive() { return tr('experiences.adaptive') } }
@@ -26,11 +26,13 @@ export function StrategyDashboard({ projectId, data, changed }: {
   const [dimension, choose] = useState<StrategyRow['dimension']>('mode')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [confirming, setConfirming] = useState(false)
   const { paired, setting, comparisons } = data
   const rows = data.groups.filter(row => row.dimension === dimension)
   const next = setting.mode === 'adaptive' ? 'baseline' : 'adaptive'
+  const actionLabel = next === 'baseline' ? tr('experiences.revertToBaseline') : tr('experiences.restoreAdaptiveRanking')
   async function switchMode() {
-    if (!window.confirm(tr('experiences.allProjectIterationsWillUse') + modes[next] + tr('experiences.fromTheNextLocalPromptOnward'))) return
+    setConfirming(false)
     setBusy(true)
     setError('')
     try {
@@ -38,13 +40,14 @@ export function StrategyDashboard({ projectId, data, changed }: {
     } catch (e) { setError(message(e)) }
     finally { setBusy(false) }
   }
-  return <details className="quality-notes">
+  return <>
+  <details className="quality-notes">
     <DisclosureSummary>{tr('experiences.rankingAndRollbackCurrent')}{modes[setting.mode]}</DisclosureSummary>
     <div className="strategy-dashboard">
       <section className="strategy-section">
         <div className="strategy-mode-bar">
           <strong role="status">{tr('experiences.allProjects')} {modes[setting.mode]}</strong>
-          <button type="button" className="button compact strategy-mode-action" disabled={busy} onClick={() => void switchMode()}>
+          <button type="button" className="button compact strategy-mode-action" disabled={busy} onClick={() => setConfirming(true)}>
             {next === 'baseline'
               ? <><Undo2 size={14} aria-hidden="true" />{tr('experiences.revertToBaseline')}</>
               : <><RotateCcw size={14} aria-hidden="true" />{tr('experiences.restoreAdaptiveRanking')}</>}
@@ -95,4 +98,8 @@ export function StrategyDashboard({ projectId, data, changed }: {
       </section>
     </div>
   </details>
+  {confirming && <ConfirmDialog title={actionLabel} description={tr('experiences.allProjectIterationsWillUse') + modes[next] + tr('experiences.fromTheNextLocalPromptOnward')}
+    confirmLabel={actionLabel} danger={false} busy={busy}
+    onClose={() => { if (!busy) setConfirming(false) }} onConfirm={() => void switchMode()} />}
+  </>
 }

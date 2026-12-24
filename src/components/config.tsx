@@ -5,7 +5,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import type { Catalog, ConfigKind, Engine, Entity, Project, Stage, TestCommand } from '../../shared/contracts.ts'
 import { useConfigSave } from './ConfigConflict.tsx'
 import { request } from '../api.ts'
-import { Dialog, EditForm, ErrorLine, message } from './ui.tsx'
+import { ConfirmDialog, Dialog, EditForm, ErrorLine, message } from './ui.tsx'
 
 export type Props = { catalog: Catalog; refresh: () => Promise<void> }
 export const modes = { get agent() { return tr('components.agentDevelop') }, get plan() { return tr('components.planDesign') }, get ask() { return tr('components.askReadOnly') } }
@@ -52,13 +52,15 @@ export function ItemActions({ onEdit, onDelete, name, deletePrompt, children, af
   onEdit?: () => void; onDelete?: () => Promise<void>; name: string; deletePrompt?: string; children?: ReactNode; afterEdit?: ReactNode
 }) {
   const [error, setError] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const prompt = deletePrompt ?? tr('common.confirmDeleteConfig', { name })
   return <div className="item-actions"><ErrorLine text={error} />
     {children}
     {onEdit && <button className="icon-button" type="button" aria-label={tr('common.edit', { name })} title={tr('tasks.edit')} onClick={onEdit}><Pencil size={15} /></button>}
     {afterEdit}
-    {onDelete && <button className="icon-button danger-icon" type="button" aria-label={tr('common.delete', { name })} title={tr('tasks.delete')} onClick={() => {
-      if (window.confirm(deletePrompt ?? tr('common.confirmDeleteConfig', { name }))) void onDelete().catch(error => setError(message(error)))
-    }}><Trash2 size={15} /></button>}
+    {onDelete && <button className="icon-button danger-icon" type="button" aria-label={tr('common.delete', { name })} title={tr('tasks.delete')} onClick={() => setConfirming(true)}><Trash2 size={15} /></button>}
+    {onDelete && confirming && <ConfirmDialog title={prompt} confirmLabel={tr('common.deleteAction')} onClose={() => setConfirming(false)}
+      onConfirm={() => { setConfirming(false); void onDelete().catch(error => setError(message(error))) }} />}
   </div>
 }
 

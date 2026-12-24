@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { storageCleanupKinds } from '../../shared/storage-management.ts'
 import type { ProjectStorageReport, StorageBackupResult, StorageCleanupKind, StorageCleanupResult, StorageCompactResult, StorageUsage } from '../../shared/storage-management.ts'
 import { read, request } from '../api.ts'
-import { ErrorLine, formatBytes, message } from '../components/ui.tsx'
+import { ConfirmDialog, ErrorLine, formatBytes, message } from '../components/ui.tsx'
 import { DirectoryPicker } from '../components/DirectoryPicker.tsx'
 
 const cleanupOptions = {
@@ -68,6 +68,7 @@ export function StorageManagement({ dataDirectory, disabled, taskRunning }: { da
   const [report, setReport] = useState<ProjectStorageReport>()
   const [projectBusy, setProjectBusy] = useState(false)
   const [projectError, setProjectError] = useState('')
+  const [confirmingClean, setConfirmingClean] = useState(false)
   const kinds = selected.filter(kind => usage?.cleanup[kind].records)
   const unavailable = disabled || loading || !!busy
 
@@ -103,9 +104,9 @@ export function StorageManagement({ dataDirectory, disabled, taskRunning }: { da
 
   async function manage(action: 'clean' | 'compact') {
     if (unavailable || !usage) return
-    if (action === 'clean' && (!kinds.length || !window.confirm(
-      tr('preferences.confirmCleanup', { selection: kinds.map(kind => `「${cleanupOptions[kind].label}」`).join('、') })))) return
+    if (action === 'clean' && !kinds.length) return
     if (action === 'compact' && taskRunning) return
+    setConfirmingClean(false)
     setBusy(action)
     setError('')
     setResult('')
@@ -130,6 +131,7 @@ export function StorageManagement({ dataDirectory, disabled, taskRunning }: { da
   }
 
   const projectReport = report && usage && report.dataDirectory === usage.dataDirectory ? report.projects : undefined
+  const cleanupMessage = tr('preferences.confirmCleanup', { selection: kinds.map(kind => `「${cleanupOptions[kind].label}」`).join('、') })
   return <>
     <section className="panel" aria-labelledby="storage-management-title">
       <div className="panel-header">
@@ -180,7 +182,7 @@ export function StorageManagement({ dataDirectory, disabled, taskRunning }: { da
             <button type="button" className="button" disabled={unavailable || taskRunning}
               onClick={() => void manage('compact')}>{tr('preferences.reclaimSpace')}</button>
             <button type="button" className="button danger" disabled={unavailable || !kinds.length}
-              onClick={() => void manage('clean')}>{tr('preferences.clearSelected')}</button>
+              onClick={() => setConfirmingClean(true)}>{tr('preferences.clearSelected')}</button>
           </>}
         </div>
       </div>
@@ -190,6 +192,9 @@ export function StorageManagement({ dataDirectory, disabled, taskRunning }: { da
         <p>{tr('preferences.backupDescription')}</p></div></div>
       <BackupActions dataDirectory={dataDirectory} disabled={unavailable} />
     </section>
+    {confirmingClean && <ConfirmDialog title={tr('preferences.clearSelected')} description={cleanupMessage}
+      confirmLabel={tr('preferences.clearSelected')} busy={busy === 'clean'}
+      onClose={() => { if (busy !== 'clean') setConfirmingClean(false) }} onConfirm={() => void manage('clean')} />}
   </>
 }
 

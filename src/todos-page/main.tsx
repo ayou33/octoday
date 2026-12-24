@@ -82,6 +82,32 @@ function DocItem({ item, expanded, onToggle }: { item: TodoDocItem; expanded: bo
   </li>
 }
 
+function ConfirmDeleteDialog({ item, busy, onClose, onConfirm }: {
+  item: ManualTodo; busy: boolean; onClose: () => void; onConfirm: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current!
+    dialog.showModal()
+    return () => { dialog.close() }
+  }, [])
+  return <dialog ref={ref} className="todos-confirm" aria-labelledby="todos-confirm-title"
+    onCancel={event => { event.preventDefault(); if (!busy) onClose() }}>
+    <div className="todos-panel">
+      <div className="todos-confirm-body">
+        <h2 id="todos-confirm-title">{tr('todos.deleteAction')}</h2>
+        <p>{tr('todos.deleteConfirm', { title: item.title })}</p>
+      </div>
+      <div className="todos-confirm-actions">
+        <button type="button" className="todos-button" disabled={busy} onClick={onClose}>{tr('common.cancel')}</button>
+        <button type="button" className="todos-button danger" disabled={busy} onClick={onConfirm}>
+          {busy ? tr('common.submitting') : tr('common.deleteAction')}
+        </button>
+      </div>
+    </div>
+  </dialog>
+}
+
 function TodosPage() {
   const { i18n: translation } = useTranslation()
   const [auth, setAuth] = useState<AuthState>('checking')
@@ -103,6 +129,7 @@ function TodosPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editTitle, setEditTitle] = useState('')
   const [rowBusy, setRowBusy] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<ManualTodo>()
   const [manualError, setManualError] = useState('')
   const loadSequence = useRef(0)
 
@@ -304,7 +331,7 @@ function TodosPage() {
 
   async function deleteTodo(item: ManualTodo) {
     if (rowBusy) return
-    if (!window.confirm(tr('todos.deleteConfirm', { title: item.title }))) return
+    setConfirmDelete(undefined)
     setRowBusy(item.id)
     setManualError('')
     try {
@@ -499,7 +526,7 @@ function TodosPage() {
                       </button>
                       <button type="button" className="todos-icon-button is-danger" disabled={rowBusy === item.id}
                         aria-label={`${tr('todos.deleteAction')} ${item.title}`} title={tr('todos.deleteAction')}
-                        onClick={() => void deleteTodo(item)}>
+                        onClick={() => setConfirmDelete(item)}>
                         <Trash2 size={14} aria-hidden="true" />
                       </button>
                     </div>
@@ -590,6 +617,8 @@ function TodosPage() {
               </section>
             })}</div>}
     </section>
+    {confirmDelete && <ConfirmDeleteDialog item={confirmDelete} busy={rowBusy === confirmDelete.id}
+      onClose={() => { if (!rowBusy) setConfirmDelete(undefined) }} onConfirm={() => void deleteTodo(confirmDelete)} />}
   </main>
 }
 

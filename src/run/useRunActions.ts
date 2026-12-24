@@ -141,7 +141,6 @@ export function useRunActions({
 
   async function deleteUnstarted() {
     const current = run!
-    if (!window.confirm(tr('run.deleteTaskPrompt', { name: current.title }))) return
     if (actionInFlight.current) return
     actionInFlight.current = true
     setBusyAction('delete')

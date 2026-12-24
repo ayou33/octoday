@@ -13,7 +13,7 @@ import { experienceTextLimit } from '../../shared/project-experiences.ts'
 import type { ExperienceScanResult, ExperienceScanState, ExperienceSettings, ExperienceStatus, ProjectExperience } from '../../shared/project-experiences.ts'
 import { read, request } from '../api.ts'
 import { ExperienceTaskType } from '../components/ExperienceTaskType.tsx'
-import { Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, SectionHeading, dateTime, hasExecutor, message } from '../components/ui.tsx'
+import { Check, ConfirmDialog, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, SectionHeading, dateTime, hasExecutor, message } from '../components/ui.tsx'
 import { pollVisible } from '../poll-visible.ts'
 import { deliveryPath } from '../../shared/task-review.ts'
 import { pageHash } from '../routes.ts'
@@ -30,6 +30,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
   const [config, setConfig] = useState<ExperienceSettings>()
   const [fact, setFact] = useState<ProjectExperience>()
   const [editing, setEditing] = useState<ProjectExperience>()
+  const [deleteTarget, setDeleteTarget] = useState<ProjectExperience>()
   const [busy, setBusy] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [scanError, setScanError] = useState('')
@@ -66,7 +67,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
   }
 
   async function remove(item: ProjectExperience) {
-    if (busy || !window.confirm(tr('experiences.deleteThisMemoryPermanently'))) return
+    if (busy) return
     setBusy(true)
     setError('')
     try {
@@ -172,7 +173,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
                     onClick={() => void update(item, 'dismissed').catch(error => setError(message(error)))}><EyeOff size={15} /></button>}
                   {item.status !== 'active' && <button type="button" className="icon-button danger-icon" disabled={busy}
                     aria-label={tr('experiences.deleteMemory')} title={tr('experiences.deleteMemory')}
-                    onClick={() => void remove(item)}><Trash2 size={15} /></button>}
+                    onClick={() => setDeleteTarget(item)}><Trash2 size={15} /></button>}
                 </div>
               </div>
             </header>
@@ -219,6 +220,10 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
       setConfig(undefined)
     }} />}
     {fact && <FactDialog item={fact} close={() => setFact(undefined)} reload={reload} />}
+    {deleteTarget && <ConfirmDialog title={tr('experiences.deleteMemory')} description={tr('experiences.deleteThisMemoryPermanently')}
+      confirmLabel={tr('common.deleteAction')} busy={busy}
+      onClose={() => { if (!busy) setDeleteTarget(undefined) }}
+      onConfirm={() => { const target = deleteTarget; setDeleteTarget(undefined); void remove(target) }} />}
     {creating && <MemoryDialog projects={catalog.projects} initialProject={catalog.projects.find(p => p.id === scope && !p.archivedAt)?.id}
       close={() => setCreating(false)} saved={(status, projectId) => {
         setCreating(false); setScope(projectId); setKind(''); setFilter(status)

@@ -177,8 +177,8 @@ test('技能分组、目录管理与冲突提示', { timeout: 60_000 }, async t 
 
   await skillsPanel.getByRole('button', { name: '管理目录' }).click()
   const managerSourceRow = manager.locator('.settings-row').filter({ hasText: manualRoot })
-  page.once('dialog', confirm => confirm.accept())
   await managerSourceRow.getByRole('button', { name: '移除' }).click()
+  await page.getByRole('dialog', { name: /移除扫描目录/ }).getByRole('button', { name: '移除', exact: true }).click()
   await managerSourceRow.waitFor({ state: 'detached' })
   await manager.getByRole('button', { name: '关闭' }).click()
   await manager.waitFor({ state: 'detached' })

@@ -19,7 +19,7 @@ import { IterationPlanDialog, PostponeDialog } from './PlanDialogs.tsx'
 import { PlanItemEditor } from './PlanItemEditor.tsx'
 import { calendarWeeks, earliestDate, latestDate, moveMonth, nextPlanDate, byPlanOrder, isDerivedPlan } from './plan-calendar.ts'
 import type { CalendarPlan } from './plan-calendar.ts'
-import { Dialog, Empty, ErrorLine, Field, SectionHeading, message } from '../components/ui.tsx'
+import { ConfirmDialog, Dialog, Empty, ErrorLine, Field, SectionHeading, message } from '../components/ui.tsx'
 import { PlanStatusIcon } from '../components/PlanStatusIcon.tsx'
 import { readStored, storageKeys, writeStored } from '../storage.ts'
 import '../styles/plans.css'
@@ -72,6 +72,7 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
   const [movingId, setMovingId] = useState('')
   const [menu, setMenu] = useState<{ item: CalendarPlan } & PlanMenuPoint | null>(null)
   const [actingId, setActingId] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<CalendarPlan | null>(null)
   const [monthPicker, setMonthPicker] = useState(false)
   const [pickerYear, setPickerYear] = useState(() => Number(today.slice(0, 4)))
   const monthWrap = useRef<HTMLSpanElement>(null)
@@ -248,12 +249,14 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
     }
     const reason = action === 'start' ? planStartBlockedReason(target) : action === 'complete' ? planCompleteBlockedReason(target) : ''
     if (reason) { setError(reason); return }
-    if (action === 'delete' && (isDerivedPlan(target) || !window.confirm(tr('plans.delete', { name: target.name })))) return
+    if (action === 'delete') {
+      if (!isDerivedPlan(target)) setDeleteTarget(target)
+      return
+    }
     setActingId(target.id)
     setError('')
     try {
-      if (action === 'delete') await deletePlan(target)
-      else if (action === 'complete') await updatePlan(target, { status: 'done' })
+      if (action === 'complete') await updatePlan(target, { status: 'done' })
       else {
         const date = localPlanDate()
         await updatePlan(target, { status: 'in-progress', startDate: date, endDate: target.endDate < date ? date : target.endDate })
@@ -263,8 +266,22 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
     finally { setActingId('') }
   }
 
+  async function removePlan() {
+    const target = deleteTarget
+    if (!target || actingId) return
+    setDeleteTarget(null)
+    setActingId(target.id)
+    setError('')
+    try {
+      await deletePlan(target)
+    } catch (error) { setError(message(error)) }
+    finally { setActingId('') }
+  }
+
   return <>
     {dialog}
+    {deleteTarget && <ConfirmDialog title={tr('plans.delete', { name: deleteTarget.name })} confirmLabel={tr('plans.deleteItem')} busy={!!actingId}
+      onClose={() => { if (!actingId) setDeleteTarget(null) }} onConfirm={() => void removePlan()} />}
     <SectionHeading title={tr('plans.schedule')}>
       <button className="button" type="button" onClick={() => setReport({})}><Download size={17} />{tr('plans.exportSummary')}</button>
       <button className="button primary" type="button" disabled={!calendar || !!movingId}

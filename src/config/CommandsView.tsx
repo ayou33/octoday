@@ -8,7 +8,7 @@ import type { SkillSourceState } from '../../shared/skills.ts'
 import { instructionBodyMaxLength, instructionConflicts, instructionDescriptionMaxLength, instructionError, instructionInputPlaceholder, instructionNameMaxLength, instructionScope } from '../../shared/instructions.ts'
 import { isSkill, skillDescriptionMaxLength, skillProjectScoped, skillPromptDescription } from '../../shared/skills.ts'
 import { request, saveConfig } from '../api.ts'
-import { Check, Dialog, EditForm, Empty, ErrorLine, Field, SectionHeading, dateTime, message } from '../components/ui.tsx'
+import { Check, ConfirmDialog, Dialog, EditForm, Empty, ErrorLine, Field, SectionHeading, dateTime, message } from '../components/ui.tsx'
 import { DirectoryPicker } from '../components/DirectoryPicker.tsx'
 import { Editor, ItemActions, remove } from '../components/config.tsx'
 import type { Props } from '../components/config.tsx'
@@ -533,6 +533,7 @@ function SourceRow({ source, foundSkills, refresh }: {
 }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   async function toggle() {
     if (busy) return
     setBusy(true)
@@ -545,7 +546,7 @@ function SourceRow({ source, foundSkills, refresh }: {
   }
   async function removeSource() {
     if (busy) return
-    if (!window.confirm(tr('config.removeSource', { path: source.path }))) return
+    setConfirming(false)
     setBusy(true)
     setError('')
     try {
@@ -573,8 +574,10 @@ function SourceRow({ source, foundSkills, refresh }: {
       </div>
       {source.kind === 'manual' && <div className="action-row engine-actions">
         <button type="button" className="button compact" disabled={busy} onClick={() => void toggle()}>{source.enabled ? tr('config.disable') : tr('config.enable')}</button>
-        <button type="button" className="button compact" disabled={busy} onClick={() => void removeSource()}>{tr('config.remove')}</button>
+        <button type="button" className="button compact" disabled={busy} onClick={() => setConfirming(true)}>{tr('config.remove')}</button>
       </div>}
     </div>
+    {confirming && <ConfirmDialog title={tr('config.removeSource', { path: source.path })} confirmLabel={tr('config.remove')} busy={busy}
+      onClose={() => { if (!busy) setConfirming(false) }} onConfirm={() => void removeSource()} />}
   </article>
 }

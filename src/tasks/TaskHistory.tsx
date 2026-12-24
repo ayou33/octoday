@@ -9,7 +9,7 @@ import { read, request } from '../api.ts'
 import { pollVisible } from '../poll-visible.ts'
 import { attentionHash, pageHash, taskHistoryHash } from '../routes.ts'
 import type { AttentionFilters, TaskHistoryScope } from '../routes.ts'
-import { dateTime, displayTaskType, Empty, ErrorLine, formatDuration, message, SectionHeading } from '../components/ui.tsx'
+import { ConfirmDialog, dateTime, displayTaskType, Empty, ErrorLine, formatDuration, message, SectionHeading } from '../components/ui.tsx'
 import { ProjectIcon } from '../projects/ProjectIcon.tsx'
 import { TaskAttentionList } from './TaskAttentionList.tsx'
 import type { useTaskAttention } from './TaskAttentionList.tsx'
@@ -63,6 +63,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
   }, [initialScope, storageKey, toolbar])
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState(() => new Map<string, string>())
+  const [pendingDelete, setPendingDelete] = useState<{ selection: Map<string, string>; target: string }>()
   const attention = !!attentionFilters
   const [error, setError] = useState('')
   const [loadError, setLoadError] = useState<{ key: string; text: string }>()
@@ -168,13 +169,19 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
   async function deleteArchived(selection: Map<string, string>, title?: string) {
     if (busy || !selection.size) return
     const target = title ? `「${title}」` : tr('tasks.selectedConversations', { total: selection.size })
-    if (!window.confirm(tr('common.confirmConversationDeletion', { target }))) return
+    setPendingDelete({ selection, target })
+  }
+
+  async function confirmDeleteArchived() {
+    const pending = pendingDelete
+    if (!pending || busy) return
+    setPendingDelete(undefined)
     setBusy(true)
     setError('')
     try {
-      const runs = [...selection].map(([id, archivedAt]) => ({ id, archivedAt }))
+      const runs = [...pending.selection].map(([id, archivedAt]) => ({ id, archivedAt }))
       await request('/runs', 'DELETE', { runs })
-      setSelected(previous => new Map([...previous].filter(([id]) => !selection.has(id))))
+      setSelected(previous => new Map([...previous].filter(([id]) => !pending.selection.has(id))))
       refreshPage(value => value + 1)
     } catch (error) { setError(message(error)) }
     finally { setBusy(false) }
@@ -360,5 +367,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
       </div>}
     </section>
     </>}
+    {pendingDelete && <ConfirmDialog title={tr('common.confirmConversationDeletion', { target: pendingDelete.target })} confirmLabel={tr('common.deleteAction')} busy={busy}
+      onClose={() => { if (!busy) setPendingDelete(undefined) }} onConfirm={() => void confirmDeleteArchived()} />}
   </>
 }

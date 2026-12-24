@@ -6,7 +6,7 @@ import type { Catalog, PlanItem } from '../../shared/contracts.ts'
 import { nextPlanDate } from './plan-calendar.ts'
 import { planDateError } from '../i18n/plan-validation.ts'
 import { planPostponementNoteMax, planStatuses } from '../../shared/plans.ts'
-import { Dialog, ErrorLine, Field, message } from '../components/ui.tsx'
+import { ConfirmDialog, Dialog, ErrorLine, Field, message } from '../components/ui.tsx'
 import { PlanDateFields } from './PlanDateFields.tsx'
 import { PlanLinkPicker } from './PlanLinkPicker.tsx'
 import type { PlanLinkKind, PlanLinkTarget } from './PlanLinkPicker.tsx'
@@ -24,6 +24,7 @@ export function PlanItemEditor({ item, defaultEnd, today, catalog, close, onSave
   const [statusTouched, setStatusTouched] = useState(item.id !== '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [confirming, setConfirming] = useState(false)
   const set = <K extends keyof PlanItem>(key: K, value: PlanItem[K]) => setDraft(previous => ({ ...previous, [key]: value }))
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -39,7 +40,8 @@ export function PlanItemEditor({ item, defaultEnd, today, catalog, close, onSave
   }
 
   async function remove() {
-    if (busy || !window.confirm(tr('plans.deleteItemPrompt', { name: item.name }))) return
+    if (busy) return
+    setConfirming(false)
     setBusy(true)
     setError('')
     try {
@@ -48,7 +50,8 @@ export function PlanItemEditor({ item, defaultEnd, today, catalog, close, onSave
     finally { setBusy(false) }
   }
 
-  return <Dialog title={item.id ? tr('plans.editPlan') : tr('plans.addItem')} onClose={() => { if (!busy) close() }}>
+  return <>
+    <Dialog title={item.id ? tr('plans.editPlan') : tr('plans.addItem')} onClose={() => { if (!busy) close() }}>
     <form className="edit-form" onSubmit={submit}>
       <div className="dialog-body">
         {!item.id && <Field label={tr('plans.source')}><select value={kind} disabled={busy} onChange={event => {
@@ -79,12 +82,15 @@ export function PlanItemEditor({ item, defaultEnd, today, catalog, close, onSave
         <ErrorLine text={error} />
       </div>
       <div className="dialog-footer plan-editor-footer">
-        {item.id && !isDerivedPlan(item) && <button className="button plain plan-delete" type="button" disabled={busy} onClick={() => void remove()}>{tr('plans.deleteItem')}</button>}
+        {item.id && !isDerivedPlan(item) && <button className="button plain plan-delete" type="button" disabled={busy} onClick={() => setConfirming(true)}>{tr('plans.deleteItem')}</button>}
         {isDerivedPlan(item) && <button className="button plain" type="button" disabled={busy}
           onClick={onSource}>{item.runId ? tr('plans.openTask') : tr('plans.viewIterationTasks')}</button>}
         <button className="button" type="button" disabled={busy} onClick={close}>{tr('common.cancel')}</button>
         <button className="button primary" disabled={busy || (kind !== 'manual' && !target)}>{busy ? tr('common.submitting') : tr('common.save')}</button>
       </div>
     </form>
-  </Dialog>
+    </Dialog>
+    {confirming && <ConfirmDialog title={tr('plans.deleteItemPrompt', { name: item.name })} confirmLabel={tr('plans.deleteItem')} busy={busy}
+      onClose={() => { if (!busy) setConfirming(false) }} onConfirm={() => void remove()} />}
+  </>
 }

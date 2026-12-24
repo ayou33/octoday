@@ -7,7 +7,7 @@ import { Braces, Pencil, Plus, Trash2 } from 'lucide-react'
 import { modelApiName, optimizerProviderOptions, promptOptimizerProviders } from '../../shared/prompt-optimizer.ts'
 import type { ModelApiHealth, ModelApiProfile, PromptOptimizerProvider } from '../../shared/prompt-optimizer.ts'
 import { request } from '../api.ts'
-import { Check, Dialog, EditForm, Empty, Field, message } from '../components/ui.tsx'
+import { Check, ConfirmDialog, Dialog, EditForm, Empty, Field, message } from '../components/ui.tsx'
 
 const healthLabels: Record<ModelApiHealth['status'], string> = {
   get ready() { return tr('config.modelResponded') }, get key() { return tr('config.authenticationFailed') }, get model() { return tr('config.modelOrPermissionError') }, get quota() { return tr('config.quotaReached') }, get network() { return tr('config.networkError') }, get service() { return tr('config.serviceError') },
@@ -35,6 +35,7 @@ export function ModelApisPanel({ profiles, refresh }: { profiles: ModelApiProfil
 function ModelApiRow({ profile, edit, refresh }: { profile: ModelApiProfile; edit: () => void; refresh: () => Promise<void> }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [confirming, setConfirming] = useState(false)
   const [checked, setChecked] = useState<{ signature: string; result: ModelApiHealth }>()
   const signature = JSON.stringify(profile)
   const health = checked?.signature === signature ? checked.result : undefined
@@ -48,7 +49,8 @@ function ModelApiRow({ profile, edit, refresh }: { profile: ModelApiProfile; edi
     finally { setBusy(false) }
   }
   async function remove() {
-    if (busy || !window.confirm(tr('config.deleteProvider', { name: profile.name }))) return
+    if (busy) return
+    setConfirming(false)
     setBusy(true)
     setError('')
     try { await request(`/model-apis/${encodeURIComponent(profile.id)}`, 'DELETE'); await refresh() }
@@ -71,7 +73,9 @@ function ModelApiRow({ profile, edit, refresh }: { profile: ModelApiProfile; edi
     <button className="icon-button" disabled={busy} aria-label={tr('config.editProvider', { name: profile.name })} title={tr('config.editProvider', { name: profile.name })}
       onClick={() => { setChecked(undefined); edit() }}><Pencil size={16} /></button>
     <button className="icon-button danger-icon" disabled={busy} aria-label={tr('config.removeProvider', { name: profile.name })} title={tr('config.removeProvider', { name: profile.name })}
-      onClick={() => void remove()}><Trash2 size={16} /></button>
+      onClick={() => setConfirming(true)}><Trash2 size={16} /></button>
+    {confirming && <ConfirmDialog title={tr('config.deleteProvider', { name: profile.name })} confirmLabel={tr('common.deleteAction')} busy={busy}
+      onClose={() => { if (!busy) setConfirming(false) }} onConfirm={() => void remove()} />}
   </article>
 }
 

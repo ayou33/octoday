@@ -7,7 +7,7 @@ import { taskAttentionPath } from '../../shared/task-review.ts'
 import type { TaskAttention } from '../../shared/task-review.ts'
 import type { Catalog } from '../../shared/contracts.ts'
 import { read, request } from '../api.ts'
-import { dateTime, Empty, ErrorLine, message } from '../components/ui.tsx'
+import { ConfirmDialog, dateTime, Empty, ErrorLine, message } from '../components/ui.tsx'
 import { pollVisible } from '../poll-visible.ts'
 import { attentionHash } from '../routes.ts'
 import type { AttentionFilters } from '../routes.ts'
@@ -39,6 +39,7 @@ export function TaskAttentionList({ catalog, dataDirectory, filters, attention }
   const [resolving, setResolving] = useState(false)
   const [actionError, setActionError] = useState('')
   const [handled, setHandled] = useState<TaskAttention>()
+  const [pendingStop, setPendingStop] = useState<TaskAttention>()
   const projects = new Map(catalog.projects.map(project => [project.id, project.name]))
   const iterations = new Map(catalog.iterations.map(iteration => [iteration.id, { name: iteration.name, projectId: iteration.projectId }]))
   for (const item of current?.items ?? []) {
@@ -57,7 +58,7 @@ export function TaskAttentionList({ catalog, dataDirectory, filters, attention }
     const stopping = action === 'stop'
     const revision = stopping ? item.stopRevision : item.resolutionRevision
     if (resolving || revision === undefined) return
-    if (stopping && !window.confirm(tr('tasks.endRun', { name: item.title }))) return
+    setPendingStop(undefined)
     setResolving(true)
     setActionError('')
     try {
@@ -77,7 +78,8 @@ export function TaskAttentionList({ catalog, dataDirectory, filters, attention }
     }
   }
 
-  return <section className="panel runs-panel" aria-label={tr('workspace.inbox')}>
+  return <>
+  <section className="panel runs-panel" aria-label={tr('workspace.inbox')}>
     <div className="panel-header history-toolbar">
       <div className="history-switch" role="group" aria-label={tr('tasks.inboxStatus')}>
         <button type="button" className="button compact" aria-pressed={!resolved} onClick={() => filter({ resolved: undefined })}>{tr('run.pending')}</button>
@@ -132,8 +134,11 @@ export function TaskAttentionList({ catalog, dataDirectory, filters, attention }
         disabled={resolving} aria-label={`${resolved ? tr('tasks.reopen') : tr('tasks.markResolved')} · ${item.title} · ${item.detail ?? attentionLabels[item.kind]}`}
         onClick={() => void updateAttention(item, resolved ? 'restore' : 'resolve')}>{resolved ? tr('tasks.reopen') : tr('tasks.markResolved')}</button>}
       {item.stopRevision !== undefined && <button type="button" className="button compact danger task-attention-resolve"
-        disabled={resolving} aria-label={tr('tasks.endTask', { name: item.title })} onClick={() => void updateAttention(item, 'stop')}>{tr('tasks.endExecution')}</button>}</li>)}</ul>
+        disabled={resolving} aria-label={tr('tasks.endTask', { name: item.title })} onClick={() => setPendingStop(item)}>{tr('tasks.endExecution')}</button>}</li>)}</ul>
       : items ? <Empty icon={Inbox} title={resolved ? tr('tasks.noResolvedItems') : tr('tasks.inboxEmpty')} />
       : !current?.error && <div className="scope-body caption" role="status">{tr('tasks.loadingInbox')}</div>}
   </section>
+  {pendingStop && <ConfirmDialog title={tr('tasks.endRun', { name: pendingStop.title })} confirmLabel={tr('tasks.endExecution')} busy={resolving}
+    onClose={() => { if (!resolving) setPendingStop(undefined) }} onConfirm={() => void updateAttention(pendingStop, 'stop')} />}
+  </>
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { TaskActionSlot } from '../../tasks/TaskActionSlot.tsx'
 import { tr } from '../../i18n/index.ts'
 import { inheritedArchiveLabels } from '../../i18n/labels.ts'
@@ -5,6 +6,7 @@ import { Archive, ArrowRight, MessageSquare, MessageSquarePlus, Pencil, Play, Pl
 import { canDeleteUnstartedTask } from '../../../shared/contracts.ts'
 import type { Run, RunRecord, RunStatus } from '../../../shared/contracts.ts'
 import { ExecutionBadge, RunNow } from '../../tasks/RunNow.tsx'
+import { ConfirmDialog } from '../../components/ui.tsx'
 
 export function RunHeader({
   run, title, canRename, titleDraft, titleError, renaming, busy, busyAction, status, atBranchTip, branchLatestRunId,
@@ -24,7 +26,10 @@ export function RunHeader({
   const saved = status === 'saved'
   const continuePrimary = !retry || status === 'stopped'
   const retryPrimary = !canContinue || status === 'succeeded'
-  return <div className="run-heading">
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [confirmingStop, setConfirmingStop] = useState(false)
+  return <>
+    <div className="run-heading">
     <div className="run-title-row">
       <h1>{canRename ? titleDraft !== null
         ? <input className="run-title-input" aria-label={tr('run.taskName')} aria-invalid={!!titleError} maxLength={150} autoFocus
@@ -61,11 +66,16 @@ export function RunHeader({
       </a>}
       {editable && <button className="button compact" disabled={busy} onClick={() => onEdit(run)}><Pencil size={15} />{tr('tasks.editTask')}</button>}
       {canDeleteUnstartedTask(run) && <button type="button" className="button compact danger" disabled={busy}
-        onClick={() => void onDelete()}><Trash2 size={15} />{busyAction === 'delete' ? tr('projects.deleting') : tr('run.deleteTask')}</button>}
+        onClick={() => setConfirmingDelete(true)}><Trash2 size={15} />{busyAction === 'delete' ? tr('projects.deleting') : tr('run.deleteTask')}</button>}
       {status === 'queued' && <RunNow key={run.id} run={run} disabled={busy} onStart={accept} onError={onError} />}
-      {actionable && <button className="button compact danger" disabled={busy} onClick={() => { if (window.confirm(tr('run.confirmStop', { name: run.title }))) onStop() }}><Square size={14} />{tr('run.stop')}</button>}
+      {actionable && <button className="button compact danger" disabled={busy} onClick={() => setConfirmingStop(true)}><Square size={14} />{tr('run.stop')}</button>}
       {retry && <button className={`button compact${retryPrimary ? ' primary' : ''}`} disabled={busy}
         onClick={onRetry}><RotateCcw size={15} />{retryLabel}</button>}
     </div>
-  </div>
+    </div>
+    {confirmingDelete && <ConfirmDialog title={tr('run.deleteTaskPrompt', { name: run.title })} confirmLabel={tr('run.deleteTask')} busy={busy}
+      onClose={() => { if (!busy) setConfirmingDelete(false) }} onConfirm={() => { setConfirmingDelete(false); onDelete() }} />}
+    {confirmingStop && <ConfirmDialog title={tr('run.confirmStop', { name: run.title })} confirmLabel={tr('run.stop')} busy={busy}
+      onClose={() => { if (!busy) setConfirmingStop(false) }} onConfirm={() => { setConfirmingStop(false); onStop() }} />}
+  </>
 }

@@ -8,7 +8,7 @@ import type { Advice } from '../../shared/knowledge.ts'
 import { materialAdvice, ruleRelation, ruleSignature, sameScope } from '../../shared/knowledge.ts'
 import type { LearningReport, QualityReport } from '../../shared/task-quality.ts'
 import { read, request, saveConfig } from '../api.ts'
-import { Dialog, DisclosureSummary, EditForm, ErrorLine, Field, message } from '../components/ui.tsx'
+import { ConfirmDialog, Dialog, DisclosureSummary, EditForm, ErrorLine, Field, message } from '../components/ui.tsx'
 import { pageHash } from '../routes.ts'
 
 type Pair = { first: ProjectExperience; second: ProjectExperience; relation: 'similar' | 'conflict' }
@@ -106,6 +106,7 @@ function MaterialAdvice({ projectId, catalog, reload }: { projectId: string; cat
   const [report, setReport] = useState<LearningReport>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pendingAdvice, setPendingAdvice] = useState<Advice>()
   useEffect(() => {
     const controller = new AbortController()
     read<QualityReport>('/task-quality?projectId=' + encodeURIComponent(projectId), controller.signal)
@@ -115,8 +116,9 @@ function MaterialAdvice({ projectId, catalog, reload }: { projectId: string; cat
   const resources = catalog.resources.filter(item => item.projectId === projectId &&
     (!item.iterationId || catalog.iterations.some(i => i.id === item.iterationId && !i.archivedAt)))
   const rows = report ? materialAdvice(resources, report) : []
-  async function apply({ item, change, title }: Advice) {
-    if (!change || !window.confirm(tr('experiences.confirmUpdate', { name: item.name, title }))) return
+  async function apply({ item, change }: Advice) {
+    if (!change) return
+    setPendingAdvice(undefined)
     setBusy(true)
     setError('')
     try {
@@ -134,8 +136,12 @@ function MaterialAdvice({ projectId, catalog, reload }: { projectId: string; cat
       <p className="caption">{row.detail}</p>
       <div className="action-row">
         <a href={pageHash('projects', projectId, row.item.iterationId) + '?section=elements'}>{tr('experiences.viewResource')}</a>
-        {row.change && <button className="button compact" disabled={busy} onClick={() => void apply(row)}>{tr('experiences.applySuggestion')}</button>}
+        {row.change && <button className="button compact" disabled={busy} onClick={() => setPendingAdvice(row)}>{tr('experiences.applySuggestion')}</button>}
       </div>
     </div>)}
+    {pendingAdvice && <ConfirmDialog title={tr('experiences.applySuggestion')}
+      description={tr('experiences.confirmUpdate', { name: pendingAdvice.item.name, title: pendingAdvice.title })}
+      confirmLabel={tr('common.confirmAction')} danger={false} busy={busy}
+      onClose={() => { if (!busy) setPendingAdvice(undefined) }} onConfirm={() => void apply(pendingAdvice)} />}
   </>
 }
