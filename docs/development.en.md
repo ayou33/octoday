@@ -63,6 +63,8 @@ The UI calls the local server via same-origin `/api`. Common routes are listed b
 | `GET/POST /api/model-apis`, `PUT/DELETE /api/model-apis/:id` | Manage provider API profiles |
 | `POST /api/model-apis/:id/health` | Check provider API key and model |
 | `GET/PUT /api/preferences`, `GET/PUT/POST /api/prompt-optimizer` | Read or update preferences, manage prompt optimization, and generate optimized drafts |
+| `GET /api/todos`, `POST /api/todos` | Read document checklist todos from this repository's docs and manual todos from `todos.json` in the active data directory, or add a manual todo (title 1–200 characters). The standalone page is `GET /todos` and requires a valid management session |
+| `PATCH /api/todos/:id`, `DELETE /api/todos/:id` | Rename or delete a manual todo; returns 404 when the item does not exist |
 | `POST /api/runs/:id/review/:itemId` | Save a review. Items can reference an in-scope `resourceId` at creation. A failed review with a `cause` other than added scope can include a `correction` for approval |
 | `PUT /api/experiences/:id` | Review or edit a rule by revision with optional `module`, `stageName`, `trigger` and `exclude` filters |
 | `POST /api/experiences/:id/merge` | Send `revision`, `otherId`, `otherRevision` and `text` to merge similar rules in the same scope, preserve sources and disable the second rule |

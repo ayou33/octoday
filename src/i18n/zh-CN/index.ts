@@ -14,6 +14,7 @@ import projects from './projects.ts'
 import richText from './richText.ts'
 import run from './run.ts'
 import tasks from './tasks.ts'
+import todos from './todos.ts'
 import workspace from './workspace.ts'
 
-export default { collaboration, guest, about, common, components, config, errors, experiences, help, labels, plans, preferences, projects, richText, run, tasks, workspace }
+export default { collaboration, guest, about, common, components, config, errors, experiences, help, labels, plans, preferences, projects, richText, run, tasks, todos, workspace }

@@ -211,9 +211,11 @@ export function events(req: IncomingMessage, res: ServerResponse, id: string, ur
 
 export async function staticPage(req: IncomingMessage, res: ServerResponse, url: URL, dist: string) {
   if (req.method !== 'GET' && req.method !== 'HEAD') throw HttpError.coded(405, 'method_not_allowed')
-  const requested = resolve(dist, `.${decodeURIComponent(url.pathname)}`)
+  const decoded = decodeURIComponent(url.pathname)
+  const todoPage = decoded === '/todos' || decoded === '/todos/'
+  const requested = resolve(dist, `.${todoPage ? '/todos.html' : decoded}`)
   if (!withinDirectory(dist, requested)) throw HttpError.coded(403, 'path_denied')
-  const file = relative(dist, requested) && (await stat(requested).catch(() => null))?.isFile()
+  const file = todoPage || (relative(dist, requested) && (await stat(requested).catch(() => null))?.isFile())
     ? requested : resolve(dist, 'index.html')
   const data = await readFile(file).catch(() => { throw HttpError.coded(503, 'build_required') })
   res.writeHead(200, { 'Content-Type': contentTypes[extname(file)] ?? 'application/octet-stream' })

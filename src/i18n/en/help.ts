@@ -34,4 +34,5 @@ export default {
   topicStart: "Quick start",
   topicTasks: "Create a task",
   topicTemplates: "Pipelines",
+  topicTodos: "Standalone Todo page",
 } as const satisfies Record<keyof typeof zh, string>

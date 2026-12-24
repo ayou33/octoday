@@ -53,6 +53,7 @@ export const httpErrors = {
   plan_deleted: '计划项已删除',
   project_cleanup: '项目还有执行在收尾，请稍后再删除',
   config_deleted: '配置已删除',
+  todo_missing: '找不到待办事项',
   detail_expired: '详情引用已失效或未获授权，请重新读取来源列表。',
   web_detail_path: '详情目录须为以 / 开头和结尾的路径，例如 /items/。',
   web_login_invalid: '网页登录需要本机密码、用户名和同源 HTTPS 地址，目标地址须与要素完全一致。',

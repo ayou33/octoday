@@ -32,4 +32,5 @@ export default {
   topicStart: "快速开始",
   topicTasks: "创建任务",
   topicTemplates: "流水线模板",
+  topicTodos: "独立 Todo 页面",
 } as const

@@ -634,6 +634,28 @@ http_headers = { Authorization = "替换为完整的 Bearer 请求头值" }`}</c
       </div>
     </section>
 
+    <section className="panel help-section" id="help-todos" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><ListTodo size={20} /></div>
+        <div><h2>独立 Todo 页面</h2><p>待办页面独立于工作台，集中展示文档清单和手工新增的待办。</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>访问与配对</h3>
+          <ul className="help-list">
+            <li>在工作台地址后打开 <code>/todos</code>（例如 <code>http://127.0.0.1:4317/todos</code>），页面独立加载，不显示工作台侧栏。服务同时接受本机回环地址。</li>
+            <li>首次访问或会话失效时，页面要求输入终端显示的配对码或确认恢复；与工作台使用同一管理会话，已配对浏览器直接进入。</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>内容与操作</h3>
+          <ul className="help-list">
+            <li>「我的待办」支持输入内容后新增，并可在条目上编辑或删除，保存在活动数据目录的 <code>todos.json</code> 独立文件中，不进入 SQLite。页面不提供完成标记。</li>
+            <li>「文档待办」实时读取本仓库 <code>docs/</code> 下所有 Markdown 文件中的 <code>- [ ]</code> 与 <code>- [x]</code> 清单项，按文档分组显示并默认收起；未完成项在前，已完成项可展开查看。支持按关键词搜索、按文档筛选、只看未完成，以及全部折叠或展开分组。正文中的 <code>**粗体**</code> 显示为加粗短标题，连续同章节条目合并显示章节标题，行尾保留行号徽标。</li>
+            <li>更新 docs 中的迭代或模块进度后，点击「刷新」或切回页面即可看到最新勾选状态。页面不会写回 docs。</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
     <section className="panel help-section" id="help-engines" tabIndex={-1}>
       <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Cable size={20} /></div>
         <div><h2>引擎与 API</h2><p>检查本机 CLI 连接，或为提示词优化等辅助功能配置厂商 API。</p></div></div></div>

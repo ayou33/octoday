@@ -52,6 +52,9 @@ import { sessionContextUsage } from '../run/session-context-usage.ts'
 import { events, json, publicRun, send, taskNoticeEvents, taskRequestLimit } from './respond.ts'
 import { taskReviewSchema } from '../../shared/schemas.ts'
 import { attentionContinuations, setTaskAttentionResolved, taskAttention } from '../run/task-attention.ts'
+import { scanDocsTodos } from '../todos/docs.ts'
+import { addManualTodo, readManualTodos, removeManualTodo, updateManualTodo } from '../todos/store.ts'
+import { todoCreateSchema, todoUpdateSchema } from '../../shared/todos.ts'
 import { defaultSkillCatalog, openWithDefaultApp } from '../skills.ts'
 import type { SkillCatalog } from '../skills.ts'
 
@@ -121,6 +124,31 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
   const skillCatalog = deps.skills ?? defaultSkillCatalog
   const { automaticMcp, taskNotifications, eventStreams } = deps
   const [, section, id, action, requestId] = parts
+  if (section === 'todos') {
+    const dataDirectory = deps.preferences().dataDirectory
+    if (parts.length === 2) {
+      if (req.method === 'GET') {
+        const [docs, manual] = await Promise.all([scanDocsTodos(deps.root), readManualTodos(dataDirectory)])
+        return send(res, { docs, manual })
+      }
+      if (req.method === 'POST') {
+        const input = todoCreateSchema.parse(await json(req, 1024))
+        return send(res, await addManualTodo(dataDirectory, input), 201)
+      }
+      throw HttpError.coded(405, 'method_not_allowed')
+    }
+    if (parts.length === 3 && id) {
+      if (req.method === 'PATCH') {
+        const input = todoUpdateSchema.parse(await json(req, 1024))
+        return send(res, await updateManualTodo(dataDirectory, id, input))
+      }
+      if (req.method === 'DELETE') {
+        return send(res, await removeManualTodo(dataDirectory, id))
+      }
+      throw HttpError.coded(405, 'method_not_allowed')
+    }
+    throw HttpError.coded(404, 'route_missing')
+  }
   if (section === 'resource-health' && id && parts.length === 3 && req.method === 'POST') {
     const item = store.getConfig('resources', id)
     const project = item && store.getConfig('projects', item.projectId)

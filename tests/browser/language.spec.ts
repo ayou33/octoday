@@ -42,7 +42,7 @@ test('语言保存后生效，刷新后保留，恢复默认偏好后跟随中�
   await page.locator('.plan-weekdays').getByText('Mon', { exact: true }).waitFor()
   await page.goto(app.baseUrl + '/#/help')
   await page.getByRole('heading', { name: 'Quick start' }).waitFor()
-  assert.equal(await page.locator('.help-section').count(), 17)
+  assert.equal(await page.locator('.help-section').count(), 18)
   await page.getByRole('searchbox', { name: 'Search help' }).fill('Interface language')
   await page.locator('.help-search [role="status"]').filter({ hasText: /1 \/ [1-9]/ }).waitFor()
   await page.goto(app.baseUrl + '/#/preferences')

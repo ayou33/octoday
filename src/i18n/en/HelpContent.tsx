@@ -634,6 +634,28 @@ http_headers = { Authorization = "Replace with the full Bearer header value" }`}
       </div>
     </section>
 
+    <section className="panel help-section" id="help-todos" tabIndex={-1}>
+      <div className="panel-header"><div className="icon-heading"><div className="section-icon"><ListTodo size={20} /></div>
+        <div><h2>Standalone Todo page</h2><p>The Todo page is separate from the workbench and shows document checklists together with manually added todos.</p></div></div></div>
+      <div className="help-body">
+        <section className="help-subsection">
+          <h3>Access and pairing</h3>
+          <ul className="help-list">
+            <li>Open <code>/todos</code> after the workbench address (for example <code>http://127.0.0.1:4317/todos</code>). The page loads on its own without the workbench sidebar. The server also accepts local loopback addresses.</li>
+            <li>On the first visit or after the session expires, the page asks for the pairing code printed in the terminal or to confirm resuming. It shares the management session with the workbench, so an already paired browser opens directly.</li>
+          </ul>
+        </section>
+        <section className="help-subsection">
+          <h3>Content and actions</h3>
+          <ul className="help-list">
+            <li>My todos lets you enter and add an item, and edit or delete items. Items are saved in the separate <code>todos.json</code> file in the active data directory, not in SQLite. The page does not mark items complete.</li>
+            <li>Document todos read <code>- [ ]</code> and <code>- [x]</code> checklist items from all Markdown files under this repository's <code>docs/</code> in real time, grouped by document and collapsed by default. Open items come first and completed items can be expanded. Search by keyword, filter by document, show only open items, or collapse and expand all groups. <code>**bold**</code> text renders as a bold lead-in, consecutive items in the same section share one section heading, and each item keeps a compact line badge.</li>
+            <li>After updating iteration or module progress in docs, click Refresh or return to the page to see the latest checkbox state. The page never writes back to docs.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
     <section className="panel help-section" id="help-engines" tabIndex={-1}>
       <div className="panel-header"><div className="icon-heading"><div className="section-icon"><Cable size={20} /></div>
         <div><h2>Engines and APIs</h2><p>Check local CLI connections, or configure provider APIs for prompt optimization and other helper features.</p></div></div></div>

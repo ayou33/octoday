@@ -41,6 +41,7 @@ export default {
   cloudConsent: "Confirm that trimmed task records may be sent to the selected cloud model.",
   compactBusy: "Wait for tasks to finish before reclaiming disk space.",
   configDeleted: "Configuration deleted.",
+  todoMissing: "Todo item not found.",
   directoryBusy: "Wait for tasks and saves to finish before switching data directories.",
   directoryChanged: "Data directory changed. Refresh and retry.",
   engineConfigMissing: "Engine configuration not found.",

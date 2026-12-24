@@ -102,6 +102,8 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `GET/POST /api/model-apis`、`PUT/DELETE /api/model-apis/:id` | 管理厂商 API 配置 |
 | `POST /api/model-apis/:id/health` | 检查厂商 API Key 和模型 |
 | `GET/PUT /api/preferences`、`GET/PUT/POST /api/prompt-optimizer` | 读取或更新偏好，管理提示词优化和生成优化稿 |
+| `GET /api/todos`、`POST /api/todos` | 读取本仓库 docs 待办清单和活动数据目录 `todos.json` 中的手工待办，或新增一条手工待办（标题 1–200 字符）。独立页面入口为 `GET /todos`，需要有效管理会话 |
+| `PATCH /api/todos/:id`、`DELETE /api/todos/:id` | 修改手工待办标题或删除手工待办；条目不存在返回 404 |
 | `POST /api/runs/:id/review/:itemId` | 保存逐项验收。验收项可在创建时用 `resourceId` 关联同范围要素。未通过时可传 `cause`，除新增需求外可附带 `correction` 写入待确认经验 |
 | `PUT /api/experiences/:id` | 按修订号审核或编辑经验，支持可选的 `module`、`stageName`、`trigger` 和 `exclude` 条件 |
 | `POST /api/experiences/:id/merge` | 传入 `revision`、`otherId`、`otherRevision` 和 `text`，合并同范围相似经验，保留来源并停用第二条 |

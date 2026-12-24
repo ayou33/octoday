@@ -26,6 +26,7 @@ const topicGroups = [
     { id: 'execution', label: 'help.topicExecution' },
     { id: 'continuations', label: 'help.topicContinuations' },
     { id: 'plans', label: 'help.topicPlans' },
+    { id: 'todos', label: 'help.topicTodos' },
   ] },
   { id: 'setup', label: 'help.groupSetup', topics: [
     { id: 'engines', label: 'help.topicEngines' },

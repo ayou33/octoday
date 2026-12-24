@@ -227,7 +227,10 @@ server.on('request', (req, res) => {
       try { return await api(apiDeps, req, res, url, parts) }
       finally { pendingWrites-- }
     }
-    if (vite) return vite.middlewares(req, res, () => { if (!res.writableEnded) send(res, { error: httpErrors.page_unavailable, code: 'page_unavailable' }, 404) })
+    if (vite) {
+      if (url.pathname === '/todos' || url.pathname === '/todos/') req.url = `/todos.html${url.search}`
+      return vite.middlewares(req, res, () => { if (!res.writableEnded) send(res, { error: httpErrors.page_unavailable, code: 'page_unavailable' }, 404) })
+    }
     return staticPage(req, res, url, dist)
   })().catch(error => {
     if (res.headersSent) { res.destroy(); return }
