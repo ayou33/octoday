@@ -68,6 +68,25 @@
 - [ ] 试点。先以经验库验证独立页面，再以[迭代协作](../iteration-collaboration/README.md)验证事务与任务联动。用独立只读 Git 状态模块验证新增页面、接口、数据和任务订阅无需再改核心。失败时可切回原入口。
 - [ ] 本机插件包可行性。按实际需求评估构建产物、信任、版本兼容、安装回退与数据迁移。未建立隔离前禁止开放任意第三方执行。
 
+### 样式系统收敛（2026-12-25）
+
+下列待办来自样式基线第 1–9 批收敛与全站回归报告（轻微项 M1–M8 已去重合并到对应主题），沿用[样式基线与回归矩阵](../../style-baseline.md)。完成后补充验证并移出本清单；当前 `pnpm style:check` 基线为 `colorLiterals 3`、`nonStandardFontSizes 8`、`nonStandardRadii 8`、`rawZIndex 33`、`unusedCustomProperties 0`。
+
+已完成并移出本节：访客颜色共享来源、访客 3 处原生 `alert()` 替换（自定义 `role="alertdialog"` 错误弹窗）、字重/行高 Token 化与按钮字重统一（守卫见 `tests/style-baseline.test.ts`）、回归阻断 B1 与严重项 S1–S6，以及 ego-browser 实测发现的访客弹窗 `onclose`/`oncancel` 小写事件属性缺陷。当前验证记录：`pnpm build`、`pnpm style:check`、`pnpm test`（450/450）通过；`approval-position`/`todos`/`collaboration` 定向测试与 `/ego-browser` 隔离实例检查通过。尚未取得一次最终代码状态下完整无中断的全量浏览器套件通过记录，归入下方「全量回归收尾」。
+
+- [ ] 弹窗内部几何与确认框细节（含 M4）。核对 `TaskDialog`/`ContinueTaskDialog` 内部间距与卡片内边距；统一主 `ConfirmDialog` 与 Todo/访客确认框的初始焦点（如统一落取消按钮），为含删除目标名称的正文关联 `aria-describedby`，去掉访客确认框与 `<h2>` 重复的 `aria-label`，并参照主应用补访客 `html:has(dialog:modal)` 模态背景滚动锁。验收：常规与嵌套弹窗几何一致，键盘 Esc 后焦点合理。
+- [ ] 访客页组件收口。复核访客 `.btn`、输入框、卡片内部几何与控件在浅/深色及窄屏下的一致性（色板、字号/圆角/字重与阴影 Token 已共享主应用）。验收：`390/1280px` 与浅/深色下风格协调且无溢出。
+- [ ] 复选框形态统一（原 M5）。`ui.tsx` 的 `soft` 自定义框（`.check-soft`，仅 `PreferencesView.tsx` 与 `Collaboration.tsx` 使用）与原生 `accent-color` 复选框并存；明确单一默认形态或显式变体规范并统一尺寸对齐。验收：同类设置行外观一致，跨浏览器与高对比度下可用。
+- [ ] 表格规范（原 3D 表格项）。统一任务历史、MCP 矩阵、帮助表格、存储统计的表头/单元格内边距、对齐与紧凑密度变体，保留业务列宽。验收：相关页面在 `1440/1050/760/390px` 下无页面级横向溢出，浏览器测试通过。
+- [ ] 图标尺寸与线宽。将 TSX 中分散的 Lucide `size` 收敛到 `12/14/15/17/20` 档位并统一线宽与垂直对齐；需要时把图标 Token 登记回 `tokens.css` 并同步文档与基线。验收：关键按钮、状态和导航图标对齐一致。
+- [ ] 局部层级梳理。将剩余 33 处裸 `z-index` 按局部堆叠与全局浮层分类，全局浮层接入 `--z-*` Token，局部堆叠明确作用域或说明。验收：`pnpm style:check` 裸 `z-index` 下降，浮层无互相遮挡。
+- [ ] 响应式断点、短视口与触屏交互收口（含 B1 后续视觉间距）。合并近似断点（`980/940`、`700/640`、`600/560`、`540/520`、`460/420` 等），装饰性 hover 纳入 `@media (hover: hover)` 或 `.quiet-actions`；另微调 `390px` 短视口下 `.log-toolbar` 静置首帧首行文字与吸顶下缘略贴近的视觉间距（当前点击已可用）。验收：`1440/1050/760/560/390px` 回归通过，触屏无粘滞 hover 或不可见静默操作。
+- [ ] 视口高度与间距细节（原 M1、M2、M7）。`todos.css` 的 `.todos-centered` 与 `guest-styles.ts` 的 `body` 改用 `100dvh`；`.preferences-main` 标题间距去掉 `gap:16px` 叠加 `margin-bottom:8px`（`layout.css`、`responsive.css`）的双值耦合；复核 Todo 工具栏搜索框（34px）、开关（32px）、芯片（28px）同排高度层级。验收：桌面标题间距 24px、移动端 16px 保持不变。
+- [ ] 死样式与重复色值常量清理（原 M3、M6）。删除 `App.tsx` 已无样式的 `projects-main` 类、无引用的 `.run-overview-section-head`/`.recent-task-states`/`.task-delivery-row*`/`.collab-guest-list` 与未用 `.u-*`，合并 `run.css` 重复的 `.run-overview-page > .execution-records`；将 `src/preferences/theme.ts` 与 `public/theme-init.js` 中的 `#0e0f10/#f5f6f8` 与 `--canvas` 建立单一来源或一致性测试。验收：全局检索无引用残留，相关测试通过。
+- [ ] 主应用字号/圆角例外复核。逐项确认剩余 8 处非 Token 字号与 8 处非 Token 圆角是否作为平台/显示例外保留，或补语义 Token 替换。验收：在 `scripts/style-debt-baseline.json` 与 `docs/style-baseline.md` 给出明确结论。
+- [ ] 样式门禁规则收紧（原 M8）。修正 `scripts/check-styles.ts` 的 `isStandardRadius` 子串包含判断（避免 `var(--radius-*)` 混写裸值也放行），将单测已覆盖的字重/非几何行高规则纳入脚本或明确分工文档，并写明跨文件搬迁规则时的基线处理流程。验收：混写半径会被拒绝，基线文档与检查能力一致。
+- [ ] 全量回归收尾（含人工矩阵勾选）。完成上述项后执行 `pnpm build`、`pnpm style:check`、`pnpm test` 与一次完整无中断的全量浏览器回归（沿用指定浏览器工具），并由人工按 `docs/style-baseline.md` 的固定矩阵勾选浅/深色、多视口、Todo、访客、运行日志、计划/协作、配置/帮助/关于。验收：全部自动化与人工项有记录且勾选完成。
+
 ### 迭代协作第三批（持续推进）
 
 以下是上述通用事项在协作中的验收条件。触及对应模块时同步推进并回填验证，完成后移除对应待办。

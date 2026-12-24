@@ -34,6 +34,7 @@
 | 命令 | 用途 |
 | --- | --- |
 | `pnpm build` | TypeScript 类型检查和 Vite 构建 |
+| `pnpm style:check` | 检查硬编码颜色、未使用 CSS 变量及非标准字号/圆角/z-index 是否超出[样式基线](style-baseline.md) |
 | `node --test tests/run-summary.test.ts tests/run-text.test.ts tests/plan-summary.test.ts` | 运行纯逻辑测试示例 |
 | `pnpm test` | 运行接口与工作流回归，使用模拟 CLI 覆盖握手、认证、会话配置和交互 |
 | `pnpm test:browser` | 使用 Playwright 和本机浏览器验证界面流程 |

@@ -27,7 +27,7 @@ function EvidenceCard({ icon, title, value, valueClass, onActivate, children }: 
 }) {
   const clickable = !!onActivate
   const body = <>
-    <header><h4>{icon}{title}</h4>{value !== undefined && <span className={`run-evidence-value${valueClass ? ` ${valueClass}` : ''}`}>{value}</span>}
+    <header><h4>{icon}{title}</h4>{value !== undefined && <span className={`status run-evidence-value${valueClass ? ` ${valueClass}` : ''}`}>{value}</span>}
       {clickable && <ArrowRight size={14} className="run-evidence-card-arrow" aria-hidden="true" />}</header>
     {children}
   </>
@@ -109,7 +109,7 @@ function FilePreviewList({ rows }: { rows: StageEvidence[] }) {
   const shown = files.slice(0, previewFileCount)
   return <>
     {counts && <div className="file-change-counts">{knownKinds.filter(kind => counts[kind] > 0).map(kind =>
-      <span className={`file-change-kind ${kind}`} key={kind}>{fileChangeLabels[kind]} {counts[kind]}</span>)}</div>}
+      <span className={`status file-change-kind ${kind}`} key={kind}>{fileChangeLabels[kind]} {counts[kind]}</span>)}</div>}
     <ul className="run-evidence-files">{shown.map(({ path }) =>
       <li key={path} title={path}><code>{path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1)}</code></li>)}</ul>
     {total > shown.length && <p className="run-evidence-meta">{tr('run.moreFiles', { count: total - shown.length })}</p>}

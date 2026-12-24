@@ -71,7 +71,7 @@ export function FileChanges({ attempt, runId, stage, initialPath }: { attempt: A
       </div>
       {counts && <div className="file-change-counts">
         {knownKinds.filter(kind => counts[kind] > 0).map(kind =>
-          <span className={`file-change-kind ${kind}`} key={kind}>{labels[kind]} {counts[kind]}</span>)}
+          <span className={`status file-change-kind ${kind}`} key={kind}>{labels[kind]} {counts[kind]}</span>)}
       </div>}
     </header>
     <ul role="list">{files.map(({ path, kind }) => {
@@ -85,7 +85,7 @@ export function FileChanges({ attempt, runId, stage, initialPath }: { attempt: A
             {nameStart > 0 && <><span className="file-change-directory">{path.slice(0, nameStart)}</span><wbr /></>}
             <span className="file-change-name">{path.slice(nameStart)}</span>
           </code>
-          <span className={`file-change-kind ${kind}`}>{labels[kind]}</span>
+          <span className={`status file-change-kind ${kind}`}>{labels[kind]}</span>
           <ChevronRight size={15} className="file-change-icon file-change-chevron" aria-hidden="true" />
         </button>
         {expanded && <FilePreview runId={runId} stage={stage} attempt={attempt.number} path={path} id={previewId} />}

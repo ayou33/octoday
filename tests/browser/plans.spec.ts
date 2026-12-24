@@ -230,7 +230,15 @@ test('月历保留日期标记和已有计划操作，隐藏新建入口', { tim
   const overdue = event('跨日发布')
   await overdue.waitFor()
   assert.equal(await overdue.evaluate(element => element.classList.contains('plan-overdue')), true)
-  assert.equal(await overdue.evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(255, 104, 120)')
+  const overdueBackground = await overdue.evaluate(element => {
+    const probe = document.createElement('span')
+    probe.style.backgroundColor = 'color-mix(in srgb, var(--schedule-overdue) 8%, var(--surface))'
+    document.body.append(probe)
+    const expected = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return { actual: getComputedStyle(element).backgroundColor, expected }
+  })
+  assert.equal(overdueBackground.actual, overdueBackground.expected)
   const latePlanned = event('逾期计划')
   await latePlanned.waitFor()
   assert.equal(await latePlanned.evaluate(element => element.classList.contains('plan-overdue')), false)

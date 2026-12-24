@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "colorLiterals": {
+    "total": 3,
+    "files": {
+      "server/collaboration/guest-styles.ts": 3
+    }
+  },
+  "nonStandardFontSizes": {
+    "total": 8,
+    "files": {
+      "src/styles/base.css": 1,
+      "src/styles/responsive.css": 1,
+      "src/styles/run.css": 3,
+      "src/styles/views.css": 3
+    }
+  },
+  "nonStandardRadii": {
+    "total": 8,
+    "files": {
+      "src/styles/plans.css": 1,
+      "src/styles/run.css": 1,
+      "src/styles/views.css": 5,
+      "src/todos-page/todos.css": 1
+    }
+  },
+  "rawZIndex": {
+    "total": 33,
+    "files": {
+      "server/collaboration/guest-styles.ts": 3,
+      "src/config/engine-mcp.css": 2,
+      "src/styles/help.css": 1,
+      "src/styles/layout.css": 4,
+      "src/styles/plans.css": 3,
+      "src/styles/responsive.css": 4,
+      "src/styles/run.css": 9,
+      "src/styles/task-notifications.css": 1,
+      "src/styles/views.css": 6
+    }
+  },
+  "unusedCustomProperties": []
+}

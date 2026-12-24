@@ -12,7 +12,7 @@
 }
 
 .plan-month-controls .button { margin-inline-start: 7px; }
-.plan-month-controls .plan-month-now { height: var(--control-sm); min-height: var(--control-sm); padding-block: 0; border: none; padding: 0 8px; }
+.plan-month-controls .plan-month-now { height: var(--control-sm); min-height: var(--control-sm); padding: 0 8px; border: none; }
 
 .plan-month {
   display: inline-flex;
@@ -20,13 +20,13 @@
   justify-content: center;
   min-width: 150px;
   width: auto;
-  min-height: 32px;
+  min-height: var(--control-sm);
   padding: 2px 12px;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   color: var(--ink);
-  font-weight: 650;
+  font-weight: var(--weight-title);
   white-space: nowrap;
 }
 
@@ -40,34 +40,45 @@
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  z-index: 8;
+  z-index: var(--z-popover);
   display: grid;
   gap: 8px;
   width: 248px;
   padding: 8px;
   border: 1px solid var(--line-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--shadow-md);
 }
 
 .plan-month-popover-head { display: flex; align-items: center; gap: 4px; }
-.plan-month-popover-head .icon-button { min-width: 28px; min-height: 28px; }
-.plan-month-popover-head input { flex: 1; min-height: 30px; padding: 2px 6px; text-align: center; font-size: 12.5px; }
+.plan-month-popover-head .icon-button { min-width: var(--control-xs); min-height: var(--control-xs); }
+.plan-month-popover-head input { flex: 1; min-height: var(--control-sm); padding: 2px 6px; text-align: center; font-size: var(--text-base); }
 .plan-month-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.plan-month-grid button { min-height: 30px; padding: 0 4px; border: 1px solid transparent; border-radius: 7px; background: var(--surface-2); color: var(--ink-3); font-size: 12px; }
+.plan-month-grid button { min-height: var(--control-sm); padding: 0 4px; border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink-3); font-size: var(--text-sm); }
 .plan-month-grid button:hover:not(:disabled) { border-color: var(--brand-500); color: var(--brand-ink); }
-.plan-month-grid button[aria-pressed="true"] { border-color: var(--brand-tint-2); background: var(--brand-tint); color: var(--brand-ink); font-weight: 650; }
+.plan-month-grid button[aria-pressed="true"] { border-color: var(--brand-tint-2); background: var(--brand-tint); color: var(--brand-ink); font-weight: var(--weight-title); }
 
-.plan-status--planned { --plan-tone: #8354dc; --plan-fill: #f0eaff; --plan-ink: #5830a5; }
-.plan-status--in-progress { --plan-tone: #c05a00; --plan-fill: #ffad42; --plan-ink: #502300; }
-.plan-status--done { --plan-tone: #088261; --plan-fill: #a2efd1; --plan-ink: #07523f; }
-.plan-status--overdue, .plan-overdue { --plan-tone: #db2547; --plan-fill: #ff6878; --plan-ink: #490920; }
-
-[data-theme="dark"] .plan-status--planned { --plan-tone: #b599ff; --plan-fill: #372957; --plan-ink: #e2d6ff; }
-[data-theme="dark"] .plan-status--in-progress { --plan-tone: #ffb95b; --plan-fill: #ff9f32; --plan-ink: #402000; }
-[data-theme="dark"] .plan-status--done { --plan-tone: #50dfae; --plan-fill: #125943; --plan-ink: #a2ffdb; }
-[data-theme="dark"] :is(.plan-status--overdue, .plan-overdue) { --plan-tone: #ff8194; --plan-fill: #ff657c; --plan-ink: #40091a; }
+.plan-status--planned {
+  --plan-tone: var(--schedule-planned);
+  --plan-fill: color-mix(in srgb, var(--schedule-planned) 8%, var(--surface));
+  --plan-ink: var(--schedule-planned);
+}
+.plan-status--in-progress {
+  --plan-tone: var(--schedule-active);
+  --plan-fill: color-mix(in srgb, var(--schedule-active) 8%, var(--surface));
+  --plan-ink: var(--schedule-active);
+}
+.plan-status--done {
+  --plan-tone: var(--schedule-done);
+  --plan-fill: color-mix(in srgb, var(--schedule-done) 8%, var(--surface));
+  --plan-ink: var(--schedule-done);
+}
+.plan-status--overdue, .plan-overdue {
+  --plan-tone: var(--schedule-overdue);
+  --plan-fill: color-mix(in srgb, var(--schedule-overdue) 8%, var(--surface));
+  --plan-ink: var(--schedule-overdue);
+}
 
 .plan-legend li .plan-status-icon:not([data-plan-status="in-progress"]) { color: var(--plan-tone); }
 .plan-legend li .plan-status-icon-active { color: var(--brand-logo); }
@@ -79,18 +90,18 @@
   padding: 0;
   list-style: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
-.plan-legend li { display: flex; align-items: center; gap: 5px; }
+.plan-legend li { display: flex; align-items: center; gap: 6px; }
 
 .plan-weekdays, .plan-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 
 .plan-weekdays {
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-control);
   text-align: center;
 }
 
@@ -158,13 +169,13 @@
   block-size: var(--plan-date-badge-size, 24px);
   border: 1px solid transparent;
   border-radius: 50%;
-  font-weight: 650;
+  font-weight: var(--weight-title);
 }
 
 .plan-date-trigger time {
   display: grid;
   place-items: center;
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -176,14 +187,14 @@
   overflow: hidden;
   border-color: var(--mark-color);
   color: var(--ink-2);
-  font-size: 10px;
+  font-size: 11px;
   line-height: calc(var(--plan-date-badge-size, 24px) - 2px);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.plan-mark-chip.fill { background: var(--mark-color); color: var(--mark-ink); font-weight: 750; font-size: 10.5px; }
+.plan-mark-chip.fill { background: var(--mark-color); color: var(--mark-ink); font-weight: var(--weight-strong); font-size: 11px; }
 .plan-day.move-preview[data-date] { background: var(--brand-tint); }
 .plan-day.drop-target { box-shadow: inset 0 0 0 2px var(--brand-500); }
 
@@ -204,25 +215,25 @@
   gap: 4px;
   align-self: start;
   min-width: 0;
-  height: 23px;
+  height: 24px;
   margin-inline: 4px;
   padding: 0 6px;
   overflow: hidden;
   border: 1px solid var(--plan-fill);
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--plan-fill);
   color: var(--plan-ink);
   text-align: start;
   white-space: nowrap;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-control);
   cursor: grab;
   touch-action: none;
   user-select: none;
 }
 
-.plan-event.plan-status--planned { border: 1.5px dashed var(--plan-tone); font-weight: 550; }
-.plan-event.plan-status--in-progress { font-weight: 700; box-shadow: 0 1px 3px color-mix(in srgb, var(--plan-fill) 40%, transparent); }
+.plan-event.plan-status--planned { border: 1px dashed var(--plan-tone); font-weight: var(--weight-emphasis); }
+.plan-event.plan-status--in-progress { font-weight: var(--weight-strong); box-shadow: 0 1px 3px color-mix(in srgb, var(--plan-fill) 40%, transparent); }
 .plan-event-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .plan-status--done .plan-event-label { text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 65%, transparent); }
 
@@ -253,7 +264,7 @@
 
 .plan-linked-tasks { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .plan-linked-tasks-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
-.plan-linked-tasks-heading h3 { font-size: 14px; }
+.plan-linked-tasks-heading h3 { font-size: var(--text-lg); }
 .plan-linked-task-list, .plan-linked-tasks-placeholder {
   margin: 0;
   border: 1px solid var(--line);
@@ -276,7 +287,7 @@
 .plan-linked-task-list li:last-child .plan-linked-task-row { border-end-start-radius: var(--radius-sm); border-end-end-radius: var(--radius-sm); }
 .plan-linked-task-row:is(:hover, :focus-visible) { background: var(--surface-hover); color: var(--ink); text-decoration: none; }
 .plan-linked-task-row:focus-visible { outline-offset: -2px; }
-.plan-linked-task-title { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.plan-linked-task-title { font-size: var(--text-md); font-weight: var(--weight-control); overflow-wrap: anywhere; }
 .plan-linked-task-row .status { padding-inline: 6px; }
 .plan-linked-task-arrow { color: var(--muted); }
 
@@ -291,13 +302,13 @@
 
 .plan-mark-row-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .plan-mark-inputs { display: grid; grid-template-columns: minmax(0, 340px) 150px 72px; gap: 8px; justify-content: start; }
-.plan-mark-contrast { margin-top: -2px; font-size: 11.5px; }
-.plan-mark-inputs input[type="color"] { width: 100%; height: 38px; padding: 4px; cursor: pointer; }
+.plan-mark-contrast { margin-top: -2px; font-size: var(--text-xs); }
+.plan-mark-inputs input[type="color"] { width: 100%; height: var(--control-lg); padding: 4px; cursor: pointer; }
 .plan-mark-inputs + .field { margin-block-start: 10px; }
 
 .plan-tooltip {
   position: fixed;
-  z-index: 40;
+  z-index: var(--z-tooltip);
   max-width: min(340px, calc(100vw - 16px));
   visibility: hidden;
   pointer-events: none;
@@ -306,8 +317,8 @@
   background: var(--surface);
   box-shadow: var(--shadow-md);
   color: var(--ink-2);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
   overflow-wrap: anywhere;
 }
 
@@ -331,7 +342,7 @@
   max-height: calc(100dvh - 16px);
   overflow: auto;
   position: fixed;
-  z-index: 80;
+  z-index: var(--z-menu);
   min-width: 168px;
   max-width: min(280px, calc(100vw - 16px));
   padding: 6px;
@@ -348,7 +359,7 @@
   width: 100%;
   padding: 8px 10px;
   color: var(--ink-3);
-  font-size: 12.5px;
+  font-size: var(--text-base);
   text-align: left;
   background: none;
   border: 0;
@@ -372,6 +383,6 @@
   .plan-day-add { display: none; }
   .plan-date-header { padding-inline: 2px; }
   .plan-date-trigger { --plan-date-badge-size: 21px; gap: 2px; }
-  .plan-date-trigger .plan-mark-chip { font-size: 9px; }
+  .plan-date-trigger .plan-mark-chip { font-size: 11px; }
   .plan-event { margin-inline: 2px; padding-inline: 3px; font-size: 11px; }
 }

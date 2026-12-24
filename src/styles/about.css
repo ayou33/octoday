@@ -17,20 +17,20 @@
 
 .about-card h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--text-2xl);
 }
 
 .about-version {
   margin: 3px 0 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-base);
 }
 
 .about-lead, .about-card > p {
   margin: 0;
   color: var(--ink-3);
-  font-size: 13.5px;
-  line-height: 1.6;
+  font-size: var(--text-md);
+  line-height: var(--leading-reading);
 }
 
 .about-points {
@@ -39,10 +39,10 @@
   margin: 0;
   padding-inline-start: 1.15em;
   color: var(--ink-3);
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
 }
 
 .about-points code {
-  font-size: 12px;
+  font-size: var(--text-sm);
 }

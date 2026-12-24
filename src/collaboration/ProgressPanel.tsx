@@ -84,9 +84,9 @@ export function ProgressPanel({request:r,busy,act}:{request:Item;busy:boolean;ac
           setOrigin(run);setAttempt(run.attempts.flatMap((list,stage)=>list.map(a=>stage+':'+a.number)).at(-1)??'')
         })}>{tr('collaboration.useOutput')}</button>}
       </div>)}
-    {r.phase==='needs_followup' && r.tasks.some(resumable) && !!feedback?.attachmentIds.length && <label><input type="checkbox" checked={include} onChange={e=>setInclude(e.target.checked)}/>{tr('collaboration.feedbackImages')}</label>}
+    {r.phase==='needs_followup' && r.tasks.some(resumable) && !!feedback?.attachmentIds.length && <label className="checkbox"><input type="checkbox" checked={include} onChange={e=>setInclude(e.target.checked)}/><span>{tr('collaboration.feedbackImages')}</span></label>}
     {!done && <div className="action-row">
-      <input className="control" list="linkable-tasks" placeholder={tr('collaboration.chooseTask')} aria-label={tr('collaboration.linkById')} value={task} onChange={e=>{setTask(e.target.value);setOffset(0);setMore(false)}}/>
+      <input list="linkable-tasks" placeholder={tr('collaboration.chooseTask')} aria-label={tr('collaboration.linkById')} value={task} onChange={e=>{setTask(e.target.value);setOffset(0);setMore(false)}}/>
       <datalist id="linkable-tasks">{options.map(t=><option value={t.id} key={t.id}>{t.title}</option>)}</datalist>
       {more&&<button type="button" className="button compact" onClick={()=>{setMore(false);setOffset(offset+50)}}>{tr('collaboration.moreTasks')}</button>}
       <button type="button" className="button compact" disabled={!task.trim()||busy} onClick={async()=>{if(await act('linkTask',{requestId:r.id,taskId:task.trim()})){setTask('');setOffset(0)}}}>{tr('collaboration.linkExisting')}</button>

@@ -188,7 +188,7 @@ function SessionContext({ runId }: { runId: string }) {
       <strong>{tr('tasks.sessionContext')}</strong>
       {percent !== undefined && <strong>{percent}%</strong>}
     </div>
-    {percent !== undefined && <progress aria-label={tr('tasks.contextUsage')} value={percent} max={100} />}
+    {percent !== undefined && <progress className="meter" aria-label={tr('tasks.contextUsage')} value={percent} max={100} />}
     <p className="caption" role="status">
       {detail}
       {high && <span className="continuation-context-warning">

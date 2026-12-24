@@ -392,7 +392,28 @@ test('独立 HTTPS 协作者提交、修改与本机处理', async t => {
   assert.equal(await serviceSwitch.getAttribute('title'),'开启协作服务')
   assert.equal(await owner.getByLabel('专用主机名').getAttribute('placeholder'),'留空默认使用 IP')
   await owner.getByText('留空时使用 IP。勿与不可信的 HTTPS 服务共用该主机名。').waitFor()
-  assert.ok(await owner.locator('.collab-start-fields').evaluate(el=>el.getBoundingClientRect().width<=640))
+  const formLayout=await owner.locator('.collab-start').evaluate(form=>{
+    const fields=form.querySelector('.collab-start-fields') as HTMLElement
+    const items=[...fields.children] as HTMLElement[]
+    const controls=items.map(item=>item.querySelector('input, select')!.getBoundingClientRect())
+    const fr=form.getBoundingClientRect(),wr=fields.getBoundingClientRect()
+    const p=document.querySelector('.preferences-main > .section-heading p') as HTMLElement
+    const pr=p.getBoundingClientRect()
+    return {
+      sameRow:new Set(controls.map(r=>Math.round(r.top))).size===1,
+      portWidth:Math.round(controls[1].width),
+      fullWidth:Math.abs(wr.width-(fr.width-32))<1,
+      rightAligned:Math.abs(wr.right-(fr.right-16))<1,
+      widerThanOld:wr.width>640,
+      dnsRight:Math.abs(controls[2].right-wr.right)<1,
+      subtitleOneLine:pr.height<28,
+    }
+  })
+  assert.deepEqual(formLayout,{sameRow:true,portWidth:120,fullWidth:true,rightAligned:true,widerThanOld:true,dnsRight:true,subtitleOneLine:true})
+  await owner.setViewportSize({width:375,height:800})
+  assert.equal(await owner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+  assert.equal(await owner.locator('.collab-start-fields .field').evaluateAll(items=>new Set(items.map(item=>Math.round(item.getBoundingClientRect().top))).size),3)
+  await owner.setViewportSize({width:1280,height:720})
   await owner.getByText(/暂无开放协作的迭代/).waitFor()
   const again=createServer().listen(0,'127.0.0.1')
   await once(again,'listening')
@@ -408,6 +429,35 @@ test('独立 HTTPS 协作者提交、修改与本机处理', async t => {
   await serviceSwitch.click()
   await owner.locator('#collaboration-panel [role=switch][aria-checked=false]').waitFor()
   assert.equal((await app.api<{url?:string}>('/collaboration/status')).url,undefined)
+  const autoStart=owner.getByRole('checkbox')
+  const headerBox=await owner.locator('.collab-service-header').boundingBox()
+  const switchBox=await serviceSwitch.boundingBox()
+  const checkboxBox=await autoStart.boundingBox()
+  assert.ok(headerBox&&switchBox&&checkboxBox&&checkboxBox.x<switchBox.x)
+  await autoStart.check()
+  await owner.waitForFunction(()=>document.querySelector<HTMLInputElement>('.collab-service-header input[type=checkbox]')?.checked===true)
+  assert.equal((await app.api<{autoStart:boolean}>('/collaboration/status')).autoStart,true)
+  await autoStart.uncheck()
+  await owner.waitForFunction(()=>document.querySelector<HTMLInputElement>('.collab-service-header input[type=checkbox]')?.checked===false)
+  assert.equal((await app.api<{autoStart:boolean}>('/collaboration/status')).autoStart,false)
+
+  const info=owner.getByRole('button',{name:'重启后自动开启说明'})
+  await info.focus()
+  const tip=owner.getByRole('tooltip')
+  await tip.waitFor()
+  assert.match(await tip.innerText(),/工作台重启后按已保存的连接配置自动恢复/)
+  await owner.keyboard.press('Escape')
+  assert.equal(await tip.count(),0)
+  await info.click()
+  await tip.waitFor()
+  assert.equal(await autoStart.isChecked(),false)
+  await owner.mouse.click(10,10)
+  await owner.setViewportSize({width:375,height:800})
+  assert.equal(await owner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+  await info.hover()
+  await tip.waitFor()
+  const tipBox=await tip.boundingBox()
+  assert.ok(tipBox&&tipBox.x>=0&&tipBox.x+tipBox.width<=375)
 })
 
 test('协作设置按钮按服务与迭代开放状态显示，服务未开启时禁止新开放',async t=>{
@@ -441,7 +491,7 @@ test('协作设置按钮按服务与迭代开放状态显示，服务未开启�
     }
     const style=getComputedStyle(el)
     return {state:el.getAttribute('data-state'),text:el.textContent,color:style.color,border:style.borderTopColor,
-      sameAsIcon:style.color===getComputedStyle(sibling).color,brand:probe('--brand-500'),ok:probe('--ok'),orange:probe('--orange')}
+      sameAsIcon:style.color===getComputedStyle(sibling).color,brand:probe('--brand-500'),ok:probe('--ok'),orange:probe('--orange'),alert:probe('--alert')}
   })
   await load()
   let current=await state()
@@ -481,7 +531,7 @@ test('协作设置按钮按服务与迭代开放状态显示，服务未开启�
   await page.waitForTimeout(200)
   current=await state()
   assert.equal(current.text,'无服务')
-  assert.equal(current.color,current.orange)
+  assert.equal(current.color,current.alert)
   assert.equal(current.border,current.orange)
   assert.equal(await icon.getAttribute('title'),'协作设置 · 无服务')
   await icon.click()

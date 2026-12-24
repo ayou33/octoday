@@ -34,6 +34,7 @@ In development mode, Vite provides frontend HMR. After TypeScript files in `serv
 | Command | Purpose |
 | --- | --- |
 | `pnpm build` | TypeScript type checking and Vite build |
+| `pnpm style:check` | Check hardcoded colors, unused CSS variables, and non-standard font sizes/radii/z-index against the [style baseline](style-baseline.md) (in Chinese) |
 | `node --test tests/run-summary.test.ts tests/run-text.test.ts tests/plan-summary.test.ts` | Example pure-logic tests |
 | `pnpm test` | API and workflow regression suite using mock CLIs to cover handshakes, auth, session config, and interactions |
 | `pnpm test:browser` | End-to-end UI verification using Playwright and a local browser |

@@ -66,7 +66,7 @@ function PromptTemplatePreview({ id, project }: { id: string; project: string })
     return () => controller.abort()
   }, [id, project])
   return <details className="event-item prompt-template-preview" open>
-    <summary>{tr('preferences.previewCurrentTemplate')}
+    <summary className="disclosure-summary">{tr('preferences.previewCurrentTemplate')}
       {detail && <span className="chip prompt-template-source" data-source={detail.effective.source}>{sourceDescriptions[detail.effective.source]}</span>}
       <FoldChevron />
     </summary>

@@ -8,7 +8,7 @@
 .model-fields .field > span .icon-button { min-width: 24px; min-height: 24px; }
 .model-fields .field > span .icon-button[data-loading="true"] svg { animation: spin 1s linear infinite; }
 .model-fields .field > span > :is(label, button) { flex: none; }
-.model-fetch-status { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 400; }
+.model-fetch-status { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: var(--weight-regular); }
 .model-fields .model-fetch-status[data-error="true"] { color: var(--danger); }
 .model-effort-hint { display: grid; }
 .model-effort-hint > span { grid-area: 1 / 1; }

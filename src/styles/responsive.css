@@ -50,11 +50,14 @@
   }
   .brand { padding: 0 2px; }
   .brand-logo { width: 135px; }
-  .sidebar-footer, .nav-label, .nav-chevron, .topbar { display: none; }
+  .sidebar-footer, .nav-label, .nav-chevron { display: none; }
+  .topbar { display: contents; }
+  .topbar .crumbs, .topbar .plan-brief, .topbar .plan-brief-fallback { display: none; }
+  .topbar-actions { position: fixed; z-index: 21; top: 8px; right: 12px; }
   .sidebar nav { flex: none; flex-direction: row; gap: 4px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
   .nav-main, .workbench-links, .nav-support { display: contents; }
   .nav-config-links:not([hidden]) { display: flex; gap: 4px; margin: 0; padding-inline: 4px; border-inline: 1px solid var(--line); }
-  .sidebar nav a, .nav-config-toggle { flex: 0 0 auto; min-height: 34px; padding: 6px 9px; gap: 6px; font-size: 12px; border-radius: 9px; white-space: nowrap; }
+  .sidebar nav a, .nav-config-toggle { flex: 0 0 auto; min-height: 34px; padding: 6px 9px; gap: 6px; font-size: var(--text-sm); border-radius: var(--radius-md); white-space: nowrap; }
   .nav-config-toggle { margin: 0; }
   .sidebar nav a.active { box-shadow: inset 0 0 0 1px var(--brand-tint-2); background-image: none; }
   .main-content { padding: 20px 14px 36px; }
@@ -65,11 +68,12 @@
   .run-detail .run-layout:not(.direct-task) { grid-template-rows: auto minmax(0, 1fr); }
   .run-detail .run-stages { display: flex; align-items: stretch; max-width: 100%; padding-bottom: 2px; overflow-x: auto; }
   .run-stages .panel-header { display: none; }
-  .run-stages .run-stage { width: auto; min-width: 128px; border-radius: 8px; }
+  .run-stages .run-stage { width: auto; min-width: 128px; border-radius: var(--radius-sm); }
   .run-output-column { gap: 8px; }
   .section-heading, .run-heading { align-items: flex-start; margin-bottom: 16px; }
+  .main-content.preferences-main > .section-heading { margin-bottom: 0; }
   .section-heading h1, .run-heading h1 { font-size: 24px; }
-  .section-heading p { font-size: 12.5px; }
+  .section-heading p { font-size: var(--text-base); }
   .panel-header, .list-row, .missing-engines > summary, .collab-request-group { padding-inline: 14px; }
   .project-disclosure { --panel-inset: 14px; }
   .list-row { padding-block: 11px; }

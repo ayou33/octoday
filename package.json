@@ -16,6 +16,8 @@
     "build": "tsc --noEmit && vite build",
     "start": "node server/index.ts",
     "storage:compact": "node scripts/compact-storage.ts",
+    "style:check": "node scripts/check-styles.ts",
+    "style:baseline": "node scripts/check-styles.ts --update-baseline",
     "test": "node --test tests/*.test.ts verification/collaboration/*.test.ts",
     "test:browser": "node --test --test-concurrency=1 tests/browser/*.spec.ts"
   },

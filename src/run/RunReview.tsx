@@ -113,7 +113,7 @@ function ReviewBasis({ run, id }: { run: Run; id: string }) {
 
 export function ChainDeliverySummary({ delivery, runId }: { delivery: TaskDelivery; runId: string }) {
   return <section className="run-evidence-card task-review" aria-label={tr('run.taskChainDelivery')}>
-    <header><h4><ClipboardCheck size={15} />{tr('run.taskChainDelivery')}</h4><span className="run-evidence-value">{deliveryLabel(delivery)}</span></header>
+    <header><h4><ClipboardCheck size={15} />{tr('run.taskChainDelivery')}</h4><span className="status run-evidence-value">{deliveryLabel(delivery)}</span></header>
     {!!delivery.items.length && <ul className="run-evidence-list delivery-acceptance-list">
       {delivery.items.map(item => {
         const status = item.review?.status ?? 'pending'
@@ -162,7 +162,7 @@ export function RunReview({ run, focus, reviewItemId, editable, followups, onSav
   if (!items.length) return null
   const passed = items.filter(item => item.review?.status === 'passed').length
   return <section ref={region} tabIndex={-1} className="run-evidence-card task-review" aria-label={tr('run.reviewItems')}>
-    <header><h4><ClipboardCheck size={15} />{tr('run.reviewThisTurn')}</h4><span className="run-evidence-value">{passed} / {items.length} {tr('experiences.passed')}</span></header>
+    <header><h4><ClipboardCheck size={15} />{tr('run.reviewThisTurn')}</h4><span className="status run-evidence-value">{passed} / {items.length} {tr('experiences.passed')}</span></header>
     <ul className="run-evidence-list delivery-acceptance-list">
       {items.map(item => {
         const status = item.review?.status ?? 'pending'

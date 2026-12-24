@@ -81,7 +81,7 @@ function EngineRow({ engine, local, projectId, refresh, onEdit, onDelete }: {
   return <article className="settings-row" aria-label={engine.name}>
     <div className="list-row engine-row quiet-actions"><div className="list-icon"><ProviderIcon size={17} aria-hidden="true" /></div><div className="list-description">
       <strong><span>{engine.name}</span>{engine.name !== guide.name && <span className="chip">{guide.name}</span>}
-        <span className={`engine-badge engine-tone-${status}`} role="status"><Icon size={14} aria-hidden="true" />{label}</span></strong>
+        <span className={`status engine-badge engine-tone-${status}`} role="status"><Icon size={14} aria-hidden="true" />{label}</span></strong>
       <div className="ellipsis muted">{guide.model === 'cursor' && engine.model.toLowerCase() === 'auto' ? 'Auto' : engine.model || tr('config.cliDefaultModel')}{engine.effort && ' · ' + effortLabel(engine.effort)} · {modes[engine.mode]} · {executable ? tr('config.localCliFound') : engine.executable || tr('config.detectCli')}</div></div>
       <div className="action-row engine-actions">
         <button className="button compact" disabled={status === 'loading'} onClick={() => { void inspect() }}>{status === 'loading' ? tr('config.checkingProgress') : tr('config.checkConnection')}</button>

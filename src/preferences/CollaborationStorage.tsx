@@ -37,7 +37,7 @@ export function CollaborationStorage(){
       {data && <>
         <dl className="collab-metrics">
           <div><dt>{tr('collaboration.usage')}</dt><dd><Bytes value={data.used}/> <small>/ <Bytes value={data.globalLimit}/></small></dd>
-            <progress className="collab-meter" data-level={ratio>=.9?'danger':ratio>=.75?'warn':undefined} max={data.globalLimit} value={Math.min(data.used,data.globalLimit)}/></div>
+            <progress className="meter collab-meter" data-level={ratio>=.9?'danger':ratio>=.75?'warn':undefined} max={data.globalLimit} value={Math.min(data.used,data.globalLimit)}/></div>
           <div><dt>{tr('collaboration.collected')}</dt><dd><Bytes value={data.collected}/></dd></div>
           <div><dt>{tr('collaboration.disk')}</dt><dd><Bytes value={data.database}/></dd></div>
         </dl>
