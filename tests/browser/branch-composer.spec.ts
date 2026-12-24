@@ -17,8 +17,8 @@ test('查看非本分支最新任务时底栏显示原因和前往新分支', { 
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(`${app.baseUrl}/#/runs/${initial.id}`)
-  await page.getByRole('button', { name: '继续', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: '继续', exact: true })
+  await page.getByRole('button', { name: '继续修改', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '继续修改', exact: true })
   await dialog.getByRole('textbox', { name: '任务目标', exact: true }).fill('第二轮任务')
   const before = new URL(page.url()).hash
   await dialog.getByRole('button', { name: '继续当前会话', exact: true }).click()
@@ -33,7 +33,7 @@ test('查看非本分支最新任务时底栏显示原因和前往新分支', { 
   assert.equal(await latest.getAttribute('href'), `#/runs/${newerId}`)
   await latest.click()
   await page.waitForURL(url => url.hash === `#/runs/${newerId}`)
-  await page.getByRole('button', { name: '继续', exact: true }).waitFor()
+  await page.getByRole('button', { name: '继续修改', exact: true }).waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`${app.baseUrl}/#/runs/${initial.id}`)
   await blocked.getByText('当前任务不是本分支的最新任务，无法追加消息。', { exact: true }).waitFor()
