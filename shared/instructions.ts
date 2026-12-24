@@ -29,15 +29,6 @@ export const presetFixInstruction: InstructionFields & { builtin: true } = {
   builtin: true,
 }
 
-export const presetDeployInstruction: InstructionFields & { builtin: true } = {
-  name: 'deploy',
-  description: '完成修复和验证后，按项目要素将本次改动部署到测试环境，并核对部署结果。',
-  body: '先确认本次修复和相关验证已完成；若验证未通过或未执行，先说明并询问是否仍需部署。读取当前项目或迭代要素中的「发布与交付」说明，按其指定方式只部署本次改动对应的分支、提交或构建，不带入无关的未提交改动。目标必须是项目要素定义的测试环境；环境不明确、存在生产风险，或缺少部署步骤、验证和回滚信息时，停下来说明缺口并询问，不猜测命令、不修改部署配置、不安装工具、不读取或输出密钥凭据。部署后报告实际执行的命令或操作、部署目标、版本或提交、结果和验证情况；失败时如实报告输出和影响，不声称成功，也不要冒险重试。文件和命令授权仍按当前权限执行。',
-  scope: 'global',
-  enabled: true,
-  builtin: true,
-}
-
 export const presetAssessInstruction: InstructionFields & { builtin: true } = {
   name: 'assess',
   description: '从可行性、成本、必要性和收益四个角度评估参数内容，给出依据、风险和建议。',

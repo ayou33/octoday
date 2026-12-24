@@ -9,7 +9,7 @@ import { httpErrors } from '../shared/http-errors.ts'
 import { i18n, tr, languageLoaders } from '../src/i18n/index.ts'
 import { instructionDisplayDescription } from '../src/i18n/labels.ts'
 import { errorKeys } from '../src/i18n/error-keys.ts'
-import { presetAssessInstruction, presetDeployInstruction, presetFixInstruction, presetReadyInstruction } from '../shared/instructions.ts'
+import { presetAssessInstruction, presetFixInstruction, presetReadyInstruction } from '../shared/instructions.ts'
 
 test('注册语言的模块、语义键和插值变量与中文一致', async () => {
   const base = await languageLoaders['zh-CN']()
@@ -46,16 +46,14 @@ test('切换语言只替换界面文案，保留变量中的原文', async () =>
 
 test('内置指令说明按界面语言显示，已编辑说明保持原文', async () => {
   assert.equal(instructionDisplayDescription(presetFixInstruction), '定位问题根因并做最小修复，复测原场景和相关回归。')
-  assert.equal(instructionDisplayDescription(presetDeployInstruction), '完成修复和验证后，按项目要素将本次改动部署到测试环境，并核对部署结果。')
   assert.equal(instructionDisplayDescription(presetAssessInstruction), '从可行性、成本、必要性和收益四个角度评估参数内容，给出依据、风险和建议。')
   assert.equal(instructionDisplayDescription(presetReadyInstruction), '检查分支同步和工作区是否干净，作为编辑或修改前的前置门槛。未通过时停止改动。')
   await i18n.changeLanguage('en')
   try {
     assert.equal(instructionDisplayDescription(presetFixInstruction), 'Identify the root cause, make a minimal fix and retest the original scenario and related behavior.')
-    assert.equal(instructionDisplayDescription(presetDeployInstruction), 'After the fix and verification, deploy this change to the test environment as described in project resources and verify the result.')
     assert.equal(instructionDisplayDescription(presetAssessInstruction), 'Evaluate the parameter content across feasibility, cost, necessity and benefit, with evidence, risks and recommendations.')
     assert.equal(instructionDisplayDescription(presetReadyInstruction), 'Check branch sync and a clean working tree before edits or modifications. Stop changing files if either check fails.')
-    assert.equal(instructionDisplayDescription({ ...presetDeployInstruction, description: '自定义部署' }), '自定义部署')
+    assert.equal(instructionDisplayDescription({ ...presetFixInstruction, description: '自定义修复' }), '自定义修复')
   } finally {
     await i18n.changeLanguage('zh-CN')
   }

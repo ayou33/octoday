@@ -2,7 +2,7 @@ import { initializeSearch } from './history-search.ts'
 import { engineGuides } from '../../shared/engines.ts'
 import type { Provider } from '../../shared/engines.ts'
 import { legacyIterationElements, taskInputPreview } from '../../shared/context.ts'
-import { presetAssessInstruction, presetDeployInstruction, presetFixInstruction, presetReadyInstruction } from '../../shared/instructions.ts'
+import { presetAssessInstruction, presetFixInstruction, presetReadyInstruction } from '../../shared/instructions.ts'
 import { terminalStatuses } from '../../shared/contracts.ts'
 import type { Iteration, IterationSnapshot, Run, RunEvent } from '../../shared/contracts.ts'
 import { isCursorExecutionError } from '../executors/local/output.ts'
@@ -119,6 +119,7 @@ export function initializeStorage(store: Store) {
   seedBuiltinTemplates(store)
   seedInstructions(store)
   migrateInstructionTitle(store)
+  migrateBuiltinDeployRemoved(store)
   migrateFolderResources(store)
   migrateRunStart(store)
   migrateRunSummaries(store)
@@ -133,10 +134,31 @@ export function initializeStorage(store: Store) {
 
 const instructionSeeds = [
   { version: 'instructions-seed-v1', instruction: presetFixInstruction },
-  { version: 'instructions-seed-v2', instruction: presetDeployInstruction },
   { version: 'instructions-seed-v3', instruction: presetAssessInstruction },
   { version: 'instructions-seed-v4', instruction: presetReadyInstruction },
 ] as const
+
+const legacyBuiltinDeploy = {
+  description: '完成修复和验证后，按项目要素将本次改动部署到测试环境，并核对部署结果。',
+  body: '先确认本次修复和相关验证已完成；若验证未通过或未执行，先说明并询问是否仍需部署。读取当前项目或迭代要素中的「发布与交付」说明，按其指定方式只部署本次改动对应的分支、提交或构建，不带入无关的未提交改动。目标必须是项目要素定义的测试环境；环境不明确、存在生产风险，或缺少部署步骤、验证和回滚信息时，停下来说明缺口并询问，不猜测命令、不修改部署配置、不安装工具、不读取或输出密钥凭据。部署后报告实际执行的命令或操作、部署目标、版本或提交、结果和验证情况；失败时如实报告输出和影响，不声称成功，也不要冒险重试。文件和命令授权仍按当前权限执行。',
+}
+
+function migrateBuiltinDeployRemoved(store: Store) {
+  const version = 'instructions-deploy-removed-v1'
+  if (store.db.prepare('SELECT 1 FROM settings WHERE key = ?').get(version)) return
+  store.transaction(() => {
+    for (const item of store.listConfig('instructions')) {
+      if (item.name !== 'deploy' || !item.builtin) continue
+      if (item.scope === 'global' && item.description === legacyBuiltinDeploy.description && item.body === legacyBuiltinDeploy.body) {
+        store.db.prepare("DELETE FROM configs WHERE kind = 'instructions' AND id = ?").run(item.id)
+      } else {
+        const { builtin: _builtin, ...fields } = item
+        store.saveConfig('instructions', fields, item.id)
+      }
+    }
+    store.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(version, 'true')
+  })
+}
 
 function seedInstructions(store: Store) {
   for (const { version, instruction } of instructionSeeds) {

@@ -176,7 +176,6 @@ export default {
   deleteCommand: "Delete /{{name}} permanently?",
   deletedProject: "Deleted project",
   deleteProvider: "Delete “{{name}}”? This also turns off prompt optimization if it uses this API.",
-  deployDescription: "After the fix and verification, deploy this change to the test environment as described in project resources and verify the result.",
   description: "Description",
   descriptionLimitPrefix: "Expanded descriptions are limited to",
   descriptionLimitSuffix: "characters. Truncation is indicated in the input preview.",

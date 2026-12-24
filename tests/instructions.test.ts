@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
 import type { Instruction, Project } from '../shared/contracts.ts'
 import { instructionPromptText } from '../server/run/instructions.ts'
-import { instructionMessage, resolveInstructionCommands, expandInstructionBody, expandInstructions, instructionError, parseInstructionCommands, presetAssessInstruction, presetDeployInstruction, presetFixInstruction, presetReadyInstruction, resolveInstruction, effectiveInstructions, snapshotInstructions, unknownInstructionCommands } from '../shared/instructions.ts'
+import { instructionMessage, resolveInstructionCommands, expandInstructionBody, expandInstructions, instructionError, parseInstructionCommands, presetAssessInstruction, presetFixInstruction, presetReadyInstruction, resolveInstruction, effectiveInstructions, snapshotInstructions, unknownInstructionCommands } from '../shared/instructions.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
 import { Store } from '../server/storage/index.ts'
 import { initializeStorage } from '../server/storage/migrations.ts'
@@ -14,7 +14,7 @@ import { harness, serve, stage } from './support.ts'
 
 test('指令校验名称、长度和单个 {{input}} 占位符', () => {
   assert.equal(instructionError(presetFixInstruction), undefined)
-  assert.equal(instructionError(presetDeployInstruction), undefined)
+  assert.equal(instructionError(presetAssessInstruction), undefined)
   assert.equal(instructionError(presetReadyInstruction), undefined)
   assert.match(instructionError({ ...presetFixInstruction, name: 'Fix' })!, /小写字母/)
   assert.match(instructionError({ ...presetFixInstruction, name: '-fix' })!, /小写字母/)
@@ -39,7 +39,7 @@ test('占位符内允许空白，参数中的替换符和占位符不再二次�
   assert.match(instructionError({ ...presetFixInstruction, body: '{{ input }} {{input}}' })!, /只能使用一次/)
 })
 
-const commands = [presetFixInstruction, presetDeployInstruction, presetAssessInstruction, presetReadyInstruction]
+const commands = [presetFixInstruction, presetAssessInstruction, presetReadyInstruction]
 
 test('保护引号内的指令，保留原始引号和偏移，关闭后继续解析', () => {
   for (const pair of ['""', "''", '“”', '‘’', '「」', '『』']) {
@@ -62,10 +62,10 @@ test('转义只影响独立的指令标记，快照原文、图片位置与实�
   assert.equal(snapshot.instructions[0].args, '对比 /fix 与 https://example.com/fix')
   assert.ok(snapshot.injected.endsWith(text.replaceAll('\\/', '/')))
   assert.equal(instructionPromptText('\\/deploy', snapshotInstructions('\\/deploy', commands)), '/deploy')
-  const imageText = '图\\/fix /deploy'
+  const imageText = '图\\/fix /assess'
   const split = snapshotInstructions(imageText, commands, undefined, [1])
-  assert.equal(instructionMessage(imageText.slice(1), split, 1), '/fix /deploy')
-  assert.deepEqual(split.instructions.map(x => x.name), ['deploy'])
+  assert.equal(instructionMessage(imageText.slice(1), split, 1), '/fix /assess')
+  assert.deepEqual(split.instructions.map(x => x.name), ['assess'])
 })
 
 test('行内代码、围栏和未闭合代码块内不解析指令或未知标记', () => {
@@ -189,22 +189,20 @@ test('内联图片终止参数解析并作为指令边界', () => {
   assert.deepEqual(plain.instructions.map(item => [item.name, item.args]), [['fix', 'abc/review x']])
 })
 
-test('存储预置 /fix、/deploy、/assess 和 /is-ready，并校验同范围重名、内置标记、迁移和归档项目', t => {
+test('存储预置 /fix、/assess 和 /is-ready，并校验同范围重名、内置标记、迁移和归档项目', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const project = store.saveConfig('projects', { name: '项目', directory: process.cwd(), description: '', testCommand: null })
   const archived = store.saveConfig('projects', { name: '归档', directory: process.cwd(), description: '', testCommand: null, archivedAt: new Date().toISOString() })
   const seeded = store.listConfig('instructions')
-  assert.equal(seeded.length, 4)
+  assert.equal(seeded.length, 3)
   const fix = seeded.find(item => item.name === 'fix')
-  const deploy = seeded.find(item => item.name === 'deploy')
   const assess = seeded.find(item => item.name === 'assess')
   const ready = seeded.find(item => item.name === 'is-ready')
-  assert.ok(fix && deploy && assess && ready)
+  assert.ok(fix && assess && ready)
+  assert.ok(!seeded.some(item => item.name === 'deploy'))
   assert.equal(fix.builtin, true)
   assert.equal(fix.enabled, true)
-  assert.equal(deploy.builtin, true)
-  assert.equal(deploy.enabled, true)
   assert.equal(assess.builtin, true)
   assert.equal(assess.enabled, true)
   assert.equal(ready.builtin, true)
@@ -221,7 +219,6 @@ test('存储预置 /fix、/deploy、/assess 和 /is-ready，并校验同范围�
   assert.equal(projectFix.scope, 'project')
   assert.ok(!('title' in projectFix))
   assert.throws(() => store.saveInstruction({ ...presetFixInstruction, builtin: undefined }), /同名指令/)
-  assert.throws(() => store.saveInstruction({ ...presetDeployInstruction, builtin: undefined }), /同名指令/)
   assert.throws(() => store.saveInstruction({ ...presetAssessInstruction, builtin: undefined }), /同名指令/)
   assert.throws(() => store.saveInstruction({ ...presetReadyInstruction, builtin: undefined }), /同名指令/)
   assert.throws(() => store.saveInstruction({ ...presetFixInstruction, scope: 'project', projectId: project.id, builtin: undefined }), /同名指令/)
@@ -241,16 +238,23 @@ test('存储预置 /fix、/deploy、/assess 和 /is-ready，并校验同范围�
   const migrated = store.db.prepare(`SELECT json FROM configs WHERE kind = 'instructions' AND id = ?`).get(fix.id)
   assert.ok(migrated && !String(migrated.json).includes('"title"'))
 
-  store.deleteConfig('instructions', deploy.id)
+  const legacyDeploy = {
+    name: 'deploy', description: '完成修复和验证后，按项目要素将本次改动部署到测试环境，并核对部署结果。',
+    body: '先确认本次修复和相关验证已完成；若验证未通过或未执行，先说明并询问是否仍需部署。读取当前项目或迭代要素中的「发布与交付」说明，按其指定方式只部署本次改动对应的分支、提交或构建，不带入无关的未提交改动。目标必须是项目要素定义的测试环境；环境不明确、存在生产风险，或缺少部署步骤、验证和回滚信息时，停下来说明缺口并询问，不猜测命令、不修改部署配置、不安装工具、不读取或输出密钥凭据。部署后报告实际执行的命令或操作、部署目标、版本或提交、结果和验证情况；失败时如实报告输出和影响，不声称成功，也不要冒险重试。文件和命令授权仍按当前权限执行。',
+    scope: 'global' as const, enabled: true, builtin: true as const,
+  }
+  store.db.prepare('DELETE FROM settings WHERE key = ?').run('instructions-deploy-removed-v1')
+  const legacy = store.saveConfig('instructions', legacyDeploy)
   initializeStorage(store)
   assert.ok(!store.listConfig('instructions').some(item => item.name === 'deploy'))
-  store.db.prepare('DELETE FROM settings WHERE key = ?').run('instructions-seed-v2')
-  store.saveConfig('instructions', { name: 'deploy', description: '项目自定义部署', body: '自定义正文', scope: 'global', enabled: true })
+  store.db.prepare('DELETE FROM settings WHERE key = ?').run('instructions-deploy-removed-v1')
+  store.saveConfig('instructions', { ...legacyDeploy, description: '项目自定义部署', body: '自定义正文' })
   initializeStorage(store)
   const preserved = store.listConfig('instructions').filter(item => item.name === 'deploy')
   assert.equal(preserved.length, 1)
   assert.equal(preserved[0]?.description, '项目自定义部署')
   assert.equal(preserved[0]?.builtin, undefined)
+  assert.equal(store.getConfig('instructions', legacy.id), undefined)
 
   store.deleteConfig('instructions', projectFix.id)
   assert.equal(store.getConfig('instructions', projectFix.id), undefined)
@@ -262,8 +266,8 @@ test('HTTP 接口创建、编辑、停用、删除全局和项目指令并汇总
   t.after(async () => { await app.stop(); await h.cleanup() })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '指令项目', directory: h.project })
   const initial = await app.api<Instruction[]>('/config/instructions')
-  assert.equal(initial.length, 4)
-  assert.deepEqual(initial.map(item => item.name), ['fix', 'deploy', 'assess', 'is-ready'])
+  assert.equal(initial.length, 3)
+  assert.deepEqual(initial.map(item => item.name), ['fix', 'assess', 'is-ready'])
 
   const created = await app.api<Instruction>('/config/instructions', 'POST', {
     name: 'review', description: '检查改动风险', body: '请审查以下改动：{{input}}', scope: 'global', enabled: true,
@@ -285,11 +289,11 @@ test('HTTP 接口创建、编辑、停用、删除全局和项目指令并汇总
   assert.equal(disabled.enabled, false)
   assert.equal(disabled.description, '审查改动')
   const catalog = await app.api<{ instructions: Instruction[] }>('/catalog')
-  assert.equal(catalog.instructions.length, 6)
+  assert.equal(catalog.instructions.length, 5)
   assert.ok(catalog.instructions.some(item => item.id === scoped.id))
 
   await app.api(`/config/instructions/${scoped.id}`, 'DELETE')
-  assert.equal((await app.api<Instruction[]>('/config/instructions')).length, 5)
+  assert.equal((await app.api<Instruction[]>('/config/instructions')).length, 4)
 })
 
 
@@ -366,7 +370,7 @@ test('任务提示词在目标前注入本次指令并保存快照，已保存�
   const request = { ...input, requestId: randomUUID(), goal: literal }
   const expected = await workflow.previewNewTask(request, 0)
   assert.ok(expected.text.includes('检查 “对比 /deploy 和 /fix 指令” $& $$ /fix 风险'))
-  assert.ok(!expected.text.includes(presetDeployInstruction.body))
+  assert.ok(!expected.text.includes(presetFixInstruction.body))
   const actual = await workflow.dispatch(request)
   await workflow.waitForCleanup()
   const sent = store.history(actual.id, 0).find(event => event.kind === 'input')

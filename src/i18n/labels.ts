@@ -1,5 +1,5 @@
 import { projectFields as projectDefinitions, taskFields as taskDefinitions, taskTypeGroups as typeGroups } from '../../shared/context.ts'
-import { presetAssessInstruction, presetDeployInstruction, presetFixInstruction, presetReadyInstruction } from '../../shared/instructions.ts'
+import { presetAssessInstruction, presetFixInstruction, presetReadyInstruction } from '../../shared/instructions.ts'
 import { themeOptions as themes } from '../../shared/preferences.ts'
 import { tr } from './index.ts'
 
@@ -250,7 +250,6 @@ export const categoryGroups = ['projects.requirementsAndDesign', 'projects.devel
 
 const builtinInstructionDescriptions: Record<string, { original: string; get label(): string }> = {
   [presetFixInstruction.name]: { original: presetFixInstruction.description, get label() { return tr('config.fixDescription') } },
-  [presetDeployInstruction.name]: { original: presetDeployInstruction.description, get label() { return tr('config.deployDescription') } },
   [presetAssessInstruction.name]: { original: presetAssessInstruction.description, get label() { return tr('config.assessDescription') } },
   [presetReadyInstruction.name]: { original: presetReadyInstruction.description, get label() { return tr('config.readyDescription') } },
 }

@@ -174,7 +174,6 @@ export default {
   deleteCommand: "删除指令「/{{name}}」？删除后无法恢复。",
   deletedProject: "已删除项目",
   deleteProvider: "删除厂商 API「{{name}}」？如果提示词优化正在使用它，会同时关闭提示词优化。",
-  deployDescription: "完成修复和验证后，按项目要素将本次改动部署到测试环境，并核对部署结果。",
   description: "模板说明",
   descriptionLimitPrefix: "展开时说明最多保留",
   descriptionLimitSuffix: "字符，超出部分会截断并在输入框预览中提示。",
