@@ -92,9 +92,9 @@
   --plan-done: var(--schedule-done);
   --plan-overdue: var(--schedule-overdue);
 
-  /* Running badge: solid fill with readable ink; light theme uses a brighter green. */
-  --status-running-bg: #12b76a;
-  --status-running-ink: #06281a;
+  /* Running badge: brightest saturated green that still meets 4.5:1 with white ink. */
+  --status-running-bg: #008745;
+  --status-running-ink: #ffffff;
 
   /* Console */
   --console-bg: #101827;
@@ -266,8 +266,8 @@
     --schedule-tomorrow: #fbbf24;
     --schedule-date: #cbd5e1;
 
-    --status-running-bg: #55ef85;
-    --status-running-ink: #06281a;
+    --status-running-bg: #008745;
+    --status-running-ink: #ffffff;
 
     --console-bg: #0b0d0e;
     --console-ink: #dfe3e4;
