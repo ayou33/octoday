@@ -7,6 +7,7 @@ import type { PromptTemplateTrial } from '../../shared/prompt-templates.ts'
 import { PromptTemplateEditor, promptVersionLabel } from '../preferences/PromptTemplateEditor.tsx'
 import { request } from '../api.ts'
 import { FoldChevron } from '../components/ui.tsx'
+import { ScopePath } from '../components/ScopePath.tsx'
 import { legacyIterationElements, taskElements } from '../../shared/context.ts'
 import { canEditTask, isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
 import type { Attempt, Catalog, ContextDifference, Run } from '../../shared/contracts.ts'
@@ -80,7 +81,7 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
         {run.stages.some(stage => stage.promptOverride) && <p className="caption">{tr('run.customPromptWarning')}</p>}</div>
     </details>}
     {run.savedContext && <details className="event-item"><summary>{tr('run.originalContext')}<FoldChevron /></summary><div className="scope-body">
-      <p>{run.savedContext.project.name}{run.savedContext.iteration && ` / ${run.savedContext.iteration.name}`}</p>
+      <p><ScopePath items={[run.savedContext.project.name, run.savedContext.iteration?.name]} /></p>
       <p className="mono path">{run.savedContext.project.directory}</p>
       <pre>{JSON.stringify({ 项目背景: run.savedContext.project.context, 项目说明: run.savedContext.project.description,
         项目指引: run.savedContext.project.agentGuide, 迭代说明: run.savedContext.iteration?.description,

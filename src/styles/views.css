@@ -180,10 +180,9 @@
 .project-overview-name { align-items: flex-start; min-width: 0; }
 /* Match 17px icon to the 22px title line: (22 - 17) / 2 = 2.5 */
 .project-overview-name > .project-icon { margin-top: 2.5px; }
-.project-overview-path { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; line-height: 22px; }
+.project-overview-path { display: flex; flex-wrap: wrap; align-items: center; gap: 1px; line-height: 22px; }
 .project-overview-project { color: inherit; font-size: var(--text-base); font-weight: var(--weight-medium); }
-.project-overview-iteration { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--text-base); line-height: 22px; }
-.project-overview-iteration svg { flex: none; margin: 0 1px; }
+.project-overview-iteration { color: var(--muted); font-size: var(--text-base); line-height: 22px; }
 .project-overview-name a { text-decoration: none; }
 .project-overview-name a:is(:hover, :focus-visible),
 .project-overview-activity a:is(:hover, :focus-visible) { color: var(--brand-ink); text-decoration: underline; }
@@ -670,8 +669,7 @@ a.account-origin { color: var(--brand-ink); text-decoration: none; }
   .recent-task-title a:hover { color: var(--brand-ink); text-decoration: underline; text-underline-offset: 3px; }
 }
 .recent-task-title .task-schedule-status { margin-left: 2px; font-size: var(--text-xs); }
-.recent-task-iteration { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.recent-task-dot { color: var(--muted-2); }
+.recent-task-iteration { display: inline-flex; align-items: center; gap: 1px; min-width: 0; }
 .recent-task-meta { display: flex; flex: none; align-items: center; gap: 4px 8px; color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-regular); line-height: var(--leading-compact); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .recent-task-details { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 4px; }
 .recent-task-sep { margin: 0 3px; }
@@ -679,7 +677,6 @@ a.account-origin { color: var(--brand-ink); text-decoration: none; }
   .recent-task-head, .recent-task-title, .recent-task-meta { flex-wrap: wrap; }
   .recent-task-title { flex-basis: 100%; }
   .recent-task-title .row-link { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
-  .recent-task-dot { display: none; }
 }
 .recent-task-input {
   margin: 0;

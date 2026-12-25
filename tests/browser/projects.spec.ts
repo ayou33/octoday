@@ -36,7 +36,7 @@ test('项目页支持迭代激活归档，最近任务按会话归并并打开�
   assert.deepEqual(await rows.evaluateAll(items => items.map(item => item.getAttribute('aria-label'))), ['首个迭代', '待归档迭代'])
   await rows.first().getByText('已激活', { exact: true }).waitFor()
   await click('切换项目或迭代')
-  await click(`打开迭代 ${project.name} / 待归档迭代`)
+  await click(`打开迭代 ${project.name} 待归档迭代`)
   await click('激活迭代')
   await page.locator('.iteration-summary').getByText('已激活', { exact: true }).waitFor()
   assert.deepEqual(await page.locator('.iteration-summary .schedule-dates > *').allInnerTexts(), ['排期', '-'])
@@ -143,7 +143,7 @@ test('项目页配置上下文共享后，新建任务自动沿用当前迭代',
   await dialog.getByRole('button', { name: '关闭', exact: true }).click()
   await page.reload()
   await page.getByRole('button', { name: '新建任务', exact: true }).click()
-  await page.getByRole('dialog', { name: '新建任务' }).getByText('共享项目 / 共享迭代样例', { exact: true }).waitFor()
+  await page.getByRole('dialog', { name: '新建任务' }).getByText('共享项目 共享迭代样例', { exact: true }).waitFor()
 })
 
 test('项目详情目录路径带下划线并可点击在系统资源管理器中打开', { timeout: 30_000 }, async t => {

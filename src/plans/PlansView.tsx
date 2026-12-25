@@ -19,6 +19,7 @@ import { IterationPlanDialog, PostponeDialog } from './PlanDialogs.tsx'
 import { PlanItemEditor } from './PlanItemEditor.tsx'
 import { calendarWeeks, earliestDate, latestDate, moveMonth, nextPlanDate, byPlanOrder, isDerivedPlan } from './plan-calendar.ts'
 import type { CalendarPlan } from './plan-calendar.ts'
+import { planFullName } from './plan-calendar.ts'
 import { ConfirmDialog, Dialog, Empty, ErrorLine, Field, SectionHeading, message } from '../components/ui.tsx'
 import { PlanStatusIcon } from '../components/PlanStatusIcon.tsx'
 import { readStored, storageKeys, writeStored } from '../storage.ts'
@@ -52,13 +53,13 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
     if (!calendar) return []
     const iterations = calendar.iterations.flatMap(item => item.schedule ? [{
       ...item.schedule, id: `iteration:${item.id}`, iterationId: item.id,
-      name: `${calendar.projects[item.projectId]} / ${item.name}`, linkedName: item.name, notes: item.schedule.notes ?? '', sourceSummary: item.description,
+      name: item.name, projectName: calendar.projects[item.projectId], linkedName: item.name, notes: item.schedule.notes ?? '', sourceSummary: item.description,
     }] : [])
     return [...calendar.items, ...iterations, ...calendar.tasks.map((task): CalendarPlan => ({
       id: `task:${task.rootId}`, taskId: task.rootId, runId: task.runId, startDate: task.plan?.startDate ?? task.dueDate, endDate: task.dueDate,
       status: scheduledPlanStatus(task), linkedName: task.title,
       taskSchedule: taskPlanSnapshot({ dueDate: task.dueDate, taskPlan: task.plan }) ?? undefined,
-      name: `${calendar.projects[task.projectId]} / ${task.title}`, notes: task.plan?.notes ?? '', postponementNote: task.plan?.postponementNote, sourceSummary: task.delivery,
+      name: task.title, projectName: calendar.projects[task.projectId], notes: task.plan?.notes ?? '', postponementNote: task.plan?.postponementNote, sourceSummary: task.delivery,
     }))].map(item => {
       const order = calendar.order[item.startDate]
       const index = order?.indexOf(item.id) ?? -1
@@ -280,7 +281,7 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
 
   return <>
     {dialog}
-    {deleteTarget && <ConfirmDialog title={tr('plans.delete', { name: deleteTarget.name })} confirmLabel={tr('plans.deleteItem')} busy={!!actingId}
+    {deleteTarget && <ConfirmDialog title={tr('plans.delete', { name: planFullName(deleteTarget) })} confirmLabel={tr('plans.deleteItem')} busy={!!actingId}
       onClose={() => { if (!actingId) setDeleteTarget(null) }} onConfirm={() => void removePlan()} />}
     <SectionHeading title={tr('plans.schedule')}>
       <button className="button" type="button" onClick={() => setReport({})}><Download size={17} />{tr('plans.exportSummary')}</button>

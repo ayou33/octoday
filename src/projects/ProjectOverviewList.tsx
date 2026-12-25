@@ -1,5 +1,5 @@
 import { tr } from '../i18n/index.ts'
-import { ChevronRight, Inbox } from 'lucide-react'
+import { Inbox } from 'lucide-react'
 import type { Iteration, Project, RecentProjectTasks } from '../../shared/contracts.ts'
 import type { ScheduledTaskBrief } from '../../shared/plans.ts'
 import type { TaskAttention } from '../../shared/task-review.ts'
@@ -7,6 +7,7 @@ import { attentionHash, pageHash } from '../routes.ts'
 import { ProjectIcon } from './ProjectIcon.tsx'
 import { projectOverview } from './project-overview.ts'
 import { NewTaskActions, ScheduleDeadline } from './ProjectSummary.tsx'
+import { ScopePath } from '../components/ScopePath.tsx'
 
 export function ProjectOverviewList({ openProjects, iterations, taskPlanBrief, attention, overviewTasks, today, startTask }: {
   openProjects: Project[]; iterations: Iteration[]; taskPlanBrief: ScheduledTaskBrief[]; attention?: TaskAttention[]
@@ -20,12 +21,10 @@ export function ProjectOverviewList({ openProjects, iterations, taskPlanBrief, a
         <div className="project-overview-header">
           <div className="project-overview-name">
             <ProjectIcon project={project} />
-            <div className="project-overview-path">
-              <a className="project-overview-project" href={pageHash('projects', project.id)}>{project.name}</a>
-              {iteration && <a className="project-overview-iteration" href={pageHash('projects', project.id, iteration.id)}>
-                <ChevronRight size={14} aria-hidden="true" />{iteration.name}
-              </a>}
-            </div>
+            <div className="project-overview-path"><ScopePath items={[
+              <a key="project" className="project-overview-project" href={pageHash('projects', project.id)}>{project.name}</a>,
+              iteration && <a key="iteration" className="project-overview-iteration" href={pageHash('projects', project.id, iteration.id)}>{iteration.name}</a>,
+            ]} /></div>
           </div>
           {schedule ? <ScheduleDeadline schedule={schedule} today={today} /> : <span className="project-deadline" data-priority="unscheduled">{tr('projects.unscheduled')}</span>}
           <div className="project-overview-actions">

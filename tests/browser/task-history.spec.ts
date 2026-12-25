@@ -32,11 +32,16 @@ test('任务记录分组显示项目图标并可打开项目或迭代', { timeou
   assert.equal(await projectLink.getAttribute('href'), `#/projects/${project.id}`)
 
   await page.getByRole('button', { name: '按迭代', exact: true }).click()
-  const iterationGroup = page.locator('th.history-group').filter({ has: page.getByRole('heading', { name: '图标项目 · 图标迭代' }) })
+  const iterationGroup = page.locator('th.history-group').filter({ has: page.getByRole('heading', { name: '图标项目 图标迭代' }) })
   await iterationGroup.waitFor()
   assert.equal(await iterationGroup.locator('.project-icon-emoji').textContent(), '🐙')
   assert.equal(await iterationGroup.getByRole('link', { name: '图标项目', exact: true }).getAttribute('href'), `#/projects/${project.id}`)
   const iterationLink = iterationGroup.getByRole('link', { name: '图标迭代', exact: true })
+  const centers = await iterationGroup.locator('h3 .project-icon, h3 .scope-sep, h3 > .scope-path > a').evaluateAll(nodes => nodes.map(node => {
+    const rect = node.getBoundingClientRect()
+    return rect.top + rect.height / 2
+  }))
+  assert.ok(centers.every(center => Math.abs(center - centers[0]) <= 1.5), `group header parts are not aligned: ${centers.join(', ')}`)
   assert.equal(await iterationLink.getAttribute('href'), `#/projects/${project.id}/iterations/${iteration.id}`)
   await iterationLink.click()
   await page.waitForURL(url => url.hash === `#/projects/${project.id}/iterations/${iteration.id}`)

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Archive, ArchiveRestore, ArrowLeft } from 'lucide-react'
 import type { RunRecord } from '../../shared/contracts.ts'
 import { ErrorLine, message } from '../components/ui.tsx'
+import { ScopePath } from '../components/ScopePath.tsx'
 import { useRun } from './useRun.ts'
 import { RunDetail } from './RunDetail.tsx'
 import type { RunViewProps } from './RunDetail.tsx'
@@ -24,7 +25,7 @@ function ArchivedRunView({ archived, setArchived, accept }: {
   }
   return <div className="run-detail">
     <div className="run-heading"><div className="run-title-row"><h1>{archived.title}</h1>
-      <span className="run-scope"><span>{archived.project.name}</span>{archived.iteration && <><span className="run-scope-sep">/</span><span>{archived.iteration.name}</span></>}</span>
+      <span className="run-scope"><ScopePath items={[archived.project.name, archived.iteration?.name]} /></span>
       <span className="chip"><Archive size={12} />{tr('projects.archivedSeparately')}</span></div>
       <button className="button compact primary" disabled={busy} onClick={() => void restore()}><ArchiveRestore size={15} />{tr('run.restoreTask')}</button>
     </div>

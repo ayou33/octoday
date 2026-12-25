@@ -10,6 +10,7 @@ import { pollVisible } from '../poll-visible.ts'
 import { attentionHash, pageHash, taskHistoryHash } from '../routes.ts'
 import type { AttentionFilters, TaskHistoryScope } from '../routes.ts'
 import { ConfirmDialog, dateTime, displayTaskType, Empty, ErrorLine, formatDuration, message, SectionHeading } from '../components/ui.tsx'
+import { ScopePath } from '../components/ScopePath.tsx'
 import { ProjectIcon } from '../projects/ProjectIcon.tsx'
 import { TaskAttentionList } from './TaskAttentionList.tsx'
 import type { useTaskAttention } from './TaskAttentionList.tsx'
@@ -125,8 +126,10 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
   const iterationNames = new Map([...iterations].map(([id, item]) => [id, item.name]))
   const projectName = (run: RunSummary) => projectNames.get(run.projectId) ?? run.projectName
   const iterationName = (run: RunSummary) => iterationNames.get(run.iterationId ?? '') ?? run.iterationName
-  const iterationChoices = [...iterations.values()].filter(item => !projectId || item.projectId === projectId)
-    .map(item => [item.id, projectId ? item.name : `${projectNames.get(item.projectId) ?? tr('projects.project')} · ${item.name}`] as const)
+  const iterationItems = [...iterations.values()].filter(item => !projectId || item.projectId === projectId)
+  const iterationChoices = iterationItems.map(item => [item.id, item.name] as const)
+  const iterationGroups = new Map<string, typeof iterationItems>()
+  for (const item of iterationItems) iterationGroups.set(item.projectId, [...(iterationGroups.get(item.projectId) ?? []), item])
   const matchedRecords = (current?.records ?? []).map(({ match, source, runs, inheritedArchive, forkCount, delivery, planStatus, planEndDate }) => {
     const run = runs.find(item => item.id === source.id) ?? runs[0]
     return { match, source, run, latest: runs[0], inheritedArchive, forkCount, delivery, planStatus, planEndDate }
@@ -226,7 +229,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
       <td className="history-session">{source.archivedAt ? <strong>{source.title}</strong> : <button className="row-link" onClick={() => open(latest.id)}>{source.title}</button>}
         {match && <small className="history-match">{archivedAt ? snippet :
           <a href={pageHash('runs', match.id) + '?' + target}>{snippet}</a>}</small>}
-        {mode === 'list' && <small>{[projectName(run), iterationName(run)].filter(Boolean).join(' · ')}</small>}
+        {mode === 'list' && <small><ScopePath items={[projectName(run), iterationName(run)]} /></small>}
         {mode === 'project' && iterationName(run) && <small>{iterationName(run)}</small>}
         {(latest.id !== source.id || !!forkCount) && <small>{[latest.id !== source.id && tr('common.latestActivity', { name: latest.title }), forkCount ? tr('common.branches', { total: forkCount }) : ''].filter(Boolean).join(' · ')}</small>}
       </td>
@@ -300,7 +303,10 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
             <option value="">{tr('tasks.allIterations')}</option><option value="unassigned">{tr('tasks.noIteration')}</option>
             {iterationId && iterationId !== 'unassigned' && !iterationChoices.some(([id]) => id === iterationId)
               && <option value={iterationId}>{tr('tasks.selectedIteration')}</option>}
-            {[...iterationChoices].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            {projectId ? iterationChoices.map(([id, name]) => <option key={id} value={id}>{name}</option>)
+              : [...iterationGroups].map(([ownerId, items]) => <optgroup key={ownerId} label={projectNames.get(ownerId) ?? tr('projects.project')}>
+                {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </optgroup>)}
           </select>
           <select aria-label={tr('tasks.filterByLatestExecution')} value={status} onChange={event => updateToolbar({ status: event.target.value as HistoryToolbar['status'] })}><option value="all">{tr('tasks.allStatuses')}</option>
             {Object.entries(executionStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
@@ -336,18 +342,15 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
           const parentRestore = groupParentRestore(group.records)
           return <tbody key={key}>
           {mode !== 'list' && <tr><th colSpan={archived ? 7 : 6} scope="rowgroup" className="history-group"><div className="history-group-row">
-            <h3>
-            <a className="history-group-project" href={pageHash('projects', group.projectId)}>
-              <ProjectIcon project={projectIcons.get(group.projectId)} />
-              {projectNames.get(group.projectId) ?? tr('projects.project')}
-            </a>
-            {mode === 'iteration' && <>
-              {' · '}
-              {group.iterationId
-                ? <a href={pageHash('projects', group.projectId, group.iterationId)}>{iterationNames.get(group.iterationId) ?? tr('projects.iteration')}</a>
-                : <span>{tr('tasks.noIteration')}</span>}
-            </>}
-            </h3>
+            <h3><ScopePath items={[
+              <a key="project" className="history-group-project" href={pageHash('projects', group.projectId)}>
+                <ProjectIcon project={projectIcons.get(group.projectId)} />
+                {projectNames.get(group.projectId) ?? tr('projects.project')}
+              </a>,
+              mode === 'iteration' && (group.iterationId
+                ? <a key="iteration" href={pageHash('projects', group.projectId, group.iterationId)}>{iterationNames.get(group.iterationId) ?? tr('projects.iteration')}</a>
+                : <span key="iteration">{tr('tasks.noIteration')}</span>),
+            ]} /></h3>
             {parentRestore && <a className="button compact history-group-restore" href={parentRestore.path}>
               {parentRestore.kind === 'project' ? tr('tasks.restoreProject') : tr('tasks.restoreIteration')}
             </a>}

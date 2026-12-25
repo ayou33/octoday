@@ -21,6 +21,7 @@ import { request } from '../api.ts'
 import { attentionHash, pageHash, taskHistoryHash } from '../routes.ts'
 import { DeliveryShortcuts } from '../plans/DeliveryShortcuts.tsx'
 import { DirectoryPicker } from '../components/DirectoryPicker.tsx'
+import { ScopeSeparator } from '../components/ScopePath.tsx'
 import { ContextScope } from '../tasks/ContextScope.tsx'
 import { blankAccount, httpOrigin, ResourceAccountEditor } from '../config/ResourceAccountEditor.tsx'
 import { Check, CommandFields, Dialog, DisclosureSummary, Empty, ErrorLine, Field, SectionHeading, dateTime, displayTaskType, formatDuration, message } from '../components/ui.tsx'
@@ -215,7 +216,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
     <div className="recent-task-head">
       <span className="recent-task-title">
         <button type="button" className="row-link" title={source.title} onClick={() => openRun(latest.id)}>{source.title}</button>
-        {!iteration && latest.iterationId && project && <span className="recent-task-iteration"><span className="recent-task-dot" aria-hidden="true">/</span>
+        {!iteration && latest.iterationId && project && <span className="recent-task-iteration"><ScopeSeparator />
           <a href={pageHash('projects', project.id, latest.iterationId)}>{latest.iterationName}</a></span>}
         {!iteration && <TaskScheduleStatus status={planStatus} endDate={planEndDate} today={today} />}
       </span>
@@ -258,7 +259,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
               <h3>{owner.name}</h3>
               {entries.map(item => <button type="button" key={item.id}
                 className={`project-choice${item.id === iteration?.id ? ' active' : ''}`}
-                aria-label={`${tr('common.openIteration', { name: `${owner.name} / ${item.name}` })}${item.active ? tr('projects.activeSuffix') : ''}`}
+                aria-label={`${tr('common.openIteration', { name: `${owner.name} ${item.name}` })}${item.active ? tr('projects.activeSuffix') : ''}`}
                 aria-current={item.id === iteration?.id ? 'page' : undefined} onClick={() => navigate(owner.id, item.id)}>
                 <Milestone size={17} aria-hidden="true" /><span>{item.name}</span>
                 {item.active && <span className="chip">{tr('projects.active')}</span>}

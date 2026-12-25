@@ -6,6 +6,8 @@ import type { Iteration, RunGroup } from '../../shared/contracts.ts'
 import { planPostponementNoteMax } from '../../shared/plans.ts'
 import { request } from '../api.ts'
 import { Dialog, EditForm, ErrorLine, Field, message } from '../components/ui.tsx'
+import { ScopePath } from '../components/ScopePath.tsx'
+import { planFullName } from './plan-calendar.ts'
 import { LatestExecutionStatus } from '../tasks/TaskListStatus.tsx'
 import type { CalendarPlan } from './plan-calendar.ts'
 
@@ -48,7 +50,7 @@ export function IterationPlanDialog({ iteration, close, onReport }: { iteration:
 
 export function PostponeDialog({ item, close, save }: { item: CalendarPlan; close: () => void; save: (note: string) => Promise<void> }) {
   const [note, setNote] = useState('')
-  return <Dialog title={tr('plans.extendToToday')} note={item.name} onClose={close}>
+  return <Dialog title={tr('plans.extendToToday')} note={<ScopePath items={[item.projectName, item.name]} />} onClose={close}>
     <EditForm onClose={close} submitLabel={tr('plans.confirmExtension')} onSubmit={() => save(note.trim())}>
       <Field label={tr('projects.reasonForDelayOptional')}>
         <textarea rows={3} maxLength={planPostponementNoteMax} value={note} onChange={event => setNote(event.target.value)} />

@@ -7,6 +7,7 @@ import { canDeleteUnstartedTask } from '../../../shared/contracts.ts'
 import type { Run, RunRecord, RunStatus } from '../../../shared/contracts.ts'
 import { ExecutionBadge, RunNow } from '../../tasks/RunNow.tsx'
 import { ConfirmDialog } from '../../components/ui.tsx'
+import { ScopePath } from '../../components/ScopePath.tsx'
 
 export function RunHeader({
   run, title, canRename, titleDraft, titleError, renaming, busy, busyAction, status, atBranchTip, branchLatestRunId,
@@ -43,10 +44,10 @@ export function RunHeader({
           {title}
         </button> : title}</h1>
       <ExecutionBadge run={run} />
-      <span className="run-scope">
-        <a href={`#/projects/${run.project.id}`}>{run.project.name}</a>
-        {run.iteration && <><span className="run-scope-sep">/</span><a href={`#/projects/${run.project.id}/iterations/${run.iteration.id}`}>{run.iteration.name}</a></>}
-      </span>
+      <span className="run-scope"><ScopePath items={[
+        <a key="project" href={`#/projects/${run.project.id}`}>{run.project.name}</a>,
+        run.iteration && <a key="iteration" href={`#/projects/${run.project.id}/iterations/${run.iteration.id}`}>{run.iteration.name}</a>,
+      ]} /></span>
       {inheritedArchive && <span className="chip"><Archive size={12} aria-hidden="true" />{inheritedArchiveLabels[inheritedArchive]}</span>}
     </div>
     <div className="action-row" role="group" aria-label={tr('run.taskActions')}>

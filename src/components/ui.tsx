@@ -143,7 +143,7 @@ export function Check({ checked, onChange, children, detail, disabled }: {
 }
 
 export function Dialog({ title, note, onClose, children, wide, closeLabel = tr('common.close'), describedBy, initialFocusRef }: {
-  title: string; note?: string; onClose: () => void; children: ReactNode; wide?: boolean; closeLabel?: string
+  title: string; note?: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; closeLabel?: string
   describedBy?: string; initialFocusRef?: RefObject<HTMLElement | null>
 }) {
   const ref = useRef<HTMLDialogElement>(null)

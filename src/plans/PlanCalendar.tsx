@@ -8,7 +8,8 @@ import { planDateError } from '../i18n/plan-validation.ts'
 import { isPlanOverdue } from '../../shared/plans.ts'
 import type { PlanDates } from '../../shared/plans.ts'
 import { PlanStatusIcon } from '../components/PlanStatusIcon.tsx'
-import { calendarWeeks, layoutWeek, planLaneHeight, shiftPlan, weekdays, byPlanOrder } from './plan-calendar.ts'
+import { ScopePath } from '../components/ScopePath.tsx'
+import { calendarWeeks, layoutWeek, planFullName, planLaneHeight, shiftPlan, weekdays, byPlanOrder } from './plan-calendar.ts'
 import type { CalendarPlan } from './plan-calendar.ts'
 import { PlanMarkChip } from './PlanDateMarks.tsx'
 import { PlanTooltip } from './PlanTooltip.tsx'
@@ -188,7 +189,7 @@ export function PlanCalendar({ month, today, items, movingId, marksByDate, onAdd
         const inactive = preview?.id === item.id || movingId === item.id || orderPreview?.id === item.id
         return <button key={item.id} type="button" className={`plan-event plan-status--${item.status}${overdue ? ' plan-overdue' : ''}${inactive ? ' moving' : ''}${orderPreview?.id === item.id ? ' reordering' : ''}${startsBefore ? ' continues-from' : ''}${endsAfter ? ' continues-to' : ''}`}
           style={{ gridColumn: `${start + 1} / ${end + 2}`, gridRow: lane + 2, ...(orderPreview?.id === item.id && { transform: `translateY(${orderPreview.dy}px)` }) }}
-          aria-label={tr('plans.edit', { name: item.name, range, status })}
+          aria-label={tr('plans.edit', { name: planFullName(item), range, status })}
           aria-describedby={tooltip?.key === tooltipKey ? tooltipId : undefined} aria-keyshortcuts="Shift+F10"
           onPointerEnter={event => { if (event.pointerType !== 'touch') showTooltip(event.currentTarget, notes, tooltipKey) }}
           onPointerLeave={event => hideTooltip(event.currentTarget)}
@@ -221,7 +222,7 @@ export function PlanCalendar({ month, today, items, movingId, marksByDate, onAdd
             onEdit(item)
           }}>
           {!startsBefore && <span className="plan-event-edge" data-plan-edge="start" aria-hidden="true" />}
-          <PlanStatusIcon status={overdue ? 'overdue' : item.status} calendarEvent /><span className="plan-event-label">{item.name}</span>
+          <PlanStatusIcon status={overdue ? 'overdue' : item.status} calendarEvent /><span className="plan-event-label"><ScopePath items={[item.projectName, item.name]} /></span>
           {!endsAfter && <span className="plan-event-edge" data-plan-edge="end" aria-hidden="true" />}
         </button>
       })}

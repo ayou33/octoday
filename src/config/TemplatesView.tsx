@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, Braces, FlaskConical, GitFork, ListChecks, Plus, Search, Trash2, Wrench } from 'lucide-react'
 import type { Stage, Template } from '../../shared/contracts.ts'
 import { Check, CommandFields, Empty, ExecutorOptions, Field, SectionHeading } from '../components/ui.tsx'
+import { ScopePath } from '../components/ScopePath.tsx'
 import { Editor, ItemActions, blankStage, commandOrNull, modes, remove } from '../components/config.tsx'
 import type { Props } from '../components/config.tsx'
 
@@ -106,7 +107,7 @@ export function TemplatesView({ catalog, refresh, editId }: Props & { editId?: s
           <Check checked={stage.allResources} onChange={allResources => changeStage(index, { allResources })}>{tr('config.useAllResourcesFromThisProject')}</Check>
           {!stage.allResources && <div className="resource-options">{catalog.resources.length ? catalog.resources.map(resource => <Check key={resource.id} checked={stage.resourceIds.includes(resource.id)} onChange={checked =>
             changeStage(index, { resourceIds: checked ? [...stage.resourceIds, resource.id] : stage.resourceIds.filter(id => id !== resource.id) })}>
-            {[resource.name, catalog.projects.find(project => project.id === resource.projectId)?.name, catalog.iterations.find(item => item.id === resource.iterationId)?.name].filter(Boolean).join(' · ')}
+            <ScopePath items={[catalog.projects.find(project => project.id === resource.projectId)?.name, catalog.iterations.find(item => item.id === resource.iterationId)?.name, resource.name]} />
           </Check>) : <p className="caption">{tr('config.noResourcesAvailable')}</p>}</div>}
         </>}
         <Field label={tr('config.nextStage')}><select value={stage.advance} onChange={event => changeStage(index, { advance: event.target.value as Stage['advance'] })}><option value="auto">{tr('config.continueOnSuccess')}</option><option value="manual">{tr('config.waitForApproval')}</option></select></Field>

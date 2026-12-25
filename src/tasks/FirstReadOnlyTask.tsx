@@ -7,6 +7,7 @@ import { engineGuides } from '../../shared/engines.ts'
 import { request } from '../api.ts'
 import { EngineCommand } from '../components/EngineCommand.tsx'
 import { Dialog, EditForm, ErrorLine, ExternalLink, Field, message } from '../components/ui.tsx'
+import { ScopePath } from '../components/ScopePath.tsx'
 import { RichTextInput } from '../rich-text/RichTextInput.tsx'
 import type { RichTextValue } from '../rich-text/RichTextContent.tsx'
 import { previewSkillPathReadable } from '../rich-text/skill-readability.ts'
@@ -74,7 +75,7 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, inst
     <EditForm onClose={close} onSubmit={start} submitLabel={tr('tasks.startReadOnlyTask')} submitDisabled={!ready || !goal.text.trim() && !goal.images.length}>
       <div className="task-project">
         <div className="list-icon"><Folder size={17} /></div>
-        <div><strong>{project.name} / {iteration?.name ?? tr('tasks.projectTask')}</strong>
+        <div><strong><ScopePath items={[project.name, iteration?.name ?? tr('tasks.projectTask')]} /></strong>
           <p className="mono path">{result?.directory ?? directory ?? project.directory}</p></div>
       </div>
       <Field label={tr('tasks.executor')}>

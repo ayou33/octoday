@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { defaultPreferences } from '../shared/preferences.ts'
 import { serverMessage } from './i18n/server-errors.ts'
 import { browserLanguage, currentLocale, tr } from './i18n/index.ts'
-import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, Inbox, Settings, Settings2, Sparkles } from 'lucide-react'
 import type { Iteration, Project, Run } from '../shared/contracts.ts'
 import type { ReviewItem } from '../shared/task-review.ts'
@@ -20,6 +20,7 @@ import { useTaskAttention } from './tasks/TaskAttentionList.tsx'
 import { useRecentProjectTasks, useRecentRuns } from './tasks/useRecentRuns.ts'
 import { useWorkspaceData } from './useWorkspaceData.ts'
 import { PageBoundary } from './components/PageBoundary.tsx'
+import { ScopePath } from './components/ScopePath.tsx'
 import { landingProjectId } from './projects/project-overview.ts'
 import { ErrorLine, message } from './components/ui.tsx'
 import { attentionHash, pageHash, pages, readRoute, taskHistoryHash } from './routes.ts'
@@ -215,11 +216,10 @@ export function App() {
         <div className="service-indicator"><i data-status={service} aria-hidden="true" /><div><strong>{service === 'ready' ? tr('workspace.localServiceOnline') : service === 'loading' ? tr('workspace.connecting') : tr('workspace.localServiceOffline')}</strong><small>{tr('workspace.localData')}</small></div></div>
       </div>
     </aside>
-    <div className="workspace"><header className="topbar"><div className="crumbs">{crumbs.map((crumb, index) =>
-      <Fragment key={`${index}-${crumb.label}`}>
-        {index > 0 && <ChevronRight size={14} />}
-        {crumb.href && index < crumbs.length - 1 ? <a href={crumb.href}>{crumb.label}</a> : <strong>{crumb.label}</strong>}
-      </Fragment>)}</div>
+    <div className="workspace"><header className="topbar"><div className="crumbs"><ScopePath items={crumbs.map((crumb, index) =>
+      crumb.href && index < crumbs.length - 1
+        ? <a key={index} href={crumb.href}>{crumb.label}</a>
+        : <strong key={index}>{crumb.label}</strong>)} /></div>
       <div className="topbar-actions">{briefing ? <PlanBrief briefing={briefing} />
         : planError && <a className="button compact plan-brief-fallback" href="#/plans" title={serverMessage(planError)}>{tr('workspace.scheduleUnavailable')}</a>}
         <a className="button compact topbar-inbox" aria-current={route.attention && !route.id ? 'page' : undefined} href={attentionHash()}

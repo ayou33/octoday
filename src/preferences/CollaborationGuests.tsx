@@ -4,6 +4,7 @@ import { ConfirmPanel, iterationCollaborationHash, lastSeen } from '../Collabora
 import type { CollaborationOwnerState, CollaborationStatus } from '../Collaboration.tsx'
 import { request } from '../api.ts'
 import { ErrorLine, exactBytes, formatBytes, message } from '../components/ui.tsx'
+import { ScopePath } from '../components/ScopePath.tsx'
 import { tr } from '../i18n/index.ts'
 import type labels from '../i18n/zh-CN/collaboration.ts'
 import type { CollaborationUsage } from './CollaborationStorage.tsx'
@@ -12,7 +13,7 @@ type Guest = CollaborationStatus['guests'][number]
 type Confirm = { kind: 'disable' | 'delete' | 'revoke'; guestId: string; iterationId?: string }
 type Invitation = { guestId: string; iterationId: string; link: string; expiresAt: number }
 type Notice = 'enabledNote' | 'disabledDone' | 'removedDone' | 'anonymizedDone'
-const t = (key:Exclude<keyof typeof labels,'guestFacts'|'attemptLabel'>) => tr(`collaboration.${key}`)
+const t = (key:Exclude<keyof typeof labels,'guestFacts'|'attemptLabel'|'stateChip'>) => tr(`collaboration.${key}`)
 const submitted = (g: Guest) => g.requestCount + g.attachmentCount > 0
 
 export function CollaborationGuests({ catalog, owner }: { catalog: Catalog; owner: CollaborationOwnerState }) {
@@ -31,12 +32,21 @@ export function CollaborationGuests({ catalog, owner }: { catalog: Catalog; owne
 
   const guests = data?.guests ?? []
   const open = new Map(data?.iterations.map(item => [item.id, item]))
-  const iterationName = (id: string) => {
+  const iterationInfo = (id: string) => {
     const item = catalog.iterations.find(entry => entry.id === id)
-    const project = item && catalog.projects.find(entry => entry.id === item.projectId)
-    return item ? `${project?.name ?? ''} / ${item.name}` : id.slice(0, 8)
+    return { item, project: item && catalog.projects.find(entry => entry.id === item.projectId) }
+  }
+  const iterationName = (id: string) => {
+    const { item, project } = iterationInfo(id)
+    return item ? <ScopePath items={[project?.name, item.name]} /> : <>{id.slice(0, 8)}</>
   }
   const granted = [...new Set(guests.flatMap(g => g.iterations))]
+  const grantedGroups = new Map<string, string[]>()
+  for (const id of granted) {
+    const projectId = iterationInfo(id).item?.projectId ?? ''
+    grantedGroups.set(projectId, [...(grantedGroups.get(projectId) ?? []), id])
+  }
+  const projectLabel = (id: string) => catalog.projects.find(entry => entry.id === id)?.name ?? tr('projects.project')
   const keyword = query.trim().toLowerCase()
   const visible = guests.filter(g => (state === 'all' || g.disabled === (state === 'disabled'))
     && (!iteration || g.iterations.includes(iteration))
@@ -72,7 +82,9 @@ export function CollaborationGuests({ catalog, owner }: { catalog: Catalog; owne
           <label className="field"><span>{t('guestIteration')}</span>
             <select value={iteration} onChange={e => setIteration(e.target.value)}>
               <option value="">{t('allIterations')}</option>
-              {granted.map(id => <option key={id} value={id}>{iterationName(id)}</option>)}
+              {[...grantedGroups].map(([projectId, ids]) => <optgroup key={projectId || 'missing'} label={projectLabel(projectId)}>
+                {ids.map(id => <option key={id} value={id}>{iterationInfo(id).item?.name ?? id.slice(0, 8)}</option>)}
+              </optgroup>)}
             </select></label>
         </div>
         {visible.length ? <ul className="collab-list">{visible.map(g => <li className="collab-guest" key={g.id}>

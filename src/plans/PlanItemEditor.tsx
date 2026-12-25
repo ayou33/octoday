@@ -3,7 +3,7 @@ import { planStatusLabels } from '../i18n/labels.ts'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Catalog, PlanItem } from '../../shared/contracts.ts'
-import { nextPlanDate } from './plan-calendar.ts'
+import { nextPlanDate, planFullName } from './plan-calendar.ts'
 import { planDateError } from '../i18n/plan-validation.ts'
 import { planPostponementNoteMax, planStatuses } from '../../shared/plans.ts'
 import { ConfirmDialog, Dialog, ErrorLine, Field, message } from '../components/ui.tsx'
@@ -90,7 +90,7 @@ export function PlanItemEditor({ item, defaultEnd, today, catalog, close, onSave
       </div>
     </form>
     </Dialog>
-    {confirming && <ConfirmDialog title={tr('plans.deleteItemPrompt', { name: item.name })} confirmLabel={tr('plans.deleteItem')} busy={busy}
+    {confirming && <ConfirmDialog title={tr('plans.deleteItemPrompt', { name: planFullName(item) })} confirmLabel={tr('plans.deleteItem')} busy={busy}
       onClose={() => { if (!busy) setConfirming(false) }} onConfirm={() => void remove()} />}
   </>
 }

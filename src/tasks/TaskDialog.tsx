@@ -24,6 +24,7 @@ import { RichTextInput } from '../rich-text/RichTextInput.tsx'
 import { effectiveInstructionChoices } from '../rich-text/skill-readability.ts'
 import { taskGoalPayload, taskGoalPreview, taskGoalValue } from './task-goal.ts'
 import { ApprovalOptions, Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, FoldChevron, hasExecutor, message, TaskTypeOptions } from '../components/ui.tsx'
+import { ScopePath } from '../components/ScopePath.tsx'
 import { planDateError } from '../i18n/plan-validation.ts'
 import { localPlanDate, taskPlanDates } from '../../shared/plans.ts'
 
@@ -179,7 +180,7 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
         <div className="composer-main">
           <div className="task-project">
             <div className="list-icon"><Folder size={17} /></div>
-            <div><strong>{[project.name, iteration?.name].filter(Boolean).join(' / ')}</strong><p className="mono path">{workspaceDirectory ?? project.directory}</p></div>
+            <div><strong><ScopePath items={[project.name, iteration?.name]} /></strong><p className="mono path">{workspaceDirectory ?? project.directory}</p></div>
           </div>
           <div className={chooseProjectScope && defaultIteration ? 'form-columns' : undefined}>
             {chooseProjectScope && defaultIteration && <Field label={tr('tasks.projectAndIteration')}><select value={form.iterationId ?? ''}

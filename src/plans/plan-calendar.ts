@@ -4,9 +4,10 @@ export { byPlanOrder } from '../../shared/plans.ts'
 
 export type CalendarPlan = PlanItem & {
   iterationId?: string; runId?: string; taskId?: string; taskSchedule?: TaskPlanSnapshot
-  linkedName?: string; calendarOrder?: number; sourceSummary?: string
+  linkedName?: string; projectName?: string; calendarOrder?: number; sourceSummary?: string
 }
 export const isDerivedPlan = (item: CalendarPlan) => !!(item.iterationId || item.runId)
+export const planFullName = (item: Pick<CalendarPlan, 'name' | 'projectName'>) => [item.projectName, item.name].filter(Boolean).join(' ')
 
 export const earliestDate = '0001-01-01'
 export const latestDate = '9999-12-31'

@@ -1,13 +1,14 @@
 import { iterationCollaborationHash, useCollaborationPending } from '../Collaboration.tsx'
 import { tr } from '../i18n/index.ts'
 import { attentionLabels } from '../i18n/labels.ts'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { ArrowRight, Inbox } from 'lucide-react'
 import { taskAttentionPath } from '../../shared/task-review.ts'
 import type { TaskAttention } from '../../shared/task-review.ts'
 import type { Catalog } from '../../shared/contracts.ts'
 import { read, request } from '../api.ts'
 import { ConfirmDialog, dateTime, Empty, ErrorLine, message } from '../components/ui.tsx'
+import { ScopePath } from '../components/ScopePath.tsx'
 import { pollVisible } from '../poll-visible.ts'
 import { attentionHash } from '../routes.ts'
 import type { AttentionFilters } from '../routes.ts'
@@ -78,6 +79,10 @@ export function TaskAttentionList({ catalog, dataDirectory, filters, attention }
     }
   }
 
+  const visibleIterations = [...iterations].filter(([, item]) => !projectId || item.projectId === projectId)
+  const iterationGroups = new Map<string, typeof visibleIterations>()
+  for (const entry of visibleIterations) iterationGroups.set(entry[1].projectId, [...(iterationGroups.get(entry[1].projectId) ?? []), entry])
+
   return <>
   <section className="panel runs-panel" aria-label={tr('workspace.inbox')}>
     <div className="panel-header history-toolbar">
@@ -94,8 +99,11 @@ export function TaskAttentionList({ catalog, dataDirectory, filters, attention }
         <select aria-label={tr('tasks.filterInboxByIteration')} value={iterationId ?? ''} onChange={event => filter({ iterationId: event.target.value })}>
           <option value="">{tr('tasks.allIterations')}</option><option value="unassigned">{tr('tasks.noIteration')}</option>
           {iterationId && iterationId !== 'unassigned' && !iterations.has(iterationId) && <option value={iterationId}>{tr('tasks.originalIteration')}</option>}
-          {[...iterations].filter(([, item]) => !projectId || item.projectId === projectId)
-            .map(([id, item]) => <option key={id} value={id}>{projectId ? item.name : `${projects.get(item.projectId) ?? tr('projects.project')} · ${item.name}`}</option>)}
+          {projectId
+            ? visibleIterations.map(([id, item]) => <option key={id} value={id}>{item.name}</option>)
+            : [...iterationGroups].map(([ownerId, list]) => <optgroup key={ownerId} label={projects.get(ownerId) ?? tr('projects.project')}>
+              {list.map(([id, item]) => <option key={id} value={id}>{item.name}</option>)}
+            </optgroup>)}
         </select>
         <select aria-label={tr('tasks.filterActions')} value={kind ?? ''} onChange={event => filter({ kind: event.target.value as AttentionFilters['kind'] })}>
           <option value="">{tr('tasks.allActions')}</option>
@@ -113,8 +121,9 @@ export function TaskAttentionList({ catalog, dataDirectory, filters, attention }
       <li key={'collaboration:' + r.id}><a href={iterationCollaborationHash(r.projectId, r.iterationId, 'requests', r.id)}>
         <span className="task-attention-body">
           <strong>{r.title}</strong>
-          <small className="caption">{[tr('collaboration.requests'), r.project, r.iteration,
-            r.guestDeleted ? tr('collaboration.deletedGuest') : r.guestName, `v${r.version}`].filter(Boolean).join(' · ')}</small>
+          <small className="caption">{[tr('collaboration.requests'), r.project || r.iteration ? <ScopePath key="scope" items={[r.project, r.iteration]} /> : null,
+            r.guestDeleted ? tr('collaboration.deletedGuest') : r.guestName, `v${r.version}`].filter(Boolean)
+            .map((part, index) => <Fragment key={index}>{index > 0 && ' · '}{part}</Fragment>)}</small>
         </span>
         <span className="task-attention-state"><strong>{r.phase==='needs_followup'?tr('guest.needsFollowup'):tr('collaboration.pending')}</strong>
           <small className="caption">{dateTime(new Date(r.updatedAt).toISOString())}</small></span>
@@ -123,7 +132,9 @@ export function TaskAttentionList({ catalog, dataDirectory, filters, attention }
       <li key={item.id}><a href={attentionHash(filters, taskAttentionPath(item))}>
         <span className="task-attention-body">
           <strong>{item.title}</strong>
-          <small className="caption">{[item.project, item.iteration, item.stage, item.evidence && tr('tasks.attemptNumber', { number: item.evidence.attempt })].filter(Boolean).join(' · ')}</small>
+          <small className="caption">{[item.project || item.iteration ? <ScopePath key="scope" items={[item.project, item.iteration]} /> : null,
+            item.stage, item.evidence && tr('tasks.attemptNumber', { number: item.evidence.attempt })].filter(Boolean)
+            .map((part, index) => <Fragment key={index}>{index > 0 && ' · '}{part}</Fragment>)}</small>
           {item.detail && <span>{item.detail}</span>}
         </span>
         <span className="task-attention-state"><strong>{item.evidence?.kind === 'test' ? tr('tasks.checkTests')
