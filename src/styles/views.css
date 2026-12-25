@@ -182,7 +182,7 @@
 .project-overview-name > .project-icon { margin-top: 2.5px; }
 .project-overview-path { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; line-height: 22px; }
 .project-overview-project { color: inherit; font-size: var(--text-base); font-weight: var(--weight-medium); }
-.project-overview-iteration { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--text-md); font-weight: var(--weight-control); line-height: 22px; }
+.project-overview-iteration { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--text-base); line-height: 22px; }
 .project-overview-iteration svg { flex: none; margin: 0 1px; }
 .project-overview-name a { text-decoration: none; }
 .project-overview-name a:is(:hover, :focus-visible),
