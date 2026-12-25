@@ -3,7 +3,9 @@ import { relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const RULES = ['colorLiterals', 'nonStandardFontSizes', 'nonStandardRadii', 'rawZIndex'] as const
+const HARD_RULES = ['nonStandardFontWeights', 'nonStandardLineHeights'] as const
 type RuleName = typeof RULES[number]
+type HardRuleName = typeof HARD_RULES[number]
 
 export interface StyleViolation {
   file: string
@@ -29,10 +31,11 @@ export interface StyleDebtBaseline {
 export interface StyleDebtReport {
   baseline: StyleDebtBaseline
   details: Record<RuleName, StyleViolation[]>
+  hard: Record<HardRuleName, StyleViolation[]>
 }
 
 export interface StyleDebtDiff {
-  rule: RuleName | 'unusedCustomProperties'
+  rule: RuleName | HardRuleName | 'unusedCustomProperties'
   file?: string
   current: number
   limit: number
@@ -92,14 +95,31 @@ function isStandardFontSize(property: string, value: string) {
   return normalized === FONT_SIZE_CLAMP
 }
 
-function isStandardRadius(value: string) {
+export function isStandardRadius(value: string) {
   const normalized = normalizeValue(value)
-  return normalized.includes('var(--radius-') || normalized === '50%' || normalized === '0' || normalized === 'inherit'
+  if (!normalized) return false
+  const withoutTokens = normalized
+    .replace(/calc\([^()]*var\(--radius-[a-z0-9-]+\)[^()]*\)/g, 'TOKEN')
+    .replace(/var\(--radius-[a-z0-9-]+\)/g, 'TOKEN')
+  return withoutTokens.split(/[\s/]+/).filter(Boolean)
+    .every(part => part === 'TOKEN' || part === '0' || part === '50%' || part === 'inherit')
 }
 
-function isStandardZIndex(value: string) {
+export function isStandardFontWeight(value: string) {
   const normalized = normalizeValue(value)
-  return normalized === 'auto' || /^var\(--z-[a-z0-9-]+\)$/.test(normalized)
+  return normalized === 'inherit' || /^var\(--weight-[a-z0-9-]+\)$/.test(normalized)
+}
+
+export function isStandardLineHeight(value: string) {
+  const normalized = normalizeValue(value)
+  return normalized === '0' || normalized.endsWith('px') || normalized.includes('calc(')
+    || normalized === 'var(--rich-line-height)' || /^var\(--leading-[a-z0-9-]+\)$/.test(normalized)
+}
+
+export function isStandardZIndex(value: string) {
+  const normalized = normalizeValue(value)
+  // Global shell and floating layers must use --z-* tokens; only local component stacks in -1..3 are raw.
+  return normalized === 'auto' || /^var\(--z-[a-z0-9-]+\)$/.test(normalized) || normalized === '-1' || /^[0-3]$/.test(normalized)
 }
 
 function collectMetric(details: StyleViolation[]): StyleMetric {
@@ -128,6 +148,10 @@ export function collectStyleDebt(root = resolve(import.meta.dirname, '..')): Sty
     nonStandardRadii: [],
     rawZIndex: [],
   }
+  const hard: Record<HardRuleName, StyleViolation[]> = {
+    nonStandardFontWeights: [],
+    nonStandardLineHeights: [],
+  }
   const definitions = new Set<string>()
   const uses = new Set<string>()
 
@@ -153,6 +177,12 @@ export function collectStyleDebt(root = resolve(import.meta.dirname, '..')): Sty
       if (lower === 'z-index' && !isStandardZIndex(value)) {
         details.rawZIndex.push({ file: relativeFile, line, property, value })
       }
+      if (lower === 'font-weight' && !isStandardFontWeight(value)) {
+        hard.nonStandardFontWeights.push({ file: relativeFile, line, property, value })
+      }
+      if (lower === 'line-height' && !isStandardLineHeight(value)) {
+        hard.nonStandardLineHeights.push({ file: relativeFile, line, property, value })
+      }
     }
   }
 
@@ -171,11 +201,17 @@ export function collectStyleDebt(root = resolve(import.meta.dirname, '..')): Sty
     rawZIndex: collectMetric(details.rawZIndex),
     unusedCustomProperties: [...definitions].filter(name => !uses.has(name)).sort(),
   }
-  return { baseline, details }
+  return { baseline, details, hard }
 }
 
 export function compareStyleDebt(report: StyleDebtReport, baseline: StyleDebtBaseline): StyleDebtDiff[] {
   const diffs: StyleDebtDiff[] = []
+  for (const rule of HARD_RULES) {
+    const items = report.hard[rule]
+    if (items.length) {
+      diffs.push({ rule, current: items.length, limit: 0, samples: items.slice(0, 8) })
+    }
+  }
   for (const rule of RULES) {
     const current = report.baseline[rule]
     const limit = baseline[rule]
@@ -217,6 +253,9 @@ function printSummary(report: StyleDebtReport, baseline: StyleDebtBaseline) {
     console.log(`${rule}: ${current.total} / 基线 ${limit.total}${trend}`)
   }
   console.log(`unusedCustomProperties: ${report.baseline.unusedCustomProperties.length} / 基线 ${baseline.unusedCustomProperties.length}`)
+  for (const rule of HARD_RULES) {
+    console.log(`${rule}: ${report.hard[rule].length}（硬门禁，基线恒为 0）`)
+  }
 }
 
 function main() {

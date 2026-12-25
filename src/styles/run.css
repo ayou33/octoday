@@ -446,10 +446,7 @@
 .conversation-branch-select { display: flex; align-items: center; gap: 7px; font-size: var(--text-sm); color: var(--muted); }
 .conversation-branch-select select { width: auto; max-width: min(32vw, 230px); min-height: 32px; }
 .run-overview-page { display: grid; gap: var(--run-content-gap); min-width: 0; padding: var(--run-tab-padding, 14px); }
-.run-overview-page > .execution-records {
-  border-radius: var(--radius-card);
-}
-.run-overview-page > .execution-records { background: var(--surface-2); }
+.run-overview-page > .execution-records { border-radius: var(--radius-card); background: var(--surface-2); }
 .run-overview { overflow: hidden; background: var(--surface); }
 .conversation-branch-bar {
   position: sticky;
@@ -463,7 +460,6 @@
   border-radius: var(--radius-card) var(--radius-card) 0 0;
 }
 .execution-records-body { display: grid; gap: 4px; padding: 12px 14px 14px; }
-.run-overview-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 .run-overview h3 { margin: 0; font-size: var(--text-lg); }
 .run-evidence-summary {
   display: grid;

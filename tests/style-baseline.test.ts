@@ -2,7 +2,14 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
-import { collectStyleDebt, compareStyleDebt } from '../scripts/check-styles.ts'
+import {
+  collectStyleDebt,
+  compareStyleDebt,
+  isStandardFontWeight,
+  isStandardLineHeight,
+  isStandardRadius,
+  isStandardZIndex,
+} from '../scripts/check-styles.ts'
 import type { StyleDebtBaseline } from '../scripts/check-styles.ts'
 import { guestCss } from '../server/collaboration/guest-styles.ts'
 import { guestJs } from '../server/collaboration/guest-client.ts'
@@ -27,30 +34,84 @@ test('样式基线与人工回归矩阵可查阅', () => {
   assert.match(doc, /#\/runs\/:id/)
 })
 
-function cssFiles(dir: string): string[] {
-  const out: string[] = []
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = resolve(dir, entry.name)
-    if (entry.isDirectory()) {
-      if (entry.name !== 'assets') out.push(...cssFiles(full))
-    } else if (entry.name.endsWith('.css') && entry.name !== 'tokens.css') out.push(full)
+test('字重、非几何行高与混合圆角硬门禁', () => {
+  const report = collectStyleDebt(root)
+  assert.deepEqual(report.hard, { nonStandardFontWeights: [], nonStandardLineHeights: [] })
+  const baseline = JSON.parse(readFileSync(resolve(root, 'scripts/style-debt-baseline.json'), 'utf8')) as StyleDebtBaseline
+  const injected = {
+    ...report,
+    hard: { ...report.hard, nonStandardFontWeights: [{ file: 'demo.css', line: 1, property: 'font-weight', value: '600' }] },
   }
-  return out
-}
+  assert.ok(compareStyleDebt(injected, baseline).some(diff => diff.rule === 'nonStandardFontWeights'))
 
-test('字重与非几何行高使用语义 Token', () => {
-  const sources = cssFiles(resolve(root, 'src')).map(file => [file, readFileSync(file, 'utf8')] as const)
-  sources.push(['guestCss', guestCss])
-  for (const [name, css] of sources) {
-    for (const match of css.matchAll(/font-weight:\s*([^;}]+)/g)) {
-      const value = match[1].trim()
-      assert.ok(value === 'inherit' || value.startsWith('var(--weight-'), `${name}: 非 Token 字重 ${value}`)
-    }
-    for (const match of css.matchAll(/line-height:\s*([^;}]+)/g)) {
-      const value = match[1].trim()
-      const geometry = value === '0' || value.endsWith('px') || value.includes('calc(') || value === 'var(--rich-line-height)'
-      assert.ok(geometry || value.startsWith('var(--leading-'), `${name}: 非 Token 行高 ${value}`)
-    }
+  assert.equal(isStandardRadius('var(--radius-sm)'), true)
+  assert.equal(isStandardRadius('0 var(--radius-sm)'), true)
+  assert.equal(isStandardRadius('50%'), true)
+  assert.equal(isStandardRadius('0'), true)
+  assert.equal(isStandardRadius('calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0'), true)
+  assert.equal(isStandardRadius('var(--radius-sm) 3px'), false)
+  assert.equal(isStandardRadius('3px var(--radius-sm)'), false)
+  assert.equal(isStandardRadius('0 2px 2px 0'), false)
+
+  assert.equal(isStandardFontWeight('var(--weight-control)'), true)
+  assert.equal(isStandardFontWeight('inherit'), true)
+  assert.equal(isStandardFontWeight('600'), false)
+  assert.equal(isStandardFontWeight('var(--weight-control) 600'), false)
+
+  assert.equal(isStandardLineHeight('var(--leading-body)'), true)
+  assert.equal(isStandardLineHeight('20px'), true)
+  assert.equal(isStandardLineHeight('0'), true)
+  assert.equal(isStandardLineHeight('calc(1em + 4px)'), true)
+  assert.equal(isStandardLineHeight('1.5'), false)
+
+  assert.equal(isStandardZIndex('var(--z-popover)'), true)
+  assert.equal(isStandardZIndex('auto'), true)
+  assert.equal(isStandardZIndex('-1'), true)
+  assert.equal(isStandardZIndex('3'), true)
+  assert.equal(isStandardZIndex('4'), false)
+  assert.equal(isStandardZIndex('20'), false)
+  assert.equal(isStandardZIndex('-2'), false)
+})
+
+test('非 Token 字号与圆角仅限已登记例外清单', () => {
+  const report = collectStyleDebt(root)
+  const signature = (item: { file: string; property: string; value: string }) => `${item.file} | ${item.property} | ${item.value}`
+  const allowedFonts = [
+    'src/styles/base.css | font-size | 16px',
+    'src/styles/responsive.css | font-size | 16px',
+    'src/styles/run.css | font-size | 16px',
+    'src/styles/run.css | font-size | 16px',
+    'src/styles/run.css | font-size | 20px',
+    'src/styles/views.css | font-size | 16px',
+    'src/styles/views.css | font-size | 19px',
+    'src/styles/views.css | font-size | 22px',
+  ].sort()
+  // run.css 的 16px 有两处（.markdown h2 与 520px 输入框防缩放），补充选择器区分见 docs/style-baseline.md。
+  assert.deepEqual(report.details.nonStandardFontSizes.map(signature).sort(), allowedFonts)
+  assert.deepEqual(report.details.nonStandardRadii.map(signature).sort(), [
+    'src/styles/plans.css | border-radius | 1px',
+    'src/styles/run.css | border-radius | 2px',
+    'src/styles/views.css | border-radius | 3px',
+    'src/styles/views.css | border-start-end-radius | 3px',
+    'src/styles/views.css | border-end-end-radius | 3px',
+    'src/styles/views.css | border-start-start-radius | 3px',
+    'src/styles/views.css | border-end-start-radius | 3px',
+    'src/todos-page/todos.css | border-radius | 0 2px 2px 0',
+  ].sort())
+})
+
+test('meta theme-color 与 tokens.css 的 --canvas 保持一致', () => {
+  const tokens = readFileSync(resolve(root, 'src/styles/tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const rootCanvas = tokens.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1].match(/--canvas:\s*(#[0-9a-f]{6})/i)?.[1]?.toLowerCase()
+  const darkCanvas = tokens.match(/\[data-theme="dark"\]\s*\{([\s\S]*?)\n\}/)?.[1].match(/--canvas:\s*(#[0-9a-f]{6})/i)?.[1]?.toLowerCase()
+  assert.ok(rootCanvas && darkCanvas, 'tokens.css 须定义浅色与深色 --canvas')
+
+  for (const relative of ['src/preferences/theme.ts', 'public/theme-init.js']) {
+    const source = readFileSync(resolve(root, relative), 'utf8')
+    const match = source.match(/'?dark'?\s*\?\s*'(#[0-9a-f]{6})'\s*:\s*'(#[0-9a-f]{6})'/i)
+    assert.ok(match, `${relative} 缺少 dark ? 深色 : 浅色 的 meta 颜色表达式`)
+    assert.equal(match[1].toLowerCase(), darkCanvas, `${relative} 深色 meta 色须等于 --canvas`)
+    assert.equal(match[2].toLowerCase(), rootCanvas, `${relative} 浅色 meta 色须等于 --canvas`)
   }
 })
 
