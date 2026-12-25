@@ -60,6 +60,11 @@ OctoDay 把这些事实留在你自己电脑上。执行器负责跑 Agent；Oct
 - 你只有模型厂商 API Key、没有本机 Agent CLI。OctoDay 里的厂商 API 只做辅助文本生成，**不能执行任务**。
 - 你需要对所有引擎都有操作系统级进程沙箱。只读限制与敏感访问检查依赖引擎自身能力：目前只有检查通过的 Codex 按强制只读处理，其他引擎可能提示「无法保证只读」。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview/project-resources-dark.png">
+  <img src="docs/preview/project-resources-light.png" width="100%" alt="项目要素面板中保存的 6 条规范、设计链接、代码路径与上线说明">
+</picture>
+
 <h2 id="features">核心特性</h2>
 
 - **按项目与迭代分层给资料。** 通用规范放项目，本期需求、设计稿链接和接口文件放迭代；提交前可核对本次会带上哪些内容。需要登录的链接资源可绑定账户（Basic、Bearer、自定义请求头或网页表单登录），按需读取正文。
@@ -140,6 +145,11 @@ pnpm octoday
 
 如果每次交付都要走分析、实现和核对，可在「流水线」保存多阶段模板并配置各阶段角色。执行时从详情页侧边栏切换阶段查看输出、回答提问、处理授权。在目标或回复框输入 `/` 可插入保存的指令或技能（内置了 `/is-ready` 等预置检查）。如果配置了厂商 API，还能在提交前让它帮你优化提示词草稿。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview/pipeline-template-dark.png">
+  <img src="docs/preview/pipeline-template-light.png" width="100%" alt="结算交付流水线：方案、实现、测试三个阶段，中间设有人工放行节点">
+</picture>
+
 <details>
 <summary>本机 Agent 接入方式与厂商 API 预设清单</summary>
 
@@ -166,6 +176,11 @@ pnpm octoday
 - **Codex 等其他客户端**：点「生成 MCP 配置」，粘贴到对应客户端的配置文件中。
 
 之后在编辑器里就能通过 5 个只读 MCP 工具按需查询项目背景、迭代信息、要素和允许读取的任务摘要，不用再手动复制一遍资料。范围限制与撤销方式见[任务、流水线与上下文](docs/task-workflows.md#跨-gui-共享工作区)。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview/shared-context-dark.png">
+  <img src="docs/preview/shared-context-light.png" width="100%" alt="共享上下文弹窗：选择共享迭代、自动接入状态与生成的 MCP 客户端配置片段">
+</picture>
 
 <h2 id="configuration">配置</h2>
 

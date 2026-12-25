@@ -60,6 +60,11 @@ OctoDay keeps those facts on your own machine. The executor runs the agent; Octo
 - You only have a model provider API key and no local agent CLI. Provider APIs in OctoDay do helper text generation only; they cannot execute tasks.
 - You need an OS-level process sandbox for every engine. Read-only enforcement and sensitive-access checks depend on the engine; only checked Codex sessions are treated as enforced read-only, and others may show **Read-only access not guaranteed**.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview/en/project-resources-dark.png">
+  <img src="docs/preview/en/project-resources-light.png" width="100%" alt="Project resources panel with six saved specs, design links, code paths, and release notes">
+</picture>
+
 ## Features
 
 - **Project and iteration context.** Save long-lived background and shared resources on the project, current requirements and API links on the iteration. Review the context scope before a task starts. Resources with login requirements can use stored accounts (Basic, Bearer, custom header, or form web login) for on-demand reads.
@@ -140,6 +145,11 @@ The next day, find the same work under the project or **Task history** instead o
 
 If every delivery should be analyzed, implemented, and verified the same way, create a pipeline template in **Pipelines** and bind stage roles. During execution, switch stages from the run sidebar to inspect outputs, answer questions, and approve requested actions. Type `/` in the goal or reply box to insert saved instructions or skills (a built-in `/is-ready` check is included). Provider APIs configured in **Engines & APIs** can optionally optimize your prompt draft before you submit it.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview/en/pipeline-template-dark.png">
+  <img src="docs/preview/en/pipeline-template-light.png" width="100%" alt="Checkout delivery pipeline with plan, implement, and test stages separated by a manual approval gate">
+</picture>
+
 <details>
 <summary>Supported local agent entry points and provider API presets</summary>
 
@@ -166,6 +176,11 @@ Open **Shared Context** for a registered workspace and choose what to share: fol
 - **Codex and other clients:** click **Generate MCP Config** and paste it into your client configuration.
 
 Your editor can then call the five read-only MCP tools to fetch project background, iteration details, resources, and allowed task summaries without duplicating notes by hand. See [Tasks, pipelines & context](docs/task-workflows.en.md) for scopes and revocation.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview/en/shared-context-dark.png">
+  <img src="docs/preview/en/shared-context-light.png" width="100%" alt="Shared context dialog showing iteration scope, automatic MCP setup status, and a generated client config snippet">
+</picture>
 
 ## Configuration
 
