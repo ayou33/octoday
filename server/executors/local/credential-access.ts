@@ -66,6 +66,9 @@ export function permissionScope(method: string, params: JsonObject, cwd: string,
   }
   let level: Sensitivity = /(?:^|\s)(?:printenv|Get-ChildItem\s+env:|dir\s+env:|get-item\s+env:|env\s*$)|(?:^|\s)~(?:\s|$)/i.test(text) ? 'restricted' : 'ordinary'
   if (/\b(?:OCTODAY_PAIR_CODE|OCTODAY_MANAGER_TOKEN|OCTODAY_ADMIN_KEY)\b/i.test(text)) return 'secret'
+  // Context tokens are allowed in Authorization headers, but printing them leaks them into tool output/history.
+  if (/\b(?:OCTODAY_CONTEXT_TOKEN|FRONT_DAY_CONTEXT_TOKEN)\b/i.test(text)
+    && /\b(?:echo|printf|printenv|console\.log|print\s*\(|Out-String|Set-Content)\b/i.test(text)) return 'restricted'
   for (const path of paths) {
     const homePath = path.replace(/^(?:~|%USERPROFILE%|\$HOME|\$env:USERPROFILE)(?=[\\/]|$)/i, () => homedir())
     const risk = classifyPath(resolve(base, homePath), data)
