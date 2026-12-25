@@ -53,9 +53,8 @@
 .mcp-batch-action { margin-inline-start: auto; }
 
 .mcp-matrix {
-  height: clamp(192px, 40vh, 396px);
+  max-height: clamp(192px, 40vh, 396px);
   overflow: auto;
-  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -185,7 +184,6 @@
 .mcp-servers {
   max-height: clamp(160px, 36vh, 360px);
   overflow: auto;
-  scrollbar-gutter: stable;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
