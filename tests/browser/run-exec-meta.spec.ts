@@ -34,6 +34,52 @@ test('关键网页读取失败后保留原始地址，执行成功仍提示核�
   }
 })
 
+test('执行栏长警告在临界宽度保持稳定，不来回伸缩', { timeout: 60_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t, {
+    preload: new URL('../fixtures/model-options-fetch.ts', import.meta.url),
+  })
+  await app.api('/config/engines/cursor-default', 'PUT', {
+    name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
+  })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '警告稳定', directory: h.project })
+  await app.api('/config/resources', 'POST', {
+    projectId: project.id, name: '设计稿·接口更新·需求地址', category: '设计', kind: 'url',
+    value: 'https://design.example.invalid/page?node-id=947-3467#canvas', fetch: true, critical: true, prompt: '', accountId: '',
+  })
+  const created = await app.api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '核对设计稿', start: true,
+  })
+  const run = await waitForRun(app.api, created.id, 'succeeded')
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1680, height: 844 } })
+  await page.goto(`${app.baseUrl}/#/runs/${run.id}`)
+  await page.locator('.run-exec-alert').waitFor({ timeout: 8000 })
+  for (const width of [1760, 1680, 1672, 1600, 1280, 390] as const) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.locator('.run-exec-alert').waitFor()
+    const samples = await page.evaluate(async () => {
+      const alert = document.querySelector('.run-exec-alert')!
+      const meta = document.querySelector('.run-exec-meta')
+      const rows: { looping: boolean; alertWidth: number; metaWidth: number | null; headerHeight: number }[] = []
+      for (let i = 0; i < 20; i++) {
+        rows.push({
+          looping: !!alert.querySelector('.run-exec-alert-scroll')?.classList.contains('is-looping'),
+          alertWidth: Math.round(alert.getBoundingClientRect().width * 10) / 10,
+          metaWidth: meta ? Math.round(meta.getBoundingClientRect().width * 10) / 10 : null,
+          headerHeight: Math.round(document.querySelector('.event-panel .panel-header')!.getBoundingClientRect().height * 10) / 10,
+        })
+        await new Promise(resolve => setTimeout(resolve, 40))
+      }
+      return rows
+    })
+    assert.equal(new Set(samples.map(row => row.looping)).size, 1, `looping toggled at ${width}`)
+    assert.equal(new Set(samples.map(row => row.alertWidth)).size, 1, `alert width changed at ${width}`)
+    assert.equal(new Set(samples.map(row => row.metaWidth)).size, 1, `meta width changed at ${width}`)
+    assert.equal(new Set(samples.map(row => row.headerHeight)).size, 1, `header height changed at ${width}`)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
+  await page.close()
+})
+
 test('任务执行栏拆出执行器与任务类型，悬停显示模型配置和类型说明', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, {
     env: dir => ({ CODEX_HOME: dir, FRONT_DAY_FIXTURE_EFFORT: 'high' }),

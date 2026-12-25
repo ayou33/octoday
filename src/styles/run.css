@@ -297,9 +297,10 @@
 .run-exec-alert--error > svg, .run-exec-alert--error strong { color: var(--danger); }
 .run-exec-alert--warning { background: var(--warn-soft); box-shadow: inset 0 0 0 1px var(--warn-line); }
 .run-exec-alert--warning > svg, .run-exec-alert--warning strong { color: var(--warn); }
-.run-exec-alert-scroll { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.run-exec-alert-scroll { position: relative; flex: 0 1 auto; min-width: 0; overflow: hidden; }
 .run-exec-alert-scroll.is-looping { mask-image: linear-gradient(90deg, var(--ink) calc(100% - 18px), transparent); }
-.run-exec-alert-track { display: inline-flex; align-items: center; white-space: nowrap; line-height: var(--leading-ui); }
+.run-exec-alert-sizer { display: inline-block; visibility: hidden; white-space: nowrap; line-height: var(--leading-ui); }
+.run-exec-alert-track { position: absolute; inset-block: 0; inset-inline-start: 0; display: inline-flex; align-items: center; white-space: nowrap; line-height: var(--leading-ui); }
 .run-exec-alert-track.is-looping { animation: run-exec-alert-cycle var(--alert-duration, 12s) linear infinite; }
 .run-exec-alert-copy { display: inline-block; padding-inline-end: 48px; }
 .run-exec-alert-label { display: inline-block; white-space: nowrap; }
@@ -1509,7 +1510,7 @@ button.run-evidence-card-action:focus-visible { outline: 2px solid var(--focus-o
 .file-change-heading h3 { display: flex; align-items: center; gap: 8px; font-size: var(--text-md); font-weight: var(--weight-title); }
 .file-change-heading svg { flex: none; color: var(--brand-ink); }
 .run-file-changes > .task-execution-warning { margin: 10px 12px 0; border-radius: var(--radius-sm); }
-.run-file-changes ul { display: grid; gap: var(--run-content-gap); margin: 0; padding: 0; list-style: none; }
+.run-file-changes ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .file-change-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;

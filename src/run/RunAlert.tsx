@@ -9,16 +9,21 @@ const copyGap = 48
 function ScrollText({ text }: { text: string }) {
   const viewport = useRef<HTMLDivElement>(null)
   const label = useRef<HTMLSpanElement>(null)
+  const loopingRef = useRef(false)
   const [looping, setLooping] = useState(false)
 
   useEffect(() => {
     const element = viewport.current
     const content = label.current
     if (!element || !content) return
+    loopingRef.current = false
+    setLooping(false)
     const measure = () => {
       const width = content.scrollWidth
       const room = element.clientWidth
-      const overflow = width > room + 4
+      // 循环副本不得改变占位宽度；开关循环时留出回差，避免临界宽度来回切换。
+      const overflow = loopingRef.current ? width > room + 1 : width > room + 4
+      loopingRef.current = overflow
       setLooping(overflow)
       if (!overflow) return
       // 约 40 像素/秒的阅读速度，过快或过长的文字仍限制在可接受范围内。
@@ -33,6 +38,7 @@ function ScrollText({ text }: { text: string }) {
   }, [text])
 
   return <div className={`run-exec-alert-scroll${looping ? ' is-looping' : ''}`} ref={viewport}>
+    <span className="run-exec-alert-sizer" aria-hidden="true">{text}</span>
     <span className={`run-exec-alert-track${looping ? ' is-looping' : ''}`}>
       <span className="run-exec-alert-copy"><span className="run-exec-alert-label" ref={label}>{text}</span></span>
       {looping && <span className="run-exec-alert-copy" aria-hidden="true"><span className="run-exec-alert-label">{text}</span></span>}
