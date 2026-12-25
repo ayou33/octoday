@@ -63,7 +63,6 @@
 }
 .mcp-matrix table { border-spacing: 0; width: 100%; text-align: left; font-size: var(--text-sm); }
 .mcp-matrix :is(td, th) {
-  padding: 8px 10px;
   min-width: 0;
   height: 48px;
   border-bottom: 1px solid var(--line-soft);
@@ -78,13 +77,11 @@
   background: var(--surface-2);
   color: var(--muted);
   font-size: var(--text-xs);
-  font-weight: var(--weight-control);
   border-bottom-color: var(--line);
   white-space: nowrap;
 }
 .mcp-matrix th:first-child { left: 0; min-width: 176px; border-right: 1px solid var(--line); }
 .mcp-matrix thead th:first-child { z-index: 3; }
-.mcp-matrix tbody th { padding-inline: 6px 8px; }
 .mcp-matrix tbody tr:last-child :is(th, td) { border-bottom: 0; }
 .mcp-matrix tbody tr:hover :is(th, td) { background: var(--surface-hover); }
 .mcp-matrix :is(td, th):not(:first-child) { min-width: 78px; }

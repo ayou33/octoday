@@ -38,7 +38,7 @@
 
 .topbar {
   flex: none;
-  z-index: 6;
+  z-index: var(--z-topbar);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -135,10 +135,11 @@
   padding: 32px 34px 56px;
 }
 
-.preferences-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-/* Match the standard 24px title spacing on desktop while keeping 16px between panels. */
-.main-content.preferences-main > :is(.section-heading, .error-line) { margin-bottom: 0; }
-.main-content.preferences-main > .section-heading { margin-bottom: 8px; }
+.preferences-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+/* Single-source vertical rhythm: 24px after the page heading on desktop, 16px elsewhere. */
+.preferences-main > :is(.section-heading, .error-line) { margin-bottom: 0; }
+.preferences-main > * + * { margin-top: 16px; }
+.preferences-main > .section-heading + * { margin-top: 24px; }
 
 /* ==========================================================================
    Sidebar
@@ -724,6 +725,10 @@ thead th {
   font-weight: var(--weight-title);
   letter-spacing: .04em;
 }
+/* Compact density variant for dense panels (MCP matrix, storage stats); business column widths stay per table. */
+.table-compact :is(th, td) { padding: 8px 10px; }
+.table-compact > :is(thead, tbody, tfoot) > tr > :first-child { padding-inline-start: 12px; }
+.table-compact > :is(thead, tbody, tfoot) > tr > :last-child { padding-inline-end: 12px; }
 .runs-panel .history-table > thead th {
   position: sticky;
   top: 0;
@@ -1044,5 +1049,5 @@ th.history-group { color: var(--ink-3); text-align: left; }
 .project-actions small { margin-left: 8px; color: var(--muted); }
 .storage-projects { overflow-x: auto; }
 .storage-projects table { width: 100%; font-size: var(--text-md); font-variant-numeric: tabular-nums; }
-.storage-projects :is(th, td) { text-align: right; white-space: nowrap; padding: 6px 8px; }
+.storage-projects :is(th, td) { text-align: right; white-space: nowrap; }
 .storage-projects th:first-child { text-align: left; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }

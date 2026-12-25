@@ -182,19 +182,15 @@
   line-height: var(--leading-body);
 }
 
-.help-table th,
-.help-table td {
-  padding: 7px 10px;
+.help-table :is(th, td) {
+  padding: 8px 10px;
   text-align: start;
   white-space: nowrap;
   border-bottom: 1px solid var(--line-soft);
 }
 
-.help-table th {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-strong);
-  background: var(--surface-2);
+.help-table :is(th, td):last-child {
+  text-align: start;
 }
 
 .help-table td:first-child {

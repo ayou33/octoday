@@ -43,7 +43,7 @@ export const guestCss = `
 [hidden] { display: none !important; }
 html { min-height: 100%; }
 body {
-  min-height: 100vh; margin: 0; color: var(--ink); background: var(--bg);
+  min-height: 100dvh; margin: 0; color: var(--ink); background: var(--bg);
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
 }
 body::before {
@@ -64,7 +64,7 @@ p { margin: 0; }
 p, h3 { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .bar {
-  position: sticky; top: 0; z-index: 20;
+  position: sticky; top: 0; z-index: var(--z-chrome);
   background: color-mix(in srgb, var(--bg) 82%, transparent);
   border-bottom: 1px solid var(--line-soft);
   backdrop-filter: saturate(1.35) blur(14px);

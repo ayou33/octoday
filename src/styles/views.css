@@ -251,7 +251,7 @@
 .new-task-actions { display: inline-flex; align-items: center; gap: 2px; }
 .new-task-actions > .button:first-child { border-start-end-radius: 3px; border-end-end-radius: 3px; }
 .new-task-options { position: relative; }
-.new-task-options[open] { z-index: 3; }
+.new-task-options[open] { z-index: var(--z-popover); }
 .new-task-actions > .button:last-child, .new-task-options > .button { padding-inline: 7px; border-start-start-radius: 3px; border-end-start-radius: 3px; }
 .new-task-options-panel {
   position: absolute;
@@ -347,7 +347,7 @@
 .element-card-tooltip {
   display: none;
   position: absolute;
-  z-index: 2;
+  z-index: var(--z-tooltip);
   inset-inline: 12px;
   max-height: min(240px, 45vh);
   overflow: auto;

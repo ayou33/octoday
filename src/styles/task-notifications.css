@@ -21,7 +21,7 @@
 .task-notifications > details > summary::-webkit-details-marker { display: none; }
 .task-notifications > details > summary:hover, .task-notifications > details[open] > summary { color: var(--brand-ink); border-color: var(--line-strong); }
 .task-notice-list {
-  position: absolute; z-index: 2; top: calc(100% + 8px); right: 0; width: min(360px, calc(100vw - 24px));
+  position: absolute; z-index: var(--z-popover); top: calc(100% + 8px); right: 0; width: min(360px, calc(100vw - 24px));
   max-height: min(520px, 70dvh); overflow: auto; padding: 8px; border-radius: var(--radius-card); border: 1px solid var(--line);
   background: var(--surface); box-shadow: var(--shadow-lg);
 }

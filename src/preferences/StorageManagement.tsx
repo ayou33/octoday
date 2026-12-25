@@ -204,7 +204,7 @@ function ProjectUsage({ projects, error }: { projects?: ProjectStorageReport['pr
     <ErrorLine text={error} />
     {projects && (projects.length ? <>
       <p className="caption">{tr('preferences.usageEstimateHint')}</p>
-      <div className="storage-projects"><table aria-label={tr('preferences.taskStorageByProject')}>
+      <div className="storage-projects"><table className="table-compact" aria-label={tr('preferences.taskStorageByProject')}>
         <thead><tr><th>{tr('projects.project')}</th><th>{tr('tasks.history')}</th><th>{tr('preferences.executionLogs')}</th><th>{tr('preferences.images')}</th><th>{tr('preferences.diffSize')}</th><th>{tr('preferences.total')}</th></tr></thead>
         <tbody>{projects.map(row => <tr key={row.id}><th scope="row">{row.name} · {row.tasks} {tr('experiences.items')}</th>
           {columns.map(key => <td key={key}>{formatBytes(row[key])}</td>)}</tr>)}</tbody>

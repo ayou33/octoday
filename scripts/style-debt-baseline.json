@@ -25,18 +25,8 @@
     }
   },
   "rawZIndex": {
-    "total": 33,
-    "files": {
-      "server/collaboration/guest-styles.ts": 3,
-      "src/config/engine-mcp.css": 2,
-      "src/styles/help.css": 1,
-      "src/styles/layout.css": 4,
-      "src/styles/plans.css": 3,
-      "src/styles/responsive.css": 4,
-      "src/styles/run.css": 9,
-      "src/styles/task-notifications.css": 1,
-      "src/styles/views.css": 6
-    }
+    "total": 0,
+    "files": {}
   },
   "unusedCustomProperties": []
 }

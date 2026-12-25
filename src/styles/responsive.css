@@ -42,7 +42,7 @@
     background-image: none;
   }
   .sidebar {
-    z-index: 20;
+    z-index: var(--z-chrome);
     padding: 10px 12px;
     background-image: linear-gradient(180deg, var(--surface), var(--surface-2));
     border-right: 0;
@@ -53,7 +53,7 @@
   .sidebar-footer, .nav-label, .nav-chevron { display: none; }
   .topbar { display: contents; }
   .topbar .crumbs, .topbar .plan-brief, .topbar .plan-brief-fallback { display: none; }
-  .topbar-actions { position: fixed; z-index: 21; top: 8px; right: 12px; }
+  .topbar-actions { position: fixed; z-index: var(--z-chrome-front); top: 8px; right: 12px; }
   .sidebar nav { flex: none; flex-direction: row; gap: 4px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
   .nav-main, .workbench-links, .nav-support { display: contents; }
   .nav-config-links:not([hidden]) { display: flex; gap: 4px; margin: 0; padding-inline: 4px; border-inline: 1px solid var(--line); }
@@ -71,7 +71,7 @@
   .run-stages .run-stage { width: auto; min-width: 128px; border-radius: var(--radius-sm); }
   .run-output-column { gap: 8px; }
   .section-heading, .run-heading { align-items: flex-start; margin-bottom: 16px; }
-  .main-content.preferences-main > .section-heading { margin-bottom: 0; }
+  .preferences-main > .section-heading + * { margin-top: 16px; }
   .section-heading h1, .run-heading h1 { font-size: 24px; }
   .section-heading p { font-size: var(--text-base); }
   .panel-header, .list-row, .missing-engines > summary, .collab-request-group { padding-inline: 14px; }
@@ -85,7 +85,7 @@
     position: fixed;
     inset-inline: 12px;
     bottom: 12px;
-    z-index: 4;
+    z-index: var(--z-sticky);
     margin: 0;
     padding: 8px;
     background: var(--surface);
@@ -97,7 +97,7 @@
   .run-interactions--approval {
     position: sticky;
     bottom: 8px;
-    z-index: 4;
+    z-index: var(--z-sticky);
     max-height: 55dvh;
     overflow: auto;
     overscroll-behavior: contain;

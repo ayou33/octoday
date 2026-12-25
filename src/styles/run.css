@@ -178,7 +178,7 @@
 .run-guidance-tooltip {
   display: none;
   position: absolute;
-  z-index: 2;
+  z-index: var(--z-tooltip);
   inset-inline-end: 0;
   bottom: calc(100% + 6px);
   width: max-content;
@@ -233,7 +233,7 @@
 .run-exec-tooltip {
   display: none;
   position: absolute;
-  z-index: 3;
+  z-index: var(--z-tooltip);
   inset-inline-start: 0;
   top: calc(100% + 6px);
   width: max-content;

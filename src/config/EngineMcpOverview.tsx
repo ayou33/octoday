@@ -120,7 +120,7 @@ export function EngineMcpOverview({ path, projects, open }: Props) {
       }) : notice || tr(busy ? 'config.mcpChecking' : 'config.mcpCached')}
     </div>
     <div className="mcp-matrix">
-      <table aria-label={tr('config.mcpOverview')}>
+      <table className="table-compact" aria-label={tr('config.mcpOverview')}>
         <thead><tr>
           <th>{tr('projects.project')}</th><th>{tr('config.mcpTrust')}</th>
           {columns.length ? columns.map(id => <th key={id}>{id}</th>) : <th>{tr('config.mcpServices')}</th>}
