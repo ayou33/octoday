@@ -133,12 +133,12 @@ export function ExecutorOptions({ catalog, purpose = 'execution' }: { catalog: C
   </>
 }
 
-export function Check({ checked, onChange, children, detail, disabled, soft }: {
-  checked: boolean; onChange: (value: boolean) => void; children: ReactNode; detail?: string; disabled?: boolean; soft?: boolean
+export function Check({ checked, onChange, children, detail, disabled }: {
+  checked: boolean; onChange: (value: boolean) => void; children: ReactNode; detail?: string; disabled?: boolean
 }) {
   const detailId = useId()
-  const checkbox = <label className={soft ? 'checkbox check-soft' : 'checkbox'}><input type="checkbox" checked={checked} disabled={disabled} aria-describedby={detail ? detailId : undefined}
-    onChange={event => onChange(event.target.checked)} />{soft && <svg className="check-soft-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 8.3 2.5 2.5L12 5.3"/></svg>}{soft ? <span>{children}</span> : children}</label>
+  const checkbox = <label className="checkbox"><input type="checkbox" checked={checked} disabled={disabled} aria-describedby={detail ? detailId : undefined}
+    onChange={event => onChange(event.target.checked)} />{children}</label>
   return detail ? <div className="field">{checkbox}<small id={detailId}>{detail}</small></div> : checkbox
 }
 

@@ -161,7 +161,14 @@ select.iteration.single { cursor: default; }
   border: 0; border-radius: inherit; cursor: pointer;
 }
 .check { display: flex; align-items: flex-start; gap: 9px; color: var(--muted); font-size: var(--text-md); line-height: var(--leading-ui); cursor: pointer; }
-.check input { flex: none; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--brand); }
+.check input {
+  appearance: none; flex: none; width: 16px; height: 16px; margin: 3px 0 0; padding: 0;
+  border: 1px solid var(--muted-2); border-radius: var(--radius-check); background-color: var(--surface);
+  background-position: center; background-repeat: no-repeat; background-size: 12px 12px; cursor: pointer;
+}
+.check input:checked { background-color: var(--brand-600); border-color: var(--brand-600); background-image: var(--checkbox-check); }
+.check input:focus-visible { outline: 2px solid var(--focus-outline); outline-offset: 2px; }
+@media (forced-colors: active) { .check input { appearance: auto; background-image: none; } }
 .more {
   min-width: 0; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-card);
   transition: border-color .16s, box-shadow .16s, background .16s;

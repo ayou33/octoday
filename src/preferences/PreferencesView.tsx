@@ -103,7 +103,7 @@ export function PreferencesView({ preferences, catalog, onSave }: {
             <Field label={tr('preferences.recentTasksToShow')} detail={tr('preferences.projectAndIterationPagesShow5')}><input type="number" required min={1} max={30} step={1} disabled={busy}
               value={Number.isNaN(draft.recentTaskLimit) ? '' : draft.recentTaskLimit} onChange={event => edit({ recentTaskLimit: event.target.valueAsNumber })} /></Field>
           </div>
-          <Check soft checked={draft.followOutput} onChange={followOutput => { if (!busy) edit({ followOutput }) }}>{tr('preferences.followOutput')}</Check>
+          <Check checked={draft.followOutput} onChange={followOutput => { if (!busy) edit({ followOutput }) }}>{tr('preferences.followOutput')}</Check>
         </div>
       </section>
       <ErrorLine text={error} />

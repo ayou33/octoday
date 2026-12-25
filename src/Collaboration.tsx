@@ -159,7 +159,7 @@ export function CollaborationService({owner,catalog}:{owner:CollaborationOwnerSt
       <div className="collab-service-controls">
         {data && <>
           <span className="collab-auto-start-group">
-            <label className="collab-auto-start check-soft">
+            <label className="checkbox collab-auto-start">
               <input type="checkbox" checked={autoStartDraft??data.autoStart} disabled={busy||data.protected} onChange={e=>{
                 const enabled=e.target.checked
                 setAutoStartDraft(enabled)
@@ -167,7 +167,6 @@ export function CollaborationService({owner,catalog}:{owner:CollaborationOwnerSt
                 const config=data.lastConfig?data.lastConfig:f?{host:String(f.get('host')??''),port:Number(f.get('port')),dns:String(f.get('dns')??'')}:undefined
                 void act('autoStart',{enabled,...config}).finally(()=>setAutoStartDraft(undefined))
               }}/>
-              <svg className="check-soft-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 8.3 2.5 2.5L12 5.3"/></svg>
               <span>{t('autoStart')}</span>
             </label>
             <span className="collab-auto-start-info" onMouseEnter={()=>setAutoStartTip(true)} onMouseLeave={()=>setAutoStartTip(false)}

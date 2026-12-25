@@ -124,6 +124,16 @@ test('按钮字重统一与 Todo 刷新/主按钮样式不被覆盖', () => {
   assert.match(todos, /\.todos-button\.primary \{[^}]*linear-gradient\(180deg, var\(--primary-1\), var\(--primary-2\)\)/)
 })
 
+test('全站复选框统一为 input 自绘样式，无 check-soft 变体残留', () => {
+  const layout = readFileSync(resolve(root, 'src/styles/layout.css'), 'utf8')
+  assert.ok(!layout.includes('.check-soft'), 'layout.css 不应保留 .check-soft')
+  assert.match(layout, /input\[type=checkbox\] \{[^}]*appearance: none;[^}]*border-radius: var\(--radius-check\);/)
+  assert.match(layout, /input\[type=checkbox\]:checked \{[^}]*background-image: var\(--checkbox-check\);/)
+  assert.match(layout, /@media \(forced-colors: active\) \{\s*input\[type=checkbox\] \{ appearance: auto; background-image: none; \}/)
+  const ui = readFileSync(resolve(root, 'src/components/ui.tsx'), 'utf8')
+  assert.ok(!ui.includes('check-soft'), 'Check 组件不应再渲染 check-soft SVG 变体')
+})
+
 test('访客页复用主 Token 色板且无原生弹窗', () => {
   for (const alias of ['--bg: var(--canvas);', '--brand: var(--brand-ink);', '--brand-soft: var(--brand-tint);', '--scrim: var(--overlay);']) {
     assert.ok(guestCss.includes(alias), alias)
