@@ -11,7 +11,7 @@ import { DisclosureSummary, ErrorLine, ExecutorOptions, message } from './compon
 import { tr } from './i18n/index.ts'
 import type labels from './i18n/zh-CN/collaboration.ts'
 
-const t=(key:Exclude<keyof typeof labels,'guestFacts'|'attemptLabel'>)=>tr(`collaboration.${key}`)
+const t=(key:Exclude<keyof typeof labels,'guestFacts'|'attemptLabel'|'stateChip'>)=>tr(`collaboration.${key}`)
 const sourceTone:Record<string,string>={external:'info',owner:'ok',unknown:'warn'}
 type Row=CollaborationStatusData['requests'][number]
 type Result={token?:string;preview?:PreparedReviewPlan['preview']}

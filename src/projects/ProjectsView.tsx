@@ -1,4 +1,4 @@
-import { CollaborationSettingsButton, IterationCollaboration, IterationPanelTabs, IterationRequests, iterationPanelTab, useIterationCollaboration } from '../Collaboration.tsx'
+import { CollaborationSettingsButton, CollaborationStatusChip, IterationCollaboration, IterationPanelTabs, IterationRequests, iterationPanelTab, useIterationCollaboration } from '../Collaboration.tsx'
 import { factLabels, factDescriptions, elementTypeHints, projectFields, planStatusLabels, categoryGroups, categoryLabels } from '../i18n/labels.ts'
 import { tr } from '../i18n/index.ts'
 import { TaskQuality } from '../experiences/TaskQuality.tsx'
@@ -278,6 +278,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
           {iteration ? <IterationSummary refresh={refresh}
             iteration={iteration} projectArchived={projectArchived} frozen={frozen}
             iterationBusy={iterationBusy} today={today} taskActions={taskActions}
+            collaborationStatus={<CollaborationStatusChip owner={collaboration} />}
             collaborationAction={<CollaborationSettingsButton owner={collaboration} />}
             onBack={() => select(project.id)} onChangeIteration={changeIteration}
             onEdit={() => setIterationEdit(iteration)}

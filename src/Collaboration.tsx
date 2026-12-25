@@ -15,7 +15,7 @@ import type guest from './i18n/zh-CN/guest.ts'
 
 export type CollaborationStatus = CollaborationStatusData
 type Result = { link?:string; expiresAt:number; token?:string; preview?:PreparedReviewPlan['preview']; deleted?:'removed'|'anonymized' }
-const t = (key:Exclude<keyof typeof labels,'guestFacts'|'attemptLabel'>) => tr(`collaboration.${key}`)
+const t = (key:Exclude<keyof typeof labels,'guestFacts'|'attemptLabel'|'stateChip'>) => tr(`collaboration.${key}`)
 const statusLabel = (key:string) => tr(`guest.${(key==='needs_info'?'needsInfo':phaseKey(key as ProgressState)) as Exclude<keyof typeof guest,'updated'|'round'>}`)
 export const lastSeen = (at:number) => dateTime(new Date(at).toISOString())
 
@@ -123,14 +123,27 @@ export function useIterationCollaboration({iterationId,refresh}:{iterationId?:st
 }
 export type IterationCollaborationState = ReturnType<typeof useIterationCollaboration>
 
-export function CollaborationSettingsButton({owner}:{owner:IterationCollaborationState}) {
+function collaborationState(owner:IterationCollaborationState) {
   const open=!!owner.data?.iterations[0]?.open
   const running=!!owner.data?.url
   const state=open?(running?'active':'no-service'):(running?'can-open':'unavailable')
   const status=state==='active'?t('stateActive'):state==='no-service'?t('stateNoService'):state==='can-open'?t('stateCanOpen'):t('stateUnavailable')
+  return {state,status}
+}
+
+export function CollaborationSettingsButton({owner}:{owner:IterationCollaborationState}) {
+  const {state,status}=collaborationState(owner)
   const label=t('settings')+' · '+status
   return <button type="button" className="icon-button collab-settings-button" data-state={state}
-    aria-label={label} title={label} onClick={owner.openSettings}><Users size={15} aria-hidden="true"/><span>{status}</span></button>
+    aria-label={label} title={label} onClick={owner.openSettings}><Users size={15} aria-hidden="true"/></button>
+}
+
+export function CollaborationStatusChip({owner}:{owner:IterationCollaborationState}) {
+  const {state,status}=collaborationState(owner)
+  const tone=state==='active'?' ok':state==='can-open'?' info':''
+  const label=t('settings')+' · '+status
+  return <span className={`chip collab-status-chip${tone}`} data-state={state} title={label}>
+    <Users size={12} aria-hidden="true"/>{tr('collaboration.stateChip',{status})}</span>
 }
 
 export function ConfirmPanel({text,label,busy,onConfirm,onCancel}:{text:string;label:string;busy:boolean;onConfirm:()=>unknown;onCancel:()=>void}) {

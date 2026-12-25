@@ -1587,28 +1587,10 @@ details.prompt-template-preview pre {
 .directory-entry small { display: block; color: var(--muted); font-size: 11px; }
 
 /* Iteration collaboration */
-.collab-settings-button {
-  min-width: 0; height: var(--control-xs); min-height: var(--control-xs); padding: 0 9px; gap: 5px;
-  color: var(--muted); font-size: var(--text-xs); line-height: var(--leading-solid); white-space: nowrap;
-  background: transparent; border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
-  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
-}
-.collab-settings-button > svg { flex: none; }
-@media (hover: hover) {
-  .collab-settings-button:hover:not(:disabled) { color: var(--ink-2); background: var(--surface-3); border-color: var(--line-strong); }
-}
-.collab-settings-button[data-state="can-open"] { color: var(--brand-500); border-color: var(--brand-500); }
-@media (hover: hover) {
-  .collab-settings-button[data-state="can-open"]:hover:not(:disabled) { color: var(--brand-500); background: var(--brand-tint); border-color: var(--brand-500); }
-}
-.collab-settings-button[data-state="no-service"] { color: var(--alert); border-color: var(--orange); }
-@media (hover: hover) {
-  .collab-settings-button[data-state="no-service"]:hover:not(:disabled) { color: var(--alert); background: var(--orange-soft); border-color: var(--orange); }
-}
-.collab-settings-button[data-state="active"] { color: var(--ok); border-color: var(--ok); }
-@media (hover: hover) {
-  .collab-settings-button[data-state="active"]:hover:not(:disabled) { color: var(--ok); background: var(--ok-soft); border-color: var(--ok); }
-}
+.collab-status-chip { flex: none; }
+.collab-status-chip > svg { flex: none; }
+.collab-status-chip[data-state="no-service"] { --st-soft: var(--orange-soft); --st-ink: var(--alert); }
+.collab-status-chip[data-state="no-service"] > svg { color: var(--orange); }
 .collaboration { min-width: 0; overflow-wrap: anywhere; }
 .collaboration pre {
   max-height: 40vh;

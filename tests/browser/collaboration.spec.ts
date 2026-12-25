@@ -336,18 +336,21 @@ test('独立 HTTPS 协作者提交、修改与本机处理', async t => {
   assert.ok(await settings.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   await owner.keyboard.press('Escape')
   assert.deepEqual(await owner.locator('.iteration-summary .item-actions .icon-button').evaluateAll(els=>els.map(el=>el.getAttribute('title'))),['协作设置 · 已开启','编辑','归档迭代','删除'])
-  const activeIcon=owner.locator('.iteration-summary .item-actions .icon-button[data-state="active"]')
-  assert.equal(await activeIcon.count(),1)
+  const activeChip=owner.locator('.iteration-summary .collab-status-chip[data-state="active"]')
+  assert.equal(await activeChip.count(),1)
   await owner.waitForTimeout(200)
-  assert.deepEqual(await activeIcon.evaluate(el=>{
-    const probe=document.createElement('span')
-    probe.style.color='var(--ok)'
-    document.body.append(probe)
-    const ok=getComputedStyle(probe).color
-    probe.remove()
+  assert.deepEqual(await activeChip.evaluate(el=>{
+    const probe=(name:string)=>{
+      const span=document.createElement('span')
+      span.style.color='var('+name+')'
+      document.body.append(span)
+      const color=getComputedStyle(span).color
+      span.remove()
+      return color
+    }
     const style=getComputedStyle(el)
-    return [el.textContent,style.color===ok,style.borderTopColor===ok]
-  }),['已开启',true,true])
+    return [el.textContent,style.color===probe('--ok'),style.backgroundColor===probe('--ok-soft'),!!el.querySelector('svg')]
+  }),['协作 · 已开启',true,true,true])
   await owner.goto(app.baseUrl+'/#/collaboration?tab=guests')
   await guestRow.getByRole('button',{name:'全局停用'}).click()
   await guestRow.getByRole('button',{name:'确认停用'}).click()
@@ -460,7 +463,7 @@ test('独立 HTTPS 协作者提交、修改与本机处理', async t => {
   assert.ok(tipBox&&tipBox.x>=0&&tipBox.x+tipBox.width<=375)
 })
 
-test('协作设置按钮按服务与迭代开放状态显示，服务未开启时禁止新开放',async t=>{
+test('协作状态标签与协作设置图标按服务与迭代开放状态显示，服务未开启时禁止新开放',async t=>{
   const {h,app,browser}=await browserHarness(t)
   const project=await app.api<Project>('/config/projects','POST',{name:'状态项目',directory:h.project})
   const it=await app.api<Iteration>('/config/iterations','POST',{projectId:project.id,name:'状态迭代'})
@@ -479,26 +482,43 @@ test('协作设置按钮按服务与迭代开放状态显示，服务未开启�
     await page.locator('.iteration-summary').waitFor()
   }
   const icon=page.locator('.iteration-summary .item-actions .collab-settings-button')
-  const state=()=>icon.evaluate(el=>{
-    const sibling=el.nextElementSibling as HTMLElement
-    const probe=(name:string)=>{
-      const span=document.createElement('span')
-      span.style.color='var('+name+')'
-      document.body.append(span)
-      const color=getComputedStyle(span).color
-      span.remove()
-      return color
-    }
-    const style=getComputedStyle(el)
-    return {state:el.getAttribute('data-state'),text:el.textContent,color:style.color,border:style.borderTopColor,
-      sameAsIcon:style.color===getComputedStyle(sibling).color,brand:probe('--brand-500'),ok:probe('--ok'),orange:probe('--orange'),alert:probe('--alert')}
+  const chip=page.locator('.iteration-summary .collab-status-chip')
+  const state=async()=>({
+    icon:await icon.evaluate(el=>{
+      const sibling=el.nextElementSibling as HTMLElement
+      const box=el.getBoundingClientRect(), siblingBox=sibling.getBoundingClientRect()
+      const style=getComputedStyle(el), siblingStyle=getComputedStyle(sibling)
+      return {state:el.getAttribute('data-state'),title:el.getAttribute('title'),label:el.getAttribute('aria-label'),text:el.textContent,
+        sameColor:style.color===siblingStyle.color,sameBorder:style.borderTopWidth===siblingStyle.borderTopWidth,
+        sameHeight:Math.round(box.height)===Math.round(siblingBox.height),sameWidth:Math.round(box.width)===Math.round(siblingBox.width)}
+    }),
+    chip:await chip.evaluate(el=>{
+      const probe=(name:string)=>{
+        const span=document.createElement('span')
+        span.style.color='var('+name+')'
+        document.body.append(span)
+        const color=getComputedStyle(span).color
+        span.remove()
+        return color
+      }
+      const style=getComputedStyle(el), icon=el.querySelector('svg')
+      return {state:el.getAttribute('data-state'),text:el.textContent,title:el.getAttribute('title'),
+        isChip:el.classList.contains('chip'),hasIcon:!!icon,
+        color:style.color,iconColor:icon?getComputedStyle(icon).color:'',
+        ink3:probe('--ink-3'),info:probe('--info'),alert:probe('--alert'),orange:probe('--orange'),ok:probe('--ok')}
+    })
   })
   await load()
+  assert.deepEqual(await page.locator('.iteration-summary .project-info > .action-row').evaluate(el=>[...el.children].map(child=>
+    child.matches('h2')?'title':child.querySelector('.plan-status-control')?'plan':child.matches('.collab-status-chip')?'collab':child.matches('.chip')?'active':'other')),['title','plan','active','collab'])
   let current=await state()
-  assert.equal(current.state,'unavailable')
-  assert.equal(current.text,'不可用')
-  assert.equal(current.sameAsIcon,true)
-  assert.equal(await icon.getAttribute('title'),'协作设置 · 不可用')
+  assert.deepEqual(current.icon,{state:'unavailable',title:'协作设置 · 不可用',label:'协作设置 · 不可用',text:'',sameColor:true,sameBorder:true,sameHeight:true,sameWidth:true})
+  assert.equal(current.chip.state,'unavailable')
+  assert.equal(current.chip.text,'协作 · 不可用')
+  assert.equal(current.chip.title,'协作设置 · 不可用')
+  assert.equal(current.chip.isChip,true)
+  assert.equal(current.chip.hasIcon,true)
+  assert.equal(current.chip.color,current.chip.ink3)
   await assert.rejects(app.api('/collaboration/open','POST',{iterationId:it.id,title:'公开名称',description:''}),/409/)
   await icon.click()
   const initialDialog=page.getByRole('dialog',{name:'协作设置'})
@@ -507,33 +527,34 @@ test('协作设置按钮按服务与迭代开放状态显示，服务未开启�
 
   await app.api('/collaboration/start','POST',{iterationId:it.id,host:'127.0.0.1',port,dns:''})
   await load(true)
-  await page.locator('.collab-settings-button[data-state="can-open"]').waitFor()
+  await page.locator('.collab-status-chip[data-state="can-open"]').waitFor()
   assert.equal(await page.getByRole('tab',{name:'协作请求'}).count(),0)
   await page.waitForTimeout(200)
   current=await state()
-  assert.equal(current.text,'可开启')
-  assert.equal(current.color,current.brand)
-  assert.equal(current.border,current.brand)
-  assert.equal(await icon.getAttribute('title'),'协作设置 · 可开启')
+  assert.equal(current.icon.state,'can-open')
+  assert.equal(current.icon.title,'协作设置 · 可开启')
+  assert.equal(current.chip.text,'协作 · 可开启')
+  assert.equal(current.chip.color,current.chip.info)
 
   await app.api('/collaboration/open','POST',{iterationId:it.id,title:'公开名称',description:''})
   await load(true)
-  await page.locator('.collab-settings-button[data-state="active"]').waitFor()
+  await page.locator('.collab-status-chip[data-state="active"]').waitFor()
   await page.waitForTimeout(200)
   current=await state()
-  assert.equal(current.text,'已开启')
-  assert.equal(current.color,current.ok)
-  assert.equal(current.border,current.ok)
+  assert.equal(current.icon.state,'active')
+  assert.equal(current.chip.text,'协作 · 已开启')
+  assert.equal(current.chip.color,current.chip.ok)
 
   await app.api('/collaboration/stop','POST',{iterationId:it.id})
   await load(true)
-  await page.locator('.collab-settings-button[data-state="no-service"]').waitFor()
+  await page.locator('.collab-status-chip[data-state="no-service"]').waitFor()
   await page.waitForTimeout(200)
   current=await state()
-  assert.equal(current.text,'无服务')
-  assert.equal(current.color,current.alert)
-  assert.equal(current.border,current.orange)
-  assert.equal(await icon.getAttribute('title'),'协作设置 · 无服务')
+  assert.equal(current.icon.state,'no-service')
+  assert.equal(current.icon.title,'协作设置 · 无服务')
+  assert.equal(current.chip.text,'协作 · 无服务')
+  assert.equal(current.chip.color,current.chip.alert)
+  assert.equal(current.chip.iconColor,current.chip.orange)
   await icon.click()
   const stoppedDialog=page.getByRole('dialog',{name:'协作设置'})
   await stoppedDialog.getByText('服务已关闭，可在「系统设置 → 协作」中开启').waitFor()
@@ -544,8 +565,11 @@ test('协作设置按钮按服务与迭代开放状态显示，服务未开启�
   await openButton.waitFor()
   assert.ok(await openButton.isDisabled())
   await page.keyboard.press('Escape')
-  await page.locator('.collab-settings-button[data-state="unavailable"]').waitFor()
-  assert.equal((await state()).text,'不可用')
+  await page.locator('.collab-status-chip[data-state="unavailable"]').waitFor()
+  assert.equal((await state()).chip.text,'协作 · 不可用')
+  await page.setViewportSize({width:390,height:800})
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+  await chip.waitFor()
 })
 
 test('关联任务首次启动、反馈续改和新建关联任务入口',async t=>{

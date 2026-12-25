@@ -45,18 +45,20 @@ export function NewTaskActions({ create, readOnly, primary = false }: { create: 
   </div>
 }
 
-export function IterationSummary({ refresh, iteration, projectArchived, frozen, iterationBusy, today, taskActions, collaborationAction, onBack, onChangeIteration, onEdit, onDelete }: {
+export function IterationSummary({ refresh, iteration, projectArchived, frozen, iterationBusy, today, taskActions, collaborationStatus, collaborationAction, onBack, onChangeIteration, onEdit, onDelete }: {
   refresh: () => void; iteration: Iteration; projectArchived: boolean; frozen: boolean; iterationBusy: boolean; today: string
-  taskActions?: ReactNode; collaborationAction?: ReactNode; onBack: () => void; onChangeIteration: (item: Iteration, action: IterationAction) => Promise<void>
+  taskActions?: ReactNode; collaborationStatus?: ReactNode; collaborationAction?: ReactNode; onBack: () => void; onChangeIteration: (item: Iteration, action: IterationAction) => Promise<void>
   onEdit: () => void; onDelete: () => Promise<void>
 }) {
   const archived = !!iteration.archivedAt
   return <section className="panel project-summary iteration-summary"><div className="section-icon"><Milestone size={20} /></div><div className="project-info">
     <div className="action-row">
-      <h2>{iteration.name}</h2><span className="chip">{archived ? tr('projects.archivedSeparately') : projectArchived ? tr('projects.archivedWithProject') : iteration.active ? tr('projects.active') : tr('projects.inactive')}</span>
+      <h2>{iteration.name}</h2>
       {frozen ? <TaskScheduleStatus status={iteration.planStatus ?? iteration.schedule?.status ?? 'planned'} />
         : <PlanStatusControl kind="iterations" id={iteration.id} name={iteration.name}
           status={iteration.planStatus ?? iteration.schedule?.status ?? 'planned'} refresh={refresh} />}
+      <span className="chip">{archived ? tr('projects.archivedSeparately') : projectArchived ? tr('projects.archivedWithProject') : iteration.active ? tr('projects.active') : tr('projects.inactive')}</span>
+      {!frozen && collaborationStatus}
     </div>
     {iteration.schedule ? <ScheduleDates {...iteration.schedule}>
       {iteration.schedule.status !== 'done' && <ScheduleDeadline schedule={iteration.schedule} today={today} />}

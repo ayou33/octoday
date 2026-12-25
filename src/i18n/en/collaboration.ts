@@ -56,6 +56,7 @@ export default {
   stateCanOpen: "Can open",
   stateNoService: "No service",
   stateActive: "Enabled",
+  stateChip: "Collaboration · {{status}}",
   serviceSwitch: "Collaboration service",
   sharedIterations: "Collaboration iterations",
   noShared: "No shared iterations. Open an iteration and use the Collaboration settings icon beside its title.",

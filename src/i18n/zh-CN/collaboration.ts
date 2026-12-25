@@ -54,6 +54,7 @@ export default {
   stateCanOpen: "可开启",
   stateNoService: "无服务",
   stateActive: "已开启",
+  stateChip: "协作 · {{status}}",
   serviceSwitch: "协作服务",
   sharedIterations: "协作迭代",
   noShared: "暂无开放协作的迭代。进入迭代，点击标题右侧的「协作设置」图标开放。",
