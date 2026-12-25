@@ -4,9 +4,11 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { taskNotificationPath } from '../shared/task-notifications.ts'
 import type { TaskNotification } from '../shared/task-notifications.ts'
+import { createMacNotifierPreparer } from './macos-notifier.ts'
 
 type DesktopPayload = { title: string; body: string; url: string }
 type DesktopCommand = (program: string, args: string[], timeout?: number) => Promise<string>
+type MacAppPreparer = (command: DesktopCommand) => Promise<string | undefined>
 const exec = promisify(execFile)
 const macNotificationScript = `on run argv
   display notification (item 2 of argv) with title (item 1 of argv)
@@ -27,8 +29,20 @@ function openDesktopUrl(url: string) {
 const isMissing = (error: unknown) => (error as NodeJS.ErrnoException)?.code === 'ENOENT'
 const plainNotificationBody = (body: string) => body.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-async function macTaskNotification({ title, body, url }: DesktopPayload, command: DesktopCommand) {
-  try { await command('terminal-notifier', ['-title', title, '-message', body, '-open', url]) }
+async function macTaskNotification({ title, body, url }: DesktopPayload, command: DesktopCommand, prepareApp: MacAppPreparer) {
+  const args = ['-title', title, '-message', body, '-open', url]
+  const branded = await prepareApp(command).catch(error => {
+    console.error(`OctoDay macOS 通知图标准备失败，使用默认 terminal-notifier · ${(error as Error).message}`)
+    return undefined
+  })
+  if (branded) {
+    try { await command(branded, args); return }
+    catch (error) {
+      // A fresh branded bundle may not hold notification permission yet; keep delivery via terminal-notifier.
+      console.error(`OctoDay 专用通知未送达，回退 terminal-notifier · ${(error as NodeJS.ErrnoException).code ?? '执行失败'}`)
+    }
+  }
+  try { await command('terminal-notifier', args) }
   catch (error) {
     if (!isMissing(error)) throw error
     await command('/usr/bin/osascript', ['-e', macNotificationScript, '--', title, body])
@@ -73,15 +87,16 @@ function windowsTaskNotification(notice: DesktopPayload) {
   return new Promise<void>(resolve => { child.once('close', () => resolve()); child.unref() })
 }
 
-export function createDesktopNotifier(platform = process.platform, command: DesktopCommand = desktopCommand, openUrl = openDesktopUrl) {
+export function createDesktopNotifier(platform = process.platform, command: DesktopCommand = desktopCommand, openUrl = openDesktopUrl, prepareMacApp?: MacAppPreparer) {
   let linuxHelp: Promise<string> | undefined
+  const defaultPrepare: MacAppPreparer = prepareMacApp ?? (() => createMacNotifierPreparer({ command }))()
   return async (notice: TaskNotification, origin: string) => {
     const payload = { title: `OctoDay · ${notice.label}`,
       body: [notice.title, notice.stage].filter(Boolean).join(' · ').replaceAll('\0', '').slice(0, 180).toWellFormed(),
       url: new URL(taskNotificationPath(notice), origin).href }
     try {
       if (platform === 'win32') return await windowsTaskNotification(payload)
-      if (platform === 'darwin') return await macTaskNotification(payload, command)
+      if (platform === 'darwin') return await macTaskNotification(payload, command, defaultPrepare)
       if (platform !== 'linux') return
 
       linuxHelp ??= command('notify-send', ['--help']).catch(error => { linuxHelp = undefined; throw error })

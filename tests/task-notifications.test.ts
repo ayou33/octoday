@@ -102,19 +102,42 @@ const desktopNotice: TaskNotification = { id: 1, at: '', runId: 'task-1', title:
 const desktopOrigin = 'http://127.0.0.1:4317'
 const desktopTaskUrl = `${desktopOrigin}/#/runs/task-1?interaction=approve%3A1`
 
-test('macOS 优先使用可打开任务的通知程序，缺少时使用系统 AppleScript', async () => {
-  const calls: Array<[string, string[]]> = []
-  const installed = createDesktopNotifier('darwin', async (file, args) => { calls.push([file, args]); return '' })
-  await installed(desktopNotice, desktopOrigin)
-  assert.deepEqual(calls, [['terminal-notifier', ['-title', 'OctoDay · 等待授权', '-message', '--草稿 <代码> & 引号', '-open', desktopTaskUrl]]])
+test('macOS 优先使用带 OctoDay 图标的专用通知包，未授权或缺失时逐级回退', async () => {
+  const brandedBinary = '/cache/OctoDay.app/Contents/MacOS/terminal-notifier'
+  const titleArgs = ['-title', 'OctoDay · 等待授权', '-message', '--草稿 <代码> & 引号', '-open', desktopTaskUrl]
 
+  const brandedCalls: Array<[string, string[]]> = []
+  const branded = createDesktopNotifier('darwin', async (file, args) => { brandedCalls.push([file, args]); return '' },
+    undefined, async () => brandedBinary)
+  await branded(desktopNotice, desktopOrigin)
+  assert.deepEqual(brandedCalls, [[brandedBinary, titleArgs]])
+
+  // 专用通知包尚未获得通知权限时回退到 terminal-notifier 自身权限投递。
+  const fallbackCalls: string[] = []
+  const fallback = createDesktopNotifier('darwin', async (file) => {
+    fallbackCalls.push(file)
+    if (file === brandedBinary) throw Object.assign(new Error('not authorized'), { code: 3 })
+    return ''
+  }, undefined, async () => brandedBinary)
+  await fallback(desktopNotice, desktopOrigin)
+  assert.deepEqual(fallbackCalls, [brandedBinary, 'terminal-notifier'])
+
+  // 准备图标包失败时仍可走普通 terminal-notifier。
+  const prepareFailed: string[] = []
+  const preparedError = createDesktopNotifier('darwin', async (file, args) => { prepareFailed.push(file); return args.join() },
+    undefined, async () => { throw new Error('codesign failed') })
+  await preparedError(desktopNotice, desktopOrigin)
+  assert.deepEqual(prepareFailed, ['terminal-notifier'])
+
+  // 本机没有 terminal-notifier 时使用系统自带 AppleScript。
+  const calls: Array<[string, string[]]> = []
   const builtIn = createDesktopNotifier('darwin', async (file, args) => {
     if (file === 'terminal-notifier') throw Object.assign(new Error(), { code: 'ENOENT' })
     calls.push([file, args])
     return ''
-  })
+  }, undefined, async () => undefined)
   await builtIn(desktopNotice, desktopOrigin)
-  const [program, args] = calls[1]
+  const [program, args] = calls[0]
   assert.equal(program, '/usr/bin/osascript')
   assert.match(args[1], /display notification \(item 2 of argv\)/)
   assert.deepEqual(args.slice(2), ['--', 'OctoDay · 等待授权', '--草稿 <代码> & 引号'])

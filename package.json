@@ -14,6 +14,7 @@
     "octoday": "node scripts/octoday.mjs",
     "dev": "node scripts/dev.ts",
     "build": "tsc --noEmit && vite build",
+    "build:notifier-icon": "node scripts/build-notifier-icon.ts",
     "start": "node server/index.ts",
     "storage:compact": "node scripts/compact-storage.ts",
     "style:check": "node scripts/check-styles.ts",
