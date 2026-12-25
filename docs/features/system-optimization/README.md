@@ -70,22 +70,45 @@
 
 ### 样式系统收敛（2026-12-25）
 
-下列待办来自样式基线第 1–9 批收敛与全站回归报告（轻微项 M1–M8 已去重合并到对应主题），沿用[样式基线与回归矩阵](../../style-baseline.md)。完成后补充验证并移出本清单；当前 `pnpm style:check` 基线为 `colorLiterals 3`、`nonStandardFontSizes 8`、`nonStandardRadii 8`、`rawZIndex 33`、`unusedCustomProperties 0`。
+本节样式收敛任务已全部交付并移出待办清单（来源为样式基线第 1–9 批收敛与全站回归报告，轻微项 M1–M8 已去重合并到对应主题），验收与证据沿用[样式基线与回归矩阵](../../style-baseline.md)。当前最终 `pnpm style:check` 基线为 `colorLiterals 3`（访客装饰光晕/投影色值例外）、`nonStandardFontSizes 8`（平台防缩放/排版显示例外，逐项登记）、`nonStandardRadii 8`（像素级几何例外，逐项登记）、`rawZIndex 0`、`unusedCustomProperties 0`，外加字重与行高两条硬门禁（基线恒为 0）。
 
-已完成并移出本节：访客颜色共享来源、访客 3 处原生 `alert()` 替换（自定义 `role="alertdialog"` 错误弹窗）、字重/行高 Token 化与按钮字重统一（守卫见 `tests/style-baseline.test.ts`）、回归阻断 B1 与严重项 S1–S6，以及 ego-browser 实测发现的访客弹窗 `onclose`/`oncancel` 小写事件属性缺陷。当前验证记录：`pnpm build`、`pnpm style:check`、`pnpm test`（450/450）通过；`approval-position`/`todos`/`collaboration` 定向测试与 `/ego-browser` 隔离实例检查通过。尚未取得一次最终代码状态下完整无中断的全量浏览器套件通过记录，归入下方「全量回归收尾」。
+已完成并移出本节：访客颜色共享来源、访客 3 处原生 `alert()` 替换（自定义 `role="alertdialog"` 错误弹窗）、字重/行高 Token 化与按钮字重统一、回归阻断 B1 与严重项 S1–S6，以及 ego-browser 实测发现的访客弹窗 `onclose`/`oncancel` 小写事件属性缺陷。最终代码状态已取得一次完整无中断的全量浏览器套件通过记录（见下方收尾记录）。
 
-- [ ] 弹窗内部几何与确认框细节（含 M4）。核对 `TaskDialog`/`ContinueTaskDialog` 内部间距与卡片内边距；统一主 `ConfirmDialog` 与 Todo/访客确认框的初始焦点（如统一落取消按钮），为含删除目标名称的正文关联 `aria-describedby`，去掉访客确认框与 `<h2>` 重复的 `aria-label`，并参照主应用补访客 `html:has(dialog:modal)` 模态背景滚动锁。验收：常规与嵌套弹窗几何一致，键盘 Esc 后焦点合理。
-- [ ] 访客页组件收口。复核访客 `.btn`、输入框、卡片内部几何与控件在浅/深色及窄屏下的一致性（色板、字号/圆角/字重与阴影 Token 已共享主应用）。验收：`390/1280px` 与浅/深色下风格协调且无溢出。
-- [ ] 复选框形态统一（原 M5）。`ui.tsx` 的 `soft` 自定义框（`.check-soft`，仅 `PreferencesView.tsx` 与 `Collaboration.tsx` 使用）与原生 `accent-color` 复选框并存；明确单一默认形态或显式变体规范并统一尺寸对齐。验收：同类设置行外观一致，跨浏览器与高对比度下可用。
-- [ ] 表格规范（原 3D 表格项）。统一任务历史、MCP 矩阵、帮助表格、存储统计的表头/单元格内边距、对齐与紧凑密度变体，保留业务列宽。验收：相关页面在 `1440/1050/760/390px` 下无页面级横向溢出，浏览器测试通过。
-- [ ] 图标尺寸与线宽。将 TSX 中分散的 Lucide `size` 收敛到 `12/14/15/17/20` 档位并统一线宽与垂直对齐；需要时把图标 Token 登记回 `tokens.css` 并同步文档与基线。验收：关键按钮、状态和导航图标对齐一致。
-- [ ] 局部层级梳理。将剩余 33 处裸 `z-index` 按局部堆叠与全局浮层分类，全局浮层接入 `--z-*` Token，局部堆叠明确作用域或说明。验收：`pnpm style:check` 裸 `z-index` 下降，浮层无互相遮挡。
-- [ ] 响应式断点、短视口与触屏交互收口（含 B1 后续视觉间距）。合并近似断点（`980/940`、`700/640`、`600/560`、`540/520`、`460/420` 等），装饰性 hover 纳入 `@media (hover: hover)` 或 `.quiet-actions`；另微调 `390px` 短视口下 `.log-toolbar` 静置首帧首行文字与吸顶下缘略贴近的视觉间距（当前点击已可用）。验收：`1440/1050/760/560/390px` 回归通过，触屏无粘滞 hover 或不可见静默操作。
-- [ ] 视口高度与间距细节（原 M1、M2、M7）。`todos.css` 的 `.todos-centered` 与 `guest-styles.ts` 的 `body` 改用 `100dvh`；`.preferences-main` 标题间距去掉 `gap:16px` 叠加 `margin-bottom:8px`（`layout.css`、`responsive.css`）的双值耦合；复核 Todo 工具栏搜索框（34px）、开关（32px）、芯片（28px）同排高度层级。验收：桌面标题间距 24px、移动端 16px 保持不变。
-- [ ] 死样式与重复色值常量清理（原 M3、M6）。删除 `App.tsx` 已无样式的 `projects-main` 类、无引用的 `.run-overview-section-head`/`.recent-task-states`/`.task-delivery-row*`/`.collab-guest-list` 与未用 `.u-*`，合并 `run.css` 重复的 `.run-overview-page > .execution-records`；将 `src/preferences/theme.ts` 与 `public/theme-init.js` 中的 `#0e0f10/#f5f6f8` 与 `--canvas` 建立单一来源或一致性测试。验收：全局检索无引用残留，相关测试通过。
-- [ ] 主应用字号/圆角例外复核。逐项确认剩余 8 处非 Token 字号与 8 处非 Token 圆角是否作为平台/显示例外保留，或补语义 Token 替换。验收：在 `scripts/style-debt-baseline.json` 与 `docs/style-baseline.md` 给出明确结论。
-- [ ] 样式门禁规则收紧（原 M8）。修正 `scripts/check-styles.ts` 的 `isStandardRadius` 子串包含判断（避免 `var(--radius-*)` 混写裸值也放行），将单测已覆盖的字重/非几何行高规则纳入脚本或明确分工文档，并写明跨文件搬迁规则时的基线处理流程。验收：混写半径会被拒绝，基线文档与检查能力一致。
-- [ ] 全量回归收尾（含人工矩阵勾选）。完成上述项后执行 `pnpm build`、`pnpm style:check`、`pnpm test` 与一次完整无中断的全量浏览器回归（沿用指定浏览器工具），并由人工按 `docs/style-baseline.md` 的固定矩阵勾选浅/深色、多视口、Todo、访客、运行日志、计划/协作、配置/帮助/关于。验收：全部自动化与人工项有记录且勾选完成。
+2026-12-25 收敛批次补充已完成：
+
+- 死样式与重复色值常量清理（原 M3、M6）：删除 `projects-main`（`App.tsx`）、`.run-overview-section-head`、`.recent-task-states`、`.task-delivery-row*`、`.collab-guest-list` 以及 `utilities.css` 中 50 个无引用 `.u-*` 原子类（保留实际使用的 `.u-tabular` 与行为原语 `.quiet-actions`），合并 `.run-overview-page > .execution-records` 重复规则；`tests/style-baseline.test.ts` 新增 `theme.ts` 与 `public/theme-init.js` 的 meta `theme-color` 对 `--canvas` 浅色/深色一致性断言。
+- 样式门禁规则收紧（原 M8）：`scripts/check-styles.ts` 的 `isStandardRadius` 改为逐分量匹配（拒绝 `var(--radius-*)` 与裸值混写，放行 `0`/`50%`/`inherit` 及基于 `--radius-*` 的 `calc(...)`）；字重与非几何行高规则迁入 `check-styles.ts` 作为基线恒为 0 的硬门禁；`docs/style-baseline.md` 补充跨文件搬迁时的基线处理流程。
+
+本批验证记录：`pnpm style:check`（`colorLiterals 3`、`nonStandardFontSizes 8`、`nonStandardRadii 8`、`rawZIndex 33`、`unusedCustomProperties 0`，两条硬门禁均为 0）、`node --test tests/style-baseline.test.ts`（6/6）与 `pnpm build` 通过。
+
+2026-12-25 收敛批次 2 已完成：
+
+- 视口高度与间距细节（原 M1、M2、M7）：`.todos-centered` 与访客 `body` 改用 `100dvh`（全站已无 `100vh`）；`.preferences-main` 改为单一 `margin-top` 间距源（面板间 16px、标题后桌面 24px / 移动端 16px，不再叠加 `gap:16px + margin-bottom:8px`）；Todo 工具栏同排搜索框与开关按钮统一 `--control-md`（34px、同 y 坐标），第二行文档筛选芯片保留 `--control-xs`（28px）层级。
+- 主应用字号/圆角例外登记：剩余 8 处非 Token 字号与 8 处非 Token 圆角（6 条规则）逐项在 `docs/style-baseline.md` 登记理由，并在 `tests/style-baseline.test.ts` 用 `(file, property, value)` 精确签名锁定防等量偷换。
+- 复选框形态统一（原 M5，含协作页自启修复）：定位出协作页自启 `.check-soft` 漏 `.checkbox` 类导致 `display:block` 文字贴边、偏好页 `padding-top:16px` 使绝对定位 `.check-soft-icon` 漂移到框外、`--radius-xs` 6px 圆角与暗色低对比边框等问题；改为在 `input[type=checkbox]` 上纯 CSS 自绘（16×16、`--radius-check: 4px`、`--muted-2` 边框、`--brand-600` 选中底 + `--checkbox-check` / `--checkbox-dash` Token 图标、支持 `:indeterminate`、`forced-colors` 回退原生），删除 `.check-soft*` 样式与 `Check` 的 `soft` 属性，协作自启改用 `.checkbox collab-auto-start`（无手写 SVG），访客 `.check input` 同步同一形态。
+
+批次 2 验证记录：`pnpm build`、`pnpm style:check`、`node --test tests/style-baseline.test.ts`（8/8）、`node --test tests/feature-docs.test.ts` 通过；定向 Playwright 测试 `todos.spec.ts`、`preferences-view.spec.ts`、`collaboration.spec.ts` 共 5 项通过；`/ego-browser` 隔离实例实测协作自启框未选/已选（16×16、中心偏差 0px、间距 8px、浅/深色截图）与高对比度回退（`appearance: auto`）、偏好标题间距（桌面 24px / 390px 16px）、Todo 工具栏同排 34px/第二行芯片 28px。文案与操作步骤未变，无需同步应用内帮助。
+
+2026-12-25 收敛批次 3 已完成：
+
+- 局部层级梳理：`rawZIndex` 基线由 `33` 降至 **`0`**。全局壳层新增并使用 `--z-sticky: 4`、`--z-topbar: 6`、`--z-chrome: 20`、`--z-chrome-front: 21` Token；真正跨内容的浮层（顶栏通知下拉、新建任务下拉、运行指引/执行详情提示、要素卡片提示）改用 `--z-popover` / `--z-tooltip`；剩余组件内部局部堆叠仅保留裸整数 `-1` 至 `3`（门禁 `isStandardZIndex` 拒绝 `4` 及以上和 `-2` 及以下裸值，含单测），规则与局部范围写入 `docs/style-baseline.md`。
+- 表格规范：表头统一继承全局 `thead th`（`--weight-title` 650、`--text-xs`、`--surface-2`、`--muted`），移除 MCP 矩阵表头 `--weight-control` 与帮助表 `--weight-strong` 覆盖；`layout.css` 新增紧凑密度变体 `.table-compact`（`8px 10px`、首末外侧 `12px`）接入 MCP 矩阵与存储统计，帮助表格单元格同步 `8px 10px` 并用 `.help-table :is(th, td):last-child` 显式固定左对齐（不再依赖 CSS 导入顺序覆盖全局末列右对齐）；任务历史保留标准密度 `11px 14px` 与各业务列宽（`.history-col-*`）。
+
+批次 3 验证记录：`pnpm build`、`pnpm style:check`（`rawZIndex 0/0`，其余基线不变）、`tests/style-baseline.test.ts` 与 `tests/feature-docs.test.ts` 通过；定向 Playwright 测试 `task-history.spec.ts`、`storage-view.spec.ts`、`cursor-mcp-overview.spec.ts`、`navigation.spec.ts`（共 5 项）通过；`/ego-browser` 隔离实例实测帮助表格在 `1440/1050/760/390px` × 浅/深色下 `scrollWidth === clientWidth` 且表头字重 650、末列左对齐、内边距 `8px 10px`，窄屏 `.sidebar`（20）与 `.topbar-actions`（21）命中测试正确、通知下拉（`--z-popover`）展开后不被其他吸顶条遮挡。规范及帮助中的表格/交互描述未变，无需同步帮助正文。
+
+2026-12-25 收敛批次 4 已完成（合并原「弹窗 M4」与「访客组件收口」）：
+
+- 三端确认框统一：主 `ConfirmDialog`、Todo `ConfirmDeleteDialog`、访客 `confirmDialog` 初始焦点统一落取消按钮（主 `Dialog` 新增 `initialFocusRef` 支持，`ConfirmDialog` 提供 `describedBy` 关联 `.dialog-message` 正文；Todo 正文 `id="todos-confirm-desc"` 关联含待办标题的段落；访客去掉与 `<h2>` 重复的 `aria-label`，改用 `aria-labelledby`/`aria-describedby` 唯一 id）。修复关闭确认框后焦点丢到 `<body>` 的问题（关闭/卸载后在宏任务末尾仅当焦点仍在 `body` 时恢复触发按钮），三端 Esc 后焦点均回到触发控件。Todo 与访客补齐 `html:has(dialog:modal)` 背景滚动锁（`overflow: hidden; overscroll-behavior: none`）。
+- 弹窗内部几何：`TaskDialog` 的 `composer` 列内间距 `11px`→`12px`、滚动体 `padding-block` `14px`→`16px`，折叠配置卡内边距统一 `8px 12px`；窄屏（`≤759px`）移除把折叠卡压成半宽双列的规则（原 `370–759px` 下「补充本次任务信息」折行成 2 行而高度不齐），改为全宽单列卡片。`ContinueTaskDialog` 沿用标准 `.dialog-body`（`18px 20px` / 窄屏 `16px 14px`，列宽与水平内边距一致）。
+- 访客页组件收口：常规卡片内边距桌面 `20px` / 窄屏 `14px`（原 `24/22px` 与 `16px`）、卡片阴影对齐面板档 `--shadow-sm`；`.btn`、输入框高度接入 `--control-lg`（38px）、`.btn.sm` 接入 `--control-md`（34px）；按钮悬停边框 `--brand-500`、焦点环 `--focus-outline`、禁用态 `--disabled-opacity`，输入框聚焦边框 `--brand-500` 并补输入禁用态样式。
+
+批次 4 验证记录：`pnpm build`、`pnpm style:check`（基线无增加，`colorLiterals` 仍为 3 处装饰阴影/光晕例外）、`tests/style-baseline.test.ts`（11/11）与 `tests/feature-docs.test.ts`、`tests/i18n.test.ts` 通过；定向 Playwright 测试 `todos`、`collaboration`、`task-dialog`、`approval-position`、`plans`、`management-access` 共 13 项全部通过；三端真实 URL 实测 Esc 后焦点均回到触发按钮（`删除记忆` / `删除待办 焦点待办` / `退出`）；`/ego-browser` 实测 `TaskDialog` 窄屏折叠卡全宽同宽（331px = 选项列宽 331px，内边距 `8px 12px`）、访客常规卡片内边距 `20px`（1280px）/ `14px`（390px）、按钮与输入框高度均 38px、`390/1280px` × 浅/深色无横向溢出。文案与操作步骤未变，帮助无需同步。
+
+2026-12-25 图标收敛已完成：TSX 中 Lucide `size` 全部收敛到 `12/14/15/17/20` 档位（44 个 TSX 文件共 100 处偏差修正：`13→12/14/15` 按状态/元信息/按钮语境区分、`16→14/15`、`18→17`、`19→17`、`21/22/23→20`，含 `ProjectIcon` 非档位 `size`），移除全部 3 处非默认 `strokeWidth`（`1.8`/`1.65`）统一为 Lucide 默认 `2`，保留 `base.css` 全局 `svg { vertical-align: middle }` 与容器 flex/grid 居中；不另建 CSS `--icon-*` Token（理由已写入 `docs/style-baseline.md`）。`tests/style-baseline.test.ts` 新增 `size` 档位与非默认 `strokeWidth` 守卫。验证：`pnpm build`、`pnpm style:check`、守卫测试与 `preferences-view`/`projects`/`engines-view`/`task-notifications` 共 8 项浏览器测试通过；`/ego-browser` 实测侧栏导航图标 17px、中心偏差 0px、线宽 2，帮助区块图标 20px、线宽 2。
+
+2026-12-25 响应式断点与触屏收口已完成：合并近似断点 `980→940`、`900→940`、`700→640`、`600→560`、`520→540`（同步更新该处 `16px` 输入框字号例外的说明文字）、`420→460`；保留 `1100` 与 `760/759` 成对边界及 `370` 下限；`tests/style-baseline.test.ts` 禁止 6 个退役断点回潮。将无 `:focus` 配对且非 `.quiet-actions` 的 `:hover` 规则原地内嵌进 `@media (hover: hover)`（共新增 149 处媒体包裹，外加 3 处 `:is(:hover, :focus-*)` 揭示规则拆分为焦点分支留外 + hover 分支入内，不改动层叠顺序；`prefers-reduced-motion` / `forced-colors` / `print` 块内的规则保持不包），`.todos-item-actions` 补 `@media (hover: none)` 全透明可见；窄屏（`≤760px`）`.log-toolbar` 内顶距由 `10px` 微调到 `14px`。验证：全部静态守卫、`pnpm style:check`、`pnpm build` 通过；`/ego-browser` 在 8 个主页面 + Todo 页 × 16 档宽度（含全部合并间隙 `960/950/920/680/660/580/565/530/525/440/425`）扫描页面级横向溢出为 **0**；Playwright `hasTouch: true` 实测 `hover: none` 下 `.todos-item-actions` 与 `.quiet-actions` 图标透明度均为 `1`；访客页 `1280/1050/760/560/540/390` × 浅/深色 12 组无溢出、`prefers-reduced-motion` 下过渡时长 `0s`；定向 Playwright `tasks`（含 390×580 触屏用例）、`language`、`plans`、`preferences-view`、`collaboration` 共 13 项全部通过。
+
+2026-12-25 全量回归收尾已完成（本节样式待办清零）：最终代码与文档状态下，`pnpm build`、`pnpm style:check` 与样式/文档守卫测试全部通过；`pnpm test` 全量 **456/456** 通过（0 失败）；`pnpm test:browser` 完整无中断一次跑完 **74/74** 通过（0 失败、0 跳过、0 取消，退出码 0，耗时约 451s）；`docs/style-baseline.md` 固定矩阵已按 `/ego-browser` 实测结果逐项勾选（经用户授权），并辅以真实 HTTPS 访客页 Playwright 直连复核；临时验证进程与临时数据目录已按归属清理。验收范围内无剩余未验证样式项。
 
 ### 迭代协作第三批（持续推进）
 
