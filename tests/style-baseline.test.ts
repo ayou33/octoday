@@ -134,6 +134,19 @@ test('全站复选框统一为 input 自绘样式，无 check-soft 变体残留'
   assert.ok(!ui.includes('check-soft'), 'Check 组件不应再渲染 check-soft SVG 变体')
 })
 
+test('三端确认框初始焦点、aria 关联与模态滚动锁一致', () => {
+  const ui = readFileSync(resolve(root, 'src/components/ui.tsx'), 'utf8')
+  assert.match(ui, /initialFocusRef=\{cancelRef\}/)
+  assert.match(ui, /describedBy=\{description \? descriptionId : undefined\}/)
+  const todosMain = readFileSync(resolve(root, 'src/todos-page/main.tsx'), 'utf8')
+  assert.ok(todosMain.includes('aria-describedby="todos-confirm-desc"') && todosMain.includes('cancelRef.current?.focus'))
+  const todosCss = readFileSync(resolve(root, 'src/todos-page/todos.css'), 'utf8')
+  assert.ok(todosCss.includes('html:has(dialog:modal) { overflow: hidden;'))
+  assert.ok(guestCss.includes('html:has(dialog:modal) { overflow: hidden;'))
+  assert.ok(guestJs.includes("'aria-labelledby','guest-confirm-title-'") && guestJs.includes("'aria-describedby','guest-confirm-desc-'"))
+  assert.ok(!guestJs.includes("setAttribute('aria-label',t.confirmAction)"), '访客确认框不应保留与 h2 重复的 aria-label')
+})
+
 test('访客页复用主 Token 色板且无原生弹窗', () => {
   for (const alias of ['--bg: var(--canvas);', '--brand: var(--brand-ink);', '--brand-soft: var(--brand-tint);', '--scrim: var(--overlay);']) {
     assert.ok(guestCss.includes(alias), alias)

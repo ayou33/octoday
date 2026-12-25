@@ -254,6 +254,7 @@ input {
   overflow: visible;
 }
 .todos-confirm::backdrop { background: var(--overlay); backdrop-filter: blur(4px); }
+html:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; }
 .todos-confirm .todos-panel { padding: 20px; border-radius: var(--radius-xl); }
 .todos-confirm-body { display: grid; gap: 8px; }
 .todos-confirm-body h2 { margin: 0; color: var(--todo-ink); font-size: var(--text-2xl); font-weight: var(--weight-title); line-height: var(--leading-heading); }

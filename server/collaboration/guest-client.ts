@@ -77,14 +77,20 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
     input.multiple=true
     return input
   }
+  let confirmSeq=0
   function confirmDialog(message) {
     return new Promise(resolve=>{
+      const n=++confirmSeq
       const dialog=document.createElement('dialog')
       dialog.className='confirm-dialog'
-      dialog.setAttribute('aria-label',t.confirmAction)
+      const opener=document.activeElement
+      dialog.setAttribute('aria-labelledby','guest-confirm-title-'+n)
+      dialog.setAttribute('aria-describedby','guest-confirm-desc-'+n)
       const card=add(dialog,'div',null,'card')
-      add(card,'h2',t.confirmAction)
-      add(card,'p',message)
+      const heading=add(card,'h2',t.confirmAction)
+      heading.id='guest-confirm-title-'+n
+      const body=add(card,'p',message)
+      body.id='guest-confirm-desc-'+n
       const actions=add(card,'div',null,'actions end')
       let settled=false
       const finish=value=>{
@@ -92,6 +98,7 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
         settled=true
         if(dialog.open)dialog.close()
         dialog.remove()
+        setTimeout(()=>{if(opener&&opener.isConnected&&(!document.activeElement||document.activeElement===document.body))opener.focus({preventScroll:true})},0)
         resolve(value)
       }
       const cancel=add(actions,'button',t.cancelAction,'btn ghost sm')

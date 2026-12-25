@@ -86,20 +86,30 @@ function ConfirmDeleteDialog({ item, busy, onClose, onConfirm }: {
   item: ManualTodo; busy: boolean; onClose: () => void; onConfirm: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const [opener] = useState<HTMLElement | null>(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
-    return () => { dialog.close() }
+    cancelRef.current?.focus({ preventScroll: true })
+    return () => {
+      if (dialog.open) dialog.close()
+      if (opener instanceof HTMLElement) {
+        window.setTimeout(() => {
+          if (opener.isConnected && (!document.activeElement || document.activeElement === document.body)) opener.focus({ preventScroll: true })
+        }, 0)
+      }
+    }
   }, [])
-  return <dialog ref={ref} className="todos-confirm" aria-labelledby="todos-confirm-title"
+  return <dialog ref={ref} className="todos-confirm" aria-labelledby="todos-confirm-title" aria-describedby="todos-confirm-desc"
     onCancel={event => { event.preventDefault(); if (!busy) onClose() }}>
     <div className="todos-panel">
       <div className="todos-confirm-body">
         <h2 id="todos-confirm-title">{tr('todos.deleteAction')}</h2>
-        <p>{tr('todos.deleteConfirm', { title: item.title })}</p>
+        <p id="todos-confirm-desc">{tr('todos.deleteConfirm', { title: item.title })}</p>
       </div>
       <div className="todos-confirm-actions">
-        <button type="button" className="todos-button" disabled={busy} onClick={onClose}>{tr('common.cancel')}</button>
+        <button ref={cancelRef} type="button" className="todos-button" disabled={busy} onClick={onClose}>{tr('common.cancel')}</button>
         <button type="button" className="todos-button danger" disabled={busy} onClick={onConfirm}>
           {busy ? tr('common.submitting') : tr('common.deleteAction')}
         </button>

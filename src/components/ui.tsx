@@ -2,7 +2,7 @@ import { taskTypeDefinition, taskTypeGroups, taskTypes, statusLabels, approvalLa
 import { serverMessage } from '../i18n/server-errors.ts'
 import { currentLocale, tr } from '../i18n/index.ts'
 import { Children, cloneElement, isValidElement, useEffect, useId, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent, ReactNode, RefObject } from 'react'
 import { AlertCircle, ArrowUpRight, ChevronRight, CircleCheck, CircleDashed, CirclePause, CircleX, Clock, MessageSquare, ShieldCheck, Sparkles, Square, TriangleAlert, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -142,13 +142,18 @@ export function Check({ checked, onChange, children, detail, disabled }: {
   return detail ? <div className="field">{checkbox}<small id={detailId}>{detail}</small></div> : checkbox
 }
 
-export function Dialog({ title, note, onClose, children, wide, closeLabel = tr('common.close') }: { title: string; note?: string; onClose: () => void; children: ReactNode; wide?: boolean; closeLabel?: string }) {
+export function Dialog({ title, note, onClose, children, wide, closeLabel = tr('common.close'), describedBy, initialFocusRef }: {
+  title: string; note?: string; onClose: () => void; children: ReactNode; wide?: boolean; closeLabel?: string
+  describedBy?: string; initialFocusRef?: RefObject<HTMLElement | null>
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const ignoreCancel = useRef(false)
+  const [opener] = useState<HTMLElement | null>(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
+    initialFocusRef?.current?.focus({ preventScroll: true })
     // Chromium fires dialog `cancel` when a nested native file picker closes.
     let timer = 0
     const arm = () => {
@@ -174,9 +179,14 @@ export function Dialog({ title, note, onClose, children, wide, closeLabel = tr('
       window.clearTimeout(timer)
       dialog.removeEventListener('click', onActivate, true)
       window.removeEventListener('focus', disarm)
+      if (opener instanceof HTMLElement) {
+        window.setTimeout(() => {
+          if (opener.isConnected && (!document.activeElement || document.activeElement === document.body)) opener.focus({ preventScroll: true })
+        }, 0)
+      }
     }
   }, [])
-  return <dialog ref={ref} aria-labelledby={titleId} className={wide ? 'dialog dialog-wide' : 'dialog'} onCancel={event => {
+  return <dialog ref={ref} aria-labelledby={titleId} aria-describedby={describedBy} className={wide ? 'dialog dialog-wide' : 'dialog'} onCancel={event => {
     event.preventDefault()
     event.stopPropagation()
     if (ignoreCancel.current) {
@@ -203,10 +213,12 @@ export function ConfirmDialog({ title, description, confirmLabel, cancelLabel = 
   title: string; description?: ReactNode; confirmLabel?: string; cancelLabel?: string; danger?: boolean; busy?: boolean
   onConfirm: () => void; onClose: () => void
 }) {
-  return <Dialog title={title} onClose={() => { if (!busy) onClose() }}>
-    {description && <div className="dialog-body"><div className="dialog-message">{description}</div></div>}
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const descriptionId = useId()
+  return <Dialog title={title} onClose={() => { if (!busy) onClose() }} describedBy={description ? descriptionId : undefined} initialFocusRef={cancelRef}>
+    {description && <div className="dialog-body"><div className="dialog-message" id={descriptionId}>{description}</div></div>}
     <div className="dialog-footer">
-      <button type="button" className="button" disabled={busy} onClick={onClose}>{cancelLabel}</button>
+      <button ref={cancelRef} type="button" className="button" disabled={busy} onClick={onClose}>{cancelLabel}</button>
       <button type="button" className={`button ${danger ? 'danger' : 'primary'}`} disabled={busy} onClick={onConfirm}>
         {busy ? tr('common.submitting') : confirmLabel ?? tr('common.confirmAction')}
       </button>
