@@ -111,7 +111,7 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `POST /api/experiences/:id/fact` | 传入 `revision`、`name`、`text` 和可选的 `factKey`，将待确认业务事实转为同范围待确认要素，默认排除厂商 API |
 | `GET /api/experiences`、`GET /api/experiences/pending-count` | 读取记忆库，或读取待确认记忆数量，用于侧栏菜单标识 |
 | `POST /api/experiences/remember` | 手动添加项目记忆，或按来源任务、轮次和消息字段记录目标或结果。业务事实待确认，其他类型确认后启用 |
-| `GET/POST /api/runs`、`GET/PUT /api/runs/:id` | 列出、新建或保存任务，读取详情时已归档任务返回恢复所需概要。直接任务传入 `readOnly: true` 可启用只读并行，无法确认本机只读沙箱时预检返回警告，仍可执行。只读任务不支持流水线或自动验收 |
+| `GET/POST /api/runs`、`GET/PUT /api/runs/:id` | 列出、新建或保存任务，读取详情时已归档任务返回恢复所需概要。直接任务传入 `readOnly: true` 可启用只读并行，无法确认本机只读沙箱时预检返回警告，仍可执行。只读任务不支持流水线或自动验收。传入可选的 `strongIsolation: true` 显式要求操作系统级强隔离：当前没有执行器提供该能力，任务可保存待开始，但新建启动、开始、续改继承、重试与执行均以 409 `strong_isolation_unavailable` 阻止，预检列入 blockers；默认关闭，普通任务不受影响 |
 | `DELETE /api/runs/:id` | 删除尚未开始的任务（JSON 传当前 `revision`），或删除已归档会话（JSON 传 `archivedAt`；批量时用 `DELETE /api/runs` 与 `runs` 数组） |
 | `GET /api/runs/page`、`GET /api/runs/:id/related` | 分页读取任务记录和当前续改链 |
 | `GET /api/runs/recent-groups?projectId=…&iterationId=…&limit=…` | 按会话读取项目或迭代的最近任务。每组返回会话来源、范围内的最近任务和分支数。迭代可省略，默认返回 5 组 |

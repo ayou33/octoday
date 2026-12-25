@@ -173,6 +173,7 @@ export default {
   evidenceScope: "Acceptance evidence is outside the current project or iteration.",
   readonlyExecutor: "Select a read-only executor that supports tasks.",
   readonlySettings: "Read-only tasks cannot use pipelines, automatic acceptance, write switching or extra resources.",
+  strongIsolationUnavailable: "No executor currently provides OS-level strong isolation, so tasks marked Strong isolation cannot start. Clear the mark to run as an ordinary task.",
   projectMaterialsDeleted: "Cannot read current materials because the project was deleted.",
   iterationMaterialsDeleted: "Cannot read current materials because the iteration was deleted.",
   deliveryRequired: "Enter a delivery date.",

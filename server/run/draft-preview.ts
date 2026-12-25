@@ -22,7 +22,7 @@ export async function previewDraft(store: Store, preferences: Preferences, origi
   const collaboration = saved?.collaboration ??
     (input.continuation && store.getRun(input.continuation.parentId)?.collaboration)
   const run: Run = {
-    id: input.requestId, readOnly: input.readOnly, title: input.title || defaultTaskTitle(input.goal), hasCustomTitle: !!input.title,
+    id: input.requestId, readOnly: input.readOnly, strongIsolation: input.strongIsolation, title: input.title || defaultTaskTitle(input.goal), hasCustomTitle: !!input.title,
     goal: input.goal, collaboration, instructionSnapshot: collaboration ? (saved && await reviewedSnapshot(store,saved,input.goal,input.goalImages)) : taskInstructionSnapshot(store, project, input.goal, skills, stages, input.apiFiles, input.goalImages),
     goalImages: input.goalImages, brief: input.brief, details: input.details, reviewItems: input.reviewItems, approvalMode: input.approvalMode,
     apiFiles: input.apiFiles, apiExcluded: input.apiExcluded, extraResourceIds: input.extraResourceIds,

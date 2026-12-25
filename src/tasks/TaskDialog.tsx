@@ -2,6 +2,7 @@ import { projectFields, taskFields, taskTypeDefinition } from '../i18n/labels.ts
 import { pipelineLabel } from '../i18n/catalog.ts'
 import { tr } from '../i18n/index.ts'
 import { preferredReadOnlyEngine, readOnlyOptions, readOnlyWarning } from '../i18n/read-only.ts'
+import { providesStrongIsolation } from '../../shared/strong-isolation.ts'
 import { reviewSuggestions } from '../../shared/review-suggestions.ts'
 import { DraftContextPreview } from './DraftContextPreview.tsx'
 import { draftPrefix, restoreText } from './task-draft.ts'
@@ -39,7 +40,7 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
   const [form, setForm] = useState<Dispatch>(() => ({ requestId: run?.id ?? crypto.randomUUID(), projectId: project.id,
     iterationId: defaultIteration?.id ?? (chooseProjectScope ? null : undefined), brief: run?.brief ?? '',
     workspaceDirectory, title: run && explicitTaskTitle(run), dueDate: run?.dueDate, planStartDate: run?.taskPlan?.startDate ?? run?.dueDate,
-    details: run?.details, readOnly: run?.readOnly, approvalMode: run?.readOnly ? undefined : run?.approvalMode, engineId: hasExecutor(catalog, preferredEngine) ? preferredEngine : '',
+    details: run?.details, readOnly: run?.readOnly, strongIsolation: run?.strongIsolation, approvalMode: run?.readOnly ? undefined : run?.approvalMode, engineId: hasExecutor(catalog, preferredEngine) ? preferredEngine : '',
     apiFiles: run?.apiFiles, apiExcluded: run?.apiExcluded, extraResourceIds: run?.extraResourceIds, acceptance: run?.stages[0]?.acceptance,
     templateId: run?.templateId ?? catalog.templates.find(template => template.name === run?.templateName)?.id }))
   const [type, setType] = useState<string>(run ? knownType || (run.taskType ? 'custom' : '') : preferences.defaultTaskType)
@@ -71,9 +72,9 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
   }
   const execution = readOnly ? {
     readOnly: true, engineId: readEngine?.id ?? '', templateId: undefined, acceptance: undefined,
-    approvalMode: 'auto-deny' as const, extraResourceIds: undefined,
+    approvalMode: 'auto-deny' as const, extraResourceIds: undefined, strongIsolation: form.strongIsolation,
   } : { readOnly: false, engineId: form.engineId, templateId: form.templateId, acceptance: form.acceptance,
-    approvalMode: form.approvalMode, extraResourceIds: form.extraResourceIds }
+    approvalMode: form.approvalMode, extraResourceIds: form.extraResourceIds, strongIsolation: form.strongIsolation }
   const displayedEngine = readOnly ? readEngine : choices.find(({ engine }) => engine.id === execution.engineId)?.engine
   const executorLabel = displayedEngine?.name ?? (readOnly ? tr('tasks.chooseAnExecutor') : tr('tasks.chooseAutomatically'))
   const template = catalog.templates.find(item => item.id === execution.templateId)
@@ -266,7 +267,11 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
             <Check checked={readOnly} onChange={toggleReadOnly}
               disabled={!!run?.continuation && !!(run.readOnly || run.continuation.write)}
               detail={tr('tasks.readOnlyTasksCanRunIn')}>{tr('tasks.readOnlyTask')}</Check>
+            <Check checked={!!form.strongIsolation} onChange={value => setForm({ ...form, strongIsolation: value })}
+              detail={tr('tasks.strongIsolationRestrictions')}>{tr('tasks.strongIsolation')}</Check>
             {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
+            {form.strongIsolation && !providesStrongIsolation(selected) && <p className="task-execution-warning" role="alert">{tr('tasks.strongIsolationUnavailable')}</p>}
+            <p className="caption">{tr('tasks.sameOsProcessRisk')}</p>
           </div>
           <details className="optional-fields execution-settings"><DisclosureSummary><span className="composer-engine-label">{tr('tasks.executionSettingsOptional')}</span><span className={displayedEngine ? 'composer-engine is-explicit' : 'composer-engine'} title={executorLabel}>{executorLabel}</span>
           </DisclosureSummary><div className="optional-body">

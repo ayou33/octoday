@@ -185,6 +185,7 @@ export const httpErrors = {
   selected_project_deleted: "所选项目已删除",
   pipeline_deleted: "所选流水线模板已删除",
   readonly_required: "请选择只读执行器",
+  strong_isolation_unavailable: "当前没有可提供操作系统级强隔离的执行器，无法启动标记为强隔离的任务；取消强隔离标记后可按普通任务运行。",
   write_direct: "切换为写入模式需要直接执行",
   continuation_source: "请选择同项目和迭代中已完成、已停止或已中断的来源任务",
   resume_settings: "续接原会话需要沿用工作目录、引擎、模型和运行模式，并直接执行。也可选择用交接摘要开启新会话。",

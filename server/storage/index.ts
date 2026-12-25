@@ -544,14 +544,14 @@ export class Store {
     return this.db.prepare('SELECT json FROM run_summaries ORDER BY created_at DESC, rowid DESC').all().map(parse<RunSummary>)
   }
 
-  saveSummary({ id, readOnly, forcedParallel, title, taskType, status, stageIndex, started, createdAt, updatedAt, durationMs, archivedAt,
+  saveSummary({ id, readOnly, strongIsolation, forcedParallel, title, taskType, status, stageIndex, started, createdAt, updatedAt, durationMs, archivedAt,
     project, iteration, templateName, stages, continuation, goal, attempts, reviewItems }: Run, rootId?: string) {
     invalidateEvidence(this, id)
     const root = rootId ?? (continuation && this.db.prepare('SELECT root_id FROM run_summaries WHERE id = ?').get(continuation.parentId)?.root_id) ?? id
     const effectiveTaskType = attempts.flat().findLast(item => item.projectExperiences?.length && item.focus)?.focus?.type
     const inputPreview = taskInputPreview(goal)
     const summary: RunSummary = {
-      readOnly, forcedParallel, resultBlocker: resultBlocker(status, attempts[stageIndex]?.at(-1)?.output),
+      readOnly, strongIsolation, forcedParallel, resultBlocker: resultBlocker(status, attempts[stageIndex]?.at(-1)?.output),
       ...(!templateName && status === 'succeeded' && offeredProposal({ continuation, goal }, attempts[stageIndex]?.at(-1)) && proposalBody(attempts[stageIndex]?.at(-1)?.output) && { hasProposal: true }),
       ...(effectiveTaskType && { effectiveTaskType }),
       ...(inputPreview && { inputPreview }),
@@ -1175,6 +1175,7 @@ export class Store {
     const { status, stageIndex, attempts, pending, queuedFollowups, started, updatedAt, archivedAt, error, approvalMode, revision, durationMs, continuation, sessionWait } = run
     const state: RunState = { status, stageIndex, attempts, pending, queuedFollowups: queuedFollowups ?? [], started, updatedAt, archivedAt: archivedAt ?? null, error: error ?? null, approvalMode, revision, durationMs, continuation, sessionWait }
     state.readOnly = run.readOnly
+    state.strongIsolation = run.strongIsolation
     state.forcedParallel = run.forcedParallel
     if (run.recovery) state.recovery = run.recovery
     if (run.reviewItems) state.reviewItems = run.reviewItems

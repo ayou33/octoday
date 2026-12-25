@@ -88,6 +88,7 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, inst
       {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
       <p className="caption">{selected ? (warning ? tr('tasks.taskContentAndCodeMayBe') : tr('tasks.readOnlyWarning')) : ''}
         {tr('tasks.readOnlyRestrictions')}</p>
+      <p className="caption">{tr('tasks.sameOsProcessRisk')}</p>
       <div className="event-item scope-body">
         <strong role="status">{statusText()}</strong>
         <ErrorLine text={check?.key === key ? check.error ?? (!ready ? health?.message : undefined) ?? '' : ''} />

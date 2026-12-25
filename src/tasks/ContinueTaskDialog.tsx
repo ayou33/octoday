@@ -154,6 +154,7 @@ export function ContinueTaskDialog({ collaborationSource, dataDirectory, parent,
         {targetBlocker && readOnly && !write && <ErrorLine text={targetBlocker} />}
         {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
       </>}
+      <p className="caption">{tr('tasks.sameOsProcessRisk')}</p>
     </EditForm>
   </Dialog>
 }

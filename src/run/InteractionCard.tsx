@@ -64,6 +64,7 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
       {trust && <p>{tr('run.directoryTrustHint', { engine })}</p>}
       {proposal ? <ProposalContent text={interaction.detail} /> : interaction.detail && !legacyRaw && <p className="interaction-description">{sensitive ? (sensitive.operation === 'command' ? tr('run.restrictedCommand')
         : sensitive.operation === 'permission' ? tr('run.restrictedTurn') : tr('run.restrictedFile')) : interaction.detail}</p>}
+      {sensitive && <p className="caption">{tr('tasks.sameOsProcessRisk')}</p>}
       {!!interaction.fields?.length && <dl className="approval-fields">{interaction.fields.map(({ label, value, code }) =>
         <div key={label}><dt>{label}</dt><dd className={code ? 'mono' : undefined}>{value}</dd></div>)}</dl>}
       {interaction.change && <details className="resource-detail">

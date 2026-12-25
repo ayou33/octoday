@@ -8,7 +8,7 @@
 | [迭代协作](iteration-collaboration/README.md) | 已实施 | 处理进度、交付验收、任务衔接、接入指引、临时草稿、请求回查与按需加载、HTTPS 邀请、处理与来源、待办、附件留存、跨迭代协作者管理、迁移恢复及证书管理 | 可靠性与追踪见第 21 节，真机与双设备验收见第 18 节 |
 | [OctoDay 对外 MCP 服务](workspace-mcp/README.md) | 部分实施 | 已有只读工具、工作区接入、指引维护与使用示例 | 确认调用记录、统计和接入验证的首批范围及隐私策略 |
 | [本机引擎的目录信任与第三方 MCP 管理](engine-mcp/README.md) | 部分实施 | 已接入 Cursor、Codex、Claude Code | 逐个验证 OpenCode、GitHub Copilot、Antigravity |
-| [Agent 敏感资源访问控制](agent-resource-access/README.md) | 部分实施 | 管理配对、滑动续期与原页恢复、任务凭证与历史投影、敏感分级、子进程环境过滤和审计脱敏 | 验证各引擎审批覆盖率与进程隔离 |
+| [Agent 敏感资源访问控制](agent-resource-access/README.md) | 部分实施 | 管理配对、滑动续期与原页恢复、任务凭证与历史投影、敏感分级、子进程环境过滤、审计脱敏、强隔离标记准入与残余风险提示 | 验证各引擎审批覆盖率与进程隔离 |
 | [网页登录与要素读取](web-login/README.md) | 部分实施 | 同源 HTTPS 登录入口与表单识别、CSRF、JSON 结果、逐轮推荐、按需分页、限定详情和快照诊断 | 真实站点兼容验证和动态登录评估 |
 | [执行结果与续改](execution-results/README.md) | 已实施 | 策略拦截识别、历史上下文过滤与权限反馈 | 持续核对引擎返回格式和误判 |
 | [指令与技能](instructions/README.md) | 已实施 | `/` 指令、定义与快照复查、本机技能、内置预置与 MCP 使用指引 | 按使用反馈继续调整预置指令 |

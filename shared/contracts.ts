@@ -167,6 +167,7 @@ export type Run = {
   planStatus?: import('./plans.ts').PlanStatus
   completedAt?: string
   readOnly?: boolean
+  strongIsolation?: boolean
   forcedParallel?: boolean
   goalImages?: InlineImage[]
   reviewItems?: ReviewItem[]
@@ -206,7 +207,7 @@ export function archivedRun(run: Run, archivedAt: string): ArchivedRun {
   }
 }
 
-export type RunSummary = Pick<Run, 'readOnly' | 'forcedParallel' | 'id' | 'title' | 'taskType' | 'status' | 'stageIndex' | 'started' | 'createdAt' | 'updatedAt' | 'archivedAt' | 'durationMs'> & {
+export type RunSummary = Pick<Run, 'readOnly' | 'strongIsolation' | 'forcedParallel' | 'id' | 'title' | 'taskType' | 'status' | 'stageIndex' | 'started' | 'createdAt' | 'updatedAt' | 'archivedAt' | 'durationMs'> & {
   resultBlocker?: string
   hasProposal?: boolean
   effectiveTaskType?: string
@@ -281,7 +282,7 @@ export const executionStatusLabels: Record<RunStatus, string> = {
   ...statusLabels, saved: '尚未执行', succeeded: '执行成功', failed: '执行失败',
 }
 
-export type RunState = Pick<Run, 'readOnly' | 'forcedParallel' | 'status' | 'stageIndex' | 'attempts' | 'pending' | 'started' | 'updatedAt' | 'revision' | 'approvalMode' | 'durationMs' | 'continuation' | 'sessionWait' | 'queuedFollowups' | 'recovery' | 'reviewItems'> & {
+export type RunState = Pick<Run, 'readOnly' | 'strongIsolation' | 'forcedParallel' | 'status' | 'stageIndex' | 'attempts' | 'pending' | 'started' | 'updatedAt' | 'revision' | 'approvalMode' | 'durationMs' | 'continuation' | 'sessionWait' | 'queuedFollowups' | 'recovery' | 'reviewItems'> & {
   error?: string | null; archivedAt?: string | null; context?: ContextSnapshot & Pick<Run, 'savedContext'>
   task?: Pick<Run, 'title' | 'hasCustomTitle' | 'goal' | 'instructionSnapshot' | 'goalImages' | 'brief' | 'details' | 'taskType' | 'apiFiles' | 'apiExcluded' | 'extraResourceIds' | 'workspaceDirectory' | 'dueDate' | 'taskPlan' | 'planStatus' | 'completedAt'>
 }

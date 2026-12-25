@@ -239,7 +239,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
         {planStatus && <small>{source.iterationId ? tr('tasks.iterationSchedule') : tr('tasks.projectTaskSchedule')}</small>}</td>
       <td className="history-execution"><div className="history-execution-line">
         <LatestExecutionStatus status={latest.status} blocker={latest.resultBlocker} />
-        {(latest.readOnly || latest.forcedParallel || latest.hasProposal) && <div className="history-execution-tags">
+        {(latest.readOnly || latest.strongIsolation || latest.forcedParallel || latest.hasProposal) && <div className="history-execution-tags">
           <ExecutionBadge run={latest} />
           {latest.hasProposal && <span className="chip">{tr('tasks.proposalReady')}</span>}
         </div>}

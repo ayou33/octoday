@@ -24,6 +24,7 @@ import { defaultTaskTitle } from '../../shared/context.ts'
 import { continueRetrySource, handoffRetrySource, sameSessionEngine } from '../../shared/continuations.ts'
 import { sharing, usesProjectFiles } from '../../shared/task-context.ts'
 import { editablePrompt, readOnlyBlocker, readOnlyWarning, withReadOnlyBoundary } from '../../shared/read-only.ts'
+import { taskSupportsStrongIsolation } from '../../shared/strong-isolation.ts'
 import { approvalLabels } from '../../shared/engines.ts'
 import type { ApprovalMode } from '../../shared/engines.ts'
 import type { Preferences } from '../../shared/preferences.ts'
@@ -319,7 +320,8 @@ export class Workflow {
     return { latest, project: { ...latest.project, directory } }
   }
 
-  private async requireLaunchReady(stages: StageSnapshot[]) {
+  private async requireLaunchReady(stages: StageSnapshot[], strongIsolation = false) {
+    if (strongIsolation && !taskSupportsStrongIsolation(stages)) throw HttpError.coded(409, 'strong_isolation_unavailable')
     const blockers = await launchBlockers(this.store, stages)
     if (blockers.length) throw new HttpError(409, blockers)
   }
@@ -348,8 +350,9 @@ export class Workflow {
     }
     const { project, template, selectedWorkspace, iteration, iterationId } = await this.dispatchTarget(input, parent)
     if (input.continuation?.write && template) throw HttpError.coded(400, 'write_direct')
-    input = normalizeTask({ ...input, iterationId, apiFiles: input.apiFiles ?? parent?.apiFiles }, parent?.readOnly)
-    const { readOnly } = input
+    input = normalizeTask({ ...input, iterationId, apiFiles: input.apiFiles ?? parent?.apiFiles,
+      strongIsolation: input.strongIsolation ?? parent?.strongIsolation }, parent?.readOnly)
+    const { readOnly, strongIsolation } = input
     if (parent && (!['succeeded', 'interrupted', 'stopped'].includes(parent.status) || parent.project.id !== project.id || parent.iteration?.id !== iteration?.id)) {
       throw HttpError.coded(400, 'continuation_source')
     }
@@ -360,7 +363,7 @@ export class Workflow {
     if (parent && input.continuation?.mode === 'fork' && (template || !forkSource(this.store, parent, project.directory, stages[0], input.continuation.turn))) {
       throw HttpError.coded(409, 'fork_unavailable')
     }
-    if (input.start !== false) await this.requireLaunchReady(stages)
+    if (input.start !== false) await this.requireLaunchReady(stages, strongIsolation)
     const duplicate = this.store.getRun(input.requestId)
     if (duplicate) return duplicate
     if (this.closing) throw HttpError.coded(503, 'shutdown')
@@ -395,6 +398,7 @@ export class Workflow {
       goalImages: goalImages?.map(({ id, offset }) => ({ id, offset })), reviewItems,
       goal: input.goal, instructionSnapshot, collaboration,
       taskType, details: input.details, approvalMode: input.approvalMode, project, readOnly,
+      strongIsolation: strongIsolation || undefined,
       iteration: this.taskIteration(project.id, iterationId), templateName: template?.name ?? '', templateId: template?.id, stages, resources,
       workspaceDirectory: selectedWorkspace ? project.directory : undefined,
       apiFiles, apiExcluded: input.apiExcluded ?? parent?.apiExcluded,
@@ -441,8 +445,9 @@ export class Workflow {
     if (input.readOnly && run.continuation?.write) throw HttpError.coded(400, 'write_readonly')
     if (run.continuation && run.readOnly && input.readOnly === false) throw HttpError.coded(400, 'write_session')
     const readOnly = input.readOnly ?? run.readOnly
+    const strongIsolation = input.strongIsolation ?? run.strongIsolation
     input = normalizeTask({ ...input, readOnly, continuation: run.continuation,
-      approvalMode: input.approvalMode ?? (run.readOnly ? 'manual' : undefined) })
+      approvalMode: input.approvalMode ?? (run.readOnly ? 'manual' : undefined), strongIsolation })
     const parent = run.continuation?.write ? this.requireUnarchivedRun(run.continuation.parentId) : undefined
     const { catalog, resources, taskType, stages } = await planRun(this.store, this.preferences(), { ...input, continuation: parent ? run.continuation : undefined }, project, template, parent)
     if (this.requireEditableRun(id).revision !== run.revision) throw HttpError.coded(409, 'task_status_changed')
@@ -466,7 +471,7 @@ export class Workflow {
     if (this.requireEditableRun(id).revision !== run.revision) throw HttpError.coded(409, 'task_status_changed')
     requireActiveProject(this.store, project.id)
     const updated: Run = {
-      ...run, readOnly, title: input.title || defaultTaskTitle(input.goal), hasCustomTitle: !!input.title,
+      ...run, readOnly, strongIsolation: strongIsolation || undefined, title: input.title || defaultTaskTitle(input.goal), hasCustomTitle: !!input.title,
       dueDate, taskPlan,
       brief: input.brief, goal: input.goal, instructionSnapshot, collaboration,
       taskType, details: input.details, approvalMode: input.approvalMode,
@@ -619,7 +624,7 @@ export class Workflow {
     if (run.status !== 'saved') throw HttpError.coded(409, 'start_unavailable')
     if (expectedRevision !== undefined && expectedRevision !== run.revision) throw HttpError.coded(409, 'context_changed')
     const { latest, project } = await this.savedLaunchTarget(run)
-    await this.requireLaunchReady(latest.stages)
+    await this.requireLaunchReady(latest.stages, run.strongIsolation)
     if (this.requireEditableRun(id).revision !== run.revision || JSON.stringify(latest) !== JSON.stringify(latestContext(this.store, run))) {
       throw HttpError.coded(409, 'materials_changed')
     }
@@ -664,6 +669,7 @@ export class Workflow {
   runNow(id: string, confirmation?: string): ParallelCheck {
     const run = this.requireUnarchivedRun(id)
     if (this.closing || run.status !== 'queued' || this.active.has(id)) throw HttpError.coded(409, 'queue_removed')
+    if (run.strongIsolation && !taskSupportsStrongIsolation(run.stages)) throw HttpError.coded(409, 'strong_isolation_unavailable')
     const { sessionKey, sessionBusy, conflicts } = scheduling(this.store, run, this.active.values())
     if (sessionBusy) throw HttpError.coded(409, 'session_busy')
     if (conflicts.length) {
@@ -718,6 +724,7 @@ export class Workflow {
     run.durationMs = undefined
     try {
       // Never run a test command under a reader's directory exemption, even on a restored snapshot.
+      if (run.strongIsolation && !taskSupportsStrongIsolation(run.stages)) throw HttpError.coded(409, 'strong_isolation_unavailable')
       if (run.readOnly) {
         const [stage] = run.stages
         if (run.stages.length !== 1 || stage.kind !== 'agent' || stage.acceptance || stage.testCommand ||
@@ -1410,6 +1417,7 @@ export class Workflow {
     if (mode === 'handoff' && !source) throw HttpError.coded(409, 'handoff_unavailable')
     const continueSource = mode === 'continue' ? continueRetrySource(run) : undefined
     if (mode === 'continue' && !continueSource) throw HttpError.coded(409, 'continue_unavailable')
+    if (run.strongIsolation && !taskSupportsStrongIsolation(run.stages)) throw HttpError.coded(409, 'strong_isolation_unavailable')
     // A terminal status can arrive while the previous Agent subprocess is still closing.
     await this.active.get(id)?.done
     if (refreshContext) {

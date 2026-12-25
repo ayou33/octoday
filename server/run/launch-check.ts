@@ -1,4 +1,6 @@
 import { readOnlyWarning } from '../../shared/read-only.ts'
+import { httpErrors } from '../../shared/http-errors.ts'
+import { taskSupportsStrongIsolation } from '../../shared/strong-isolation.ts'
 import { executionGuidance } from './learning.ts'
 import { taskFocus } from './task-focus.ts'
 import { access } from 'node:fs/promises'
@@ -15,10 +17,10 @@ import { resolveResource } from '../resources/index.ts'
 import type { Store } from '../storage/index.ts'
 import { effectiveApiRun } from './workflow-context.ts'
 
-type LaunchTarget = Pick<Run, 'readOnly' | 'goal' | 'taskType' | 'project' | 'iteration' | 'accounts' | 'stages' | 'resources' | 'approvalMode' | 'apiFiles' | 'apiExcluded' | 'extraResourceIds'>
+type LaunchTarget = Pick<Run, 'readOnly' | 'strongIsolation' | 'goal' | 'taskType' | 'project' | 'iteration' | 'accounts' | 'stages' | 'resources' | 'approvalMode' | 'apiFiles' | 'apiExcluded' | 'extraResourceIds'>
 const resourceLimit = 4
 
-export async function launchBlockers(store: Store, stages: StageSnapshot[]) {
+export async function launchBlockers(store: Store, stages: StageSnapshot[], strongIsolation = false) {
   const engineChecks = new Map<string, Promise<boolean>>()
   function available(engine: Executor) {
     const key = JSON.stringify([engine.id, engine.provider, isApiExecutor(engine) ? undefined : engine.executable])
@@ -47,11 +49,14 @@ export async function launchBlockers(store: Store, stages: StageSnapshot[]) {
     if (!stage.engine && (stage.kind === 'agent' || stage.analyzeTest)) blockers.push(`${prefix}缺少执行器，请编辑任务重新选择。`)
     return blockers
   }))
-  return issues.flat()
+  return [
+    ...(strongIsolation && !taskSupportsStrongIsolation(stages) ? [httpErrors.strong_isolation_unavailable] : []),
+    ...issues.flat(),
+  ]
 }
 
 export async function checkLaunch(store: Store, run: LaunchTarget): Promise<LaunchCheckResult> {
-  const blockers = await launchBlockers(store, run.stages)
+  const blockers = await launchBlockers(store, run.stages, run.strongIsolation)
   const result: LaunchCheckResult = { directory: run.project.directory, stages: [], checked: [], skipped: 0, warnings: [], blockers }
   const type = run.taskType || taskFocus({ title: '', goal: run.goal, brief: '' }).type
   if (type) result.guidance = executionGuidance(store, run.project.id, run.iteration?.id, type)

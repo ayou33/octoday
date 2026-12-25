@@ -8,8 +8,10 @@ import type { ParallelCheck, Run, RunSummary } from '../../shared/contracts.ts'
 import { request } from '../api.ts'
 import { Dialog, ErrorLine, message } from '../components/ui.tsx'
 
-export function ExecutionBadge({ run }: { run: Pick<Run, 'readOnly' | 'forcedParallel'> }) {
-  if (run.readOnly) return <span className="chip read-only-task">{tr('tasks.readOnly')}</span>
+export function ExecutionBadge({ run }: { run: Pick<Run, 'readOnly' | 'strongIsolation' | 'forcedParallel'> }) {
+  const isolation = run.strongIsolation ? <span className="chip warn">{tr('tasks.strongIsolation')}</span> : null
+  if (run.readOnly) return <>{isolation}<span className="chip read-only-task">{tr('tasks.readOnly')}</span></>
+  if (isolation) return isolation
   return run.forcedParallel ? <span className="chip warn">{tr('tasks.manualParallelRun')}</span> : null
 }
 
