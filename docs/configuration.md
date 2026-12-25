@@ -93,7 +93,7 @@
 
 OctoDay 标签页在前台时显示站内提醒。切到其他窗口或关闭所有标签页后，运行在已登录桌面会话中的 OctoDay 服务可发送系统通知。系统通知的显示受桌面通知设置影响。
 
-- Windows 使用系统通知区域显示 OctoDay 图标，点击通知打开对应任务。
+- Windows 使用系统通知，以 OctoDay 名称和图标显示，点击通知打开对应任务。首次发送时会注册 OctoDay 的开始菜单快捷方式与应用标识；依赖系统通知 API，无法使用时回退到以 PowerShell 身份显示的托盘气泡。
 - macOS 优先使用服务的 `PATH` 中的 `terminal-notifier`：首次使用时会在 `~/Library/Caches/OctoDay/OctoDay.app` 生成带 OctoDay 图标的专用通知包（用系统自带 `codesign` 重签名，不需要 Xcode），通知左上角显示 OctoDay 图标，点击可打开任务。专用包的 bundle id 独立，需在系统设置 → 通知 → OctoDay 单独授权；尚未授权或专用包投递失败时会回退到普通 `terminal-notifier`（使用其已有通知权限）。`terminal-notifier` 不在 `PATH` 中时回退到系统自带的 `osascript`，图标和点击打开任务能力由系统默认行为决定。
 - Linux 需要服务的 `PATH` 中有 `notify-send`（例如 Debian 和 Ubuntu 的 `libnotify-bin`），并能连接桌面通知服务。支持的版本会附带 OctoDay 图标。支持通知操作的 `notify-send` 和桌面可显示「打开任务」，点击时使用 `PATH` 中的 `xdg-open`。
 
