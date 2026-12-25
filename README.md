@@ -1,87 +1,234 @@
 <p align="center">
-  <img src="public/octoday-logo.svg" alt="OctoDay 星期八" width="254">
+  <img src="public/octoday-logo.svg" alt="OctoDay" width="254">
 </p>
 
-<h1 align="center">换个项目，再回来时接着做。</h1>
-
-<p align="center">
-  OctoDay 是一个本地 AI 工作台，把项目资料、迭代排期和 Agent 的执行记录放在一起。<br>
-  找到上次的任务，补一句新要求，就能继续。
-</p>
+<h1 align="center">Pick up yesterday's agent task today.</h1>
 
 <p align="center">
-  <a href="#快速开始"><strong>快速开始</strong></a> ·
-  <a href="#试试第一个任务">试试第一个任务</a> ·
-  <a href="docs/configuration.md">接入指南</a> ·
-  <a href="README.en.md">English</a>
+  OctoDay is a local project knowledge base and agent workbench for developers.<br>
+  Keep project background, iteration scope, and agent run history in one place so you can resume work without re-explaining context.
 </p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-blue" alt="License: GPL-3.0-only"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Node.js-24%2B-339933?logo=node.js&logoColor=white" alt="Node.js 24+"></a>
+  <a href="https://github.com/ayou33/octoday/actions/workflows/engine-matrix.yml"><img src="https://github.com/ayou33/octoday/actions/workflows/engine-matrix.yml/badge.svg" alt="Local engine compatibility CI"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey" alt="Platform: Windows, macOS, Linux">
+</p>
+
+<!-- TODO: 首次发布 GitHub Release 后，可在此增加 Release 版本徽章（当前 package.json 为 private: true，未发布 npm 包）。 -->
+
+<p align="center">
+  English | <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <a href="#demo"><strong>Demo</strong></a> ·
+  <a href="#why-octoday">Why OctoDay?</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#configuration">Config</a> ·
+  <a href="docs/configuration.en.md">Docs</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
+
+<!-- TODO: 建议在 docs/preview/ 补充一段 15–20 秒核心操作 GIF（登记项目 → 运行只读任务 → 继续修改补充新要求 → 在任务记录回看），并放在下方静态截图处。 -->
+
+## Demo
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/preview/overview-dark.png">
-  <img src="docs/preview/overview-light.png" width="100%" alt="三个示例项目的当前迭代、截止日期和最近任务。Orbit 商店明日到期，最近修复了切换规格后小计未更新的问题。">
-</picture>
-
-## 昨天修的购物车，今天再补个测试
-
-昨天刚修好切换商品规格后小计不更新的问题，今天又想到一个边界情况。打开 **Orbit 商店 → 最近任务 → 修复切换规格后小计未更新**，点「继续修改」。
-
-> 再补一个回归测试。先用优惠券，再切换商品规格，确认小计和实付金额一起更新。
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/preview/continue-task-dark.png">
-    <img src="docs/preview/continue-task-light.png" width="100%" alt="继续修改弹窗中已填入回归测试要求，可继续当前会话，或用交接摘要开启新会话">
-  </picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview/en/overview-dark.png">
+  <img src="docs/preview/en/overview-light.png" width="100%" alt="Projects with active iterations, deadlines, and recent task links in the OctoDay workbench">
 </p>
 
-原会话可恢复时，可以直接续接。想从新会话开始，就带上交接摘要和最新项目资料。两次任务在「任务记录」里归在一起，之后还能回看当时的修改和验证结果。
+## Why OctoDay?
 
-## 把项目背景留给下一次任务
+Coding agents are good at executing a prompt. The hard part is everything around that prompt: remembering why a change was made, which requirements belong to this sprint, which files the agent is allowed to read, and what happened in last night's run.
 
-| 你想做的事 | 在 OctoDay 里怎么做 |
-| --- | --- |
-| 让 Agent 知道这次改动的边界 | 把通用规范放进项目，把本期需求、设计稿链接和接口文件放进迭代。提交前核对这次会带上哪些资料。 |
-| 先看方案，再决定怎么改 | 先运行只读任务。确认方案后，在「继续修改」中勾选「允许写入工作区」，按提示处理授权。 |
-| 每次交付都做同样的检查 | 把分析、实现和核对保存为流水线模板，在执行过程中查看各阶段输出，回答提问、处理审批。 |
-| 换到编辑器里继续工作 | 通过 [MCP 共享上下文](docs/task-workflows.md#跨-gui-共享工作区)，让 Cursor、Claude Code 或 Codex 按工作区读取项目资料。 |
+OctoDay keeps those facts on your own machine. The executor runs the agent; OctoDay scopes the context, streams the run over SSE, surfaces approvals and questions to you, and links follow-up runs into one task history.
 
-## 快速开始
+**Good fit when:**
 
-准备好 **Node.js 24+** 和 **pnpm**，在终端运行以下命令。
+- You switch between several local projects or iterations and use local agent CLIs to do the coding.
+- You want to review context and permissions before a run, start read-only, and approve write access later.
+- You work alone on `127.0.0.1` and want run records, screenshots, and notes stored locally in SQLite.
+
+**Not a good fit when:**
+
+- You want a hosted multi-user SaaS, a browser IDE, or a one-click desktop installer. OctoDay runs from source as a single-user local service.
+- You only have a model provider API key and no local agent CLI. Provider APIs in OctoDay do helper text generation only; they cannot execute tasks.
+- You need an OS-level process sandbox for every engine. Read-only enforcement and sensitive-access checks depend on the engine; only checked Codex sessions are treated as enforced read-only, and others may show **Read-only access not guaranteed**.
+
+## Features
+
+- **Project and iteration context.** Save long-lived background and shared resources on the project, current requirements and API links on the iteration. Review the context scope before a task starts. Resources with login requirements can use stored accounts (Basic, Bearer, custom header, or form web login) for on-demand reads.
+- **Resume, don't restart.** Continue a local session directly when possible, or open a new session with a handoff summary and fresh project context. Retries, conversation branches, and follow-ups stay grouped in task history.
+- **Read-only first, explicit write approval.** Run read-only exploration first, then continue with workspace write access. Approvals, questions, and form requests from the agent appear in the run timeline for you to answer.
+- **Repeatable pipelines, prompts, and skills.** Save multi-stage pipeline templates (analysis, implementation, verification). Reuse prompt templates and `/` instructions or local skills, with per-stage context previews.
+- **Cross-GUI context over MCP.** Share registered workspaces with your editor over five read-only MCP tools. Cursor and Claude Code can be configured automatically; Codex and other clients use a generated config snippet.
+- **Plans, memory, and optional collaboration.** Schedule work on a monthly calendar (planning never auto-starts agents), review reusable project memory, open a standalone `/todos` checklist page, or invite collaborators to submit requests over an opt-in HTTPS listener.
+
+Six local agent CLIs are supported as task executors: **Codex, Cursor, Claude Code, GitHub Copilot, OpenCode, and Antigravity**. Claude Code connects through the separately installed `@agentclientprotocol/claude-agent-acp` adapter; the other five use their native App Server or ACP entry points.
+
+## Quick Start
+
+**Prerequisites**
+
+- **Node.js 24 or newer** (`engines.node` is `>=24`). Node's built-in `node:sqlite` is used for storage.
+- **pnpm** (CI runs `pnpm@12.5.1`; `pnpm-lock.yaml` is included). If you do not have it: `npm install -g pnpm`.
+- To run an actual agent task, at least **one local agent CLI installed and signed in** under the same OS user account. Codex CLI is the default in the walkthrough below.
+
+**Install and start**
+
+Run these commands from a terminal:
 
 ```sh
 git clone https://github.com/ayou33/octoday.git
 cd octoday
 pnpm install
-pnpm octoday dev
+pnpm octoday
 ```
 
-打开 [http://127.0.0.1:4317](http://127.0.0.1:4317)。在浏览器输入启动终端显示的最新一次性配对码。日常使用也可以运行 `pnpm octoday` 构建并启动。
+`pnpm octoday` runs `tsc --noEmit && vite build`, then starts the Node server.
+
+**What you should see**
+
+1. The terminal prints the local address `http://127.0.0.1:4317` and a line starting with `OctoDay pairing` containing a one-time pairing code.
+2. Open [http://127.0.0.1:4317](http://127.0.0.1:4317) in your browser and enter the **latest** pairing code from the terminal.
+3. You land on the **Projects** workbench. Language follows your browser preference; you can switch Simplified Chinese / English in **Preferences**.
 
 > [!NOTE]
-> 工作台只监听本机地址。新安装的数据默认保存在仓库的 `.octoday/`。执行任务时，所选本机 Agent 可能将任务内容和相关文件发送给模型服务。
-
-## 试试第一个任务
-
-1. **登记项目**。在「项目与迭代」点「登记项目」，选择本地代码目录并保存。
-2. **连接执行器**。打开「执行配置 → 引擎与 API」。已安装并登录 Codex CLI 的用户可直接检查连接。也可以[接入其他本机 Agent](docs/configuration.md#本机-agent)，包括 Cursor、Claude Code、GitHub Copilot、OpenCode 和 Antigravity。
-3. **先读一遍代码**。在项目页打开「新建任务」旁的下拉菜单，选择「运行只读任务」。默认使用本机 Codex，检查通过后填入下面的目标，点「开始只读任务」。
-
-   > 新人要在本地跑通这个项目，第一步该做什么？请从仓库里找出启动命令、必需的环境变量和最小验证步骤。每项附上文件路径，找不到的单独列出。
-
-4. **核对结果**。在「执行过程」查看实时输出，在「任务概览」核对答案。试着点「继续修改」，请它把结果整理成新人的入门清单。
+> OctoDay listens on `127.0.0.1` only, in single-user mode. Data is stored in `.octoday/` inside the repository and preferences in `.octoday.preferences.json`. When an agent runs a task, your chosen agent may send task content and selected files to its model provider.
 
 <details>
-<summary>想用其他本机引擎运行只读任务？</summary>
+<summary>Other ways to start and link the CLI</summary>
 
-只读任务只能选择本机 Agent 引擎。厂商 API 仅用于提示词优化、经验总结和计划报告等辅助生成，不能作为任务执行器。在「引擎与 API」配置厂商 API 后，可在「提示词」中用作优化执行器。
+| Mode | Command | Behavior |
+| --- | --- | --- |
+| Build and start | `pnpm octoday` (or `yarn octoday`) | Type-checks, builds `dist/`, and starts on `127.0.0.1:4317` |
+| Development | `pnpm octoday dev` | Starts with Vite HMR; reloads the server and browser after `server/` or `shared/` edits once active writes settle |
+| Start an existing build | `pnpm build && pnpm octoday start` | Skips the build on startup (`pnpm start` also works) |
+| Compact storage | `pnpm storage:compact` | Runs SQLite compaction outside normal startup |
 
-选择其他本机引擎时，请留意「无法保证只读」提示。需要严格限制写入时，使用通过只读沙箱检查的 Codex。
+`scripts/octoday.mjs` is also declared as the package `bin` named `octoday`. If you link it into your `PATH`, `octoday`, `octoday dev`, `octoday start`, and `octoday --help` work directly. Run `pnpm octoday --help` to print usage.
 
 </details>
 
-## 深入了解
+## Usage
 
-[运行与配置](docs/configuration.md) · [任务、流水线与上下文](docs/task-workflows.md) · [开发与 HTTP 接口](docs/development.md) · [架构与模块](docs/FEATURES.md)
+### 1. Explore read-only, then continue with a change
 
-工作台内的「帮助」也可以按功能搜索操作步骤和常见问题。
+1. **Register a project.** Open **Projects**, click **Add project**, choose a local code directory, and save. Optionally add an iteration to scope the current batch of work.
+2. **Check an executor.** Open **Execution → Engines & APIs**, pick your local engine, and click **Check connection**. For Codex, sign in first with `codex login`.
+3. **Run a read-only task.** Open the dropdown next to **New task** and choose **Run read-only task**. Paste a concrete goal, for example:
+
+   > How would a new contributor get this project running locally? Find the startup command, required environment variables, and a minimal smoke test. Cite the file path for each answer and list anything you couldn't verify.
+
+4. **Continue with a follow-up.** Review the answer under **Overview**, then click **Continue** to ask for changes. To let the agent edit files, enable write access and confirm permission requests as they arrive.
+
+The next day, find the same work under the project or **Task history** instead of copying your prompt into a fresh chat.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/preview/en/continue-task-dark.png">
+    <img src="docs/preview/en/continue-task-light.png" width="100%" alt="Continue dialog offering to resume the current session or start a new session with a handoff summary">
+  </picture>
+</p>
+
+### 2. Standardize repeated checks with pipelines and instructions
+
+If every delivery should be analyzed, implemented, and verified the same way, create a pipeline template in **Pipelines** and bind stage roles. During execution, switch stages from the run sidebar to inspect outputs, answer questions, and approve requested actions. Type `/` in the goal or reply box to insert saved instructions or skills (a built-in `/is-ready` check is included). Provider APIs configured in **Engines & APIs** can optionally optimize your prompt draft before you submit it.
+
+<details>
+<summary>Supported local agent entry points and provider API presets</summary>
+
+**Local agent CLIs (task executors):**
+
+| Engine | Entry point | Sign-in |
+| --- | --- | --- |
+| Codex | `codex app-server --listen stdio://` | `codex login` |
+| Cursor | `agent acp` | `agent login` |
+| Claude Code | `claude-agent-acp` (install with `npm install -g @agentclientprotocol/claude-agent-acp`) | `claude auth login` |
+| GitHub Copilot | `copilot --acp --stdio` | `copilot login` |
+| OpenCode | `opencode acp` | `opencode auth login` (also configure models in OpenCode) |
+| Antigravity | `agy acp` (Antigravity CLI 1.5.0 or newer) | `agy acp --login` |
+
+**Provider API presets (helper generation only, never task executors):** OpenAI, Anthropic Claude, Google Gemini, DeepSeek, xAI Grok, Mistral AI, Qwen (Alibaba Cloud Model Studio), Doubao (Volcano Engine), Kimi, GLM, and MiniMax. API keys are stored encrypted with AES-256-GCM in the local data directory.
+
+</details>
+
+### 3. Share project context with Cursor, Claude Code, or Codex
+
+Open **Shared Context** for a registered workspace and choose what to share: follow the active iteration, pin a specific iteration, or share project resources only.
+
+- **Cursor and Claude Code:** click automatic setup. OctoDay merges project-level MCP config and session hooks into the registered directory and its Git worktrees while keeping your existing settings.
+- **Codex and other clients:** click **Generate MCP Config** and paste it into your client configuration.
+
+Your editor can then call the five read-only MCP tools to fetch project background, iteration details, resources, and allowed task summaries without duplicating notes by hand. See [Tasks, pipelines & context](docs/task-workflows.en.md) for scopes and revocation.
+
+## Configuration
+
+Set environment variables in the terminal where you start OctoDay. Most settings are managed in the web UI; environment variables only cover startup and local paths.
+
+| Variable | Required | Default | Purpose |
+| --- | --- | --- | --- |
+| `OCTODAY_PORT` | No | `4317` | Loopback HTTP port (`127.0.0.1`) |
+| `OCTODAY_DATA_DIR` | No | `.octoday/` in repo | Default data directory (`workbench.sqlite` lives here). A `dataDirectory` already saved in preferences takes precedence |
+| `OCTODAY_PREFERENCES_FILE` | No | `.octoday.preferences.json` in repo | Path to local preferences JSON |
+| `OCTODAY_COLLAB_CERT` | No | Generated local CA cert | Optional custom PEM certificate path for the iteration collaboration HTTPS listener (port `4318` by default, off until started) |
+| `OCTODAY_COLLAB_KEY` | No | Generated local CA key | Optional custom PEM private key path; set together with `OCTODAY_COLLAB_CERT` and restart sharing |
+| `OCTODAY_BROWSER` | No | Auto-detected Chrome/Chromium/Edge | Browser executable used by `pnpm test:browser` |
+| `OCTODAY_PAIR_CODE` | No | Unset | One-time pairing code consumed by trusted local maintenance scripts (`scripts/management-session.ts`) |
+
+Legacy `FRONT_DAY_*` variables are still accepted as fallbacks for `OCTODAY_*`. Existing `.front-day/` databases and `.front-day.preferences.json` continue to load on upgrade; when both old and new default paths exist, the new paths win.
+
+## Project Status & Roadmap
+
+OctoDay is at **`0.1.0`**, an early open-source release in active development. Core local workflows—project/iteration context, task execution with approvals, read-only start and continuation, pipelines, task history, and iteration collaboration—are implemented and covered by tests on Windows, macOS, and Ubuntu in CI. Several modules are explicitly tracked as **partially implemented** in the repository's own [module index](docs/features/README.md).
+
+Expect rough edges and data migrations between early versions. Planned next steps, taken from the module index:
+
+- Complete project-history review verification against real engine sessions and refine source attribution.
+- Extend engine directory trust and third-party MCP checks beyond Cursor, Codex, and Claude Code to OpenCode, GitHub Copilot, and Antigravity.
+- Define and ship the scoped first version of workspace MCP call logging, usage stats, and connection verification.
+- Verify form web-login and resource fetching against more real-world sites, and evaluate dynamic login support.
+- Continue modular boundary and lifecycle work toward trustworthy module registration and independent enable/disable.
+
+There is no public hosted demo and no published npm package or desktop installer today; everything runs from source on your machine.
+
+## Docs
+
+- [Configuration & runtime](docs/configuration.en.md) — pairing, permissions, agents, provider APIs, backups, collaboration service
+- [Tasks, pipelines & context](docs/task-workflows.en.md) — user workflows, context rules, MCP sharing
+- [Development & HTTP API](docs/development.en.md) — architecture, commands, HTTP endpoints, SSE behavior
+- [Architecture & modules](docs/FEATURES.md) and [module index](docs/features/README.md) — Chinese
+
+In-app **Help** is searchable in both Simplified Chinese and English.
+
+## Contributing
+
+Bug reports and focused feature requests are welcome on [GitHub Issues](https://github.com/ayou33/octoday/issues). Please include your OS, Node.js version, local agent CLI version, and steps to reproduce (redact pairing codes, tokens, and project secrets).
+
+To develop locally:
+
+```sh
+pnpm install
+pnpm octoday dev     # Vite HMR for src/, reloads server/ and shared/ cleanly
+pnpm build           # tsc --noEmit && vite build
+pnpm style:check     # CSS token, radius, font, z-index, and hard style gates
+pnpm test            # backend and workflow tests using mock CLIs (no real API keys needed)
+pnpm test:browser    # Playwright UI tests; needs local Chrome/Edge/Chromium
+```
+
+Integration and browser tests start temporary OctoDay instances on isolated ports and temporary data directories; they do not touch your `.octoday/` database. When changing a feature, also update its module document under `docs/features/` and the matching Chinese and English sections in `src/i18n/*/HelpContent.tsx`.
+
+Read [AGENTS.md](AGENTS.md) (Chinese) for product positioning, code design rules, and style/i18n conventions before opening a PR. Links to the codebase layout and HTTP API are in [Development & HTTP API](docs/development.en.md).
+
+<!-- TODO: 若后续新增 CONTRIBUTING.md、CODE_OF_CONDUCT.md 或开启 GitHub Discussions / 社区聊天群，可在此补充社区入口链接。 -->
+
+## License & Acknowledgements
+
+OctoDay is released under the **GNU General Public License v3.0 only** (`GPL-3.0-only`) — see [LICENSE](LICENSE). Free to use, study, and modify; when you distribute modified versions, the GPL-3.0 copyleft terms apply.
+
+Built on open-source projects including React, Vite, TypeScript, Zod, ProseMirror, i18next, Lucide, `sharp`, the Agent Client Protocol SDK, the Model Context Protocol SDK, and Playwright for browser tests. Fonts bundle HarmonyOS Sans subsets under [LICENSE-HarmonyOS-Sans.txt](public/fonts/LICENSE-HarmonyOS-Sans.txt). Interface icons are from Lucide; the OctoDay mark and logo are in `public/`.
