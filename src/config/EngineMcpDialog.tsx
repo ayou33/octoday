@@ -140,7 +140,7 @@ export function EngineMcpDialog({ engine: initial, engines, projects, initialPro
               {item.acpStatus && <span className="status mcp-status" data-status={item.acpStatus}>ACP · {item.acpStatus === 'absent' ? tr('config.claudeAbsent') : tr(labels[item.acpStatus])}</span>}
               {acpMismatch(item) && <strong className="status mcp-status" data-status="error">{tr('config.claudeMismatch')}</strong>}
               {(codex || item.tools !== undefined) && <small className="muted mcp-server-note">{serviceDetails(item, currentLocale().locale)}</small>}
-              {!report?.claude && status === 'requires_authentication' && !login && <small className="muted mcp-server-note">{tr(codex ? 'config.codexManual' : 'config.mcpManual')}</small>}
+              {status === 'requires_authentication' && !login && <small className="muted mcp-server-note">{tr(codex ? 'config.codexManual' : 'config.mcpManual')}</small>}
             </div>
             {login && <button className="button compact mcp-authorize" aria-label={tr('config.mcpAuthorizeServer', { server: id })}
               disabled={busy !== null} onClick={() => void inspect(id)}>{tr('config.mcpAuthorize')}</button>}

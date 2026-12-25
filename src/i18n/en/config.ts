@@ -20,7 +20,7 @@ export default {
   codexReload: "Reload unavailable. Checked with a new temporary thread. Start a new session for existing tasks.",
   codexHint: "Only a temporary session is checked. Existing tasks may need a new session.",
   mcpRecheck: "Recheck",
-  claudeMcpHint: "Showing Claude CLI results. Start claude in this directory and enter /mcp to sign in or manage services.",
+  claudeMcpHint: "Showing Claude CLI results. Use Authorize for servers that need sign-in; manage other settings by running claude in this directory and entering /mcp.",
   claudeTrust: "Start claude in this directory to review workspace trust and .mcp.json approval separately.",
   claudeUnknown: "The CLI did not confirm workspace trust. Open claude in the working directory to check.",
   claudePending: ".mcp.json approval pending",

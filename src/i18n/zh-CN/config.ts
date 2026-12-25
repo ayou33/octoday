@@ -18,7 +18,7 @@ export default {
   codexReload: "无法重载，已用新临时线程复查。已有任务请新建会话。",
   codexHint: "仅检查临时会话，已有任务可能需要新建会话。",
   mcpRecheck: "待复查",
-  claudeMcpHint: "默认显示 Claude CLI 检查结果。登录或管理服务请在该目录启动 claude 并输入 /mcp。",
+  claudeMcpHint: "默认显示 Claude CLI 检查结果。可对需要登录的服务点击「授权」；其他管理请在对应目录启动 claude 并输入 /mcp。",
   claudeTrust: "请在此目录启动 claude，核对目录信任和 .mcp.json 加载批准。两项决定相互独立。",
   claudeUnknown: "CLI 未明确报告目录信任。请在实际目录启动 claude 核对。",
   claudePending: ".mcp.json 待批准",

@@ -93,8 +93,8 @@ export const acpTransport: LocalTransport = {
   connect(launch, args, receive, log, cancelled = () => {}) {
     return new AcpRpc({ ...launch, args }, receive, log, cancelled)
   },
-  async initialize(rpc, name) {
-    const result = await rpc.call('initialize', { protocolVersion: PROTOCOL_VERSION, clientInfo, clientCapabilities: {} }, probeTimeout)
+  async initialize(rpc, name, clientCapabilities = {}) {
+    const result = await rpc.call('initialize', { protocolVersion: PROTOCOL_VERSION, clientInfo, clientCapabilities }, probeTimeout)
     if (result.protocolVersion !== PROTOCOL_VERSION) throw new Error(`${name} 未协商 ACP v1，请检查 CLI 版本`)
     return result
   },

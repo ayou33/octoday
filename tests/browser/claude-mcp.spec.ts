@@ -1,16 +1,20 @@
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
+import { existsSync, readFileSync } from 'node:fs'
+import { unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Project } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('Claude MCP 手动指引、ACP 二次确认、概览差异及窄屏待批准状态', { timeout: 60_000 }, async t => {
-  const { h, app, browser } = await browserHarness(t, { env: dir => ({
-    CLAUDE_CODE_EXECUTABLE: join(dir, process.platform === 'win32' ? 'claude-agent-acp.cmd' : 'claude-agent-acp'),
-    FRONT_DAY_FIXTURE_CLAUDE_MCP: '1',
-  }) })
+test('Claude MCP 授权、手动指引、ACP 二次确认、概览差异及窄屏待批准状态', { timeout: 60_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t, {
+    env: dir => ({
+      CLAUDE_CODE_EXECUTABLE: join(dir, process.platform === 'win32' ? 'claude-agent-acp.cmd' : 'claude-agent-acp'),
+      FRONT_DAY_FIXTURE_CLAUDE_MCP: '1',
+      OCTODAY_TEST_OPEN_FILE: join(dir, 'opened-urls.txt'),
+    }),
+    preload: new URL('../fixtures/open-url.ts', import.meta.url),
+  })
   const project = await app.api<Project>('/config/projects', 'POST', { name: 'Demo', directory: h.project })
   await app.api('/config/engines/claude-default', 'PUT', {
     provider: 'claude', name: 'Claude Code', executable: h.wrappers.claude, model: '', mode: 'agent',
@@ -29,7 +33,15 @@ test('Claude MCP 手动指引、ACP 二次确认、概览差异及窄屏待批�
   const compare = dialog.getByRole('button', { name: '核对 ACP' })
   await compare.waitFor()
   assert.match(await dialog.innerText(), /\/mcp/)
-  assert.equal(await dialog.getByRole('button', { name: /授权/ }).count(), 0)
+  const authorize = dialog.getByRole('button', { name: '授权 calendar' })
+  await authorize.waitFor()
+  await authorize.click()
+  await dialog.getByRole('status').filter({ hasText: 'calendar 已就绪' }).waitFor()
+  assert.equal(await authorize.count(), 0)
+  assert.equal(existsSync(join(h.project, 'claude-mcp-authorized.flag')), true)
+  assert.match(readFileSync(join(h.dir, 'opened-urls.txt'), 'utf8'), /^https:\/\/example\.invalid\/oauth\?secret-fixture$/m)
+  assert.doesNotMatch(await dialog.innerText(), /secret-fixture/)
+  await unlink(join(h.project, 'opened.flag'))
   const confirmCompare = page.getByRole('dialog', { name: '核对 ACP' })
   await compare.click()
   await confirmCompare.getByRole('button', { name: '取消' }).click()

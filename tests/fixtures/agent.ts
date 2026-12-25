@@ -40,7 +40,8 @@ function terminalCommand() {
     if (args.includes('--help')) console.log('Pending approval and Not checked')
     else {
       console.log('design: https://example.invalid/secret-fixture (HTTP) - √ Connected')
-      console.log('calendar: https://example.invalid/secret-fixture (HTTP) - ⚠ Needs authentication')
+      console.log('calendar: https://example.invalid/secret-fixture (HTTP) - ' +
+        (existsSync('claude-mcp-authorized.flag') ? '√ Connected' : '⚠ Needs authentication'))
       if (existsSync('partial.flag')) console.log('unrecognized format')
       if (existsSync('untrusted.flag')) console.log('user: secret-fixture - - Not checked (folder not trusted; run claude here)')
       if (existsSync('pending.flag')) console.log('project: secret-fixture - ⏸ Pending approval')
@@ -160,6 +161,13 @@ function complete() {
 if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', line => {
   const message = JSON.parse(line)
   const { method, id, params } = message
+  if (!method && id === 'mcp-oauth') {
+    if (message.result?.action === 'accept' && !existsSync('claude-mcp-bad-url.flag')) {
+      writeFileSync('claude-mcp-authorized.flag', 'ok')
+      send({ method: 'elicitation/complete', params: { elicitationId: 'mcp-oauth-fixture' } })
+    } else writeFileSync('claude-mcp-declined.flag', String(message.result?.action))
+    return
+  }
   if (!method && current) {
     if (id === 'restricted-fixture') {
       current.cancelled = message.result?.outcome?.optionId !== 'one'
@@ -326,6 +334,23 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
     update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text',
       text: '**MCP servers:** 2 (1 connected)\n\n**Failed**\n- `design`: secret-fixture\n\n**Connected**\n- `repo`: 2 tools' } })
     result(id, { stopReason: 'end_turn' })
+    return
+  }
+  if (provider === 'claude' && process.env.FRONT_DAY_FIXTURE_CLAUDE_MCP && method === 'session/prompt'
+    && String(params.prompt[0]?.text).startsWith('/mcp reconnect ')) {
+    const name = String(params.prompt[0]?.text).slice('/mcp reconnect '.length).trim()
+    update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text',
+      text: name === 'calendar' && existsSync('claude-mcp-authorized.flag')
+        ? '- Reconnected `calendar`' : `- Couldn't reconnect \`${name}\`: Server status: needs-auth` } })
+    result(id, { stopReason: 'end_turn' })
+    if (name === 'calendar' && !existsSync('claude-mcp-silent.flag')) {
+      setTimeout(() => send({ id: 'mcp-oauth', method: 'elicitation/create', params: {
+        mode: 'url', sessionId, elicitationId: 'mcp-oauth-fixture',
+        message: 'Authenticate with MCP server calendar',
+        url: existsSync('claude-mcp-bad-url.flag') ? 'http://example.invalid/oauth?secret-fixture'
+          : 'https://example.invalid/oauth?secret-fixture',
+      } }), 20)
+    }
     return
   }
   if (method === 'session/prompt' || method === 'turn/start') {

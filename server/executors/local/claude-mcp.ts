@@ -1,17 +1,26 @@
 import { stripVTControlCharacters } from 'node:util'
 import type { DirectoryTrust, McpReport, McpServer, McpStatus } from '../../../shared/engine-mcp.ts'
 import { engineGuides } from '../../../shared/engines.ts'
+import { HttpError } from '../../errors.ts'
 import { capture } from '../../processes.ts'
-import { object, string } from '../../rpc.ts'
+import { object, string, type EngineRpc, type JsonObject, type RpcId } from '../../rpc.ts'
 import { claudeExecutable } from './auth.ts'
 import { engineLaunch } from './discovery.ts'
 import type { Context, McpAdapter } from './engine-mcp.ts'
+import { openUrl } from './open-url.ts'
 import { acpTransport } from './transports/acp.ts'
 
 type List = Pick<McpReport, 'servers' | 'incomplete'>
 type Check = NonNullable<McpReport['claude']>
 const identifier = /^[\p{L}\p{N}_][\p{L}\p{N}_.:-]{0,179}$/u
+const adapterName = '@agentclientprotocol/claude-agent-acp'
+const adapterVersion = '0.118.1'
 const lines = (text: string) => stripVTControlCharacters(text).split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+
+function verifiedAdapter(init: JsonObject) {
+  const info = object(init.agentInfo)
+  return info.name === adapterName && info.version === adapterVersion
+}
 
 function add(rows: Map<string, McpServer>, id: string, status: McpStatus, tools?: number) {
   if (!identifier.test(id)) return false
@@ -115,9 +124,8 @@ async function compare(context: Context, report: McpReport, check: Check) {
   signal.addEventListener('abort', stop, { once: true })
   try {
     const init = await acpTransport.initialize(rpc, 'Claude Code')
-    const info = object(init.agentInfo)
     // Only this verified adapter handles /mcp as a local status command.
-    if (info.name !== '@agentclientprotocol/claude-agent-acp' || info.version !== '0.118.1') {
+    if (!verifiedAdapter(init)) {
       check.acp = 'unsupported'
       return
     }
@@ -143,16 +151,107 @@ async function compare(context: Context, report: McpReport, check: Check) {
   }
 }
 
-export const claudeAdapter: McpAdapter = {
-  diagnosesDirectory: true,
-  validServer: () => false,
-  async list(context) {
-    const report = await claudeList(context.program, context.directory, context.excludeEnv, context.signal)
-    const check = report.claude!
-    if (context.compareAcp && check.acp === 'unchecked') {
-      check.acp = 'failed'
-      try { await compare(context, report, check) } catch { context.signal.throwIfAborted() }
-    }
-    return report
-  },
+function authUrl(value: unknown) {
+  if (typeof value !== 'string' || value.length > 8192) return
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && !url.username && !url.password ? url : undefined
+  } catch { return undefined }
 }
+
+async function until<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) throw signal.reason ?? new Error('aborted')
+  const abort = Promise.withResolvers<never>()
+  const listener = () => abort.reject(signal.reason ?? new Error('aborted'))
+  signal.addEventListener('abort', listener, { once: true })
+  try { return await Promise.race([promise, abort.promise]) }
+  finally { signal.removeEventListener('abort', listener) }
+}
+
+async function authorizeClaude(context: Context, server: string, open: (url: URL) => Promise<void>, timeoutMs: number) {
+  const { program, directory, excludeEnv, signal } = context
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])
+  const launch = engineLaunch('claude', program, directory, excludeEnv)
+  let rpc: EngineRpc | undefined
+  let sessionId = ''
+  let answered = false
+  let activeId = ''
+  const accepted = Promise.withResolvers<HttpError | undefined>()
+  const completed = Promise.withResolvers<void>()
+  const receive = (method: string, params: JsonObject, id?: RpcId) => {
+    if (id !== undefined) {
+      if (method !== 'elicitation/create') { rpc?.unsupported(id); return }
+      const url = authUrl(params.url)
+      const elicitationId = string(params.elicitationId)
+      if (answered || params.mode !== 'url' || string(params.sessionId) !== sessionId || !elicitationId || !url) {
+        rpc?.reply(id, { action: 'decline' })
+        if (!answered) accepted.resolve(HttpError.coded(502, 'claude_mcp_login_url'))
+        answered = true
+        return
+      }
+      answered = true
+      activeId = elicitationId
+      void open(url).then(() => {
+        rpc?.reply(id, { action: 'accept' })
+        accepted.resolve(undefined)
+      }, () => {
+        rpc?.reply(id, { action: 'decline' })
+        accepted.resolve(HttpError.coded(502, 'claude_mcp_login_failed'))
+      })
+      return
+    }
+    if (method === 'elicitation/complete' && activeId && string(params.elicitationId) === activeId) completed.resolve()
+  }
+  try {
+    signal.throwIfAborted()
+    rpc = acpTransport.connect(launch, engineGuides.claude.args, receive, () => {})
+    const init = await acpTransport.initialize(rpc, 'Claude Code', { elicitation: { url: {} } })
+    if (!verifiedAdapter(init)) throw HttpError.coded(409, 'claude_mcp_login_unsupported')
+    const session = await rpc.call('session/new', { cwd: directory, mcpServers: [] }, AbortSignal.any([deadline, AbortSignal.timeout(25_000)]))
+    sessionId = string(session.sessionId)
+    if (!sessionId) throw HttpError.coded(502, 'claude_mcp_login_failed')
+    signal.throwIfAborted()
+    const prompt = await rpc.call('session/prompt', {
+      sessionId, prompt: [{ type: 'text', text: `/mcp reconnect ${server}` }],
+    }, AbortSignal.any([deadline, AbortSignal.timeout(45_000)]))
+    if (prompt.stopReason !== 'end_turn') throw HttpError.coded(502, 'claude_mcp_login_failed')
+    const error = await until(accepted.promise, deadline)
+    if (error) throw error
+    await until(completed.promise, deadline)
+  } catch (error) {
+    if (signal.aborted) signal.throwIfAborted()
+    if (error instanceof HttpError) throw error
+    if (deadline.aborted) throw HttpError.coded(504, 'claude_mcp_login_timeout')
+    throw HttpError.coded(502, 'claude_mcp_login_failed')
+  } finally {
+    if (rpc) await rpc.close().catch(() => {})
+  }
+}
+
+export function createClaudeAdapter(open: (url: URL) => Promise<void> = openUrl, timeoutMs = 180_000): McpAdapter {
+  return {
+    diagnosesDirectory: true,
+    validServer: id => identifier.test(id),
+    async list(context) {
+      const report = await claudeList(context.program, context.directory, context.excludeEnv, context.signal)
+      const check = report.claude!
+      if (context.compareAcp && check.acp === 'unchecked') {
+        check.acp = 'failed'
+        try { await compare(context, report, check) } catch { context.signal.throwIfAborted() }
+      }
+      if (check.acp !== 'blocked' && check.acp !== 'unsupported') {
+        for (const server of report.servers) {
+          if (server.status === 'requires_authentication' && !server.acpOnly && identifier.test(server.id)) {
+            server.authorization = 'automatic'
+          }
+        }
+      }
+      return report
+    },
+    async authorize(context, id) {
+      await authorizeClaude(context, id, open, timeoutMs)
+    },
+  }
+}
+
+export const claudeAdapter: McpAdapter = createClaudeAdapter()

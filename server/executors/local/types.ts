@@ -23,7 +23,7 @@ export type LocalTransport = {
   id: 'acp' | 'codex-app-server'
   capabilities: { steer: boolean }
   connect(launch: Omit<Launch, 'args'>, args: string[], receive: Receiver, log: (text: string) => void, cancelled?: (id: RpcId) => void): EngineRpc
-  initialize(rpc: EngineRpc, name: string): Promise<JsonObject>
+  initialize(rpc: EngineRpc, name: string, clientCapabilities?: JsonObject): Promise<JsonObject>
   open(rpc: EngineRpc, engine: Engine, cwd: string, init: JsonObject, options: OpenOptions): Promise<{ id: string; model?: string }>
   acceptsImages(init: JsonObject): boolean
   submit(rpc: EngineRpc, context: PromptContext, input: JsonObject[]): Promise<string>

@@ -10,7 +10,7 @@ const unavailable: EngineManagement = {
   directoryCheck: 'unsupported', confirmTrust: 'unsupported', list: 'unsupported', authorize: 'unsupported', reload: 'unsupported',
 }
 const management: Partial<Record<Provider, EngineManagement>> = {
-  claude: { directoryCheck: 'automatic', confirmTrust: 'manual', list: 'automatic', authorize: 'manual', reload: 'manual' },
+  claude: { directoryCheck: 'automatic', confirmTrust: 'manual', list: 'automatic', authorize: 'automatic', reload: 'manual' },
   codex: { directoryCheck: 'automatic', confirmTrust: 'manual', list: 'automatic', authorize: 'automatic', reload: 'automatic' },
   cursor: { directoryCheck: 'automatic', confirmTrust: 'manual', list: 'automatic', authorize: 'automatic', reload: 'manual' },
 }

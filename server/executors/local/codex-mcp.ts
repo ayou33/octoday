@@ -1,11 +1,10 @@
-import { childEnvironment } from '../../security.ts'
-import { spawn } from 'node:child_process'
-import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { engineGuides } from '../../../shared/engines.ts'
 import type { DirectoryTrust, McpReport, McpServer } from '../../../shared/engine-mcp.ts'
 import { array, object, RpcError, string, type EngineRpc, type JsonObject } from '../../rpc.ts'
 import { engineLaunch } from './discovery.ts'
 import type { Context, McpAdapter } from './engine-mcp.ts'
+import { openUrl } from './open-url.ts'
 import { codexTransport } from './transports/codex.ts'
 
 const unsupported = (error: unknown) => error instanceof RpcError && error.code === -32601
@@ -115,20 +114,7 @@ export async function codexInventory(rpc: EngineRpc, directory: string, threadId
     ...(interrupted && { listError: true }) }
 }
 
-// Keep the authorization URL out of API responses, diagnostics and snapshots.
-async function openLogin(url: URL) {
-  const windows = process.platform === 'win32'
-  const program = windows ? join(process.env.SystemRoot!, 'System32', 'rundll32.exe')
-    : process.platform === 'darwin' ? '/usr/bin/open' : 'xdg-open'
-  const args = windows ? ['url.dll,FileProtocolHandler', url.href] : [url.href]
-  await new Promise<void>((ok, fail) => {
-    const child = spawn(program, args, { env: childEnvironment(), stdio: 'ignore', windowsHide: true })
-    child.once('error', fail)
-    child.once('spawn', () => { child.unref(); ok() })
-  })
-}
-
-export function createCodexAdapter(open = openLogin, timeoutMs = 180_000): McpAdapter {
+export function createCodexAdapter(open = openUrl, timeoutMs = 180_000): McpAdapter {
   let rpc: EngineRpc | undefined
   let init: JsonObject
   let threadId: string | undefined
