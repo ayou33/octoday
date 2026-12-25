@@ -5,8 +5,7 @@ import { ReviewForm } from './CollaborationReview.tsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowUpRight, ChevronRight, Info, Users } from 'lucide-react'
 import type { Catalog } from '../shared/contracts.ts'
-import type { CollaborationOwner } from '../server/collaboration/owner.ts'
-import type { PreparedReviewPlan } from '../server/collaboration/review.ts'
+import type { CollaborationStatusData, CollaborationPendingList, PreparedReviewPlan } from '../shared/collaboration.ts'
 import { request } from './api.ts'
 import { Dialog, DisclosureSummary, ErrorLine, ExternalLink, dateTime, formatBytes, message } from './components/ui.tsx'
 import { tr } from './i18n/index.ts'
@@ -14,7 +13,7 @@ import { collaborationHash } from './routes.ts'
 import type labels from './i18n/zh-CN/collaboration.ts'
 import type guest from './i18n/zh-CN/guest.ts'
 
-export type CollaborationStatus = ReturnType<CollaborationOwner['status']>
+export type CollaborationStatus = CollaborationStatusData
 type Result = { link?:string; expiresAt:number; token?:string; preview?:PreparedReviewPlan['preview']; deleted?:'removed'|'anonymized' }
 const t = (key:Exclude<keyof typeof labels,'guestFacts'|'attemptLabel'>) => tr(`collaboration.${key}`)
 const statusLabel = (key:string) => tr(`guest.${(key==='needs_info'?'needsInfo':phaseKey(key as ProgressState)) as Exclude<keyof typeof guest,'updated'|'round'>}`)
@@ -428,7 +427,7 @@ function RequestBody({r,catalog,busy,act,projectId}:{projectId:string;r:Request;
 }
 
 export function useCollaborationPending() {
-  const [items,setItems]=useState<ReturnType<CollaborationOwner['pending']>>([])
+  const [items,setItems]=useState<CollaborationPendingList>([])
   useEffect(()=>pollVisible(async signal=>{
     try {
       const current=await request<typeof items>('/collaboration/pending','GET',undefined,signal)

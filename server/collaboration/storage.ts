@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import type { CollaborationService } from './service.ts'
 import { setMeta } from './schema.ts'
+import type { CollaborationStorageUsageData } from '../../shared/collaboration.ts'
 
 // Group by attachment, not version. Any surviving request protects the shared bytes.
 function eligible(db:DatabaseSync, now:number, early:boolean) {
@@ -52,7 +53,7 @@ export function cleanBatch(db:DatabaseSync,now:number,token?:string) {
   return {deleted:ids.size,freedBytes:batch.bytes}
 }
 
-export function usage(service:CollaborationService) {
+export function usage(service:CollaborationService): CollaborationStorageUsageData {
   const {db,defaults,store}=service
   const {token,requests,bytes}=preview(db,service.now(),true)
   const collected=db.prepare(`SELECT COALESCE(SUM(bytes),0) AS bytes FROM collab_attachments WHERE id IN (

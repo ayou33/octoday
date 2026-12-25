@@ -1,4 +1,7 @@
 import { maxGoalImageBytes, maxGoalImages } from '../../shared/goal-images.ts'
+import type { CollaborationGuestView, CollaborationRequestVersionView } from '../../shared/collaboration.ts'
+
+export type { CollaborationGuestView, CollaborationRequestVersionView } from '../../shared/collaboration.ts'
 
 export const collaborationDefaults = {
   inviteTtlMs: 7 * 24 * 60 * 60 * 1000,
@@ -54,17 +57,6 @@ export type CollaborationRequestInput = {
   attachments?: CollaborationAttachmentInput[]
 }
 
-export type CollaborationRequestVersionView = {
-  cleaned?: boolean
-  version: number
-  title: string
-  description: string
-  expectedResult: string
-  links: string[]
-  attachmentIds: string[]
-  createdAt: number
-}
-
 export type CollaborationRequestView = {
   previousId?:string
   cleaned?:boolean
@@ -87,19 +79,6 @@ export type CollaborationIterationPublic = {
   id: string
   name: string
   description: string
-}
-
-export type CollaborationGuestView = {
-  id: string
-  name: string
-  note: string
-  disabled: boolean
-  lastIp: string
-  lastSeenAt: number
-  createdAt: number
-  iterations: string[]
-  requestCount: number
-  attachmentCount: number
 }
 
 export function validateCollaborationLinks(links: readonly string[] | undefined, defaults: CollaborationDefaults = collaborationDefaults): string[] {

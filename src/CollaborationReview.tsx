@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Catalog } from '../shared/contracts.ts'
-import type { CollaborationOwner } from '../server/collaboration/owner.ts'
-import type { PreparedReviewPlan } from '../server/collaboration/review.ts'
+import type { CollaborationStatusData, PreparedReviewPlan } from '../shared/collaboration.ts'
 import { applySourceEdit, remapText, normalizeGoalSources } from '../shared/collaboration-sources.ts'
 import type { GoalSourceRange } from '../shared/collaboration-sources.ts'
 import { RichTextInput } from './rich-text/RichTextInput.tsx'
@@ -14,7 +13,7 @@ import type labels from './i18n/zh-CN/collaboration.ts'
 
 const t=(key:Exclude<keyof typeof labels,'guestFacts'|'attemptLabel'>)=>tr(`collaboration.${key}`)
 const sourceTone:Record<string,string>={external:'info',owner:'ok',unknown:'warn'}
-type Row=ReturnType<CollaborationOwner['status']>['requests'][number]
+type Row=CollaborationStatusData['requests'][number]
 type Result={token?:string;preview?:PreparedReviewPlan['preview']}
 type ElementDraft={excludeTask?:boolean;kind:'text'|'url';name:string;category:string;value:string;apiShare:string}
 type Draft={

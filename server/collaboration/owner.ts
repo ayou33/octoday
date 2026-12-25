@@ -18,6 +18,7 @@ import { getMeta, setMeta } from './schema.ts'
 import { loadOrCreateServiceTls } from './tls.ts'
 import { startCollaborationListener, type CollaborationListener } from './listener.ts'
 import { commitCombinedReview, prepareCombinedReview, type PreparedReviewPlan } from './review.ts'
+import type { CollaborationPendingList, CollaborationStatusData, CollaborationStorageUsageData } from '../../shared/collaboration.ts'
 import { parseInstructionInvocations } from '../../shared/instructions.ts'
 import { explicitRecordFromInvocation } from './provenance.ts'
 import { errorMessage } from '../errors.ts'
@@ -136,7 +137,7 @@ export class CollaborationOwner {
     }
   }
 
-  storage() { return usage(this.service) }
+  storage(): CollaborationStorageUsageData { return usage(this.service) }
 
   source(taskId:string){
     const row=taskSource(this.service.store,taskId)
@@ -171,7 +172,7 @@ export class CollaborationOwner {
       .map(t=>({id:String(t.id),title:String(t.title)}))
   }
 
-  pending() {
+  pending(): CollaborationPendingList {
     const {db,store} = this.service
     return db.prepare(`SELECT r.id,r.phase,r.iteration_id,r.current_version,r.updated_at,v.title,g.name AS guest_name,g.deleted_at AS guest_deleted_at
       FROM collab_inbox r JOIN collab_request_versions v ON v.request_id=r.id AND v.version=r.current_version
@@ -184,7 +185,7 @@ export class CollaborationOwner {
     })
   }
 
-  status(iterationId?: string, query = new URLSearchParams()) {
+  status(iterationId?: string, query = new URLSearchParams()): CollaborationStatusData {
     const { db, store } = this.service
     const raw=migrationLock(store) || getMeta(db,'migration.last')
     let transfer:{source:string;target:string;result:string}|undefined

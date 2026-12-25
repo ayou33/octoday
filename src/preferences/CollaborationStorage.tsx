@@ -1,10 +1,10 @@
 import { useEffect, useId, useState } from 'react'
-import type { CollaborationOwner } from '../../server/collaboration/owner.ts'
+import type { CollaborationStorageUsageData } from '../../shared/collaboration.ts'
 import { request } from '../api.ts'
 import { tr } from '../i18n/index.ts'
 import { ErrorLine, exactBytes, formatBytes, message } from '../components/ui.tsx'
 
-export type CollaborationUsage = ReturnType<CollaborationOwner['storage']>
+export type CollaborationUsage = CollaborationStorageUsageData
 export const Bytes = ({value}:{value:number}) => <span title={exactBytes(value)}>{formatBytes(value)}</span>
 
 export function CollaborationStorage(){

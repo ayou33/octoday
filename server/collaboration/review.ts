@@ -15,6 +15,9 @@ import type { Store } from '../storage/index.ts'
 import { validateCollaborationGoal, type ProvenanceCandidate } from './provenance.ts'
 import type { ExplicitInstructionRecord, GoalSourceRange } from './provenance-types.ts'
 import { CollaborationError, type CollaborationService } from './service.ts'
+import type { PreparedReviewPlan } from '../../shared/collaboration.ts'
+
+export type { PreparedReviewPlan } from '../../shared/collaboration.ts'
 
 export type ReviewElementDraft = {
   id?: string
@@ -60,36 +63,6 @@ export type ReviewInput = {
   externalNote?: string
   internalNote?: string
   preferences?: Preferences
-}
-
-export type PreparedReviewPlan = {
-  reviewId: string
-  idempotencyKey: string
-  requestId: string
-  version: number
-  guestId: string
-  projectId: string
-  iterationId: string
-  requestType: string
-  taskId?: string
-  candidates: Entity<'resources'>[]
-  preview: {
-    resources: { id: string; name: string; kind: string; iterationId?: string }[]
-    stages: { name: string; allResources: boolean; resourceIds: string[] }[]
-    delivery?: { name:string; text?:string; items:{name:string; selected:boolean; appended:boolean; mode:'auto'|'on-demand'|'excluded'|'local'}[] }[]
-    instructionSnapshot?: Run['instructionSnapshot']
-    provenanceIssues: string[]
-    text?: string
-    contextItems?: { id: string; status: string; label?: string }[]
-    goalImages: { id: string; offset: number; attachmentId?: string }[]
-  }
-  fingerprint: string
-  taskInput?: ReturnType<typeof dispatchSchema.parse>
-  taskRun?: Run
-  goalImagesWithContent?: NonNullable<ReturnType<typeof dispatchSchema.parse>['goalImages']>
-  normalizedResources: Entity<'resources'>[]
-  createdTask: boolean
-  createdAt: number
 }
 
 export type ReviewCommitResult = {
