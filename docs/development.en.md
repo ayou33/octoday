@@ -2,7 +2,7 @@
 
 # Development & HTTP API
 
-For installation and startup steps, see [Quick Start](../README.en.md). For environment variables and data paths, see [Configuration & Runtime](configuration.en.md).
+For installation and startup steps, see [Quick Start](../README.md#quick-start). For environment variables and data paths, see [Configuration & Runtime](configuration.en.md).
 
 ## Local clients
 

@@ -2,7 +2,7 @@
 
 # Tasks & Context
 
-For steps to run your first task, see [Quick Start](../README.en.md). For UI workflows such as scheduling, archiving, and restoration, see **Help** in the left sidebar of the workbench.
+For steps to run your first task, see [Quick Start](../README.md#quick-start). For UI workflows such as scheduling, archiving, and restoration, see **Help** in the left sidebar of the workbench.
 
 ## From Project Context to Task Prompts
 

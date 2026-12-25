@@ -2,7 +2,7 @@
 
 # Configuration & Runtime
 
-For installation and running your first task, see [Quick Start](../README.en.md).
+For installation and running your first task, see [Quick Start](../README.md#quick-start).
 
 ## Pairing and task permissions
 
@@ -90,7 +90,7 @@ Before switching data directories, wait for running tasks and write operations t
 OctoDay shows an in-app alert when one of its tabs is in the foreground. When you switch windows or close all tabs, the server can send desktop notifications while it is running in your signed-in desktop session. The operating system's notification settings control whether those alerts appear.
 
 - Windows uses the system notification area. Click the notification to open its task.
-- macOS uses the built-in `osascript` command. If `terminal-notifier` is on the server's `PATH`, clicking the notification opens its task.
+- macOS prefers `terminal-notifier` on the server's `PATH`. On first use, OctoDay builds a dedicated notification bundle with the OctoDay icon in `~/Library/Caches/OctoDay/OctoDay.app` (ad-hoc signed with the built-in `codesign`; Xcode is not needed). The banner shows the OctoDay icon and clicking opens the task. This bundle has its own bundle ID and asks for notification permission separately under System Settings → Notifications → OctoDay. Before permission is granted, or if delivery through the dedicated bundle fails, OctoDay falls back to plain `terminal-notifier` using its existing permission. When `terminal-notifier` is not on `PATH`, OctoDay falls back to the built-in `osascript`, which uses the system default icon and cannot open tasks on click.
 - Linux needs `notify-send` on the server's `PATH` (for example, `libnotify-bin` on Debian or Ubuntu) and access to a desktop notification service. With action support in both `notify-send` and the desktop, **Open task** uses `xdg-open` from the server's `PATH`.
 
 ## Iteration collaboration
