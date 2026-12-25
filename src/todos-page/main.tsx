@@ -26,7 +26,7 @@ function shortDocTitle(docPath: string, docTitle: string) {
   switch (docPath) {
     case 'docs/features/agent-resource-access/README.md': return tr('todos.shortAgentAccess')
     case 'docs/features/engine-mcp/README.md': return tr('todos.shortEngineMcp')
-    case 'docs/features/system-optimization/README.md': return tr('todos.shortSystemOptimization')
+    case 'docs/system-optimization/README.md': return tr('todos.shortSystemOptimization')
     case 'docs/features/web-login/README.md': return tr('todos.shortWebLogin')
     case 'docs/features/workspace-mcp/README.md': return tr('todos.shortWorkspaceMcp')
     default: return docTitle
