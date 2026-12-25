@@ -319,7 +319,7 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
           <button className={`button compact plan-month-now${month === today.slice(0, 7) ? '' : ' is-away'}`} type="button"
             title={tr('plans.goToCurrentMonth')} onClick={() => setMonth(today.slice(0, 7))}>{tr('plans.thisMonth')}</button>
           <button className="icon-button" type="button" aria-label={tr('plans.calendarSettings')} title={tr('plans.calendarSettings')} aria-haspopup="dialog"
-            onClick={() => setCalendarSettings(true)}><Settings2 size={16} aria-hidden="true" /></button>
+            onClick={() => setCalendarSettings(true)}><Settings2 size={15} aria-hidden="true" /></button>
         </div>
         <ul className="plan-legend" aria-label={tr('projects.scheduleStatus')}>{planStatuses.map(status => {
           return <li className={`plan-status--${status}`} key={status}><PlanStatusIcon status={status} />{planStatusLabels[status]}</li>

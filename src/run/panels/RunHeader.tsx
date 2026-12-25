@@ -47,7 +47,7 @@ export function RunHeader({
         <a href={`#/projects/${run.project.id}`}>{run.project.name}</a>
         {run.iteration && <><span className="run-scope-sep">/</span><a href={`#/projects/${run.project.id}/iterations/${run.iteration.id}`}>{run.iteration.name}</a></>}
       </span>
-      {inheritedArchive && <span className="chip"><Archive size={13} aria-hidden="true" />{inheritedArchiveLabels[inheritedArchive]}</span>}
+      {inheritedArchive && <span className="chip"><Archive size={12} aria-hidden="true" />{inheritedArchiveLabels[inheritedArchive]}</span>}
     </div>
     <div className="action-row" role="group" aria-label={tr('run.taskActions')}>
       {run.iteration && !iterationArchived && !projectArchived && <TaskActionSlot key={run.id} id={run.id} project={run.project.id} iteration={run.iteration.id}/>}

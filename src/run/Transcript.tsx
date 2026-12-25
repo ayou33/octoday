@@ -149,7 +149,7 @@ function AgentItem({ frame, expandSignal }: { frame: Frame; expandSignal?: Expan
 
   return <details className={isThought ? 'event-item event-thought' : 'event-item'} ref={ref}>
     <summary>
-      {isThought ? <Brain size={16} /> : <Terminal size={16} />}
+      {isThought ? <Brain size={15} /> : <Terminal size={15} />}
       <strong>{label}</strong>
       {summaryName && (isThought
         ? <span className="ellipsis event-summary-text">{summaryName}</span>
@@ -322,7 +322,7 @@ function TimelineReply({ frame, final, pending, live }: { frame: Frame; final: b
         <strong className="agent-progress-title">{tr('run.progressTitle')}</strong>
         <span className="agent-progress-count">{tr('run.progressCount', { count: rows.length.toLocaleString(locale) })}</span>
         {hidden > 0 && <button type="button" className="agent-progress-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          <ChevronRight size={13} aria-hidden="true" />
+          <ChevronRight size={14} aria-hidden="true" />
           {expanded ? tr('run.collapseProgress') : tr('run.earlierProgress', { count: hidden.toLocaleString(locale) })}
         </button>}
         <ReplyActions progress filename="progress.md" text={progress} />

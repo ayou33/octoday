@@ -182,7 +182,7 @@ export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) 
       if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus() }
     }}>
       <summary aria-label={count ? tr('tasks.notificationCount', { count: count }) : tr('tasks.taskNotifications')} title={tr('tasks.taskNotifications')}>
-        <Bell size={18} aria-hidden="true" />
+        <Bell size={17} aria-hidden="true" />
         {count > 0 && <span className={`topbar-badge topbar-badge--brand task-notice-badge${countOverflow ? ' topbar-badge--overflow' : ''}`} aria-hidden="true">
           {countOverflow ? '99+' : count}
         </span>}
@@ -192,7 +192,7 @@ export function TaskNotifications({ dataDirectory }: { dataDirectory: string }) 
           <h2>{tr('tasks.taskNotifications')}</h2>
           <button type="button" className="icon-button task-notice-read-all" disabled={!unreadNotices.length}
             aria-label={tr('tasks.markAllNotificationsRead')} title={tr('tasks.markAllNotificationsRead')}
-            onClick={() => markRead(unreadNotices.map(item => item.id))}><CheckCheck size={16} aria-hidden="true" /></button>
+            onClick={() => markRead(unreadNotices.map(item => item.id))}><CheckCheck size={15} aria-hidden="true" /></button>
         </div>
         {!notices.length && <p className="caption">{tr('tasks.noNotifications')}</p>}
         {orderedNotices.length > 0 && <div className="task-notice-items">

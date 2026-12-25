@@ -40,14 +40,14 @@ export function StorageView({ preferences, onSave, taskRunning }: {
         <div className="preference-fields">
           <div className="field"><label className="directory-label" htmlFor="data-directory">{tr('preferences.dataDirectory')}</label>
             <div className="directory-address storage-directory-address"><input id="data-directory" className="mono" readOnly value={draft} />
-              <button type="button" className="button" disabled={busy} onClick={() => setPicking(true)}><FolderOpen size={16} />{tr('projects.browse')}</button>
+              <button type="button" className="button" disabled={busy} onClick={() => setPicking(true)}><FolderOpen size={15} />{tr('projects.browse')}</button>
               <button className={`button${changingDirectory ? ' primary' : ''}`} disabled={busy || !changingDirectory}>{busy ? changingDirectory ? tr('preferences.copyingData') : tr('preferences.saving') : tr('preferences.saveSettings')}</button>
             </div>
           </div>
           {changingDirectory && <p className="caption">{tr('preferences.savingCopiesExistingDataToThe')}</p>}
           <ErrorLine text={error} />
           {saved && <div className="preference-actions">
-            <span className="preference-saved" role="status"><CheckCircle2 size={16} />{tr('common.saved')}</span>
+            <span className="preference-saved" role="status"><CheckCircle2 size={14} />{tr('common.saved')}</span>
           </div>}
         </div>
       </section>

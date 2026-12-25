@@ -23,10 +23,10 @@ export function ProjectElementsPanel({
     <h2 className="elements-heading"><span>{elementsTitle}</span><span className="chip">{resources.length}</span></h2>
     <p>{iteration ? tr('projects.iterationResourcesHint') : tr('projects.projectResourcesHint')}</p></div>
     <div className="action-row">
-      {!frozen && <button className="button" onClick={onAddElement}><Plus size={16} />{tr('projects.addResource')}</button>}
+      {!frozen && <button className="button" onClick={onAddElement}><Plus size={15} />{tr('projects.addResource')}</button>}
       <button className="button" type="button" aria-expanded={elementsExpanded} aria-controls={elementsContentId}
         aria-label={tr('common.actionTarget', { action: elementsExpanded ? tr('tasks.collapse') : tr('tasks.expand'), target: elementsTitle })} onClick={onToggleElements}>
-        {elementsExpanded ? <><ChevronUp size={16} />{tr('tasks.collapse')}</> : <><ChevronDown size={16} />{tr('tasks.expand')}</>}
+        {elementsExpanded ? <><ChevronUp size={14} />{tr('tasks.collapse')}</> : <><ChevronDown size={14} />{tr('tasks.expand')}</>}
       </button>
     </div>
   </div>
@@ -34,11 +34,11 @@ export function ProjectElementsPanel({
     <div id={elementsContentId} hidden={!elementsExpanded}>
       {resources.length ? <ul className="elements-grid">{resources.map(item => <li className="element-card" key={item.id}>
         <div className="element-card-heading">
-          <div className="list-icon" aria-hidden="true">{item.kind === 'url' ? <Link2 size={18} /> : <FolderOpen size={18} />}</div>
+          <div className="list-icon" aria-hidden="true">{item.kind === 'url' ? <Link2 size={17} /> : <FolderOpen size={17} />}</div>
           <strong className="element-card-name"><button type="button" className="element-card-edit" onClick={() => openElement(item)}
             aria-label={frozen ? tr('common.view', { name: item.name }) : tr('common.edit', { name: item.name })}>{item.name}</button></strong>
           {item.prompt && <div className="element-card-note">
-            <button type="button" className="icon-button" aria-label={tr('tasks.viewDescription')} aria-describedby={`${elementsContentId}-note-${item.id}`}><BookOpen size={16} /></button>
+            <button type="button" className="icon-button" aria-label={tr('tasks.viewDescription')} aria-describedby={`${elementsContentId}-note-${item.id}`}><BookOpen size={15} /></button>
             <div className="element-card-tooltip" role="tooltip" id={`${elementsContentId}-note-${item.id}`} tabIndex={0}>{item.prompt}</div>
           </div>}
         </div>

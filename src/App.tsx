@@ -194,8 +194,8 @@ export function App() {
         : undefined
     return <a key={page} ref={active ? revealLink : undefined} href={pageHash(page)} aria-current={active ? 'page' : undefined}
       aria-label={badge ? tr('common.navigationBadge', { label, badge: badge.title }) : undefined} className={active ? 'active' : ''}>
-      {live ? <span className="nav-running-icon"><Sparkles size={18} strokeWidth={1.8} className="nav-running-sparkle running-sparkles" aria-hidden="true" /></span>
-        : <Icon size={18} strokeWidth={1.8} />}
+      {live ? <span className="nav-running-icon"><Sparkles size={17} className="nav-running-sparkle running-sparkles" aria-hidden="true" /></span>
+        : <Icon size={17} />}
       <span>{label}{badge && <span className={`nav-badge${badge.kind === 'running' ? ' nav-badge--running' : ''}`} title={badge.title}>
         {badge.kind === 'running' && <span className="nav-running-dot" aria-hidden="true" />}{badge.prefix}{badge.count}</span>}</span>
       {active && <ChevronRight size={15} className="nav-chevron" />}</a>
@@ -224,7 +224,7 @@ export function App() {
         : planError && <a className="button compact plan-brief-fallback" href="#/plans" title={serverMessage(planError)}>{tr('workspace.scheduleUnavailable')}</a>}
         <a className="button compact topbar-inbox" aria-current={route.attention && !route.id ? 'page' : undefined} href={attentionHash()}
           aria-label={inboxCount > 0 ? tr('workspace.inboxCount', { count: inboxCount }) : undefined}>
-          <Inbox size={16} aria-hidden="true" />{tr('workspace.inbox')}{inboxCount > 0 && <span
+          <Inbox size={15} aria-hidden="true" />{tr('workspace.inbox')}{inboxCount > 0 && <span
             className={`topbar-badge topbar-badge--alert inbox-count-badge${inboxCount > 99 ? ' topbar-badge--overflow' : ''}`}
             aria-hidden="true">{inboxCount > 99 ? '99+' : inboxCount}</span>}
         </a>

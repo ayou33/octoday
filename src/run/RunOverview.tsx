@@ -165,7 +165,7 @@ function StageDeliverySummary({ run, onInspect, schedule }: { run: Run; onInspec
             aria-label={tr('run.viewEvidence', { name: run.templateName ? item.stage.name : item.configured })}>
             <span className="run-evidence-row-stage">{run.templateName ? `${item.stage.name} · ${item.configured}` : item.configured}</span>
             <span className={`run-evidence-row-value ${item.tone ?? ''}`}>{item.status}</span>
-            <ArrowRight size={13} />
+            <ArrowRight size={14} />
           </button> : <div className="delivery-acceptance-heading">
             <strong>{run.templateName ? `${item.stage.name} · ${item.configured}` : item.configured}</strong>
             <span className={item.tone}>{item.status}</span>
@@ -208,7 +208,7 @@ function TrailGroups({ trail, currentId }: { trail: TaskTrail; currentId: string
     return <section className="trail-group" key={runId}>
       <div className="trail-heading">
         <strong>{current ? tr('run.currentTask') : tr('projects.pastTasks')}</strong>
-        {!current && <a href={'#/runs/' + encodeURIComponent(runId)}>{tr('run.viewTask')}<ArrowRight size={13} /></a>}
+        {!current && <a href={'#/runs/' + encodeURIComponent(runId)}>{tr('run.viewTask')}<ArrowRight size={14} /></a>}
       </div>
       {goal && <p className="trail-goal">{goal.text}</p>}
       {!!records.length && <dl>{records.map((item, index) =>

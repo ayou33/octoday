@@ -414,7 +414,7 @@ function RequestBody({r,catalog,busy,act,projectId}:{projectId:string;r:Request;
       <div className="collab-version-head"><strong>v{item.version} · {item.title}</strong>{item.cleaned && <small className="caption">{tr('guest.cleaned')}</small>}</div>
       <pre className="collab-text">{[item.description,item.expectedResult,...item.links].filter(Boolean).join('\n')}</pre>
       {!!item.attachmentIds.length && <div className="collab-shots">{item.attachmentIds.map(id=><a key={id} href={'/api/collaboration/image?id='+id} target="_blank" rel="noreferrer">
-        <img src={'/api/collaboration/image?id='+id} alt={tr('guest.images')}/><span className="collab-shot-open" aria-hidden="true"><ArrowUpRight size={13}/></span></a>)}</div>}
+        <img src={'/api/collaboration/image?id='+id} alt={tr('guest.images')}/><span className="collab-shot-open" aria-hidden="true"><ArrowUpRight size={14}/></span></a>)}</div>}
     </article>)}
     {r.status!=='pending' ? <div className="collab-card">
       <dl className="collab-facts">

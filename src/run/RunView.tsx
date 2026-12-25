@@ -25,7 +25,7 @@ function ArchivedRunView({ archived, setArchived, accept }: {
   return <div className="run-detail">
     <div className="run-heading"><div className="run-title-row"><h1>{archived.title}</h1>
       <span className="run-scope"><span>{archived.project.name}</span>{archived.iteration && <><span className="run-scope-sep">/</span><span>{archived.iteration.name}</span></>}</span>
-      <span className="chip"><Archive size={13} />{tr('projects.archivedSeparately')}</span></div>
+      <span className="chip"><Archive size={12} />{tr('projects.archivedSeparately')}</span></div>
       <button className="button compact primary" disabled={busy} onClick={() => void restore()}><ArchiveRestore size={15} />{tr('run.restoreTask')}</button>
     </div>
     <p className="caption">{tr('run.restoreToViewDetailsOrContinue')}</p>
@@ -36,6 +36,6 @@ function ArchivedRunView({ archived, setArchived, accept }: {
 export function RunView(props: RunViewProps) {
   const { run, archived, turnRevision, connected, error, accept } = useRun(props.id)
   if (archived) return <ArchivedRunView archived={archived} setArchived={props.setArchived} accept={accept} />
-  if (!run) return <><button className="back-button" onClick={() => props.back()}><ArrowLeft size={16} />{tr('projects.project')}</button>{error ? <ErrorLine text={error} /> : <div className="loading">{tr('plans.loadingTasks')}</div>}</>
+  if (!run) return <><button className="back-button" onClick={() => props.back()}><ArrowLeft size={15} />{tr('projects.project')}</button>{error ? <ErrorLine text={error} /> : <div className="loading">{tr('plans.loadingTasks')}</div>}</>
   return <RunDetail {...props} run={run} turnRevision={turnRevision} connected={connected} accept={accept} />
 }

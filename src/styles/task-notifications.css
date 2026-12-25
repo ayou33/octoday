@@ -19,7 +19,10 @@
 }
 .task-notifications > details > summary .topbar-badge { top: -4px; right: -4px; transform: none; }
 .task-notifications > details > summary::-webkit-details-marker { display: none; }
-.task-notifications > details > summary:hover, .task-notifications > details[open] > summary { color: var(--brand-ink); border-color: var(--line-strong); }
+.task-notifications > details[open] > summary { color: var(--brand-ink); border-color: var(--line-strong); }
+@media (hover: hover) {
+  .task-notifications > details > summary:hover { color: var(--brand-ink); border-color: var(--line-strong); }
+}
 .task-notice-list {
   position: absolute; z-index: var(--z-popover); top: calc(100% + 8px); right: 0; width: min(360px, calc(100vw - 24px));
   max-height: min(520px, 70dvh); overflow: auto; padding: 8px; border-radius: var(--radius-card); border: 1px solid var(--line);
@@ -28,18 +31,24 @@
 .task-notice-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 3px 8px 6px; }
 .task-notice-head h2 { margin: 0; font-size: var(--text-lg); }
 .task-notice-read-all { width: 28px; min-width: 28px; height: 28px; min-height: 28px; border-radius: var(--radius-sm); color: var(--muted); }
-.task-notice-read-all:hover:not(:disabled) { color: var(--brand-ink); }
+@media (hover: hover) {
+  .task-notice-read-all:hover:not(:disabled) { color: var(--brand-ink); }
+}
 .task-notice-list p { margin: 8px; }
 .task-notice-items { display: grid; gap: 1px; }
 .task-notice {
   display: flex; align-items: flex-start; gap: 9px; padding: 9px 8px; color: var(--ink-2);
   text-decoration: none; border-radius: var(--radius-sm); min-width: 0;
 }
-.task-notice:hover { background: var(--surface-hover); }
+@media (hover: hover) {
+  .task-notice:hover { background: var(--surface-hover); }
+}
 .task-notice-indicator { flex: none; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; font-style: normal; background: transparent; }
 .task-notice-indicator--unread { background: var(--brand-500); }
 .task-notice--unread { background: var(--surface-2); }
-.task-notice--unread:hover { background: var(--surface-hover); }
+@media (hover: hover) {
+  .task-notice--unread:hover { background: var(--surface-hover); }
+}
 .task-notice--unread > span > span { color: var(--ink); font-weight: var(--weight-control); }
 .task-notice-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); font-style: normal; }
 .task-notice > svg { flex: none; margin-top: 2px; color: var(--ok); }
@@ -59,4 +68,6 @@
 }
 .task-notice-toast .task-notice { flex: 1; }
 .task-notice-toast button { display: grid; place-items: center; padding: 5px; margin: 4px; background: transparent; border: 0; border-radius: var(--radius-xs); color: var(--muted); cursor: pointer; }
-.task-notice-toast button:hover { background: var(--surface-hover); color: var(--ink); }
+@media (hover: hover) {
+  .task-notice-toast button:hover { background: var(--surface-hover); color: var(--ink); }
+}

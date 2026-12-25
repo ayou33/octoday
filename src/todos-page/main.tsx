@@ -471,7 +471,7 @@ function TodosPage() {
   return <main className="todos-page">
     <header className="todos-head">
       <div className="todos-brand">
-        <span className="todos-brand-icon" aria-hidden="true"><ListTodo size={18} /></span>
+        <span className="todos-brand-icon" aria-hidden="true"><ListTodo size={17} /></span>
         <div className="todos-head-copy">
           <h1>{tr('todos.title')}</h1>
           <p>{tr('todos.description')}</p>
@@ -565,7 +565,7 @@ function TodosPage() {
             aria-label={tr('todos.filterDocs')}
             onChange={event => setQuery(event.target.value)} />
           {query && <button type="button" className="todos-search-clear" onClick={() => setQuery('')} aria-label={tr('todos.clearFilter')}>
-            <X size={13} aria-hidden="true" />
+            <X size={14} aria-hidden="true" />
           </button>}
         </div>
         <div className="todos-toolbar-actions">

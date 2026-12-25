@@ -108,8 +108,8 @@ export function HelpSearch() {
         if (event.key === 'Escape') search('')
       }} />
     <span role="status">{query.trim() && (matches.length ? `${index + 1} / ${matches.length}` : tr('help.noMatches'))}</span>
-    <button type="button" className="icon-button" aria-label={tr('help.previous')} title={tr('help.previousShiftEnter')} disabled={!matches.length} onClick={() => move(-1)}><ArrowUp size={16} /></button>
-    <button type="button" className="icon-button" aria-label={tr('help.next')} title={tr('help.nextEnter')} disabled={!matches.length} onClick={() => move(1)}><ArrowDown size={16} /></button>
-    {query && <button type="button" className="icon-button" aria-label={tr('help.clearSearch')} title={tr('help.clearSearchEsc')} onClick={() => { search(''); input.current?.focus() }}><X size={16} /></button>}
+    <button type="button" className="icon-button" aria-label={tr('help.previous')} title={tr('help.previousShiftEnter')} disabled={!matches.length} onClick={() => move(-1)}><ArrowUp size={15} /></button>
+    <button type="button" className="icon-button" aria-label={tr('help.next')} title={tr('help.nextEnter')} disabled={!matches.length} onClick={() => move(1)}><ArrowDown size={15} /></button>
+    {query && <button type="button" className="icon-button" aria-label={tr('help.clearSearch')} title={tr('help.clearSearchEsc')} onClick={() => { search(''); input.current?.focus() }}><X size={15} /></button>}
   </div>
 }

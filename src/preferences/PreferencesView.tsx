@@ -108,7 +108,7 @@ export function PreferencesView({ preferences, catalog, onSave }: {
       </section>
       <ErrorLine text={error} />
       <div className="preference-actions">
-        {saved && <span className="preference-saved" role="status"><CheckCircle2 size={16} />{tr('common.saved')}</span>}
+        {saved && <span className="preference-saved" role="status"><CheckCircle2 size={14} />{tr('common.saved')}</span>}
         <button type="button" className="button" disabled={busy} onClick={() => edit({ ...defaultPreferences, dataDirectory: draft.dataDirectory })}>{tr('preferences.restoreDefaults')}</button>
         <button className="button primary" disabled={busy}>{busy ? tr('preferences.saving') : tr('preferences.saveSettings')}</button>
       </div>

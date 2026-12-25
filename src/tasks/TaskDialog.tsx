@@ -177,7 +177,7 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
       <div className="composer-layout">
         <div className="composer-main">
           <div className="task-project">
-            <div className="list-icon"><Folder size={18} /></div>
+            <div className="list-icon"><Folder size={17} /></div>
             <div><strong>{[project.name, iteration?.name].filter(Boolean).join(' / ')}</strong><p className="mono path">{workspaceDirectory ?? project.directory}</p></div>
           </div>
           <div className={chooseProjectScope && defaultIteration ? 'form-columns' : undefined}>
@@ -242,7 +242,7 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
                   {basisOptions.map(row => <option key={row.id} value={row.id}>{row.iterationId ? tr('projects.iteration') : tr('projects.project')} · {row.name}{row.critical ? tr('tasks.key') : ''}</option>)}
                 </select>}
                 {!run?.continuation?.reviewItemId && <button type="button" className="icon-button" aria-label={tr('tasks.removeCheck', { number: index + 1 })}
-                  onClick={() => setReviewItems(items => items.filter(entry => entry.id !== item.id))}><X size={16} /></button>}
+                  onClick={() => setReviewItems(items => items.filter(entry => entry.id !== item.id))}><X size={15} /></button>}
               </div>)}
               {!!suggestions.length && reviewItems.length < maxReviewItems && <details className="event-item">
                 <summary>{tr('tasks.draftChecklist')} {suggestions.length} {tr('tasks.suggestions')}<FoldChevron /></summary>

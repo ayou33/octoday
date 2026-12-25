@@ -49,7 +49,7 @@ function OptimizerPreferences({ catalog, refresh }: { catalog: Catalog; refresh:
       </fieldset>
       <ErrorLine text={error} />
       <div className="preference-actions">
-        {saved && <span className="preference-saved" role="status"><CheckCircle2 size={16} />{tr('preferences.optimizerSaved')}</span>}
+        {saved && <span className="preference-saved" role="status"><CheckCircle2 size={14} />{tr('preferences.optimizerSaved')}</span>}
         <button className="button primary" disabled={busy || (draft.enabled && !executorId)}>{busy ? tr('preferences.saving') : tr('preferences.savePromptSettings')}</button>
       </div>
     </div>

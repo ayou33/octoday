@@ -361,7 +361,7 @@ function ScanOptionsFields({ catalog, value, change }: {
           title={passed ? tr('experiences.testPassed') : undefined}
           disabled={checking || !hasExecutor(catalog, value.executorId, 'optimization')}
           onClick={() => void checkExecutor()}>{passed
-            ? <><SelectedIcon size={16} aria-hidden="true" /><span className="copy-feedback">{checkLabel}</span></>
+            ? <><SelectedIcon size={15} aria-hidden="true" /><span className="copy-feedback">{checkLabel}</span></>
             : checkLabel}</button>
       </div>
       <small id={`${executorLabel}-hint`}>{tr('experiences.localEnginesMayUseRemoteModel')}</small>
@@ -393,7 +393,7 @@ function ScanOptionsFields({ catalog, value, change }: {
                     change({ ...value, projects: [...value.projects, { projectId: project.id, allowApi: false }] })
                   }
                 }}>
-                <ProjectIcon project={project} size={18} />
+                <ProjectIcon project={project} size={17} />
                 <span className="scan-project-card-label">{project.name}</span>
                 {selected && <SelectedIcon size={14} aria-hidden="true" />}
               </button>

@@ -67,7 +67,7 @@ export function ProjectIconField({ projectId, value, onChange }: {
           : value.icon?.kind === 'image' && projectId
             ? <img className="project-icon-image" src={projectIconUrl(projectId, value.icon.revision ?? 1)} alt="" />
             : value.icon?.kind === 'emoji' ? <span className="project-icon-emoji">{value.icon.emoji}</span>
-              : <Folder size={22} />}
+              : <Folder size={20} />}
       </div>
       <div className="project-icon-controls">
         <label className="project-icon-emoji-input">

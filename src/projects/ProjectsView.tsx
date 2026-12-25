@@ -180,7 +180,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
       aria-description={archiveLabel || status || undefined} onClick={() => select(item.projectId, item.id)}>
       <div className="list-icon">{item.archivedAt || projectArchived ? <Archive size={17} /> : <Milestone size={17} />}</div>
       <div className="list-description"><strong>{item.name}{status && <span className={item === activeIteration && !projectArchived ? 'chip ok' : 'chip'} title={archiveLabel || undefined}>{status}</span>}</strong>
-        {item.description.trim() && <div className="ellipsis muted">{item.description}</div>}</div><ArrowRight size={16} />
+        {item.description.trim() && <div className="ellipsis muted">{item.description}</div>}</div><ArrowRight size={15} />
     </button>
   }
   function projectRow(item: Project) {
@@ -239,10 +239,10 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
       <button type="button" className={`button${!openProjects.length ? ' primary' : ''}`} onClick={registerProject}><Plus size={17} />{tr('projects.addProject')}</button>
     </SectionHeading>
     <ErrorLine text={projectError} />
-    {!catalog.projects.length ? <section className="panel project-welcome"><Empty icon={Folder} title={tr('projects.startWithALocalProject')} action={<button className="button" onClick={registerProject}><Plus size={16} />{tr('projects.addYourFirstProject')}</button>}>{tr('projects.chooseAFolderToRunA')}</Empty></section> :
+    {!catalog.projects.length ? <section className="panel project-welcome"><Empty icon={Folder} title={tr('projects.startWithALocalProject')} action={<button className="button" onClick={registerProject}><Plus size={15} />{tr('projects.addYourFirstProject')}</button>}>{tr('projects.chooseAFolderToRunA')}</Empty></section> :
       <div className="projects-layout">
         <button type="button" className="button project-navigation-toggle" aria-expanded={navigationOpen} aria-controls={navigationId}
-          onClick={() => setNavigationOpen(open => !open)}><Folder size={16} aria-hidden="true" />{tr('projects.switchProjectOrIteration')}<ChevronDown size={14} aria-hidden="true" /></button>
+          onClick={() => setNavigationOpen(open => !open)}><Folder size={15} aria-hidden="true" />{tr('projects.switchProjectOrIteration')}<ChevronDown size={14} aria-hidden="true" /></button>
         <div id={navigationId} className={`stack project-navigation${navigationOpen ? ' is-open' : ''}`}>
           <section className="panel projects-menu" aria-labelledby="projects-menu-title">
             <div className="small-panel-header"><h2 id="projects-menu-title">{tr('projects.localProjects')}</h2><span>{catalog.projects.length}</span></div>
@@ -268,7 +268,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
         </div>
         {!project ? projectLanding && openProjects.length ? <ProjectOverviewList openProjects={openProjects} iterations={catalog.iterations} taskPlanBrief={taskPlanBrief}
           attention={attention} overviewTasks={overviewTasks} today={today} startTask={startTask} /> : <section className="panel project-welcome"><Empty icon={Folder} title={projectLanding ? tr('projects.noActiveProjects') : tr('projects.projectNotFound')}
-          action={projectLanding ? <button type="button" className="button primary" onClick={registerProject}><Plus size={16} />{tr('projects.addProject')}</button>
+          action={projectLanding ? <button type="button" className="button primary" onClick={registerProject}><Plus size={15} />{tr('projects.addProject')}</button>
             : <a className="button" href={pageHash('projects')}>{tr('projects.backToProjects')}</a>}>
           {projectLanding ? tr('projects.addAWorkingDirectoryOrOpen') : tr('projects.openAnExistingProjectFromThe')}
         </Empty></section>
@@ -333,7 +333,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
             stages={[{ name: '迭代任务', api: false, allResources: true, resourceIds: [] }]} task={{}} />}
           {!iteration && (!projectArchived || iterations.length > 0) && <section className="panel"><div className="panel-header">
             <h2 className="elements-heading"><span>{tr('projects.iterations')}</span><span className="chip">{iterations.length}</span></h2>
-            {!projectArchived && <button className="button" onClick={() => createIteration(project.id)}><Plus size={16} />{tr('projects.createIteration')}</button>}</div>
+            {!projectArchived && <button className="button" onClick={() => createIteration(project.id)}><Plus size={15} />{tr('projects.createIteration')}</button>}</div>
             {!projectArchived && openIterations.map(iterationRow)}
             {!!archivedIterations.length && <details className="project-disclosure archived-iterations">
               <DisclosureSummary>{tr('projects.archivedIterations')} {archivedIterations.length}</DisclosureSummary>
@@ -365,7 +365,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
       }}>
       <div className="field"><label className="directory-label" htmlFor="project-directory">{tr('projects.localProjectDirectory')}</label>
         <div className="directory-address"><input id="project-directory" className="mono" readOnly placeholder={tr('projects.chooseAFolder')} value={projectEdit.directory} />
-          <button type="button" className="button" onClick={() => setPickingDirectory(true)}><FolderOpen size={16} />{tr('projects.browse')}</button></div>
+          <button type="button" className="button" onClick={() => setPickingDirectory(true)}><FolderOpen size={15} />{tr('projects.browse')}</button></div>
       </div>
       <Field label={tr('projects.projectName')}><input required maxLength={150} value={projectEdit.name} onChange={event => setProjectEdit({ ...projectEdit, name: event.target.value })} /></Field>
       <ProjectIconField projectId={projectEdit.id || undefined} value={iconDraft}
@@ -465,7 +465,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
           {customCategory && <Field label={tr('projects.customResourceType')}><input required maxLength={150} value={resourceEdit.category} onChange={event => setResourceEdit({ ...resourceEdit, category: event.target.value })} /></Field>}
           {resourceEdit.kind === 'file' ? <div className="field"><label className="directory-label" htmlFor="resource-path">{tr('projects.localPath')}</label>
             <div className="directory-address"><input id="resource-path" className="mono" readOnly value={resourceEdit.value} placeholder={tr('projects.chooseAFileOrFolder')} />
-              <button type="button" className="button" onClick={() => setPickingPath(true)}><FolderOpen size={16} />{tr('projects.browsePath')}</button></div>
+              <button type="button" className="button" onClick={() => setPickingPath(true)}><FolderOpen size={15} />{tr('projects.browsePath')}</button></div>
           </div> : <Field label={resourceKinds[resourceEdit.kind]}>
             {resourceEdit.kind === 'text' ? <textarea required rows={4} value={resourceEdit.value} onChange={event => setResourceEdit({ ...resourceEdit, value: event.target.value })} /> :
               <input required className="mono" type="url" placeholder="https://…" value={resourceEdit.value} onChange={event => setResourceEdit({ ...resourceEdit, value: event.target.value })} />}
@@ -482,7 +482,7 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
               <option value="">{tr('projects.noAccountRequired')}</option>{catalog.accounts.map(account => <option key={account.id} value={account.id}>{account.name} · {account.origin}</option>)}
             </select></Field>
             <button type="button" className="button" disabled={!httpOrigin(resourceEdit.value)} onClick={() => setResourceAccount({ ...blankAccount,
-              origin: httpOrigin(resourceEdit.value), webLogin: { login: '', submit: '', target: resourceEdit.value, marker: '' }, type: 'basic', credentialSource: 'saved' })}><KeyRound size={16} />{tr('projects.saveLoginDetailsForThisResource')}</button>
+              origin: httpOrigin(resourceEdit.value), webLogin: { login: '', submit: '', target: resourceEdit.value, marker: '' }, type: 'basic', credentialSource: 'saved' })}><KeyRound size={15} />{tr('projects.saveLoginDetailsForThisResource')}</button>
           </>}
           <Field label={resourceEdit.factStatus ? tr('projects.sourceAndScope') : tr('projects.resourceDescription')} detail={resourceEdit.factStatus ? tr('projects.factSourceHint') : tr('projects.optionalTellTheAgentWhatTo')}><textarea rows={3} value={resourceEdit.prompt} onChange={event => setResourceEdit({ ...resourceEdit, prompt: event.target.value })} /></Field>
         </div>

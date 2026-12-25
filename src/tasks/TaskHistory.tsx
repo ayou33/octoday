@@ -255,7 +255,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
         {!inheritedArchive && (archivedAt || canArchiveTask(source) && canArchiveTask(latest)) && <button type="button" className="icon-button history-archive" disabled={busy}
           aria-label={tr('common.actionTarget', { action: source.archivedAt ? tr('tasks.restore') : tr('tasks.archive'), target: source.title })}
           title={source.archivedAt ? tr('tasks.restore') : tr('tasks.archive')}
-          onClick={() => void toggleArchive(source)}>{source.archivedAt ? <ArchiveRestore size={16} /> : <Archive size={16} />}</button>}
+          onClick={() => void toggleArchive(source)}>{source.archivedAt ? <ArchiveRestore size={15} /> : <Archive size={15} />}</button>}
         {archivedAt && <button type="button" className="button compact history-delete" disabled={busy} aria-label={tr('common.delete', { name: source.title })}
           onClick={() => void deleteArchived(new Map([[id, archivedAt]]), source.title)}><Trash2 size={15} />{tr('tasks.delete')}</button>}
         {inheritedArchive && parentPath && !options?.hideParentRestore && <a className="button compact" href={parentPath}>
@@ -273,7 +273,7 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
         <button type="button" className="button compact" aria-pressed={attention}
           onClick={() => { if (!attention) window.location.hash = attentionHash({ projectId, iterationId, returnScope: initialScope }) }}>{tr('workspace.inbox')}</button>
       </div>
-      <button className="button compact" onClick={projects}>{tr('tasks.projects')}<ArrowRight size={16} /></button>
+      <button className="button compact" onClick={projects}>{tr('tasks.projects')}<ArrowRight size={15} /></button>
     </SectionHeading>
     {attentionFilters ? <TaskAttentionList catalog={catalog} dataDirectory={dataDirectory} filters={attentionFilters} attention={attentionState} /> : <>
     <ErrorLine text={error || currentError} />

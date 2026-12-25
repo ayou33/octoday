@@ -74,9 +74,9 @@ export function useTaskDraft(prefix: string, value: TaskDraft, apply: (saved: Ta
           apply(item.value, initial)
           consumed.current.add(item.key)
           setAvailable(items => items.filter(entry => entry.key !== item.key))
-        }}><Redo2 size={16} aria-hidden="true" /></button>
+        }}><Redo2 size={15} aria-hidden="true" /></button>
         <button type="button" className="icon-button danger-icon" title={tr('tasks.deleteDraft')} aria-label={tr('tasks.deleteDraft')}
-          onClick={() => remove(item)}><Trash2 size={16} aria-hidden="true" /></button>
+          onClick={() => remove(item)}><Trash2 size={15} aria-hidden="true" /></button>
       </div>
     </div>)}
   </>

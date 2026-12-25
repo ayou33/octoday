@@ -129,7 +129,7 @@ export function EnginesView({ catalog, refresh }: Props) {
       <section className="panel"><div className="panel-header engine-panel-header"><div className="icon-heading"><div className="section-icon"><Cable size={20} /></div><div><h2>{tr('common.localAgents')}</h2><p>{tr('config.engineOrderHint')}</p></div></div>
         <div className="action-row engine-panel-actions">
           {mcpEngines.length > 0 && <button type="button" className="button" onClick={() => setManageMcp(true)}><Plug size={15} aria-hidden="true" />{tr('config.cursorMcp')}</button>}
-          <button className="button" onClick={() => setEngineEdit(blankEngine)}><Plus size={16} aria-hidden="true" />{tr('config.addConfiguration')}</button>
+          <button className="button" onClick={() => setEngineEdit(blankEngine)}><Plus size={15} aria-hidden="true" />{tr('config.addConfiguration')}</button>
         </div></div>
         {!!catalog.projects.length && <div className="preference-fields engine-directory-filter"><Field label={tr('config.testDirectory')} detail={tr('config.chooseAProjectToVerifySession')}>
           <select value={projectId} onChange={event => setSelectedProject(event.target.value)}>

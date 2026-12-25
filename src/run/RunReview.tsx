@@ -124,9 +124,9 @@ export function ChainDeliverySummary({ delivery, runId }: { delivery: TaskDelive
             <strong>{item.text}</strong><span className={`review-status review-status--${status}`}>{label}</span>
           </div>
           <div className="action-row">
-            {item.runId !== runId && <a className="run-evidence-action" href={deliveryPath(item.runId, item.id)}>{tr('run.viewRetestTurn')}<ArrowRight size={13} /></a>}
+            {item.runId !== runId && <a className="run-evidence-action" href={deliveryPath(item.runId, item.id)}>{tr('run.viewRetestTurn')}<ArrowRight size={14} /></a>}
             {item.review?.evidence && <a className="run-evidence-action" href={deliveryPath(item.runId, item.id, item.review.evidence)}>
-              {item.review.evidence.kind === 'test' ? tr('run.viewLinkedTests') : item.review.evidence.path}<ArrowRight size={13} />
+              {item.review.evidence.kind === 'test' ? tr('run.viewLinkedTests') : item.review.evidence.path}<ArrowRight size={14} />
             </a>}
             {item.review?.screenshot && <ExternalLink className="run-evidence-action" href={goalImageUrl(item.runId, reviewImageId(item.id))}>
               {tr('run.viewReviewScreenshot')}</ExternalLink>}
@@ -138,7 +138,7 @@ export function ChainDeliverySummary({ delivery, runId }: { delivery: TaskDelive
       {delivery.blockers.map(blocker => <li key={`${blocker.runId}:${blocker.stage}`}>
         <strong>{blocker.name} {tr('run.checkStageVerification')}</strong>
         <p className="run-evidence-detail">{serverMessage(blocker.message)}</p>
-        <a className="run-evidence-action" href={deliveryPath(blocker.runId, undefined, blocker)}>{tr('run.viewStage')}<ArrowRight size={13} /></a>
+        <a className="run-evidence-action" href={deliveryPath(blocker.runId, undefined, blocker)}>{tr('run.viewStage')}<ArrowRight size={14} /></a>
       </li>)}
     </ul>}
   </section>
@@ -176,12 +176,12 @@ export function RunReview({ run, focus, reviewItemId, editable, followups, onSav
           {item.review?.note && <p className="run-evidence-detail delivery-summary-output">{item.review.note}</p>}
           <div className="action-row">
             {evidence && <button type="button" className="run-evidence-action" onClick={() => onInspect(evidence)}>
-              {evidence.kind === 'files' ? evidence.path : tr('run.viewLinkedTests')}<ArrowRight size={13} />
+              {evidence.kind === 'files' ? evidence.path : tr('run.viewLinkedTests')}<ArrowRight size={14} />
             </button>}
             {item.review?.screenshot && <ExternalLink className="run-evidence-action" href={screenshotUrl(run, item)}>{tr('run.viewScreenshot')}</ExternalLink>}
-            {editable && !followups?.[item.id] && <button type="button" className="run-evidence-action" onClick={() => setEditing(item.id)}><Pencil size={13} />{tr('run.recordDecision')}</button>}
+            {editable && !followups?.[item.id] && <button type="button" className="run-evidence-action" onClick={() => setEditing(item.id)}><Pencil size={14} />{tr('run.recordDecision')}</button>}
             {followups?.[item.id]
-              ? <a className="run-evidence-action" href={`#/runs/${encodeURIComponent(followups[item.id])}`}>{tr('run.viewFollowUp')}<ArrowRight size={13} /></a>
+              ? <a className="run-evidence-action" href={`#/runs/${encodeURIComponent(followups[item.id])}`}>{tr('run.viewFollowUp')}<ArrowRight size={14} /></a>
               : status === 'failed' && onContinue && <button type="button" className="button compact" onClick={() => onContinue(item)}>{tr('run.followUpItem')}</button>}
           </div>
         </li>

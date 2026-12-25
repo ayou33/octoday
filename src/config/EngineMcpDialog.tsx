@@ -106,7 +106,7 @@ export function EngineMcpDialog({ engine: initial, engines, projects, initialPro
       </div>
       <div className="mcp-directory">
         <div className="mcp-directory-path">
-          <FolderOpen size={13} aria-hidden="true" />
+          <FolderOpen size={14} aria-hidden="true" />
           <span className="ellipsis muted mono" title={report?.directory ?? project?.directory}>{report?.directory ?? project?.directory ?? '—'}</span>
         </div>
         <div className="mcp-notice" role="status" data-error={!!error || (!!checked && !ready)}>{notice}</div>

@@ -35,7 +35,7 @@ export function PlanStatusControl({ kind, id, name, status, endDate, refresh }: 
   }
   return <div>
     <span className="plan-status-control" aria-busy={busy}>
-      <TaskScheduleStatus status={status} endDate={endDate} /><ChevronDown size={13} aria-hidden="true" />
+      <TaskScheduleStatus status={status} endDate={endDate} /><ChevronDown size={14} aria-hidden="true" />
       <select aria-label={tr('tasks.changePlanStatus', { name })} value={status} disabled={busy}
         onChange={event => void change(event.target.value as PlanStatus)}>
         {planStatuses.map(value => <option key={value} value={value}>{planStatusLabels[value]}</option>)}

@@ -80,7 +80,7 @@ export function FileChanges({ attempt, runId, stage, initialPath }: { attempt: A
       return <li key={path}>
         <button type="button" className="file-change-row" aria-expanded={expanded} aria-controls={expanded ? previewId : undefined}
           onClick={() => setPreviewPath(expanded ? undefined : path)}>
-          <File size={16} className="file-change-icon" aria-hidden="true" />
+          <File size={15} className="file-change-icon" aria-hidden="true" />
           <code className="file-change-path">
             {nameStart > 0 && <><span className="file-change-directory">{path.slice(0, nameStart)}</span><wbr /></>}
             <span className="file-change-name">{path.slice(nameStart)}</span>

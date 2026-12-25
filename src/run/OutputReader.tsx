@@ -59,9 +59,9 @@ export function OutputReader({ viewKey, followInitially, initialAnchor, attemptS
     {toolbar(<div className="output-navigation" role="group" aria-label={tr('run.outputControls')}>
       {attemptScope && <button type="button" className="output-scope-toggle" aria-pressed={attemptScope.expanded}
         title={attemptScope.expanded ? tr('run.backToTurn') : tr('run.viewFullAttempt')} onClick={attemptScope.onToggle}>{tr('run.fullAttempt')}</button>}
-      <button type="button" aria-label={tr('run.jumpToStart')} title={tr('run.jumpToStart')} disabled={!scrollable} onClick={() => jump(false)}><ArrowUpToLine size={16} /></button>
+      <button type="button" aria-label={tr('run.jumpToStart')} title={tr('run.jumpToStart')} disabled={!scrollable} onClick={() => jump(false)}><ArrowUpToLine size={15} /></button>
       <button type="button" aria-label={tr('run.jumpToLatest')} aria-pressed={followingActive} title={followingActive ? tr('run.followingLatestOutput') : tr('run.jumpToLatest')}
-        disabled={!scrollable} className={followingActive ? 'following' : undefined} onClick={() => jump(true)}><ArrowDownToLine size={16} /></button>
+        disabled={!scrollable} className={followingActive ? 'following' : undefined} onClick={() => jump(true)}><ArrowDownToLine size={15} /></button>
     </div>)}
     <div key={viewKey} ref={viewport} className="output-viewport" role="region" aria-label={tr('run.output')} tabIndex={0} onScroll={event => {
       const element = event.currentTarget

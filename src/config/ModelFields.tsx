@@ -123,7 +123,7 @@ export function ModelFields({ source, model, effort, change }: Props) {
           </select>
           <button type="button" className="icon-button" title={resetLabel} aria-label={resetLabel}
             disabled={model === defaultModel && !custom && !effort} onClick={() => select(defaultModel, false, true)}>
-            <RotateCcw size={16} aria-hidden />
+            <RotateCcw size={15} aria-hidden />
           </button>
         </div>
         <small className="model-effort-hint" id={effortId + '-hint'} aria-live="polite">

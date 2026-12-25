@@ -57,7 +57,7 @@ export function Status({ status, announce, blocker, label = statusLabels[status]
 }
 
 export function ErrorLine({ text }: { text: string }) {
-  return text ? <div className="error-line" role="alert"><AlertCircle size={16} /><span>{serverMessage(text)}</span></div> : null
+  return text ? <div className="error-line" role="alert"><AlertCircle size={15} /><span>{serverMessage(text)}</span></div> : null
 }
 
 export function DisclosureSummary({ children }: { children: ReactNode }) {
@@ -75,7 +75,7 @@ export function SectionHeading({ title, description, children }: { title: string
 }
 
 export function Empty({ icon: Icon, title, children, action }: { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
-  return <div className="empty"><div className="empty-icon"><Icon size={23} strokeWidth={1.65} /></div><h3>{title}</h3>{children && <p>{children}</p>}{action}</div>
+  return <div className="empty"><div className="empty-icon"><Icon size={20} /></div><h3>{title}</h3>{children && <p>{children}</p>}{action}</div>
 }
 
 export function Field({ label, detail, children }: { label: string; detail?: string; children: ReactNode }) {
@@ -202,7 +202,7 @@ export function Dialog({ title, note, onClose, children, wide, closeLabel = tr('
     event.stopPropagation()
     if (!event.repeat) onClose()
   }}>
-    <div className="dialog-header"><div><h2 id={titleId}>{title}</h2>{note && <p>{note}</p>}</div><button type="button" className="icon-button" aria-label={closeLabel} onClick={onClose}><X size={19} /></button></div>
+    <div className="dialog-header"><div><h2 id={titleId}>{title}</h2>{note && <p>{note}</p>}</div><button type="button" className="icon-button" aria-label={closeLabel} onClick={onClose}><X size={17} /></button></div>
     {children}
   </dialog>
 }
@@ -275,5 +275,5 @@ export function CommandFields({ value, onChange }: { value: TestCommand | null; 
 }
 
 export function ExternalLink({ href, children, className, title }: { href: string; children: ReactNode; className?: string; title?: string }) {
-  return <a className={className ? `external ${className}` : 'external'} href={href} target="_blank" rel="noreferrer" title={title}>{children}<ArrowUpRight size={13} aria-hidden="true" /></a>
+  return <a className={className ? `external ${className}` : 'external'} href={href} target="_blank" rel="noreferrer" title={title}>{children}<ArrowUpRight size={14} aria-hidden="true" /></a>
 }

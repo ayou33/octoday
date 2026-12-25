@@ -23,7 +23,7 @@ function ContextTable({ rows, runId, stage, submitted, showEstimate = false }: {
       return <tr key={id}>
         <td><div className="prompt-context-source"><strong>{label}</strong>
           {item?.link && <a className="prompt-context-open" href={`/api/runs/${encodeURIComponent(runId)}/context/${encodeURIComponent(id)}?stage=${stage}`}
-            target="_blank" rel="noreferrer" title={openLabel} aria-label={openLabel}><ArrowUpRight size={13} aria-hidden="true" /></a>}</div></td>
+            target="_blank" rel="noreferrer" title={openLabel} aria-label={openLabel}><ArrowUpRight size={14} aria-hidden="true" /></a>}</div></td>
         <td>
           {item ? promptContextLabels[item.status] : tr('run.missingFromThisSubmission')}
           {item?.detail && <small>{item.detail}</small>}

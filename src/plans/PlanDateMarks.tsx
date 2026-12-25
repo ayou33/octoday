@@ -59,7 +59,7 @@ export function PlanDateMarksEditor({ date, marks, close, onSave }: {
           <div className="plan-mark-row-heading">
             <PlanMarkChip mark={mark.label.trim() ? mark : { ...mark, label: tr('plans.marker') }} />
             <button className="icon-button danger-icon" type="button" aria-label={tr('plans.clearMark', { date: index + 1 })} title={tr('plans.removeMarker')}
-              onClick={() => setDraft(previous => previous.filter(row => row.key !== key))}><X size={16} /></button>
+              onClick={() => setDraft(previous => previous.filter(row => row.key !== key))}><X size={15} /></button>
           </div>
           <div className="plan-mark-inputs">
             <Field label={tr('plans.markerName')}><input value={mark.label} onChange={event => update(key, { label: event.target.value })}

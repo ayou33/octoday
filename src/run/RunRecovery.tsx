@@ -29,7 +29,7 @@ export function RunRecovery({ run, onResume, onInspect, busy, focus }: {
   const interrupted = run.status === 'interrupted'
   return <section ref={region} tabIndex={-1} className="run-recovery-card" aria-label={tr('run.recovery')}>
     <header className="run-recovery-header">
-      <span className="run-recovery-icon" aria-hidden="true"><History size={16} /></span>
+      <span className="run-recovery-icon" aria-hidden="true"><History size={15} /></span>
       <div className="run-recovery-heading">
         <h3>{interrupted ? tr('run.recoverTask') : tr('run.messagesFromInterruptedRun')}</h3>
         {interrupted && <p>{[stage?.name, attempt && tr('tasks.attemptNumber', { number: attempt.number }), run.recovery && tr('run.interruptedStatus', { status: statusLabels[run.recovery.status] })].filter(Boolean).join(' · ')}</p>}

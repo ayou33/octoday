@@ -137,8 +137,10 @@ input {
   transition: transform .25s var(--ease);
 }
 
-.todos-refresh:hover .todos-refresh-icon {
+@media (hover: hover) {
+  .todos-refresh:hover .todos-refresh-icon {
   transform: rotate(90deg);
+}
 }
 
 /* Buttons */
@@ -162,10 +164,12 @@ input {
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 
-.todos-button:hover:not(:disabled) {
+@media (hover: hover) {
+  .todos-button:hover:not(:disabled) {
   background: var(--surface-hover);
   border-color: var(--brand-500);
   color: var(--brand-ink);
+}
 }
 
 .todos-refresh {
@@ -180,10 +184,12 @@ input {
   font-size: var(--text-sm);
 }
 
-.todos-refresh:hover:not(:disabled) {
+@media (hover: hover) {
+  .todos-refresh:hover:not(:disabled) {
   background: var(--todo-zinc);
   border-color: var(--todo-line);
   color: var(--todo-ink-2);
+}
 }
 
 .todos-button:active:not(:disabled) {
@@ -198,10 +204,12 @@ input {
   box-shadow: var(--primary-shadow);
 }
 
-.todos-button.primary:hover:not(:disabled) {
+@media (hover: hover) {
+  .todos-button.primary:hover:not(:disabled) {
   background-color: transparent;
   background-image: linear-gradient(180deg, var(--primary-hover-1), var(--primary-hover-2));
   border-color: transparent;
+}
 }
 
 .todos-button.danger {
@@ -210,10 +218,12 @@ input {
   color: var(--todo-danger);
 }
 
-.todos-button.danger:hover:not(:disabled) {
+@media (hover: hover) {
+  .todos-button.danger:hover:not(:disabled) {
   border-color: var(--todo-danger);
   background: var(--todo-danger-soft);
   color: var(--todo-danger);
+}
 }
 
 .todos-button:disabled {
@@ -468,9 +478,11 @@ html:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; }
   border-bottom: 0;
 }
 
-.todos-manual-item:hover {
+@media (hover: hover) {
+  .todos-manual-item:hover {
   background: var(--todo-surface-soft);
   border-radius: var(--radius-sm);
+}
 }
 
 .todos-manual-row {
@@ -495,9 +507,16 @@ html:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; }
   transition: opacity var(--dur) var(--ease);
 }
 
-.todos-manual-item:hover .todos-item-actions,
 .todos-item-actions:focus-within {
   opacity: 1;
+}
+@media (hover: hover) {
+  .todos-manual-item:hover .todos-item-actions {
+  opacity: 1;
+}
+}
+@media (hover: none) {
+  .todos-item-actions { opacity: 1; }
 }
 
 .todos-icon-button {
@@ -515,14 +534,18 @@ html:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; }
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 
-.todos-icon-button:hover:not(:disabled) {
+@media (hover: hover) {
+  .todos-icon-button:hover:not(:disabled) {
   background: var(--todo-zinc);
   color: var(--todo-ink-2);
 }
+}
 
-.todos-icon-button.is-danger:hover:not(:disabled) {
+@media (hover: hover) {
+  .todos-icon-button.is-danger:hover:not(:disabled) {
   background: var(--todo-danger-soft);
   color: var(--todo-danger);
+}
 }
 
 .todos-icon-button:disabled {
@@ -627,9 +650,11 @@ html:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; }
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 
-.todos-item:hover .todos-check:not(.is-done) {
+@media (hover: hover) {
+  .todos-item:hover .todos-check:not(.is-done) {
   border-color: var(--todo-accent);
   background: var(--todo-accent-soft);
+}
 }
 
 .todos-check.is-done {
@@ -701,9 +726,11 @@ html:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; }
   cursor: pointer;
 }
 
-.todos-expand:hover {
+@media (hover: hover) {
+  .todos-expand:hover {
   color: var(--todo-ink-2);
   text-decoration: underline;
+}
 }
 
 .todos-item-meta {
@@ -798,9 +825,11 @@ html:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; }
   cursor: pointer;
 }
 
-.todos-search-clear:hover {
+@media (hover: hover) {
+  .todos-search-clear:hover {
   background: var(--todo-zinc);
   color: var(--todo-ink-2);
+}
 }
 
 .todos-toolbar-actions {
@@ -824,9 +853,11 @@ html:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; }
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 
-.todos-toggle:hover:not(:disabled) {
+@media (hover: hover) {
+  .todos-toggle:hover:not(:disabled) {
   background: var(--todo-zinc-hover);
   color: var(--todo-ink-2);
+}
 }
 
 .todos-toggle.is-active {
@@ -864,9 +895,11 @@ html:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; }
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 
-.todos-chip:hover {
+@media (hover: hover) {
+  .todos-chip:hover {
   background: var(--todo-zinc);
   color: var(--todo-ink-2);
+}
 }
 
 .todos-chip.is-active {
@@ -936,8 +969,10 @@ html:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; }
   transition: background var(--dur) var(--ease);
 }
 
-.todos-doc-summary:hover {
+@media (hover: hover) {
+  .todos-doc-summary:hover {
   background: var(--todo-zinc);
+}
 }
 
 .todos-doc-main {
@@ -1072,9 +1107,11 @@ html:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; }
   border-bottom: 0;
 }
 
-.todos-docs .todos-doc-body .todos-item:hover {
+@media (hover: hover) {
+  .todos-docs .todos-doc-body .todos-item:hover {
   border-radius: var(--radius-sm);
   background: var(--todo-zinc);
+}
 }
 
 .todos-done {
@@ -1099,8 +1136,10 @@ html:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; }
   display: none;
 }
 
-.todos-done summary:hover {
+@media (hover: hover) {
+  .todos-done summary:hover {
   color: var(--todo-muted);
+}
 }
 
 .todos-done summary::before {
@@ -1307,7 +1346,7 @@ html:has(dialog:modal) { overflow: hidden; overscroll-behavior: none; }
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 460px) {
   .todos-enter-hint {
     display: none;
   }

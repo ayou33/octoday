@@ -68,9 +68,11 @@
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 
-.help-nav button:hover {
+@media (hover: hover) {
+  .help-nav button:hover {
   background: var(--surface-3);
   color: var(--ink);
+}
 }
 
 .help-content {
@@ -228,15 +230,17 @@
   font-weight: var(--weight-control);
 }
 
-.help-faq summary:hover {
+@media (hover: hover) {
+  .help-faq summary:hover {
   color: var(--brand-ink);
+}
 }
 
 .help-faq details p {
   margin-top: 6px;
 }
 
-@media (max-width: 980px) {
+@media (max-width: 940px) {
   .help-layout {
     grid-template-columns: minmax(0, 1fr);
   }

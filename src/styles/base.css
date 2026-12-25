@@ -34,7 +34,9 @@ h3 { font-size: var(--text-lg); font-weight: var(--weight-title); line-height: v
 small { font-size: var(--text-xs); }
 
 a { color: var(--brand-ink); text-underline-offset: 3px; }
-a:hover { text-decoration-color: currentColor; }
+@media (hover: hover) {
+  a:hover { text-decoration-color: currentColor; }
+}
 
 svg { flex-shrink: 0; vertical-align: middle; }
 pre, code, .mono { font-family: var(--font-mono); }
@@ -58,5 +60,7 @@ button:disabled { cursor: default; opacity: var(--disabled-opacity); }
   border-radius: var(--radius-pill);
   background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover { background-color: var(--muted-2); background-clip: padding-box; }
+@media (hover: hover) {
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--muted-2); background-clip: padding-box; }
+}
 

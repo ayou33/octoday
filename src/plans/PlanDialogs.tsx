@@ -42,7 +42,7 @@ export function IterationPlanDialog({ iteration, close, onReport }: { iteration:
         })}</ul>}
     </div>
     <div className="dialog-footer"><a className="button" href={href}>{tr('plans.openIteration')}</a>
-      <button className="button primary" type="button" onClick={onReport}><Download size={16} />{tr('plans.exportSummary')}</button></div>
+      <button className="button primary" type="button" onClick={onReport}><Download size={15} />{tr('plans.exportSummary')}</button></div>
   </Dialog>
 }
 

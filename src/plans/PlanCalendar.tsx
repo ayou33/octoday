@@ -163,7 +163,7 @@ export function PlanCalendar({ month, today, items, movingId, marksByDate, onAdd
             style={style} type="button" data-date={date} aria-label={label} title={label + tr('plans.dragToSelectDates')}
             onPointerDown={event => begin(event, { kind: 'select' }, date)}
             onClick={event => { if (!suppressClick.current || event.detail === 0) onAdd(date) }}>
-            <Plus className="plan-day-add" size={13} aria-hidden="true" />
+            <Plus className="plan-day-add" size={14} aria-hidden="true" />
           </button> : <span className={dayClass} style={style} data-date={date} aria-hidden="true" />}
           <div className={`plan-date-header${outside}${past ? ' past' : ''}`} style={style}>
             <button className="plan-date-trigger" type="button" aria-label={tr('plans.mark', { date })}

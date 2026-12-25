@@ -134,6 +134,83 @@ test('全站复选框统一为 input 自绘样式，无 check-soft 变体残留'
   assert.ok(!ui.includes('check-soft'), 'Check 组件不应再渲染 check-soft SVG 变体')
 })
 
+test('Lucide 图标尺寸收敛到统一档位且线宽一致', () => {
+  const allowed = new Set(['12', '14', '15', '17', '20'])
+  const files: string[] = []
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = resolve(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (entry.name.endsWith('.tsx')) files.push(full)
+    }
+  }
+  walk(resolve(root, 'src'))
+  for (const file of files) {
+    const content = readFileSync(file, 'utf8')
+    for (const match of content.matchAll(/<([A-Z][A-Za-z0-9]*)\b[^<>]*?\bsize=\{(\d+)\}/g)) {
+      assert.ok(allowed.has(match[2]), `${file}: 图标 ${match[1]} size={${match[2]}} 不在 12/14/15/17/20 档位`)
+    }
+    for (const match of content.matchAll(/<([A-Z][A-Za-z0-9]*)\b[^<>]*?\bstrokeWidth=/g)) {
+      assert.fail(`${file}: 图标组件 ${match[1]} 不应单独覆盖 strokeWidth，统一默认线宽`)
+    }
+  }
+})
+
+test('近似断点不回潮且纯 hover 规则受 hover 媒体或焦点配对约束', () => {
+  const retired = new Set(['980', '900', '700', '600', '520', '420'])
+  const cssFiles: string[] = []
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = resolve(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (entry.name.endsWith('.css')) cssFiles.push(full)
+    }
+  }
+  walk(resolve(root, 'src'))
+  for (const file of cssFiles) {
+    const content = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    for (const match of content.matchAll(/@media[^{]*\bmax-width\s*:\s*(\d+)px/g)) {
+      assert.ok(!retired.has(match[1]), `${file}: 断点 ${match[1]}px 已合并，不应回潮`)
+    }
+    for (const match of content.matchAll(/@media\s*\(hover:/g)) {
+      // ensure hover blocks exist but do not contain forced-colors / print overrides stripped below
+    }
+    // Strip @media (hover: ...) blocks; outside them hover selectors must pair focus or .quiet-actions
+    let outside = ''
+    let cursor = 0
+    for (const match of [...content.matchAll(/@media\s*\(hover:[^{]+\{/g)]) {
+      let depth = 1, j = match.index + match[0].length
+      while (j < content.length && depth > 0) { if (content[j] === '{') depth++; else if (content[j] === '}') depth--; j++ }
+      outside += content.slice(cursor, match.index)
+      cursor = j
+    }
+    outside += content.slice(cursor)
+    const splitTop = (s: string) => {
+      const parts: string[] = []
+      let depth = 0, start = 0
+      for (let i = 0; i < s.length; i++) {
+        if (s[i] === '(') depth++
+        else if (s[i] === ')') depth--
+        else if (s[i] === ',' && depth === 0) { parts.push(s.slice(start, i)); start = i + 1 }
+      }
+      parts.push(s.slice(start))
+      return parts
+    }
+    for (const m of outside.matchAll(/([^{}]*:hover[^{}]*)\{/g)) {
+      const selectors = splitTop(m[1])
+      for (const s of selectors) {
+        if (!s.includes(':hover')) continue
+        assert.ok(s.includes(':focus') || s.includes('.quiet-actions'), `${file}: 未包裹于 hover 媒体且无 focus/quiet 配对的 hover：${s.trim()}`)
+      }
+    }
+  }
+  assert.ok(guestCss.includes('@media (hover: hover)'))
+  const runCss = readFileSync(resolve(root, 'src/styles/run.css'), 'utf8')
+  assert.match(runCss, /@media \(max-width: 760px\) \{\s*\/\*[^*]*\*\/\s*\.log-toolbar \{ padding-block-start: 14px; \}/)
+  const todosCss = readFileSync(resolve(root, 'src/todos-page/todos.css'), 'utf8')
+  assert.ok(todosCss.includes('@media (hover: none)') && todosCss.includes('.todos-item-actions { opacity: 1; }'))
+})
+
 test('三端确认框初始焦点、aria 关联与模态滚动锁一致', () => {
   const ui = readFileSync(resolve(root, 'src/components/ui.tsx'), 'utf8')
   assert.match(ui, /initialFocusRef=\{cancelRef\}/)

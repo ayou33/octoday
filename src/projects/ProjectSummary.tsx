@@ -51,7 +51,7 @@ export function IterationSummary({ refresh, iteration, projectArchived, frozen, 
   onEdit: () => void; onDelete: () => Promise<void>
 }) {
   const archived = !!iteration.archivedAt
-  return <section className="panel project-summary iteration-summary"><div className="section-icon"><Milestone size={21} /></div><div className="project-info">
+  return <section className="panel project-summary iteration-summary"><div className="section-icon"><Milestone size={20} /></div><div className="project-info">
     <div className="action-row">
       <h2>{iteration.name}</h2><span className="chip">{archived ? tr('projects.archivedSeparately') : projectArchived ? tr('projects.archivedWithProject') : iteration.active ? tr('projects.active') : tr('projects.inactive')}</span>
       {frozen ? <TaskScheduleStatus status={iteration.planStatus ?? iteration.schedule?.status ?? 'planned'} />
@@ -98,9 +98,9 @@ export function ProjectSummary({ project, projectArchived, projectBusy, activeIt
     catch (error) { setDirectoryError(message(error)) }
     finally { setOpeningDirectory(false) }
   }
-  return <section className="panel project-summary"><div className="section-icon"><ProjectIcon project={project} size={21} /></div><div className="project-info">
+  return <section className="panel project-summary"><div className="section-icon"><ProjectIcon project={project} size={20} /></div><div className="project-info">
     <div className="action-row"><h2>{project.name}</h2>{projectArchived && <span className="chip">{tr('common.archived')}</span>}<button type="button" className="project-directory-path mono path" disabled={openingDirectory}
-        title={tr('projects.openProjectDirectory')} onClick={() => void openDirectory()}><span>{project.directory}</span><ArrowUpRight size={13} aria-hidden="true" /></button></div>
+        title={tr('projects.openProjectDirectory')} onClick={() => void openDirectory()}><span>{project.directory}</span><ArrowUpRight size={14} aria-hidden="true" /></button></div>
     {directoryError && <ErrorLine text={directoryError} />}
     {!projectArchived && <div className="project-current-iteration">
       <span className="caption">{tr('projects.currentIteration')}</span>

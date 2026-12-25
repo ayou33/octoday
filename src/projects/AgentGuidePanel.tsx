@@ -66,7 +66,7 @@ function AgentGuideEditor({ guide, directory, title, save, close }: {
       {source === 'file' ? <>
         <div className="directory-address">
           <input className="mono" aria-label={tr('projects.guidePath')} readOnly value={path} placeholder={tr('projects.chooseAMarkdownOrTextFile')} />
-          <button type="button" className="button" onClick={() => setPicking(true)}><FolderOpen size={16} />{tr('projects.chooseFile')}</button>
+          <button type="button" className="button" onClick={() => setPicking(true)}><FolderOpen size={15} />{tr('projects.chooseFile')}</button>
           {path && <button type="button" className="button" onClick={() => setPath('')}>{tr('projects.clear')}</button>}
         </div>
         <p className="caption">{tr('projects.aRelativePathIsSavedTasks')}</p>

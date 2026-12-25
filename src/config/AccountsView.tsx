@@ -24,7 +24,7 @@ export function AccountsView({ catalog, refresh }: { catalog: Catalog; refresh: 
     <div className="stack">
       <section className="panel"><div className="panel-header"><div className="icon-heading"><div className="section-icon"><KeyRound size={20} /></div>
         <div><h2>{tr('config.httpAccounts')}</h2><p>{tr('config.accountsCanBeLinkedToSame')}</p></div></div>
-        <button className="button" onClick={() => setAccountEdit(blankAccount)}><Plus size={16} />{tr('config.addAccount')}</button></div>
+        <button className="button" onClick={() => setAccountEdit(blankAccount)}><Plus size={15} />{tr('config.addAccount')}</button></div>
         {catalog.accounts.map(account => {
           const initial = accountInitial(account.name)
           const originLink = httpOrigin(account.origin)

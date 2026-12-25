@@ -15,7 +15,7 @@
 .mcp-guide-tool dl { margin: 0; padding: var(--space-4) var(--space-5); background: var(--surface-2); }
 .mcp-guide-tool dd { margin: var(--space-1) 0 0; color: var(--muted); }
 .mcp-guide-tool dd + dt { margin-top: var(--space-3); }
-@media (max-width: 600px) {
+@media (max-width: 560px) {
   .mcp-guide-tool summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-2); }
   .mcp-guide-tool summary span { grid-column: 2; }
 }

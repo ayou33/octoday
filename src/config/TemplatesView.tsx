@@ -8,11 +8,11 @@ import { Editor, ItemActions, blankStage, commandOrNull, modes, remove } from '.
 import type { Props } from '../components/config.tsx'
 
 function StageIcon({ stage }: { stage: Stage }) {
-  if (stage.kind === 'test') return <FlaskConical size={16} aria-hidden="true" />
-  if (stage.mode === 'ask') return <Search size={16} aria-hidden="true" />
-  if (stage.mode === 'plan') return <ListChecks size={16} aria-hidden="true" />
-  if (stage.mode === 'agent') return <Wrench size={16} aria-hidden="true" />
-  return <Braces size={16} aria-hidden="true" />
+  if (stage.kind === 'test') return <FlaskConical size={15} aria-hidden="true" />
+  if (stage.mode === 'ask') return <Search size={15} aria-hidden="true" />
+  if (stage.mode === 'plan') return <ListChecks size={15} aria-hidden="true" />
+  if (stage.mode === 'agent') return <Wrench size={15} aria-hidden="true" />
+  return <Braces size={15} aria-hidden="true" />
 }
 
 function stageTone(stage: Stage) {
@@ -65,7 +65,7 @@ export function TemplatesView({ catalog, refresh, editId }: Props & { editId?: s
                   : <span className="template-gate">{tr('config.continueAutomatically')}</span>)}
               </div>
             </div>
-            {index < template.stages.length - 1 && <ArrowRight size={16} className="flow-arrow" aria-hidden="true" />}
+            {index < template.stages.length - 1 && <ArrowRight size={15} className="flow-arrow" aria-hidden="true" />}
           </button>
         })}</div>
       </section>)}
@@ -111,7 +111,7 @@ export function TemplatesView({ catalog, refresh, editId }: Props & { editId?: s
         </>}
         <Field label={tr('config.nextStage')}><select value={stage.advance} onChange={event => changeStage(index, { advance: event.target.value as Stage['advance'] })}><option value="auto">{tr('config.continueOnSuccess')}</option><option value="manual">{tr('config.waitForApproval')}</option></select></Field>
       </fieldset>)}
-      <button type="button" className="button" disabled={edit.stages.length >= 25} onClick={() => setEdit({ ...edit, stages: [...edit.stages, { ...blankStage }] })}><Plus size={16} />{tr('config.addStage')}</button>
+      <button type="button" className="button" disabled={edit.stages.length >= 25} onClick={() => setEdit({ ...edit, stages: [...edit.stages, { ...blankStage }] })}><Plus size={15} />{tr('config.addStage')}</button>
     </Editor>}
   </>
 }

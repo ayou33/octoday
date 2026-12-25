@@ -209,7 +209,7 @@ export function CommandsView({ catalog, refresh }: Props) {
         </div>
         {instructionGroups.map(group => <section className="panel skill-group instruction-group" key={group.key}>
           <div className="skill-group-header">
-            {group.project ? <ProjectIcon project={group.project} size={16} /> : <SquareSlash size={15} aria-hidden="true" />}
+            {group.project ? <ProjectIcon project={group.project} size={15} /> : <SquareSlash size={15} aria-hidden="true" />}
             <h2>{group.label}</h2>
             <span className="caption">{group.instructions.length} {tr('config.commandCount')}</span>
           </div>
@@ -234,7 +234,7 @@ export function CommandsView({ catalog, refresh }: Props) {
         {!!sourceErrors.length && <p className="caption">{tr('config.inaccessibleDirectories')}{sourceErrors.map(source => `${source.path}（${source.error ? serverMessage(source.error) : tr('config.readFailed')}）`).join('；')}</p>}
         {skillGroups.map(group => <section className="panel skill-group" key={group.key}>
           <div className="skill-group-header">
-            {group.kind === 'project' ? <ProjectIcon project={group.project} size={16} />
+            {group.kind === 'project' ? <ProjectIcon project={group.project} size={15} />
               : group.kind === 'user' ? <User size={15} aria-hidden="true" /> : <Monitor size={15} aria-hidden="true" />}
             <h2>{group.label}</h2>
             <span className="caption">{group.skills.length} {tr('config.skillCount')}</span>
@@ -341,7 +341,7 @@ export function CommandsView({ catalog, refresh }: Props) {
           <div className="directory-address">
             <input id="skill-source-path" className="mono" required placeholder={tr('config.eGCSkillsOrHome')} value={sourceDraft.path}
               onChange={event => setSourceDraft({ ...sourceDraft, path: event.target.value })} />
-            <button type="button" className="button" onClick={() => setPickingSource(true)}><FolderOpen size={16} />{tr('projects.browse')}</button>
+            <button type="button" className="button" onClick={() => setPickingSource(true)}><FolderOpen size={15} />{tr('projects.browse')}</button>
           </div>
           <small>{tr('config.enterAnAbsolutePathEachSkill')}</small>
         </div>

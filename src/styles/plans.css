@@ -30,10 +30,14 @@
   white-space: nowrap;
 }
 
-.plan-month:hover { border-color: var(--brand-500); color: var(--brand-ink); }
+@media (hover: hover) {
+  .plan-month:hover { border-color: var(--brand-500); color: var(--brand-ink); }
+}
 
 .plan-month-now.is-away { border-color: var(--brand-500); background: var(--brand-tint); color: var(--brand-ink); }
-.plan-month-now.is-away:hover:not(:disabled) { border-color: var(--brand-600); background: var(--brand-tint-2); color: var(--brand-ink); }
+@media (hover: hover) {
+  .plan-month-now.is-away:hover:not(:disabled) { border-color: var(--brand-600); background: var(--brand-tint-2); color: var(--brand-ink); }
+}
 .plan-month-wrap { position: relative; display: inline-flex; }
 
 .plan-month-popover {
@@ -56,7 +60,9 @@
 .plan-month-popover-head input { flex: 1; min-height: var(--control-sm); padding: 2px 6px; text-align: center; font-size: var(--text-base); }
 .plan-month-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .plan-month-grid button { min-height: var(--control-sm); padding: 0 4px; border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink-3); font-size: var(--text-sm); }
-.plan-month-grid button:hover:not(:disabled) { border-color: var(--brand-500); color: var(--brand-ink); }
+@media (hover: hover) {
+  .plan-month-grid button:hover:not(:disabled) { border-color: var(--brand-500); color: var(--brand-ink); }
+}
 .plan-month-grid button[aria-pressed="true"] { border-color: var(--brand-tint-2); background: var(--brand-tint); color: var(--brand-ink); font-weight: var(--weight-title); }
 
 .plan-status--planned {
@@ -130,7 +136,9 @@
 
 .plan-day.sunday { border-inline-end: 0; }
 .plan-day.weekend, .plan-day.outside-month { background: var(--surface-inset); }
-.plan-day:enabled:hover:not(.move-preview) { background: var(--surface-hover); }
+@media (hover: hover) {
+  .plan-day:enabled:hover:not(.move-preview) { background: var(--surface-hover); }
+}
 .plan-day.past { opacity: 1; color: var(--muted-2); background: var(--surface-inset); }
 .plan-day:focus-visible { outline-offset: -2px; }
 
@@ -180,7 +188,9 @@
 }
 
 .plan-date-trigger[aria-current="date"] time { background: var(--brand-logo); color: var(--on-brand); }
-.plan-date-trigger:hover time { border-color: var(--brand-500); }
+@media (hover: hover) {
+  .plan-date-trigger:hover time { border-color: var(--brand-500); }
+}
 
 .plan-mark-chip {
   display: inline-block;
@@ -205,7 +215,10 @@
   opacity: 0;
 }
 
-.plan-week:not(:has(.move-preview)) .plan-day:enabled:is(:hover, :focus-visible) .plan-day-add { opacity: 1; }
+.plan-week:not(:has(.move-preview)) .plan-day:enabled:focus-visible .plan-day-add { opacity: 1; }
+@media (hover: hover) {
+  .plan-week:not(:has(.move-preview)) .plan-day:enabled:hover .plan-day-add { opacity: 1; }
+}
 
 .plan-event {
   position: relative;
@@ -237,7 +250,9 @@
 .plan-event-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .plan-status--done .plan-event-label { text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 65%, transparent); }
 
-.plan-event:hover { border-color: var(--plan-tone); background: color-mix(in srgb, var(--plan-fill) 92%, var(--plan-tone)); }
+@media (hover: hover) {
+  .plan-event:hover { border-color: var(--plan-tone); background: color-mix(in srgb, var(--plan-fill) 92%, var(--plan-tone)); }
+}
 .plan-event:focus-visible { outline-offset: -2px; }
 .plan-event.moving { opacity: .45; cursor: grabbing; }
 .plan-event.reordering { z-index: 3; opacity: .92; cursor: ns-resize; box-shadow: var(--shadow-md); }
@@ -258,7 +273,10 @@
 .plan-event-edge[data-plan-edge="start"] { inset-inline-start: 0; }
 .plan-event-edge[data-plan-edge="end"] { inset-inline-end: 0; }
 .plan-event-edge::after { content: ''; width: 2px; height: 9px; border-radius: 1px; background: currentColor; opacity: .4; }
-.plan-event:is(:hover, :focus-visible) .plan-event-edge::after { opacity: .85; }
+.plan-event:focus-visible .plan-event-edge::after { opacity: .85; }
+@media (hover: hover) {
+  .plan-event:hover .plan-event-edge::after { opacity: .85; }
+}
 .dialog:has(.plan-editor-footer, .plan-marks-form) button { touch-action: manipulation; }
 .plan-editor-footer .plan-delete { margin-inline-end: auto; color: var(--danger); }
 
@@ -365,14 +383,17 @@
   border: 0;
   border-radius: var(--radius-xs);
 }
-.plan-context-menu button:hover:not(:disabled),
 .plan-context-menu button:focus-visible { color: var(--ink); background: var(--surface-hover); }
+@media (hover: hover) {
+  .plan-context-menu button:hover:not(:disabled) { color: var(--ink); background: var(--surface-hover); }
+}
 .plan-context-menu button:disabled { color: var(--muted-2); cursor: not-allowed; }
 .plan-context-menu button svg { flex: none; }
 .plan-context-menu button.is-danger { color: var(--danger); }
-.plan-context-menu button.is-danger:hover:not(:disabled),
 .plan-context-menu button.is-danger:focus-visible { background: var(--danger-soft); color: var(--danger); }
-
+@media (hover: hover) {
+  .plan-context-menu button.is-danger:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+}
 
 @media (max-width: 640px) {
   .plan-mark-inputs { grid-template-columns: minmax(0, 1fr) 96px 52px; gap: 6px; }

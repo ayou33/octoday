@@ -73,7 +73,7 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, inst
   return <Dialog title={tr('projects.runReadOnlyTask')} onClose={close}>
     <EditForm onClose={close} onSubmit={start} submitLabel={tr('tasks.startReadOnlyTask')} submitDisabled={!ready || !goal.text.trim() && !goal.images.length}>
       <div className="task-project">
-        <div className="list-icon"><Folder size={18} /></div>
+        <div className="list-icon"><Folder size={17} /></div>
         <div><strong>{project.name} / {iteration?.name ?? tr('tasks.projectTask')}</strong>
           <p className="mono path">{result?.directory ?? directory ?? project.directory}</p></div>
       </div>

@@ -515,8 +515,8 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
       </div>
     </details>}
     {status === 'waiting_stage' && <div className="run-interactions">
-      <section className="gate panel" ref={stageGate} tabIndex={-1}><Hourglass size={21} /><div><h3>{tr('config.waitForApproval')}</h3><p>
-        {tr('run.stageCompleted', { name: liveStage.name })}</p></div><button className="button primary" disabled={busy} onClick={() => { setStageOverride(null); setAttemptOverride(null); setTab('timeline'); void action('advance') }}>{tr('run.releaseNextStage')}<ArrowRight size={16} /></button></section>
+      <section className="gate panel" ref={stageGate} tabIndex={-1}><Hourglass size={20} /><div><h3>{tr('config.waitForApproval')}</h3><p>
+        {tr('run.stageCompleted', { name: liveStage.name })}</p></div><button className="button primary" disabled={busy} onClick={() => { setStageOverride(null); setAttemptOverride(null); setTab('timeline'); void action('advance') }}>{tr('run.releaseNextStage')}<ArrowRight size={15} /></button></section>
     </div>}
     <div className={`run-layout${run.templateName ? '' : ' direct-task'}`}>
       {run.templateName && <aside className="panel run-stages"><div className="panel-header"><div><h2>{tr('config.stage')}</h2><p className="mono path" title={run.project.directory}>{run.project.directory}</p></div></div>
@@ -602,7 +602,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
                   <span className="caption">{tr('plans.unscheduled')}</span>
                   <TaskScheduleStatus status={planStatus} />
                   {canManageSchedule && <button type="button" className="run-evidence-action"
-                    onClick={openScheduleEditor}><Plus size={13} aria-hidden="true" />{tr('run.scheduleTask')}</button>}
+                    onClick={openScheduleEditor}><Plus size={15} aria-hidden="true" />{tr('run.scheduleTask')}</button>}
                 </div> : undefined} />
               {conversation && branch && turns && <ExecutionRecords hasIteration={!!run.iteration} conversation={conversation} branch={branch} turns={turns}
                 activeTurnId={overviewTurn?.id} focus={focusTurn} />}

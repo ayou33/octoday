@@ -117,11 +117,11 @@ export function DirectoryPicker({ initial, close, select, title = tr('components
   return <Dialog title={title} onClose={close} wide>
     <div className="dialog-body">
       <div className="action-row directory-nav">
-        {projectDirectory && <button type="button" className="button" onClick={() => { void browse(projectDirectory) }}><Folder size={16} />{tr('components.projectDirectory')}</button>}
-        <button type="button" className="button" disabled={locations && !busy} onClick={() => { void browse() }}><HardDrive size={16} />{tr('components.locations')}</button>
-        <button type="button" className="button" disabled={!downloads} onClick={() => { if (downloads) void browse(downloads) }}><Download size={16} />{tr('components.downloads')}</button>
-        <button type="button" className="button" disabled={!desktop} onClick={() => { if (desktop) void browse(desktop) }}><Monitor size={16} />{tr('components.desktop')}</button>
-        {directory?.parent && <button type="button" className="button" disabled={busy} onClick={() => { void browse(directory.parent!) }}><ArrowUp size={16} />{tr('components.upOneLevel')}</button>}
+        {projectDirectory && <button type="button" className="button" onClick={() => { void browse(projectDirectory) }}><Folder size={15} />{tr('components.projectDirectory')}</button>}
+        <button type="button" className="button" disabled={locations && !busy} onClick={() => { void browse() }}><HardDrive size={15} />{tr('components.locations')}</button>
+        <button type="button" className="button" disabled={!downloads} onClick={() => { if (downloads) void browse(downloads) }}><Download size={15} />{tr('components.downloads')}</button>
+        <button type="button" className="button" disabled={!desktop} onClick={() => { if (desktop) void browse(desktop) }}><Monitor size={15} />{tr('components.desktop')}</button>
+        {directory?.parent && <button type="button" className="button" disabled={busy} onClick={() => { void browse(directory.parent!) }}><ArrowUp size={15} />{tr('components.upOneLevel')}</button>}
         <Checkbox checked={showHidden} onChange={setShowHidden}>{tr('components.showHiddenItems')}</Checkbox>
         <input className="directory-filter" type="search" aria-label={tr('components.filterList')}
           placeholder={tr('components.filterByName')} value={filter} onChange={event => setFilter(event.target.value)} />

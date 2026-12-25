@@ -21,7 +21,7 @@ export function ModelApisPanel({ profiles, refresh }: { profiles: ModelApiProfil
       <div className="icon-heading"><div className="section-icon"><Braces size={20} /></div>
         <div><h2>{tr('common.providerApis')}</h2><p>{tr('config.saveAModelAndApiKey')}</p></div>
       </div>
-      <button className="button" onClick={() => { setProvider('deepseek'); setEditor('new') }}><Plus size={16} />{tr('config.configureProviderApi')}</button>
+      <button className="button" onClick={() => { setProvider('deepseek'); setEditor('new') }}><Plus size={15} />{tr('config.configureProviderApi')}</button>
     </div>
     {profiles.length === 0 && <Empty icon={Braces} title={tr('config.noProviderApis')} />}
     {profiles.map(profile => <ModelApiRow key={profile.id} profile={profile} refresh={refresh} edit={() => { setProvider(profile.provider); setEditor(profile) }} />)}
@@ -62,7 +62,7 @@ function ModelApiRow({ profile, edit, refresh }: { profile: ModelApiProfile; edi
   const subtitle = [...(defaultName ? [] : [provider, profile.model]), ...(profile.effort ? [effortLabel(profile.effort)] : []),
     tr('config.promptOptimizationOnly')].join(' · ')
   return <article className="list-row model-api-row quiet-actions" aria-label={profile.name}>
-    <div className="list-icon"><Braces size={18} /></div>
+    <div className="list-icon"><Braces size={17} /></div>
     <div className="list-description"><strong>{profile.name}</strong><div className="mono ellipsis muted">{subtitle}</div>
       {health && <p className="caption" role="status"><strong>{healthLabels[health.status]}</strong> {serverMessage(health.message)}{health.elapsedMs > 0 && ` · ${health.elapsedMs} ms`}</p>}
       {error && <p className="caption" role="status">{error}</p>}
@@ -71,9 +71,9 @@ function ModelApiRow({ profile, edit, refresh }: { profile: ModelApiProfile; edi
     <button className="button compact" disabled={busy || !profile.hasApiKey} title={tr('config.sendAShortTestToThe')}
       onClick={() => void check()}>{busy ? tr('config.checkingProgress') : tr('config.testApiConnection')}</button>
     <button className="icon-button" disabled={busy} aria-label={tr('config.editProvider', { name: profile.name })} title={tr('config.editProvider', { name: profile.name })}
-      onClick={() => { setChecked(undefined); edit() }}><Pencil size={16} /></button>
+      onClick={() => { setChecked(undefined); edit() }}><Pencil size={15} /></button>
     <button className="icon-button danger-icon" disabled={busy} aria-label={tr('config.removeProvider', { name: profile.name })} title={tr('config.removeProvider', { name: profile.name })}
-      onClick={() => setConfirming(true)}><Trash2 size={16} /></button>
+      onClick={() => setConfirming(true)}><Trash2 size={15} /></button>
     {confirming && <ConfirmDialog title={tr('config.deleteProvider', { name: profile.name })} confirmLabel={tr('common.deleteAction')} busy={busy}
       onClose={() => { if (!busy) setConfirming(false) }} onConfirm={() => void remove()} />}
   </article>

@@ -110,7 +110,7 @@ export function EngineMcpOverview({ path, projects, open }: Props) {
         onChange={e => { setArchived(e.target.checked); setService('') }} />{tr('config.mcpArchived')}</label>
       {progress ? <button className="button compact mcp-batch-action" onClick={() => active.current?.abort()}>{tr('common.cancel')}</button>
         : <button className="button compact mcp-batch-action" disabled={busy || !visible.length} onClick={() => void refresh(visible)}>
-          <RefreshCw size={13} aria-hidden="true" />{tr('config.mcpBatch')}</button>}
+          <RefreshCw size={15} aria-hidden="true" />{tr('config.mcpBatch')}</button>}
     </div>
     <div role="status" className="mcp-notice mcp-overview-notice"
       data-progress={!!progress || undefined}
