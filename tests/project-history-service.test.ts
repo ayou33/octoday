@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
 import type { Run } from '../shared/contracts.ts'
+import { classifyHistoryError } from '../shared/project-history.ts'
+import { projectRun } from '../server/project-history/projections.ts'
 import { Store } from '../server/storage/index.ts'
 import { historyReader } from '../server/project-history/service.ts'
 import { historyParams, historyRoute } from '../server/project-history/http.ts'
@@ -101,4 +103,74 @@ test('HTTP 路由严格匹配且查询参数不能替换身份与目标', () => 
   for (const q of ['stage=0&id=other', 'stage=0&tool=list_instructions', 'stage=0&stage=1', 'limit=1']) {
     assert.throws(() => historyParams(path, new URLSearchParams(q)))
   }
+})
+
+test('保守口径：自由文本限制不放宽，但按受限环节给出脱敏原因码', t => {
+  const { store, run, target, project, local, api } = setup(t)
+  const type = (value: unknown) => value as { access: string; limitation?: string; restrictionReasons?: string[] }
+  assert.equal(type(local({ tool: 'read_project_run', id: target.id })).access, 'records')
+
+  store.saveConfig('projects', { ...project, historyAccess: 'summary' }, project.id)
+  const summary = type(local({ tool: 'read_project_run', id: target.id }))
+  assert.equal(summary.access, 'summary')
+  assert.deepEqual(summary.restrictionReasons, ['history_summary_only'])
+  assert.ok(!JSON.stringify(summary).includes('evidence'))
+
+  store.saveConfig('projects', { ...project, historyAccess: 'records', apiHistory: false }, project.id)
+  assert.deepEqual(type(api({ tool: 'read_project_run', id: target.id })).restrictionReasons, ['api_history_disabled'])
+  store.saveConfig('projects', { ...project, historyAccess: 'records', apiHistory: true }, project.id)
+
+  const normal = store.saveConfig('resources', { name: '公开规范', category: '规范', projectId: project.id,
+    kind: 'text', value: 'safe public body', fetch: false, prompt: '', accountId: '', apiShare: 'auto' })
+  const authUrl = store.saveConfig('resources', { name: '受保护接口', category: '接口', projectId: project.id,
+    kind: 'url', value: 'https://example.com/private', fetch: true, prompt: '', accountId: 'account-1', apiShare: 'on-demand' })
+  const excluded = store.saveConfig('resources', { name: '仅本地', category: '参考', projectId: project.id,
+    kind: 'text', value: 'local only body', fetch: false, prompt: '', accountId: '', apiShare: 'excluded' })
+  const mixedTarget: Run = { ...target, goal: 'GOAL_MARKER_NEVER_LEAK', resources: [normal, authUrl, excluded] }
+  run.resources = [normal, authUrl, excluded]
+  store.saveRunTitle(mixedTarget, 'archive')
+
+  const localMixed = type(local({ tool: 'read_project_run', id: target.id }))
+  assert.equal(localMixed.access, 'summary')
+  assert.deepEqual(localMixed.restrictionReasons, ['authentication_required'])
+  assert.ok(!JSON.stringify(localMixed).includes('GOAL_MARKER_NEVER_LEAK'))
+
+  const apiMixed = type(api({ tool: 'read_project_run', id: target.id }))
+  assert.deepEqual(apiMixed.restrictionReasons, ['authentication_required', 'sharing_excluded'])
+  assert.ok(!JSON.stringify(apiMixed).includes('GOAL_MARKER_NEVER_LEAK'))
+  const eventsPage = type(local({ tool: 'read_project_run_events', id: target.id }))
+  assert.equal(eventsPage.access, 'summary')
+  assert.deepEqual(eventsPage.restrictionReasons, ['authentication_required'])
+
+  const missingRun: Run = { ...target, resources: [{ ...normal, id: 'never-saved-resource' }] }
+  store.saveRunTitle(missingRun, 'archive')
+  run.resources = missingRun.resources
+  const missing = type(local({ tool: 'read_project_run', id: target.id }))
+  assert.ok(missing.restrictionReasons!.includes('resource_missing'))
+
+  store.saveRunTitle({ ...target, resources: [normal] }, 'archive')
+  run.resources = [normal]
+  const stageRun: Run = { ...run, stages: [{ ...run.stages[0], allResources: false, resourceIds: [] }] }
+  const restrictedByStage = historyReader(store, { run: stageRun, api: false, active: () => true })
+  const stageView = type(restrictedByStage({ tool: 'read_project_run', id: target.id }))
+  assert.deepEqual(stageView.restrictionReasons, ['stage_unselected'])
+})
+
+test('安全失败分类只返回白名单枚举，不回显错误原文中的密钥', () => {
+  assert.equal(classifyHistoryError('Request timed out after 60000ms password=TOP_SECRET'), 'timeout')
+  assert.equal(classifyHistoryError('401 unauthorized token=TOP_SECRET'), 'auth_failed')
+  assert.equal(classifyHistoryError('Permission denied by sandbox TOP_SECRET'), 'permission_denied')
+  assert.equal(classifyHistoryError('spawn claude ENOENT TOP_SECRET'), 'process_start_failed')
+  assert.equal(classifyHistoryError('session expired TOP_SECRET'), 'session_error')
+  assert.equal(classifyHistoryError('crashed with secret TOP_SECRET'), 'executor_failed')
+  assert.equal(classifyHistoryError('anything', 'stopped'), 'stopped')
+  const run = {
+    id: 'r', project: { id: 'p' }, status: 'failed', stageIndex: 0, error: 'timed out password=TOP_SECRET',
+    stages: [], attempts: [[{ number: 1, status: 'failed', error: '401 unauthorized key=TOP_SECRET' }]],
+  } as unknown as Run
+  const projected = JSON.stringify(projectRun(run, false))
+  assert.match(projected, /"errorCategory":"timeout"/)
+  assert.match(projected, /"errorCategory":"auth_failed"/)
+  assert.ok(!projected.includes('TOP_SECRET'))
+  assert.ok(!projected.includes('timed out password'))
 })

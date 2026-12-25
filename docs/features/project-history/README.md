@@ -19,9 +19,10 @@
 
 ## 验证与剩余范围
 
-2026-12-24 对照[产品定位](../../../AGENTS.md#产品定位)复查，证据是否足够与是否获准读取是两个问题：
+2026-12-24 对照[产品定位](../../../AGENTS.md#产品定位)复查，证据是否足够与是否获准读取是两个问题。2026-12-25 已按**保守口径**补齐脱敏定位信息（实现与验证见下方），不放宽任何自由正文：
 
-- [来源判定](../../../server/project-history/service.ts)遍历目标任务的全部要素，任一项不满足即可使整项正文降级；[详情投影](../../../server/project-history/projections.ts)对错误仅保留存在标记。结果是即使用户允许开发记录，也可能只能确认某次尝试失败，不能定位原因。后续按已记录的来源细分，并提供安全的失败类别、受限原因与定位信息。验收同一任务混合可见和不可见资料时，保留可独立证明的事实，不泄露受限内容；旧数据来源不明仍保守处理。
+- **已实施（保守定位信息）**：自由正文仍在任一来源受限时整项保留摘要（跨要素旧文本无法可靠逐段归因，不冒险拼入部分正文），但响应外层新增白名单 `restrictionReasons`（区分 `history_summary_only`、`api_history_disabled`、`authentication_required`、`sharing_excluded`、`stage_unselected`、`resource_missing`、`resource_removed_from_stage`、`guide_restricted`、`local_experience_context` 等环节）；`projectRun` 在任务或尝试 `hasError: true` 时附白名单 `errorCategory`（`stopped`、`timeout`、`auth_failed`、`permission_denied`、`process_start_failed`、`session_error`、`executor_failed`），只输出枚举标签不回显原始错误串。工具提示 `historyGuidance` 与中英文帮助、接口文档已同步。测试见 `tests/project-history-service.test.ts`（混合认证/排除/删除/阶段未选/策略原因码，以及错误分类不泄露密钥串）。
+- **剩余待验**：按上述新字段在多任务混合来源的真实 CLI 沙箱复盘中的有效性核对；旧数据来源不明继续保守处理。
 
 **已确认的已知边界（2026-12-25 决定不做协议增强）**：[厂商会话](../../../server/executors/api/session.ts)仅在下一次请求附带历史工具结果，连续取多页时较早的原始证据不在后续输入中。已确认不为此修改厂商工具上下文协议或增加缓存正文；继续保留撤权后不重发与最小保留约束，跨页对比需求由用户在任务中按需补充目标与出处。
 

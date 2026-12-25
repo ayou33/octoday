@@ -1,4 +1,5 @@
 import type { Run, RunEvent } from '../../shared/contracts.ts'
+import { classifyHistoryError } from '../../shared/project-history.ts'
 import { redact } from '../security.ts'
 
 type Fields = Record<string, unknown>
@@ -38,6 +39,7 @@ export function projectRun(run: Run, body: boolean) {
     createdAt: run.createdAt, updatedAt: run.updatedAt, archivedAt: run.archivedAt,
     completedAt: run.completedAt, durationMs: run.durationMs, readOnly: run.readOnly,
     approvalMode: run.approvalMode, hasError: !!run.error,
+    ...(run.error && { errorCategory: classifyHistoryError(run.error, run.status) }),
     reviewItems: run.reviewItems?.map(item => ({
       status: item.review?.status ?? 'pending', first: item.review?.first,
       ...(body && { text: text(item.text), note: text(item.review?.note) }),
@@ -58,6 +60,7 @@ export function projectRun(run: Run, body: boolean) {
       proposalDecision: attempt.proposalDecision, implementationRunId: attempt.implementationRunId,
       acceptance: attempt.acceptance?.status, changedFiles: attempt.fileChanges?.total,
       test: attempt.test && testFacts(attempt.test), hasError: !!attempt.error,
+      ...(attempt.error && { errorCategory: classifyHistoryError(attempt.error, attempt.status) }),
       hasOutput: !!attempt.output,
       promptChars: attempt.preparation?.promptChars,
       submittedContext: attempt.promptContext?.submitted.items.map(item => ({

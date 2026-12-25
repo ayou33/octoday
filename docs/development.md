@@ -14,7 +14,7 @@
 
 当前任务 `/api/runs/:id/` 下增加五个 GET（均须 `?stage=N`，从 0 开始）：`project-runs`、`project-runs/:targetId`、`project-runs/:targetId/events`、`instructions`、`instructions/:instructionId`。厂商工具依次为 `list_project_runs`、`read_project_run`、`read_project_run_events`、`list_instructions`、`read_instruction`，目标参数为 `id`，不分发令牌。
 
-列表按 `nextCursor` 续传 `cursor`，`limit` 默认 20、最多 50。任务按标题或 ID 的 `query`、`status`、`archived`、`executor`、`iterationId`、更新时间 `from/to` 筛选。事件按 `stageIndex/attempt/kinds` 筛选，`limit` 默认 100、最多 200，固定首次 `through`，有 `hasMore` 时将 `nextAfter` 传给 `after`（即使本页为空）。HTTP 多值使用逗号分隔，工具使用数组。`kinds=audit` 查历史访问审计。长正文按 `nextOffset` 续传 `offset`，拼接 `fragment` 后解析 JSON。`access=summary` 或 `disclosure=filtered` 表示证据受限。授权关闭返回 403，越界及不存在均为 404。
+列表按 `nextCursor` 续传 `cursor`，`limit` 默认 20、最多 50。任务按标题或 ID 的 `query`、`status`、`archived`、`executor`、`iterationId`、更新时间 `from/to` 筛选。事件按 `stageIndex/attempt/kinds` 筛选，`limit` 默认 100、最多 200，固定首次 `through`，有 `hasMore` 时将 `nextAfter` 传给 `after`（即使本页为空）。HTTP 多值使用逗号分隔，工具使用数组。`kinds=audit` 查历史访问审计。长正文按 `nextOffset` 续传 `offset`，拼接 `fragment` 后解析 JSON。`access=summary` 或 `disclosure=filtered` 表示证据受限。当 `access=summary` 时响应额外返回 `limitation` 与白名单字段 `restrictionReasons`（数组，取值：`history_summary_only`、`api_history_disabled`、`project_unavailable`、`local_experience_context`、`guide_restricted`、`no_stage`、`resource_missing`、`resource_removed_from_stage`、`authentication_required`、`stage_unselected`、`sharing_excluded`）；保守口径下任一来源受限即整项保留自由正文为摘要，只返回原因码不返回受限正文。任务与尝试存在 `hasError: true` 时附带白名单 `errorCategory`（`stopped`、`timeout`、`auth_failed`、`permission_denied`、`process_start_failed`、`session_error`、`executor_failed`），不回显错误原文。授权关闭返回 403，越界及不存在均为 404。
 
 ## 代码入口
 

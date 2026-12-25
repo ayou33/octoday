@@ -1,7 +1,7 @@
 import type { Run, RunEvent } from '../../shared/contracts.ts'
 import { apiGuideSourceRestricted, hasHiddenGuides, sharedGuideScope } from '../../shared/agent-guides.ts'
 import { effectiveInstructions } from '../../shared/instructions.ts'
-import { historyRequest, type HistoryRequest } from '../../shared/project-history.ts'
+import { historyRequest, historyRestrictionReasons, type HistoryRequest, type HistoryRestrictionReason } from '../../shared/project-history.ts'
 import { requiresAuthentication, sharing } from '../../shared/task-context.ts'
 import { HttpError } from '../errors.ts'
 import { hasLocalExperienceContext } from '../project-experiences.ts'
@@ -16,26 +16,34 @@ const size = (data: unknown) => Buffer.byteLength(JSON.stringify(data))
 
 // Old free text has no reliable per-span attribution. When a source cannot be
 // shared, withhold free text for the whole run, not just its input events.
-function canReadText(store: Store, caller: Caller, target: Run) {
+// Conservatively keep free text withheld and expose only allowlisted reason codes.
+export function sourceTextRestrictionReasons(store: Store, caller: Caller, target: Run): HistoryRestrictionReason[] {
   const { run, api } = caller
   const stage = run.stages[run.stageIndex]
   const current = new Map(store.listConfig('resources').filter(r => r.projectId === run.project.id).map(r => [r.id, r]))
+  const found = new Set<HistoryRestrictionReason>()
   if (api) {
     const project = store.getConfig('projects', run.project.id)
     const iteration = target.iteration && store.getConfig('iterations', target.iteration.id)
-    if (!project || hasLocalExperienceContext(target) || hasHiddenGuides(target,
+    if (!project) found.add('project_unavailable')
+    if (hasLocalExperienceContext(target)) found.add('local_experience_context')
+    if (project && hasHiddenGuides(target,
       sharedGuideScope(target, [...target.resources, ...current.values()],
         source => apiGuideSourceRestricted(source, target) || apiGuideSourceRestricted(source, run),
-        { project, iteration }))) return false
+        { project, iteration }))) found.add('guide_restricted')
   }
-  return !!stage && target.resources.every(source => {
+  if (!stage) found.add('no_stage')
+  for (const source of target.resources) {
     const live = current.get(source.id)
     const selected = run.resources.find(r => r.id === source.id)
-    if (!live || !selected || requiresAuthentication(source) || requiresAuthentication(live) || requiresAuthentication(selected)) return false
-    if (!stage.allResources && !stage.resourceIds.includes(source.id) && !run.extraResourceIds?.includes(source.id)) return false
-    return !api || (sharing(source, target) !== 'excluded' && sharing(selected, run, stage) !== 'excluded'
-      && sharing(live, run, stage) !== 'excluded')
-  })
+    if (!live) found.add('resource_missing')
+    if (!selected) found.add('resource_removed_from_stage')
+    if (requiresAuthentication(source) || (live && requiresAuthentication(live)) || (selected && requiresAuthentication(selected))) found.add('authentication_required')
+    if (stage && !stage.allResources && !stage.resourceIds.includes(source.id) && !run.extraResourceIds?.includes(source.id)) found.add('stage_unselected')
+    if (api && (sharing(source, target) === 'excluded' || (selected && sharing(selected, run, stage) === 'excluded')
+      || (live && sharing(live, run, stage) === 'excluded'))) found.add('sharing_excluded')
+  }
+  return historyRestrictionReasons.filter(reason => found.has(reason))
 }
 
 // Split only after the full projection has been sanitized. Offset is measured
@@ -91,10 +99,13 @@ function read(store: Store, caller: Caller, query: HistoryRequest) {
   const project = store.getConfig('projects', projectId)
   if (!project || project.historyAccess === 'off') throw new HttpError(403, 'Project history disabled')
   const body = project.historyAccess === 'records' && (!caller.api || project.apiHistory === true)
+  const policyReason: HistoryRestrictionReason | undefined = body ? undefined
+    : project.historyAccess !== 'records' ? 'history_summary_only'
+      : caller.api && project.apiHistory !== true ? 'api_history_disabled' : 'project_unavailable'
   if (query.tool === 'list_project_runs') {
     const to = query.to?.length === 10 ? `${query.to}T23:59:59.999Z` : query.to
     const page = store.historyRuns(projectId, { ...query, to, limit: query.limit ?? 20 })
-    return { data: page, count: page.items.length, body }
+    return { data: page, count: page.items.length, body, reasons: policyReason ? [policyReason] : [] }
   }
   if (query.tool === 'read_instruction' || query.tool === 'list_instructions') {
     const all = store.listConfig('instructions').filter(i => i.scope === 'global' ||
@@ -106,20 +117,22 @@ function read(store: Store, caller: Caller, query: HistoryRequest) {
       const start = query.cursor ? all.findIndex(i => i.id === query.cursor) + 1 : 0
       if (query.cursor && !start) throw new HttpError(400, 'Invalid history cursor')
       const items = all.slice(start, start + (query.limit ?? 20)).map(index)
-      return { data: { items, nextCursor: start + items.length < all.length ? items.at(-1)?.id : undefined }, count: items.length, body }
+      return { data: { items, nextCursor: start + items.length < all.length ? items.at(-1)?.id : undefined }, count: items.length, body, reasons: policyReason ? [policyReason] : [] }
     }
     const item = all.find(i => i.id === query.id)
     if (!item) throw HttpError.coded(404, 'run_missing')
-    return { data: segment(redact({ ...index(item), body: body ? item.body : undefined }), query.offset), count: 1, body }
+    return { data: segment(redact({ ...index(item), body: body ? item.body : undefined }), query.offset), count: 1, body, reasons: policyReason ? [policyReason] : [] }
   }
   const target = store.getRun(query.id)
   if (!target || target.project.id !== projectId) throw HttpError.coded(404, 'run_missing')
-  const text = body && canReadText(store, caller, target)
+  const sourceReasons = sourceTextRestrictionReasons(store, caller, target)
+  const text = body && sourceReasons.length === 0
+  const reasons = text ? [] : policyReason ? [policyReason] : sourceReasons
   if (query.tool === 'read_project_run') {
-    return { data: segment(redact(projectRun(target, text)), query.offset), count: 1, body: text }
+    return { data: segment(redact(projectRun(target, text)), query.offset), count: 1, body: text, reasons }
   }
   const data = eventPage(store, query, text)
-  return { data, count: data.events.length, body: text }
+  return { data, count: data.events.length, body: text, reasons }
 }
 
 export function historyReader(store: Store, caller: Caller): HistoryReader {
@@ -138,7 +151,7 @@ export function historyReader(store: Store, caller: Caller): HistoryReader {
       throw error
     }
     const data = redact({ ...result.data, access: result.body ? 'records' : 'summary',
-      ...(!result.body && { limitation: 'policy_or_source_restriction' }) })
+      ...(!result.body && { limitation: 'policy_or_source_restriction', restrictionReasons: result.reasons }) })
     const bytes = size(data)
     if (bytes > maxBytes) throw new HttpError(413, 'History page too large')
     if (!caller.active()) throw HttpError.coded(401, 'local_only')
