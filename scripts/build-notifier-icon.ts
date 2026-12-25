@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 
 const source = fileURLToPath(new URL('../public/octoday-mark.svg', import.meta.url))
-const target = fileURLToPath(new URL('../server/assets/octoday.icns', import.meta.url))
+const icnsTarget = fileURLToPath(new URL('../server/assets/octoday.icns', import.meta.url))
+const icoTarget = fileURLToPath(new URL('../server/assets/octoday.ico', import.meta.url))
+const pngTarget = fileURLToPath(new URL('../server/assets/octoday.png', import.meta.url))
 const svg = await readFile(source)
 const viewBoxSize = 340
 
@@ -29,7 +31,7 @@ function chunk(type: string, data: Buffer) {
   return Buffer.concat([header, data])
 }
 
-const sizes = [16, 32, 64, 128, 256, 512, 1024]
+const sizes = [16, 24, 32, 48, 64, 128, 256, 512, 1024]
 const rendered = new Map<number, Buffer>()
 for (const size of sizes) rendered.set(size, await renderPng(size))
 
@@ -42,6 +44,30 @@ const header = Buffer.alloc(8)
 header.write('icns', 0, 'ascii')
 header.writeUInt32BE(body.length + 8, 4)
 
-await mkdir(dirname(target), { recursive: true })
-await writeFile(target, Buffer.concat([header, body]))
-console.log(`已生成 ${target}`)
+await mkdir(dirname(icnsTarget), { recursive: true })
+await writeFile(icnsTarget, Buffer.concat([header, body]))
+await writeFile(pngTarget, rendered.get(256)!)
+
+// Windows ICO container with PNG-compressed 32-bit entries (supported since Windows Vista).
+const icoSizes = [16, 24, 32, 48, 64, 128, 256]
+const icoHeader = Buffer.alloc(6)
+icoHeader.writeUInt16LE(0, 0)
+icoHeader.writeUInt16LE(1, 2)
+icoHeader.writeUInt16LE(icoSizes.length, 4)
+const icoDirectory = Buffer.alloc(16 * icoSizes.length)
+let icoOffset = icoHeader.length + icoDirectory.length
+icoSizes.forEach((size, index) => {
+  const image = rendered.get(size)!
+  const base = index * 16
+  icoDirectory.writeUInt8(size === 256 ? 0 : size, base)
+  icoDirectory.writeUInt8(size === 256 ? 0 : size, base + 1)
+  icoDirectory.writeUInt8(0, base + 2)
+  icoDirectory.writeUInt8(0, base + 3)
+  icoDirectory.writeUInt16LE(1, base + 4)
+  icoDirectory.writeUInt16LE(32, base + 6)
+  icoDirectory.writeUInt32LE(image.length, base + 8)
+  icoDirectory.writeUInt32LE(icoOffset, base + 12)
+  icoOffset += image.length
+})
+await writeFile(icoTarget, Buffer.concat([icoHeader, icoDirectory, ...icoSizes.map(size => rendered.get(size)!)]))
+console.log(`已生成 ${icnsTarget}、${icoTarget}、${pngTarget}`)

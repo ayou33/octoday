@@ -143,17 +143,17 @@ test('macOS 优先使用带 OctoDay 图标的专用通知包，未授权或缺�
   assert.deepEqual(args.slice(2), ['--', 'OctoDay · 等待授权', '--草稿 <代码> & 引号'])
 })
 
-test('Linux 在支持时附加打开任务操作，旧版 notify-send 仍可显示通知', async () => {
+test('Linux 在支持时附加打开任务操作与 OctoDay 图标，旧版 notify-send 仍可显示通知', async () => {
   const calls: string[][] = []
   const opened: string[] = []
   const modern = createDesktopNotifier('linux', async (file, args) => {
     assert.equal(file, 'notify-send')
     calls.push(args)
-    return args[0] === '--help' ? '  -A, --action=TEXT\n  -a, --app-name=NAME' : 'octoday-open\n'
-  }, url => opened.push(url))
+    return args[0] === '--help' ? '  -A, --action=TEXT\n  -a, --app-name=NAME\n  -i, --icon=ICON' : 'octoday-open\n'
+  }, url => opened.push(url), undefined, { linux: '/cache/octoday.png' })
   await Promise.all([modern(desktopNotice, desktopOrigin), modern(desktopNotice, desktopOrigin)])
   assert.deepEqual(calls, [['--help'], ...Array.from({ length: 2 }, () => [
-    '--expire-time=10000', '--app-name=OctoDay', '--action=octoday-open=打开任务', '--', 'OctoDay · 等待授权', '--草稿 &lt;代码&gt; &amp; 引号',
+    '--expire-time=10000', '--app-name=OctoDay', '--icon=/cache/octoday.png', '--action=octoday-open=打开任务', '--', 'OctoDay · 等待授权', '--草稿 &lt;代码&gt; &amp; 引号',
   ])])
   assert.deepEqual(opened, [desktopTaskUrl, desktopTaskUrl])
 

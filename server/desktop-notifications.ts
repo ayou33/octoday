@@ -1,15 +1,20 @@
 import { childEnvironment } from './security.ts'
 import { execFile, spawn } from 'node:child_process'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { taskNotificationPath } from '../shared/task-notifications.ts'
 import type { TaskNotification } from '../shared/task-notifications.ts'
 import { createMacNotifierPreparer } from './macos-notifier.ts'
 
 type DesktopPayload = { title: string; body: string; url: string }
+type WindowsPayload = DesktopPayload & { icon: string }
 type DesktopCommand = (program: string, args: string[], timeout?: number) => Promise<string>
 type MacAppPreparer = (command: DesktopCommand) => Promise<string | undefined>
+type DesktopIcons = { windows?: string; linux?: string }
 const exec = promisify(execFile)
+const windowsIconFile = fileURLToPath(new URL('./assets/octoday.ico', import.meta.url))
+const linuxIconFile = fileURLToPath(new URL('./assets/octoday.png', import.meta.url))
 const macNotificationScript = `on run argv
   display notification (item 2 of argv) with title (item 1 of argv)
 end run`
@@ -58,8 +63,14 @@ Add-Type -AssemblyName System.Drawing
 $payload = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:OCTODAY_NOTICE_PAYLOAD)) | ConvertFrom-Json
 $icon = New-Object System.Windows.Forms.NotifyIcon
 $timer = New-Object System.Windows.Forms.Timer
+$customIcon = $null
 try {
-  $icon.Icon = [System.Drawing.SystemIcons]::Information
+  try {
+    $customIcon = New-Object System.Drawing.Icon -ArgumentList ([string]$payload.icon)
+    $icon.Icon = $customIcon
+  } catch {
+    $icon.Icon = [System.Drawing.SystemIcons]::Information
+  }
   $icon.Text = 'OctoDay'
   $icon.add_BalloonTipClicked({ Start-Process -FilePath $payload.url; [System.Windows.Forms.Application]::ExitThread() })
   $icon.add_BalloonTipClosed({ [System.Windows.Forms.Application]::ExitThread() })
@@ -72,10 +83,11 @@ try {
 } finally {
   $timer.Dispose()
   $icon.Dispose()
+  if ($null -ne $customIcon) { $customIcon.Dispose() }
 }
 `, 'utf16le').toString('base64')
 
-function windowsTaskNotification(notice: DesktopPayload) {
+function windowsTaskNotification(notice: WindowsPayload) {
   const payload = Buffer.from(JSON.stringify(notice)).toString('base64')
   const root = process.env.SystemRoot
   const program = root ? join(root, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe') : 'powershell.exe'
@@ -87,15 +99,17 @@ function windowsTaskNotification(notice: DesktopPayload) {
   return new Promise<void>(resolve => { child.once('close', () => resolve()); child.unref() })
 }
 
-export function createDesktopNotifier(platform = process.platform, command: DesktopCommand = desktopCommand, openUrl = openDesktopUrl, prepareMacApp?: MacAppPreparer) {
+export function createDesktopNotifier(platform = process.platform, command: DesktopCommand = desktopCommand, openUrl = openDesktopUrl, prepareMacApp?: MacAppPreparer, icons: DesktopIcons = {}) {
   let linuxHelp: Promise<string> | undefined
   const defaultPrepare: MacAppPreparer = prepareMacApp ?? (() => createMacNotifierPreparer({ command }))()
+  const windowsIcon = icons.windows ?? windowsIconFile
+  const linuxIcon = icons.linux ?? linuxIconFile
   return async (notice: TaskNotification, origin: string) => {
     const payload = { title: `OctoDay · ${notice.label}`,
       body: [notice.title, notice.stage].filter(Boolean).join(' · ').replaceAll('\0', '').slice(0, 180).toWellFormed(),
       url: new URL(taskNotificationPath(notice), origin).href }
     try {
-      if (platform === 'win32') return await windowsTaskNotification(payload)
+      if (platform === 'win32') return await windowsTaskNotification({ ...payload, icon: windowsIcon })
       if (platform === 'darwin') return await macTaskNotification(payload, command, defaultPrepare)
       if (platform !== 'linux') return
 
@@ -104,6 +118,7 @@ export function createDesktopNotifier(platform = process.platform, command: Desk
       const actions = /--action\b/.test(help)
       const args = ['--expire-time=10000']
       if (/--app-name\b/.test(help)) args.push('--app-name=OctoDay')
+      if (/--icon\b/.test(help)) args.push(`--icon=${linuxIcon}`)
       if (actions) args.push('--action=octoday-open=打开任务')
       args.push('--', payload.title, plainNotificationBody(payload.body))
       const picked = await command('notify-send', args, 12_000).catch(error => {
