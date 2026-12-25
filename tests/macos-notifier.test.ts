@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { access, chmod, mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises'
+import { access, chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -67,10 +67,11 @@ test('解析 .app 内二进制与 Homebrew 包装脚本定位 terminal-notifier'
 
   // Homebrew write_exec_script 风格包装脚本 exec 指向 .app 内二进制。
   await writeFile(join(realPathDir, 'terminal-notifier'), `#!/bin/bash\nexec "${binary}" "$@"\n`, { mode: 0o755 })
+  // macOS 临时目录经 /var 符号链接到 /private/var，实际解析结果使用真实路径。
   assert.deepEqual(await findTerminalNotifierSource(realPathDir), {
-    sourceApp: join(root, 'terminal-notifier.app'),
+    sourceApp: await realpath(join(root, 'terminal-notifier.app')),
     binaryName: 'terminal-notifier',
-    binaryRealPath: binary,
+    binaryRealPath: await realpath(binary),
   })
 
   // 独立文件不在 .app 内时跳过，不报错。
