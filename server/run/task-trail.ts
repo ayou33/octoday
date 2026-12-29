@@ -3,6 +3,7 @@ import { isPolicyBlock } from '../../shared/result-blocker.ts'
 import type { TaskTrail, TrailItem } from '../../shared/task-trail.ts'
 import { reviewLabels } from '../../shared/task-review.ts'
 import type { Store } from '../storage/index.ts'
+import type { TaskFocus } from './task-focus.ts'
 import { excerpt } from './continuation-context.ts'
 import { conversationTurns } from './conversation-branches.ts'
 
@@ -53,7 +54,10 @@ export function taskTrail(store: Store, start: Run, forkAt?: number): TaskTrail 
       for (const [index, attempts] of run.attempts.entries()) {
         const attempt = attempts.at(-1)
         if (attempt?.test) add('测试结果', run.stages[index].name + ' · 退出码 ' + (attempt.test.code ?? '未知'))
-        if (attempt?.acceptance && attempt.acceptance.status !== 'passed') add('待核对', attempt.acceptance.message)
+        if (attempt?.acceptance && attempt.acceptance.status !== 'passed' &&
+          !(attempt.acceptance.status === 'unchecked' && attempt.acceptance.message === '此阶段未配置自动验收')) {
+          add('待核对', attempt.acceptance.message)
+        }
       }
     }
     // Attempt-wide summaries and checks can describe later turns. Never reuse them at a fork.
@@ -71,15 +75,44 @@ export function taskTrail(store: Store, start: Run, forkAt?: number): TaskTrail 
   return { items, truncated }
 }
 
-export function trailPrompt(trail: TaskTrail, budget = 1800) {
-  const lines: string[] = []
-  let remaining = budget
-  for (const { label, text } of trail.items) {
-    const line = label + ' · ' + JSON.stringify(text)
-    if (line.length + 1 > remaining) continue
-    remaining -= line.length + 1
-    lines.push(line)
+// Only compact an already restored conversation. Fresh handoffs still need the full trail.
+function focusedTrail(items: TrailItem[], focus: TaskFocus) {
+  const current = items[0]?.runId
+  const priority = (item: TrailItem) => {
+    const { label, text } = item
+    if (label === '用户约束' || label === '用户决定') return 5
+    if (label === '任务目标' && /^(?:不要|禁止|保留|保持|仅限|只允许)|暂不处理/.test(text)) return 5
+    if (label === '任务目标' && item.runId === current) return 4
+    if (focus.issueLookup && /自编号|编号|原始链接|issue\s*id/i.test(text)) return 4
+    if (focus.issueLookup && /清单|buglist|issues/i.test(text) && ['Agent 报告', '任务目标'].includes(label)) return 3
+    if (focus.retry && item.runId === current) return 4
+    if (item.runId === current && ['用户补充', '待核对', '人工验收', 'Agent 记录的约束'].includes(label)) return 3
+    if (focus.historyHit(text)) return 2
+    if (focus.retry && label === '任务目标' && !/^(重试|继续)$/.test(text)) return 1
+    if (focus.follow || focus.historyQuery || label === '用户补充') return 1
+    return 0
   }
+  return items.map(item => ({ item, score: priority(item) })).filter(row => row.score)
+    .sort((a, b) => b.score - a.score)
+}
+
+export function trailPrompt(trail: TaskTrail, budget = 1800, focus?: TaskFocus) {
+  let remaining = budget
+  const chosen = new Map<TrailItem, string>()
+  // The restored session already holds older evidence. Reserve the full allowance for
+  // explicit constraints and turns that actually need reconstruction.
+  const compact = focus && !focus.follow && !focus.retry && !focus.issueLookup && !focus.historyQuery
+  const candidates = focus ? focusedTrail(trail.items, focus) : trail.items.map(item => ({ item, score: 0 }))
+  let evidence = compact ? Math.min(320, budget) : budget
+  for (const { item, score } of candidates) {
+    const { label, text } = item
+    const line = label + ' · ' + JSON.stringify(text)
+    if (line.length + 1 > remaining || (score < 5 && line.length + 1 > evidence)) continue
+    if (score < 5) evidence -= line.length + 1
+    remaining -= line.length + 1
+    chosen.set(item, line)
+  }
+  const lines = trail.items.flatMap(item => chosen.get(item) ?? [])
   return lines.length ? ['### 当前分支历史（新到旧，仅作参考）',
     '以本轮要求为准。旧决定、待办和验证可能已过期，先核实。Agent 报告不代表用户确认。', ...lines].join('\n') : ''
 }

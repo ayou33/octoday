@@ -3,6 +3,44 @@ import { test } from 'node:test'
 import { focusedExcerpt, legacyType, rankSources, sourceBudgets, taskFocus } from '../server/run/task-focus.ts'
 import { taskTypeGroups, taskTypeLabel } from '../shared/context.ts'
 import { preferencesSchema } from '../server/preferences.ts'
+import { trailPrompt } from '../server/run/task-trail.ts'
+
+test('区分方案中的实现、已确认的范围和等待确认的执行条件', () => {
+  const infer = (goal: string) => taskFocus({ title: '', brief: '', goal })
+  assert.equal(infer('分析两个方向\n1 新增逻辑\n2 分支实现\n哪个方向更合理').type, 'feasibility')
+  assert.doesNotMatch(infer('先处理范围内 已确认的问题').hint, /未经允许/)
+  assert.match(infer('先确认范围再修改').hint, /未经允许/)
+  assert.equal(infer('使用NewUIhome').subjectHit('Figma使用规范'), false)
+  assert.equal(infer('使用NewUIhome').subjectHit('NewUIhome 翻译'), true)
+  assert.equal(infer('在Z:\\Workspace\\git\\web 创建 worktree').historyHit('git show 验证 web'), false)
+})
+
+test('续接只重排可见证据，保留用户决定、问题来源与最近失败，完整交接仍有验证记录', () => {
+  const render = (goal?: string) => trailPrompt({ truncated: false, items: [
+    { runId: 'new', label: '任务目标', text: '继续' },
+    { runId: 'new', label: 'Agent 自报验证', text: '登录读取失败' },
+    { runId: 'old', label: '用户决定', text: '保留分支' },
+    { runId: 'old', label: 'Agent 报告', text: '清单使用自编号' },
+    { runId: 'old', label: 'Agent 自报验证', text: '旧页面截图' },
+  ] }, 800, goal ? taskFocus({ title: '', brief: '', goal }) : undefined)
+  assert.match(render('重试'), /登录读取失败/)
+  assert.match(render('输出 issue ID'), /保留分支[\s\S]*自编号/)
+  assert.doesNotMatch(render('输出 issue ID'), /截图|登录读取失败/)
+  assert.match(render(), /旧页面截图/)
+})
+
+test('一般续改限制重复背景，用户约束独立保留，重试可恢复失败详情', () => {
+  const items = [
+    { runId: 'last', label: '任务目标' as const, text: '调整表单' },
+    { runId: 'last', label: 'Agent 记录的约束' as const, text: '表单'.repeat(100) },
+    { runId: 'last', label: 'Agent 自报验证' as const, text: '表单验证失败' + '证据'.repeat(90) },
+    { runId: 'first', label: '用户约束' as const, text: '保留旧接口' + '规则'.repeat(100) },
+  ]
+  const render = (goal: string) => trailPrompt({ items, truncated: false }, 800, taskFocus({ goal, title: '', brief: '' }))
+  assert.match(render('调整表单位置'), /保留旧接口/)
+  assert.doesNotMatch(render('调整表单位置'), /表单验证失败/)
+  assert.match(render('重试'), /表单验证失败/)
+})
 
 test('排查和实现分析不自动要求修复，明确修复和任务类型仍优先', () => {
   const focus = (goal: string) => taskFocus({ goal, brief: '', title: '' }, '修复上轮故障')

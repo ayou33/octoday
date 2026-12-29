@@ -18,6 +18,7 @@ export function useWorkspaceData() {
   const [preferences, setPreferences] = useState<Preferences>(defaultPreferences)
   const [planStatus, setPlanStatus] = useState<{ directory: string; plans?: WorkspaceStatus['plans']['data']; error?: string }>()
   const [runningCount, setRunningCount] = useState(0)
+  const [reviews, setReviews] = useState<import('../shared/execution-efficiency.ts').ExecutionReview[]>([])
   const [pendingExperiences, setPendingExperiences] = useState(0)
   const [connection, setConnection] = useState<{ status: 'loading' | 'ready' | 'error'; error: string }>({ status: 'loading', error: '' })
   const [catalogError, setCatalogError] = useState<string>()
@@ -57,6 +58,7 @@ export function useWorkspaceData() {
         setCatalogError(undefined)
       }
       setRunningCount(0)
+      setReviews([])
       setPendingExperiences(0)
       void refresh().catch(() => {})
     }
@@ -72,6 +74,7 @@ export function useWorkspaceData() {
     } catch (error) {
       if (stale()) return
       let connectionError = ''
+      setReviews([])
       try { await read('/ping', signal) }
       catch (failure) { connectionError = message(failure) }
       if (stale()) return
@@ -86,7 +89,8 @@ export function useWorkspaceData() {
     setConnection(current => current.status === 'ready' ? current : { status: 'ready', error: '' })
     setPlanStatus(current => ({ directory: status.dataDirectory, error: status.plans.error,
       plans: status.plans.data ?? (current?.directory === status.dataDirectory ? current.plans : undefined) }))
-    if (dataDirectory.current && status.dataDirectory !== dataDirectory.current) return
+    if (dataDirectory.current && status.dataDirectory !== dataDirectory.current) { setReviews([]); return }
+    setReviews(status.executionReviews?.data ?? [])
     if (activityVersion === activityRevision.current && status.activity.data !== undefined) setRunningCount(status.activity.data)
     setActivityError(status.activity.error ?? '')
     if (status.experiences.data !== undefined) setPendingExperiences(status.experiences.data)
@@ -103,7 +107,7 @@ export function useWorkspaceData() {
     setRunningCount(count => Math.max(1, count))
   }, [])
 
-  useEffect(() => pollVisible(refreshStatus, 0, 5000, ['catalog', 'runs', 'plans', 'experiences']), [refreshStatus])
+  useEffect(() => pollVisible(refreshStatus, 0, 5000, ['catalog', 'runs', 'plans', 'experiences', 'executionReviews']), [refreshStatus])
 
   useEffect(() => pollVisible(signal => refresh(signal).catch(() => {}), 0, 30_000, ['catalog']), [refresh])
 
@@ -130,5 +134,5 @@ export function useWorkspaceData() {
   const briefing = useMemo(() => plans && planBriefing(plans.items, today, [], plans.tasks), [plans, today])
   return { catalog, preferences, running: runningCount > 0, runningCount, pendingExperiences, service: connection.status, serviceError: connection.error, briefing, taskPlanBrief,
     catalogError, preferencesError, experienceError, activityError, planError: currentPlans?.error,
-    refresh, refreshStatus, acceptPreferences, markRunning }
+    refresh, refreshStatus, acceptPreferences, markRunning, reviews }
 }

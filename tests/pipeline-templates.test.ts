@@ -62,9 +62,17 @@ test('需求模板按阶段覆盖引擎模式，只向本机执行器提示委�
   assert.doesNotMatch(document.text, /子 Agent 协作/)
 
   const apiStage = { ...run.stages[0], engine: { kind: 'api', id: 'api:openai', name: '厂商 API', provider: 'openai', model: 'test', mode: 'ask' } } as const
-  const apiPrompt = buildPrompts({
-    run, stage: apiStage, sources: [], entries: [], missing: [], origin: '', compareContext: false, original: [],
-  }).freshPrompt()
+  const options = { run, stage: apiStage, sources: [], entries: [], missing: [], origin: '', compareContext: false, original: [] }
+  const apiPrompt = buildPrompts(options).freshPrompt()
+  const retryMessage = '/fix API_RETRY_ONCE'
+  const guided = buildPrompts({ ...options, retryMessage }).freshPrompt()
+  assert.ok(guided.startsWith(apiPrompt))
+  assert.ok(guided.endsWith(retryMessage))
+  const custom = { ...apiStage, promptOverride: 'CUSTOM_BODY' }
+  const customPrompt = buildPrompts({ ...options, stage: custom, retryMessage }).freshPrompt()
+  assert.ok(customPrompt.includes(custom.promptOverride))
+  assert.ok(customPrompt.endsWith(retryMessage))
+  assert.equal(buildPrompts(options).freshPrompt(), apiPrompt)
   assert.match(apiPrompt, /梳理需求与证据/)
   assert.doesNotMatch(apiPrompt, /子 Agent 协作/)
 })

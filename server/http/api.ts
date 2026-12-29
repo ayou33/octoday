@@ -186,6 +186,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     const status: WorkspaceStatus = {
       dataDirectory: deps.preferences().dataDirectory,
       activity: statusResult(() => store.activeRunCount()),
+      executionReviews: statusResult(() => workflow.executionReviews()),
       experiences: statusResult(() => pendingExperienceCount(store)),
       plans: statusResult(() => {
         const projects = new Set(store.listConfig('projects').filter(project => !project.archivedAt).map(project => project.id))
@@ -818,6 +819,15 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       res.writeHead(200, { 'Content-Type': mimeType, 'Cache-Control': 'no-store' })
       return res.end(bytes)
     }
+    if (id && action === 'execution-observation' && parts.length === 4) {
+      if (req.method === 'GET') return send(res, workflow.executionObservation(id))
+      if (req.method === 'PUT') {
+        const turn = z.number().int().positive().safe()
+        const change = z.union([z.object({ turn, enabled: z.boolean() }).strict(),
+          z.object({ turn, dismiss: z.string().length(43) }).strict()]).parse(await json(req, 1024))
+        return send(res, workflow.executionObservation(id, change))
+      }
+    }
     if (id && req.method === 'GET' && action === 'events') return events(req, res, id, url, { workflow, store, eventStreams })
     if (id && req.method === 'GET' && action === 'file-preview' && parts.length === 4) {
       const run = workflow.requireUnarchivedRun(id)
@@ -888,7 +898,9 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     if (id && req.method === 'GET' && action === 'context') {
       const stage = z.coerce.number().int().min(0).parse(url.searchParams.get('stage') ?? 0)
       const page = z.coerce.number().int().min(1).parse(url.searchParams.get('page') ?? 1)
-      const result = await workflow.readContext(id, stage, requestId, undefined, undefined, page)
+      const result = !requestId && url.searchParams.get('view') === 'guide'
+        ? await workflow.guidedContext(id, stage)
+        : await workflow.readContext(id, stage, requestId, undefined, undefined, page)
       const key = req.headers.authorization?.slice(7)
       if (key?.startsWith('odt_') && !workflow.acceptsContextKey(id, stage, key)) throw HttpError.coded(401, 'local_only')
       return send(res, redact(result))
@@ -924,11 +936,13 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       }
       if (action === 'advance') workflow.advance(id)
       else if (action === 'start') await workflow.start(id, z.number().int().nonnegative().optional().parse(body.revision))
-      else if (action === 'stop') workflow.stop(id)
+      else if (action === 'stop') workflow.stop(id, z.string().length(43).optional().parse(body.reviewId))
       else if (action === 'reset-session-wait') workflow.resetSessionWait(id, z.uuid().parse(body.requestId))
       else if (action === 'retry') await workflow.retry(id, body.refreshResources !== false, z.enum(['handoff', 'continue']).optional().parse(body.mode),
         body.refreshPromptTemplates === true, z.object({ id: z.string().min(1).max(100), body: z.string().max(promptTemplateLimit),
-          revision: z.number().int().nonnegative(), attempt: z.number().int().positive() }).optional().parse(body.promptTrial))
+          revision: z.number().int().nonnegative(), attempt: z.number().int().positive() }).optional().parse(body.promptTrial),
+        z.object({ message: runFollowupSchema.shape.text, stage: z.number().int().nonnegative(),
+          attempt: z.number().int().positive(), revision: z.number().int().nonnegative() }).strict().optional().parse(body.guidance))
       else if (action === 'rename') workflow.rename(id, runTitleSchema.parse(body).title)
       else if (action === 'archive' || action === 'unarchive') workflow.setArchived(id, action === 'archive')
       else if (action === 'approval') workflow.updateApproval(id, z.enum(approvalModes).optional().parse(body.mode))

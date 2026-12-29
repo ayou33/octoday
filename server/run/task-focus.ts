@@ -26,7 +26,7 @@ const categories: Partial<Record<TaskType, string[]>> = {
   'business-change': ['需求', '验收', '开发约定'],
   verification: ['验收', '测试'], development: ['需求', '开发约定'], refactor: ['规范', '开发约定'],
 }
-const genericTerms = new Set('列表 清单 文档 说明 资源 资料 页面 信息 数据 记录 查看 核对 调整 排查 分析 需求 相关 逻辑 list report docs data'.split(' '))
+const genericTerms = new Set('列表 清单 文档 说明 资源 资料 页面 信息 数据 记录 查看 核对 调整 排查 分析 需求 相关 逻辑 使用 输出 对应 处理 读取 保留 任务 id list report docs data'.split(' '))
 const noise = new Set('一下 看下 这个 任务 当前 继续 之前 需要 相关 进行 问题 还有 剩下 下的 其他 保持 不变 修复 优化 实现 根据'.split(' '))
 
 function keywords(input: string) {
@@ -69,6 +69,12 @@ export function legacyType(goal: string) {
 }
 
 function intents(goal: string) {
+  // An implementation mentioned inside an alternative is not an instruction to build it.
+  if (/哪个(?:方向|方案)?更(?:合理|好|适合|合适)|如何选择方案|对比.{0,10}方案的优缺点/.test(goal) &&
+    !/并(?:直接)?(?:实施|实现|修改)|选定后|然后(?:实施|实现)/.test(goal)) {
+    const types: TaskType[] = ['feasibility']
+    return { first: types[0], types, visual: false, investigation: false, analysis: false }
+  }
   const positive = goal.replace(/(?:不要|不用|无需|不必|禁止|不允许|暂不|不做|别|不再|不)(?:再|做|进行|去)?(?:修复|排查|验证|验收|复测|实现|新增|重构|联调|对接接口|迁移|优化性能|还原界面|业务调整|调整|修改|变更|更改)/g, ' ')
   const actions = positive.replace(/(?:现有|当前|已有|分析|检查|查看)实现|实现(?:方式|方案|原理|细节|逻辑|代码|情况)/g, ' ')
   const investigation = /排查|排障|定位原因|分析原因|为什么|原因分析/.test(actions)
@@ -119,26 +125,39 @@ export function taskFocus(run: Pick<Run, 'taskType' | 'goal' | 'title' | 'hasCus
     const lower = text.toLowerCase()
     return related.some(word => lower.includes(word))
   }
-  const boundary = /先.{0,8}(确认|方案|报告|分析)|等.{0,6}确认|只(看|读|分析|评估|验证|复测)|仅(验证|分析)|不要(改|修改|修复)|不改代码/.test(goal)
+  const boundary = /先.{0,8}((?<!已)确认|方案|报告|分析)|等.{0,6}确认|只(看|读|分析|评估|验证|复测)|仅(验证|分析)|不要(改|修改|修复)|不改代码/.test(goal)
     ? '先核对只读或确认要求，未经允许不实施'
     : follow ? '核对前文指代、已确认决定和未完成项，保留无关行为'
     : /^(分析|看下|看看|解释|评估)|如何|有什么建议/.test(goal) ? '核对是否仅需分析或建议' : ''
   const visualHint = active.visual && !run.taskType && '涉及视觉或动效，核对目标状态与实际渲染，未实测时注明'
   const diagnostic = !run.taskType && !type && (current.investigation ? '排查原因，区分现象、证据和推断'
     : current.analysis ? '分析现有实现，说明执行路径和适用条件' : '')
+  const issueLookup = /(?:issue|bug|问题|缺陷|工单|任务)\s*(?:id\b|编号|链接|连接)|(?:处理|核对|修复)(?:以下|这些)?(?:问题|缺陷|工单)\s*[:：]?\s*#?\d/i.test(goal)
   const hint = [diagnostic, !run.taskType && type && (inherited ? '结合上轮目标推测为' : '推测为') + taskTypeLabel(type),
-    secondary.length && '同时涉及' + secondary.map(taskTypeLabel).join('、'), visualHint, boundary].filter(Boolean).join('。')
+    secondary.length && '同时涉及' + secondary.map(taskTypeLabel).join('、'), visualHint, boundary,
+    issueLookup && '区分清单自编号、原始问题编号和工作台详情引用。仅引用可核实的编号或链接，缺失时说明'].filter(Boolean).join('。')
   const relevant = [type, ...secondary].flatMap(item => item && Object.hasOwn(categories, item) ? categories[item as TaskType] ?? [] : [])
   const stageCategories = intents(stageName).types.flatMap(item => categories[item] ?? [])
   if (/测试|验收/.test(stageName)) stageCategories.push('测试', '验收')
   if (/设计/.test(stageName)) stageCategories.push('设计')
   if (/接口/.test(stageName)) stageCategories.push('接口')
-  const subjectTerms = terms.filter(term => !genericTerms.has(term))
+  const subjectTerms = terms.filter(term => !genericTerms.has(term) && !(issueLookup && /^(?:issue|bug)$/.test(term)))
   const subjectHit = (text: string) => {
     const lower = text.toLowerCase()
     return subjectTerms.some(term => lower.includes(term))
   }
-  return { type, secondary, hits, subjectHit, aliasHit, hint, categories: [...new Set(relevant)], stageCategories,
+  // Paths often share git, workspace or web with unrelated verification logs.
+  const historyTerms = balancedTerms(goal.replace(/(?:[a-z]:[\\/]|\/(?!\/))\S+/gi, ' '))
+    .filter(term => !genericTerms.has(term))
+  const historyHit = (text: string) => {
+    const lower = text.toLowerCase()
+    return historyTerms.some(term => lower.includes(term))
+  }
+  const issueSource = (name: string) => issueLookup && /(?:bug|issue|问题|缺陷|工单|任务)[ _-]*(?:list|列表|清单|跟踪表)|^issues$/i.test(name)
+  const retry = /^(?:请)?(?:重试|再试一次|retry)\s*[。！!]?$/i.test(goal)
+  const historyQuery = /历史|复盘|以往|之前的任务|执行记录|项目指令|past runs|history/i.test(goal)
+  return { type, secondary, hits, subjectHit, aliasHit, hint, issueSource, issueLookup, retry, historyQuery, historyHit, follow,
+    categories: [...new Set(relevant)], stageCategories,
     phrase: (name: string) => name.trim().length >= 3 && input.includes(name.trim().toLowerCase()) }
 }
 

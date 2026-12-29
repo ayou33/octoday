@@ -60,6 +60,12 @@ export function continuationSession(run: Run) {
 }
 
 // A failed attempt with a recorded local session can retry by continuing it.
+export function retryGuidanceTarget(run: Run) {
+  const stage = run.stages[run.stageIndex]
+  if (stage?.kind !== 'agent' || !stage.engine) return
+  return run.attempts[run.stageIndex]?.at(-1)?.number
+}
+
 export function continueRetrySource(run: Run) {
   const stage = run.stages[run.stageIndex]
   const attempt = run.attempts[run.stageIndex]?.at(-1)

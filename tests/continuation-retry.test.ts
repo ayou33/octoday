@@ -57,7 +57,9 @@ test('显式续接失败后可在同一任务中用交接摘要开启新会话',
   assert.equal(workflow.requireRun(failed.id).continuation?.mode, 'resume')
   assert.equal(workflow.requireRun(failed.id).status, 'failed')
 
-  await workflow.retry(failed.id, false, 'handoff')
+  await workflow.retry(failed.id, false, 'handoff', false, undefined, {
+    stage: 0, attempt: 2, revision: workflow.requireRun(failed.id).revision ?? 0, message: 'HANDOFF_ONCE',
+  })
   await workflow.waitForCleanup()
   const retried = workflow.requireRun(failed.id)
   assert.equal(retried.status, 'succeeded', retried.error)
@@ -71,6 +73,7 @@ test('显式续接失败后可在同一任务中用交接摘要开启新会话',
   assert.equal(store.listRuns().length, 3)
   const events = store.history(failed.id, 0)
   const prompt = events.findLast(event => event.kind === 'input')?.data as { text: string }
+  assert.equal(prompt.text.split('HANDOFF_ONCE').length, 2)
   assert.match(prompt.text, /原任务交接摘要/)
   assert.match(prompt.text, /表单保存完成/)
   assert.match(prompt.text, /执行待处理修改/)

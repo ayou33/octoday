@@ -21,7 +21,7 @@ import { parallelFileWarning, retryableVerification, reviewImageId } from '../..
 import { maxGoalImages } from '../../shared/goal-images.ts'
 import type { TaskReviewWrite } from '../../shared/schemas.ts'
 import { defaultTaskTitle } from '../../shared/context.ts'
-import { continueRetrySource, handoffRetrySource, sameSessionEngine } from '../../shared/continuations.ts'
+import { continueRetrySource, handoffRetrySource, retryGuidanceTarget, sameSessionEngine } from '../../shared/continuations.ts'
 import { sharing, usesProjectFiles } from '../../shared/task-context.ts'
 import { editablePrompt, readOnlyBlocker, readOnlyWarning, withReadOnlyBoundary } from '../../shared/read-only.ts'
 import { taskSupportsStrongIsolation } from '../../shared/strong-isolation.ts'
@@ -58,14 +58,16 @@ import { requireActiveProject, workspaceIteration } from '../workspace/sharing.t
 import { defaultSkillCatalog, SkillCatalog } from '../skills.ts'
 
 import { contextDifference as storeContextDifference, contextSnapshot, latestContext, normalizeTask, planRun, requireActiveRun as storeActiveRun, requireEditableRun as storeEditableRun, requireRun as storeRun, requireUnarchivedRun as storeUnarchivedRun, taskIteration as storeTaskIteration } from './workflow-plan.ts'
-import { effectiveApiRun, preparePrompts, readRunContext } from './workflow-context.ts'
+import { effectiveApiRun, guidedIndex, preparePrompts, readRunContext } from './workflow-context.ts'
 import { historyReader } from '../project-history/service.ts'
 import { instructionPromptText, instructionSnapshot, taskInstructionSnapshot } from './instructions.ts'
+import { observeExecution } from '../execution-efficiency/live.ts'
 import type { InstructionSnapshot } from '../../shared/instructions.ts'
 import { hasLocalExperienceContext, saveCorrection } from '../project-experiences.ts'
 
 type Followup = QueuedRunFollowup | { text: string; seq: number; snapshot: InstructionSnapshot; delivered: Promise<boolean> }
 type Control = Execution & {
+  observation?: ReturnType<typeof observeExecution>
   directoryTrust?: { id: string; resolve: (approved: boolean) => void }
   approvedPlan?: { goal: string; write: boolean; evidence?: PlanEvidence }
   proposalEvidence?: { id: string; evidence: PlanEvidence }
@@ -112,6 +114,34 @@ export class Workflow {
   }
 
   private active = new Map<string, Control>()
+
+  executionReviews() {
+    const reviews = []
+    for (const [id, control] of this.active) {
+      if (control.abort.signal.aborted) continue
+      try {
+        const item = control.observation?.review()
+        if (!item || item.turn !== control.turn) continue
+        const run = this.requireActiveRun(id)
+        reviews.push({ id, turn: item.turn, reviewId: item.reviewId, title: run.title })
+      } catch { /* Archived or no longer available. */ }
+    }
+    return reviews
+  }
+
+  executionObservation(id: string, change?: { turn: number; enabled: boolean } | { turn: number; dismiss: string }) {
+    this.requireActiveRun(id)
+    const control = this.active.get(id)
+    const observation = control?.observation
+    if (!observation || control?.abort.signal.aborted) return null
+    if (change) {
+      if (control?.turn !== change.turn) throw HttpError.coded(409, 'round_changed')
+      if ('dismiss' in change) {
+        if (!observation.dismiss(change.dismiss)) throw HttpError.coded(409, 'round_changed')
+      } else observation.setEnabled(change.enabled)
+    }
+    return observation.snapshot()
+  }
   private closing = false
   readonly store: Store
   private preferences: () => Preferences
@@ -526,17 +556,28 @@ export class Workflow {
     return { run, stage }
   }
 
+  private pendingRetry(run: Run, stageIndex: number) {
+    if (stageIndex !== run.stageIndex) return {}
+    const previous = run.attempts[stageIndex]?.at(-1)
+    if (!previous) return {}
+    const resumeAttempt = run.nextRetryResume?.attempt === previous.number ? previous : undefined
+    const guidance = run.nextRetryGuidance
+    // Older queued continuations stored the message with the resume marker.
+    const retryMessage = guidance?.stage === stageIndex && guidance.attempt === previous.number
+      ? guidance.message : resumeAttempt ? run.nextRetryResume?.message : undefined
+    return { resumeAttempt, retryMessage }
+  }
+
   async previewPrompt(id: string, stageIndex: number) {
     const { run, stage } = this.requirePromptStage(id, stageIndex)
     const latest = latestContext(this.store, run)
     const instructionSnapshot = canEditTask(run)
       ? run.collaboration ? await reviewedSnapshot(this.store,run) : await this.taskSnapshot({ ...latest.project, directory: run.project.directory }, run.goal, latest.stages, run.apiFiles, run.goalImages)
       : run.instructionSnapshot
-    const pendingResume = run.nextRetryResume && run.attempts[stageIndex]?.at(-1)?.number === run.nextRetryResume.attempt
-      ? run.attempts[stageIndex].at(-1) : undefined
+    const { resumeAttempt, retryMessage } = this.pendingRetry(run, stageIndex)
     const { freshAssembly, resumePrompt, resumeContext, useResume, parent, shareHandoff } = await preparePrompts(this.store, this.origin,
       { ...run, ...latest, stageIndex, instructionSnapshot }, latest.stages[stageIndex], AbortSignal.timeout(15_000),
-      stage.kind === 'test' ? '测试执行后提供结果。' : undefined, true, false, undefined, pendingResume,
+      stage.kind === 'test' ? '测试执行后提供结果。' : undefined, true, false, undefined, resumeAttempt, retryMessage,
     )
     if (this.requireEditableRun(id).revision !== run.revision) throw HttpError.coded(409, 'prompt_changed')
     if (!stage.promptOverride && useResume && resumePrompt) return { text: resumePrompt, edited: false, context: resumeContext }
@@ -651,7 +692,16 @@ export class Workflow {
   private launch(run: Run, sessionKey?: string) {
     const control: Control = { run, executionId: randomUUID(), sessionKey, abort: new AbortController(), followups: [] }
     this.active.set(run.id, control)
+    const observation = control.observation = observeExecution(run, Date.now, () => this.store.changes.notify('executionReviews'))
+    const unsubscribe = this.store.subscribe(run.id, event => {
+      if (event.kind === 'agent_item' || event.kind === 'state' || event.kind === 'turn') {
+        observation.record(event, !this.store.db.isTransaction)
+      }
+    })
     control.done = this.execute(control).finally(() => {
+      unsubscribe()
+      observation.dispose()
+      delete control.observation
       this.active.delete(run.id)
       this.pump()
     })
@@ -737,8 +787,7 @@ export class Workflow {
         abort.signal.throwIfAborted()
         const stage = run.stages[run.stageIndex]
         const attempts = run.attempts[run.stageIndex]
-        const previousAttempt = attempts.at(-1)
-        const resumeAttempt = run.nextRetryResume?.attempt === previousAttempt?.number ? previousAttempt : undefined
+        const { resumeAttempt, retryMessage } = this.pendingRetry(run, run.stageIndex)
         const attempt: Attempt = { number: attempts.length + 1, status: 'running', startedAt: time() }
         const trial = run.nextPromptTrial
         if (stage.engine) {
@@ -746,6 +795,7 @@ export class Workflow {
         }
         const templates = { ...run.promptTemplates, ...trial }
         run.nextPromptTrial = undefined
+        run.nextRetryGuidance = undefined
         run.nextRetryResume = undefined
         attempts.push(attempt)
         for (const other of trackOverlap(run, attempt, this.active.values())) this.save(other)
@@ -770,7 +820,7 @@ export class Workflow {
               }
             }
           } else {
-            attempt.output = await this.runAgent(control, stage, attempt, templates, undefined, resumeAttempt)
+            attempt.output = await this.runAgent(control, stage, attempt, templates, undefined, resumeAttempt, retryMessage)
             if (stage.acceptance === 'test') await this.runTest(control, stage, attempt)
           }
           abort.signal.throwIfAborted()
@@ -915,6 +965,13 @@ export class Workflow {
     return JSON.stringify({ command, result, recentLogs: tail }, null, 2)
   }
 
+  async guidedContext(id: string, stageIndex: number) {
+    const saved = this.requireUnarchivedRun(id)
+    const items = await readRunContext(this.store, saved, stageIndex)
+    if (!Array.isArray(items)) throw HttpError.coded(404, 'context_missing')
+    return guidedIndex(saved, stageIndex, items)
+  }
+
   async readContext(id: string, stageIndex: number, entryId?: string, signal = AbortSignal.timeout(20_000), readLocal?: ReadLocalContext, page?: number) {
     const saved = this.requireUnarchivedRun(id)
     const control = this.active.get(id)
@@ -933,7 +990,7 @@ export class Workflow {
     }
   }
 
-  private async runAgent(control: Control, stage: StageSnapshot, attempt: Attempt, templates: PromptTemplateSnapshot, testLogs?: string, resumeAttempt?: Attempt) {
+  private async runAgent(control: Control, stage: StageSnapshot, attempt: Attempt, templates: PromptTemplateSnapshot, testLogs?: string, resumeAttempt?: Attempt, retryMessage?: string) {
     const { run, abort } = control
     const engine = { ...stage.engine!, mode: testLogs === undefined ? stage.engine!.mode : 'ask' as const,
       approvalMode: run.approvalMode ?? stage.engine!.approvalMode }
@@ -948,12 +1005,12 @@ export class Workflow {
     const executable = isApiExecutor(engine) ? undefined : await findExecutable(engine)
     if (!isApiExecutor(engine) && !executable) throw new Error(`未找到 ${engine.name} 的本地 CLI，请检查引擎设置`)
     const estimated = preparePrompts(this.store, this.origin, run, stage, AbortSignal.any([abort.signal, AbortSignal.timeout(5000)]),
-      testLogs === undefined ? undefined : '测试执行后提供结果。', true, false, templates, resumeAttempt).then(preview =>
+      testLogs === undefined ? undefined : '测试执行后提供结果。', true, false, templates, resumeAttempt, retryMessage).then(preview =>
         !stage.promptOverride && preview.useResume && preview.resumePrompt ? preview.resumeContext
           : preview.freshAssembly(preview.parent, preview.shareHandoff).context)
       .catch(() => undefined)
     const [estimate, prepared] = await Promise.all([
-      estimated, preparePrompts(this.store, this.origin, run, stage, abort.signal, testLogs, false, false, templates, resumeAttempt),
+      estimated, preparePrompts(this.store, this.origin, run, stage, abort.signal, testLogs, false, false, templates, resumeAttempt, retryMessage),
     ])
     abort.signal.throwIfAborted()
     const { freshAssembly, resumePrompt, resumeContext, useResume, parent, source, fork, history, entries, shareHandoff, experiences } = prepared
@@ -1040,7 +1097,7 @@ export class Workflow {
           if (await realpath(run.project.directory) !== directory || before.dev !== after.dev || before.ino !== after.ino) throw error
           trustedDirectory = directory
         } else {
-          if (fork || !resumed || run.continuation?.mode !== 'auto') throw error
+          if (resumeAttempt || fork || !resumed || run.continuation?.mode !== 'auto') throw error
           await agent.close()
           this.store.append(run, 'system', '原会话无法恢复，已改用交接摘要', { text: errorMessage(error) })
           resumed = false
@@ -1080,7 +1137,7 @@ export class Workflow {
     attempt.historyChars = (attempt.historyChars ?? 0) + prompt.length + (resumed ? history : 0)
     this.save(run)
     this.store.append(run, 'input', run.goal ? '发送给 Agent 的任务上下文' : '阶段输入', { text: prompt })
-    const output = await this.promptTurn(control, attempt, prompt, run.goal || run.title)
+    const output = await this.promptTurn(control, attempt, prompt, retryMessage || run.goal || run.title)
     abort.signal.throwIfAborted()
     return this.drainFollowups(control, output)
   }
@@ -1374,9 +1431,10 @@ export class Workflow {
     }
   }
 
-  stop(id: string) {
+  stop(id: string, reviewId?: string) {
     const run = this.requireRun(id)
     const control = this.active.get(id)
+    if (reviewId && control?.observation?.review()?.reviewId !== reviewId) throw HttpError.coded(409, 'round_changed')
     if (terminalStatuses.has(run.status) || run.status === 'stopping') return
     if (!control) return this.endRun(run, 'stopped')
     this.stopControl(control)
@@ -1407,7 +1465,8 @@ export class Workflow {
     }
   }
 
-  async retry(id: string, refreshContext = true, mode?: 'handoff' | 'continue', refreshTemplates = false, trial?: PromptTemplateTrial) {
+  async retry(id: string, refreshContext = true, mode?: 'handoff' | 'continue', refreshTemplates = false, trial?: PromptTemplateTrial,
+    guidance?: { message: string; attempt: number; stage: number; revision: number }) {
     const run = this.requireUnarchivedRun(id)
     const verificationFailed = run.status === 'succeeded' && retryableVerification(run.attempts[run.stageIndex]?.at(-1), run.stages[run.stageIndex])
     if (this.closing || (!verificationFailed && !['failed', 'stopped', 'interrupted'].includes(run.status))) {
@@ -1416,6 +1475,8 @@ export class Workflow {
     const source = mode === 'handoff' ? handoffRetrySource(run) : undefined
     if (mode === 'handoff' && !source) throw HttpError.coded(409, 'handoff_unavailable')
     const continueSource = mode === 'continue' ? continueRetrySource(run) : undefined
+    if (guidance && (guidance.attempt !== retryGuidanceTarget(run) || guidance.stage !== run.stageIndex ||
+      guidance.revision !== (run.revision ?? 0))) throw HttpError.coded(409, 'task_status_changed')
     if (mode === 'continue' && !continueSource) throw HttpError.coded(409, 'continue_unavailable')
     if (run.strongIsolation && !taskSupportsStrongIsolation(run.stages)) throw HttpError.coded(409, 'strong_isolation_unavailable')
     // A terminal status can arrive while the previous Agent subprocess is still closing.
@@ -1430,6 +1491,7 @@ export class Workflow {
       }
       Object.assign(run, latest, { project: { ...latest.project, directory } })
     }
+    if (guidance && guidance.attempt !== retryGuidanceTarget(run)) throw HttpError.coded(409, 'task_status_changed')
     if (continueSource) {
       const current = continueRetrySource(run)
       if (!current || !sameSessionEngine(continueSource.engine, current.engine)
@@ -1439,6 +1501,7 @@ export class Workflow {
     if (this.store.getConfig('projects', run.project.id)?.archivedAt) throw HttpError.coded(409, 'project_archived')
     if (run.iteration && this.store.getConfig('iterations', run.iteration.id)?.archivedAt) throw HttpError.coded(409, 'iteration_archived')
     run.nextPromptTrial = undefined
+    run.nextRetryGuidance = guidance ? { stage: guidance.stage, attempt: guidance.attempt, message: guidance.message } : undefined
     run.nextRetryResume = continueSource ? { attempt: continueSource.attempt.number } : undefined
     if (trial) {
       const stage = run.stages[run.stageIndex]

@@ -57,6 +57,7 @@ export type Dispatch = z.infer<typeof dispatchSchema>
 type WorkspaceStatusResult<T> = { data: T; error?: never } | { data?: never; error: string }
 type ScheduleBrief = Pick<import('./plans.ts').PlanSchedule, 'endDate' | 'status'>
 export type WorkspaceStatus = {
+  executionReviews?: WorkspaceStatusResult<import('./execution-efficiency.ts').ExecutionReview[]>
   dataDirectory: string
   activity: WorkspaceStatusResult<number>
   experiences: WorkspaceStatusResult<number>
@@ -186,7 +187,8 @@ export type Run = {
   started?: boolean
   promptTemplates?: PromptTemplateSnapshot
   nextPromptTrial?: PromptTemplateSnapshot
-  nextRetryResume?: { attempt: number }
+  nextRetryGuidance?: { stage: number; attempt: number; message: string }
+  nextRetryResume?: { attempt: number; message?: string }
   sessionWait?: SessionWait | null
   apiFiles?: boolean; apiExcluded?: string[]; extraResourceIds?: string[]; savedContext?: ContextSnapshot
   createdAt: string; updatedAt: string; archivedAt?: string; error?: string; revision?: number; approvalMode?: ApprovalMode; durationMs?: number

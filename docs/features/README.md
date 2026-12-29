@@ -10,7 +10,8 @@
 | [本机引擎的目录信任与第三方 MCP 管理](engine-mcp/README.md) | 部分实施 | 已接入 Cursor、Codex、Claude Code | 逐个验证 OpenCode、GitHub Copilot、Antigravity |
 | [Agent 敏感资源访问控制](agent-resource-access/README.md) | 部分实施 | 管理配对、滑动续期与原页恢复、任务凭证与历史投影、敏感分级、子进程环境过滤、审计脱敏、强隔离标记准入与残余风险提示 | 验证各引擎审批覆盖率与进程隔离 |
 | [网页登录与要素读取](web-login/README.md) | 部分实施 | Fake-IP 解析与错误提示、同源 HTTPS 登录入口与表单识别、CSRF、JSON 结果、逐轮推荐、按需分页、限定详情和快照诊断 | 真实站点兼容验证和动态登录评估 |
-| [执行结果与续改](execution-results/README.md) | 已实施 | 策略拦截识别、历史上下文过滤与权限反馈 | 持续核对引擎返回格式和误判 |
+| [执行结果与续改](execution-results/README.md) | 已实施 | 重试与继续的单次附加消息、策略拦截识别、按本轮目标筛选历史、按序读取资料与权限反馈 | 持续核对引擎返回格式和误判 |
+| [执行效率监测与引导](execution-efficiency/README.md) | 已实施 | MVP 实际使用观察，统一从顶部处理复查提醒 | 见第 7.1 节。复核提醒时机、正常长任务误判和分引擎纠偏效果 |
 | [指令与技能](instructions/README.md) | 已实施 | `/` 指令、定义与快照复查、本机技能、内置预置与 MCP 使用指引 | 按使用反馈继续调整预置指令 |
 | [独立 Todo 页面](todos/README.md) | 已实施 | 独立 `/todos` 入口、本仓库 docs 待办清单与手工新增 JSON 文件 | 按使用反馈扩展维护能力 |
 

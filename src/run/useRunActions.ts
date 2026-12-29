@@ -116,9 +116,11 @@ export function useRunActions({
     setTitleError('')
   }
 
-  async function retryRun(mode?: 'handoff' | 'continue') {
+  async function retryRun(mode?: 'handoff' | 'continue', message?: string) {
     let error = ''
-    const updated = await action('retry', { refreshResources, refreshPromptTemplates, mode }, value => { error = value })
+    const guidance = message?.trim() && run ? { message: message.trim(), revision: revision ?? 0,
+      stage: run.stageIndex, attempt: run.attempts[run.stageIndex]?.at(-1)?.number } : undefined
+    const updated = await action('retry', { refreshResources, refreshPromptTemplates, mode, guidance }, value => { error = value })
     if (!updated) throw new Error(error || tr('run.retryHasNotStarted'))
     setStageOverride(null)
     setAttemptOverride(null)

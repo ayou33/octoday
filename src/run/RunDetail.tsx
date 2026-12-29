@@ -4,8 +4,8 @@ import { offeredProposal, proposalBody, proposalId } from '../../shared/proposal
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Activity, ArrowRight, CircleCheck, CircleDashed, FileDiff, FlaskConical, Hourglass, Pencil, Play, Plus } from 'lucide-react'
-import { canArchiveTask, canEditTask, isApiExecutor, terminalStatuses } from '../../shared/contracts.ts'
-import { continuationSession, handoffRetrySource, splitHandoff } from '../../shared/continuations.ts'
+import { canArchiveTask, canEditTask, isApiExecutor, terminalStatuses, runFollowupMaxLength } from '../../shared/contracts.ts'
+import { continuationSession, handoffRetrySource, retryGuidanceTarget, splitHandoff } from '../../shared/continuations.ts'
 import { displayTaskType } from '../components/ui.tsx'
 import type { Catalog, ContextDifference, Conversation, Run, RunRecord } from '../../shared/contracts.ts'
 import { taskPlanSnapshot } from '../../shared/plans.ts'
@@ -17,7 +17,7 @@ import { pageHash } from '../routes.ts'
 import { effortLabel } from '../i18n/effort.ts'
 import { engineCapabilities } from '../../shared/engines.ts'
 import { effectiveInstructionChoices } from '../rich-text/skill-readability.ts'
-import { Check, dateTime, Dialog, EditForm, Empty, ErrorLine, FoldChevron, formatDuration, message, Status } from '../components/ui.tsx'
+import { Check, dateTime, Dialog, EditForm, Empty, ErrorLine, Field, FoldChevron, formatDuration, message, Status } from '../components/ui.tsx'
 import { TaskScheduleStatus } from '../tasks/TaskListStatus.tsx'
 import { ScheduleDates } from '../components/ScheduleDates.tsx'
 import { InteractionCard } from './InteractionCard.tsx'
@@ -85,10 +85,13 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const [stageOverride, setStageOverride] = useState<number | null>(null)
   const [attemptOverride, setAttemptOverride] = useState<number | null>(null)
   const [evidencePath, setEvidencePath] = useState<string>()
+  const [observationTurn, setObservationTurn] = useState<number>()
   const [tab, setTab] = useState<RunTab>(null)
   const [defaultTab, setDefaultTab] = useState<'overview' | 'timeline' | 'context'>()
   const [draftDirty, setDraftDirty] = useState(false)
   const [busyAction, setBusyAction] = useState('')
+  const [retryMessage, setRetryMessage] = useState('')
+  const [resumeAfterStop, setResumeAfterStop] = useState<number>()
   const busy = !!busyAction
   const renaming = busyAction === 'rename'
   const [pendingId, setPendingId] = useState('')
@@ -224,6 +227,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const acceptanceFailed = status === 'succeeded' && retryableVerification(run.attempts[run.stageIndex]?.at(-1), run.stages[run.stageIndex])
   const retry = !iterationArchived && !projectArchived && (['failed', 'stopped', 'interrupted'].includes(status)
     || acceptanceFailed)
+  const guidanceAttempt = retryGuidanceTarget(run)
   const retryWithHandoff = retry && !!handoffRetrySource(run)
   const retryLabel = run.templateName ? tr('run.retryStage') : tr('run.retryTask')
   const atBranchTip = !branch || branch.latestRunId === id
@@ -251,7 +255,6 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const activeTab = preferredTab === 'native' || visibleTabs.some(([key]) => key === preferredTab) ? preferredTab : 'timeline'
   const anchorFinalReply = activeTab === 'timeline' && !!liveStatus && terminalStatuses.has(liveStatus)
   const diagnostics = activeTab === 'tools' || activeTab === 'native'
-  const logViewSwitch = <LogViewSwitch activeTab={activeTab} onSelect={setTab} />
   const liveStage = run.stages[run.stageIndex]
   const liveAttempt = status === 'queued' ? undefined : run.attempts[run.stageIndex]?.at(-1)
   const activity = status === 'running' && liveAttempt?.status === 'running' && stageIndex === run.stageIndex
@@ -318,7 +321,20 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
     guidanceArea, busy, setBusyAction, title, titleId, canRename, atBranchTip, status, revision,
     stageIndex, needsWrite, canImplement, resumeProposal, draftDirty,
   })
+  async function submitRetry(mode?: 'continue' | 'handoff') {
+    await retryRun(mode, guidanceAttempt ? retryMessage : undefined)
+    setRetryMessage('')
+  }
+  useEffect(() => setRetryMessage(''), [id, run.stageIndex, guidanceAttempt])
   const alert = runAlert({ run, attempt: current, actionError })
+  useEffect(() => {
+    if (!retry) { setRetryOpen(false); setRetryMessage('') }
+  }, [retry, setRetryOpen])
+  useEffect(() => {
+    if (resumeAfterStop === undefined || status === 'stopping' || status === 'running') return
+    if (status === 'stopped' && continueRetry && resumeAfterStop === liveAttempt?.number) setRetryOpen(true)
+    setResumeAfterStop(undefined)
+  }, [resumeAfterStop, status, continueRetry, liveAttempt?.number, setRetryOpen])
   const modelSettings = current?.modelSettings
   const modelTipLines = modelSettings ? [
     `${tr('config.model')} · ${modelSettings.model || tr('config.cliDefaultModel')}`,
@@ -377,6 +393,12 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
     if (actionable || status === 'stopping') {
       return {
         kind: 'followup',
+        observation: connected && activeTurn && status === 'running' && !run.queuedFollowups?.length && !pending && !sessionWait
+          ? { id, stage: stageIndex, attempt, turn: activeTurn, manual: observationTurn === activeTurn, close: () => setObservationTurn(undefined), title: run.title, tools: () => setTab('tools'),
+              stop: async reviewId => {
+                const result = await action('stop', { reviewId })
+                if (result && currentGuidanceUnavailable) setResumeAfterStop(attempt)
+              } } : undefined,
         currentUnavailable: status === 'stopping' ? tr('run.stoppingTask') : currentGuidanceUnavailable,
         nextAvailable: status !== 'stopping' && nextGuidanceAvailable,
         waitingForGate: status === 'waiting_stage',
@@ -437,6 +459,13 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
     }
     return { kind: 'idle', reason: tr('run.messagesAreUnavailableRightNow') }
   })()
+  const observation = guidanceMode.kind === 'followup' ? guidanceMode.observation : undefined
+  const logViewSwitch = <>
+    <LogViewSwitch activeTab={activeTab} onSelect={setTab} />
+    {observation && <button type="button" className="button compact" onClick={() => setObservationTurn(observation.turn)}>
+      {tr('run.observationTitle')}
+    </button>}
+  </>
 
   return <div className={`run-detail${status === 'waiting_stage' ? ' has-docked-interactions' : ''}`}>
     <RunHeader
@@ -480,14 +509,21 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
       onError={setActionError}
       accept={accept}
     />
-    {retry && retryOpen && <Dialog title={retryLabel} onClose={() => { if (!busy) setRetryOpen(false) }}
+    {retry && retryOpen && <Dialog title={retryLabel} onClose={() => { if (!busy) { setRetryOpen(false); setRetryMessage('') } }}
       note={status === 'interrupted' ? tr('run.retryRunsThisStageAgainReview') : undefined}>
-      <EditForm onClose={() => setRetryOpen(false)} submitLabel={tr('run.confirmRetry')} onSubmit={() => retryRun()}
-        onSave={continueRetry ? () => retryRun('continue') : retryWithHandoff ? () => retryRun('handoff') : undefined}
+      <EditForm onClose={() => { setRetryOpen(false); setRetryMessage('') }} submitLabel={tr('run.confirmRetry')}
+        onSubmit={() => submitRetry()}
+        onSave={continueRetry ? () => submitRetry('continue') : retryWithHandoff ? () => submitRetry('handoff') : undefined}
         saveLabel={continueRetry ? tr('run.retryContinue') : continuationLabels.handoff}>
         <Check checked={refreshResources} onChange={setRefreshResources} disabled={busy}>{tr('run.useLatestContext')}</Check>
         <Check checked={refreshPromptTemplates} onChange={setRefreshPromptTemplates} disabled={busy}>{tr('run.useLatestPromptTemplate')}</Check>
-        {continueRetry && <p className="caption">{tr('run.retryContinueHint')}</p>}
+        {guidanceAttempt !== undefined && <>
+          <Field label={tr('run.resumeMessage')}>
+            <textarea rows={3} maxLength={runFollowupMaxLength} value={retryMessage}
+              disabled={busy} onChange={e => setRetryMessage(e.target.value)} />
+          </Field>
+          <p className="caption">{tr(continueRetry ? 'run.retryContinueHint' : 'run.retryMessageHint')}</p>
+        </>}
       </EditForm>
     </Dialog>}
     <ErrorLine text={titleError} />

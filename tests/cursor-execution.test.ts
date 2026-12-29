@@ -38,6 +38,22 @@ test('Cursor 以普通回复返回执行错误时，任务失败并可重试', a
   assert.ok(store.history(id, 0).some(event => event.kind === 'agent_text' && JSON.stringify(event.data).includes(cursorError)))
   assert.equal((store.conversationEvents(id).at(-1)?.data as { status?: string })?.status, 'failed')
 
+  const guidance = { message: '/fix RETRY_ONCE', stage: 0, attempt: 1, revision: failed.revision ?? 0 }
+  for (const stale of [{ stage: 1 }, { attempt: 2 }, { revision: guidance.revision + 1 }]) {
+    await assert.rejects(workflow.retry(id, true, undefined, false, undefined, { ...guidance, ...stale }), { status: 409 })
+  }
+  await workflow.retry(id, true, undefined, false, undefined, guidance)
+  await workflow.waitForCleanup()
+  const again = workflow.requireRun(id)
+  assert.equal(again.status, 'failed')
+  assert.equal(again.goal, failed.goal)
+  assert.equal(again.nextRetryGuidance, undefined)
+  assert.equal(again.nextRetryResume, undefined)
+  const lastPrompt = () => (store.history(id, 0).findLast(event => event.kind === 'input')?.data as { text: string }).text
+  assert.ok(lastPrompt().includes(failed.goal!))
+  assert.ok(lastPrompt().endsWith(guidance.message))
+  assert.equal(lastPrompt().split('RETRY_ONCE').length, 2)
+
   await writeFile(join(h.project, 'cursor-recovered.flag'), '')
   await workflow.retry(id)
   await workflow.waitForCleanup()
@@ -45,8 +61,42 @@ test('Cursor 以普通回复返回执行错误时，任务失败并可重试', a
   const retried = workflow.requireRun(id)
   assert.equal(retried.status, 'succeeded', retried.error)
   assert.equal(retried.error, undefined)
-  assert.deepEqual(retried.attempts[0].map(attempt => attempt.status), ['failed', 'succeeded'])
-  assert.ok(retried.attempts[0][1].output?.includes(cursorError))
+  assert.deepEqual(retried.attempts[0].map(attempt => attempt.status), ['failed', 'failed', 'succeeded'])
+  assert.ok(retried.attempts[0][2].output?.includes(cursorError))
+  assert.equal(retried.goal, failed.goal)
+  assert.doesNotMatch(lastPrompt(), /RETRY_ONCE/)
+})
+
+test('流水线重试附加消息仅用于本次尝试，下一阶段仍按原目标执行', async t => {
+  const h = await harness()
+  const store = new Store(':memory:')
+  const workflow = new Workflow(store, () => defaultPreferences, () => '')
+  t.after(async () => {
+    await workflow.close()
+    store.close()
+    await h.cleanup()
+  })
+  const project = store.saveConfig('projects', { name: '流水线', directory: h.project, description: '', testCommand: null })
+  const engine = store.saveConfig('engines', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
+  const goal = 'FIXTURE_CURSOR_RETRIABLE_ERROR'
+  const { id } = await workflow.dispatch({ requestId: randomUUID(), projectId: project.id, engineId: engine.id,
+    templateId: 'requirements-brief', goal, brief: '' })
+  await workflow.waitForCleanup()
+  const failed = workflow.requireRun(id)
+  assert.equal(failed.status, 'failed')
+  await writeFile(join(h.project, 'cursor-recovered.flag'), '')
+  await workflow.retry(id, false, undefined, false, undefined, {
+    stage: 0, attempt: 1, revision: failed.revision ?? 0, message: 'FIRST_STAGE_ONLY',
+  })
+  await workflow.waitForCleanup()
+  const done = workflow.requireRun(id)
+  assert.equal(done.status, 'succeeded', done.error)
+  assert.equal(done.goal, goal)
+  const prompts = store.history(id, 0).filter(e => e.kind === 'input').map(e => (e.data as { text: string }).text)
+  assert.equal(prompts.length, 3)
+  assert.match(prompts[1], /FIRST_STAGE_ONLY/)
+  assert.doesNotMatch(prompts[2], /FIRST_STAGE_ONLY/)
+  assert.ok(prompts[2].includes(goal))
 })
 
 test('可重试的执行错误可在原会话中继续重试', async t => {

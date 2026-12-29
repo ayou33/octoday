@@ -380,6 +380,19 @@ test('删除只允许当前版本的非启用经验，并保留任务当时使�
   assert.equal(store.getRun(run.id)?.attempts[0][0].projectExperiences?.[0].text, '验证 disabled 的历史记录')
 })
 
+test('未配置触发词的场景经验仅在适用目标或上下文不明的续接时补充', async t => {
+  const { store, project, completed, correction } = fixture(t)
+  const run = await completed('调整翻译键名', { taskType: '' })
+  const text = '还原 Figma 布局时，核对控件间距'
+  const { seq } = correction(run, text)
+  await draftFromSource(store, { runId: run.id, seq }, text)
+  const [draft] = listProjectExperiences(store, project.id)
+  updateExperience(store, project.id, draft.id, { ...draft, status: 'active' })
+  assert.equal(matchingExperiences(store, run).length, 0)
+  assert.equal(matchingExperiences(store, { ...run, goal: '还原设计稿' }).length, 1)
+  assert.equal(matchingExperiences(store, { ...run, goal: '继续' }).length, 1)
+})
+
 test('经验进入本机默认执行提示词，停用通知续改会话，外发交接默认隐藏相关产出', async t => {
   const { store, origin, workflow, project, completed, correction } = fixture(t)
   const run = await completed('确认示例流程')

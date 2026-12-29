@@ -12,6 +12,8 @@
 
 仅本机任务进程获得 `OCTODAY_CONTEXT_TOKEN`，使用 `Authorization: Bearer <token>` 读取本次尝试的 `GET /api/runs/:id/context[/:entry]?stage=N` 和以下[项目历史](features/project-history/README.md)投影。MCP 独立认证。禁止在 URL 中传递凭证。
 
+任务资料索引 `GET /api/runs/:id/context?stage=N` 默认返回原数组。追加 `&view=guide` 返回 `instructions`、按明确指定和目标匹配排序的 `items` 及启用时的 `history`。条目 `path` 是带阶段的同源相对路径，沿用本轮认证 GET。读取长文按 sections 或 nextPage 追加 page，详情引用仍用编码后的条目 ID。两种索引共用阶段过滤，不获取网页正文。
+
 当前任务 `/api/runs/:id/` 下增加五个 GET（均须 `?stage=N`，从 0 开始）：`project-runs`、`project-runs/:targetId`、`project-runs/:targetId/events`、`instructions`、`instructions/:instructionId`。厂商工具依次为 `list_project_runs`、`read_project_run`、`read_project_run_events`、`list_instructions`、`read_instruction`，目标参数为 `id`，不分发令牌。
 
 列表按 `nextCursor` 续传 `cursor`，`limit` 默认 20、最多 50。任务按标题或 ID 的 `query`、`status`、`archived`、`executor`、`iterationId`、更新时间 `from/to` 筛选。事件按 `stageIndex/attempt/kinds` 筛选，`limit` 默认 100、最多 200，固定首次 `through`，有 `hasMore` 时将 `nextAfter` 传给 `after`（即使本页为空）。HTTP 多值使用逗号分隔，工具使用数组。`kinds=audit` 查历史访问审计。长正文按 `nextOffset` 续传 `offset`，拼接 `fragment` 后解析 JSON。`access=summary` 或 `disclosure=filtered` 表示证据受限。当 `access=summary` 时响应额外返回 `limitation` 与白名单字段 `restrictionReasons`（数组，取值：`history_summary_only`、`api_history_disabled`、`project_unavailable`、`local_experience_context`、`guide_restricted`、`no_stage`、`resource_missing`、`resource_removed_from_stage`、`authentication_required`、`stage_unselected`、`sharing_excluded`）；保守口径下任一来源受限即整项保留自由正文为摘要，只返回原因码不返回受限正文。任务与尝试存在 `hasError: true` 时附带白名单 `errorCategory`（`stopped`、`timeout`、`auth_failed`、`permission_denied`、`process_start_failed`、`session_error`、`executor_failed`），不回显错误原文。授权关闭返回 403，越界及不存在均为 404。
@@ -128,6 +130,9 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `GET/PUT /api/runs/:id/prompt?stage=N` | 预览、保存或恢复自动生成的阶段提示词 |
 | `POST /api/runs/:id/optimize-prompt?stage=N` | 为当前提示词正文生成优化建议 |
 | `POST /api/runs/:id/{start,advance,stop,retry,archive,unarchive,approval,followup}` | 开始、放行、停止、重试、归档、恢复、切换授权模式或追加消息 |
+| `GET /api/workspace-status` | `executionReviews.data` 为当前可见的复查引用列表，含 id、turn、reviewId、title。SSE 主题 `executionReviews` 仅通知失效，不发送工具内容。 |
+| `GET / PUT /api/runs/:id/execution-observation` | 管理会话读取当前执行聚合，无活动观察返回 `null`。PUT `{turn, enabled}` 切换本次观察，或 `{turn, dismiss: reviewId}` 忽略本轮。过期轮次返回 409，不发送消息。 |
+| `POST /api/runs/:id/stop` 与 `POST /api/runs/:id/retry` | 从提醒停止时附带 `reviewId`，已失效拒绝。Agent 阶段的重试、交接重试与继续均允许可选 `guidance: {message, stage, attempt, revision}`，校验原尝试，附加消息与现有引导同长度上限，仅在本次尝试首次输入时发送。 |
 | `POST /api/runs/:id/run-now` | 排队任务先提交 `{}`。有目录冲突时返回 `conflicts` 和 `confirmation`，用户确认后回传 `{ confirmation }`。冲突变更时重新确认，成功返回 `run`，同一会话占用时返回 409。可能写入的任务重叠执行时，在各自的尝试中记录 `parallelRunIds`，工作区差异的自动验收记为 `unchecked` |
 | `POST /api/runs/:id/interactions/:requestId` | 回复审批、提问或表单请求 |
 | `GET /api/runs/:id/events` | 订阅任务 SSE 事件流 |

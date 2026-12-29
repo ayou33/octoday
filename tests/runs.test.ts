@@ -386,7 +386,11 @@ test('项目是必选项，直接任务可补充类型和细节并自行探索�
     events += decoder.decode(next.value, { stream: true })
   }
   await reader.cancel()
-  assert.match(events, /旧设计.*读取失败/)
+  assert.doesNotMatch(events, /旧设计.*读取失败/)
+  const guide = await api<{ items: { label: string; path: string }[] }>(`/runs/${run.id}/context?stage=0&view=guide`)
+  const design = guide.items.find(item => item.label === '旧设计')
+  assert.ok(design)
+  await assert.rejects(api(design.path.slice('/api'.length)))
   const prompt = events.split('\n').filter(line => line.startsWith('data: ')).map(line => JSON.parse(line.slice(6)))
     .find(event => event.kind === 'input')?.data.text as string
   assert.match(prompt, /从工作目录的说明、配置、实现和测试中补齐/)

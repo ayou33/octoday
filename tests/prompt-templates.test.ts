@@ -174,7 +174,7 @@ test('在线长文在执行时定位后段命中章节并保留原页码', async
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://localhost')
   t.after(async () => { await workflow.close(); store.close() })
   const project = store.saveConfig('projects', { name: '示例', directory: process.cwd(), description: '', testCommand: null })
-  store.saveConfig('resources', { projectId: project.id, name: '文档', category: '需求', kind: 'url',
+  store.saveConfig('resources', { projectId: project.id, name: '抽奖余额文档', category: '需求', kind: 'url',
     value: 'https://example.invalid/spec', prompt: '', fetch: true, accountId: '' })
   const run = await workflow.dispatch(dispatchSchema.parse({
     requestId: randomUUID(), projectId: project.id, engineId: 'codex-default', goal: '修复抽奖余额刷新', start: false,

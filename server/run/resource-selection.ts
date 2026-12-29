@@ -12,7 +12,7 @@ export function resourceRecommendations(run: Run, stage: StageSnapshot, items = 
   for (const item of items) {
     const key = 'resource:' + item.id
     if (explicit.has(item.id)) reasons.set(key, 'explicit')
-    else if ([item.name, item.module, ...(item.tags ?? [])].some(value =>
+    else if (focus.issueSource(item.name) || [item.name, item.module, ...(item.tags ?? [])].some(value =>
       value && (focus.phrase(value) || focus.subjectHit(value) || focus.aliasHit(value)))) reasons.set(key, 'matched')
   }
   return reasons
@@ -61,4 +61,26 @@ export function selectResources(items: Resource[], focus: TaskFocus, pinned: Set
     }
   }
   return { matches, deferred }
+}
+
+// Limit automatic loading only. Stage visibility and authorization still belong to the context reader.
+export function deferUnrelated(run: Run, stage: StageSnapshot, direct: Resource[], focus: TaskFocus,
+  selection: ReturnType<typeof selectResources>, parent?: Run) {
+  const recommended = resourceRecommendations(run, stage, direct)
+  const prior = new Map(parent?.resources.map(item => [item.id, item]))
+  for (const item of direct) {
+    const id = 'resource:' + item.id
+    const before = prior.get(item.id)
+    const changedText = item.kind === 'text' && before &&
+      (before.value !== item.value || before.prompt !== item.prompt)
+    const constrainedText = item.kind === 'text' && item.category.length >= 2 &&
+      [run.details?.constraints, run.details?.references].some(value => value?.includes(item.category))
+    const guide = (item.iterationId ? run.iteration : run.project)?.agentGuide
+    if (item.critical || item.factStatus || recommended.has(id) || selection.matches.has(id) ||
+      changedText || constrainedText || guide?.mode === 'with-elements' || focus.subjectHit(item.category) ||
+      (run.taskType && focus.categories.includes(item.category)) || focus.stageCategories.includes(item.category) ||
+      focus.subjectHit(item.prompt) || (item.kind === 'text' && focus.subjectHit(item.value)) ||
+      /规范|约束|约定|指引|规则/.test(item.category) || /通用约定|全局约束/.test(item.name)) continue
+    selection.deferred.add(item.id)
+  }
 }

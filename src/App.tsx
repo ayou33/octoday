@@ -19,6 +19,7 @@ import { TaskNotifications } from './tasks/TaskNotifications.tsx'
 import { useTaskAttention } from './tasks/TaskAttentionList.tsx'
 import { useRecentProjectTasks, useRecentRuns } from './tasks/useRecentRuns.ts'
 import { useWorkspaceData } from './useWorkspaceData.ts'
+import { ReviewContext, ReviewNotice } from './run/ReviewNotice.tsx'
 import { PageBoundary } from './components/PageBoundary.tsx'
 import { ScopePath } from './components/ScopePath.tsx'
 import { landingProjectId } from './projects/project-overview.ts'
@@ -89,7 +90,7 @@ export function App() {
     viewport.current?.scrollTo(0, 0)
   }, [route.page, route.id, route.iterationId])
   const { catalog, preferences, running, runningCount, pendingExperiences, service, serviceError, briefing, taskPlanBrief,
-    catalogError, preferencesError, experienceError, activityError, planError, refresh, refreshStatus, acceptPreferences, markRunning } = useWorkspaceData()
+    catalogError, preferencesError, experienceError, activityError, planError, refresh, refreshStatus, acceptPreferences, markRunning, reviews } = useWorkspaceData()
   const { i18n } = useTranslation()
   useLayoutEffect(() => {
     const language = preferences.language ?? defaultPreferences.language
@@ -114,6 +115,11 @@ export function App() {
   const overviewTasks = useRecentProjectTasks(route.page === 'projects' && !projectId && catalog.projects.some(project => !project.archivedAt),
     preferences.recentTaskLimit, preferences.dataDirectory)
   const [error, setError] = useState('')
+  const [selectedReview, selectReview] = useState<string>()
+  const currentReview = reviews.find(item => item.id === route.id)?.reviewId
+  useEffect(() => {
+    if (selectedReview && !reviews.some(item => item.reviewId === selectedReview)) selectReview(undefined)
+  }, [reviews, selectedReview])
   const [runVersion, setRunVersion] = useState(0)
   const [taskTarget, setTaskTarget] = useState<{ projectId: string; iterationId?: string; workspaceDirectory?: string; chooseProjectScope?: boolean
     parent?: Run; edit?: Run; reviewItem?: ReviewItem; handoffOnly?: boolean; firstReadOnly?: boolean; intent?: ContinueIntent; source?:import('./tasks/TaskLauncher.ts').TaskSource } | null>(null)
@@ -220,7 +226,9 @@ export function App() {
       crumb.href && index < crumbs.length - 1
         ? <a key={index} href={crumb.href}>{crumb.label}</a>
         : <strong key={index}>{crumb.label}</strong>)} /></div>
-      <div className="topbar-actions">{briefing ? <PlanBrief briefing={briefing} />
+      <div className="topbar-actions">
+        {!!reviews.length && <ReviewNotice items={reviews} onSelect={selectReview} />}
+        {briefing ? <PlanBrief briefing={briefing} />
         : planError && <a className="button compact plan-brief-fallback" href="#/plans" title={serverMessage(planError)}>{tr('workspace.scheduleUnavailable')}</a>}
         <a className="button compact topbar-inbox" aria-current={route.attention && !route.id ? 'page' : undefined} href={attentionHash()}
           aria-label={inboxCount > 0 ? tr('workspace.inboxCount', { count: inboxCount }) : undefined}>
@@ -230,6 +238,7 @@ export function App() {
         </a>
         {preferences.dataDirectory && <TaskNotifications key={preferences.dataDirectory} dataDirectory={preferences.dataDirectory} />}
       </div></header>
+      <ReviewContext.Provider value={{ current: currentReview, selected: selectedReview, clear: () => selectReview(undefined), refresh: refreshStatus }}>
       <main ref={viewport} className="workspace-scroll">
         <div className={`main-content${route.page === 'runs' && route.id ? ' run-main' : ''}${route.page === 'preferences' || route.page === 'prompts' || route.page === 'commands' || route.page === 'storage' || route.page === 'collaboration' ? ' preferences-main' : ''}`}>
           <ErrorLine text={error || serviceError} />
@@ -283,6 +292,7 @@ export function App() {
           </PageBoundary>}
         </div>
       </main>
+      </ReviewContext.Provider>
     </div>
     {taskProject && (!taskTarget?.iterationId || taskIteration) && <Suspense fallback={null}>{taskTarget?.parent
       ? <ContinueTaskDialog collaborationSource={taskTarget.intent?.source} dataDirectory={preferences.dataDirectory} parent={taskTarget.parent} reviewItem={taskTarget.reviewItem} handoffOnly={taskTarget.handoffOnly} initialGoal={taskTarget.intent?.goal} initialStep={taskTarget.intent?.step} catalog={catalog} close={() => setTaskTarget(null)} onStart={taskReady} />

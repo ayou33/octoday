@@ -416,7 +416,11 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
         const index = await fetch(address, { headers })
         const records = await index.json() as { id: string; label: string }[]
         const entry = records.find(row => row.label === 'Scoped resource')!
-        const data = await fetch(address + '/' + encodeURIComponent(entry.id), { headers })
+        const guide = await fetch(address + '?stage=0&view=guide', { headers })
+        const { items: paths } = await guide.json() as { items: { id: string; path: string }[] }
+        if (paths.length !== records.length || !paths.every(item => records.some(row => row.id === item.id))) throw new Error('Index scope changed')
+        const path = paths.find(row => row.id === entry.id)!.path
+        const data = await fetch(new URL(path, address), { headers })
         if (!(await data.text()).includes('authorized fixture')) throw new Error('Missing body')
         const base = new URL(address).origin
         const root = address.slice(0, -'/context'.length)
@@ -467,6 +471,30 @@ if (!terminalCommand()) createInterface({ input: process.stdin }).on('line', lin
       send({ id: 'approval', method: 'session/request_permission', params: { sessionId,
         toolCall: { title: '等待撤回的授权' }, options: [{ optionId: 'allow-once', name: 'Allow', kind: 'allow_once' }] } })
       setTimeout(() => send({ method: '$/cancel_request', params: { requestId: 'approval' } }), 1000)
+      return
+    }
+    if (!acp && prompt.includes('FIXTURE_OBSERVE_FAILURES')) {
+      for (let i = 0; i < 3; i++) {
+        const item = { id: 'observe-' + i + '-0', type: 'commandExecution', command: 'node check.js' }
+        send({ method: 'item/started', params: { threadId: sessionId, item: { ...item, status: 'inProgress' } } })
+        send({ method: 'item/completed', params: { threadId: sessionId, item: { ...item, status: 'failed' } } })
+      }
+      return
+    }
+    if (cursor && prompt.includes('FIXTURE_OBSERVE_READS') && prompt.includes('VERIFY_RESUMED_ONCE')) {
+      update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text',
+        text: 'received ' + (prompt.split('VERIFY_RESUMED_ONCE').length - 1) } })
+      result(id, { stopReason: 'end_turn' })
+      return
+    }
+    if (cursor && prompt.includes('FIXTURE_OBSERVE_READS')) {
+      for (let round = 0; round < 3; round++) {
+        for (let n = 0; n < 5; n++) {
+          const toolCallId = 'observe-' + round + '-' + n
+          update({ sessionUpdate: 'tool_call', toolCallId, title: 'Read private-' + n, kind: 'read', status: 'pending' })
+          update({ sessionUpdate: 'tool_call_update', toolCallId, status: 'completed' })
+        }
+      }
       return
     }
     if (holdForCancel) return

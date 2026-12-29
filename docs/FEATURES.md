@@ -31,6 +31,7 @@ OctoDay 是本机项目知识库和 Agent 工作台，采用模块化单体。�
 
 - [敏感资源访问](features/agent-resource-access/README.md)区分管理身份、执行尝试及外部共享，处理路径分级、审批和审计。[账户配置](../src/config/AccountsView.tsx)与[网页登录](features/web-login/README.md)负责认证，任务获取授权资料而非登录会话。受控入口检查不等于操作系统隔离。
 - [执行结果与续改](features/execution-results/README.md)处理权限反馈、结果与历史衔接。[项目历史](features/project-history/README.md)允许按项目设置检索任务、事件和指令；本机与厂商共用[读取服务](../server/project-history/service.ts)。旧项目未设置时仅摘要，新项目默认开发记录，厂商正文需另行开启。
+- [执行效率监测与引导](features/execution-efficiency/README.md)的[观察器](../server/execution-efficiency/live.ts)由 Workflow 在执行期间订阅当前任务，复用[事件配对](../server/execution-efficiency/events.ts)，在内存中判断。通过工作台变化通知刷新[跨页入口](../src/run/ReviewNotice.tsx)，从[任务详情](../src/run/ExecutionObservation.tsx)沿用当前轮引导、停止及[原会话继续](features/execution-results/README.md#失败重试的继续模式)。不自动发消息、停止或调用模型。
 - [月历计划](../src/plans/PlansView.tsx)基于[排期规则](../shared/plans.ts)安排工作，不自动启动执行器。任务待办和提醒依赖[任务状态](../server/run/notice-state.ts)，不代替用户决定。
 
 ### 外部协作与工作台支持
@@ -43,3 +44,5 @@ OctoDay 是本机项目知识库和 Agent 工作台，采用模块化单体。�
 ## 如何判定架构变化
 
 新增一种执行协议时优先核对现有传输映射；新增一类任务资料时先明确来源、权限、交付和撤销；新增页面时说明谁持有数据、入口如何移除、旧记录如何读取。当前页面和服务仍由核心静态装配，传输适配器可复用不代表业务模块已经能独立启停。职责、依赖或入口变化时更新本文；状态、操作和验收证据写在对应模块 README，避免维护两套进度。
+
+[本机任务的逐层读取](features/execution-results/README.md)由执行模块筛选首轮资料，HTTP 在同一阶段索引上提供可选有序视图。索引与详情复用现有授权和资料读取边界。

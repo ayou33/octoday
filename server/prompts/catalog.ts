@@ -103,7 +103,7 @@ export const promptTemplates: PromptTemplateDefinition[] = [
   { id: "saved-output", label: "交接产出使用说明", group: task, project: true,
     body: '以下是 OctoDay 保存的 Agent 答复，可作为本次任务的输入。涉及写入时，按当前目标确认路径并使用原稿内容。条目只提供入口或显示节选时，先读取全文。' },
   { id: "resume-guidance", label: "续改执行说明", group: task, project: true,
-    body: '沿用已确认且仍适用的要求、实现和行为。冲突时以最新明确要求为准，局部调整保留其他已完成部分。复用已有调查，核对工作区和资料变化。用户反馈问题仍在时，重新核实现象与完整执行链路，检查此前判断和验证遗漏。重点汇报本轮调整与验证。' },
+    body: '以最新明确要求为准，保留仍适用的约束和其他已完成部分。复用调查并核对变化。问题仍在时复查完整链路，汇报本轮调整与验证。' },
   { id: "type-custom", label: "自定义任务类型说明", group: task, project: true,
     body: '按指定的任务类型和目标推断范围、执行计划、验证和交付物。' },
   { id: "type-auto", label: "自动判断任务类型说明", group: task, project: true,
@@ -150,8 +150,8 @@ assessment 只填一个值。仅在独立证据明确支持同一条可复用规
   { id: 'api-context-index', label: '厂商 API 资料读取说明', group: task, project: true,
     body: '调用 list_context 查看资料索引，用 read_context 按条目 ID 读取需要的资料。长网页可按 sections 选择 page，或用 nextPage 继续。涉及本次工作的约束若有省略，请在修改前查阅全文。' },
   { id: 'local-context-index', label: '本机资料读取说明', group: task, project: true,
-    body: `资料索引 {{index}}
-通过本机终端向资料索引或详情链接发起 HTTP GET（例如使用 curl，Windows 可用 curl.exe）。索引返回条目 ID，将 URL 编码后的条目 ID 添加到索引地址的 /context 后，保留 ?stage={{stage}}。长网页可根据 sections 或 nextPage 在详情地址加 &page=页码。文件资料返回路径。涉及本次工作的约束若有省略，请在修改前查阅全文。`,
+    body: `资料索引 {{index}}&view=guide
+仅在缺少证据时 GET 索引，按需读相关条目及后续页，保留 stage={{stage}}。已知入口可直达，证据足够即停。修改前核对省略的相关约束。`,
     variables: {"index":"本次任务资料索引","stage":"当前阶段序号"}, required: ["index","stage"] },
   { id: 'api-guide-file', label: '厂商 API 指引文件读取说明', group: task, project: true,
     body: '指引文件 {{path}}。使用 read_context 读取 {{id}}，再按文件中的适用约定执行。',

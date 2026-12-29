@@ -680,6 +680,15 @@ export function matchingExperiences(store: Store, run: Run, focus = taskFocus(ru
       : stageName && stageName !== normalize(stage?.name ?? '') ? '阶段不同'
       : module && !modules.has(module) && !target.includes(module) ? '业务模块不同' : ''
     if (mismatch) { skip(mismatch); return [] }
+    // Unscoped tips can still name a specific scenario. Never override configured triggers.
+    const condition = !item.taskType && !trigger && !module && !stageName &&
+      item.text.match(/^([^，。；\n]{3,48})时[，,]/)?.[1]
+    if (condition && !focus.follow && !focus.retry && !focus.subjectHit(condition) && !focus.aliasHit(condition)
+      && !(focus.type === 'design' && /figma|设计稿|还原布局/i.test(condition))
+      && /还原|布局|图标|组件|样式|动效|翻译|国际化/.test(condition)) {
+      skip('场景不匹配')
+      return []
+    }
     const revision = item.contentRevision ?? item.revision
     const history = repeated.get(item.id + ':' + revision)
     const weight = weights.get(item.id)

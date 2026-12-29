@@ -12,10 +12,12 @@ import { InstructionMenu } from '../rich-text/InstructionMenu.tsx'
 import { InstructionPreview } from '../rich-text/InstructionPreview.tsx'
 import { flattenInstructionGroups, instructionDeletion, instructionMenuGroups, slashQuery } from '../rich-text/instruction-menu.ts'
 import { RunBorderRibbon } from './RunBorderRibbon.tsx'
+import { ObservationDialog, type ObservationTarget } from './ExecutionObservation.tsx'
 
 export type GuidanceMode =
   | {
     kind: 'followup'
+    observation?: ObservationTarget
     currentUnavailable?: string
     nextAvailable: boolean
     waitingForGate: boolean
@@ -182,6 +184,15 @@ export function GuidanceComposer({ mode, disabled, submitting, onDraftChange, in
   }
 
   return <>
+    {followup?.observation && <ObservationDialog key={followup.observation.turn} target={followup.observation}
+      nextOnly={!!followup.currentUnavailable}
+      onDraft={disabled || submitting || draft || composing || (!followup.nextAvailable && !!followup.currentUnavailable)
+        ? undefined : value => {
+          pendingCaret.current = value.length
+          setDrafts(current => current.draft ? current : { ...current, draft: value })
+          setReceipt('')
+          setError('')
+        }} />}
     {followup && (!!followup.queuedFollowups?.length || !!revoked.length) && <section className="run-followup-queue" aria-label={tr('run.nextMessage')}>
       {followup.queuedFollowups?.map(item => <div className="run-followup-row" key={item.id}>
         <span>{tr('run.queued')}</span><p>{item.text}</p>

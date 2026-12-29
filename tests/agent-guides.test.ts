@@ -41,7 +41,9 @@ test('任务按层级加载 Agent 指引，原稿按需读取或由任务和阶�
   const run = await f.dispatch()
   const prompt = (await f.workflow.previewPrompt(run.id, 0)).text
   assert.match(prompt, /项目长期约定[\s\S]+迭代验收规则[\s\S]+报名状态定义原文/)
-  assert.match(prompt, /迭代原稿/)
+  assert.doesNotMatch(prompt, /迭代原稿/)
+  const guide = await f.workflow.guidedContext(run.id, 0)
+  assert.ok(guide.items.some(row => row.label === '迭代原稿'))
   assert.doesNotMatch(prompt, /审核流程原稿全文/)
   const original = await f.workflow.readContext(run.id, 0, `resource:${f.iterationElement.id}`)
   assert.ok('content' in original && original.content === f.iterationElement.value)

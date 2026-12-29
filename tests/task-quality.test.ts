@@ -85,6 +85,10 @@ test('认证资料按本轮目标推荐，保留无关入口，明确指定优�
   assert.doesNotMatch(first.text, /关键资料 · .*缺陷清单|"缺陷清单" · resource:|docs.example.invalid/)
   run.goal = '核对崩溃报告'
   assert.match((await prepare()).text, /关键资料 · .*缺陷清单/)
+  run.goal = '输出对应的 issue ID'
+  assert.match((await prepare()).text, /"缺陷清单" · resource:/)
+  run.goal = '继续处理以下问题\n3 修改开关'
+  assert.match((await prepare()).text, /"缺陷清单" · resource:/)
   run.goal = '调整预载资源清单'
   const parent = await workflow.dispatch({ ...input, requestId: randomUUID(), goal: '核对缺陷清单' })
   run.continuation = { parentId: parent.id, mode: 'handoff', parentTitle: '核对缺陷清单' }
@@ -164,6 +168,34 @@ test('事实标识与显式替代按授权生效，原项目事实不变，拒�
   assert.match(preview.text, /已被替代/)
   assert.equal(store.getConfig('resources', original.id)?.factStatus, 'confirmed')
   assert.ok(resourceIssues([original, { ...other, replacesId: undefined, value: original.value }]).some(row => row.message.includes('相同')))
+})
+
+test('本机默认任务先给必要信息，有序索引只定位，读取未推荐网页时才加载正文', async t => {
+  const { store, workflow, project, input } = fixture(t)
+  const add = (name: string, kind: 'text' | 'url', value: string) => store.saveConfig('resources', {
+    projectId: project.id, name, kind, value, fetch: kind === 'url', category: '其他', prompt: '', accountId: '',
+  })
+  const other = add('运营看板', 'url', 'https://example.invalid/dashboard')
+  const matched = add('报名规则', 'text', '报名仅允许一次')
+  const pinned = add('必查', 'text', '明确指定的资料')
+  const network = t.mock.method(globalThis, 'fetch', async () => new Response('看板正文', { headers: { 'Content-Type': 'text/plain' } }))
+  const run = await workflow.dispatch({ ...input, goal: '核对报名规则', extraResourceIds: [pinned.id] })
+  const prepared = await preparePrompts(store, () => 'http://localhost', run, run.stages[0], AbortSignal.timeout(2000))
+  const { text, context } = prepared.freshAssembly()
+  assert.match(text, /报名仅允许一次/)
+  assert.match(text, /明确指定的资料/)
+  assert.match(text, /context\?stage=0&view=guide/)
+  assert.doesNotMatch(text, /运营看板|看板正文|example.invalid|project-runs/)
+  assert.equal(context.items.find(i => i.id === 'resource:' + other.id)?.status, 'on-demand')
+  const guide = await workflow.guidedContext(run.id, 0)
+  assert.deepEqual(guide.items.slice(0, 2).map(row => row.id), [pinned, matched].map(item => 'resource:' + item.id))
+  const entry = guide.items.find(row => row.id === 'resource:' + other.id)!
+  assert.equal(entry.path, '/api/runs/' + run.id + '/context/' + encodeURIComponent(entry.id) + '?stage=0')
+  assert.doesNotMatch(JSON.stringify(guide), /报名仅允许一次|看板正文|example.invalid/)
+  assert.equal(network.mock.callCount(), 0)
+  const detail = await workflow.readContext(run.id, 0, entry.id)
+  assert.ok('content' in detail && detail.content === '看板正文')
+  assert.equal(network.mock.callCount(), 1)
 })
 
 test('仅预取授权的高相关网页，关键与关联资料保留，低相关资料可按需读取', async t => {
