@@ -213,8 +213,8 @@ export default function HelpContent() {
         <section className="help-subsection">
           <h3>接入外部 GUI</h3>
           <ol className="help-steps">
-            <li><div><strong>登记项目并保持 OctoDay 服务运行</strong><p>新项目登记时可选择「自动接入 Cursor 和 Claude Code」，默认关闭，也可在「共享上下文」开启。启用后，OctoDay 会为项目和符合条件的 Git worktree 检查配置，只合并自己的连接和钩子。连接密钥保存在本机。已有项目沿用当前设置。</p></div></li>
-            <li><div><strong>查看项目级配置状态</strong><p>在「项目 → 共享上下文」选择对应的工作区。Cursor 使用 <code>.cursor/mcp.json</code> 和 <code>.cursor/hooks.json</code>。Claude Code 使用 <code>.mcp.json</code> 和 <code>.claude/settings.local.json</code>。</p></div></li>
+            <li><div><strong>登记项目并保持 OctoDay 服务运行</strong><p>新项目登记时可选择「自动接入 Cursor 和 Claude Code」，默认关闭，也可在「共享上下文」开启。启用后定期发现 worktree，不写项目配置。连接密钥保存在本机。已有项目沿用当前设置。</p></div></li>
+            <li><div><strong>安装用户级 MCP 和钩子</strong><p>在「共享上下文」安装一次，合并当前用户的 Cursor 和 Claude Code 设置。重新检查只读配置。停用只关闭本项目访问。旧项目配置会保留，验证新连接后可移除旧的 OctoDay 条目。Cursor 多根窗口请分别打开，Claude Code 从目标目录启动。</p></div></li>
             <li><div><strong>打开对应工作区并启用连接</strong><p>在 GUI 中打开相同目录，首次按客户端提示信任工作区或启用 OctoDay 连接。会话钩子会读取背景简报和要素索引。</p></div></li>
           </ol>
           <p className="help-text">其他支持 MCP 的本机客户端可以在「共享上下文」点「生成 MCP 配置」，将内容合并到客户端的用户级配置，再按提示启用。界面同时提供项目指令，可引导 Agent 在新任务开始时读取最新资料。</p>

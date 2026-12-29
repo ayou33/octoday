@@ -38,7 +38,7 @@ test('原地升级复用旧数据库、加密凭据和保存的偏好，新安�
     FRONT_DAY_DATA_DIR: legacyData, FRONT_DAY_PREFERENCES_FILE: legacyPreferences }), fresh)
 })
 
-test('自动 MCP 保留已经受信的旧连接 ID，先前的 hook 原位更新，新工作区使用 octoday', async t => {
+test('自动 MCP 保留旧项目连接与 hook，新工作区不落盘', async t => {
   const root = await mkdtemp(join(tmpdir(), 'octoday-mcp-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const existing = join(root, 'existing')
@@ -65,12 +65,11 @@ test('自动 MCP 保留已经受信的旧连接 ID，先前的 hook 原位更新
     const { mcpServers } = JSON.parse(await readFile(existingMcp, 'utf8'))
     assert.deepEqual(Object.keys(mcpServers), ['front-day', 'other'])
     assert.deepEqual(mcpServers.other, other)
-    assert.ok(mcpServers['front-day'].args.includes('--octoday-managed'))
+    assert.ok(mcpServers['front-day'].args.includes('--front-day-managed'))
     const { sessionStart } = JSON.parse(await readFile(hooks, 'utf8')).hooks
     assert.equal(sessionStart.length, 2)
-    assert.match(sessionStart[0].command, /--octoday-managed/)
+    assert.match(sessionStart[0].command, /--front-day-managed/)
     assert.deepEqual(sessionStart[1], other)
-    const newConfig = JSON.parse(await readFile(join(fresh, '.cursor', 'mcp.json'), 'utf8'))
-    assert.deepEqual(Object.keys(newConfig.mcpServers), ['octoday'])
+    await assert.rejects(readFile(join(fresh, '.cursor', 'mcp.json')), { code: 'ENOENT' })
   } finally { setup.stop(); store.close() }
 })

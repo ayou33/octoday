@@ -644,7 +644,7 @@ test('Git 核对跳过忽略产物，保留已有改动并发现时间戳恢复�
   ])
 })
 
-test('后台 MCP 配置刷新识别外部修改与删除，并保留用户配置', async t => {
+test('后台 MCP 刷新保留用户修改与删除', async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const automatic = new AutomaticWorkspaceMcp(join(h.dir, 'preferences.json'), () => store)
@@ -658,11 +658,11 @@ test('后台 MCP 配置刷新识别外部修改与删除，并保留用户配置
   assert.equal(JSON.parse(await readFile(config, 'utf8')).mcpServers.user.command, 'custom')
   await writeFile(config, '{"mcpServers":{"custom":{"command":"external"}}}')
   await automatic.refresh(true)
-  assert.ok(JSON.parse(await readFile(config, 'utf8')).mcpServers.octoday)
+  assert.equal(JSON.parse(await readFile(config, 'utf8')).mcpServers.octoday, undefined)
   assert.equal(JSON.parse(await readFile(config, 'utf8')).mcpServers.custom.command, 'external')
   await rm(config)
   await automatic.refresh(true)
-  assert.ok(JSON.parse(await readFile(config, 'utf8')).mcpServers.octoday)
+  await assert.rejects(readFile(config), { code: 'ENOENT' })
   store.saveWorkspaceSettings(registered.id, { tokenHashes: [], iterations: {}, autoMcp: false })
   await automatic.refresh(true)
   assert.deepEqual(automatic.status(registered.id), { enabled: false, results: [] })

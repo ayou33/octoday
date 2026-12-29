@@ -14,6 +14,7 @@ import type { Iteration, Project, Resource, Run } from '../shared/contracts.ts'
 import type { WorkspaceSharing } from '../shared/workspaces.ts'
 import type { listWorkspaceTasks, readWorkspaceTask } from '../server/workspace/tasks.ts'
 import type { workspaceOverview } from '../server/workspace/context.ts'
+import { hookCommand, localManifest, serverEntry } from '../server/workspace/mcp-setup.ts'
 import { harness, root, serve, waitForRun } from './support.ts'
 
 type Connection = { config: { mcpServers: Record<string, { url: string; headers: Record<string, string> }> } }
@@ -204,24 +205,36 @@ test('工作区通过 MCP 共享最新要素，OctoDay 使用同一个 worktree 
   assert.equal(revoked.status, 401)
 })
 
-test('登记项目和新增 worktree 自动配置 MCP，保留现有配置并通过本机连接读取实时上下文', { timeout: 35_000 }, async t => {
+test('用户级 MCP 隔离工作区且切换分支不写项目，保留现有配置并通过本机连接读取实时上下文', { timeout: 35_000 }, async t => {
   const h = await harness()
   const git = (...args: string[]) => exec('git', args, { cwd: h.project, windowsHide: true })
   await git('init', '-b', 'main')
   await git('-c', 'user.name=OctoDay Test', '-c', 'user.email=fixture@example.com', 'commit', '--allow-empty', '-m', 'workspace')
-  const cursor = join(h.project, '.cursor')
-  await mkdir(cursor)
+  const home = join(h.dir, 'user')
+  const env = { USERPROFILE: home, HOME: home, CLAUDE_CONFIG_DIR: join(home, '.claude') }
+  const cursor = join(home, '.cursor')
+  await mkdir(cursor, { recursive: true })
   const cursorFile = join(cursor, 'mcp.json')
   await writeFile(cursorFile, '{\n  // Existing tool\n  "mcpServers": { "existing": { "command": "existing-tool" } }\n}\n')
   const hooksFile = join(cursor, 'hooks.json')
   await writeFile(hooksFile, '{\n  // Existing startup hook\n  "version": 1, "hooks": {"sessionStart": [{"command": "existing-hook"}]}\n}\n')
-  let app = await serve(h.dir)
+  let app = await serve(h.dir, env)
   t.after(async () => { await app.stop(); await h.cleanup() })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '自动共享项目', directory: h.project })
   const main = await realpath(h.project)
   const route = `/workspaces/${project.id}`
   const results = async () => (await app.api<WorkspaceSharing>(route)).automatic?.results ?? []
   assert.equal((await results()).filter(item => item.directory === main && !item.issue).length, 4)
+  assert.ok((await results()).every(item => item.pending))
+  await app.api(route + '/automatic', 'PUT', { enabled: true, install: true })
+  assert.equal((await git('status', '--porcelain')).stdout, '')
+  await git('switch', '-c', 'tracked')
+  await writeFile(join(h.project, '.mcp.json'), '{}')
+  await git('add', '.mcp.json')
+  await git('-c', 'user.name=Test', '-c', 'user.email=t@example.com', 'commit', '-m', 'config')
+  await app.api(route + '/automatic', 'PUT', { enabled: true })
+  assert.equal((await git('status', '--porcelain')).stdout, '')
+  await git('switch', 'main')
   const initial = await readFile(cursorFile, 'utf8')
   assert.match(initial, /Existing tool/)
   assert.doesNotMatch(initial, /Authorization|Bearer |"secret"/)
@@ -270,7 +283,8 @@ test('登记项目和新增 worktree 自动配置 MCP，保留现有配置并通
       await new Promise(resolve => setTimeout(resolve, 150))
     }
     assert.ok(detected)
-    const claudeMcp = join(directory, '.mcp.json')
+    assert.equal((await git('status', '--porcelain')).stdout, '')
+    const claudeMcp = join(env.CLAUDE_CONFIG_DIR, '.claude.json')
     const alternateClient = await connect(claudeMcp, directory)
     try {
       assert.equal((await get(alternateClient)).iteration?.id, alternate.id)
@@ -290,7 +304,7 @@ test('登记项目和新增 worktree 自动配置 MCP，保留现有配置并通
     assert.match(cursorOutput.additional_context, /Custom session guide/)
     assert.match(cursorOutput.additional_context, /活动迭代/)
     assert.doesNotMatch(cursorOutput.additional_context, /通过自动接入继续的任务/)
-    const claude = parse(await readFile(join(directory, '.claude', 'settings.local.json'), 'utf8'))
+    const claude = parse(await readFile(join(env.CLAUDE_CONFIG_DIR, 'settings.json'), 'utf8'))
     const claudeOutput = await runHook(claude.hooks.SessionStart[0].hooks[0].command, directory)
     assert.match(claudeOutput.hookSpecificOutput.additionalContext, /Custom session guide/)
     assert.match(claudeOutput.hookSpecificOutput.additionalContext, /联调迭代/)
@@ -298,14 +312,14 @@ test('登记项目和新增 worktree 自动配置 MCP，保留现有配置并通
     const incomplete = '{"mcpServers": {"work in progress":'
     await writeFile(claudeMcp, incomplete)
     const recheck = await app.api<NonNullable<WorkspaceSharing['automatic']>>(`${route}/automatic`, 'PUT', { enabled: true })
-    assert.match(recheck.results.find(item => item.directory === directory && item.file === '.mcp.json')?.issue ?? '', /配置格式有误/)
+    assert.match(recheck.results.find(item => item.directory === directory && item.file === claudeMcp)?.issue ?? '', /配置格式有误/)
     assert.equal(await readFile(claudeMcp, 'utf8'), incomplete)
 
     await app.api(`/config/resources/${resource.id}`, 'PUT', { ...resource, value: '版本二' })
     const read = await mainClient.callTool({ name: 'read_workspace_element', arguments: { id: resource.id } })
     assert.match(JSON.stringify(read.structuredContent), /版本二/)
     await app.stop()
-    app = await serve(h.dir)
+    app = await serve(h.dir, env)
     for (let tries = 0; !(await results()).length && tries < 30; tries++) await new Promise(resolve => setTimeout(resolve, 150))
     assert.equal((await get(mainClient)).iteration?.id, active.id)
     assert.equal(await readFile(cursorFile, 'utf8'), initial)
@@ -313,4 +327,31 @@ test('登记项目和新增 worktree 自动配置 MCP，保留现有配置并通
     const disabled = await mainClient.callTool({ name: 'get_workspace_context', arguments: {} })
     assert.equal(disabled.isError, true)
   } finally { await mainClient.close() }
+})
+
+test('旧配置清理只处理未跟踪且与当前安装完全匹配的条目', async t => {
+  const h = await harness()
+  t.after(() => h.cleanup())
+  const cwd = await realpath(h.project)
+  const preferences = join(h.dir, 'prefs.json')
+  const manifest = localManifest(preferences)
+  const run = (...args: string[]) => exec(process.execPath, [join(root, 'server/workspace/clean-mcp.ts'), cwd, ...args],
+    { cwd, env: { ...process.env, OCTODAY_PREFERENCES_FILE: preferences } })
+  await exec('git', ['init'], { cwd })
+  await mkdir(join(cwd, '.cursor'))
+  const config = join(cwd, '.cursor', 'mcp.json')
+  const hooks = join(cwd, '.cursor', 'hooks.json')
+  const tracked = join(cwd, '.mcp.json')
+  const entry = serverEntry(manifest, cwd)
+  const other = { command: 'custom' }
+  await writeFile(config, JSON.stringify({ mcpServers: { octoday: entry, other } }))
+  await writeFile(hooks, JSON.stringify({ version: 1, hooks: { sessionStart: [{ command: hookCommand(manifest, cwd, 'cursor') }] } }, null, 2))
+  await writeFile(tracked, JSON.stringify({ mcpServers: { octoday: entry } }))
+  await exec('git', ['add', '.mcp.json'], { cwd })
+  assert.match((await run()).stdout, /preview remove file/)
+  assert.ok(JSON.parse(await readFile(config, 'utf8')).mcpServers.octoday)
+  assert.match((await run('--apply')).stdout, /skip tracked/)
+  assert.deepEqual(JSON.parse(await readFile(config, 'utf8')).mcpServers, { other })
+  assert.deepEqual(JSON.parse(await readFile(tracked, 'utf8')).mcpServers.octoday, entry)
+  await assert.rejects(readFile(hooks), { code: 'ENOENT' })
 })

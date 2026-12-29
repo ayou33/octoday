@@ -213,8 +213,8 @@ export default function HelpContent() {
         <section className="help-subsection">
           <h3>Connect an external GUI</h3>
           <ol className="help-steps">
-            <li><div><strong>Register a project and keep OctoDay running</strong><p>Automatic Cursor and Claude Code setup is off by default. Enable it at registration or in Shared context. OctoDay checks the project and eligible Git worktrees, merging only its own connections and hooks. Connection keys stay local. Existing projects retain current settings.</p></div></li>
-            <li><div><strong>Check project configuration</strong><p>Choose the workspace in Project → Shared context. Cursor uses <code>.cursor/mcp.json</code> and <code>.cursor/hooks.json</code>. Claude Code uses <code>.mcp.json</code> and <code>.claude/settings.local.json</code>.</p></div></li>
+            <li><div><strong>Register a project and keep OctoDay running</strong><p>Automatic Cursor and Claude Code setup is off by default. Enable it at registration or in Shared context. OctoDay discovers worktrees without writing project files. Connection keys stay local. Existing projects retain current settings.</p></div></li>
+            <li><div><strong>Install user MCP and hooks</strong><p>Install once in Shared context to merge Cursor and Claude Code user settings. Rechecking only reads settings. Disabling affects this project alone. Existing project files remain untouched. Remove old OctoDay entries after verifying the new connection. Open Cursor roots separately and start Claude Code in the target directory.</p></div></li>
             <li><div><strong>Open the workspace and enable the connection</strong><p>Open the same directory in your GUI. Follow first-use instructions to trust the workspace or enable OctoDay. Session hooks read the background brief and resource index.</p></div></li>
           </ol>
           <p className="help-text">For other local MCP clients generate an MCP configuration in Shared context, merge it into user-level client settings and enable as prompted. Provided project instructions can guide agents to read latest materials on new tasks.</p>

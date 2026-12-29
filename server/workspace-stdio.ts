@@ -3,7 +3,9 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { callLocalWorkspaceTool, withWorkspaceClient } from './local-workspace-mcp.ts'
 import { workspaceMcp } from './workspace/mcp.ts'
 
-const [file, directory] = process.argv.slice(2)
+const [file, binding] = process.argv.slice(2)
+// Cursor CLI passes the placeholder literally. Bind once at process startup.
+const directory = binding === '--claude-cwd' || binding === '${workspaceFolder}' ? process.cwd() : binding
 if (!file || !directory || !isAbsolute(file) || !isAbsolute(directory)) throw new Error('缺少 OctoDay 本机连接或工作区')
 
 const instructions = await withWorkspaceClient(file, directory, AbortSignal.timeout(3000), client => client.getInstructions())

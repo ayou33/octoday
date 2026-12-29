@@ -12,7 +12,7 @@ export type WorkspaceSharing = {
   automatic?: { enabled: boolean; results: WorkspaceMcpSetup[] }
 }
 
-export type WorkspaceMcpSetup = { directory: string; file: string; issue?: string }
+export type WorkspaceMcpSetup = { directory: string; file: string; pending?: boolean; issue?: string }
 
 export const workspaceMcpMarker = '--octoday-managed'
 export const legacyWorkspaceMcpMarker = '--front-day-managed'

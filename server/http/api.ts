@@ -359,13 +359,13 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       return send(res, { ...await saveWorkspaceSharing(store, id, directory, iterationId), automatic: automaticMcp.status(id) })
     }
     if (action === 'automatic' && req.method === 'PUT') {
-      const { enabled } = z.object({ enabled: z.boolean() }).parse(await json(req))
+      const { enabled, install } = z.object({ enabled: z.boolean(), install: z.boolean().optional() }).parse(await json(req))
       const project = store.getConfig('projects', id)
       if (!project) throw HttpError.coded(404, 'project_missing')
       if (project.archivedAt) throw HttpError.coded(409, 'project_archived')
       store.saveWorkspaceSettings(id, { ...store.workspaceSettings(id), autoMcp: enabled })
       await deps.refreshWorkspaceMcp()
-      return send(res, automaticMcp.status(id))
+      return send(res, automaticMcp.status(id, enabled && install))
     }
     if (action === 'connection' && req.method === 'POST') {
       const { directory } = z.object({ directory: z.string().min(1).max(1000) }).parse(await json(req))

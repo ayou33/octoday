@@ -1,3 +1,4 @@
+import { homedir } from 'node:os'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -18,7 +19,7 @@ const stdio = fileURLToPath(new URL('../workspace-stdio.ts', import.meta.url))
 const hook = fileURLToPath(new URL('../cursor-workspace-hook.ts', import.meta.url))
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 
-function atomicWrite(path: string, text: string, mode = 0o600) {
+export function atomicWrite(path: string, text: string, mode = 0o600) {
   const temporary = `${path}.${randomUUID()}.tmp`
   try {
     writeFileSync(temporary, text, { flag: 'wx', mode })
@@ -35,7 +36,7 @@ function currentFile(path: string) {
 
 type Edit = { path: JSONPath; value: unknown }
 
-function mergeConfig(path: string, edit: (config: Record<string, unknown>) => Edit | Edit[] | undefined) {
+function mergeConfig(write: boolean, path: string, edit: (config: Record<string, unknown>) => Edit | Edit[] | undefined) {
   const parent = dirname(path)
   const dir = lstatSync(parent, { throwIfNoEntry: false })
   if (dir && (!dir.isDirectory() || dir.isSymbolicLink())) throw new Error('配置目录需为普通目录')
@@ -50,12 +51,13 @@ function mergeConfig(path: string, edit: (config: Record<string, unknown>) => Ed
   const text = (Array.isArray(next) ? next : [next]).reduce((current, change) =>
     applyEdits(current, modify(current, change.path, change.value, { formattingOptions })), source)
   if (text === source) return
+  if (!write) return true
   mkdirSync(parent, { recursive: true })
   if (currentFile(path)?.text !== existing?.text) throw new Error('配置刚刚变更，稍后将重新检查')
   atomicWrite(path, (existing?.text.startsWith('\uFEFF') ? '\uFEFF' : '') + text, existing?.mode)
 }
 
-function serverEntry(manifest: string, directory: string) {
+export function serverEntry(manifest: string, directory: string) {
   return { type: 'stdio', command: process.execPath, args: [stdio, manifest, directory, workspaceMcpMarker] }
 }
 
@@ -74,7 +76,7 @@ function mcpEdit(entry: ReturnType<typeof serverEntry>, data: Record<string, unk
   return { path: ['mcpServers', id], value }
 }
 
-function hookCommand(manifest: string, directory: string, host: 'cursor' | 'claude') {
+export function hookCommand(manifest: string, directory: string, host: 'cursor' | 'claude') {
   const quote = (part: string) => process.platform === 'win32' ? `"${part}"` : `'${part.replaceAll("'", "'\\''")}'`
   return [process.execPath, hook, workspaceMcpMarker, manifest, directory, host].map(quote).join(' ')
 }
@@ -104,16 +106,16 @@ function hookEdit(data: Record<string, unknown>, event: string, command: string,
 type Workspace = { projectId: string; directory: string; primary: boolean; enabled: boolean }
 const directoryKey = (path: string) => process.platform === 'win32' ? path.toLowerCase() : path
 
-function configStamp(path: string) {
-  const parent = lstatSync(dirname(path), { throwIfNoEntry: false, bigint: true })
-  if (parent && (!parent.isDirectory() || parent.isSymbolicLink())) throw new Error('配置目录需为普通目录')
-  const file = lstatSync(path, { throwIfNoEntry: false, bigint: true })
-  return [parent, file].map(info => info ? [info.dev, info.ino, info.mode, info.size, info.mtimeNs, info.ctimeNs].join(':') : '').join('|')
-}
-
 function preferredWorkspaces(matches: Workspace[]) {
   const first = matches.sort((a, b) => b.directory.length - a.directory.length || Number(b.primary) - Number(a.primary))[0]
   return first ? matches.filter(item => samePath(first.directory, item.directory) && first.primary === item.primary && item.enabled) : []
+}
+
+export function localManifest(preferencesFile: string) {
+  const name = `${basename(preferencesFile)}.mcp-local.json`
+  const legacy = join(dirname(preferencesFile), '.front-day', name)
+  return basename(preferencesFile) === '.front-day.preferences.json' || lstatSync(legacy, { throwIfNoEntry: false })
+    ? legacy : join(dirname(preferencesFile), '.octoday', name)
 }
 
 export class AutomaticWorkspaceMcp {
@@ -122,17 +124,13 @@ export class AutomaticWorkspaceMcp {
   private mapping: Workspace[] = []
   private results = new Map<string, WorkspaceMcpSetup[]>()
   private worktreeCache: WorktreeCache = new Map()
-  private configCache = new Map<string, { stamp: string; expires: number; result: WorkspaceMcpSetup }>()
   private queue = Promise.resolve()
   private queued = 0
   private ready = false
   private stopped = false
 
   constructor(preferencesFile: string, store: () => Store) {
-    const name = `${basename(preferencesFile)}.mcp-local.json`
-    const legacy = join(dirname(preferencesFile), '.front-day', name)
-    this.file = basename(preferencesFile) === '.front-day.preferences.json' || lstatSync(legacy, { throwIfNoEntry: false })
-      ? legacy : join(dirname(preferencesFile), '.octoday', name)
+    this.file = localManifest(preferencesFile)
     this.store = store
   }
 
@@ -157,8 +155,13 @@ export class AutomaticWorkspaceMcp {
     this.ready = false
   }
 
-  status(projectId: string) {
-    return { enabled: this.store().workspaceSettings(projectId).autoMcp !== false, results: this.results.get(projectId) ?? [] }
+  status(projectId: string, install = false) {
+    const enabled = this.store().workspaceSettings(projectId).autoMcp !== false
+    const reports = this.results.get(projectId) ?? []
+    if (!enabled) return { enabled, results: [] }
+    const checks = reports.some(item => !item.issue) ? this.userConfigs(install) : []
+    return { enabled, results: reports.flatMap(item => item.issue ? [item] :
+      checks.map(check => ({ ...check, directory: item.directory }))) }
   }
 
   async resolve(requested: string | null, header?: string) {
@@ -196,8 +199,6 @@ export class AutomaticWorkspaceMcp {
       if (peers) peers.push(workspace)
       else byDirectory.set(key, [workspace])
     }
-    const previous = this.configCache
-    this.configCache = new Map()
     for (const key of this.worktreeCache.keys()) if (!scan.pending.has(key)) this.worktreeCache.delete(key)
     for (const report of workspaces) {
       if (!report.enabled) continue
@@ -207,7 +208,7 @@ export class AutomaticWorkspaceMcp {
         if (preferred.length !== 1 || preferred[0].projectId !== report.projectId) {
           report.results.push({ directory, file: '', issue: '此工作区还关联了另一个项目' })
         } else if (this.ready) {
-          report.results.push(...this.provision(directory, background ? previous : undefined))
+          report.results.push({ directory, file: '' })
         } else {
           report.results.push({ directory, file: '', issue: '无法保存本机 MCP 连接，请检查 OctoDay 数据目录权限' })
         }
@@ -216,28 +217,21 @@ export class AutomaticWorkspaceMcp {
     this.results = new Map(workspaces.map(report => [report.projectId, report.results]))
   }
 
-  private provision(directory: string, previous?: typeof this.configCache) {
-    const entry = serverEntry(this.file, directory)
+  private userConfigs(install: boolean) {
+    const home = homedir()
+    const claude = process.env.CLAUDE_CONFIG_DIR || join(home, '.claude')
+    const account = process.env.CLAUDE_CONFIG_DIR || lstatSync(join(claude, '.claude.json'), { throwIfNoEntry: false })
+      ? join(claude, '.claude.json') : join(home, '.claude.json')
     const configs: [string, (data: Record<string, unknown>) => Edit | Edit[] | undefined][] = [
-      ['.cursor/mcp.json', data => mcpEdit(entry, data)],
-      ['.mcp.json', data => mcpEdit(entry, data)],
-      ['.cursor/hooks.json', data => hookEdit(data, 'sessionStart', hookCommand(this.file, directory, 'cursor'), false)],
-      ['.claude/settings.local.json', data => hookEdit(data, 'SessionStart', hookCommand(this.file, directory, 'claude'), true)],
+      [join(home, '.cursor', 'mcp.json'), data => mcpEdit(serverEntry(this.file, '${workspaceFolder}'), data)],
+      [account, data => mcpEdit(serverEntry(this.file, '--claude-cwd'), data)],
+      [join(home, '.cursor', 'hooks.json'), data => hookEdit(data, 'sessionStart', hookCommand(this.file, '--workspace', 'cursor'), false)],
+      [join(claude, 'settings.json'), data => hookEdit(data, 'SessionStart', hookCommand(this.file, '--workspace', 'claude'), true)],
     ]
     return configs.map(([file, edit]) => {
-      const path = join(directory, file)
-      let result: WorkspaceMcpSetup = { directory, file }
       try {
-        const stamp = configStamp(path)
-        const cached = previous?.get(path)
-        if (cached?.stamp === stamp && cached.expires > Date.now()) {
-          this.configCache.set(path, cached)
-          return cached.result
-        }
-        mergeConfig(path, edit)
-        this.configCache.set(path, { stamp: configStamp(path), expires: Date.now() + 60_000, result })
-      } catch (error) { result = { ...result, issue: errorMessage(error) } }
-      return result
+        return mergeConfig(install, file, edit) ? { file, pending: true } : { file }
+      } catch (error) { return { file, issue: errorMessage(error) } }
     })
   }
 }

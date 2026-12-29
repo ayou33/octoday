@@ -77,12 +77,12 @@ function WorkspaceSharingDialog({ project, iterations, close }: { project: Proje
     finally { setBusy(false) }
   }
 
-  async function setAutomatic(enabled: boolean) {
+  async function setAutomatic(enabled: boolean, install = false) {
     setBusy(true)
     setError('')
     setStatus('')
     try {
-      const automatic = await request<NonNullable<WorkspaceSharing['automatic']>>(`${path}/automatic`, 'PUT', { enabled })
+      const automatic = await request<NonNullable<WorkspaceSharing['automatic']>>(`${path}/automatic`, 'PUT', { enabled, install })
       setSharing(value => value && { ...value, automatic })
       setStatus(enabled ? tr('projects.projectMcpSettingsChecked') : tr('projects.automaticSetupDisabled'))
     } catch (error) { setError(message(error)) }
@@ -109,12 +109,13 @@ function WorkspaceSharingDialog({ project, iterations, close }: { project: Proje
         {automatic && <>
           <div className="action-row">
             <strong>{tr('projects.projectMcp')}</strong>
+            {automatic.enabled && configs.some(item => item.pending) && <button type="button" className="button compact" disabled={busy} onClick={() => void setAutomatic(true, true)}>{tr('projects.installUserMcp')}</button>}
             {automatic.enabled && <button type="button" className="button compact" disabled={busy} onClick={() => void setAutomatic(true)}>{tr('tasks.checkAgain')}</button>}
             <button type="button" className="button compact" disabled={busy} onClick={() => void setAutomatic(!automatic.enabled)}>
               {automatic.enabled ? tr('projects.disableAutomaticSetup') : tr('projects.enableAutomaticSetup')}
             </button>
           </div>
-          {automatic.enabled && <p className="caption">{configs.length && !issues.length
+          {automatic.enabled && <p className="caption">{configs.length && !issues.length && !configs.some(item => item.pending)
             ? tr('projects.autoSetupComplete')
             : tr('projects.setupCheckHint')}</p>}
           {issues.map(item => <ErrorLine key={item.file} text={[item.file, serverMessage(item.issue ?? '')].filter(Boolean).join(' · ')} />)}

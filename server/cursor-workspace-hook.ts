@@ -25,12 +25,15 @@ function connection(file: string, projectId: string) {
 }
 
 async function contextForHook() {
-  const [projectId, file, bound, host] = process.argv.slice(2)
+  const [projectId, file, binding, host] = process.argv.slice(2)
   if (!projectId) return {}
   const input = JSON.parse(readFileSync(0, 'utf8')) as HookInput
   if (input.is_background_agent) return {}
   if (projectId === workspaceMcpMarker || projectId === legacyWorkspaceMcpMarker) {
-    if (!file || !bound || !isAbsolute(file) || !isAbsolute(bound)) return {}
+    const roots = input.workspace_roots
+    const bound = binding !== '--workspace' ? binding : host === 'claude' ? input.cwd
+      : Array.isArray(roots) && roots.length === 1 ? roots[0] : undefined
+    if (typeof bound !== 'string' || !file || !bound || !isAbsolute(file) || !isAbsolute(bound)) return {}
     const signal = AbortSignal.timeout(4000)
     const additionalContext = await withWorkspaceClient(file, bound, signal, async client => {
       const result = await client.callTool({ name: 'get_workspace_context', arguments: {} }, undefined, { signal })

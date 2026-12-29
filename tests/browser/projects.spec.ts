@@ -117,7 +117,7 @@ test('项目页支持迭代激活归档，最近任务按会话归并并打开�
 
 
 test('项目页配置上下文共享后，新建任务自动沿用当前迭代', { timeout: 30_000 }, async t => {
-  const { h, app, browser } = await browserHarness(t)
+  const { h, app, browser } = await browserHarness(t, { env: dir => ({ HOME: dir, USERPROFILE: dir, CLAUDE_CONFIG_DIR: dir }) })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '共享项目', directory: h.project })
   await app.api('/config/iterations', 'POST', { projectId: project.id, name: '其他迭代' })
   const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '共享迭代样例' })
@@ -126,11 +126,18 @@ test('项目页配置上下文共享后，新建任务自动沿用当前迭代',
   await page.goto(`${app.baseUrl}/#/projects/${project.id}`)
   await page.getByRole('button', { name: '共享上下文', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '共享上下文' })
-  await dialog.getByText(/已配置 Cursor 和 Claude Code/).waitFor()
+  const install = dialog.getByRole('button', { name: '安装用户级 MCP 和钩子' })
+  await install.waitFor()
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+  }
+  await install.click()
+  await dialog.getByText(/用户级配置已就绪/).waitFor()
   await dialog.getByRole('button', { name: '停用自动接入' }).click()
   await dialog.getByText('已停用自动接入', { exact: true }).waitFor()
   await dialog.getByRole('button', { name: '启用自动接入' }).click()
-  await dialog.getByText(/已配置 Cursor 和 Claude Code/).waitFor()
+  await dialog.getByText(/用户级配置已就绪/).waitFor()
   await dialog.getByLabel('共享迭代').selectOption(iteration.id)
   await dialog.getByRole('button', { name: '生成 MCP 配置' }).click()
   const config = dialog.getByLabel('本机 MCP 配置')
