@@ -209,6 +209,7 @@ input {
   background-color: transparent;
   background-image: linear-gradient(180deg, var(--primary-hover-1), var(--primary-hover-2));
   border-color: transparent;
+  color: var(--todo-on-primary);
 }
 }
 
