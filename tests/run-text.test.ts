@@ -116,13 +116,13 @@ test('常规连接系统日志合并为可展开分组，异常结果标记为�
   const views = groupSystemLogs(frames)
   assert.deepEqual(views.map(view => view.kind), ['system-log', 'frame', 'system-log', 'frame'])
   const connection = views[0]
-  assert.ok(connection.kind === 'system-log' && !connection.abnormal)
+  assert.ok(connection.kind === 'system-log' && !connection.abnormal && connection.logKind === undefined)
   assert.equal(connection.frames.length, 5)
   assert.deepEqual(systemLogSummary(connection.frames), {
     stage: '任务执行 · 第 1 次尝试', engine: 'Cursor', outcome: '已响应', elapsedMs: 4610, historyUpdates: 374, waiting: false, approvals: 0,
   })
   const approvals = views[2]
-  assert.ok(approvals.kind === 'system-log' && !approvals.abnormal)
+  assert.ok(approvals.kind === 'system-log' && !approvals.abnormal && approvals.logKind === 'approval')
   assert.deepEqual(systemLogSummary(approvals.frames), { waiting: false, approvals: 2 })
   assert.deepEqual(approvalDetail(approvals.frames[0]), { detail: '运行构建', fields: [{ label: '命令', value: 'pnpm build', code: true }] })
   const legacy = groupSystemLogs(transcriptMessages(timeline([
@@ -324,4 +324,19 @@ test('ACP 只在完整句后停顿时分段，最终回复在整轮与单轮均�
   assert.equal(progressParts(first), undefined)
   assert.deepEqual(progressParts(first, true)?.rows.map(row => row.text), ['先核对资料索引。'])
   assert.equal(progressParts(first, true)?.reply, '')
+})
+
+test('敏感访问保留每次决定，只折叠同一请求的连续记录', () => {
+  const access = (id: number, requestId: string, decision: string) =>
+    event(id, 'system', { requestId, decision }, 'sensitive_access')
+  const frames = transcriptMessages(timeline([
+    access(1, 'a', 'confirm'), access(2, 'a', 'allow-once'), access(3, 'b', 'deny'),
+    event(4, 'system', { text: 'Cursor 权限请求', detail: '构建' }, '自动允许授权'),
+    access(5, 'c', 'deny'),
+  ]))
+  const views = groupSystemLogs(frames)
+  assert.deepEqual(views.map(view => view.kind === 'system-log' && view.frames.map(row => row.id)),
+    [[1, 2], [3], [4], [5]])
+  assert.deepEqual(views.map(view => view.kind === 'system-log' && view.logKind),
+    ['sensitive', 'sensitive', 'approval', 'sensitive'])
 })

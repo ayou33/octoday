@@ -201,3 +201,38 @@ test('Cursor 进度仅折叠早期条目，保留完整下载和最终 Markdown'
     await page.close()
   }
 })
+
+test('敏感访问记录可展开核对过程，保留脱敏边界', { timeout: 60000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  const { api } = app
+  await api('/config/engines/cursor-default', 'PUT', {
+    name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
+  })
+  const project = await api<Project>('/config/projects', 'POST', { name: 'Scope', directory: h.project })
+  await api('/config/resources', 'POST', { name: 'Scoped resource', projectId: project.id, kind: 'text',
+    fetch: false, accountId: '', prompt: '', value: 'authorized fixture', category: '参考' })
+  const run = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id,
+    goal: 'CHECK_CONTEXT_SCOPE', start: true, approvalMode: 'auto-approve' })
+  const pending = (await waitForRun(api, run.id, 'waiting_approval')).pending[0]
+  await api('/runs/' + run.id + '/interactions/' + pending.id, 'POST', { choice: 'one' })
+  await waitForRun(api, run.id, 'succeeded')
+  const page = await browser.newPage({ locale: 'zh-CN' })
+  page.setDefaultTimeout(6000)
+  await page.goto(app.baseUrl + '/#/runs/' + run.id)
+  await page.getByRole('tab', { name: '执行过程', exact: true }).click()
+  const group = page.locator('.system-log-group').filter({ hasText: '敏感访问记录' })
+  const summary = group.locator('summary')
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 844 })
+    assert.match(await summary.innerText(), /本次允许/)
+    assert.equal(await group.locator('dl').first().isVisible(), false)
+    await summary.click()
+    const text = await group.innerText()
+    assert.match(text, /等待确认.*文件访问.*授权模式/s)
+    assert.ok(text.includes(pending.id))
+    assert.ok(text.includes('.env.local'))
+    assert.doesNotMatch(text, /fixture-never-visible/)
+    assert.ok(await group.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+    await summary.click()
+  }
+})

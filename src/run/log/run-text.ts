@@ -18,11 +18,19 @@ export function cursorPlanApproval(event: RunEvent, seen?: ReadonlySet<string>) 
   return (event.data as RunState).pending?.find(item => !seen?.has(item.id) && proposalApproval(item))
 }
 
+function sensitiveAccess(frame: Frame) {
+  return frame.kind === 'system' && frame.title === 'sensitive_access'
+}
+
 export function transcriptMessages(frames: Frame[]) {
   const firstByMessage = new Map<string, number>()
   const grouped: Frame[] = []
   for (const frame of frames) {
     if (frame.kind === 'agent_item' || frame.kind === 'test_output') continue
+    if (sensitiveAccess(frame)) {
+      grouped.push(frame)
+      continue
+    }
     const key = JSON.stringify([frame.kind, frame.title, frame.text ?? '', frame.kind === 'test_result' ? frame.data.code : undefined,
       frame.kind === 'system' ? [frame.data.detail, frame.data.fields] : undefined])
     const firstIndex = firstByMessage.get(key)
@@ -155,26 +163,35 @@ function foldableSystemFrame(frame: Frame) {
   return foldableSystemTitles.has(frame.title) || systemOutcome(frame) !== undefined
 }
 
+export type SystemLogKind = 'approval' | 'sensitive'
+
 export type SystemLogView =
-  | { kind: 'system-log'; key: string; frames: Frame[]; abnormal: boolean }
+  | { kind: 'system-log'; key: string; frames: Frame[]; abnormal: boolean; logKind?: SystemLogKind }
   | { kind: 'frame'; frame: Frame }
 
 export function groupSystemLogs(frames: Frame[]): SystemLogView[] {
   const views: SystemLogView[] = []
   for (const frame of frames) {
     const stageStart = stageStartFrame(frame)
-    if (!stageStart && !foldableSystemFrame(frame)) {
+    const sensitive = sensitiveAccess(frame)
+    if (!stageStart && !sensitive && !foldableSystemFrame(frame)) {
       views.push({ kind: 'frame', frame })
       continue
     }
     const previous = views.at(-1)
-    if (!stageStart && previous?.kind === 'system-log') previous.frames.push(frame)
+    const first = previous?.kind === 'system-log' && previous.frames[0]
+    const compatible = first && (sensitive
+      ? sensitiveAccess(first) && !!frame.data.requestId && first.data.requestId === frame.data.requestId
+      : !sensitiveAccess(first))
+    if (!stageStart && compatible && previous?.kind === 'system-log') previous.frames.push(frame)
     else views.push({ kind: 'system-log', key: `system-log-${frame.id}`, frames: [frame], abnormal: false })
   }
   return views.map(view => {
     if (view.kind !== 'system-log') return view
     // A stage start without connection logs reads better as a plain notice than as a one-item fold.
     if (view.frames.length === 1 && stageStartFrame(view.frames[0])) return { kind: 'frame', frame: view.frames[0] }
+    if (view.frames.some(sensitiveAccess)) view.logKind = 'sensitive'
+    else if (view.frames.some(frame => frame.kind === 'system' && automaticApprovalNames.has(frame.title))) view.logKind = 'approval'
     view.abnormal = view.frames.some(frame => {
       const outcome = systemOutcome(frame)
       return outcome !== undefined && outcome !== '已响应'

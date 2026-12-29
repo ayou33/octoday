@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import path from 'node:path'
 import test from 'node:test'
-import { permissionScope, requestsPrivateStorage, sensitiveToolEvent } from '../server/executors/local/credential-access.ts'
+import { permissionScope, requestsPrivateStorage, sensitiveToolEvent, sensitiveTargets } from '../server/executors/local/credential-access.ts'
 import { childEnvironment } from '../server/security.ts'
 
 const runPromisify = promisify(execFile)
@@ -90,4 +90,15 @@ test('真实子进程环境继承：基础白名单不泄露秘密，显式注�
   assert.ok(!seen.keys.includes('OCTODAY_DATA_DIR'))
   assert.ok(!stdout.includes('provider-own-key'))
   assert.ok(!stdout.includes('account-secret-value'))
+})
+
+test('敏感记录仅交付已知目标，忽略参数值、目录前缀与未知文件名', () => {
+  assert.deepEqual(sensitiveTargets({ command: 'echo $env:OCTODAY_CONTEXT_TOKEN' }), ['OCTODAY_CONTEXT_TOKEN', 'environment'])
+  assert.deepEqual(sensitiveTargets({ permissions: { fileSystem: {
+    read: ['/private/project/.env.local', '/private/.aws/credentials'], write: ['/private/.env.local'],
+  } } }), ['.env.local', '.aws/credentials', '.aws'])
+  assert.deepEqual(sensitiveTargets({ command: ['cat', '/private/User Data/Default/Network/Cookies'] }), ['browserCookies'])
+  assert.deepEqual(sensitiveTargets({ toolCall: { rawInput: { path: '/private/hidden.pem', password: 'private' } } }), ['certificate'])
+  assert.deepEqual(sensitiveTargets({ command: 'printenv PRIVATE_VALUE' }), ['environment'])
+  assert.deepEqual(sensitiveTargets({ toolCall: { rawInput: { path: '/private/custom' } } }), [])
 })

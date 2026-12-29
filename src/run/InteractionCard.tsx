@@ -3,7 +3,7 @@ import { engineGuides } from '../../shared/engines.ts'
 import { proposalApproval } from '../../shared/proposal.ts'
 import { ProposalContent } from './Transcript.tsx'
 import { useId, useState } from 'react'
-import { LoaderCircle, MessageSquare, Send, ShieldCheck } from 'lucide-react'
+import { LoaderCircle, MessageSquare, Send, ShieldCheck, TriangleAlert } from 'lucide-react'
 import type { Interaction } from '../../shared/contracts.ts'
 import { DisclosureSummary, ErrorLine, Field } from '../components/ui.tsx'
 import type { RecordData } from './log/run-text.ts'
@@ -40,6 +40,12 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
   const approveLabel = write ? tr('run.allowWritesAndImplement') : implementation ? tr('run.approveAndImplement') : tr('run.approveProposal')
   const legacyRaw = !proposal && interaction.type === 'approval' && !interaction.raw && /^[\[{]/.test(interaction.detail.trim())
   const raw = interaction.raw || (legacyRaw ? interaction.detail : '')
+  const choices = sensitive
+    ? [...(interaction.choices ?? [])].sort((left, right) => Number(left.id === sensitive.allow) - Number(right.id === sensitive.allow))
+    : interaction.choices ?? []
+  const actions = <div className="action-row interaction-actions">{choices.map((choice, index) =>
+    <button type="button" key={choice.id} disabled={disabled} className={`button ${(sensitive ? choice.id === sensitive.allow : index === 0) ? 'primary' : ''}`}
+      onClick={() => send({ choice: choice.id, value: form, write: write && choice.id === 'accepted' ? true : undefined })}>{proposal ? choice.id === 'accepted' ? approveLabel : tr('run.rejectProposal') : trust ? tr(choice.id === 'trust' ? 'run.trustAndContinue' : 'run.denyAndStop') : sensitive ? tr(choice.id === sensitive.allow ? 'run.confirmRestricted' : 'run.declineRestricted') : choice.label}</button>)}</div>
 
   function update(id: string, patch: Partial<typeof emptyReply>) {
     setReplies(current => ({ ...current, [id]: { ...(current[id] ?? emptyReply), ...patch } }))
@@ -51,7 +57,7 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
     onAnswer(body, setError)
   }
 
-  return <form className={`interaction interaction--${interaction.type}`} aria-label={title} onSubmit={event => {
+  return <form className={`interaction interaction--${interaction.type}${sensitive ? ' interaction--sensitive' : ''}`} aria-label={title} onSubmit={event => {
     event.preventDefault()
     if (questionRequest && canSend) send({ answers: Object.fromEntries(answerEntries) })
   }} onKeyDown={event => {
@@ -64,7 +70,6 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
       {trust && <p>{tr('run.directoryTrustHint', { engine })}</p>}
       {proposal ? <ProposalContent text={interaction.detail} /> : interaction.detail && !legacyRaw && <p className="interaction-description">{sensitive ? (sensitive.operation === 'command' ? tr('run.restrictedCommand')
         : sensitive.operation === 'permission' ? tr('run.restrictedTurn') : tr('run.restrictedFile')) : interaction.detail}</p>}
-      {sensitive && <p className="caption">{tr('tasks.sameOsProcessRisk')}</p>}
       {!!interaction.fields?.length && <dl className="approval-fields">{interaction.fields.map(({ label, value, code }) =>
         <div key={label}><dt>{label}</dt><dd className={code ? 'mono' : undefined}>{value}</dd></div>)}</dl>}
       {interaction.change && <details className="resource-detail">
@@ -113,8 +118,9 @@ export function InteractionCard({ interaction, disabled, submitting, onAnswer, i
           {submitting ? tr('run.sending') : tr('run.sendReply')}
         </button>
       </div>
-    </div> : <div className="action-row interaction-actions">{interaction.choices?.map((choice, index) =>
-      <button type="button" key={choice.id} disabled={disabled} className={`button ${index === 0 ? 'primary' : ''}`}
-        onClick={() => send({ choice: choice.id, value: form, write: write && choice.id === 'accepted' ? true : undefined })}>{proposal ? choice.id === 'accepted' ? approveLabel : tr('run.rejectProposal') : trust ? tr(choice.id === 'trust' ? 'run.trustAndContinue' : 'run.denyAndStop') : sensitive ? tr(choice.id === sensitive.allow ? 'run.confirmRestricted' : 'run.declineRestricted') : choice.label}</button>)}</div>}
+    </div> : sensitive ? <div className="interaction-sensitive-footer">
+      <p className="interaction-risk-note"><TriangleAlert size={14} aria-hidden="true" />{tr('tasks.sameOsProcessRisk')}</p>
+      {actions}
+    </div> : actions}
   </form>
 }

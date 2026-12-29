@@ -1,3 +1,5 @@
+import { accessTargets } from '../../shared/access-targets.ts'
+import { approvalLabels } from '../i18n/labels.ts'
 import { currentLocale, tr } from '../i18n/index.ts'
 import { claudeDenialReason } from '../../shared/permission-denial.ts'
 import { proposalBody } from '../../shared/proposal.ts'
@@ -343,6 +345,36 @@ function TimelineReply({ frame, final, pending, live }: { frame: Frame; final: b
   </div>
 }
 
+function accessSummary(data: Frame['data']) {
+  return tr('run.accessDecisionDetail', { engine: textOf(data.provider),
+    category: data.category === 'secret' ? tr('run.secretAccess') : tr('run.restrictedAccess'),
+    decision: data.decision === 'confirm' ? tr('run.waitRestricted') : data.decision === 'allow-once'
+      ? tr('run.confirmRestricted') : data.decision === 'deny' ? tr('run.declineRestricted') : '—' })
+}
+
+function AccessFields({ data }: { data: Frame['data'] }) {
+  const { operation, mode, requestId, targets } = data
+  const labels = {
+    environment: tr('run.targetEnvironment'), browserCookies: tr('run.targetCookies'),
+    browserPasswords: tr('run.targetPasswords'), certificate: tr('run.targetCertificate'),
+    home: tr('run.targetHome'), root: tr('run.targetRoot'),
+  }
+  const names = accessTargets.filter(name => Array.isArray(targets) && targets.includes(name))
+    .map(name => Object.hasOwn(labels, name) ? labels[name as keyof typeof labels] : name)
+
+  const action = operation === 'file' ? tr('run.accessFile') : operation === 'command' ? tr('run.accessCommand')
+    : operation === 'permission' ? tr('run.accessPermission') : undefined
+  return <dl className="system-event-fields">
+    <div><dt>{tr('run.accessTarget')}</dt><dd>{names.length ? names.join(' · ')
+      : Array.isArray(targets) ? tr('run.targetUnknown') : tr('run.targetMissing')}</dd></div>
+    {action && <div><dt>{tr('run.accessOperation')}</dt><dd>{action}</dd></div>}
+    {(mode === 'manual' || mode === 'auto-approve' || mode === 'auto-deny') &&
+      <div><dt>{tr('tasks.approvalMode')}</dt><dd>{approvalLabels[mode]}</dd></div>}
+    {typeof requestId === 'string' && /^[a-f0-9-]{36}$/i.test(requestId) &&
+      <div><dt>{tr('run.accessRequestId')}</dt><dd className="mono">{requestId}</dd></div>}
+  </dl>
+}
+
 function SystemEventRow({ frame }: { frame: Frame }) {
   const method = textOf(frame.data.method)
   const count = frame.occurrences && <span className="message-count" title={tr('run.occurrences', { count: frame.occurrences })}>x{frame.occurrences}</span>
@@ -378,9 +410,9 @@ function SystemEventRow({ frame }: { frame: Frame }) {
   return <div className="system-event" data-method={method || undefined}>
     <span className="system-event-mark" aria-hidden="true"><Activity size={14} /></span>
     <div className="system-event-body"><strong>{audit ? (audit.detail ? tr('run.detailRead') : tr('run.resourceRead')) : sensitive ? tr('run.accessDecision') : frame.title}</strong><span>{sensitive
-      ? tr('run.accessDecisionDetail', { engine: textOf(sensitive.provider), category: sensitive.category === 'secret' ? tr('run.secretAccess') : tr('run.restrictedAccess'),
-        decision: sensitive.decision === 'confirm' ? tr('run.waitRestricted') : sensitive.decision === 'allow-once' ? tr('run.confirmRestricted') : tr('run.declineRestricted') })
+      ? accessSummary(sensitive)
       : summary || approval?.detail || frame.text}</span>{count}
+      {sensitive && <AccessFields data={sensitive} />}
       {!!approval?.fields.length && <dl className="system-event-fields">{approval.fields.map(({ label, value, code }) =>
         <div key={label}><dt>{label}</dt><dd className={code ? 'mono' : undefined}>{value}</dd></div>)}</dl>}
     </div>
@@ -388,6 +420,9 @@ function SystemEventRow({ frame }: { frame: Frame }) {
 }
 
 function systemLogSummaryText(frames: Frame[]) {
+  if (frames[0]?.title === 'sensitive_access') {
+    return [tr('run.accessDecision'), accessSummary(frames.at(-1)!.data)].join(' · ')
+  }
   const summary = systemLogSummary(frames)
   const engine = summary.engine || 'Agent'
   const locale = currentLocale().locale
@@ -413,7 +448,7 @@ function systemLogSummaryText(frames: Frame[]) {
 function SystemLogGroup({ view }: { view: Extract<SystemLogView, { kind: 'system-log' }> }) {
   const [open, setOpen] = useState(view.abnormal)
   useEffect(() => { if (view.abnormal) setOpen(true) }, [view.abnormal])
-  return <details className={`system-log-group${view.abnormal ? ' is-abnormal' : ''}`} open={open}
+  return <details className={`system-log-group${view.abnormal ? ' is-abnormal' : ''}`} data-log-kind={view.logKind} open={open}
     onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>
       <Activity size={14} aria-hidden="true" />

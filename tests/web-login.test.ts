@@ -194,7 +194,17 @@ test('网页登录仅使用已保存凭据在指定站点获取正文，拒绝�
   assert.ok(history.includes('"basis":"on-demand"'))
   assert.ok(history.includes('"cacheMiss":"empty"'))
   assert.ok(history.includes('自动拒绝授权'))
-  for (const value of [password, session, 'csrf-fixture', 'ready-fixture', 'workbench.sqlite.key']) assert.ok(!history.includes(value))
+  for (const value of [password, session, 'csrf-fixture', 'ready-fixture']) assert.ok(!history.includes(value))
+  // Only the denied audit event may identify the key by its fixed basename.
+  const key = 'workbench.sqlite.key'
+  const mentions = history.split('\n').filter(line => line.includes(key))
+  assert.equal(mentions.length, 1)
+  const audit = JSON.parse(mentions[0].slice('data: '.length))
+  assert.equal(audit.kind, 'system')
+  assert.equal(audit.name, 'sensitive_access')
+  assert.equal(audit.data.decision, 'deny')
+  assert.deepEqual(audit.data.targets.toSorted(), ['.octoday', key])
+  assert.equal(mentions[0].split(key).length, 2)
   for (const [mode, message] of [['cross', '允许范围'], ['reject', '登录未成功'], ['big', '超过'], ['overflow', '超过']]) {
     scenario = mode
     visits.length = 0

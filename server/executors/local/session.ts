@@ -3,7 +3,7 @@ import type { Engine } from '../../../shared/contracts.ts'
 import type { GoalImageContent } from '../../../shared/goal-images.ts'
 import type { ApprovalMode } from '../../../shared/engines.ts'
 import { trustArguments } from './directory-trust.ts'
-import { permissionScope } from './credential-access.ts'
+import { permissionScope, sensitiveTargets } from './credential-access.ts'
 import { engineGuides, engineTransports } from '../../../shared/engines.ts'
 import { HttpError } from '../../errors.ts'
 import { array, object, RpcTimeoutError, string } from '../../rpc.ts'
@@ -232,7 +232,7 @@ export class EngineSession {
 
   private audit(request: Pending, decision: string) {
     this.hooks.emit('system', 'sensitive_access', { requestId: request.interaction.id, provider: this.config.provider,
-      category: request.check?.() === 'secret' ? 'secret' : 'restricted', operation: request.operation, mode: this.approvalMode, decision })
+      category: request.check?.() === 'secret' ? 'secret' : 'restricted', operation: request.operation, targets: request.targets, mode: this.approvalMode, decision })
   }
 
   private denySensitive(request: Pending) {
@@ -312,7 +312,7 @@ export class EngineSession {
       const input = object(object(params.toolCall).rawInput)
       const operation = method === 'item/permissions/requestApproval' ? 'permission'
         : params.command || input.command || input.cmd ? 'command' : 'file'
-      const pending: Pending = { ...request, wireId, check, operation, restricted: level === 'restricted' }
+      const pending: Pending = { ...request, wireId, check, operation, targets: level === 'ordinary' ? undefined : sensitiveTargets(params), restricted: level === 'restricted' }
       if (level === 'secret') { this.denySensitive(pending); return }
       if (pending.restricted) {
         const once = method === 'item/permissions/requestApproval' ? 'allow' : request.auto?.approve

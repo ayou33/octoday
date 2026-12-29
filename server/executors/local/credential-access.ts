@@ -1,3 +1,4 @@
+import { accessTargets, type AccessTarget } from '../../../shared/access-targets.ts'
 import { homedir } from 'node:os'
 import { classifyPath } from '../../security.ts'
 import type { Sensitivity } from '../../security.ts'
@@ -76,4 +77,32 @@ export function permissionScope(method: string, params: JsonObject, cwd: string,
     if (risk === 'restricted') level = risk
   }
   return level
+}
+
+const targetPatterns = accessTargets.filter(name => !['environment', 'browserCookies', 'browserPasswords',
+  'certificate', 'home', 'root'].includes(name)).map(name => ({
+  name, pattern: new RegExp('(?:^|[\\s/\\x22\\x27=:$%({])' + name.replaceAll('.', '\\.') + '(?=$|[\\s/\\x22\\x27;|%)}])', 'i'),
+}))
+
+export function sensitiveTargets(params: JsonObject): AccessTarget[] {
+  const fs = object(object(params.permissions).fileSystem)
+  const tool = object(params.toolCall)
+  const input = object(tool.rawInput)
+  const command = params.command ?? input.command ?? input.cmd ?? tool.title
+  const values = [params.grantRoot, ...array(fs.read), ...array(fs.write), input.path, input.filePath, input.file_path,
+    ...array(tool.locations).map(value => object(value).path), ...(Array.isArray(command) ? command : [command])]
+  const targets = new Set<AccessTarget>()
+  for (const value of values.slice(0, 64)) {
+    const text = string(value).slice(0, 8192).replaceAll('\\', '/')
+    if (!text) continue
+    for (const { name, pattern } of targetPatterns) if (pattern.test(text)) targets.add(name)
+    if (/(?:^|[\s/"'])(?:\.env\.[^/\s"']+)/i.test(text) && !/\.env\.(?:local|production|development|test)\b/i.test(text)) targets.add('.env')
+    if (/\bprintenv\b|\benv:|(?:^|\s)env\s*$/i.test(text)) targets.add('environment')
+    if (/\bCookies(?:\.sqlite)?\b/i.test(text)) targets.add('browserCookies')
+    if (/\b(?:Login Data|logins\.json|key4\.db|Local State)\b/i.test(text)) targets.add('browserPasswords')
+    if (/\.(pem|key|p12|pfx)\b/i.test(text) && !text.includes('workbench.sqlite.key')) targets.add('certificate')
+    if (text === homedir().replaceAll('\\', '/') || /(?:^|\s)(?:~|\$HOME|%USERPROFILE%)(?:\s|$)/i.test(text)) targets.add('home')
+    if (/(?:^|\s)(?:[a-z]:)?\/(?:\s|$)/i.test(text)) targets.add('root')
+  }
+  return [...targets]
 }

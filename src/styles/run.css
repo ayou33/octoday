@@ -820,6 +820,11 @@ button.run-evidence-card-action:focus-visible { outline: 2px solid var(--focus-o
 .interaction-description, .approval-fields dd { white-space: pre-wrap; overflow-wrap: anywhere; }
 .interaction pre { margin: 4px 0; padding: 9px 11px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: var(--text-xs); white-space: pre-wrap; overflow-wrap: anywhere; }
 .interaction-actions { flex-wrap: wrap; }
+.interaction--sensitive .icon-heading { color: var(--warn); }
+.interaction-sensitive-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.interaction-risk-note { display: flex; flex: 1 1 18rem; align-items: flex-start; gap: 6px; min-width: 0; color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-compact); }
+.interaction-risk-note svg { flex: none; margin-top: 1px; color: var(--warn); }
+.interaction-sensitive-footer .interaction-actions { flex: none; margin-inline-start: auto; }
 .interaction-reply-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .interaction-reply-actions .action-row { margin-inline-start: auto; flex-wrap: wrap; }
 .approval-fields { display: grid; gap: 5px; margin: 0; }
@@ -942,6 +947,33 @@ button.run-evidence-card-action:focus-visible { outline: 2px solid var(--focus-o
 .system-log-group > summary .fold-chevron { color: inherit; }
 .system-log-group.is-abnormal > summary { color: var(--danger); font-weight: var(--weight-title); }
 .system-log-group-body { display: grid; gap: 2px; padding-top: 2px; }
+/* Expanded approval and sensitive access records stay visually attached to their summary. */
+.system-log-group[data-log-kind] { border-radius: var(--radius-md); }
+.system-log-group[data-log-kind][open] {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.system-log-group[data-log-kind][open] > summary {
+  color: var(--ink-2);
+  background: transparent;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  box-shadow: inset 0 -1px 0 var(--line-soft);
+}
+@media (hover: hover) {
+  .system-log-group[data-log-kind][open] > summary:hover { background: var(--surface-hover); }
+}
+.system-log-group[data-log-kind] > .system-log-group-body {
+  --system-group-gap: 4px;
+  gap: var(--system-group-gap);
+  padding: 5px 9px 7px;
+}
+.system-log-group[data-log-kind] > .system-log-group-body > .system-event {
+  --system-rail-inset: 0px;
+  padding-inline: 0;
+}
+.system-log-group[data-log-kind] > .system-log-group-body > .system-event::before {
+  bottom: calc(-1 * var(--system-group-gap));
+}
 .message-count { color: var(--muted); font-size: 11px; font-weight: var(--weight-control); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .message-card {
