@@ -1,7 +1,6 @@
-import { lookup } from 'node:dns/promises'
+import { loginAddress } from './login-address.ts'
 import { request } from 'node:https'
 import { isIP } from 'node:net'
-import ipaddr from 'ipaddr.js'
 import { parse, defaultTreeAdapter, type DefaultTreeAdapterMap } from 'parse5'
 import { CookieJar } from 'tough-cookie'
 import type { Account } from '../../shared/contracts.ts'
@@ -44,9 +43,7 @@ function fail(code: LoginCode): never { throw HttpError.coded(502, code) }
 
 // Validate and pin a public address independently for every request.
 const exchange: Exchange = async (url, cookie, signal, body, csrf, referer) => {
-  const addresses = await lookup(url.hostname, { all: true })
-  if (!addresses.length || addresses.some(({ address }) => ipaddr.process(address).range() !== 'unicast')) fail('web_login_scope')
-  const { address, family } = addresses[0]
+  const { address, family } = await loginAddress(url.hostname, signal)
   signal.throwIfAborted()
   return new Promise((resolve, reject) => {
     const req = request(url, {

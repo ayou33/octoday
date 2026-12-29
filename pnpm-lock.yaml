@@ -74,6 +74,9 @@ importers:
       sharp:
         specifier: 0.35.6
         version: 0.35.6(@types/node@24.19.2)
+      tldts:
+        specifier: 7.6.10
+        version: 7.6.10
       tough-cookie:
         specifier: ^6.1.1
         version: 6.1.1

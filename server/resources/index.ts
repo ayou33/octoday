@@ -185,6 +185,7 @@ export async function resolveResource(resource: Resource, accounts: Account[], d
     return result
   } catch (error) {
     if (error instanceof HttpError && error.errorCode?.startsWith('web_login_')) {
+      if (['web_login_dns', 'web_login_address', 'web_login_proxy'].includes(error.errorCode)) throw error
       throw HttpError.coded(502, 'resource_failure', { name: resource.name, detail: error.message })
     }
     throw new Error(`资源「${resource.name}」读取失败 · ${errorMessage(error)}`)
