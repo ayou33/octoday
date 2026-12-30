@@ -129,10 +129,29 @@ export type StageSnapshot = Stage & { engine: Executor | null; resourceIds: stri
 export type AgentPromptPreview = { text: string; edited: boolean; context?: import('./prompt-context.ts').PromptContextManifest }
 export type HandoffExport = { heading: string; body: string; filename: string; elementCount: number; sensitiveCount: number; privateExecution?: boolean }
 export type ContextSnapshot = Pick<Run, 'project' | 'iteration' | 'resources' | 'accounts' | 'stages'>
+export type ContextDifferenceSubject =
+  | { type: 'project' }
+  | { type: 'iteration' }
+  | { type: 'stage'; index: number; name: string }
+  | { type: 'resource'; level: 'project' | 'iteration'; name: string }
+  | { type: 'account'; name: string }
+export type ContextDifferenceChange = {
+  id?: string
+  label: string
+  subject?: ContextDifferenceSubject
+  kind: 'added' | 'removed' | 'updated' | 'scope' | 'superseded'
+  before?: string
+  after?: string
+  detail?: string
+  replaced?: Extract<ContextDifferenceSubject, { type: 'resource' }>
+  redacted?: true
+}
 export type ContextDifference = {
-  changes: { label: string; kind: 'added' | 'removed' | 'updated'; before?: string; after?: string }[]
+  changes: ContextDifferenceChange[]
   version?: string
   unavailable?: string
+  incomplete?: true
+  partial?: true
 }
 export type SessionWait = { requestId: string; deadlineAt: number }
 export type RunRecovery = {

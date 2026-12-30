@@ -7,18 +7,24 @@ import { reviewSuggestions } from '../../shared/review-suggestions.ts'
 import { DraftContextPreview } from './DraftContextPreview.tsx'
 import { draftPrefix, restoreText } from './task-draft.ts'
 import { useTaskDraft } from './useTaskDraft.tsx'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Folder, Plus, Sparkles, X } from 'lucide-react'
 import { explicitTaskTitle, taskElements } from '../../shared/context.ts'
-import type { Catalog, Dispatch, Iteration, Project, Run } from '../../shared/contracts.ts'
+import { agentGuides } from '../../shared/agent-guides.ts'
+import { resourceIssues } from '../../shared/facts.ts'
+import { resourceIssueText } from '../i18n/labels.ts'
+import type { Catalog, ContextDifference, Dispatch, Iteration, Project, Resource, Run } from '../../shared/contracts.ts'
+import { ResourceEditor } from '../projects/ResourceEditor.tsx'
 import type { ApprovalMode } from '../../shared/engines.ts'
 import type { Preferences } from '../../shared/preferences.ts'
 import { maxOptimizationInput } from '../../shared/prompt-optimizer.ts'
 import { maxReviewItems, maxReviewRequirement } from '../../shared/task-review.ts'
 import type { ReviewItem } from '../../shared/task-review.ts'
 import { request } from '../api.ts'
+import { pollVisible } from '../poll-visible.ts'
 import { DeliveryShortcuts } from '../plans/DeliveryShortcuts.tsx'
 import { ContextScope } from './ContextScope.tsx'
+import { ContextDifferenceView } from '../run/ContextDifferenceView.tsx'
 import { LaunchCheck, LaunchSettingsLinks } from './LaunchCheck.tsx'
 import { RichTextInput } from '../rich-text/RichTextInput.tsx'
 import { effectiveInstructionChoices } from '../rich-text/skill-readability.ts'
@@ -28,8 +34,8 @@ import { ScopePath } from '../components/ScopePath.tsx'
 import { planDateError } from '../i18n/plan-validation.ts'
 import { localPlanDate, taskPlanDates } from '../../shared/plans.ts'
 
-export function TaskDialog({ collaborationSource, project, iteration: defaultIteration, workspaceDirectory, chooseProjectScope, run, catalog, preferences, close, onStart }: {
-  project: Project; iteration?: Iteration; catalog: Catalog; preferences: Preferences; close: () => void; onStart: (run: Run) => void
+export function TaskDialog({ collaborationSource, project, iteration: defaultIteration, workspaceDirectory, chooseProjectScope, run, catalog, preferences, refresh, close, onStart }: {
+  project: Project; iteration?: Iteration; catalog: Catalog; preferences: Preferences; refresh: () => Promise<void>; close: () => void; onStart: (run: Run) => void
   collaborationSource?:Dispatch['collaborationSource']
   workspaceDirectory?: string; chooseProjectScope?: boolean; run?: Run
 }) {
@@ -54,6 +60,8 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
   const [optimization, setOptimization] = useState<{ original: string; goal: string } | null>(null)
   const [optimizationError, setOptimizationError] = useState('')
   const [showLaunchSettings, setShowLaunchSettings] = useState(false)
+  const [editingResource, setEditingResource] = useState<Resource>()
+  const [difference, setDifference] = useState<ContextDifference>()
   const iteration = form.iterationId ? defaultIteration : undefined
   const resources = taskElements(catalog.resources, project.id, iteration?.id)
   const basisOptions = resources.slice().sort((a, b) => Number(!!(b.critical || b.factStatus)) - Number(!!(a.critical || a.factStatus)))
@@ -88,11 +96,57 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
     assumeLocal: !selected && !execution.engineId && !stages.some(stage => stage.api),
   })
   const hasProjectNotes = !!project.description.trim() || projectFields.some(({ key }) => project.context?.[key]?.trim())
-  const scope = iteration ? tr('tasks.contextScope') : tr('projects.project')
-  const hasGuide = !!(project.agentGuide || iteration?.agentGuide)
-  const contextNote = readOnly ? tr('tasks.readOnlyTasksUseProjectContext') : hasProjectNotes || iteration?.description || hasGuide || elements
-    ? tr('tasks.usingContext', { scope }) + (form.templateId ? tr('tasks.templateResourcesHint') : tr('tasks.linkedResources', { total: elements }))
-    : tr('tasks.theAgentWillExploreTheWorking')
+  const projectResources = resources.filter(resource => !resource.iterationId)
+  const iterationResources = resources.filter(resource => !!resource.iterationId)
+  const guideList = agentGuides({ project, iteration })
+  const hasGuide = !!guideList.length
+  const issues = resourceIssues(resources).filter(issue => issue.code !== 'missing_classification')
+  const projectEditable = !project.archivedAt
+  const iterationEditable = !!iteration && !iteration.archivedAt
+  const summaryParts = readOnly ? [tr('tasks.readOnlyTasksUseProjectContext')] : [
+    project.name,
+    ...(iteration ? [iteration.name] : []),
+    ...(hasProjectNotes ? [tr('tasks.inheritedProjectContext')] : []),
+    ...(projectResources.length ? [tr('tasks.projectResourcesCount', { count: projectResources.length })] : []),
+    ...(iterationResources.length ? [tr('tasks.iterationResourcesCount', { count: iterationResources.length })] : []),
+    ...(hasGuide ? [tr('tasks.guideCount', { count: guideList.length })] : []),
+    ...(issues.length ? [tr('tasks.issueCount', { count: issues.length })] : []),
+  ]
+  const emptyScope = !readOnly && !hasProjectNotes && !projectResources.length && !iterationResources.length && !hasGuide && !iteration?.description.trim()
+  if (emptyScope) summaryParts.push(tr('tasks.theAgentWillExploreTheWorking'))
+  if (run) summaryParts.push(tr('tasks.savedTaskUsesLatestContext'))
+  const hasContext = elements > 0 || hasProjectNotes || !!iteration?.description.trim() || hasGuide || stages.some(stage => stage.api) || !!form.templateId
+  function newResource(level: 'project' | 'iteration'): Resource {
+    return { id: '', projectId: project.id, iterationId: level === 'iteration' ? iteration?.id : undefined, name: '', category: '需求', kind: 'text',
+      value: '', prompt: '', fetch: false, accountId: '' }
+  }
+  useEffect(() => {
+    if (!run?.id || run.status !== 'saved') { setDifference(undefined); return }
+    setDifference(undefined)
+    let disposed = false
+    let sequence = 0
+    const stop = pollVisible(async signal => {
+      const current = ++sequence
+      try {
+        const value = await request<ContextDifference>(`/runs/${encodeURIComponent(run.id)}/context-difference`, 'GET', undefined, signal, 15_000)
+        if (!disposed && !signal.aborted && current === sequence) setDifference(value)
+      } catch (error) {
+        if (disposed || signal.aborted || current !== sequence) return
+        if (error instanceof DOMException && error.name === 'AbortError') return
+        setDifference({ changes: [], unavailable: message(error) })
+      }
+    }, 0, 5000, ['catalog', 'experiences', 'runs'], 5000)
+    return () => {
+      disposed = true
+      sequence++
+      stop()
+    }
+  }, [run?.id, run?.status, run?.revision, project.id, form.iterationId, execution.templateId])
+  if (run && difference?.changes.length) summaryParts.push(tr('tasks.savedContextChanged', { count: difference.changes.length }))
+  const scopeActions = {
+    project: projectEditable && <button type="button" className="button compact" onClick={() => setEditingResource(newResource('project'))}>{tr('tasks.addProjectResource')}</button>,
+    iteration: iterationEditable && <button type="button" className="button compact" onClick={() => setEditingResource(newResource('iteration'))}>{tr('tasks.addIterationResource')}</button>,
+  }
   const launchInput = { requestId: form.requestId, projectId: form.projectId, iterationId: form.iterationId, workspaceDirectory,
     ...execution, taskType: type === 'custom' ? customType : type,
     apiFiles: form.apiFiles, apiExcluded: form.apiExcluded }
@@ -173,7 +227,7 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
     }
   }
 
-  return <Dialog title={run ? tr('tasks.editTask') : tr('tasks.create')} onClose={close}>
+  return <><Dialog title={run ? tr('tasks.editTask') : tr('tasks.create')} onClose={close}>
     <EditForm onClose={close} submitLabel={run ? tr('tasks.saveChanges') : tr('tasks.startTask')} onSave={run ? undefined : () => submit(false)} onSubmit={() => submit(!run)}>
       {draft.notice}
       <div className="composer-layout">
@@ -221,6 +275,28 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
                 <button type="button" className="button primary compact" disabled={!optimization.goal.trim()} onClick={() => { setGoal({ ...goal, text: optimization.goal }); setOptimization(null) }}>{tr('tasks.applyChanges')}</button></div>
             </div>}
           </div>}
+          <details className="task-context-summary">
+            <summary>
+              <span className="task-context-summary-text">{summaryParts.join(' · ')}</span>
+              <FoldChevron />
+            </summary>
+            <div className="scope-body task-context-summary-body">
+              {run && <ContextDifferenceView difference={difference} customPrompt={run.stages.some(stage => stage.promptOverride)} />}
+              {!!issues.length && <div className="scope-issue-list">
+                <strong>{tr('tasks.issuesFirst')}</strong>
+                <ul>{issues.map((issue, index) => <li key={issue.item.id + index}>
+                  <strong>{issue.item.name}</strong><span>{resourceIssueText(issue)}</span>
+                </li>)}</ul>
+              </div>}
+              <ContextScope embedded project={project} iteration={iteration} resources={resources} stages={stages} task={{ ...form, ...execution }}
+                edit={value => setForm(current => ({ ...current, ...value }))} actions={scopeActions}
+                onEditResource={setEditingResource}
+                editableResource={resource => resource.iterationId ? iterationEditable : projectEditable} />
+              {!run && <DraftContextPreview key={execution.templateId ?? ''} template={template} hasImages={!!goal.images.length} quiet
+                input={{ ...launchInput, title: form.title?.trim() || undefined, ...taskGoalPreview(goal), brief: form.brief,
+                  details: form.details, reviewItems: reviewItems.filter(item => item.text.trim()) }} />}
+            </div>
+          </details>
         </div>
         <div className="composer-options">
           <Field label={tr('tasks.taskTypeOptional')} detail={taskTypeDefinition(type)?.hint ?? ''}><select value={type} onChange={event => setType(event.target.value)}>
@@ -295,19 +371,17 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
               <option value="">{tr('tasks.manualReview')}</option><option value="changes">{tr('tasks.checkFileChanges')}</option><option value="test">{tr('tasks.runProjectTests')}</option>
             </select></Field>}
           </div></details>
-          {(hasGuide || stages.some(stage => stage.api) || (!!template && !!resources.length)) &&
-            <ContextScope project={project} iteration={iteration} resources={resources} stages={stages} task={{ ...form, ...execution }}
-            edit={value => setForm(current => ({ ...current, ...value }))} />}
-          <p className="caption">{contextNote}</p>
           {!run && <div className="composer-diagnostics">
-            <DraftContextPreview key={execution.templateId ?? ''} template={template} hasImages={!!goal.images.length} quiet
-              input={{ ...launchInput, title: form.title?.trim() || undefined, ...taskGoalPreview(goal), brief: form.brief,
-                details: form.details, reviewItems: reviewItems.filter(item => item.text.trim()) }} />
-            <LaunchCheck key={JSON.stringify([launchInput, goal.text.slice(0, 4000)])} path="/runs/launch-check" quiet input={{ ...launchInput, goal: goal.text.trim().slice(0, 4000) || undefined }} />
+            <LaunchCheck path="/runs/launch-check" quiet input={{ ...launchInput, goal: goal.text.trim().slice(0, 4000) || undefined }}
+              actions={<LaunchSettingsLinks projectId={project.id} templateId={template?.id} />} />
           </div>}
           {showLaunchSettings && <LaunchSettingsLinks projectId={project.id} templateId={template?.id} />}
         </div>
       </div>
     </EditForm>
   </Dialog>
+  {editingResource && <ResourceEditor key={editingResource.id || editingResource.iterationId || 'project-new'} value={editingResource} project={project}
+    resources={taskElements(catalog.resources, project.id, iteration?.id)} catalog={catalog} refresh={refresh}
+    close={() => setEditingResource(undefined)} />}
+  </>
 }

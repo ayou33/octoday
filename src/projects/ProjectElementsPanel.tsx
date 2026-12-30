@@ -3,7 +3,8 @@ import { tr } from '../i18n/index.ts'
 import type { RefObject } from 'react'
 import { BookOpen, ChevronDown, ChevronUp, FolderOpen, Link2, Plus } from 'lucide-react'
 import type { Iteration, Project, Resource } from '../../shared/contracts.ts'
-import { factNote, retired } from '../../shared/facts.ts'
+import { retired } from '../../shared/facts.ts'
+import { factNoteText } from '../i18n/labels.ts'
 import { ExternalLink } from '../components/ui.tsx'
 import { ItemActions, remove } from '../components/config.tsx'
 import { ResourceHealth } from './ResourceOrganization.tsx'
@@ -46,7 +47,7 @@ export function ProjectElementsPanel({
           {[item.module, item.tags?.join('、'), item.relatedIds?.length ? item.relatedIds.length + ' ' + tr('projects.links') : '', item.factKey].filter(Boolean).join(' · ')}
         </small> : null}
         {(item.factStatus || item.critical) && <small className={factWarnings.has(item.id) ? 'scope-conflict' : 'caption'}>
-          {[item.critical && !retired(factItems.get(item.id) ?? item) && tr('projects.keyResource'), factNote(factItems.get(item.id) ?? item, factWarnings)].filter(Boolean).join(' · ')}
+          {[item.critical && !retired(factItems.get(item.id) ?? item) && tr('projects.keyResource'), factNoteText(factItems.get(item.id) ?? item, factWarnings)].filter(Boolean).join(' · ')}
         </small>}
         <div className="element-card-value muted">{item.kind === 'url' ? <ExternalLink href={item.value}>{item.value}</ExternalLink> : item.value}</div>
         <div className="element-card-footer">

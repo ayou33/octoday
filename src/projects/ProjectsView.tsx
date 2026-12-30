@@ -1,19 +1,17 @@
 import { CollaborationSettingsButton, CollaborationStatusChip, IterationCollaboration, IterationPanelTabs, IterationRequests, iterationPanelTab, useIterationCollaboration } from '../Collaboration.tsx'
-import { factLabels, factDescriptions, elementTypeHints, projectFields, planStatusLabels, categoryGroups, categoryLabels } from '../i18n/labels.ts'
+import { projectFields, planStatusLabels } from '../i18n/labels.ts'
 import { tr } from '../i18n/index.ts'
 import { TaskQuality } from '../experiences/TaskQuality.tsx'
-import { ResourceFields } from './ResourceOrganization.tsx'
-import { effectiveFacts, factStatuses, factConflicts, retired } from '../../shared/facts.ts'
-import { indexLine, resourceIndex } from '../../shared/resource-index.ts'
+import { effectiveFacts, factConflicts } from '../../shared/facts.ts'
 import { ProjectActions } from './ProjectActions.tsx'
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
-import { Archive, ArrowRight, ChevronDown, Folder, FolderOpen, Inbox, KeyRound, Milestone, Pencil, Plus } from 'lucide-react'
+import { Archive, ArrowRight, ChevronDown, Folder, FolderOpen, Inbox, Milestone, Pencil, Plus } from 'lucide-react'
 import { ProjectIcon } from './ProjectIcon.tsx'
 import { ProjectIconField, projectIconPayload } from './ProjectIconField.tsx'
 import type { ProjectIconDraft } from './ProjectIconField.tsx'
 import { normalizeProjectEmoji } from '../../shared/project-icons.ts'
-import { elementTypeGroups, taskElements } from '../../shared/context.ts'
-import type { Account, Iteration, IterationAction, Project, ProjectAction, ProjectHistoryAccess, RecentProjectTasks, Resource, RunGroup } from '../../shared/contracts.ts'
+import { taskElements } from '../../shared/context.ts'
+import type { Iteration, IterationAction, Project, ProjectAction, ProjectHistoryAccess, RecentProjectTasks, Resource, RunGroup } from '../../shared/contracts.ts'
 import { localPlanDate, planPostponementNoteMax, planStatuses } from '../../shared/plans.ts'
 import type { PlanStatus, ScheduledTaskBrief } from '../../shared/plans.ts'
 import type { TaskAttention } from '../../shared/task-review.ts'
@@ -23,20 +21,18 @@ import { DeliveryShortcuts } from '../plans/DeliveryShortcuts.tsx'
 import { DirectoryPicker } from '../components/DirectoryPicker.tsx'
 import { ScopeSeparator } from '../components/ScopePath.tsx'
 import { ContextScope } from '../tasks/ContextScope.tsx'
-import { blankAccount, httpOrigin, ResourceAccountEditor } from '../config/ResourceAccountEditor.tsx'
 import { Check, CommandFields, Dialog, DisclosureSummary, Empty, ErrorLine, Field, SectionHeading, dateTime, displayTaskType, formatDuration, message } from '../components/ui.tsx'
 import { LatestExecutionStatus, TaskScheduleStatus } from '../tasks/TaskListStatus.tsx'
-import { Editor, blankProject, commandOrNull, filePickerStart, projectNameFromDirectory, remove } from '../components/config.tsx'
+import { Editor, blankProject, commandOrNull, projectNameFromDirectory, remove } from '../components/config.tsx'
 import type { Props } from '../components/config.tsx'
 import { WorkspaceSharingButton } from './WorkspaceSharing.tsx'
 import { AgentGuidePanel } from './AgentGuidePanel.tsx'
 import { IterationSummary, NewTaskActions, ProjectSummary } from './ProjectSummary.tsx'
 import { ProjectOverviewList } from './ProjectOverviewList.tsx'
 import { ProjectElementsPanel } from './ProjectElementsPanel.tsx'
+import { ResourceEditor } from './ResourceEditor.tsx'
 
 const resourceKinds = { url: 'URL', get file() { return tr('projects.localPath') }, get text() { return tr('projects.text') } }
-const builtInCategories = new Set(elementTypeGroups.flatMap(group => group.types))
-const combinedCategories = new Set(['模板（参考）', '模板(参考)'])
 type ArchivedProject = Pick<Project, 'id' | 'name'> & { archivedAt: string }
 
 function DeleteProjectDialog({ project, close, deleted }: {
@@ -81,9 +77,9 @@ function DeleteProjectDialog({ project, close, deleted }: {
   </Dialog>
 }
 
-export function ProjectsView({ catalog, refresh, projectId, projectLanding, iterationId, taskPlanBrief, overviewTasks, attention, focusElements, select, startTask, runs, openRun }: Props & {
+export function ProjectsView({ catalog, refresh, projectId, projectLanding, iterationId, taskPlanBrief, overviewTasks, attention, focusElements, focusResource, select, startTask, runs, openRun }: Props & {
   projectId: string; projectLanding: boolean; iterationId: string; taskPlanBrief: ScheduledTaskBrief[]; overviewTasks: RecentProjectTasks; attention?: TaskAttention[]
-  focusElements: boolean; select: (id: string, iterationId?: string) => void
+  focusElements: boolean; focusResource?: string; select: (id: string, iterationId?: string) => void
   startTask: (project: Project, iteration?: Iteration, firstReadOnly?: boolean) => void; runs: RunGroup[]; openRun: (id: string) => void
 }) {
   const [projectEdit, setProjectEdit] = useState<Project | null>(null)
@@ -99,11 +95,9 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
   const [projectError, setProjectError] = useState('')
   const [projectToDelete, setProjectToDelete] = useState<ArchivedProject>()
   const [resourceEdit, setResourceEdit] = useState<Resource | null>(null)
-  const [pickingPath, setPickingPath] = useState(false)
-  const [customCategory, setCustomCategory] = useState(false)
-  const [resourceAccount, setResourceAccount] = useState<Account | null>(null)
   const [expandedElements, setExpandedElements] = useState<Record<string, boolean>>({})
   const [navigationOpen, setNavigationOpen] = useState(false)
+  const handledFocusResource = useRef('')
   const elementsContentId = useId()
   const navigationId = useId()
   const project = catalog.projects.find(project => project.id === projectId)
@@ -136,21 +130,32 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
     setExpandedElements(current => current[elementsScope] ? current : { ...current, [elementsScope]: true })
     elementsPanel.current?.scrollIntoView({ block: 'start' })
   }, [focusElements, elementsScope])
+  useEffect(() => {
+    if (!focusResource || !project) return
+    const key = [focusResource, project.id, iteration?.id ?? ''].join(':')
+    if (handledFocusResource.current === key) return
+    const target = catalog.resources.find(resource => resource.id === focusResource && resource.projectId === project.id)
+    if (target) {
+      if ((target.iterationId ?? '') !== (iteration?.id ?? '')) {
+        select(project.id, target.iterationId)
+        return
+      }
+      handledFocusResource.current = key
+      setExpandedElements(current => ({ ...current, [elementsScope]: true }))
+      openElement(target)
+    }
+  }, [focusResource, project?.id, iteration?.id, catalog.resources, elementsScope])
   const resources = catalog.resources.filter(resource => resource.projectId === project?.id && resource.iterationId === iteration?.id)
   const scoped = project ? taskElements(catalog.resources, project.id, iteration?.id) : []
   const effective = effectiveFacts(scoped)
   const factWarnings = factConflicts(effective)
   const factItems = new Map(effective.map(item => [item.id, item]))
-  const customCategories = [...new Set(catalog.resources.map(resource => resource.category))]
-    .filter(category => !builtInCategories.has(category) && !combinedCategories.has(category))
   const recent = runs.flatMap(({ source, runs: [latest], forkCount, planStatus, planEndDate }) => {
     if (frozen || !latest || latest.archivedAt || latest.projectId !== project?.id || (iteration && latest.iterationId !== iteration.id)) return []
     return [{ source, latest, forkCount, planStatus, planEndDate }]
   })
   const fields = projectFields.filter(({ key }) => project?.context?.[key]?.trim())
   function openElement(element: Resource) {
-    setCustomCategory(false)
-    setPickingPath(false)
     setResourceEdit(element)
   }
 
@@ -441,84 +446,6 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
           {resourceEdit.prompt && <Field label={tr('projects.resourceDescription')}><textarea readOnly rows={3} value={resourceEdit.prompt} /></Field>}
         </div>
       </Dialog>}
-    {!frozen && resourceEdit && resourceEdit.projectId === project?.id && resourceEdit.iterationId === iteration?.id && <Editor kind="resources" value={resourceEdit} close={() => setResourceEdit(null)} refresh={refresh} title={resourceEdit.id ? tr('projects.editResource') : tr('projects.addResource')}
-      onSaved={() => setExpandedElements(current => current[elementsScope] ? current : { ...current, [elementsScope]: true })} prepare={() => {
-      if (resourceEdit.kind === 'file' && !resourceEdit.value) throw new Error(tr('projects.chooseALocalFileOrFolder'))
-      const tags = [...new Set(resourceEdit.tags?.map(tag => tag.trim()).filter(Boolean))]
-      return { ...resourceEdit, tags: tags.length ? tags : undefined, module: resourceEdit.module?.trim() || undefined,
-        factKey: resourceEdit.factKey?.trim() || undefined, relatedIds: resourceEdit.relatedIds?.length ? resourceEdit.relatedIds : undefined }
-    }}>
-      <div className="composer-layout">
-        <div className="composer-main">
-          <Field label={tr('projects.resourceName')}><input required value={resourceEdit.name} onChange={event => setResourceEdit({ ...resourceEdit, name: event.target.value })} /></Field>
-          <div className="form-columns"><Field label={tr('projects.resourceType')} detail={!customCategory && Object.hasOwn(elementTypeHints, resourceEdit.category) ? elementTypeHints[resourceEdit.category] ?? '' : undefined}><select value={customCategory ? '' : resourceEdit.category} onChange={event => {
-            setCustomCategory(!event.target.value)
-            setResourceEdit({ ...resourceEdit, category: event.target.value })
-          }}>
-            {elementTypeGroups.map((group, index) => <optgroup key={group.label} label={tr(categoryGroups[index])}>
-              {group.types.map(value => <option key={value} value={value}>{categoryLabels[value]}</option>)}</optgroup>)}
-            {combinedCategories.has(resourceEdit.category) && <option value={resourceEdit.category}>{resourceEdit.category} {tr('projects.originalType')}</option>}
-            {customCategories.length > 0 && <optgroup label={tr('projects.addedTypes')}>{customCategories.map(value => <option key={value} value={value}>{value}</option>)}</optgroup>}
-            <option value="">{tr('projects.customType')}</option>
-          </select></Field>
-            <Field label={tr('projects.source')}><select value={resourceEdit.kind} onChange={event => setResourceEdit({ ...resourceEdit, kind: event.target.value as Resource['kind'], factStatus: undefined, factKey: undefined, replacesId: undefined, fetch: false, accountId: '', value: '' })}>
-              {Object.entries(resourceKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select></Field></div>
-          {customCategory && <Field label={tr('projects.customResourceType')}><input required maxLength={150} value={resourceEdit.category} onChange={event => setResourceEdit({ ...resourceEdit, category: event.target.value })} /></Field>}
-          {resourceEdit.kind === 'file' ? <div className="field"><label className="directory-label" htmlFor="resource-path">{tr('projects.localPath')}</label>
-            <div className="directory-address"><input id="resource-path" className="mono" readOnly value={resourceEdit.value} placeholder={tr('projects.chooseAFileOrFolder')} />
-              <button type="button" className="button" onClick={() => setPickingPath(true)}><FolderOpen size={15} />{tr('projects.browsePath')}</button></div>
-          </div> : <Field label={resourceKinds[resourceEdit.kind]}>
-            {resourceEdit.kind === 'text' ? <textarea required rows={4} value={resourceEdit.value} onChange={event => setResourceEdit({ ...resourceEdit, value: event.target.value })} /> :
-              <input required className="mono" type="url" placeholder="https://…" value={resourceEdit.value} onChange={event => setResourceEdit({ ...resourceEdit, value: event.target.value })} />}
-          </Field>}
-          {resourceEdit.kind === 'text' && resourceEdit.value.trim() && <details className="optional-fields">
-            <summary>{tr('projects.sourceIndexAutomatic')}</summary>
-            <p className="caption">{tr('projects.upTo12EntriesExtractedFrom')}</p>
-            {resourceIndex(resourceEdit.value).slice(0, 12).map(entry => <p key={entry.line}>{indexLine(entry)}</p>)}
-          </details>}
-          {resourceEdit.kind === 'url' && <Check checked={resourceEdit.fetch} onChange={fetch => setResourceEdit({ ...resourceEdit, fetch })}
-            detail={tr('projects.onlyTheLinkIsIncludedBy')}>{resourceEdit.accountId ? tr('projects.authenticatedRead') : tr('projects.readContentAtTaskStart')}</Check>}
-          {resourceEdit.fetch && <>
-            <Field label={tr('projects.httpAccount')}><select value={resourceEdit.accountId} onChange={event => setResourceEdit({ ...resourceEdit, accountId: event.target.value })}>
-              <option value="">{tr('projects.noAccountRequired')}</option>{catalog.accounts.map(account => <option key={account.id} value={account.id}>{account.name} · {account.origin}</option>)}
-            </select></Field>
-            <button type="button" className="button" disabled={!httpOrigin(resourceEdit.value)} onClick={() => setResourceAccount({ ...blankAccount,
-              origin: httpOrigin(resourceEdit.value), webLogin: { login: '', submit: '', target: resourceEdit.value, marker: '' }, type: 'basic', credentialSource: 'saved' })}><KeyRound size={15} />{tr('projects.saveLoginDetailsForThisResource')}</button>
-          </>}
-          <Field label={resourceEdit.factStatus ? tr('projects.sourceAndScope') : tr('projects.resourceDescription')} detail={resourceEdit.factStatus ? tr('projects.factSourceHint') : tr('projects.optionalTellTheAgentWhatTo')}><textarea rows={3} value={resourceEdit.prompt} onChange={event => setResourceEdit({ ...resourceEdit, prompt: event.target.value })} /></Field>
-        </div>
-        <div className="composer-options">
-          {!retired(resourceEdit) && <Check checked={!!resourceEdit.critical} onChange={value => setResourceEdit({ ...resourceEdit, critical: value || undefined })}
-            detail={tr('projects.checkTheExecutionRecordToSee')}>{tr('projects.keyResource')}</Check>}
-          {resourceEdit.kind === 'text' && <Field label={tr('projects.requirementStatus')} detail={factDescriptions[resourceEdit.factStatus ?? 'ordinary']}>
-            <select value={resourceEdit.factStatus ?? ''} onChange={event => setResourceEdit({ ...resourceEdit,
-              replacesId: event.target.value === 'confirmed' ? resourceEdit.replacesId : undefined,
-              factKey: event.target.value ? resourceEdit.factKey : undefined,
-              factStatus: (event.target.value || undefined) as Resource['factStatus'] })}>
-              <option value="">{tr('projects.standardResource')}</option>
-              {factStatuses.map(status => <option key={status} value={status}>{factLabels[status]}</option>)}
-            </select>
-          </Field>}
-          <ResourceFields item={resourceEdit} resources={scoped} change={setResourceEdit} />
-          <Field label={tr('projects.apiDelivery')} detail={tr('projects.filesAreReadOnDemandOnly')}>
-            <select value={resourceEdit.apiShare ?? 'auto'} onChange={event => setResourceEdit({ ...resourceEdit,
-              apiShare: event.target.value as Resource['apiShare'] })}>
-              <option value="auto">{tr('projects.automaticBySource')}</option><option value="on-demand">{tr('projects.onDemandOnly')}</option><option value="excluded">{tr('projects.excludeSensitiveResource')}</option>
-            </select>
-          </Field>
-        </div>
-      </div>
-    </Editor>}
-    {pickingPath && project && resourceEdit?.kind === 'file' && resourceEdit.projectId === project.id && resourceEdit.iterationId === iteration?.id && <DirectoryPicker
-      fileMode allowFolder title={tr('projects.chooseResourcePath')} projectDirectory={project.directory}
-      initial={filePickerStart(project.directory, resourceEdit.value)} close={() => setPickingPath(false)} select={value => {
-        setResourceEdit(current => current && { ...current, value })
-        setPickingPath(false)
-      }} />}
-    {resourceAccount && <ResourceAccountEditor account={resourceAccount} close={() => setResourceAccount(null)} lockOrigin onSaved={async account => {
-      await refresh()
-      setResourceEdit(current => current && { ...current, accountId: account.id })
-    }} />}
+    {!frozen && resourceEdit && resourceEdit.projectId === project?.id && (resourceEdit.iterationId ?? '') === (iteration?.id ?? '') && <ResourceEditor key={resourceEdit.id || 'new'} value={resourceEdit} project={project} resources={scoped} catalog={catalog} refresh={refresh} close={() => setResourceEdit(null)} onSaved={() => setExpandedElements(current => current[elementsScope] ? current : { ...current, [elementsScope]: true })} />}
   </>
 }

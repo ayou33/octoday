@@ -1,31 +1,37 @@
 import { tr, currentLocale } from '../i18n/index.ts'
 import { promptContextLabels } from '../i18n/labels.ts'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import type { DraftPreview } from '../../shared/prompt-context.ts'
 import type { Dispatch, Template } from '../../shared/contracts.ts'
 import { request } from '../api.ts'
 import { DisclosureSummary, ErrorLine, FoldChevron, message } from '../components/ui.tsx'
 
+type PreviewState = { key: string; result?: DraftPreview; error?: string; checking?: boolean }
+
 export function DraftContextPreview({ input, template, hasImages, quiet }: { input: Dispatch; template?: Template; hasImages: boolean; quiet?: boolean }) {
   const stages = template ? template.stages.flatMap((stage, index) => stage.kind === 'agent' || stage.analyzeTest
     ? [{ index, name: stage.name }] : []) : [{ index: 0, name: tr('run.taskExecution') }]
   const [selection, setSelection] = useState<number>()
-  const [state, setState] = useState<{ key: string; result?: DraftPreview; error?: string }>()
+  const [state, setState] = useState<PreviewState>()
   const stage = stages.find(item => item.index === selection)?.index ?? stages[0]?.index
   const body = { ...input, stage }
   const key = JSON.stringify(body)
+  const latestKey = useRef(key)
+  latestKey.current = key
   const current = state?.key === key ? state : undefined
   const result = current?.result
-  const busy = !!current && !current.result && !current.error
+  const busy = !!current?.checking
   async function preview() {
-    const pending = { key }
-    setState(pending)
+    const requestKey = key
+    setState(previous => ({ key: requestKey, checking: true, result: previous?.key === requestKey ? previous.result : undefined }))
     try {
       const result = await request<DraftPreview>('/runs/context-preview', 'POST', body, AbortSignal.timeout(25_000))
-      setState(previous => previous === pending ? { key, result } : previous)
+      if (latestKey.current !== requestKey) return
+      setState(previous => previous?.key === requestKey && previous.checking ? { key: requestKey, result } : previous)
     } catch (error) {
-      setState(previous => previous === pending ? { key, error: message(error) } : previous)
+      if (latestKey.current !== requestKey) return
+      setState(previous => previous?.key === requestKey && previous.checking ? { key: requestKey, result: previous.result, error: message(error) } : previous)
     }
   }
   if (!stages.length) return null
@@ -37,12 +43,12 @@ export function DraftContextPreview({ input, template, hasImages, quiet }: { inp
   const missing = result?.items.filter(item => item.status === 'unavailable').length
   return <details className={`optional-fields${quiet ? ' optional-fields--quiet' : ''}`}>
     <DisclosureSummary>{tr('tasks.contextPreview')}</DisclosureSummary>
-    <div className="optional-body">
-      <div className="action-row">
+    <div className="optional-body" aria-busy={busy || undefined}>
+      <div className="action-row task-preview-actions">
         {template && <select aria-label={tr('tasks.previewStage')} value={stage} onChange={event => setSelection(Number(event.target.value))}>
           {stages.map(item => <option key={item.index} value={item.index}>{item.index + 1} · {item.name}</option>)}
         </select>}
-        <button className="button compact" type="button" disabled={busy || (!input.goal && !hasImages)} onClick={() => void preview()}>
+        <button className="button compact" type="button" disabled={busy || (!input.goal && !hasImages)} aria-busy={busy || undefined} onClick={() => void preview()}>
           {busy ? tr('tasks.previewing') : result ? tr('tasks.refreshPreview') : tr('tasks.previewCurrentStage')}
         </button>
       </div>

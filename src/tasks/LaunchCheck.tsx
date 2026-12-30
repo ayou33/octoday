@@ -1,7 +1,8 @@
 import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { approvalLabels } from '../i18n/labels.ts'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import type { LaunchCheckResult } from '../../shared/contracts.ts'
 
 import { request } from '../api.ts'
@@ -18,33 +19,59 @@ export function LaunchSettingsLinks({ projectId, templateId }: { projectId: stri
   </div>
 }
 
-export function LaunchCheck({ path, input, quiet }: { path: string; input?: object; quiet?: boolean }) {
-  const [result, setResult] = useState<LaunchCheckResult>()
-  const [error, setError] = useState('')
-  const [checking, setChecking] = useState(false)
+type LaunchCheckState = { key: string; checking?: boolean; result?: LaunchCheckResult; error?: string }
+
+export function LaunchCheck({ path, input, quiet, actions }: { path: string; input?: object; quiet?: boolean; actions?: ReactNode }) {
+  const key = JSON.stringify(input ?? {})
+  const [state, setState] = useState<LaunchCheckState>()
+  const latestKey = useRef(key)
+  latestKey.current = key
+  const current = state?.key === key ? state : undefined
+  const checking = !!current?.checking
+  const result = current?.result
+  const error = current?.error ?? ''
 
   async function check() {
-    setChecking(true)
-    setError('')
-    setResult(undefined)
-    try { setResult(await request<LaunchCheckResult>(path, 'POST', input, AbortSignal.timeout(45_000))) }
-    catch (error) { setError(message(error)) }
-    finally { setChecking(false) }
+    const requestKey = key
+    setState(previous => ({ key: requestKey, checking: true, result: previous?.key === requestKey ? previous.result : undefined }))
+    try {
+      const result = await request<LaunchCheckResult>(path, 'POST', input, AbortSignal.timeout(45_000))
+      if (latestKey.current !== requestKey) return
+      setState(previous => previous?.key === requestKey && previous.checking ? { key: requestKey, result } : previous)
+    } catch (error) {
+      if (latestKey.current !== requestKey) return
+      setState(previous => previous?.key === requestKey && previous.checking
+        ? { key: requestKey, result: previous.result, error: message(error) } : previous)
+    }
   }
 
+  const blockers = result?.blockers ?? []
+  const warnings = result?.warnings ?? []
+  const summary = checking ? tr('tasks.launchChecking')
+    : error ? tr('tasks.launchFailed')
+      : blockers.length ? tr('tasks.blockedCount', { count: blockers.length })
+        : warnings.length ? tr('tasks.launchWarningCount', { count: warnings.length })
+          : result ? tr('tasks.launchReady') : ''
+
   return <details className={`optional-fields${quiet ? ' optional-fields--quiet' : ''}`}>
-    <DisclosureSummary>{tr('tasks.preflightChecks')}{result?.blockers?.length ? tr('tasks.blockedCount', { count: result.blockers.length })
-      : result?.warnings.length ? tr('tasks.reviewCount', { count: result.warnings.length }) : ''}</DisclosureSummary>
+    <DisclosureSummary>{tr('tasks.preflightChecks')}{summary}</DisclosureSummary>
     <div className="optional-body">
       <p className="caption">{tr('tasks.preflightHint')}</p>
       <div className="action-row">
-        <button type="button" className="button compact" disabled={checking} onClick={() => void check()}>
-          {checking ? tr('config.checkingProgress') : result ? tr('tasks.checkAgain') : tr('tasks.checkSettings')}
+        <button type="button" className="button compact" disabled={checking} aria-busy={checking || undefined} onClick={() => void check()}>
+          {checking ? tr('config.checkingProgress') : result || error ? tr('tasks.checkAgain') : tr('tasks.checkSettings')}
         </button>
       </div>
       <ErrorLine text={error} />
-      {result && <div className="launch-check-result" aria-live="polite">
+      {result && <div className="launch-check-result" aria-live="polite" aria-busy={checking || undefined}>
         <p className="mono path">{result.directory}</p>
+        {!!blockers.length && <div className="error-line" role="alert"><ul>{blockers.map(blocker => <li key={serverMessage(blocker)}>{serverMessage(blocker)}</li>)}</ul></div>}
+        {!!blockers.length && actions}
+        {!!warnings.length && <div className="task-execution-warning launch-check-warnings" role="status">
+          <strong>{tr('tasks.launchWarningsTitle')}</strong>
+          <ul>{warnings.map(warning => <li key={serverMessage(warning)}>{serverMessage(warning)}</li>)}</ul>
+        </div>}
+        {!blockers.length && !warnings.length && <p className="caption" role="status">{tr('tasks.launchReadyDetail')}</p>}
         {!!result.guidance?.length && <div className="knowledge-item">
           <strong>{tr('tasks.suggestionsForSimilarTasks')}</strong>
           {result.guidance.map(note => <p key={note}>{note}</p>)}
@@ -56,8 +83,6 @@ export function LaunchCheck({ path, input, quiet }: { path: string; input?: obje
           {stage.apiScope && <p className="caption">{tr('tasks.resourcesInitial')} {stage.apiScope.automatic} {tr('tasks.onDemandCount')} {stage.apiScope.onDemand} {tr('tasks.excludedCount')} {stage.apiScope.excluded}</p>}
           {stage.test && <p className="mono path">{stage.test}</p>}
         </li>)}</ul>
-        {!!result.blockers?.length && <div className="error-line" role="alert"><ul>{result.blockers.map(blocker => <li key={serverMessage(blocker)}>{serverMessage(blocker)}</li>)}</ul></div>}
-        {!!result.warnings.length && <div className="error-line" role="alert"><ul>{result.warnings.map(warning => <li key={serverMessage(warning)}>{serverMessage(warning)}</li>)}</ul></div>}
         {!!result.checked.length && <p>{tr('tasks.checked')} {result.checked.join('、')}</p>}
         {result.skipped > 0 && <p className="caption">{tr('experiences.another')} {result.skipped} {tr('tasks.fileOrOnlineResourcesUnchecked')}</p>}
       </div>}

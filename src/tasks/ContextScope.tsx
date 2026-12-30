@@ -1,6 +1,6 @@
 import { tr } from '../i18n/index.ts'
-import { agentGuideModeLabels } from '../i18n/labels.ts'
-import { effectiveFacts, factConflicts, factNote, retired } from '../../shared/facts.ts'
+import { agentGuideModeLabels, factNoteText, resourceIssueText } from '../i18n/labels.ts'
+import { effectiveFacts, factConflicts, resourceIssues, retired } from '../../shared/facts.ts'
 import { agentGuides, apiGuideSourceRestricted, resourceUse, sharedGuideScope } from '../../shared/agent-guides.ts'
 import type { ReactNode } from 'react'
 import type { Dispatch, Iteration, Project, Resource, Stage } from '../../shared/contracts.ts'
@@ -11,9 +11,10 @@ type ScopeStage = Pick<Stage, 'name' | 'allResources' | 'resourceIds'> & { api: 
 type ScopeTask = Pick<Dispatch, 'readOnly' | 'apiFiles' | 'apiExcluded' | 'extraResourceIds'>
 const labels = { get auto() { return tr('tasks.sendInitially') }, get 'on-demand'() { return tr('tasks.onDemand') }, get excluded() { return tr('tasks.excluded') } }
 
-export function ContextScope({ project, iteration, resources, stages, task, edit, actions }: {
+export function ContextScope({ project, iteration, resources, stages, task, edit, actions, onEditResource, editableResource, embedded }: {
   project: Project; iteration?: Iteration; resources: Resource[]; stages: ScopeStage[]; task: ScopeTask; edit?: (value: ScopeTask) => void
-  actions?: Partial<Record<'project' | 'iteration', ReactNode>>
+  actions?: Partial<Record<'project' | 'iteration', ReactNode>>; onEditResource?: (resource: Resource) => void
+  editableResource?: (resource: Resource) => boolean; embedded?: boolean
 }) {
   const cloud = stages.some(stage => stage.api)
   const conflicts = resourceConflicts(resources.filter(item => !item.factStatus))
@@ -24,6 +25,7 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
     resourceUse(item, stage.api ? apiScope : scope, stage, task) === 'included' &&
       (!stage.api || sharing(item, task, stage) === 'auto')).map(item => [item.id, item]))]))
   const guides = agentGuides(scope)
+  const issues = new Set(resourceIssues(resources).filter(issue => issue.code !== 'missing_classification').map(issue => issue.item.id))
   const groups = [
     { level: 'project', title: iteration ? tr('tasks.inheritedFromProject') : tr('projects.projectResources'), resources: resources.filter(resource => !resource.iterationId) },
     { level: 'iteration', title: tr('tasks.iterationResources'), resources: resources.filter(resource => resource.iterationId) },
@@ -33,12 +35,7 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
     guide: guides.find(item => item.level === group.level),
     action: actions?.[group.level],
   })).filter(group => group.guide || group.resources.length || group.action)
-  return <details className="event-item">
-    <summary>
-      <span>{cloud ? tr('tasks.providerApiContext') : tr('tasks.resourceSourcesAndStages')} · {resources.length + guides.length} {tr('experiences.items')}</span>
-      <FoldChevron />
-    </summary>
-    <div className="scope-body">
+  const scopeBody = <div className="scope-body">
       {cloud && <p className="caption">{tr('tasks.apiStagesReceiveTheGoalContext')}</p>}
       {cloud && edit && !task.readOnly && project.apiFiles !== false && <Check checked={usesProjectFiles(project, task)}
         onChange={value => edit({ ...task, apiFiles: value })}>{tr('tasks.allowApiWorkspaceAccessAndEdits')}</Check>}
@@ -79,8 +76,12 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
                     {keyResource && <span className="scope-tag scope-tag--key">{tr('projects.keyResource')}</span>}
                   </span>}
                 </div>
-                {resource.factStatus && <p className={facts.has(resource.id) ? 'scope-note scope-conflict' : 'scope-note'}>{factNote(resource, facts)}</p>}
+                {resource.factStatus && <p className={facts.has(resource.id) ? 'scope-note scope-conflict' : 'scope-note'}>{factNoteText(resource, facts)}</p>}
                 {conflicts.has(resource.id) && <p className="scope-note scope-conflict">{tr('tasks.resourcesShareANameButDiffer')}</p>}
+                {onEditResource && (editableResource?.(resource) ?? true) && <div className="scope-resource-actions">
+                  <button type="button" className={`button compact${issues.has(resource.id) ? ' scope-issue-action' : ''}`}
+                    onClick={() => onEditResource(resource)}>{issues.has(resource.id) ? tr('tasks.reviewSource') : tr('tasks.editSource')}</button>
+                </div>}
               </td>
               <td>{included.map((stage, index) => {
                 const onDemand = use(stage) === 'on-demand'
@@ -113,5 +114,15 @@ export function ContextScope({ project, iteration, resources, stages, task, edit
         </tbody>)}
       </table></div>}
     </div>
+  if (embedded) return <div className="scope-embedded">
+    <strong className="scope-embedded-title">{cloud ? tr('tasks.providerApiContext') : tr('tasks.resourceSourcesAndStages')} · {resources.length + guides.length} {tr('experiences.items')}</strong>
+    {scopeBody}
+  </div>
+  return <details className="event-item">
+    <summary>
+      <span>{cloud ? tr('tasks.providerApiContext') : tr('tasks.resourceSourcesAndStages')} · {resources.length + guides.length} {tr('experiences.items')}</span>
+      <FoldChevron />
+    </summary>
+    {scopeBody}
   </details>
 }

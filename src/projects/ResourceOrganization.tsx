@@ -2,7 +2,8 @@ import { responseError } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import type { Resource } from '../../shared/contracts.ts'
-import { effectiveFacts, factConflicts, linkError, resourceIssues, retired } from '../../shared/facts.ts'
+import { effectiveFacts, factConflicts, linkIssue, resourceIssues, retired } from '../../shared/facts.ts'
+import { resourceIssueText } from '../i18n/labels.ts'
 import type { QualityReport } from '../../shared/task-quality.ts'
 import { request, read } from '../api.ts'
 import { Check, DisclosureSummary, Field } from '../components/ui.tsx'
@@ -17,7 +18,8 @@ export function ResourceFields({ item, resources, change }: {
   const others = resources.filter(other => other.id !== item.id)
   const candidates = others.filter(other => other.factStatus && !retired(other))
   const linked = item.relatedIds ?? []
-  const error = linkError(item, resources)
+  const link = linkIssue(item, resources)
+  const error = link && resourceIssueText({ item, ...link, severity: 'actionable' })
   const conflicts = item.factStatus && factConflicts(effectiveFacts([...others, item]))
   const options = others.slice().sort((a, b) => Number(!!item.module && b.module === item.module) - Number(!!item.module && a.module === item.module))
   return <>
@@ -112,8 +114,8 @@ export function ResourceHealth({ resources, frozen, iterationId }: { resources: 
       {open && <span className="chip">{issues.length ? issues.length + ' ' + tr('projects.suggestions') : tr('projects.noIssuesFound')}</span>}
     </DisclosureSummary>
     {open && <div className="resource-health-body">
-      {!!issues.length && <ul>{issues.map(({ item, message }) => <li key={item.id + message}>
-        <strong>{iterationId ? label(item) : item.name}</strong><span>{message}</span>
+      {!!issues.length && <ul>{issues.map(issue => <li key={issue.item.id + issue.code + (issue.params?.name ?? '')}>
+        <strong>{iterationId ? label(issue.item) : issue.item.name}</strong><span>{resourceIssueText(issue)}</span>
       </li>)}</ul>}
       {!!checkable.length && <>
         {checkable.some(item => item.kind === 'url') && <p>{tr('projects.onlineContentIsAccessedOnlyWhen')}</p>}

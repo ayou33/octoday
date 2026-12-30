@@ -144,7 +144,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   }, [focusStage, focusAttempt, focusTurn, evidenceStage, evidenceAttempt, evidence?.path])
   useEffect(() => {
     if (executionFocus) {
-      setTab(executionFocus === 'files' || executionFocus === 'test' || executionFocus === 'tools' || executionFocus === 'native' ? executionFocus : 'timeline')
+      setTab(executionFocus === 'context' || executionFocus === 'files' || executionFocus === 'test' || executionFocus === 'tools' || executionFocus === 'native' ? executionFocus : 'timeline')
     } else {
       setTab(focusTurn || focusOverview ? 'overview' : null)
     }
@@ -184,14 +184,22 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
   const revision = run?.revision
   useEffect(() => {
     if (!editable) { setDifference(undefined); return }
-    return pollVisible(async signal => {
+    let disposed = false
+    let sequence = 0
+    const stop = pollVisible(async signal => {
+      const current = ++sequence
       try {
         const value = await read<ContextDifference>(`/runs/${id}/context-difference`, signal)
-        if (!signal.aborted) setDifference(value)
+        if (!disposed && !signal.aborted && current === sequence) setDifference(value)
       } catch (error) {
-        if (!signal.aborted) setDifference({ changes: [], unavailable: message(error) })
+        if (!disposed && !signal.aborted && current === sequence) setDifference({ changes: [], unavailable: message(error) })
       }
     }, 0, 5000, ['catalog', 'experiences', 'runs'])
+    return () => {
+      disposed = true
+      sequence++
+      stop()
+    }
   }, [editable, id, revision])
   const stageIndex = stageOverride ?? run?.stageIndex ?? 0
   const attempt = attemptOverride ?? (run?.status === 'queued' && stageIndex === run.stageIndex ? 0 : run?.attempts[stageIndex]?.length ?? 0)

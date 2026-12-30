@@ -21,6 +21,7 @@ import { ContextScope } from '../tasks/ContextScope.tsx'
 import { HandoffSummary } from './Transcript.tsx'
 import { AppliedExperiences } from './RunExperiences.tsx'
 import { PromptContext } from './PromptContext.tsx'
+import { ContextDifferenceView } from './ContextDifferenceView.tsx'
 
 function formatPages(pages: number[]) {
   return new Intl.ListFormat(currentLocale().locale, { style: 'narrow', type: 'conjunction' }).format(pages.map(String))
@@ -68,18 +69,7 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
           iteration: run.iteration ? <a href={`${projectRoute}/iterations/${encodeURIComponent(run.iteration.id)}?section=elements`}>{tr('run.openIterationResources')}</a> : undefined,
         }}
         stages={run.stages.filter(stage => stage.engine).map(stage => ({ ...stage, api: isApiExecutor(stage.engine!) }))} />}
-      {difference?.unavailable && <p className="caption">{difference.unavailable}</p>}
-    {!!difference?.changes.length && <details className="event-item" open><summary>{tr('run.contextChangedSinceSaving')} {difference.changes.length} {tr('experiences.items')}<FoldChevron /></summary>
-      <div className="scope-body"><p className="caption">{tr('run.theLatestContextWillBeUsed')}</p>
-        {difference.changes.map(({ kind, label, before, after }, index) => <details className="resource-detail" key={index}>
-        <summary>{{ added: tr('run.added'), removed: tr('config.remove'), updated: tr('run.update') }[kind]} · {label}<FoldChevron /></summary>
-        <div className="form-columns">
-          {before && <div><span className="caption">{tr('run.whenSaved')}</span><pre>{before}</pre></div>}
-          {after && <div><span className="caption">{tr('run.current')}</span><pre>{after}</pre></div>}
-        </div>
-      </details>)}
-        {run.stages.some(stage => stage.promptOverride) && <p className="caption">{tr('run.customPromptWarning')}</p>}</div>
-    </details>}
+      <ContextDifferenceView difference={difference} open customPrompt={run.stages.some(stage => stage.promptOverride)} />
     {run.savedContext && <details className="event-item"><summary>{tr('run.originalContext')}<FoldChevron /></summary><div className="scope-body">
       <p><ScopePath items={[run.savedContext.project.name, run.savedContext.iteration?.name]} /></p>
       <p className="mono path">{run.savedContext.project.directory}</p>

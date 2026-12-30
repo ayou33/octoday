@@ -7,7 +7,8 @@ import { browserLanguage } from '../src/i18n/index.ts'
 import { languages } from '../shared/preferences.ts'
 import { httpErrors } from '../shared/http-errors.ts'
 import { i18n, tr, languageLoaders } from '../src/i18n/index.ts'
-import { instructionDisplayDescription } from '../src/i18n/labels.ts'
+import { factNoteText, instructionDisplayDescription, resourceIssueText } from '../src/i18n/labels.ts'
+import { resourceIssues } from '../shared/facts.ts'
 import { errorKeys } from '../src/i18n/error-keys.ts'
 import { presetAssessInstruction, presetFixInstruction, presetReadyInstruction } from '../shared/instructions.ts'
 
@@ -92,6 +93,39 @@ test('接口错误保留协议原文，支持具名变量、多条校验和嵌�
     assert.equal(serverMessage('来自 CLI 的未知诊断'), '来自 CLI 的未知诊断')
     assert.match(serverMessage(httpErrors.report_placeholder), /{{plans}}/)
     assert.match(serverMessage('请保留 {{title}}'), /{{title}}/)
+  } finally {
+    await i18n.changeLanguage('zh-CN')
+  }
+})
+
+
+test('资料问题和来源状态使用结构化代码并完整切换中英文', async () => {
+  const base = { projectId: 'p', category: '需求', kind: 'text' as const, prompt: '', fetch: false, accountId: '' }
+  const resources = [
+    { ...base, id: 'a', name: '退款规范', value: '相同正文' },
+    { ...base, id: 'b', name: '退款规范副本', value: '相同正文' },
+    { ...base, id: 'c', name: '退款期限', value: '7 天', factStatus: 'confirmed' as const, factKey: 'refund.deadline' },
+    { ...base, id: 'd', name: '退款期限', value: '14 天', factStatus: 'confirmed' as const, factKey: 'refund.deadline' },
+  ]
+  const issues = resourceIssues(resources)
+  const missing = issues.find(issue => issue.code === 'missing_classification')!
+  const duplicate = issues.find(issue => issue.code === 'duplicate_content')!
+  const conflict = issues.find(issue => issue.code === 'fact_conflict')!
+  assert.equal(missing.severity, 'suggestion')
+  assert.equal(duplicate.severity, 'actionable')
+  assert.equal(duplicate.params?.name, '退款规范')
+  assert.match(resourceIssueText(duplicate), /内容或地址相同/)
+  assert.match(resourceIssueText(conflict), /需求事实存在冲突/)
+  assert.match(factNoteText({ ...resources[2], factStatus: 'pending' }, new Set()), /待确认/)
+  assert.match(factNoteText({ ...resources[2], factStatus: 'invalid' }, new Set()), /仅供历史查阅/)
+  await i18n.changeLanguage('en')
+  try {
+    assert.match(resourceIssueText(duplicate), /Same content or address/)
+    assert.match(resourceIssueText(missing), /classification/)
+    assert.match(resourceIssueText(conflict), /Requirement facts conflict/)
+    assert.match(factNoteText({ ...resources[2], factStatus: 'pending' }, new Set()), /not a confirmed requirement/)
+    assert.match(factNoteText({ ...resources[2], factStatus: 'superseded' }, new Set()), /reference only/)
+    assert.doesNotMatch(resourceIssueText(duplicate) + resourceIssueText(missing) + resourceIssueText(conflict), /内容或地址相同|未设置模块|需求事实存在冲突/)
   } finally {
     await i18n.changeLanguage('zh-CN')
   }

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readOnlyBlocker } from '../../shared/read-only.ts'
 import { canEditTask } from '../../shared/contracts.ts'
-import type { ContextDifference, ContextSnapshot, Dispatch, Engine, Project, Run, Stage, StageSnapshot, Template } from '../../shared/contracts.ts'
+import type { ContextDifference, ContextDifferenceSubject, ContextSnapshot, Dispatch, Engine, Project, Run, Stage, StageSnapshot, Template } from '../../shared/contracts.ts'
 import { taskElements, taskTypeLabel } from '../../shared/context.ts'
 import { continuationSession } from '../../shared/continuations.ts'
 import type { Preferences } from '../../shared/preferences.ts'
@@ -160,30 +160,84 @@ export function latestContext(store: Store, run: Run): ContextSnapshot {
 export function contextDifference(store: Store, id: string): ContextDifference {
   const run = requireEditableRun(store, id)
   try {
+    if (!Array.isArray(run.resources) || !Array.isArray(run.stages) || !Array.isArray(run.accounts)) {
+      return { changes: [], incomplete: true }
+    }
     const latest = latestContext(store, run)
-    const entries = (snapshot: ContextSnapshot) => new Map<string, { label: string; value: unknown }>([
-      ['project', { label: '项目背景与配置', value: snapshot.project }],
-      ['iteration', { label: '迭代说明', value: snapshot.iteration }],
-      ...snapshot.resources.map(resource => [`resource:${resource.id}`,
-        { label: `${resource.iterationId ? '迭代' : '项目'}要素 · ${resource.name}`, value: resource }] as const),
-      ...snapshot.accounts.map(account => [`account:${account.id}`, { label: `资料账户 · ${account.name}`, value: account }] as const),
-    ] as const)
-    const before = entries(run)
-    const after = entries(latest)
-    const changes: ContextDifference['changes'] = []
     const display = (value: unknown) => {
       const text = JSON.stringify(value, null, 2)
       return text && (text.length > 2400 ? text.slice(0, 2400) + '\n… 已截取' : text)
     }
-    for (const [id, item] of after) {
-      const prior = before.get(id)
-      if (!prior) changes.push({ label: item.label, kind: 'added', after: display(item.value) })
-      else if (JSON.stringify(prior.value) !== JSON.stringify(item.value)) {
-        changes.push({ label: item.label, kind: 'updated', before: display(prior.value), after: display(item.value) })
-      }
+    const resourceSubject = (resource: ContextSnapshot['resources'][number]): Extract<ContextDifferenceSubject, { type: 'resource' }> =>
+      ({ type: 'resource', level: resource.iterationId ? 'iteration' : 'project', name: resource.name })
+    const resourceLabel = (resource: ContextSnapshot['resources'][number]) =>
+      `${resource.iterationId ? '迭代' : '项目'}要素 · ${resource.name}`
+    const beforeResources = new Map(run.resources.map(resource => [resource.id, resource]))
+    const afterResources = new Map(latest.resources.map(resource => [resource.id, resource]))
+    const changes: ContextDifference['changes'] = []
+    const pushed = new Set<string>()
+    const push = (change: ContextDifference['changes'][number]) => {
+      changes.push(change)
+      if (change.id) pushed.add(change.id)
     }
-    for (const [id, item] of before) if (!after.has(id)) changes.push({ label: item.label, kind: 'removed', before: display(item.value) })
-    return { changes, version: createHash('sha256').update(JSON.stringify(latest)).digest('hex') }
+    for (const resource of run.resources) {
+      const after = afterResources.get(resource.id)
+      if (!after) {
+        // A missing source may have been removed or be outside the current permission scope. Never echo its name or body.
+        push({ id: 'resource:' + resource.id, label: '', kind: 'removed', redacted: true })
+        continue
+      }
+      if (JSON.stringify(resource) === JSON.stringify(after)) continue
+      const scope = resource.iterationId !== after.iterationId
+      const replaced = !!after.replacesId && resource.replacesId !== after.replacesId
+      push({ id: 'resource:' + resource.id, label: resourceLabel(after), subject: resourceSubject(after),
+        kind: scope ? 'scope' : replaced ? 'superseded' : 'updated',
+        before: display(resource), after: display(after),
+        ...(after.replacesId && beforeResources.has(after.replacesId) ? { detail: resourceLabel(beforeResources.get(after.replacesId)!),
+          replaced: resourceSubject(beforeResources.get(after.replacesId)!) } : {}) })
+    }
+    for (const resource of latest.resources) {
+      if (beforeResources.has(resource.id)) continue
+      const replaced = !!resource.replacesId && beforeResources.has(resource.replacesId)
+      push({ id: 'resource:' + resource.id, label: resourceLabel(resource), subject: resourceSubject(resource),
+        kind: replaced ? 'superseded' : 'added', after: display(resource),
+        ...(replaced ? { detail: resourceLabel(beforeResources.get(resource.replacesId!)!),
+          replaced: resourceSubject(beforeResources.get(resource.replacesId!)!) } : {}) })
+    }
+    const groups = (snapshot: ContextSnapshot) => new Map<string, { label: string; subject: ContextDifferenceSubject; value: unknown; kind?: 'scope' }>([
+      ['project', { label: '项目背景与配置', subject: { type: 'project' }, value: snapshot.project }],
+      ...(snapshot.iteration ? [['iteration', { label: '迭代说明', subject: { type: 'iteration' }, value: snapshot.iteration, kind: 'scope' as const }] as const] : []),
+      ...snapshot.stages.map((stage, index) => [`stage:${index}`, { label: `阶段 ${index + 1} · ${stage.name}`,
+        subject: { type: 'stage' as const, index: index + 1, name: stage.name }, value: stage, kind: 'scope' as const }] as const),
+      ...snapshot.accounts.map(account => [`account:${account.id}`, { label: `资料账户 · ${account.name}`,
+        subject: { type: 'account' as const, name: account.name }, value: account }] as const),
+    ])
+    const before = groups(run)
+    const after = groups(latest)
+    const scopeChanged = run.project.id !== latest.project.id || run.iteration?.id !== latest.iteration?.id
+    for (const [entryId, item] of after) {
+      if (pushed.has(entryId)) continue
+      const prior = before.get(entryId)
+      if (!prior) {
+        push({ id: entryId, label: item.label, subject: item.subject, kind: entryId === 'iteration' ? 'scope' : 'added', after: display(item.value) })
+        continue
+      }
+      if (JSON.stringify(prior.value) === JSON.stringify(item.value)) continue
+      let kind: ContextDifference['changes'][number]['kind'] = item.kind ?? 'updated'
+      if (entryId === 'project' && scopeChanged) kind = 'scope'
+      if (entryId.startsWith('stage:')) {
+        const a = prior.value as ContextSnapshot['stages'][number]
+        const b = item.value as ContextSnapshot['stages'][number]
+        kind = a.allResources !== b.allResources || JSON.stringify(a.resourceIds) !== JSON.stringify(b.resourceIds) ? 'scope' : 'updated'
+      }
+      push({ id: entryId, label: item.label, subject: item.subject, kind, before: display(prior.value), after: display(item.value) })
+    }
+    for (const [entryId, item] of before) {
+      if (pushed.has(entryId) || after.has(entryId)) continue
+      push({ id: entryId, label: item.label, subject: item.subject, kind: 'removed', before: display(item.value) })
+    }
+    const partial = [...run.resources, ...latest.resources].some(resource => resource.kind === 'file' || (resource.kind === 'url' && resource.fetch))
+    return { changes, version: createHash('sha256').update(JSON.stringify(latest)).digest('hex'), ...(partial && { partial: true }) }
   } catch (error) {
     if (!(error instanceof HttpError)) throw error
     return { changes: [], unavailable: error.message }

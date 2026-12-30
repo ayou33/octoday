@@ -2,6 +2,7 @@ import { projectFields as projectDefinitions, taskFields as taskDefinitions, tas
 import { presetAssessInstruction, presetFixInstruction, presetReadyInstruction } from '../../shared/instructions.ts'
 import { themeOptions as themes } from '../../shared/preferences.ts'
 import { tr } from './index.ts'
+import type { ResourceIssue } from '../../shared/facts.ts'
 
 export const executionStatusLabels = {
   get saved() { return tr('common.notRun') },
@@ -259,4 +260,27 @@ export function instructionDisplayDescription(item: { name: string; description?
   if (!item.builtin || !Object.hasOwn(builtinInstructionDescriptions, item.name)) return description
   const builtin = builtinInstructionDescriptions[item.name]!
   return description === builtin.original ? builtin.label : description
+}
+
+export function resourceIssueText(issue: ResourceIssue) {
+  switch (issue.code) {
+    case 'link_related_missing': return tr('projects.resourceIssueLinkRelatedMissing')
+    case 'link_cycle': return tr('projects.resourceIssueLinkCycle')
+    case 'link_not_fact': return tr('projects.resourceIssueLinkNotFact')
+    case 'critical_retired': return tr('projects.resourceIssueCriticalRetired')
+    case 'fact_conflict': return tr('projects.resourceIssueFactConflict')
+    case 'missing_classification': return tr('projects.resourceIssueMissingClassification')
+    case 'duplicate_content': return tr('projects.resourceIssueDuplicateContent', { name: issue.params?.name ?? '' })
+    case 'same_name_different_fact': return tr('projects.resourceIssueSameNameDifferentFact')
+    case 'similar_name_different_content': return tr('projects.resourceIssueSimilarNameDifferentContent', { name: issue.params?.name ?? '' })
+  }
+}
+
+export function factNoteText(item: Pick<import('../../shared/contracts.ts').Resource, 'id' | 'factStatus'>, conflicts: Set<string>) {
+  if (!item.factStatus) return ''
+  if (conflicts.has(item.id)) return tr('projects.factNoteConflict')
+  const status = item.factStatus
+  const retired = status === 'superseded' || status === 'invalid'
+  return tr('projects.factNotePrefix', { status: factLabels[status] })
+    + (retired ? tr('projects.factNoteRetiredSuffix') : status === 'pending' ? tr('projects.factNotePendingSuffix') : '')
 }

@@ -16,7 +16,7 @@ export function workspaceConnection(online: boolean) {
 }
 
 export function pollVisible(update: (signal: AbortSignal) => Promise<void>, initialDelay = 0, interval = 5000,
-  topics: readonly WorkspaceTopic[] = ['runs', 'catalog']) {
+  topics: readonly WorkspaceTopic[] = ['runs', 'catalog'], connectedInterval = 60_000) {
   const controller = new AbortController()
   const { signal } = controller
   let timer: number | undefined
@@ -37,7 +37,7 @@ export function pollVisible(update: (signal: AbortSignal) => Promise<void>, init
       await update(signal)
     } finally {
       pending = false
-      schedule(dirty ? 50 : connected ? 60_000 : interval)
+      schedule(dirty ? 50 : connected ? connectedInterval : interval)
     }
   }
 

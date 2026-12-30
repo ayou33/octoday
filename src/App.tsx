@@ -255,7 +255,7 @@ export function App() {
               create:after=>{if(project&&iteration)void newTask(project,iteration,false,after)},
               resume:(parent,goal,source)=>continueTask(parent,undefined,false,{goal,source}),
             }}><ProjectsView catalog={catalog} refresh={refresh} projectId={projectId} projectLanding={!route.id} iterationId={route.iterationId}
-              taskPlanBrief={taskPlanBrief} overviewTasks={overviewTasks} attention={attention.items} focusElements={route.focusElements} select={(id, iterationId) => go('projects', id, iterationId)}
+              taskPlanBrief={taskPlanBrief} overviewTasks={overviewTasks} attention={attention.items} focusElements={route.focusElements} focusResource={route.resourceId} select={(id, iterationId) => go('projects', id, iterationId)}
               startTask={(project, iteration, firstReadOnly) => void newTask(project, iteration, firstReadOnly)} runs={runs} openRun={openRun} /></TaskLauncher.Provider>}
             {route.page === 'plans' && <PlansView key={preferences.dataDirectory} catalog={catalog} openRun={openRun}
               onChange={iterationChanged => {
@@ -299,6 +299,6 @@ export function App() {
       : taskTarget?.firstReadOnly ? <FirstReadOnlyTask project={taskProject} iteration={taskIteration} directory={taskTarget.workspaceDirectory}
         engines={catalog.engines} instructions={effectiveInstructions([...catalog.instructions, ...(catalog.skills ?? [])], taskProject.id)} close={() => setTaskTarget(null)} onStart={taskReady} />
       : <TaskDialog collaborationSource={taskTarget?.source} project={taskProject} iteration={taskIteration} workspaceDirectory={taskTarget?.workspaceDirectory} chooseProjectScope={taskTarget?.chooseProjectScope} run={taskTarget?.edit} catalog={catalog}
-        preferences={preferences} close={() => setTaskTarget(null)} onStart={taskReady} />}</Suspense>}
+        preferences={preferences} refresh={refresh} close={() => setTaskTarget(null)} onStart={taskReady} />}</Suspense>}
   </div>
 }

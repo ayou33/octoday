@@ -1761,3 +1761,19 @@ details.prompt-template-preview pre {
   .collab-facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .collab-option { padding: 10px; }
 }
+.task-context-summary { min-width: 0; border: 1px solid var(--line-soft); border-radius: var(--radius-md); background: var(--surface-inset); }
+.task-context-summary > summary { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 10px; cursor: pointer; list-style: none; }
+.task-context-summary > summary::-webkit-details-marker { display: none; }
+.task-context-summary > summary:focus-visible { outline: 2px solid var(--focus-outline); outline-offset: -2px; border-radius: var(--radius-md); }
+.task-context-summary-text { flex: 1 1 auto; min-width: 0; color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-compact); overflow-wrap: anywhere; }
+.task-context-summary-body { display: grid; gap: 10px; padding: 10px; border-top: 1px solid var(--line-soft); min-width: 0; }
+.task-context-summary-body > .event-item { margin: 0; }
+.scope-issue-list { display: grid; gap: 6px; padding: 9px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); background: var(--surface); }
+.scope-issue-list ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.scope-issue-list li { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: var(--text-sm); line-height: var(--leading-compact); }
+.scope-resource-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.scope-resource-actions .button { min-height: 26px; padding-block: 2px; }
+.scope-resource-actions .scope-issue-action { color: var(--brand-ink); border-color: color-mix(in srgb, var(--brand-500) 38%, var(--line)); background: var(--brand-tint); }
+.scope-embedded { display: grid; gap: 8px; min-width: 0; }
+.scope-embedded-title { color: var(--ink-3); font-size: var(--text-sm); font-weight: var(--weight-title); }
+.scope-embedded > .scope-body { margin: 0; padding: 0; border: 0; }

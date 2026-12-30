@@ -42,6 +42,9 @@ export function readRoute(hash: string) {
   const attentionKind = params.get('kind')
   const evidenceStage = params.get('stage')
   const evidenceAttempt = params.get('attempt')
+  const experienceStatus = params.get('status')
+  const experienceItem = params.get('item')
+  const resourceItem = params.get('resource')
   const tab = params.get('tab')
   return { page: (page && Object.hasOwn(pages, page) ? page : 'projects') as Page,
     id: ['projects', 'runs', 'templates', 'experiences'].includes(page) && validId.test(id ?? '') ? id : '',
@@ -64,7 +67,16 @@ export function readRoute(hash: string) {
     focusRecovery: page === 'runs' && params.has('recover'),
     evidence: page === 'runs' && evidenceStage && evidenceAttempt && /^\d{1,5}$/.test(evidenceStage) && /^[1-9]\d{0,5}$/.test(evidenceAttempt)
       ? { stage: Number(evidenceStage), attempt: Number(evidenceAttempt), path: params.get('path') ?? undefined } : undefined,
-    executionFocus: page === 'runs' ? params.get('execution') ?? undefined : undefined }
+    executionFocus: page === 'runs' ? params.get('execution') ?? undefined : undefined,
+    experienceFilter: page === 'experiences' && experienceStatus && ['pending', 'active', 'dismissed', 'disabled'].includes(experienceStatus)
+      ? experienceStatus as 'pending' | 'active' | 'dismissed' | 'disabled' : undefined,
+    experienceItem: page === 'experiences' && validId.test(experienceItem ?? '') ? experienceItem! : undefined,
+    resourceId: page === 'projects' && validId.test(resourceItem ?? '') ? resourceItem! : undefined }
+}
+
+export function resourceHash(projectId: string, iterationId: string | undefined, resourceId?: string) {
+  const base = pageHash('projects', projectId, iterationId)
+  return resourceId ? `${base}?section=elements&resource=${encodeURIComponent(resourceId)}` : `${base}?section=elements`
 }
 
 export function pageHash(page: Page, id = '', iterationId?: string) {
