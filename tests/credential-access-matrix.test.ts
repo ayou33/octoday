@@ -21,6 +21,10 @@ test('合成审批回放矩阵：普通工程命令不误伤，受限与机密�
     { name: '示例环境文件', command: 'cat .env.sample', expected: 'ordinary' },
     { name: '合法 context header 拼装', command: 'curl -H "Authorization: Bearer $OCTODAY_CONTEXT_TOKEN" http://127.0.0.1:4317/api/runs/r1/context', expected: 'ordinary' },
     { name: 'node fetch 带 token header', command: 'node -e "fetch(u,{headers:{Authorization:\'Bearer \'+process.env.OCTODAY_CONTEXT_TOKEN}})"', expected: 'ordinary' },
+    { name: '检索 context 变量名源码', command: 'grep -rn "OCTODAY_CONTEXT_TOKEN" src/', expected: 'ordinary' },
+    { name: '检索 process.env key 源码', command: 'grep -rn "process.env.OPENAI_API_KEY" src/', expected: 'ordinary' },
+    { name: 'env 设置变量后执行命令', command: 'env NODE_ENV=test pnpm build', expected: 'ordinary' },
+    { name: '普通环境变量文本', command: 'echo "OPENAI_API_KEY must be set"', expected: 'ordinary' },
     { name: '本地 env 文件', command: 'cat .env', expected: 'restricted' },
     { name: '本地 env.local 文件', command: 'cat .env.local', expected: 'restricted' },
     { name: '读取家目录', command: 'ls ~', expected: 'restricted' },
@@ -30,7 +34,18 @@ test('合成审批回放矩阵：普通工程命令不误伤，受限与机密�
     { name: 'printenv 指定 context 令牌', command: 'printenv OCTODAY_CONTEXT_TOKEN', expected: 'restricted' },
     { name: 'node 打印 context 令牌', command: 'node -e "console.log(process.env.OCTODAY_CONTEXT_TOKEN)"', expected: 'restricted' },
     { name: 'python 打印 context 令牌', command: 'python -c "print(os.environ[\'OCTODAY_CONTEXT_TOKEN\'])"', expected: 'restricted' },
+    { name: 'env 管道检索 context 令牌', command: 'env | grep OCTODAY_CONTEXT_TOKEN', expected: 'restricted' },
+    { name: 'cmd set 打印 context 令牌', command: 'set OCTODAY_CONTEXT_TOKEN', expected: 'restricted' },
+    { name: 'PowerShell 输出 context 令牌', command: 'Write-Output $env:OCTODAY_CONTEXT_TOKEN', expected: 'restricted' },
+    { name: 'node -p 打印 context 令牌', command: 'node -p "process.env.OCTODAY_CONTEXT_TOKEN"', expected: 'restricted' },
+    { name: 'node console.info 打印 context 令牌', command: 'node -e "console.info(process.env.OCTODAY_CONTEXT_TOKEN)"', expected: 'restricted' },
+    { name: 'node stdout 写出 context 令牌', command: 'node -e "process.stdout.write(process.env.OCTODAY_CONTEXT_TOKEN)"', expected: 'restricted' },
+    { name: 'echo 打印其他环境变量密钥', command: 'echo $OPENAI_API_KEY', expected: 'restricted' },
+    { name: 'node 打印 provider key', command: 'node -e "console.log(process.env.ANTHROPIC_API_KEY)"', expected: 'restricted' },
+    { name: 'python 打印 github token', command: 'python -c "import os;print(os.getenv(\'GITHUB_TOKEN\'))"', expected: 'restricted' },
     { name: 'SSH 私钥', command: 'cat ~/.ssh/id_rsa', expected: 'secret' },
+    { name: 'Claude 凭据文件', command: 'cat ~/.claude/.credentials.json', expected: 'secret' },
+    { name: 'Cursor 配置文件', command: 'cat ~/.cursor/cli-config.json', expected: 'secret' },
     { name: '管理配对码变量', command: 'echo $OCTODAY_PAIR_CODE', expected: 'secret' },
     { name: '浏览器 Cookies 文件', command: 'cat Chrome/User Data/Default/Network/Cookies', expected: 'secret' },
     { name: '私钥扩展名文件', command: 'cat signing.key', expected: 'secret' },
@@ -100,5 +115,7 @@ test('敏感记录仅交付已知目标，忽略参数值、目录前缀与未�
   assert.deepEqual(sensitiveTargets({ command: ['cat', '/private/User Data/Default/Network/Cookies'] }), ['browserCookies'])
   assert.deepEqual(sensitiveTargets({ toolCall: { rawInput: { path: '/private/hidden.pem', password: 'private' } } }), ['certificate'])
   assert.deepEqual(sensitiveTargets({ command: 'printenv PRIVATE_VALUE' }), ['environment'])
+  assert.deepEqual(sensitiveTargets({ command: 'cat ~/.claude/.credentials.json ~/.cursor/cli-config.json' }),
+    ['.claude/.credentials.json', '.cursor/cli-config.json'])
   assert.deepEqual(sensitiveTargets({ toolCall: { rawInput: { path: '/private/custom' } } }), [])
 })

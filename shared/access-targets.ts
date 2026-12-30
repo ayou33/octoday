@@ -1,7 +1,8 @@
 /** Only constant identifiers can leave the executor, never arbitrary path components or values. */
 export const accessTargets = [
   '.env.local', '.env.production', '.env.development', '.env.test', '.env',
-  '.aws/credentials', '.codex/auth.json', '.docker/config.json', '.npmrc', '.netrc', '.git-credentials',
+  '.aws/credentials', '.codex/auth.json', '.claude/.credentials.json', '.cursor/cli-config.json',
+  '.docker/config.json', '.npmrc', '.netrc', '.git-credentials',
   '.ssh/id_rsa', '.ssh/id_ed25519', '.ssh', '.aws', '.gnupg', '.kube/config', '.kube',
   'workbench.sqlite.key', 'workbench.sqlite', 'account_secrets', '.octoday.preferences.json',
   '.front-day.preferences.json', '.octoday', '.front-day',

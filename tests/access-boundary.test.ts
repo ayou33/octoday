@@ -124,3 +124,37 @@ test('配对后管理，任务只读本轮资料和项目历史，受限操作�
   const exported = await api(path + '/handoff?includeSensitive=true')
   assert.doesNotMatch(history + JSON.stringify([done, exported]), /fixture-never-visible|odt_[a-f0-9]{64}/)
 })
+
+test('受限等待项在模式切换为自动拒绝后失效，晚到响应被拒绝且保留拒绝审计', async t => {
+  const h = await harness()
+  const app = await serve(h.dir, { UNRELATED_API_KEY: 'fixture', OPENAI_API_KEY: 'fixture' })
+  t.after(async () => { await app.stop(); await h.cleanup() })
+  const { api } = app
+  const project = await api<Project>('/config/projects', 'POST', { name: 'Switch', directory: h.project })
+  await api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
+  await api('/config/resources', 'POST', { name: 'Scoped resource', projectId: project.id, kind: 'text', fetch: false, accountId: '', prompt: '', value: 'authorized fixture', category: '参考' })
+  const run = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, goal: 'CHECK_CONTEXT_SCOPE', start: true, approvalMode: 'auto-approve' })
+  const waiting = await waitForRun(api, run.id, 'waiting_approval')
+  const pending = waiting.pending[0]
+  assert.deepEqual(pending.choices?.map(item => item.id), ['one', 'no'])
+  const path = '/runs/' + run.id
+  await api(path + '/approval', 'POST', { mode: 'auto-deny' })
+  const denied = await waitForRun(api, run.id, 'failed')
+  assert.match(denied.error ?? '', /cancelled/)
+  assert.deepEqual(denied.pending, [])
+  await assert.rejects(api(path + '/interactions/' + encodeURIComponent(pending.id), 'POST', { choice: 'one' }), /过期|失效|agent_expired|等待/)
+  const response = await app.managerFetch(app.baseUrl + '/api' + path + '/events', { signal: AbortSignal.timeout(5000) })
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
+  let history = ''
+  try {
+    while (!history.includes('"status":"failed"')) {
+      const next = await reader.read()
+      if (next.done) break
+      history += next.value
+    }
+  } finally { await reader.cancel() }
+  const audit = history.split('\n').filter(line => line.includes('sensitive_access') && line.includes('"decision":"deny"'))
+  assert.equal(audit.length, 1)
+  assert.match(audit[0], /"mode":"auto-deny"/)
+  assert.doesNotMatch(history, /fixture-never-visible/)
+})

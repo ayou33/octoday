@@ -48,6 +48,17 @@ export function sensitiveToolEvent(hidden: Set<string>, name: string, event: Jso
   return true
 }
 
+const printIntent = /\b(?:echo|printf|printenv|Out-String|Set-Content|Write-Output|Write-Host|process\.stdout\.write)\b|\bconsole\.(?:log|info|warn|error|debug)\b|\bprint\s*\(|(?:^|\s)node\s+-p\b/i
+const bareEnvDump = /(?:^|[;&|]\s*)(?:printenv|env|set)\s*(?:$|[|;&>])/i
+const searchCommand = /^\s*(?:grep|rg|findstr|Select-String|git\s+grep)\b/i
+const secretName = '(?:[A-Z][A-Z0-9_]*_)?(?:API_KEY|TOKEN|PASSWORD|PASSWD|SECRET|PRIVATE_KEY|ACCESS_KEY(?:_ID)?|CREDENTIALS?)'
+const contextName = '(?:OCTODAY_CONTEXT_TOKEN|FRONT_DAY_CONTEXT_TOKEN)'
+// Environment references only; bare names remain ordinary so source searches are not blocked.
+const contextEnvRef = new RegExp(`(?:\\$\\{?\\s*${contextName}\\b|%\\s*${contextName}\\s*%|\\$env:${contextName}\\b|process\\.env\\.${contextName}\\b|process\\.env\\[\\s*['"]${contextName}['"]\\s*\\]|(?:os\\.environ(?:\\.get)?|os\\.getenv|ENV|getenv)\\s*[\\[(]\\s*['"]${contextName}['"])`, 'i')
+const secretEnvRef = new RegExp(`(?:\\$\\{?\\s*${secretName}\\b|%\\s*${secretName}\\s*%|\\$env:${secretName}\\b|\\bprocess\\.env\\.${secretName}\\b|process\\.env\\[\\s*['"]${secretName}['"]\\s*\\]|(?:os\\.environ(?:\\.get)?|os\\.getenv|ENV|getenv)\\s*[\\[(]\\s*['"]${secretName}['"])`, 'i')
+// Engine credential stores confirmed on this machine; keep protection local to the approval check.
+const protectedCredentialStore = (path: string) => /(?:^|\/)\.(?:claude\/\.credentials\.json|cursor\/cli-config\.json)$/i.test(path.replace(/\\+/g, '/'))
+
 export function permissionScope(method: string, params: JsonObject, cwd: string, data?: string): Sensitivity {
   if (requestsPrivateStorage(method, params, cwd, data)) return 'secret'
   if (!['item/permissions/requestApproval', 'item/fileChange/requestApproval', 'item/commandExecution/requestApproval',
@@ -65,14 +76,24 @@ export function permissionScope(method: string, params: JsonObject, cwd: string,
     const value = part.replace(/^['"]|['"]$/g, '').replace(/^--?[\w-]+=/, '')
     if (value && !value.includes('://') && /[\\/.~]/.test(value)) paths.push(value)
   }
-  let level: Sensitivity = /(?:^|\s)(?:printenv|Get-ChildItem\s+env:|dir\s+env:|get-item\s+env:|env\s*$)|(?:^|\s)~(?:\s|$)/i.test(text) ? 'restricted' : 'ordinary'
+  const search = searchCommand.test(text)
+  let level: Sensitivity = /(?:^|\s)(?:printenv|Get-ChildItem\s+env:|dir\s+env:|get-item\s+env:|env\s*$)|(?:^|\s)~(?:\s|$)/i.test(text)
+    || bareEnvDump.test(text) ? 'restricted' : 'ordinary'
   if (/\b(?:OCTODAY_PAIR_CODE|OCTODAY_MANAGER_TOKEN|OCTODAY_ADMIN_KEY)\b/i.test(text)) return 'secret'
-  // Context tokens are allowed in Authorization headers, but printing them leaks them into tool output/history.
-  if (/\b(?:OCTODAY_CONTEXT_TOKEN|FRONT_DAY_CONTEXT_TOKEN)\b/i.test(text)
-    && /\b(?:echo|printf|printenv|console\.log|print\s*\(|Out-String|Set-Content)\b/i.test(text)) return 'restricted'
+  // Context tokens are allowed in Authorization headers, but printing or otherwise exposing them leaks them into output/history.
+  if (!search && new RegExp(`\\b${contextName}\\b`, 'i').test(text)) {
+    const header = /\bAuthorization\b/i.test(text) && /\bBearer\b/i.test(text)
+    const prints = printIntent.test(text)
+    const cmdSet = /(?:^|[;&|]\s*)set\s+\S/i.test(text)
+    if (!(header && !prints) && (prints || contextEnvRef.test(text) || bareEnvDump.test(text) || cmdSet)) return 'restricted'
+  }
+  // Provider/account secrets passed to the engine process must not be printed to tool output or history.
+  if (!search && printIntent.test(text) && secretEnvRef.test(text)) return 'restricted'
   for (const path of paths) {
     const homePath = path.replace(/^(?:~|%USERPROFILE%|\$HOME|\$env:USERPROFILE)(?=[\\/]|$)/i, () => homedir())
-    const risk = classifyPath(resolve(base, homePath), data)
+    const resolved = resolve(base, homePath)
+    if (protectedCredentialStore(resolved)) return 'secret'
+    const risk = classifyPath(resolved, data)
     if (risk === 'secret') return risk
     if (risk === 'restricted') level = risk
   }

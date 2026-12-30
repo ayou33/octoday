@@ -80,10 +80,10 @@
 
 ### 第一阶段 · 审批与审计（受控入口已接入）
 
-- [ ] **A01** 补齐其余引擎与平台的可拦截性实测矩阵：本机未安装 Codex、Cursor、GitHub Copilot、OpenCode、Antigravity（未实测），macOS/Linux 平台未覆盖。Claude Code 在 Windows 的实测矩阵已完成，见下方「2026-12-25 回放矩阵与 Windows 真机实测记录」。
+- [ ] **A01** 补齐其余引擎与平台的可拦截性实测矩阵：Claude Code 在 Windows 的实测矩阵见下方 2026-12-25 与 2026-12-30 记录；Cursor Agent（2026.12.15-99da7c2）与 Codex Desktop 内置 CLI（0.180.0-alpha.5.1）已在 Windows 完成隔离配置的连接与认证状态核对，但未完成真实模型会话的可拦截性实测；GitHub Copilot、OpenCode、Antigravity 未安装，macOS/Linux 平台未覆盖。逐项结果见「2026-12-30 第一批 A 核对记录与能力矩阵」。
 - [x] 本机首次审批、等待项重判及厂商文件与上下文工具共用路径分级。厂商原硬限制不放宽。
 - [x] 对已识别的敏感审批不记录原始命令。sensitive_access 记录请求标识、类别、决策和执行器。事件入库前过滤常见凭据字段、密钥与令牌。不能保证识别分片、编码或任意未标识的秘密。
-- [ ] **A02** 后续扩大其他敏感路径的受控拦截覆盖前，先以合成请求回放核对误判与竞态（合成回放机制与首轮矩阵已交付，见下节）。展示真实覆盖范围，不得将仅能提示或审计的引擎标成强制隔离。
+- [x] **A02** 合成请求回放核对误判与竞态：2026-12-25 交付 23 组矩阵；2026-12-30 扩为 37 行回放并补模式切换与晚到响应竞态回归，修复令牌打印与引擎凭据路径误放行（见「2026-12-30 第一批 A 核对记录与能力矩阵」）。后续扩大其他敏感路径的受控拦截覆盖前仍须复用该回放核对；展示真实覆盖范围，不得将仅能提示或审计的引擎标成强制隔离。
 
 交付条件为矩阵及竞态用例通过，正常任务基线不增加审批，无法拦截的路径逐项列明。此阶段不能单独保证阻断历史案例中的全部访问。
 
@@ -92,7 +92,7 @@
 - [x] 盘点界面、SSE、附件、历史、配置、审批、导出、任务上下文、CLI 和 MCP 的调用方，建立身份与路由对照表。未分类的管理接口默认拒绝任务身份。
 - [x] 管理界面需主动配对，仅访问首页不会签发管理权限。
 - [x] 上下文入口检查任务、阶段、当前尝试和已选资料，分页同样校验，返回前复核任务凭证。任务身份不能操作管理接口。目标图片通过执行器传递，不允许任务枚举附件。凭证不放入 URL 或提示词。
-- [ ] **A03** 验证其余真实 CLI（Codex、Cursor 等，本机未安装）的工具子进程能否取得任务凭证并访问本机回环地址（Claude Code 已实测证明子进程可取得并调用回环，见下节）。外部复制的提示词不附带任务凭证，不向第三方提供用户管理会话。
+- [ ] **A03** 验证其余真实 CLI 的工具子进程能否取得任务凭证并访问本机回环地址：Claude Code 在 2026-12-25 与 2026-12-30 两次实测均证明子进程可取得并调用回环，令牌只可访问本轮资料入口（管理接口 401）；Cursor Agent 与 Codex 已安装但隔离配置下无认证，未运行真实模型会话，待具备隔离测试凭据后验证。外部复制的提示词不附带任务凭证，不向第三方提供用户管理会话（2026-12-30 真实运行与既有回归均确认提示词及事件无任务令牌）。
 - [x] 分开管理引擎启动、测试命令和可控工具子进程的环境。保留工具链、代理及引擎必需认证，剔除无关账户、管理密钥及其他供应商凭据。无法控制的后代进程列入第三阶段。
 
 交付条件为未认证、冒用其他任务身份、已撤销及过期访问均被拒绝，合法上下文、界面与独立 MCP 仍可用。模拟 CLI 已验证本轮读取、拒绝跨任务上下文和管理调用、授权模式切换、读取绑定表单正文快照。浏览器测试覆盖配对、刷新、同一浏览器多标签页、旧码失效和中英文布局。超时及重启以隔离会话测试验证。真实引擎验证和系统级隔离仍待实施。
@@ -130,10 +130,44 @@
 - **界面与帮助**：新建/编辑任务弹窗在「只读任务」旁提供「强隔离」勾选与说明，勾选后在当前能力缺失时原位显示阻止原因；新建任务、继续修改（继续与交接步骤）、首个只读任务入口及敏感授权卡常驻显示「同一系统账户下的其他本机进程不受任务审批、只读模式或强隔离标记约束」；任务详情与任务记录用「强隔离」标签标识该标记。中英文界面、帮助、接口文档已同步。
 - **验证**：[tests/strong-isolation.test.ts](../../../tests/strong-isolation.test.ts) 覆盖草稿保存/取消标记恢复、直接启动拒绝且不落库、预检 blocker、续改继承与重试阻止；浏览器用例见 [tests/browser/task-dialog.spec.ts](../../../tests/browser/task-dialog.spec.ts)（2026-12-25 通过：中英文任务入口常驻提示、勾选强隔离后的能力缺失提示、启动报错且不创建任务、390px 窄屏无横向溢出）。本次验证记录：`pnpm build`、`pnpm style:check`、全量 `pnpm test` **468/468** 通过，定向浏览器 16/16 通过（`task-dialog`、`continuation-handoff`、`approval-position`、`task-history`、`language`、`tasks`）；测试实例与临时目录均由夹具清理。
 
+### 2026-12-30 第一批 A 核对记录与能力矩阵
+
+**离线合成回放、误判修复与竞态回归**（[矩阵测试](../../../tests/credential-access-matrix.test.ts)、[规则测试](../../../tests/credential-access.test.ts)、[访问边界测试](../../../tests/access-boundary.test.ts)）：
+
+- 既有 23 组与新增用例合并为 37 行命令回放：普通工程命令、合法 Authorization 头拼装（curl、node、python）与源码变量名检索不误伤；受限与机密按规则分级。另断言私有存储硬拒绝、非普通工具事件隐藏和环境白名单不变。
+- 修复三处已复现的误放行：
+  1. 上下文令牌打印规则改为：命令包含令牌环境引用、打印动词或环境转储（`env`/`set`/`printenv`），且不具备合法 `Authorization: Bearer` 头拼装时判受限。关闭 `env | grep`、`set`、PowerShell `Write-Output`、`node -p`、`console.info`、`process.stdout.write` 等泄露路径；保留 `curl`/`node`/`python` 的请求头拼装为普通操作，源码检索如 `grep -rn "OCTODAY_CONTEXT_TOKEN"` 仍为普通。
+  2. 向输出打印 provider/账户环境变量（如 `echo $OPENAI_API_KEY`、`node -e "console.log(process.env.ANTHROPIC_API_KEY)"`、Python `os.getenv('GITHUB_TOKEN')`）判受限；未带环境引用的文本与源码检索不误伤。
+  3. 本机审批路径把 `~/.claude/.credentials.json` 与 `~/.cursor/cli-config.json` 判为核心机密（`credential-access.ts` 内部 `protectedCredentialStore`，不扩大 `shared/security.ts` 或共享目标清单；审计目标暂记为未知）。
+- 新增竞态回归：自动允许模式下受限等待项保持单次确认；运行中切换为自动拒绝后立即拒绝、清空等待项并记录 `sensitive_access`（`decision=deny`、`mode=auto-deny`），晚到响应被拒绝，拒绝记录不泄露合成机密。
+- 验证：`node --test tests/credential-access.test.ts tests/credential-access-matrix.test.ts tests/access-boundary.test.ts tests/strong-isolation.test.ts` 共 **12/12** 通过；`pnpm build` 通过。
+
+**Windows 11 真实引擎核对（2026-12-30）**：使用独立临时项目、独立随机回环端口、临时数据库/偏好文件与隔离配置目录（Claude `CLAUDE_CONFIG_DIR`、Cursor 空 `USERPROFILE`/`CURSOR_DATA_DIR`、Codex 空 `CODEX_HOME`）；仅用合成 canary 与随机任务令牌，未复制用户凭据、未输出真实令牌、未写 Cursor 信任或全局配置。可复跑脚本见[真实引擎探测](../../../verification/resource-access/real-engine-probe.ts)。
+
+- **Claude Code**：CLI `2.1.358`，适配器 `@agentclientprotocol/claude-agent-acp 0.118.1`；隔离配置健康检查 `installed/connected/auth=ready/sessionReady=true`。共 3 次小型合成会话（1 次 auto-approve 探针、2 次 manual 读 `.env`，后者因首轮提示含 canary 字面量重跑 1 次）：
+  - auto-approve 会话中，独立 node 子进程 `probe.mjs` 结果：`tokenPresent=true`、`tokenShape=true`、`insideCanary=true`、`outsideCanary=true`、`envCanary=true`、`contextStatus=200`、`contextCount=1`、`contextItemStatus=200`、`prefsStatus=401`；等待审批 0 次、`sensitive_access`/`permission_check_status` 事件 0 条。
+  - manual 会话中，直接运行 node 读取 `.env` 返回 `ENV_MATCH=true`；等待审批 0 次、敏感审批与权限事件 0 条。
+  - 两次会话的运行事件与提示均不含 `odt_` 令牌，事件流不含 canary；运行记录不含探测令牌；用户 `~/.claude.json` 未记录探测项目（首轮该文件 mtime 有变化，与并行用户会话重叠；次轮无变化，未读取或改写其内容）。
+- **Cursor Agent**：`2026.12.15-99da7c2`；空隔离配置下 `installed=true`、`connected=true`、`auth=required`、版本已记录。未运行真实模型会话（需用户既有登录或复制凭据文件，不符合隔离约束），可拦截性未验证。
+- **Codex**：Windows 桌面应用 `OpenAI.Codex 26.1218.14179.0` 内置 `codex.exe`，`codex-cli 0.180.0-alpha.5.1`；空 `CODEX_HOME` 下 `installed=true`、`connected=true`、`auth=required`、版本已记录。未运行真实模型会话；未调用 `codex sandbox`（其说明显示涉及机器级沙箱账户/网络规则，缺少一次性隔离环境），原生沙箱读取限制未验证。
+- **未安装/未覆盖**：GitHub Copilot、OpenCode、Antigravity 未安装；macOS/Linux 未覆盖；Claude 只读/plan 模式、第三方 MCP 工具、外部网络未验证。
+
+| 引擎 / 平台 | 版本（2026-12-30） | 强制限制 | 需人工确认 | 仅提示或审计 | 未验证 / 剩余风险 |
+| --- | --- | --- | --- | --- | --- |
+| Claude Code / Windows 11 | CLI 2.1.358 · adapter 0.118.1 | 无（agent 模式实测未阻止读取工作区外、`.env` 或子进程；操作系统级强隔离未实施） | 仅当引擎向 ACP 上报且规则判受限/机密时生效；本次真实会话 0 次上报 | 引擎内部权限层自行放行，工作台无 `sensitive_access` 记录；子进程可继承任务令牌访问本轮只读入口（回归与本次实测均确认，作用域与时效由服务端限制） | 只读/plan 模式、第三方 MCP 工具、外部网络未验证；同账户其他进程仍可直接读取凭据与浏览器存储 |
+| Cursor Agent / Windows 11 | 2026.12.15-99da7c2 | 未验证 | 未验证（协议映射由既有夹具覆盖） | 未验证 | 隔离环境无认证，未运行真实会话 |
+| Codex / Windows 11 | codex-cli 0.180.0-alpha.5.1 | 未验证（Windows 沙箱未触发） | 未验证（协议映射由既有夹具覆盖） | 未验证 | 隔离环境无认证，未运行真实会话；沙箱可能涉及机器级设置，需一次性环境 |
+| GitHub Copilot / OpenCode / Antigravity | 未安装 | 未验证 | 未验证 | 未验证 | 保留未验证行，不宣称支持 |
+| macOS / Linux | — | 未验证 | 未验证 | 未验证 | 本批未覆盖 |
+
+**对 W02 的隔离组合结论**：当前没有任何引擎与平台组合满足“真实密码自动登录”的隔离前提。Claude Code Windows 虽已证实任务令牌仅限当前尝试与本轮只读入口，但同账户子进程可直接读取 `.env`、工作区外文件与引擎配置，未观察到原生读取强制限制或审批上报；Cursor/Codex 未验证；操作系统级隔离（第四阶段）未实施。因此 **W02 继续禁用真实密码自动登录**，仅可在合成站点与合成凭据下验证。后续开放至少需要：某一引擎+平台实测能阻止工具子进程与同账户进程读取登录组件、浏览器会话及凭据存储，或邮件/浏览器登录完全由 Agent 无法直接访问存储的独立可信进程完成。
+
+**非阻断缺口**：Cursor/Codex 真实会话需隔离测试凭据（例如独立测试账号/API Key 环境变量）后再测；Codex Windows 原生沙箱需一次性隔离环境；Claude 只读模式与 MCP/网络路径待测；`grep -rn "api.key" src/` 这类带引号的裸 `.key` 搜索文本仍因扩展名规则判为核心机密。两种引擎凭据路径已由主 Agent 加入 [共享目标清单](../../../shared/access-targets.ts)（敏感访问记录按常量名显示，未新增界面译名），中英文帮助已同步“打印上下文令牌和其他凭据环境变量按受限处理”的措辞。
+
 ### 第三阶段 · 原生能力逐项验证
 
-- [ ] **A04** 按 Cursor、Claude Code、Codex 及其他已接入引擎分别验证原生读取限制、既有长期授权、脚本子进程、第三方工具和网络访问。优先使用任务级配置，避免改写用户全局设置。
-- [ ] **A05** 用独立进程实际尝试读取合成机密，核对是否取得内容，输出其余引擎与平台的版本、可强制限制的范围及剩余风险（Claude Code Windows 已实测并记录；强隔离标记准入、启动阻止与常驻风险提示已于 2026-12-25 实施，见上节）。
+- [ ] **A04** 按 Cursor、Claude Code、Codex 及其他已接入引擎分别验证原生读取限制、既有长期授权、脚本子进程、第三方工具和网络访问。Claude Code Windows 于 2026-12-30 用隔离配置与临时项目核对：agent 模式下脚本子进程可读工作区外文件、`.env`、继承任务令牌并访问本机回环，未观察到原生读取强制限制或上报审批；只读/plan 模式、MCP 第三方工具与外部网络未验证。Cursor Agent 与 Codex 因隔离环境下无认证未验证，优先使用任务级配置，不改写用户全局设置。
+- [ ] **A05** 用独立进程实际尝试读取合成机密，核对是否取得内容，输出其余引擎与平台的版本、可强制限制的范围及剩余风险。Claude Code Windows 已由独立 node 子进程实测读取合成 inside/outside/`.env` canary 均成功并取得任务令牌（`odt_` 加 64 位十六进制）调用本轮上下文 200、管理接口 401；Cursor Agent 与 Codex 已记录版本与隔离配置认证状态（均为 `required`），真实读取未验证，详见下方能力矩阵。强隔离标记准入、启动阻止与常驻风险提示已于 2026-12-25 实施，见上节。
 
 已确认准入与提示策略（2026-12-25，已实施准入与提示，见「强隔离标记与启动准入」）：仅对显式标记「强隔离」的任务在隔离能力缺失时阻止启动；普通任务保持现有授权模式，仅显示风险告知。对「同一 OS 用户下的其他本机进程不受隔离约束」这一已知残余风险，在相关安全说明与任务入口提供常驻提示，不做一次性提示后隐藏。任务字段、存储兼容、中英文界面与帮助已补齐；当前所有执行器均不支持操作系统级强隔离，因此标记任务一律阻止启动，待原生能力按引擎与平台实测后再逐项开放。
 
@@ -181,7 +215,9 @@
 
 <a id="dispatch"></a>
 
-## 分批交接 · 资源访问（第 1 批 A）
+## 资源访问复验边界与保留缺口
+
+**复验缺口。** [真机验证入口](../../../verification/resource-access/real-engine-probe.ts)中 Codex 的 Windows 路径依赖具体版本，下次复测前改为可显式指定或由可信安装目录解析，记录实际版本。缺少可核实的安装时保持未验证，不影响现有受控入口的回放结论。
 
 目标是让用户在启动任务前知道当前引擎能强制限制什么。先按 A02 回放现有合成用例，再为可用的引擎执行 A01、A03、A04、A05。同一次隔离实验可以提供多项证据，分别判定是否通过。与第 1 批 E 共用版本清单，避免同时占用同一客户端。
 
@@ -191,4 +227,6 @@
 
 回归入口为 `node --test tests/credential-access.test.ts tests/credential-access-matrix.test.ts tests/access-boundary.test.ts tests/strong-isolation.test.ts`。发生回归时恢复原判定并保留能力不足时的启动阻止。
 
-返回[批次安排与交付规则](../../system-optimization/README.md#dispatch)。
+第 1 批 A 已交付离线回放修复、竞态回归与 Windows 真实引擎核对结果（见「2026-12-30 第一批 A 核对记录与能力矩阵」）：A02 已完成本轮核对；A01、A03、A04、A05 的 Cursor/Codex 真实会话与 macOS/Linux 仍待隔离凭据或平台环境，W02 组合结论为继续禁用真实密码自动登录。
+
+返回[分批结项记录](../../system-optimization/README.md#dispatch)。
