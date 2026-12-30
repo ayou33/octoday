@@ -115,6 +115,25 @@ export function initializeStorage(store: Store) {
     CREATE INDEX IF NOT EXISTS workspace_mcp_calls_time ON workspace_mcp_calls(at DESC, id DESC);
     CREATE INDEX IF NOT EXISTS workspace_mcp_calls_project ON workspace_mcp_calls(project_id, at DESC, id DESC);
     CREATE INDEX IF NOT EXISTS workspace_mcp_calls_directory ON workspace_mcp_calls(directory, at DESC, id DESC);
+    CREATE TABLE IF NOT EXISTS knowledge_suggestion_decisions (
+      fingerprint TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      status TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS knowledge_suggestion_decisions_project ON knowledge_suggestion_decisions(project_id, updated_at DESC);
+    CREATE TABLE IF NOT EXISTS project_experience_revisions (
+      experience_id TEXT NOT NULL,
+      revision INTEGER NOT NULL,
+      project_id TEXT NOT NULL,
+      iteration_id TEXT,
+      text TEXT NOT NULL,
+      knowledge TEXT NOT NULL,
+      status TEXT NOT NULL,
+      changed_at TEXT NOT NULL,
+      PRIMARY KEY(experience_id, revision)
+    );
+    CREATE INDEX IF NOT EXISTS experience_revisions_scope ON project_experience_revisions(project_id, changed_at, revision);
   `)
   if (store.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'task_attention_resolutions'").get()) {
     store.transaction(() => store.db.exec(`

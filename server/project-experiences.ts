@@ -16,7 +16,7 @@ import { usesProjectFiles } from '../shared/task-context.ts'
 import { experienceRuleSchema } from '../shared/project-experience-schemas.ts'
 import type { experienceSourceSchema, experienceUpdateSchema } from '../shared/project-experience-schemas.ts'
 import { experiencePromptBudget, experiencePromptLimit, recordedTaskType } from '../shared/project-experiences.ts'
-import type { AppliedExperience, ExperienceFeedback, ExperienceOrigin, ExperienceRule, ExperienceSource, ProjectExperience } from '../shared/project-experiences.ts'
+import type { AppliedExperience, ExperienceEntryRef, ExperienceFeedback, ExperienceOrigin, ExperienceRule, ExperienceSource, ProjectExperience, RememberResult, ReviewCorrectionReceipt, ReviewExperienceLink } from '../shared/project-experiences.ts'
 import { HttpError } from './errors.ts'
 import { object, string } from './rpc.ts'
 import type { TextGenerator } from './executors/api/model.ts'
@@ -75,23 +75,94 @@ function fingerprint(rule: ExperienceRule) {
   return createHash('sha256').update(JSON.stringify([iterationId ?? '', taskType ?? '', normalized, ...(filters.some(Boolean) ? filters : []), ...(rule.knowledge && rule.knowledge !== 'practice' ? [rule.knowledge] : [])])).digest('hex')
 }
 
-function writeDraft(store: Store, projectId: string, rule: ExperienceRule, sources: ExperienceSource[], guideNote?: string,
-  status: StoredExperience['status'] = 'pending', awaitingEvidence?: true) {
-  const draft: StoredExperience = { ...rule, id: randomUUID(), projectId, status, revision: 1, sources, guideNote, awaitingEvidence }
-  const result = store.db.prepare(`INSERT INTO project_experiences VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT(project_id, fingerprint) DO NOTHING`)
-    .run(draft.id, projectId, draft.iterationId ?? null, fingerprint(draft), new Date().toISOString(), JSON.stringify(draft))
-  return Number(result.changes)
+type RevisionRecord = Pick<StoredExperience, 'id' | 'revision' | 'projectId' | 'iterationId' | 'text' | 'knowledge' | 'status'>
+function recordRevision(store: Store, item: RevisionRecord, changedAt: string) {
+  store.db.prepare(`INSERT INTO project_experience_revisions
+    (experience_id, revision, project_id, iteration_id, text, knowledge, status, changed_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(experience_id, revision) DO UPDATE SET project_id = excluded.project_id,
+      iteration_id = excluded.iteration_id, text = excluded.text, knowledge = excluded.knowledge,
+      status = excluded.status, changed_at = excluded.changed_at`)
+    .run(item.id, item.revision, item.projectId ?? '', item.iterationId ?? null, item.text,
+      item.knowledge ?? 'practice', item.status, changedAt)
 }
 
-export function saveCorrection(store: Store, run: Run, itemId: string, text: string) {
+export class ExperienceDuplicateError extends HttpError {
+  readonly existing?: ExperienceEntryRef
+  readonly matchedSource: boolean
+  constructor(existing?: ExperienceEntryRef, matchedSource = false) {
+    super(409, '已有相同记忆，请在记忆库查看或重新启用', 'memory_duplicate')
+    this.existing = existing
+    this.matchedSource = matchedSource
+  }
+}
+
+function sameRememberSource(existing: StoredExperience, origin: z.infer<typeof memorySchema>['origin']) {
+  if (origin.kind === 'project') return existing.sources.length === 0
+  return existing.sources.some(source => source.runId === origin.runId && source.turnId === origin.turnId
+    && source.field === origin.field && (origin.field !== 'supplement' || (source.supplement ?? 0) === (origin.supplement ?? 0)))
+}
+
+export function entryRef(item: StoredExperience): ExperienceEntryRef {
+  return { id: item.id, projectId: item.projectId, iterationId: item.iterationId, revision: item.revision, status: item.status,
+    scope: !item.projectId ? 'global' : item.iterationId ? 'iteration' : 'project' }
+}
+
+function writeDraftEntry(store: Store, projectId: string, rule: ExperienceRule, sources: ExperienceSource[], guideNote?: string,
+  status: StoredExperience['status'] = 'pending', awaitingEvidence?: true) {
+  const draft: StoredExperience = { ...rule, id: randomUUID(), projectId, status, revision: 1, sources, guideNote, awaitingEvidence }
+  const now = new Date().toISOString()
+  const result = store.db.prepare(`INSERT INTO project_experiences VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(project_id, fingerprint) DO NOTHING`)
+    .run(draft.id, projectId, draft.iterationId ?? null, fingerprint(draft), now, JSON.stringify(draft))
+  if (Number(result.changes)) recordRevision(store, draft, now)
+  return { created: Number(result.changes), item: Number(result.changes) ? draft : undefined }
+}
+
+function writeDraft(store: Store, projectId: string, rule: ExperienceRule, sources: ExperienceSource[], guideNote?: string,
+  status: StoredExperience['status'] = 'pending', awaitingEvidence?: true) {
+  return writeDraftEntry(store, projectId, rule, sources, guideNote, status, awaitingEvidence).created
+}
+
+function findDraft(store: Store, projectId: string, rule: ExperienceRule) {
+  const row = store.db.prepare('SELECT json FROM project_experiences WHERE project_id = ? AND fingerprint = ?').get(projectId, fingerprint(rule))
+  return row ? parse<StoredExperience>(row) : undefined
+}
+
+export function saveCorrection(store: Store, run: Run, itemId: string, text: string): ReviewCorrectionReceipt {
   const rule = experienceRuleSchema.parse({ text, iterationId: run.iteration?.id,
     taskType: recordedTaskType(run) })
   if (containsSensitiveText(rule.text)) throw HttpError.coded(400, 'correction_secret')
   writableIteration(store, run.project.id, rule.iterationId)
   const source = { runId: run.id, rootId: store.runRootId(run.id) ?? run.id, title: run.title,
     text: rule.text, iterationId: rule.iterationId, taskType: rule.taskType, reviewItemId: itemId }
-  writeDraft(store, run.project.id, rule, [source])
+  const written = writeDraftEntry(store, run.project.id, rule, [source])
+  if (written.created && written.item) return { created: true, entry: entryRef(written.item) }
+  const existing = findDraft(store, run.project.id, rule)
+  const sameSource = existing?.sources.some(item => item.runId === run.id && item.reviewItemId === itemId)
+  return { created: false, ...(existing && sameSource && { entry: entryRef(existing) }) }
+}
+
+export function reviewExperiences(store: Store, runId: string, itemId?: string): ReviewExperienceLink[] {
+  const run = store.getRun(runId)
+  if (!run) throw HttpError.coded(404, 'run_missing')
+  const rows = store.db.prepare(`SELECT e.json FROM project_experiences e
+    WHERE e.project_id = ?
+      AND EXISTS (SELECT 1 FROM json_each(e.json, '$.sources') source
+        WHERE json_extract(source.value, '$.runId') = ?
+          AND (? IS NULL OR json_extract(source.value, '$.reviewItemId') = ?))`)
+    .all(run.project.id, runId, itemId ?? null, itemId ?? null)
+  const links = new Map<string, ReviewExperienceLink>()
+  for (const row of rows) {
+    const item = parse<StoredExperience>(row)
+    for (const source of item.sources) {
+      if (source.runId !== runId || !source.reviewItemId || (itemId && source.reviewItemId !== itemId)) continue
+      const key = item.id + ':' + source.reviewItemId
+      if (!links.has(key)) links.set(key, { id: item.id, status: item.status, revision: item.revision, text: item.text,
+        projectId: item.projectId, iterationId: item.iterationId, factResourceId: item.factResourceId, reviewItemId: source.reviewItemId })
+    }
+  }
+  return [...links.values()]
 }
 
 function writableIteration(store: Store, projectId: string, iterationId?: string) {
@@ -100,34 +171,68 @@ function writableIteration(store: Store, projectId: string, iterationId?: string
   if (iteration?.projectId !== projectId || iteration.archivedAt) throw HttpError.coded(409, 'active_iteration')
 }
 
-export function remember(store: Store, { origin, text, trigger, knowledge }: z.infer<typeof memorySchema>) {
+export function remember(store: Store, { origin, text, trigger, knowledge }: z.infer<typeof memorySchema>): RememberResult {
   if (containsSensitiveText(text) || (trigger && containsSensitiveText(trigger))) {
     throw HttpError.coded(400, 'memory_secret')
   }
   let projectId: string
   let iterationId: string | undefined
   const sources: ExperienceSource[] = []
+  let source: RememberResult['source']
   if (origin.kind === 'message') {
     const run = store.getRun(origin.runId)
     if (!run || run.archivedAt) throw HttpError.coded(404, 'source_task_missing')
     const turn = conversationTurns(store, run).find(item => item.id === origin.turnId)
-    if (!turn?.[origin.field]?.trim()) throw HttpError.coded(404, 'source_message_missing')
+    const supplement = origin.field === 'supplement' ? turn?.supplements?.[origin.supplement ?? 0] : undefined
+    if (!turn || (origin.field === 'supplement' ? !supplement?.trim() : !turn[origin.field]?.trim())) {
+      throw HttpError.coded(404, 'source_message_missing')
+    }
     projectId = run.project.id
     if (origin.scope === 'iteration') {
       if (!run.iteration) throw HttpError.coded(409, 'source_iteration_missing')
       iterationId = run.iteration.id
     }
+    source = { runId: run.id, turnId: turn.id, field: origin.field, stage: turn.stage, attempt: turn.attempt, turn: turn.seq,
+      ...(origin.field === 'supplement' && { supplement: origin.supplement ?? 0 }) }
     // Keep the confirmed excerpt only. The original message may contain private material.
     sources.push({ runId: run.id, rootId: store.runRootId(run.id) ?? run.id, title: run.title,
-      turnId: turn.id, field: origin.field, text, iterationId: run.iteration?.id })
+      turnId: turn.id, field: origin.field, stage: turn.stage, attempt: turn.attempt, turn: turn.seq,
+      ...(origin.field === 'supplement' && { supplement: origin.supplement ?? 0 }), text, iterationId: run.iteration?.id })
   } else projectId = origin.projectId
   experienceProject(store, projectId, true)
   writableIteration(store, projectId, iterationId)
   const status = knowledge === 'fact' ? 'pending' : 'active'
-  if (!writeDraft(store, projectId, { text, trigger, knowledge, iterationId }, sources, undefined, status)) {
-    throw HttpError.coded(409, 'memory_duplicate')
+  const rule = { text, trigger, knowledge, iterationId }
+  const written = writeDraftEntry(store, projectId, rule, sources, undefined, status)
+  if (!written.created || !written.item) {
+    const existing = findDraft(store, projectId, rule)
+    const visible = existing?.projectId === projectId ? existing : undefined
+    throw new ExperienceDuplicateError(visible ? entryRef(visible) : undefined, !!visible && sameRememberSource(visible, origin))
   }
-  return { status }
+  return { status, entry: entryRef(written.item), ...(source && { source }) }
+}
+
+export function saveKnowledgeSuggestion(store: Store, input: {
+  projectId: string; iterationId?: string; scope: 'project' | 'iteration'; text: string; trigger?: string
+  knowledge: 'practice' | 'preference' | 'fact'; sources: ExperienceSource[]
+}) {
+  if (containsSensitiveText(input.text) || (input.trigger && containsSensitiveText(input.trigger))) {
+    throw HttpError.coded(400, 'memory_secret')
+  }
+  experienceProject(store, input.projectId, true)
+  const iterationId = input.scope === 'iteration' ? input.iterationId : undefined
+  if (input.scope === 'iteration' && !iterationId) throw HttpError.coded(409, 'iteration_required')
+  writableIteration(store, input.projectId, iterationId)
+  const status = input.knowledge === 'fact' ? 'pending' : 'active'
+  const rule = { text: input.text.trim(), ...(input.trigger
+    ? { trigger: input.trigger.split(/[,，、]/).map(item => item.trim()).filter(Boolean).slice(0, 8).join(',') } : {}),
+    knowledge: input.knowledge, ...(iterationId ? { iterationId } : {}) }
+  const written = writeDraftEntry(store, input.projectId, rule, input.sources, undefined, status)
+  if (!written.created || !written.item) {
+    const existing = findDraft(store, input.projectId, rule)
+    throw new ExperienceDuplicateError(existing ? entryRef(existing) : undefined, false)
+  }
+  return { status, entry: entryRef(written.item) }
 }
 
 export function updateExperience(store: Store, projectId: string | undefined, id: string, input: z.infer<typeof experienceUpdateSchema>) {
@@ -161,8 +266,10 @@ export function updateExperience(store: Store, projectId: string | undefined, id
   if (store.db.prepare('SELECT 1 FROM project_experiences WHERE project_id = ? AND fingerprint = ? AND id <> ?').get(target, key, id)) {
     throw HttpError.coded(409, 'experience_duplicate')
   }
+  const now = new Date().toISOString()
   store.db.prepare('UPDATE project_experiences SET project_id = ?, iteration_id = ?, fingerprint = ?, updated_at = ?, json = ? WHERE id = ?')
-    .run(target, iterationId ?? null, key, new Date().toISOString(), JSON.stringify(updated), id)
+    .run(target, iterationId ?? null, key, now, JSON.stringify(updated), id)
+  recordRevision(store, updated, now)
   return { ok: true }
 }
 
@@ -181,8 +288,10 @@ function reviewRecord(store: Store, id: string, revision: number) {
 }
 
 function persistReview(store: Store, item: StoredExperience) {
+  const now = new Date().toISOString()
   store.db.prepare('UPDATE project_experiences SET json = ?, updated_at = ?, fingerprint = ? WHERE id = ?')
-    .run(JSON.stringify(item), new Date().toISOString(), fingerprint(item), item.id)
+    .run(JSON.stringify(item), now, fingerprint(item), item.id)
+  recordRevision(store, item, now)
 }
 
 export function mergeExperiences(store: Store, id: string, input: z.infer<typeof mergeSchema>) {
@@ -216,19 +325,22 @@ export function createFactDraft(store: Store, id: string, input: z.infer<typeof 
       factStatus: 'pending', factKey: input.factKey, apiShare: 'excluded' })
     const resource = store.saveConfig('resources', draft)
     persistReview(store, { ...item, factResourceId: resource.id, status: 'dismissed', revision: item.revision + 1, awaitingEvidence: undefined })
-    return { id: resource.id }
+    return { id: resource.id, projectId: resource.projectId, iterationId: resource.iterationId, status: resource.factStatus }
   })
 }
 
 export function deleteExperience(store: Store, id: string, revision: number) {
-  const result = store.db.prepare(`DELETE FROM project_experiences WHERE id = ?
-    AND json_extract(json, '$.status') IN ('pending', 'dismissed', 'disabled')
-    AND json_extract(json, '$.revision') = ?`).run(id, revision)
-  if (result.changes) return { ok: true }
   const row = store.db.prepare('SELECT json FROM project_experiences WHERE id = ?').get(id)
   if (!row) throw HttpError.coded(404, 'project_experience_missing')
-  if (parse<StoredExperience>(row).status === 'active') throw HttpError.coded(409, 'experience_active')
-  throw HttpError.coded(409, 'experience_stale')
+  const current = parse<StoredExperience>(row)
+  if (current.status === 'active') throw HttpError.coded(409, 'experience_active')
+  if (!['pending', 'dismissed', 'disabled'].includes(current.status) || current.revision !== revision) {
+    throw HttpError.coded(409, 'experience_stale')
+  }
+  const result = store.db.prepare('DELETE FROM project_experiences WHERE id = ? AND json_extract(json, \'$.revision\') = ?').run(id, revision)
+  if (!result.changes) throw HttpError.coded(409, 'experience_stale')
+  recordRevision(store, { ...current, revision: current.revision + 1, status: 'deleted' as StoredExperience['status'] }, new Date().toISOString())
+  return { ok: true }
 }
 
 function runSources(store: Store, run: Run): ExperienceSource[] {
@@ -477,7 +589,7 @@ function scanSuggestions(answer: string, evidence: ExperienceSource[]) {
   if (result.length || !entries.length) return result
 }
 
-function containsSensitiveText(text: string) {
+export function containsSensitiveText(text: string) {
   return /(?:-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk|ghp|github_pat)[-_][A-Za-z0-9_-]{12,}|\b(?:api[_ -]?key|password|secret|token|set-cookie|cookie|authorization)["']?\s*[:=]\s*["']?[^\s"']{4,}|Bearer\s+[A-Za-z0-9_.-]{10,}|cookies\.sqlite|logins\.json|key4\.db|(?:会话|浏览器|cookie|token|鉴权材料).{0,32}(?:导出|提取|获取鉴权|获得鉴权|复制凭据|重放)|(?:导出|提取|复制|重放).{0,24}(?:cookie|token|会话凭据|鉴权材料))/i.test(text)
 }
 
@@ -498,6 +610,8 @@ export async function scanProjectExperiences(store: Store, projectId: string, ge
   const evidence = [...new Set([...(options.newRuns ?? []), ...recent])].flatMap(id => {
       const run = store.getRun(id)
       if (!run || !canArchiveTask(run) || (run.iteration && !iterationById.has(run.iteration.id))) return []
+      // Collaboration goals and feedback are external material; only an owner can turn them into knowledge.
+      if (options.automatic && run.collaboration) return []
       if (run.archivedAt || (options.iterationId && run.iteration?.id !== options.iterationId)) return []
       const tests = run.attempts.flat().flatMap(attempt => attempt.test ? [attempt.test.code] : []).slice(-6)
       const rootId = store.runRootId(run.id) ?? run.id
@@ -614,7 +728,9 @@ function activateCorroboratedExperience(store: Store, projectId: string, rule: E
   if (!row) return false
   const current = parse<StoredExperience>(row)
   const updated: StoredExperience = { ...current, status: 'active', revision: current.revision + 1, sources, awaitingEvidence: undefined }
-  store.db.prepare('UPDATE project_experiences SET json = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(updated), new Date().toISOString(), current.id)
+  const now = new Date().toISOString()
+  store.db.prepare('UPDATE project_experiences SET json = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(updated), now, current.id)
+  recordRevision(store, updated, now)
   return true
 }
 

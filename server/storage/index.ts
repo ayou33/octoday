@@ -999,9 +999,11 @@ export class Store {
     this.db.prepare('INSERT OR REPLACE INTO goal_images (run_id, id, mime, bytes) VALUES (?, ?, ?, ?)').run(runId, id, content.mimeType, bytes)
   }
 
-  saveReview(run: Run, itemId: string, screenshot?: GoalImageContent | null, saveCorrection?: () => void) {
+  saveReview(run: Run, itemId: string, screenshot?: GoalImageContent | null, saveCorrection?: () => unknown) {
     run.updatedAt = new Date().toISOString()
-    this.persistRun(run, false, false, undefined, { itemId, content: screenshot, saveCorrection })
+    let correction: unknown
+    this.persistRun(run, false, false, undefined, { itemId, content: screenshot, saveCorrection: () => { correction = saveCorrection?.() } })
+    return correction
   }
 
   saveRun(run: Run, contextChanged = false, taskChanged = false, images?: Dispatch['goalImages'], onPersist?:(run:Run)=>void) {
@@ -1037,7 +1039,7 @@ export class Store {
   }
 
   private persistRun(run: Run, contextChanged: boolean, taskChanged: boolean, images?: Dispatch['goalImages'],
-    reviewImage?: { itemId: string; content?: GoalImageContent | null; saveCorrection?: () => void },
+    reviewImage?: { itemId: string; content?: GoalImageContent | null; saveCorrection?: () => unknown },
     transition?: { previous: PlanStatus; status: PlanStatus; change: PlanChange }, onPersist?:(run:Run)=>void) {
     this.flushOutput()
     const attempt = run.attempts[run.stageIndex]?.at(-1)

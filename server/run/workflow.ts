@@ -64,6 +64,7 @@ import { instructionPromptText, instructionSnapshot, taskInstructionSnapshot } f
 import { observeExecution } from '../execution-efficiency/live.ts'
 import type { InstructionSnapshot } from '../../shared/instructions.ts'
 import { hasLocalExperienceContext, saveCorrection } from '../project-experiences.ts'
+import type { ReviewCorrectionReceipt } from '../../shared/project-experiences.ts'
 
 type Followup = QueuedRunFollowup | { text: string; seq: number; snapshot: InstructionSnapshot; delivered: Promise<boolean> }
 type Control = Execution & {
@@ -544,8 +545,9 @@ export class Workflow {
     const cause = input.status === 'failed' ? input.cause : item.review?.cause
     item.review = { ...(first && { first }), ...(cause && { cause }), status: input.status, note: input.note, evidence, screenshot }
     const correction = input.correction
-    this.store.saveReview(run, itemId, input.screenshot,
-      correction ? () => saveCorrection(this.store, run, itemId, correction) : undefined)
+    const reviewCorrection = this.store.saveReview(run, itemId, input.screenshot,
+      correction ? () => saveCorrection(this.store, run, itemId, correction) : undefined) as ReviewCorrectionReceipt | undefined
+    return { run: this.requireRun(run.id), ...(reviewCorrection && { correction: { ...reviewCorrection, reviewItemId: itemId } }) }
   }
 
   requirePromptStage(id: string, stageIndex: number) {

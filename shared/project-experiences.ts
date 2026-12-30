@@ -11,10 +11,23 @@ export type ExperienceStatus = z.infer<typeof experienceStatusSchema>
 export type ExperienceFeedback = z.infer<typeof experienceFeedbackSchema>
 export type ExperienceSource = z.infer<typeof experienceSourceSchema> & {
   title: string; text: string; rootId: string; iterationId?: string; taskType?: string; turn?: number; turnId?: string
-  field?: 'input' | 'reply'
+  field?: 'input' | 'reply' | 'supplement'
+  stage?: number; attempt?: number; supplement?: number
   reviewItemId?: string
   verification?: 'test' | 'acceptance' | 'reported'
 }
+export type ExperienceEntryRef = {
+  id: string; projectId: string; iterationId?: string; revision: number; status: ExperienceStatus
+  scope: 'project' | 'iteration' | 'global'
+}
+export type RememberResult = {
+  status: ExperienceStatus
+  entry: ExperienceEntryRef
+  source?: { runId: string; turnId: string; field: 'input' | 'reply' | 'supplement'; stage?: number; attempt?: number; turn?: number; supplement?: number }
+}
+export type RememberConflict = { duplicate: true; existing: ExperienceEntryRef }
+export type ReviewCorrectionReceipt = { created: boolean; entry?: ExperienceEntryRef; reviewItemId?: string }
+export type ReviewExperienceLink = Pick<ProjectExperience, 'id' | 'status' | 'revision' | 'text' | 'projectId' | 'iterationId' | 'factResourceId'> & { reviewItemId: string }
 export function recordedTaskType(run: Pick<Run, 'taskType' | 'attempts'>) {
   return run.taskType || run.attempts.flat().findLast(attempt => attempt.focus?.type)?.focus?.type || undefined
 }

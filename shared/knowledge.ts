@@ -33,7 +33,8 @@ export function ruleRelation(a: ReturnType<typeof ruleSignature>, b: ReturnType<
   return 'similar'
 }
 
-export type Advice = { item: Resource; title: string; detail: string; change?: Partial<Resource> }
+export type AdviceCode = 'outdated' | 'critical' | 'related'
+export type Advice = { item: Resource; code: AdviceCode; title: string; detail: string; change?: Partial<Resource> }
 
 export function materialAdvice(items: Resource[], report: LearningReport) {
   const byId = new Map(items.map(item => ['resource:' + item.id, item]))
@@ -41,8 +42,8 @@ export function materialAdvice(items: Resource[], report: LearningReport) {
   for (const row of report.materials) {
     const item = byId.get(row.id)
     if (!item || retired(item)) continue
-    if (row.outdated) advice.push({ item, title: '核对是否过期', detail: row.outdated + ' 条任务链标记了依据过期，请核对最新要求。' })
-    else if (!item.critical && (row.missed >= 2 || row.passed >= 3)) advice.push({ item, title: '建议标为关键资料',
+    if (row.outdated) advice.push({ item, code: 'outdated', title: '核对是否过期', detail: row.outdated + ' 条任务链标记了依据过期，请核对最新要求。' })
+    else if (!item.critical && (row.missed >= 2 || row.passed >= 3)) advice.push({ item, code: 'critical', title: '建议标为关键资料',
       detail: row.missed + ' 条任务链漏核对，' + row.passed + ' 条链读取且关联验收通过。', change: { critical: true } })
   }
   for (const pair of report.pairs ?? []) {
@@ -52,8 +53,33 @@ export function materialAdvice(items: Resource[], report: LearningReport) {
     if (left.iterationId && right.iterationId && left.iterationId !== right.iterationId) continue
     const [item, other] = right.iterationId ? [right, left] : [left, right]
     if ((item.relatedIds?.length ?? 0) >= 30) continue
-    advice.push({ item, title: '建议关联「' + other.name + '」', detail: pair.chains + ' 条独立任务链在同一次任务中读取了两项正文。',
+    advice.push({ item, code: 'related', title: '建议关联「' + other.name + '」', detail: pair.chains + ' 条独立任务链在同一次任务中读取了两项正文。',
       change: { relatedIds: [...item.relatedIds ?? [], other.id] } })
   }
   return advice
+}
+
+
+const controlPhrases = new Set([
+  '继续', '继续吧', '继续执行', '请继续', '确认', '确认继续', '确定', '好的', '好', '行', '可以', '是的', '是', '对',
+  '没问题', '重试', '再试', '再试一次', '重试一次', '开始', '开始吧', '执行', '执行吧', '完成', '继续下一步', '下一步',
+  'ok', 'okay', 'yes', 'continue', 'retry', 'confirm', 'go', 'start', 'next',
+])
+export function normalizeKnowledgeText(value: string) {
+  return value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ').replace(/[。.!！?？~～]+$/g, '')
+}
+export function isControlKnowledgeMessage(value: string) {
+  const normalized = normalizeKnowledgeText(value)
+  if (!normalized) return true
+  if (controlPhrases.has(normalized)) return true
+  if (normalized.length <= 12 && /^(?:请)?(?:继续|确认|好的|可以|行|重试|再试|执行|开始|按刚才|没问题).*$/.test(normalized)) return true
+  return false
+}
+export function reliableKnowledgeMatch(left: string, right: string) {
+  const a = normalizeKnowledgeText(left)
+  const b = normalizeKnowledgeText(right)
+  if (!a || !b) return false
+  if (a === b) return true
+  const [shorter, longer] = a.length <= b.length ? [a, b] : [b, a]
+  return shorter.length >= 4 && longer.includes(shorter)
 }

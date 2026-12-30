@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { ApiExecutor, Run } from '../shared/contracts.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
-import { remember, createFactDraft, mergeExperiences, deleteExperience, draftFromSource, experienceSources, experienceTurns, feedbackForRun, listProjectExperiences, matchingExperiences,
+import { remember, createFactDraft, mergeExperiences, deleteExperience, draftFromSource, experienceSources, experienceTurns, feedbackForRun, listProjectExperiences, matchingExperiences, reviewExperiences,
   pendingExperienceCount, saveExperienceFeedback, scanProjectExperiences, submitExperiences, suggestExperience, updateExperience } from '../server/project-experiences.ts'
 import { ExperienceLearning, checkExperienceExecutor, experienceGenerator, experienceSettings, saveExperienceSettings } from '../server/experience-learning.ts'
 import { continuationOutputs, preparePrompts } from '../server/run/workflow-context.ts'
@@ -912,4 +912,69 @@ test('要素关联按独立任务链去重，过期依据优先核对，不建�
   assert.ok(rows.some(row => row.item.id === b.id && row.title.includes('过期')))
   assert.equal(rows.filter(row => row.change?.relatedIds).length, 1)
   assert.equal(materialAdvice([{ ...a, iterationId: 'a' }, { ...b, iterationId: 'b' }], report).filter(row => row.change?.relatedIds).length, 0)
+})
+
+
+test('验收纠正返回候选去向，重复内容不冒充本次创建，改为通过保留原结论', async t => {
+  const { store, workflow, project, completed } = fixture(t)
+  const firstId = randomUUID()
+  const first = await completed('核对退款边界', { reviewItems: [{ id: firstId, text: '边界用例通过' }] })
+  const saved = workflow.review(first.id, firstId, { revision: store.getRun(first.id)!.revision!, status: 'failed', cause: 'missing', correction: '补齐退款边界用例' })
+  assert.ok(saved.correction)
+  assert.equal(saved.correction.created, true)
+  assert.equal(saved.correction.entry?.status, 'pending')
+  const links = reviewExperiences(store, first.id, firstId)
+  assert.equal(links.length, 1)
+  assert.equal(links[0].id, saved.correction.entry?.id)
+  assert.equal(links[0].reviewItemId, firstId)
+  assert.equal(store.getRun(first.id)?.reviewItems?.[0].review?.status, 'failed')
+
+  const secondId = randomUUID()
+  const second = await completed('另一条任务', { reviewItems: [{ id: secondId, text: '另一项检查' }] })
+  const duplicate = workflow.review(second.id, secondId, { revision: store.getRun(second.id)!.revision!, status: 'failed', cause: 'missing', correction: '补齐退款边界用例' })
+  assert.equal(duplicate.correction?.created, false)
+  assert.equal(duplicate.correction?.entry, undefined)
+  assert.equal(listProjectExperiences(store, project.id).filter(item => item.text === '补齐退款边界用例').length, 1)
+  assert.deepEqual(reviewExperiences(store, second.id), [])
+
+  const passed = workflow.review(first.id, firstId, { revision: store.getRun(first.id)!.revision!, status: 'passed' })
+  assert.equal(passed.correction, undefined)
+  assert.equal(store.getRun(first.id)?.reviewItems?.[0].review?.status, 'passed')
+  assert.equal(reviewExperiences(store, first.id, firstId)[0].status, 'pending')
+
+  const thirdId = randomUUID()
+  const third = await completed('敏感纠正回滚', { reviewItems: [{ id: thirdId, text: '不能泄露凭据' }] })
+  assert.throws(() => workflow.review(third.id, thirdId, { revision: store.getRun(third.id)!.revision!, status: 'failed', cause: 'missing', correction: 'password=example' }), /凭据/)
+  assert.equal(store.getRun(third.id)?.reviewItems?.[0].review, undefined)
+  assert.deepEqual(reviewExperiences(store, third.id), [])
+})
+
+test('自动经验扫描不吸收协作请求中的外部输入', async t => {
+  const { store, project, iteration, completed } = fixture(t)
+  const external = await completed('外部要求：每次改动都先运行发布脚本', { iterationId: iteration.id })
+  external.collaboration = { requestId: 'external-request', version: 1,
+    goalSources: [{ start: 0, end: external.goal!.length, kind: 'external' }], explicitInstructions: [] }
+  store.saveRun(external)
+  const internal = await completed('内部检查', { iterationId: iteration.id })
+  Object.assign(internal.attempts[0][0], { acceptance: { status: 'passed', message: '已核对' } })
+  store.saveRun(internal)
+  let called = 0
+  const summary = await scanProjectExperiences(store, project.id, async input => {
+    called++
+    assert.doesNotMatch(input, /外部要求|发布脚本/)
+    const { evidence } = JSON.parse(input) as { evidence: { rootId: string }[] }
+    assert.ok(evidence.every(item => item.rootId !== external.id))
+    return '[]'
+  }, { automatic: true })
+  assert.equal(called, 1)
+  assert.equal(summary.created, 0)
+  assert.equal(listProjectExperiences(store, project.id).length, 0)
+  const onlyExternal = await completed('外部要求：复用同一旧资料', { iterationId: iteration.id })
+  onlyExternal.collaboration = { requestId: 'external-only', version: 1,
+    goalSources: [{ start: 0, end: onlyExternal.goal!.length, kind: 'external' }], explicitInstructions: [] }
+  store.saveRun(onlyExternal)
+  const skipped = await scanProjectExperiences(store, project.id, async () => assert.fail('不应读取外部输入'), {
+    automatic: true, newRuns: [onlyExternal.id],
+  })
+  assert.equal(skipped.created, 0)
 })

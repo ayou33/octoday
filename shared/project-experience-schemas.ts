@@ -15,7 +15,8 @@ export const memorySchema = experienceRuleSchema.pick({ text: true, trigger: tru
   origin: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('project'), projectId: id }),
     z.object({ kind: z.literal('message'), runId: id, turnId: z.string().min(1).max(160),
-      field: z.enum(['input', 'reply']), scope: z.enum(['project', 'iteration']) }),
+      field: z.enum(['input', 'reply', 'supplement']), supplement: z.number().int().nonnegative().safe().optional(),
+      scope: z.enum(['project', 'iteration']) }),
   ]),
 })
 export const experienceStatusSchema = z.enum(['pending', 'active', 'dismissed', 'disabled'])

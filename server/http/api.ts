@@ -2,6 +2,8 @@ import { redact } from '../security.ts'
 import { historyParams, historyRoute } from '../project-history/http.ts'
 import { changeStrategy } from '../run/strategy.ts'
 import { taskQuality } from '../run/quality.ts'
+import { applyKnowledgeSuggestion, knowledgeSuggestions } from '../knowledge-suggestions.ts'
+import { ignoreKnowledgeMaintenance, knowledgeMaintenancePage } from '../knowledge-maintenance.ts'
 import { taskTrail } from '../run/task-trail.ts'
 import { isDeepStrictEqual } from 'node:util'
 import { promptTemplateError, promptTemplateLimit } from '../../shared/prompt-templates.ts'
@@ -31,7 +33,7 @@ import { HttpError } from '../errors.ts'
 import { normalizeGuideFile } from '../resources/guide-files.ts'
 import { generateLocalText } from '../prompts/local.ts'
 import { buildPlanReport } from '../plan-report.ts'
-import { remember, createFactDraft, mergeExperiences, deleteExperience, draftFromSource, experienceProject, experienceSources, experienceTurns, feedbackForRun, listProjectExperiences, pendingExperienceCount, saveExperienceFeedback, scanProjectExperiences, submitExperiences, suggestExperience, updateExperience } from '../project-experiences.ts'
+import { remember, createFactDraft, mergeExperiences, deleteExperience, draftFromSource, ExperienceDuplicateError, experienceProject, experienceSources, experienceTurns, feedbackForRun, listProjectExperiences, pendingExperienceCount, reviewExperiences, saveExperienceFeedback, scanProjectExperiences, submitExperiences, suggestExperience, updateExperience } from '../project-experiences.ts'
 import { checkExperienceExecutor, experienceGenerator, experienceSettings, saveExperienceSettings } from '../experience-learning.ts'
 import type { ExperienceLearning } from '../experience-learning.ts'
 import { agentPromptOptimizerSchema, generateModelText, generateOptimization, inspectModelApi, modelApiProviderSchema, modelApiSettingsSchema, optimizeAgentPrompt, optimizePrompt, optimizerInputSchema, optimizerSettingsSchema } from '../executors/api/model.ts'
@@ -415,6 +417,38 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       return send(res, { cleared: clearWorkspaceCalls(store), settings: workspaceUsageSettings(store) })
     }
   }
+  if (section === 'knowledge-maintenance') {
+    if (req.method === 'GET' && parts.length === 2) {
+      const query = z.object({ projectId: z.string().min(1).max(100), iterationId: z.string().min(1).max(100).optional(),
+        limit: z.coerce.number().int().min(1).max(100).optional(), offset: z.coerce.number().int().min(0).max(1_000_000).optional() })
+        .parse(Object.fromEntries(url.searchParams))
+      return send(res, knowledgeMaintenancePage(store, query.projectId, query.iterationId, {
+        ...(query.limit !== undefined ? { limit: query.limit } : {}), ...(query.offset !== undefined ? { offset: query.offset } : {}),
+      }))
+    }
+    if (req.method === 'POST' && parts.length === 3 && parts[2] === 'ignore') {
+      const input = z.object({ projectId: z.string().min(1).max(100), fingerprint: z.string().min(16).max(128) }).parse(await json(req, 2048))
+      return send(res, ignoreKnowledgeMaintenance(store, input.projectId, input.fingerprint))
+    }
+  }
+  if (section === 'knowledge-suggestions') {
+    if (req.method === 'GET' && parts.length === 2) {
+      const query = z.object({ projectId: z.string().min(1).max(100), iterationId: z.string().min(1).max(100).optional(),
+        runId: z.string().min(1).max(100).optional() }).parse(Object.fromEntries(url.searchParams))
+      return send(res, { suggestions: knowledgeSuggestions(store, query) })
+    }
+    if (req.method === 'POST' && parts.length === 3 && parts[2] === 'action') {
+      const input = z.object({ action: z.enum(['save_project', 'save_iteration', 'update_existing', 'ignore', 'only_once']),
+        fingerprint: z.string().min(16).max(128), projectId: z.string().min(1).max(100),
+        iterationId: z.string().min(1).max(100).optional(), runId: z.string().min(1).max(100).optional(),
+        expectedRevision: z.number().int().positive().safe().optional(),
+        expectedExistingId: z.string().min(1).max(100).optional(),
+        expectedExistingStatus: z.enum(['pending', 'active', 'dismissed', 'disabled']).optional(),
+        expectedExistingIterationId: z.string().min(1).max(100).nullable().optional(),
+        targetIterationId: z.string().min(1).max(100).optional(), scopeConfirmed: z.boolean().optional() }).parse(await json(req, 4096))
+      return send(res, applyKnowledgeSuggestion(store, input))
+    }
+  }
   if (section === 'model-options' && parts.length === 3 && req.method === 'POST') {
     if (id === 'api') {
       const input = z.object({ provider: modelApiProviderSchema, profileId: z.string().max(100).optional(),
@@ -519,7 +553,14 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     if (action === 'fact') return send(res, createFactDraft(store, z.uuid().parse(id), factDraftSchema.parse(await json(req))))
   }
   if (section === 'experiences' && !action) {
-    if (id === 'remember' && req.method === 'POST') return send(res, remember(store, memorySchema.parse(await json(req))))
+    if (id === 'remember' && req.method === 'POST') {
+      try { return send(res, remember(store, memorySchema.parse(await json(req)))) }
+      catch (error) {
+        if (error instanceof ExperienceDuplicateError) return send(res, { error: error.message, code: error.errorCode, params: error.params,
+          ...(error.existing && { existing: error.existing }), matchedSource: error.matchedSource }, error.status)
+        throw error
+      }
+    }
     if (!id && req.method === 'GET') return send(res, listProjectExperiences(store))
     if (id === 'check-executor' && req.method === 'POST') {
       const { executorId } = z.object({ executorId: z.string().trim().min(1).max(100) }).parse(await json(req, 512))
@@ -769,6 +810,11 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     }
     if (id && action && (req.method === 'PUT' || req.method === 'POST') &&
       !['archive', 'unarchive', 'preview-template'].includes(action)) workflow.requireActiveRun(id)
+    if (id && !requestId && action === 'knowledge-suggestions' && req.method === 'GET') {
+      const run = store.getRun(id)
+      if (!run) throw HttpError.coded(404, 'task_missing')
+      return send(res, { suggestions: knowledgeSuggestions(store, { projectId: run.project.id, runId: id }) })
+    }
     if (id && !requestId && action === 'attention-resolution' && req.method === 'PUT') {
       const { itemId, revision, resolved } = z.object({ itemId: z.string().min(1).max(300),
         revision: z.number().int().nonnegative().safe(), resolved: z.boolean() }).parse(await json(req))
@@ -887,6 +933,10 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       )
       return send(res, value)
     }
+    if (id && req.method === 'GET' && action === 'review-experiences' && parts.length === 4) {
+      workflow.requireUnarchivedRun(id)
+      return send(res, reviewExperiences(store, id, url.searchParams.get('item') ?? undefined))
+    }
     if (id && req.method === 'GET' && action === 'conversation-turn' && parts.length === 4) {
       const run = workflow.requireUnarchivedRun(id)
       const turn = conversationTurns(store, run).find(turn => turn.id === url.searchParams.get('turn'))
@@ -964,8 +1014,8 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       return send(res, { ok: true })
     }
     if (id && action === 'review' && requestId && parts.length === 5 && req.method === 'POST') {
-      workflow.review(id, requestId, taskReviewSchema.parse(await json(req, taskRequestLimit)))
-      return send(res, publicRun(workflow.requireRun(id)))
+      const result = workflow.review(id, requestId, taskReviewSchema.parse(await json(req, taskRequestLimit)))
+      return send(res, { ...publicRun(result.run), ...(result.correction && { reviewCorrection: result.correction }) })
     }
     if (id && req.method === 'POST' && action) {
       const body = object(await json(req))
