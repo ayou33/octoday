@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
+import { mkdir, mkdtemp, realpath, rm, symlink } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { configSchemas } from '../shared/schemas.ts'
 import { engineManagement, engineProviders } from '../shared/engines.ts'
+import { HttpError } from '../server/errors.ts'
 import { checkMcp, mcpAdapter, mcpOverview } from '../server/executors/local/engine-mcp.ts'
 import { cursorAdapter } from '../server/executors/local/cursor-mcp.ts'
 import { DirectoryTrustRequired, trustArguments } from '../server/executors/local/directory-trust.ts'
@@ -65,4 +69,196 @@ test('配置、数据目录、CLI 和身份环境隔离，旧检查不覆盖新�
   await assert.rejects(checkMcp(store, engine, project, directory, [], signal, {
     directory, server: 'same', scope: latest.scope,
   }))
+})
+
+test('身份环境变化使缓存失效，取消的检查不写回旧结果', async t => {
+  const store = {}
+  const started = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  let blocked = false
+  t.mock.method(cursorAdapter, 'list', async () => {
+    if (blocked) {
+      started.resolve()
+      await release.promise
+      return { directory, servers: [{ id: 'same', status: 'error' }] }
+    }
+    return { directory, servers: [{ id: 'same', status: 'ready' }] }
+  })
+  const previous = process.env.OPENAI_API_KEY
+  t.after(() => {
+    if (previous === undefined) delete process.env.OPENAI_API_KEY
+    else process.env.OPENAI_API_KEY = previous
+  })
+  await checkMcp(store, engine, project, directory, [], signal)
+  process.env.OPENAI_API_KEY = 'synthetic-openai-identity-fixture'
+  assert.deepEqual(await mcpOverview(store, engine, [project], []), [])
+  if (previous === undefined) delete process.env.OPENAI_API_KEY
+  else process.env.OPENAI_API_KEY = previous
+  const latest = await checkMcp(store, engine, project, directory, [], signal)
+  blocked = true
+  const controller = new AbortController()
+  const cancelled = checkMcp(store, engine, project, directory, [], controller.signal)
+  await started.promise
+  controller.abort()
+  release.resolve()
+  await assert.rejects(cancelled, { name: 'AbortError' })
+  const overview = await mcpOverview(store, engine, [project], [])
+  assert.equal(overview.length, 1)
+  assert.equal(overview[0].checkedAt, latest.checkedAt)
+  assert.equal(overview[0].servers[0].status, 'ready')
+})
+
+test('主目录与 worktree 不串用快照和信任，修改项目目录后旧范围失效', async t => {
+  const base = await mkdtemp(join(tmpdir(), 'octoday-engine-mcp-'))
+  const main = join(base, 'main')
+  const worktree = join(base, 'worktree')
+  await mkdir(main)
+  await mkdir(worktree)
+  t.after(() => rm(base, { recursive: true, force: true, maxRetries: 5 }))
+  const [realMain, realWorktree] = await Promise.all([realpath(main), realpath(worktree)])
+  const store = {}
+  t.mock.method(cursorAdapter, 'list', async ({ directory }: { directory: string }) => ({
+    directory,
+    servers: [{ id: 'same', status: 'ready' }],
+    ...(directory === realMain && { trust: { state: 'trusted', checkedAt: 1 } }),
+  }))
+  const local = { id: 'p', ...configSchemas.projects.parse({ name: 'demo', directory: main }) }
+  const mainRow = await checkMcp(store, engine, local, realMain, [], signal)
+  assert.equal(mainRow.trust?.state, 'trusted')
+  const worktreeRow = await checkMcp(store, engine, local, realWorktree, [], signal)
+  assert.equal(worktreeRow.directory, realWorktree)
+  assert.equal(worktreeRow.trust, undefined)
+  assert.notEqual(worktreeRow.scope, mainRow.scope)
+  assert.deepEqual(await mcpOverview(store, engine, [local], []), [])
+  const checkedMain = await checkMcp(store, engine, local, realMain, [], signal)
+  assert.deepEqual(await mcpOverview(store, engine, [local], []), [checkedMain])
+  const relocated = { ...local, directory: worktree }
+  assert.deepEqual(await mcpOverview(store, engine, [relocated], []), [])
+  const rejected = (login: { server: string; directory: string; scope?: string }) =>
+    assert.rejects(checkMcp(store, engine, relocated, realWorktree, [], signal, login),
+      error => error instanceof HttpError && error.status === 409)
+  await rejected({ server: 'same', directory: mainRow.directory, scope: mainRow.scope })
+  await rejected({ server: 'same', directory: realWorktree, scope: mainRow.scope })
+  const next = await checkMcp(store, engine, relocated, realWorktree, [], signal)
+  assert.deepEqual(await mcpOverview(store, engine, [relocated], []), [next])
+  assert.deepEqual(await mcpOverview(store, engine, [local], []), [])
+})
+
+test('引擎配置变更使缓存与旧 scope 失效', async t => {
+  const store = {}
+  t.mock.method(cursorAdapter, 'list', async ({ directory }: { directory: string }) => ({
+    directory, servers: [{ id: 'same', status: 'ready' }],
+  }))
+  const checked = await checkMcp(store, engine, project, directory, [], signal)
+  const changed = { ...engine, mode: 'ask' as const }
+  assert.deepEqual(await mcpOverview(store, changed, [project], []), [])
+  await assert.rejects(checkMcp(store, changed, project, directory, [], signal, {
+    server: 'same', directory: checked.directory, scope: checked.scope,
+  }), error => error instanceof HttpError && error.status === 409)
+  const fresh = await checkMcp(store, changed, project, directory, [], signal)
+  assert.deepEqual(await mcpOverview(store, changed, [project], []), [fresh])
+  assert.deepEqual(await mcpOverview(store, engine, [project], []), [])
+})
+
+test('查询成功不等于授权成功，授权后必须重新列举确认状态', async t => {
+  const base = await mkdtemp(join(tmpdir(), 'octoday-engine-mcp-auth-'))
+  const target = join(base, 'project')
+  await mkdir(target)
+  t.after(() => rm(base, { recursive: true, force: true, maxRetries: 5 }))
+  const actual = await realpath(target)
+  const store = {}
+  let ready = false
+  let lists = 0
+  t.mock.method(cursorAdapter, 'list', async ({ directory }: { directory: string }) => {
+    lists++
+    return { directory, servers: [{ id: 'same', status: ready ? 'ready' : 'requires_authentication',
+      ...(!ready && { authorization: 'automatic' as const }) }] }
+  })
+  let authorizations = 0
+  const originalAuthorize = cursorAdapter.authorize
+  t.after(() => { cursorAdapter.authorize = originalAuthorize })
+  cursorAdapter.authorize = async () => {
+    authorizations++
+    if (authorizations === 2) ready = true
+  }
+  const local = { id: 'p', ...configSchemas.projects.parse({ name: 'demo', directory: target }) }
+  const first = await checkMcp(store, engine, local, actual, [], signal)
+  assert.equal(first.servers[0].status, 'requires_authentication')
+  assert.equal(authorizations, 0)
+  const attempts = await checkMcp(store, engine, local, actual, [], signal, {
+    server: 'same', directory: actual, scope: first.scope,
+  })
+  assert.equal(authorizations, 1)
+  assert.equal(lists, 3)
+  assert.equal(attempts.servers[0].status, 'requires_authentication')
+  const signedIn = await checkMcp(store, engine, local, actual, [], signal, {
+    server: 'same', directory: actual, scope: attempts.scope,
+  })
+  assert.equal(authorizations, 2)
+  assert.equal(signedIn.servers[0].status, 'ready')
+  assert.equal(signedIn.servers[0].authorization, undefined)
+  assert.deepEqual(await mcpOverview(store, engine, [local], []), [signedIn])
+})
+
+test('目录信任匹配忽略大小写和符号链接表示，仍拒绝其他目录', async t => {
+  const base = await mkdtemp(join(tmpdir(), 'octoday-trust-path-'))
+  const real = join(base, 'Real Project')
+  await mkdir(real)
+  const link = join(base, 'linked-project')
+  await symlink(real, link, process.platform === 'win32' ? 'junction' : 'dir')
+  t.after(() => rm(base, { recursive: true, force: true, maxRetries: 5 }))
+  const actual = await realpath(real)
+  const linked = new DirectoryTrustRequired('cursor', link, 'required')
+  assert.ok(linked.matches('cursor', actual))
+  assert.ok(!linked.matches('codex', actual))
+  if (process.platform === 'win32') {
+    assert.ok(linked.matches('cursor', actual.toUpperCase()))
+    assert.deepEqual(trustArguments('cursor', actual.toUpperCase(), actual), ['--trust'])
+  }
+  assert.deepEqual(trustArguments('cursor', actual, link), ['--trust'])
+  assert.deepEqual(trustArguments('cursor', actual, actual + '-other'), [])
+  assert.ok(!new DirectoryTrustRequired('cursor', base, 'required').matches('cursor', actual))
+  assert.ok(!new DirectoryTrustRequired('cursor', '.', 'required').matches('cursor', actual))
+})
+
+test('链接路径与大小写目录授权按实际目录，服务端拒绝登记路径', async t => {
+  const base = await mkdtemp(join(tmpdir(), 'octoday-engine-mcp-link-'))
+  const real = join(base, 'Real Dir')
+  await mkdir(real)
+  const link = join(base, 'linked-project')
+  await symlink(real, link, process.platform === 'win32' ? 'junction' : 'dir')
+  const actual = await realpath(real)
+  t.after(() => rm(base, { recursive: true, force: true, maxRetries: 5 }))
+  const store = {}
+  let ready = false
+  t.mock.method(cursorAdapter, 'list', async ({ directory }: { directory: string }) => ({
+    directory, servers: [{ id: 'same', status: ready ? 'ready' : 'requires_authentication',
+      ...(!ready && { authorization: 'automatic' as const }) }],
+  }))
+  const originalAuthorize = cursorAdapter.authorize
+  t.after(() => { cursorAdapter.authorize = originalAuthorize })
+  let authorizations = 0
+  cursorAdapter.authorize = async () => { authorizations++; ready = true }
+  const local = { id: 'linked', ...configSchemas.projects.parse({ name: 'demo', directory: link }) }
+  const checked = await checkMcp(store, engine, local, actual, [], signal)
+  assert.equal(checked.directory, actual)
+  assert.notEqual(local.directory, actual)
+  assert.ok(checked.scope)
+  const rejected = (directory: string, scope: string) =>
+    assert.rejects(checkMcp(store, engine, local, actual, [], signal, { server: 'same', directory, scope }),
+      error => error instanceof HttpError && error.status === 409)
+  await rejected(local.directory, checked.scope)
+  assert.equal(authorizations, 0)
+  const authorized = await checkMcp(store, engine, local, actual, [], signal, {
+    server: 'same', directory: checked.directory, scope: checked.scope,
+  })
+  assert.equal(authorizations, 1)
+  assert.equal(authorized.directory, actual)
+  assert.equal(authorized.servers[0].status, 'ready')
+  if (process.platform === 'win32') {
+    const cased = local.directory.toUpperCase()
+    assert.notEqual(cased, actual)
+    assert.ok(authorized.scope)
+    await rejected(cased, authorized.scope)
+  }
 })

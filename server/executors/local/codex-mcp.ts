@@ -33,7 +33,7 @@ export async function readCodexConfig(rpc: EngineRpc, cwd: string) {
       if (isAbsolute(path) || path === '..' || path.startsWith('..' + sep)) continue
       if (string(layer.disabledReason)) {
         trust.projectConfig = 'skipped'
-        if (/untrusted|not trusted|trust setting/i.test(string(layer.disabledReason))) {
+        if (/untrusted|not trusted|trust setting|as a trusted project/i.test(string(layer.disabledReason))) {
           trust.state = 'required'
           trust.evidence = 'configuration'
         }

@@ -23,10 +23,7 @@ export function EngineMcpOverview({ path, projects, open }: Props) {
   const [checking, setChecking] = useState(new Set<string>())
   const active = useRef<AbortController | undefined>(undefined)
   const scope = projects.filter(p => archived || !p.archivedAt)
-  const snapshot = (p: Project) => {
-    const row = rows.get(p.id)
-    return row?.directory === p.directory ? row : undefined
-  }
+  const snapshot = (p: Project) => rows.get(p.id)
   const services = [...new Set(scope.flatMap(p => snapshot(p)?.servers.map(item => item.id) ?? []))].sort()
   const selected = services.includes(service) ? service : ''
   const columns = selected ? [selected] : services
@@ -61,7 +58,9 @@ export function EngineMcpOverview({ path, projects, open }: Props) {
         const projectId = project.id
         setChecking(prev => new Set(prev).add(projectId))
         try {
-          const login = server ? { server, directory: project.directory, scope: snapshot(project)?.scope } : undefined
+          const current = snapshot(project)
+          // Authorize the directory the server actually checked (realpath), not the registered path.
+          const login = server ? { server, directory: current?.directory ?? project.directory, scope: current?.scope } : undefined
           const row = await request<Snapshot>(path, 'POST', { projectId, login, checkTrust: !server }, signal)
           if (signal.aborted) return
           results.set(projectId, row)

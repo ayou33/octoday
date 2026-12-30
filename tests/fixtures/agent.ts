@@ -8,6 +8,10 @@ const [provider, command, ...args] = process.argv.slice(2) as [Provider, string 
 function terminalCommand() {
   if (provider === 'cursor' && command === 'mcp') {
     if (args[0] === 'list') {
+      if (existsSync('mcp-empty.flag')) {
+        console.log('No MCP servers configured (expected in .cursor/mcp.json or ~/.cursor/mcp.json)')
+        return true
+      }
       if (existsSync('mcp-failure.flag')) {
         console.error('secret-fixture-diagnostic')
         process.exitCode = 1

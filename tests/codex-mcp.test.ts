@@ -46,6 +46,28 @@ test('Codex 项目会话可建立时仍可能跳过项目配置，保留全局�
   assert.doesNotMatch(JSON.stringify([skipped, current, await api(path)]), /secret-fixture|authorizationUrl|httpUrl/)
 })
 
+test('Codex 识别真实项目层提示的目录信任与不完整项目配置', async () => {
+  const folder = join(directory, '.codex')
+  const layer = (projects: object, disabledReason?: string) => rpcWith(async () => ({
+    config: { projects },
+    layers: [{ name: { type: 'project', dotCodexFolder: folder }, ...(disabledReason === undefined && { config: { mcp_servers: { local: {} } } }), disabledReason }],
+  }))
+  const untrusted = await readCodexConfig(layer({}, 'To load project-local config, hooks, and exec policies, add '
+    + directory + ' as a trusted project in C:\\Users\\demo\\.codex\\config.toml.'), directory)
+  assert.equal(untrusted.trust.state, 'required')
+  assert.equal(untrusted.trust.evidence, 'configuration')
+  assert.equal(untrusted.trust.projectConfig, 'skipped')
+  assert.deepEqual([...untrusted.local], [])
+  const mismatched = await readCodexConfig(layer({ [directory.replaceAll('\\', '/')]: { trust_level: 'trusted' } },
+    'To load project-local config, hooks, and exec policies, add ' + directory + ' as a trusted project.'), directory)
+  assert.equal(mismatched.trust.state, 'required')
+  assert.equal(mismatched.trust.projectConfig, 'skipped')
+  const loaded = await readCodexConfig(layer({ [directory]: { trust_level: 'trusted' } }), directory)
+  assert.equal(loaded.trust.state, 'trusted')
+  assert.equal(loaded.trust.projectConfig, 'loaded')
+  assert.deepEqual([...loaded.local], ['local'])
+})
+
 test('Codex 逐页区分凭据与实际工具，分页中断和旧协议不推断未配置', async () => {
   const config = await readCodexConfig(rpcWith(async () => ({})), directory)
   assert.equal(config.trust.state, 'unknown')

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, realpath, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -87,4 +87,64 @@ test('MCP 概览按引擎和目录缓存，目录信任与服务授权独立，�
   await mkdir(other)
   await api('/config/projects/' + project.id, 'PUT', { ...project, directory: other })
   assert.deepEqual(await api(path), [])
+  await assert.rejects(api(path, 'POST', { projectId, login: {
+    server: 'design', directory: login.directory, scope: login.scope,
+  } }), /409/)
+  const moved = await api<CursorMcpSnapshot>(path, 'POST', { projectId })
+  assert.equal(moved.directory, await realpath(other))
+  assert.notEqual(moved.scope, login.scope)
+  await assert.rejects(api(path, 'POST', { projectId, login: {
+    server: 'design', directory: moved.directory, scope: login.scope,
+  } }), /409/)
+  const movedLogin = await api<CursorMcpSnapshot>(path, 'POST', { projectId, login: {
+    server: 'design', directory: moved.directory, scope: moved.scope,
+  } })
+  assert.equal(movedLogin.servers[0].status, 'ready')
+})
+
+test('链接目录与大小写差异按实际目录检查授权，登记路径被服务端拒绝', async t => {
+  const h = await harness()
+  const app = await serve(h.dir)
+  t.after(async () => { await app.stop(); await h.cleanup() })
+  const { api } = app
+  await api('/config/engines/cursor-default', 'PUT', {
+    name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
+  })
+  const path = '/engines/cursor-default/mcp'
+  const real = join(h.dir, 'Real Link Dir')
+  await mkdir(real)
+  const link = join(h.dir, 'linked-dir')
+  await symlink(real, link, process.platform === 'win32' ? 'junction' : 'dir')
+  const actual = await realpath(real)
+  const linked = await api<Project>('/config/projects', 'POST', { name: 'linked', directory: link })
+  assert.equal(linked.directory, link)
+  const checked = await api<CursorMcpSnapshot>(path, 'POST', { projectId: linked.id, checkTrust: true })
+  assert.equal(checked.directory, actual)
+  const cached = await api<CursorMcpSnapshot[]>(path)
+  assert.equal(cached.find(row => row.projectId === linked.id)?.directory, actual)
+  await assert.rejects(api(path, 'POST', { projectId: linked.id, login: {
+    server: 'design', directory: linked.directory, scope: checked.scope,
+  } }), /409/)
+  const authorized = await api<CursorMcpSnapshot>(path, 'POST', { projectId: linked.id, login: {
+    server: 'design', directory: checked.directory, scope: checked.scope,
+  } })
+  assert.equal(authorized.servers[0].status, 'ready')
+
+  if (process.platform === 'win32') {
+    const caseReal = join(h.dir, 'Case Project')
+    await mkdir(caseReal)
+    const caseActual = await realpath(caseReal)
+    const different = caseActual.toUpperCase()
+    assert.notEqual(different, caseActual)
+    const cased = await api<Project>('/config/projects', 'POST', { name: 'cased', directory: different })
+    const caseChecked = await api<CursorMcpSnapshot>(path, 'POST', { projectId: cased.id })
+    assert.equal(caseChecked.directory, caseActual)
+    await assert.rejects(api(path, 'POST', { projectId: cased.id, login: {
+      server: 'design', directory: cased.directory, scope: caseChecked.scope,
+    } }), /409/)
+    const caseAuthorized = await api<CursorMcpSnapshot>(path, 'POST', { projectId: cased.id, login: {
+      server: 'design', directory: caseChecked.directory, scope: caseChecked.scope,
+    } })
+    assert.equal(caseAuthorized.servers[0].status, 'ready')
+  }
 })

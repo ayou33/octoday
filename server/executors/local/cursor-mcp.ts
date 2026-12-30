@@ -16,7 +16,7 @@ function status(value: string): McpStatus {
   return 'unknown'
 }
 
-function parseReport(output: string): Pick<McpReport, 'servers' | 'incomplete'> {
+export function parseCursorReport(output: string): Pick<McpReport, 'servers' | 'incomplete'> {
   const result = new Map<string, McpStatus>()
   let incomplete = false
   const text = stripVTControlCharacters(output).trim()
@@ -28,6 +28,7 @@ function parseReport(output: string): Pick<McpReport, 'servers' | 'incomplete'> 
     const [, id, value] = match
     const state = status(value.trim())
     if (state === 'unknown' && !/^[a-z_]+$/.test(value)) { incomplete = true; continue }
+    if (result.has(id)) incomplete = true
     result.set(id, result.has(id) ? 'unknown' : state)
   }
   if (!result.size) throw HttpError.coded(502, 'cursor_mcp_list')
@@ -35,7 +36,7 @@ function parseReport(output: string): Pick<McpReport, 'servers' | 'incomplete'> 
 }
 
 export function parseCursorMcp(output: string): McpServer[] {
-  return parseReport(output).servers
+  return parseCursorReport(output).servers
 }
 
 export const cursorAdapter: McpAdapter = {
@@ -44,7 +45,7 @@ export const cursorAdapter: McpAdapter = {
     const result = await capture({ ...launch, args: ['mcp', 'list'] }, 45_000, signal)
     signal.throwIfAborted()
     if (result.code !== 0 || result.stdout.length >= 16_000) throw HttpError.coded(502, 'cursor_mcp_list')
-    const report = parseReport(result.stdout)
+    const report = parseCursorReport(result.stdout)
     for (const server of report.servers) {
       if (server.status === 'requires_authentication') {
         server.authorization = cursorMcpIdentifier.test(server.id) ? 'automatic' : 'manual'

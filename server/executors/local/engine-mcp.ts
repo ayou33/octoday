@@ -43,7 +43,7 @@ async function identity(engine: Engine, exclude: string[], signal?: AbortSignal)
   const info = executable ? await stat(executable).catch(() => undefined) : undefined
   const omitted = new Set(exclude.map(name => name.toUpperCase()))
   const environment = Object.entries(process.env).filter(([name]) => !omitted.has(name.toUpperCase()) &&
-    /^(HOME|USER|USERNAME|USERPROFILE|APPDATA|LOCALAPPDATA|XDG_CONFIG_HOME|CURSOR_.*|CODEX_HOME|CLAUDE_.*|ANTHROPIC_.*)$/i.test(name))
+    /^(HOME|USER|USERNAME|USERPROFILE|APPDATA|LOCALAPPDATA|XDG_CONFIG_HOME|CURSOR_.*|CODEX_.*|OPENAI_.*|CLAUDE_.*|ANTHROPIC_.*)$/i.test(name))
   const cli = program && engine.provider === 'claude' ? await claudeExecutable(program, exclude, signal) : null
   const cliInfo = cli ? await stat(cli).catch(() => undefined) : undefined
   const profile = digest([engine.provider, cli, cliInfo?.mtimeMs, executable, info?.mtimeMs, info?.size, environment])

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdir, realpath, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Project } from '../../shared/contracts.ts'
@@ -136,4 +137,78 @@ test('Cursor MCP 概览默认不扫描、排除归档，显示信任与独立服
   await enDialog.getByRole('button', { name: 'Trust required', exact: true }).waitFor()
   await enDialog.getByText('Trusted', { exact: true }).waitFor()
   assert.equal(await enDialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true)
+})
+
+test('项目概览在链接目录按实际目录授权，并覆盖 390px 加载、空结果与授权未就绪', { timeout: 75_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  await app.api('/config/engines/cursor-default', 'PUT', {
+    name: 'Cursor Demo', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
+  })
+  const realDirectory = join(h.dir, 'Real Linked Project')
+  await mkdir(realDirectory)
+  const linkDirectory = join(h.dir, 'linked-project')
+  await symlink(realDirectory, linkDirectory, process.platform === 'win32' ? 'junction' : 'dir')
+  const actual = await realpath(realDirectory)
+  await app.api<Project>('/config/projects', 'POST', { name: 'Linked', directory: linkDirectory })
+  const emptyDirectory = join(h.dir, 'Empty Project')
+  await mkdir(emptyDirectory)
+  await writeFile(join(emptyDirectory, 'mcp-empty.flag'), '')
+  const empty = await app.api<Project>('/config/projects', 'POST', { name: 'Empty', directory: emptyDirectory })
+
+  const getGate = Promise.withResolvers<void>()
+  const getStarted = Promise.withResolvers<void>()
+  let holdGet = true
+  const logins: { directory: string; server: string; scope?: string }[] = []
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 850 } })
+  page.setDefaultTimeout(16_000)
+  await page.route('**/api/engines/cursor-default/mcp', async route => {
+    const req = route.request()
+    if (req.method() === 'POST') {
+      const body = req.postDataJSON()
+      if (body.login) logins.push(body.login)
+    }
+    if (req.method() === 'GET' && holdGet) {
+      holdGet = false
+      getStarted.resolve()
+      await getGate.promise
+    }
+    await route.continue()
+  })
+  await page.goto(app.baseUrl + '/#/settings')
+  await page.getByRole('combobox', { name: '连接检查目录' }).selectOption(empty.id)
+  await page.getByRole('button', { name: '管理 MCP', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('combobox', { name: 'MCP 引擎配置' }).selectOption('cursor-default')
+  await dialog.getByText('此目录未配置 MCP 服务。').waitFor()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await dialog.getByRole('button', { name: '项目概览' }).click()
+  await getStarted.promise
+  await dialog.getByRole('status').filter({ hasText: '正在读取 MCP 状态' }).waitFor()
+  assert.equal(await dialog.getByRole('button', { name: '批量刷新' }).isDisabled(), true)
+  getGate.resolve()
+  await dialog.getByRole('status').filter({ hasText: '显示最近一次' }).waitFor()
+  const matrix = dialog.getByRole('table')
+  const row = (name: string) => matrix.locator('tbody tr').filter({ hasText: name })
+  await row('Empty').getByText('未发现服务').waitFor()
+  await row('Empty').getByRole('button', { name: '检查 Empty', exact: true }).click()
+  await dialog.getByRole('status').filter({ hasText: '显示最近一次' }).waitFor()
+  await row('Empty').getByText('未发现服务').waitFor()
+  await row('Linked').getByRole('button', { name: '检查 Linked', exact: true }).click()
+  await dialog.getByRole('status').filter({ hasText: '显示最近一次' }).waitFor()
+  await row('Linked').getByText('已信任', { exact: true }).waitFor()
+  await row('Linked').getByRole('button', { name: '为 Linked 授权 design', exact: true }).waitFor()
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+  await row('Linked').getByRole('button', { name: '为 Linked 授权 design', exact: true }).click()
+  await dialog.getByRole('status').filter({ hasText: 'design 已就绪' }).waitFor()
+  assert.equal(logins.find(item => item.server === 'design')?.directory, actual)
+  assert.equal(existsSync(join(realDirectory, 'mcp-authorized.flag')), true)
+  await row('Linked').getByRole('button', { name: '为 Linked 授权 calendar', exact: true }).click()
+  await dialog.getByRole('status').filter({ hasText: 'calendar 尚未就绪' }).waitFor()
+  assert.equal(logins.find(item => item.server === 'calendar')?.directory, actual)
+  await row('Empty').getByLabel('未配置').first().waitFor()
+  await row('Linked').getByRole('button', { name: 'Linked', exact: true }).click()
+  await dialog.getByRole('button', { name: '授权 calendar', exact: true }).waitFor()
+  const singlePath = (await dialog.locator('.mcp-directory-path').innerText()).trim()
+  assert.ok(singlePath.endsWith('Real Linked Project'))
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
 })

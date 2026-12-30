@@ -4,9 +4,9 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
-import type { Project } from '../shared/contracts.ts'
+import type { EngineHealth, Project } from '../shared/contracts.ts'
 import type { CursorMcpReport } from '../shared/cursor-mcp.ts'
-import { parseCursorMcp } from '../server/executors/local/cursor-mcp.ts'
+import { parseCursorMcp, parseCursorReport } from '../server/executors/local/cursor-mcp.ts'
 import { harness, serve } from './support.ts'
 
 test('Cursor MCP 列表区分批准与 OAuth，保留服务标识，清除颜色与诊断内容', () => {
@@ -21,6 +21,9 @@ test('Cursor MCP 列表区分批准与 OAuth，保留服务标识，清除颜色
   assert.deepEqual(parseCursorMcp('No MCP servers configured (expected in .cursor/mcp.json or ~/.cursor/mcp.json)'), [])
   assert.throws(() => parseCursorMcp('Unexpected CLI output'))
   assert.equal(parseCursorMcp('same: ready\nsame: requires_authentication')[0].status, 'unknown')
+  const duplicated = parseCursorReport('same: ready\nsame: requires_authentication')
+  assert.equal(duplicated.incomplete, true)
+  assert.equal(duplicated.servers[0].status, 'unknown')
 })
 
 test('按项目执行 MCP 授权，拒绝跨目录、并发和未确认的服务，回查真实状态', async t => {
@@ -78,4 +81,26 @@ test('按项目执行 MCP 授权，拒绝跨目录、并发和未确认的服务
   assert.equal(retry.servers[0].status, 'requires_authentication')
   await writeFile(join(subdir, 'mcp-failure.flag'), '')
   await assert.rejects(check(sub.id), error => /502/.test(String(error)) && !String(error).includes('secret-fixture'))
+})
+
+test('Cursor 未登录时 MCP 查询仍区分服务状态，目录信任降级为需登录', async t => {
+  const h = await harness()
+  const app = await serve(h.dir, { FRONT_DAY_FIXTURE_CURSOR_AUTH: 'signed-out', CURSOR_API_KEY: '', CURSOR_AUTH_TOKEN: '' })
+  t.after(async () => { await app.stop(); await h.cleanup() })
+  const { api } = app
+  await api('/config/engines/cursor-default', 'PUT', {
+    name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
+  })
+  const project = await api<Project>('/config/projects', 'POST', { name: 'workspace', directory: h.project })
+  const checked = await api<CursorMcpReport>('/engines/cursor-default/mcp', 'POST', { projectId: project.id, checkTrust: true })
+  assert.equal(checked.trust?.state, 'unknown')
+  assert.equal(checked.trust?.error, 'login')
+  const design = checked.servers.find(item => item.id === 'design')
+  assert.equal(design?.status, 'requires_authentication')
+  assert.equal(design?.authorization, 'automatic')
+  const health = await api<EngineHealth>('/engines/cursor-default/health?projectId=' + project.id)
+  assert.equal(health.auth, 'required')
+  assert.equal(health.directoryTrust?.state, 'unknown')
+  assert.equal(health.directoryTrust?.error, 'login')
+  assert.equal(health.sessionReady, undefined)
 })
