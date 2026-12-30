@@ -43,12 +43,7 @@ import { readHistoryRuns, type HistoryRunQuery } from './project-history.ts'
 import { parse } from './parse.ts'
 import { deleteProjectData, deleteRunData, removePlanOrderItems, removeRunExperienceSources } from './project-cleanup.ts'
 import { archivedRunParentSql } from './run-archive.ts'
-
-function accountBinding(account: Account) {
-  const binding = [account.id, account.origin, account.username]
-  if (account.type === 'form') binding.push(JSON.stringify(account.webLogin))
-  return JSON.stringify(binding)
-}
+import { accountCredentialBinding as accountBinding } from '../../shared/web-login.ts'
 
 type HistoryFilters = { searchScope?: SearchScope; archived: boolean; limit: number; projectId?: string; iterationId?: string; status?: string; query?: string; cursor?: string }
 

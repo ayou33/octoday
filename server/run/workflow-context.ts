@@ -118,6 +118,9 @@ export async function readRunContext(store: Store, saved: Run, stageIndex: numbe
           if (currentAttempt() === owner) store.append(saved, 'system', 'resource_access', { ...event, resourceId: resource.id,
             basis: resourceRecommendations(run, stage, [resource]).get('resource:' + resource.id) ?? 'on-demand' })
         },
+        onVerification: event => {
+          if (currentAttempt() === owner) store.append(saved, 'system', 'web_login_verification', { ...event, resourceId: resource.id })
+        },
       })
       return resource.factStatus ? { ...resolved, fact: factNote(resource, conflicts) } : resolved
     }

@@ -40,6 +40,9 @@ import { agentPromptOptimizerSchema, generateModelText, generateOptimization, in
 import type { TextGenerator } from '../executors/api/model.ts'
 import { linkError } from '../../shared/facts.ts'
 import { accountOrigin, localPath, projectDirectory, resolveResource, webUrl } from '../resources/index.ts'
+import { browserLoginCapability, browserVerificationTimeoutMs, cancelBrowserLogins, cancelBrowserVerification, continueBrowserVerification, listBrowserVerifications, testBrowserLogin } from '../resources/browser-login.ts'
+import { browserLoginSettings } from '../resources/browser-admission.ts'
+import { isWebLoginAccount, usesSavedPassword } from '../../shared/web-login.ts'
 import { object } from '../rpc.ts'
 import type { Store } from '../storage/index.ts'
 import type { Preferences } from '../../shared/preferences.ts'
@@ -153,6 +156,38 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     }
     throw HttpError.coded(404, 'route_missing')
   }
+  if (section === 'web-login') {
+    if (req.method === 'GET' && id === 'capability' && parts.length === 3) return send(res, browserLoginCapability())
+    if (req.method === 'GET' && id === 'verifications' && parts.length === 3) return send(res, listBrowserVerifications())
+    if (req.method === 'POST' && id === 'verifications' && parts.length === 5) {
+      const verificationId = action
+      const operation = requestId
+      if (operation === 'continue') {
+        if (!continueBrowserVerification(verificationId)) throw HttpError.coded(404, 'session_expired')
+        return send(res, { ok: true })
+      }
+      if (operation === 'cancel') {
+        if (!cancelBrowserVerification(verificationId)) throw HttpError.coded(404, 'session_expired')
+        return send(res, { ok: true })
+      }
+      throw HttpError.coded(405, 'method_not_allowed')
+    }
+    throw HttpError.coded(404, 'route_missing')
+  }
+  if (section === 'accounts' && id && action === 'test-login' && req.method === 'POST' && parts.length === 4) {
+    const account = store.getConfig('accounts', id)
+    if (!account) throw HttpError.coded(404, 'config_deleted')
+    if (account.type !== 'browser') throw HttpError.coded(400, 'web_login_invalid')
+    browserLoginSettings(account)
+    const controller = new AbortController()
+    const cancel = () => controller.abort()
+    res.once('close', cancel)
+    try {
+      const result = await testBrowserLogin(account, current => store.readAccountPassword(current),
+        AbortSignal.any([controller.signal, AbortSignal.timeout(browserVerificationTimeoutMs() + 30_000)]))
+      return send(res, result)
+    } finally { res.off('close', cancel) }
+  }
   if (section === 'resource-health' && id && parts.length === 3 && req.method === 'POST') {
     const item = store.getConfig('resources', id)
     const project = item && store.getConfig('projects', item.projectId)
@@ -161,8 +196,10 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       throw HttpError.coded(404, 'resource_missing')
     }
     if (item.kind !== 'file' && !(item.kind === 'url' && item.fetch)) throw HttpError.coded(400, 'resource_read_disabled')
+    const itemAccount = item.accountId ? store.getConfig('accounts', item.accountId) : undefined
+    const healthTimeout = itemAccount?.type === 'browser' ? browserVerificationTimeoutMs() + 30_000 : 12_000
     try {
-      const result = await resolveResource(item, store.listConfig('accounts'), project.directory, AbortSignal.timeout(12000),
+      const result = await resolveResource(item, store.listConfig('accounts'), project.directory, AbortSignal.timeout(healthTimeout),
         account => store.readResourcePassword(account, item), store)
       return send(res, { available: !result.readError })
     } catch (error) {
@@ -674,6 +711,8 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
         if (item && store.getConfig('projects', item.projectId)?.archivedAt) throw HttpError.coded(409, 'project_archived')
       }
       store.deleteConfig(kind, action)
+      if (kind === 'accounts') cancelBrowserLogins({ accountId: action })
+      if (kind === 'resources') cancelBrowserLogins({ resourceId: action })
       return send(res, { ok: true })
     }
     if ((req.method === 'POST' && !action) || (req.method === 'PUT' && action)) {
@@ -698,13 +737,15 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       }
       if (kind === 'accounts') {
         const { password, ...account } = accountWriteSchema.parse(body)
-        if (account.type !== 'form') delete account.webLogin
+        if (!isWebLoginAccount(account)) delete account.webLogin
         account.origin = accountOrigin(account)
         if (account.credentialSource === 'saved') {
-          if (account.type !== 'basic' && account.type !== 'form') throw HttpError.coded(400, 'basic_required')
+          if (!usesSavedPassword(account.type)) throw HttpError.coded(400, 'basic_required')
           account.secretEnv = ''
         } else if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(account.secretEnv)) throw HttpError.coded(400, 'invalid_environment')
-        return send(res, store.saveAccount(account, password, action), action ? 200 : 201)
+        const saved = store.saveAccount(account, password, action)
+        cancelBrowserLogins({ accountId: saved.id })
+        return send(res, saved, action ? 200 : 201)
       }
       if (kind === 'projects') {
         const { iconImage, ...parsed } = projectWriteSchema.parse(body)
@@ -747,7 +788,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
           const url = webUrl(resource.value)
           if (resource.fetch && resource.accountId) {
             const account = store.getConfig('accounts', resource.accountId)
-            if (account?.type === 'form' && account.webLogin?.target !== resource.value) throw HttpError.coded(400, 'web_login_invalid')
+            if (account && isWebLoginAccount(account) && account.webLogin?.target !== resource.value) throw HttpError.coded(400, 'web_login_invalid')
             if (!account || account.origin !== url.origin) throw HttpError.coded(400, 'account_origin')
           }
         }
@@ -767,7 +808,9 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       }
       if (changed()) return
       if (kind === 'instructions') return send(res, store.saveInstruction(config as Config<'instructions'>, action ?? undefined), action ? 200 : 201)
-      return send(res, store.saveConfig(kind, config as never, action), action ? 200 : 201)
+      const saved = store.saveConfig(kind, config as never, action) as { id?: string }
+      if (kind === 'resources' && saved?.id) cancelBrowserLogins({ resourceId: saved.id })
+      return send(res, saved, action ? 200 : 201)
     }
   }
   if (section === 'engines' && id && action === 'mcp' && parts.length === 4 && (req.method === 'POST' || req.method === 'GET')) {
@@ -988,9 +1031,13 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     if (id && req.method === 'GET' && action === 'context') {
       const stage = z.coerce.number().int().min(0).parse(url.searchParams.get('stage') ?? 0)
       const page = z.coerce.number().int().min(1).parse(url.searchParams.get('page') ?? 1)
+      const resourceId = requestId?.match(/^(?:resource:)?([^:]+)/)?.[1]
+      const contextResource = resourceId ? store.getConfig('resources', resourceId) : undefined
+      const contextAccount = contextResource?.accountId ? store.getConfig('accounts', contextResource.accountId) : undefined
+      const contextSignal = contextAccount?.type === 'browser' ? AbortSignal.timeout(browserVerificationTimeoutMs() + 30_000) : undefined
       const result = !requestId && url.searchParams.get('view') === 'guide'
         ? await workflow.guidedContext(id, stage)
-        : await workflow.readContext(id, stage, requestId, undefined, undefined, page)
+        : await workflow.readContext(id, stage, requestId, contextSignal, undefined, page)
       const key = req.headers.authorization?.slice(7)
       if (key?.startsWith('odt_') && !workflow.acceptsContextKey(id, stage, key)) throw HttpError.coded(401, 'local_only')
       return send(res, redact(result))

@@ -5,6 +5,9 @@ import type { Account, Resource } from '../../shared/contracts.ts'
 import { HttpError, errorMessage } from '../errors.ts'
 import type { DocumentLink } from './url-document.ts'
 import { loginSettings, readLoginPage } from './web-login.ts'
+import { browserLoginSettings } from './browser-admission.ts'
+import { readBrowserLoginPage, type BrowserLoginOptions } from './browser-login.ts'
+import { isWebLoginAccount } from '../../shared/web-login.ts'
 import { indexedResource } from './knowledge.ts'
 import { extractHtmlDocument, paginateUrlDocument, urlDocumentPage } from './url-document.ts'
 
@@ -35,13 +38,14 @@ export function accountOrigin(account: Omit<Account, 'id'>) {
   if (account.type === 'header' && !allowedHeader.test(account.header)) throw HttpError.coded(400, 'header_format')
   if (account.type === 'basic' && (!account.username.trim() || account.username.includes(':'))) throw HttpError.coded(400, 'basic_username')
   if (account.type === 'form') loginSettings(account)
+  else if (account.type === 'browser') browserLoginSettings(account)
   return url.origin
 }
 
 type ReadPassword = (account: Account) => string
 
 function authHeaders(url: URL, account: Account | undefined, readPassword: ReadPassword): { headers: Record<string, string>; redact: string[] } {
-  if (account?.type === 'form') throw HttpError.coded(400, 'web_login_invalid')
+  if (account && isWebLoginAccount(account)) throw HttpError.coded(400, 'web_login_invalid')
   if (!account) return { headers: {}, redact: [] }
   if (url.origin !== account.origin) throw new Error(`URL 来源与账户「${account.name}」不匹配`)
   const secret = account.credentialSource === 'saved' ? readPassword(account) : process.env[account.secretEnv]
@@ -134,7 +138,7 @@ export async function localPath(value: string, directory: string) {
   return { path: withinDirectory(directory, target) ? relative(directory, target) : target, folder: !!stats?.isDirectory() }
 }
 
-export async function resolveResource(resource: Resource, accounts: Account[], directory: string, signal: AbortSignal, readPassword: ReadPassword, owner?: object, options?: { link?: DocumentLink; detail?: string; onLogin?: () => void }) {
+export async function resolveResource(resource: Resource, accounts: Account[], directory: string, signal: AbortSignal, readPassword: ReadPassword, owner?: object, options?: BrowserLoginOptions) {
   try {
     signal.throwIfAborted()
     let noStore = false
@@ -155,20 +159,22 @@ export async function resolveResource(resource: Resource, accounts: Account[], d
       if (resource.fetch) {
         const account = accounts.find(candidate => candidate.id === resource.accountId)
         if (resource.accountId && !account) throw new Error('所选 HTTP 账户已删除')
-        const auth = account?.type === 'form' ? undefined : authHeaders(url, account, readPassword)
+        const auth = account && isWebLoginAccount(account) ? undefined : authHeaders(url, account, readPassword)
         signal.throwIfAborted()
         try {
           const fetched = auth ? await fetchText(url, auth, signal, owner, resource, options?.link)
-            : await readLoginPage(account!, resource.value, readPassword, signal, options)
+            : account?.type === 'browser'
+              ? await readBrowserLoginPage(account, resource.value, readPassword, signal, { ...options, resourceId: options?.resourceId ?? resource.id })
+              : await readLoginPage(account!, resource.value, readPassword, signal, options)
           content = fetched.content
-          noStore = fetched.noStore || (account?.type === 'form' && !options)
+          noStore = fetched.noStore || (!!account && isWebLoginAccount(account) && (!options || account.type === 'browser'))
           accountUsage = account?.usage?.trim() ?? ''
           source = options?.detail ? '已授权的关联详情' : `从 ${url.origin}${url.pathname} 读取的原始资料`
         } catch (error) {
           signal.throwIfAborted()
           // Transport errors can include request details. Only expose known, safe reasons.
           // Do not invite the agent to work around a rejected sign-in via the URL fallback.
-          if (account?.type === 'form') {
+          if (account && isWebLoginAccount(account)) {
             if (error instanceof HttpError && error.errorCode?.startsWith('web_login_')) throw error
             throw HttpError.coded(502, 'web_login_auth')
           }
@@ -204,7 +210,7 @@ export async function resolveResourcePage(owner: object, scope: string, resource
   if (resource.kind !== 'url' || !resource.fetch) return resolveResource(resource, accounts, directory, signal, readPassword, owner)
   signal.throwIfAborted()
   const account = accounts.find(item => item.id === resource.accountId)
-  if (account?.type === 'form') {
+  if (account && isWebLoginAccount(account)) {
     const result = await resolveResource(resource, accounts, directory, signal, readPassword, owner)
     return result.readError ? result : { ...result, ...urlDocumentPage(result.content, page) }
   }

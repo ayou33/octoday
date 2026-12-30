@@ -11,6 +11,7 @@ import { maxOptimizationInput } from './prompt-optimizer.ts'
 import { maxProjectIconBytes, normalizeProjectEmoji, projectIconTypes } from './project-icons.ts'
 import { maxReviewItems, maxReviewNote, maxReviewRequirement, reviewCauses, reviewStatuses } from './task-review.ts'
 import { instructionBodyMaxLength, instructionDescriptionMaxLength, instructionError, instructionNameMaxLength, instructionScopes } from './instructions.ts'
+import { browserFieldNamePattern, browserContentSelectorPattern, browserSubmitTextPattern } from './web-login.ts'
 const modes = ['agent', 'plan', 'ask'] as const
 const name = z.string().trim().min(1, '请输入名称').max(150)
 export const runTitleSchema = z.object({ title: name })
@@ -107,12 +108,18 @@ export const configSchemas = {
     .refine(item => !item.factKey || !!item.factStatus, '事实标识仅用于需求事实')
     .refine(item => !item.replacesId || item.factStatus === 'confirmed', '仅已确认事实可替代其他事实'),
   accounts: z.object({
-    name, origin: z.url(), type: z.enum(['bearer', 'basic', 'header', 'form']),
+    name, origin: z.url(), type: z.enum(['bearer', 'basic', 'header', 'form', 'browser']),
     webLogin: z.object({
       login: z.union([z.literal(''), z.url().max(2048)]).default(''),
       submit: z.union([z.literal(''), z.url().max(2048)]).default(''),
       target: z.url().max(4096), marker: z.string().trim().max(160).default(''),
       detailPath: z.string().trim().max(256).optional(),
+      rules: z.object({
+        usernameField: z.string().trim().max(64).refine(value => browserFieldNamePattern.test(value), '请输入有效的输入框 name').optional(),
+        passwordField: z.string().trim().max(64).refine(value => browserFieldNamePattern.test(value), '请输入有效的输入框 name').optional(),
+        submitText: z.string().trim().max(80).refine(value => browserSubmitTextPattern.test(value), '请输入提交按钮文字').optional(),
+        contentSelector: z.string().trim().max(160).refine(value => browserContentSelectorPattern.test(value), '请输入受限的正文区域选择器').optional(),
+      }).optional(),
     }).optional(),
     credentialSource: z.enum(['environment', 'saved']).optional(), secretEnv: z.string().max(100).default(''),
     username: z.string().max(200), header: z.string().max(100), usage: notes.default(''),

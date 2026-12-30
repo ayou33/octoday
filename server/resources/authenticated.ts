@@ -4,6 +4,8 @@ import { HttpError } from '../errors.ts'
 import { cacheOwner, resolveResource } from './index.ts'
 import { paginateUrlDocument, urlDocumentPage } from './url-document.ts'
 import { authorizedDetail } from './web-login.ts'
+import { cancelBrowserLogins, type BrowserVerificationEvent } from './browser-login.ts'
+import { isWebLoginAccount } from '../../shared/web-login.ts'
 
 type Snapshot = {
   document: Awaited<ReturnType<typeof resolveResource>>
@@ -23,6 +25,7 @@ const lifetime = 300_000
 const capacity = 12
 
 export function releaseAuthenticatedPages(attempt: object) {
+  cancelBrowserLogins({ owner: attempt })
   attempts.get(attempt)?.clear()
   attempts.delete(attempt)
 }
@@ -65,8 +68,9 @@ export async function authenticatedPage(options: {
   owner: object; resource: Resource; account: Account; directory: string; signal: AbortSignal
   authorize: () => string; audit: (event: AccessAudit) => void; linked: Map<string, string>
   page?: number; detailId?: string
+  onVerification?: (event: BrowserVerificationEvent) => void
 }) {
-  const { owner, resource, account, directory, signal, authorize, audit, linked, page = 1, detailId } = options
+  const { owner, resource, account, directory, signal, authorize, audit, linked, page = 1, detailId, onVerification } = options
   const started = Date.now()
   const event: AccessAudit = { method: account.type, source: 'network', page, detail: !!detailId, outcome: 'failed', loginAttempted: false, elapsedMs: 0 }
   const cache = attempts.get(owner) ?? new Map<string, Entry>()
@@ -121,7 +125,10 @@ export async function authenticatedPage(options: {
       row.pending = resolveResource(resource, [account], directory, signal, () => {
         verify()
         return authorize()
-      }, undefined, { link, detail, onLogin: () => { event.loginAttempted = true } }).then(document => {
+      }, undefined, {
+        link, detail, onLogin: () => { event.loginAttempted = true },
+        onVerification, sessionOwner: owner, resourceId: resource.id,
+      }).then(document => {
         verify()
         if (document.readError) throw HttpError.coded(502, 'resource_failure', { name: resource.name, detail: document.readError })
         const value = { document, pagination: paginateUrlDocument(document.content), fetchedAt: Date.now() }
@@ -138,8 +145,8 @@ export async function authenticatedPage(options: {
     const section = urlDocumentPage(document.content, page, pagination)
     event.outcome = 'success'
     return { ...document, ...section, access: {
-      method: account.type === 'form' ? 'web-login' : account.type,
-      authenticated: account.type === 'form' ? true : undefined, credentialsApplied: true,
+      method: isWebLoginAccount(account) ? 'web-login' : account.type,
+      authenticated: isWebLoginAccount(account) ? true : undefined, credentialsApplied: true,
       source: event.source, cacheMiss: event.cacheMiss, storage: event.storage, fetchedAt: new Date(fetchedAt).toISOString(), page, pageCount: pagination.pages.length,
       detail: !!detail,
     } }

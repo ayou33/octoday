@@ -78,7 +78,7 @@ function Availability({ item }: { item: Resource }) {
     setChecking(true)
     setStatus(tr('config.checkingProgress'))
     try {
-      const result = await request<{ available: boolean } & Parameters<typeof responseError>[0]>('/resource-health/' + encodeURIComponent(item.id), 'POST', {}, AbortSignal.timeout(15000))
+      const result = await request<{ available: boolean } & Parameters<typeof responseError>[0]>('/resource-health/' + encodeURIComponent(item.id), 'POST', {}, AbortSignal.timeout(630000))
       setStatus(result.code ? responseError(result) : result.available ? tr('projects.available') : item.kind === 'file' ? tr('projects.checkTheLocalPath') : tr('projects.checkUrlPermissionsOrAccount'))
     } catch { setStatus(tr('projects.checkFailedTryAgain')) }
     finally { setChecking(false) }

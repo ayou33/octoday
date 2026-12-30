@@ -20,6 +20,7 @@ import type { Frame, RecordData, SystemLogView } from './log/run-text.ts'
 import type { RunActivity } from './log/run-log.ts'
 import { ThreeBodyIcon } from './ThreeBodyIcon.tsx'
 import { FoldChevron } from '../components/ui.tsx'
+import { request } from '../api.ts'
 
 export type ExpandSignal = { version: number; open: boolean }
 
@@ -375,6 +376,48 @@ function AccessFields({ data }: { data: Frame['data'] }) {
   </dl>
 }
 
+function WebVerificationRow({ frame }: { frame: Frame }) {
+  const data = frame.data
+  const state = textOf(data.state) || 'failed'
+  const verificationId = textOf(data.id)
+  const expiresAt = Number(data.expiresAt ?? 0)
+  const [now, setNow] = useState(() => Date.now())
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  useEffect(() => {
+    if (state !== 'waiting') return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [state])
+  const seconds = expiresAt ? Math.max(0, Math.ceil((expiresAt - now) / 1000)) : 0
+  const text = state === 'waiting' ? tr('run.webVerificationWaiting', { seconds: seconds.toLocaleString(currentLocale().locale) })
+    : state === 'resumed' ? tr('run.webVerificationResumed')
+    : state === 'cancelled' ? tr('run.webVerificationCancelled')
+    : state === 'timeout' ? tr('run.webVerificationTimeout')
+    : tr('run.webVerificationFailed')
+  async function act(operation: 'continue' | 'cancel') {
+    if (!verificationId || busy) return
+    setBusy(true)
+    setMessage('')
+    try {
+      await request(`/web-login/verifications/${encodeURIComponent(verificationId)}/${operation}`, 'POST', {}, undefined, 10_000)
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error))
+    } finally { setBusy(false) }
+  }
+  return <div className="system-event" data-verification-state={state}>
+    <span className="system-event-mark" aria-hidden="true"><Activity size={14} /></span>
+    <div className="system-event-body">
+      <strong>{tr('run.webVerification')}</strong><span>{text}</span>
+      {state === 'waiting' && verificationId && seconds > 0 && <div className="action-row">
+        <button type="button" className="button compact" disabled={busy} onClick={() => void act('continue')}>{tr('run.webVerificationContinue')}</button>
+        <button type="button" className="button compact" disabled={busy} onClick={() => void act('cancel')}>{tr('run.webVerificationCancel')}</button>
+        {message && <span className="caption" role="status">{message}</span>}
+      </div>}
+    </div>
+  </div>
+}
+
 function SystemEventRow({ frame }: { frame: Frame }) {
   const method = textOf(frame.data.method)
   const count = frame.occurrences && <span className="message-count" title={tr('run.occurrences', { count: frame.occurrences })}>x{frame.occurrences}</span>
@@ -465,7 +508,19 @@ export function Transcript({ frames, expandSignal, activity, checkingTime, compa
   const lastAgentId = frames.findLast(frame => frame.kind === 'agent_text' && !!frame.text)?.id
   const finalAgentId = activity ? undefined : lastAgentId
   const liveAgentId = activity ? lastAgentId : undefined
-  const views = groupSystemLogs(placeReplies(frames, liveAgentId))
+  const latestVerification = new Map<string, number>()
+  frames.forEach((frame, index) => {
+    if (frame.kind === 'system' && frame.title === 'web_login_verification') {
+      const id = textOf(frame.data.id)
+      if (id) latestVerification.set(id, index)
+    }
+  })
+  const visibleFrames = frames.filter((frame, index) => {
+    if (frame.kind !== 'system' || frame.title !== 'web_login_verification') return true
+    const id = textOf(frame.data.id)
+    return !id || latestVerification.get(id) === index
+  })
+  const views = groupSystemLogs(placeReplies(visibleFrames, liveAgentId))
   return <div className={compact ? 'transcript transcript--compact' : 'transcript'}>{input && <UserInputCard key={`${input.runId}:${input.text}`} input={input} />}{views.map(view => {
     if (view.kind === 'system-log') return <SystemLogGroup key={view.key} view={view} />
     const frame = view.frame
@@ -485,6 +540,7 @@ export function Transcript({ frames, expandSignal, activity, checkingTime, compa
         live={frame.id === liveAgentId && frame.stream?.final === undefined} />{count}
     </div>
     if (frame.kind === 'agent_item') return <AgentItem key={frame.id} frame={frame} expandSignal={expandSignal} />
+    if (frame.kind === 'system' && frame.title === 'web_login_verification') return <WebVerificationRow key={frame.id} frame={frame} />
     if (frame.kind === 'test_output') return <div className="output-card" key={frame.id}><span>{frame.title}</span><pre className="console">{readable(frame.text ?? '')}</pre></div>
     if (frame.kind === 'test_result') return <div className="system-event transcript-test-result" key={frame.id}>
       <span className="system-event-mark" aria-hidden="true"><FlaskConical size={14} /></span>

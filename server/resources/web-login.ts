@@ -1,45 +1,29 @@
 import { loginAddress } from './login-address.ts'
 import { request } from 'node:https'
-import { isIP } from 'node:net'
 import { parse, defaultTreeAdapter, type DefaultTreeAdapterMap } from 'parse5'
 import { CookieJar } from 'tough-cookie'
 import type { Account } from '../../shared/contracts.ts'
-import type { HttpErrorCode } from '../../shared/http-errors.ts'
 import { HttpError } from '../errors.ts'
 import { extractHtmlDocument, type DocumentLink } from './url-document.ts'
+import { assertNoSecretEcho, authorizedDetail, failWebLogin, loginPath, otherAction, readVerifiedCredential,
+  sameOriginHttpsUrl, webLoginSettings, type WebLoginCode } from './web-auth.ts'
 
-type Configuration = Omit<Account, 'id'>
+export { authorizedDetail }
+export function loginSettings(account: Omit<Account, 'id'>, target?: string) {
+  if (account.type !== 'form') throw HttpError.coded(400, 'web_login_invalid')
+  return webLoginSettings(account, target)
+}
+
 type Element = DefaultTreeAdapterMap['element']
 type Reply = { status: number; html: string; json: string; noStore: boolean; cookies: string[]; location?: string }
 type Exchange = (url: URL, cookie: string, signal: AbortSignal, body?: string, csrf?: string, referer?: string) => Promise<Reply>
-
-export function loginSettings(account: Configuration, target?: string) {
-  const cfg = account.webLogin
-  if (account.type !== 'form' || !cfg?.target || !account.username.trim() || account.credentialSource !== 'saved'
-    || (target !== undefined && cfg.target !== target)
-    || ![cfg.login, cfg.submit, cfg.target].filter(Boolean).every(value => {
-      const url = URL.parse(value)
-      return url?.protocol === 'https:' && url.origin === new URL(account.origin).origin
-        && !url.username && !url.password && !url.hash && !isIP(url.hostname) && !url.hostname.includes(':')
-    })) throw HttpError.coded(400, 'web_login_invalid')
-  if (cfg.detailPath && (!/^\/(?:[a-z0-9_-]+\/)+$/i.test(cfg.detailPath)
-    || /\/(?:delete|remove|logout|signout|destroy|update|edit|create)\//i.test(cfg.detailPath))) throw HttpError.coded(400, 'web_detail_path')
-  return cfg
-}
-
-export function authorizedDetail(account: Account, url: URL) {
-  const prefix = account.webLogin?.detailPath
-  if (!prefix || url.protocol !== 'https:' || url.origin !== account.origin || url.username || url.password || /[?#]/.test(url.href) ||
-    !url.pathname.startsWith(prefix)) return false
-  return /^(?:\d{1,18}|[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})\/?$/i.test(url.pathname.slice(prefix.length))
-}
 
 function ensure(condition: unknown): asserts condition {
   if (!condition) throw new Error('Web login unavailable')
 }
 
-type LoginCode = Extract<HttpErrorCode, `web_login_${string}`>
-function fail(code: LoginCode): never { throw HttpError.coded(502, code) }
+type LoginCode = WebLoginCode
+function fail(code: LoginCode): never { failWebLogin(code) }
 
 // Validate and pin a public address independently for every request.
 const exchange: Exchange = async (url, cookie, signal, body, csrf, referer) => {
@@ -90,15 +74,9 @@ const inputType = (node: Element) => attr(node, 'type').toLowerCase() || 'text'
 const challenge = (node: Element) => /captcha|one-time-code|otp|verification_code/i.test(attr(node, 'name') + ' ' + attr(node, 'autocomplete'))
 
 function sameOrigin(value: string, base: URL) {
-  const url = URL.parse(value, base)
-  if (!url || url.origin !== base.origin || url.protocol !== 'https:' || url.username || url.password ||
-    url.href.length > 4096 || /(?:^|\/)(?:log[_-]?out|sign[_-]?out|delete|destroy|remove|unsubscribe)(?:\/|$)/i.test(url.pathname)) fail('web_login_scope')
-  url.hash = ''
-  return url
+  return sameOriginHttpsUrl(value, base) ?? fail('web_login_scope')
 }
 
-const loginPath = /(?:^|[\/_-])(?:log[_-]?in|sign[_-]?in|sessions?|authenticate|auth)(?:[\/._-]|$)/i
-const otherAction = /register|registration|sign[_-]?up|reset|recover|forgot|change[_-]?password/i
 function loginLink(doc: DefaultTreeAdapterMap['document'], base: URL, email: boolean) {
   const candidates = new Map<string, number>()
   for (const link of elements(doc, 'a')) {
@@ -228,12 +206,7 @@ export async function readLoginPage(account: Account, target: string, readPasswo
     if (csrf) secrets.add(csrf)
     for (const value of params.values()) if (value.length >= 8) secrets.add(value)
     stage = 'web_login_revoked'
-    const secret = readPassword(account)
-    ensure(secret)
-    const verify = () => {
-      try { if (readPassword(account) === secret) return } catch { /* binding changed */ }
-      fail('web_login_revoked')
-    }
+    const { secret, verify } = readVerifiedCredential(account, readPassword)
     secrets.add(secret)
     params.set(user, account.username)
     params.set(password, secret)
@@ -262,10 +235,7 @@ export async function readLoginPage(account: Account, target: string, readPasswo
     ensure(content && (options?.detail || !cfg.marker || content.includes(cfg.marker)))
     if (!cfg.marker && !auth.json && !landing && !auth.cookies.length) fail('web_login_session')
     verify()
-    for (const value of secrets) {
-      const variants = [value, encodeURIComponent(value), new URLSearchParams({ v: value }).toString().slice(2)]
-      if (variants.some(v => content.includes(v))) fail('web_login_secret')
-    }
+    assertNoSecretEcho(content, secrets)
     return { content, noStore: result.noStore }
   } catch (error) {
     parent.throwIfAborted()

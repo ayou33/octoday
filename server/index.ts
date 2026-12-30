@@ -11,6 +11,7 @@ import { z } from 'zod'
 import type { Preferences } from '../shared/preferences.ts'
 import { loadPreferences, preferencesSchema, savePreferences, workbenchPaths } from './preferences.ts'
 import { projectDirectory, withinDirectory } from './resources/index.ts'
+import { closeAllBrowserLogins, prepareBrowserLogin } from './resources/browser-login.ts'
 import { Store } from './storage/index.ts'
 import { createDesktopNotifier } from './desktop-notifications.ts'
 import { TaskNotificationDelivery } from './task-notification-delivery.ts'
@@ -135,6 +136,7 @@ async function updatePreferences(next: Preferences) {
     const directory = await projectDirectory(next.dataDirectory)
     await experienceLearning.pause()
     await workflow.waitForCleanup()
+    closeAllBrowserLogins()
     if (closing) throw HttpError.coded(409, 'shutdown')
     if (withinDirectory(dist, directory)) throw HttpError.coded(400, 'build_directory')
     const updated = { ...next, dataDirectory: directory }
@@ -264,6 +266,7 @@ server.on('request', (req, res) => {
 server.once('error', error => { console.error(`启动失败 · ${errorMessage(error)}`); process.exitCode = 1; void vite?.close(); store.close() })
 server.listen(port, '127.0.0.1', () => {
   workflow.recover()
+  void prepareBrowserLogin().catch(error => console.error(`清理浏览器登录临时目录失败 · ${errorMessage(error)}`))
   experienceLearning.start()
   try { automaticMcp.start(workbenchOrigin()) }
   catch (error) { console.error(`MCP 本机连接配置不可用 · ${errorMessage(error)}`) }
@@ -307,6 +310,7 @@ async function shutdown() {
   await workflow.close()
   unsubscribeTaskNotices()
   taskNotifications.reset()
+  closeAllBrowserLogins()
   server.closeAllConnections()
   await vite?.close()
   store.close()
