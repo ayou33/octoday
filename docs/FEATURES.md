@@ -29,14 +29,14 @@ OctoDay 是本机项目知识库和 Agent 工作台，采用模块化单体。�
 
 ### 权限、执行与复查
 
-- [敏感资源访问](features/agent-resource-access/README.md)区分管理身份、执行尝试及外部共享，处理路径分级、审批和审计。[账户配置](../src/config/AccountsView.tsx)与[网页登录](features/web-login/README.md)负责认证，任务获取授权资料而非登录会话。受控入口检查不等于操作系统隔离。
+- [敏感资源访问](features/agent-resource-access/README.md)区分管理身份、执行尝试及外部共享，处理路径分级、审批和审计。[账户配置](../src/config/AccountsView.tsx)与[网页登录](features/web-login/README.md)负责认证，任务获取授权资料而非登录会话。静态表单与浏览器路径共用[账户绑定](../shared/web-login.ts)和[认证校验](../server/resources/web-auth.ts)。[浏览器准入](../server/resources/browser-admission.ts)只允许显式启用的合成验证，未开放真实密码自动登录。受控入口检查不等于操作系统隔离。
 - [执行结果与续改](features/execution-results/README.md)处理权限反馈、结果与历史衔接。[项目历史](features/project-history/README.md)允许按项目设置检索任务、事件和指令；本机与厂商共用[读取服务](../server/project-history/service.ts)。旧项目未设置时仅摘要，新项目默认开发记录，厂商正文需另行开启。
 - [执行效率监测与引导](features/execution-efficiency/README.md)的[观察器](../server/execution-efficiency/live.ts)由 Workflow 在执行期间订阅当前任务，复用[事件配对](../server/execution-efficiency/events.ts)，在内存中判断。通过工作台变化通知刷新[跨页入口](../src/run/ReviewNotice.tsx)，从[任务详情](../src/run/ExecutionObservation.tsx)沿用当前轮引导、停止及[原会话继续](features/execution-results/README.md#失败重试的继续模式)。不自动发消息、停止或调用模型。
 - [月历计划](../src/plans/PlansView.tsx)基于[排期规则](../shared/plans.ts)安排工作，不自动启动执行器。任务待办和提醒依赖[任务状态](../server/run/notice-state.ts)，不代替用户决定。
 
 ### 外部协作与工作台支持
 
-- [迭代协作](features/iteration-collaboration/README.md)：协作者在独立 HTTPS 入口提交请求和反馈，负责人处理并关联任务。外部输入须经过来源和权限检查，协作身份不能管理工作台。
+- [迭代协作](features/iteration-collaboration/README.md)：协作者在独立 HTTPS 入口提交请求和反馈，负责人处理并关联任务。外部输入须经过来源和权限检查，协作身份不能管理工作台。工作流通过[来源策略](../server/run/task-sources.ts)保留外部输入标记。[协作所有者](../server/collaboration/owner.ts)随数据目录初始化和释放，归档与删除参与存储事务。[接口](../server/collaboration/http.ts)与[提交后通知](../server/collaboration/notices.ts)分别管理注册和投递，协作启动失败时普通任务仍可运行。
 - [独立 Todo 页面](features/todos/README.md)：独立 `/todos` 入口实时读取本仓库 docs 待办清单，并把手工新增保存在数据目录的独立 JSON 文件中；只新增、不写回 docs，不触发执行。
 - [项目知识复用](features/knowledge-reuse/README.md)贯穿项目、任务与验收。[复用建议](../server/knowledge-suggestions.ts)在写入前核对类型、范围和修订，[维护建议](../server/knowledge-maintenance.ts)按范围聚合，[质量统计](../server/run/quality.ts)按首次执行快照和历史修订判断重复补充。
 - [对外工作区 MCP](features/workspace-mcp/README.md)：后台只发现工作区，用户显式安装客户端配置，按登记目录、worktree 和共享迭代限定其他客户端能读的范围；[五个只读工具](../server/workspace/mcp.ts)不等同于任务历史接口。本机可查调用记录、使用情况和共享诊断，外部客户端一次性验证协议待确认。与执行器使用第三方 MCP 的方向相反。
