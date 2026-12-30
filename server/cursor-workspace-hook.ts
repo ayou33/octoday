@@ -38,7 +38,7 @@ async function contextForHook() {
     const additionalContext = await withWorkspaceClient(file, bound, signal, async client => {
       const result = await client.callTool({ name: 'get_workspace_context', arguments: {} }, undefined, { signal })
       if (!result.isError && result.structuredContent) return contextText(result.structuredContent, client.getInstructions())
-    })
+    }, { callType: 'hook' })
     if (!additionalContext) return {}
     return host === 'claude' ? { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext } } : { additional_context: additionalContext }
   }
@@ -51,7 +51,9 @@ async function contextForHook() {
   const signal = AbortSignal.timeout(3000)
   const entry = connection(join(workspace, '.cursor', 'mcp.json'), projectId) ?? connection(join(homedir(), '.cursor', 'mcp.json'), projectId)
   if (!entry) return {}
-  const transport = new StreamableHTTPClientTransport(entry.url, { requestInit: { signal, headers: { Authorization: entry.authorization } } })
+  const hookUrl = new URL(entry.url)
+  hookUrl.searchParams.set('hook', 'cursor')
+  const transport = new StreamableHTTPClientTransport(hookUrl, { requestInit: { signal, headers: { Authorization: entry.authorization } } })
   const client = new Client({ name: 'octoday-cursor-hook', version: '0.1.0' })
   try {
     await client.connect(transport)

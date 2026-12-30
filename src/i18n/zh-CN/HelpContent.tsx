@@ -234,6 +234,11 @@ http_headers = { Authorization = "替换为完整的 Bearer 请求头值" }`}</c
           <p className="help-text">MCP 的任务列表和任务详情会分别给出执行状态与交付摘要，包括人工待验数量、需核对的阶段和工作台任务链接。结果限于当前共享工作区及迭代。修复任务执行结束后，仍需在工作台复验。</p>
         </section>
         <section className="help-subsection">
+          <h3>接入状态与调用记录</h3>
+          <p className="help-text">在「共享上下文」查看本机诊断并点「检查接入」：分别核对目录、共享绑定、迭代、自动配置、手动凭据、工具清单和上下文读取。本机通过不代表外部客户端已验证，界面始终单独显示「外部客户端未验证」。指定迭代归档或缺失时显示异常，不扩大共享范围。</p>
+          <p className="help-text">在「指令与技能 → MCP」的使用情况和调用记录中可查看调用次数、活跃项目、成功率、工具分布和实际返回情况（正文、索引、仅引用、受限、无匹配等）；按项目、工作区、工具、结果、来源、调用类型和日期筛选。记录默认开启并保留 30 天，可暂停新增或单独确认清空；不保存密钥、授权头、搜索原文、正文或原始错误。</p>
+        </section>
+        <section className="help-subsection">
           <h3>为工作区选择共享迭代</h3>
           <p className="help-text">在「共享上下文」选择「工作区」和「共享迭代」，点「保存工作区设置」。这个工作区也会用于从 OctoDay 项目页新建的任务。</p>
           <div className="help-table-wrap">
@@ -241,7 +246,7 @@ http_headers = { Authorization = "替换为完整的 Bearer 请求头值" }`}</c
               <thead><tr><th scope="col">共享迭代设置</th><th scope="col">GUI 读取范围</th></tr></thead>
               <tbody>
                 <tr><td>自动使用已激活的迭代</td><td>项目资料和当前激活迭代的资料。当前没有激活迭代时，只提供项目资料。</td></tr>
-                <tr><td>指定一个迭代</td><td>项目资料和指定的迭代资料。该迭代归档后，只提供项目资料，可以重新选择关联。</td></tr>
+                <tr><td>指定一个迭代</td><td>项目资料和指定的迭代资料。该迭代归档或不可用时仅提供项目资料并提示重新选择关联。</td></tr>
                 <tr><td>只使用项目资料</td><td>项目背景和项目通用要素。</td></tr>
               </tbody>
             </table>

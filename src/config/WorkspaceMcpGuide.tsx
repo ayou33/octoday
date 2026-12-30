@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import type { WorkspaceCallsQuery } from '../../shared/workspaces.ts'
+import { WorkspaceCallsView, WorkspaceUsageView } from './WorkspaceUsage.tsx'
 import { BookOpen, Pencil, RotateCcw } from 'lucide-react'
 import { guidanceLimit, workspaceMcpInstruction } from '../../shared/workspaces.ts'
 import type { WorkspaceGuidance } from '../../shared/workspaces.ts'
@@ -40,6 +42,8 @@ export function WorkspaceMcpGuide() {
   const [retry, setRetry] = useState(0)
   const [error, setError] = useState('')
   const [copyError, setCopyError] = useState('')
+  const [section, setSection] = useState<'guide' | 'usage' | 'calls'>('guide')
+  const [callsQuery, setCallsQuery] = useState<WorkspaceCallsQuery>({})
   useEffect(() => {
     const controller = new AbortController()
     setError('')
@@ -52,6 +56,12 @@ export function WorkspaceMcpGuide() {
   const close = () => setDraft(undefined)
   const copyFeedback = { onStart: () => setCopyError(''), onError: (error: unknown) => setCopyError(message(error)) }
   return <div className="stack mcp-guide">
+    <div className="segmented-tabs" role="tablist" aria-label={tr('config.mcpTitle')}>
+      {([['guide', 'config.mcpTabGuide'], ['usage', 'config.mcpTabUsage'], ['calls', 'config.mcpTabCalls']] as const).map(([key, label]) =>
+        <button key={key} type="button" role="tab" aria-selected={section === key} className={section === key ? 'active' : undefined}
+          onClick={() => setSection(key)}>{tr(label)}</button>)}
+    </div>
+    {section === 'guide' && <>
     <section className="panel panel-header">
       <div><h2>{tr('config.mcpTitle')} <span className="chip">{tr('config.mcpLocal')}</span></h2><p>{tr('config.mcpIntro')}</p></div>
       <button type="button" className="button" onClick={() => setSetup(true)}><BookOpen size={15} />{tr('config.mcpSetup')}</button>
@@ -104,5 +114,8 @@ export function WorkspaceMcpGuide() {
         </div>
       </EditForm>
     </Dialog>}
+    </>}
+    {section === 'usage' && <WorkspaceUsageView onShowCalls={query => { setCallsQuery(query); setSection('calls') }} />}
+    {section === 'calls' && <WorkspaceCallsView filters={callsQuery} onFilters={setCallsQuery} />}
   </div>
 }

@@ -302,6 +302,7 @@ export const httpErrors = {
   workspace_ambiguous: "该工作区已登记为多个项目",
   project_sharing_disabled: "此项目的自动共享已停用",
   workspace_reselect: "项目目录已变更，请重新选择工作区",
+  shared_iteration_unavailable: "共享迭代已归档、删除或不可用",
   workspace_tasks: "当前工作区和共享迭代内没有可读取的任务",
   optimizer_empty: "执行器未返回可用的优化结果，请稍后重试",
   utf_required: "工具仅支持 UTF-8 文本文件",

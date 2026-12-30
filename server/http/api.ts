@@ -46,7 +46,9 @@ import type { Workflow } from '../run/workflow.ts'
 import type { AutomaticWorkspaceMcp } from '../workspace/mcp-setup.ts'
 import { guidanceLimit } from '../../shared/workspaces.ts'
 import { workspaceGuidance, saveWorkspaceGuidance } from '../workspace/instructions.ts'
-import { createWorkspaceConnection, defaultWorkspace, requireActiveProject, revokeWorkspaceConnections, saveWorkspaceSharing, workspaceSharing } from '../workspace/sharing.ts'
+import { createWorkspaceConnection, defaultWorkspace, requireActiveProject, revokeWorkspaceConnections, saveWorkspaceSharing } from '../workspace/sharing.ts'
+import { workspaceDiagnostics, workspaceSharingWithDiagnostics } from '../workspace/diagnostics.ts'
+import { clearWorkspaceCalls, saveWorkspaceUsageSettings, workspaceCalls, workspaceUsage, workspaceUsageSettings } from '../workspace/calls.ts'
 import { conversation, conversationTurns } from '../run/conversation-branches.ts'
 import { sessionContextUsage } from '../run/session-context-usage.ts'
 import { events, json, publicRun, send, taskNoticeEvents, taskRequestLimit } from './respond.ts'
@@ -351,12 +353,18 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     }
   }
   if (section === 'workspaces' && id && !requestId) {
-    if (!action && req.method === 'GET') return send(res, { ...await workspaceSharing(store, id), automatic: automaticMcp.status(id) })
+    if (!action && req.method === 'GET') return send(res, await workspaceSharingWithDiagnostics(store, id, automaticMcp.status(id), { origin: deps.workbenchOrigin() }))
+    if ((action === 'check' || action === 'diagnose') && (req.method === 'POST' || req.method === 'GET')) {
+      const automatic = automaticMcp.status(id)
+      return send(res, { diagnostics: await workspaceDiagnostics(store, id, automatic, { origin: deps.workbenchOrigin() }), automatic })
+    }
+    if (action === 'diagnostics' && req.method === 'GET') return send(res, await workspaceDiagnostics(store, id, automaticMcp.status(id), { origin: deps.workbenchOrigin() }))
     if (action === 'default' && req.method === 'GET') return send(res, await defaultWorkspace(store, id))
     if (!action && req.method === 'PUT') {
       const { directory, iterationId } = z.object({ directory: z.string().min(1).max(1000),
         iterationId: z.string().min(1).max(100).nullish() }).parse(await json(req))
-      return send(res, { ...await saveWorkspaceSharing(store, id, directory, iterationId), automatic: automaticMcp.status(id) })
+      const automatic = automaticMcp.status(id)
+      return send(res, { ...await saveWorkspaceSharing(store, id, directory, iterationId), automatic, diagnostics: await workspaceDiagnostics(store, id, automatic, { origin: deps.workbenchOrigin() }) })
     }
     if (action === 'automatic' && req.method === 'PUT') {
       const { enabled, install } = z.object({ enabled: z.boolean(), install: z.boolean().optional() }).parse(await json(req))
@@ -373,6 +381,38 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     }
     if (action === 'connection' && req.method === 'DELETE') {
       return send(res, revokeWorkspaceConnections(store, id))
+    }
+  }
+  if (section === 'workspace-usage') {
+    if (req.method === 'GET' && parts.length === 2) {
+      const query = z.object({ range: z.enum(['today', '7d', '30d']).default('30d'), projectId: z.string().min(1).max(100).optional() })
+        .parse(Object.fromEntries(url.searchParams))
+      return send(res, await workspaceUsage(store, query.range, query.projectId))
+    }
+    if (req.method === 'PUT' && (parts.length === 2 || parts[2] === 'settings')) {
+      const input = z.object({ enabled: z.boolean(), retentionDays: z.number().int().min(1).max(365) }).strict().parse(await json(req, 4096))
+      const settings = saveWorkspaceUsageSettings(store, input)
+      return send(res, { ...await workspaceUsage(store, '30d'), settings })
+    }
+    if (req.method === 'POST' && parts[2] === 'clear') {
+      z.object({ confirm: z.literal(true) }).parse(await json(req, 1024))
+      return send(res, { cleared: clearWorkspaceCalls(store), settings: workspaceUsageSettings(store) })
+    }
+  }
+  if (section === 'workspace-calls') {
+    if (req.method === 'GET' && parts.length === 2) {
+      const query = z.object({
+        projectId: z.string().min(1).max(100).optional(), directory: z.string().min(1).max(1000).optional(),
+        tool: z.string().min(1).max(100).optional(), outcome: z.enum(['ok', 'failed', 'timeout', 'cancelled', 'unknown']).optional(),
+        source: z.enum(['automatic', 'manual', 'unknown']).optional(), callType: z.enum(['tool', 'hook', 'validation']).optional(),
+        from: z.string().max(100).optional(), to: z.string().max(100).optional(), cursor: z.string().max(500).optional(),
+        limit: z.coerce.number().int().min(1).max(100).optional(),
+      }).parse(Object.fromEntries(url.searchParams))
+      return send(res, workspaceCalls(store, query))
+    }
+    if (req.method === 'DELETE' && parts.length === 2) {
+      z.object({ confirm: z.literal(true) }).parse(await json(req, 1024))
+      return send(res, { cleared: clearWorkspaceCalls(store), settings: workspaceUsageSettings(store) })
     }
   }
   if (section === 'model-options' && parts.length === 3 && req.method === 'POST') {

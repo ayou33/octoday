@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react'
 import { Cable } from 'lucide-react'
 import type { Iteration, Project } from '../../shared/contracts.ts'
 import type { WorkspaceSharing } from '../../shared/workspaces.ts'
+import { checkCodeLabel, checkIdLabel, checkStateLabel, dynamicLabel, outcomeKeys, returnKindKeys, sourceKeys } from '../config/WorkspaceUsage.tsx'
 import { request } from '../api.ts'
 import { serverMessage } from '../i18n/server-errors.ts'
-import { Dialog, DisclosureSummary, ErrorLine, Field, message } from '../components/ui.tsx'
+import { Dialog, DisclosureSummary, ErrorLine, Field, dateTime, message } from '../components/ui.tsx'
 
 type Connection = { instructions: string; config: object; cursorHooks: object }
 
@@ -70,7 +71,7 @@ function WorkspaceSharingDialog({ project, iterations, close }: { project: Proje
     setError('')
     try {
       await request(`${path}/connection`, 'DELETE')
-      setSharing(value => value && { ...value, mcpEnabled: false })
+      setSharing(await request<WorkspaceSharing>(path))
       setConnection(undefined)
       setStatus(tr('projects.projectMcpConnectionRevoked'))
     } catch (error) { setError(message(error)) }
@@ -83,8 +84,20 @@ function WorkspaceSharingDialog({ project, iterations, close }: { project: Proje
     setStatus('')
     try {
       const automatic = await request<NonNullable<WorkspaceSharing['automatic']>>(`${path}/automatic`, 'PUT', { enabled, install })
-      setSharing(value => value && { ...value, automatic })
+      const latest = await request<WorkspaceSharing>(path)
+      setSharing({ ...latest, automatic })
       setStatus(enabled ? tr('projects.projectMcpSettingsChecked') : tr('projects.automaticSetupDisabled'))
+    } catch (error) { setError(message(error)) }
+    finally { setBusy(false) }
+  }
+
+  async function checkLocal() {
+    setBusy(true)
+    setError('')
+    setStatus('')
+    try {
+      const result = await request<{ diagnostics: WorkspaceSharing['diagnostics'] }>(`${path}/check`, 'POST', {})
+      setSharing(value => value && { ...value, diagnostics: result.diagnostics })
     } catch (error) { setError(message(error)) }
     finally { setBusy(false) }
   }
@@ -92,6 +105,13 @@ function WorkspaceSharingDialog({ project, iterations, close }: { project: Proje
   const automatic = sharing?.automatic
   const configs = automatic?.results.filter(item => item.directory === directory) ?? []
   const issues = configs.filter(item => item.issue)
+  const diagnostic = sharing?.diagnostics?.find(item => item.directory === directory)
+  const failedChecks = diagnostic?.checks.filter(item => item.state === 'failed') ?? []
+  const scopeLabel = diagnostic?.scope === 'fixed' ? tr('projects.workspaceScopeFixed')
+    : diagnostic?.scope === 'project-only' ? tr('projects.workspaceScopeProjectOnly')
+    : diagnostic?.scope === 'missing-iteration' ? tr('projects.workspaceScopeMissing') : tr('projects.workspaceScopeFollow')
+  const localLabel = diagnostic?.local === 'ready' ? tr('projects.workspaceLocalReady')
+    : diagnostic?.local === 'issue' ? tr('projects.workspaceLocalIssue') : tr('projects.workspaceLocalUnverified')
 
   return <Dialog wide title={tr('projects.sharedContext')} note={tr('projects.workspaceSharingHint')} onClose={close}>
     <div className="dialog-body">
@@ -106,6 +126,30 @@ function WorkspaceSharingDialog({ project, iterations, close }: { project: Proje
           {iterations.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select></Field>
         <p className="caption">{tr('projects.newOctodayTasksDefaultToThis')}</p>
+        {diagnostic && <section className="workspace-diagnostics">
+          <div className="action-row workspace-diagnostics-head">
+            <strong>{tr('projects.workspaceDiagnosticsTitle')}</strong>
+            <span className={`chip ${diagnostic.local === 'ready' ? 'ok' : diagnostic.local === 'issue' ? 'danger' : 'warn'}`}>{localLabel}</span>
+            <span className="chip warn">{tr('projects.workspaceExternalUnverified')}</span>
+            <button type="button" className="button compact" disabled={busy} onClick={() => void checkLocal()}>{tr('projects.workspaceCheck')}</button>
+          </div>
+          <p className="caption">{scopeLabel} · {diagnostic.actual.state === 'called'
+            ? [tr('projects.workspaceLastCall'), diagnostic.actual.lastCallAt ? dateTime(diagnostic.actual.lastCallAt) : '',
+              dynamicLabel(sourceKeys[diagnostic.actual.source ?? 'unknown'] ?? 'config.mcpSourceUnknown'),
+              diagnostic.actual.outcome ? dynamicLabel(outcomeKeys[diagnostic.actual.outcome]) : '',
+              diagnostic.actual.returnKind ? dynamicLabel(returnKindKeys[diagnostic.actual.returnKind]) : ''].filter(Boolean).join(' · ')
+            : tr('projects.workspaceActualUnverified')}</p>
+          {failedChecks.map(check => <p className="caption workspace-diagnostic-issue" key={check.id}>
+            <span className="chip danger">{tr('projects.workspaceCheckFailed')}</span> {checkIdLabel(check.id)} · {checkCodeLabel(check.code)}{check.detail ? ' · ' + serverMessage(check.detail) : ''}
+          </p>)}
+          <details className="optional-fields"><DisclosureSummary>{tr('projects.workspaceDiagnosticsDetails')}</DisclosureSummary>
+            <div className="workspace-diagnostics-list">{diagnostic.checks.map(check => <div className="list-row" key={check.id}>
+              <span>{checkIdLabel(check.id)}</span>
+              <span className={`chip ${check.state === 'passed' ? 'ok' : check.state === 'failed' ? 'danger' : 'warn'}`}>{checkStateLabel(check.state)}</span>
+              <span className="caption">{checkCodeLabel(check.code)}{check.detail ? ' · ' + serverMessage(check.detail) : ''}</span>
+            </div>)}</div>
+          </details>
+        </section>}
         {automatic && <>
           <div className="action-row">
             <strong>{tr('projects.projectMcp')}</strong>

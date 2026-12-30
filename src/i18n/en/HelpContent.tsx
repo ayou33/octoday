@@ -234,6 +234,11 @@ http_headers = { Authorization = "Replace with the full Bearer header value" }`}
           <p className="help-text">MCP task lists and details distinguish execution status from delivery summaries, including pending manual checks, stages needing review and workbench links. Results stay within the shared workspace and iteration. Recheck fixes in the workbench after execution.</p>
         </section>
         <section className="help-subsection">
+          <h3>Connection status and call records</h3>
+          <p className="help-text">In Shared context review local diagnostics and choose Check connection to verify the directory, sharing binding, iteration, automatic setup, manual credential, tools and context read separately. Local checks do not prove that an external client connected; the UI keeps External client not verified separate. An archived or missing selected iteration reports an issue instead of widening the shared scope.</p>
+          <p className="help-text">Open Instructions & Skills → MCP to view Usage and Call log: call counts, active projects, success rate, tools and actual return types (content, index, reference, restricted, no matches and partial). Filter by project, workspace, tool, outcome, connection, call type and date. Recording is on by default with 30-day retention; pause new records or clear records with a separate confirmation. Keys, authorization headers, search terms, bodies and raw errors are never stored.</p>
+        </section>
+        <section className="help-subsection">
           <h3>Choose a shared iteration per workspace</h3>
           <p className="help-text">In Shared context select workspace and shared iteration and save workspace settings. New tasks from the OctoDay project page also use this workspace.</p>
           <div className="help-table-wrap">
@@ -241,7 +246,7 @@ http_headers = { Authorization = "Replace with the full Bearer header value" }`}
               <thead><tr><th scope="col">Shared iteration setting</th><th scope="col">GUI access</th></tr></thead>
               <tbody>
                 <tr><td>Automatically follow active iteration</td><td>Project and active iteration materials. Without an active iteration only project materials are available.</td></tr>
-                <tr><td>Specific iteration</td><td>Project and selected iteration materials. Once archived, only project materials remain. Select another association as needed.</td></tr>
+                <tr><td>Specific iteration</td><td>Project and selected iteration materials. If that iteration is archived or unavailable, only project materials remain and the owner is prompted to choose another association.</td></tr>
                 <tr><td>Project only</td><td>Project background and common resources.</td></tr>
               </tbody>
             </table>

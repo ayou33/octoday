@@ -21,6 +21,7 @@ import { ExperienceLearning } from './experience-learning.ts'
 import { serveWorkspaceMcp } from './workspace/mcp.ts'
 import { AutomaticWorkspaceMcp } from './workspace/mcp-setup.ts'
 import { workspaceAuthorized } from './workspace/sharing.ts'
+import { recordWorkspaceCall } from './workspace/calls.ts'
 import { httpErrors } from '../shared/http-errors.ts'
 import { errorDetails } from '../shared/error-details.ts'
 import { HttpError, errorMessage, validationDetails } from './errors.ts'
@@ -181,14 +182,31 @@ server.on('request', (req, res) => {
       if (switchingDirectory || closing) throw HttpError.coded(409, 'service_busy')
       pendingWrites++
       try {
+        const callType = url.searchParams.get('validation') === '1' ? 'validation' as const
+          : url.searchParams.get('hook') ? 'hook' as const : 'tool' as const
         if (parts[1] === 'workspace') {
-          const match = await automaticMcp.resolve(url.searchParams.get('workspace'), req.headers.authorization)
+          let match: Awaited<ReturnType<typeof automaticMcp.resolve>>
+          try {
+            match = await automaticMcp.resolve(url.searchParams.get('workspace'), req.headers.authorization)
+          } catch (error) {
+            if (error instanceof HttpError && error.status === 401) recordWorkspaceCall(store, {
+              durationMs: 0, tool: 'auth', source: 'automatic', callType, outcome: 'failed', reason: 'auth_failed', authFailure: true,
+            })
+            throw error
+          }
           const body = req.method === 'POST' ? await json(req, 64_000) : undefined
-          return await serveWorkspaceMcp(req, res, store, match.projectId, match.directory, body, workbenchOrigin(), true)
+          return await serveWorkspaceMcp(req, res, store, match.projectId, match.directory, body, workbenchOrigin(), true,
+            { source: 'automatic', callType })
         }
-        if (!workspaceAuthorized(store, parts[1], req.headers.authorization)) throw HttpError.coded(401, 'mcp_key')
+        if (!workspaceAuthorized(store, parts[1], req.headers.authorization)) {
+          recordWorkspaceCall(store, {
+            durationMs: 0, tool: 'auth', source: 'manual', callType, outcome: 'failed', reason: 'auth_failed', authFailure: true,
+          })
+          throw HttpError.coded(401, 'mcp_key')
+        }
         const body = req.method === 'POST' ? await json(req, 64_000) : undefined
-        return await serveWorkspaceMcp(req, res, store, parts[1], url.searchParams.get('workspace') ?? undefined, body, workbenchOrigin())
+        return await serveWorkspaceMcp(req, res, store, parts[1], url.searchParams.get('workspace') ?? undefined, body, workbenchOrigin(), false,
+          { source: 'manual', callType })
       } finally { pendingWrites-- }
     }
     if (parts[0] === 'api') {

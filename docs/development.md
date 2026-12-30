@@ -97,8 +97,10 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `DELETE /api/config/projects/:id` | 永久删除已归档项目及其关联数据。JSON 请求传入准确的 `name` 和当前 `archivedAt` 用于确认 |
 | `GET /api/config/plan-items`、`GET /api/config/plan-day-marks` | 读取计划项和日期标记 |
 | `PUT /api/workspaces/:id/automatic` | enabled 控制项目接入；仅显式传 enabled、install 均为 true 时合并用户级配置。pending 表示待安装，issue 表示异常。 |
-| `GET/PUT /api/workspaces/:id`、`POST/DELETE /api/workspaces/:id/connection` | 读取或保存共享设置，生成或撤销手动 MCP 连接 |
+| `GET/PUT /api/workspaces/:id`、`POST/DELETE /api/workspaces/:id/connection` | 读取或保存共享设置，生成或撤销手动 MCP 连接；读取含 `diagnostics` 本机检查结果，`POST /api/workspaces/:id/check` 可重新检查，外部客户端始终标记未验证 |
 | `GET /api/engines/:id/health?projectId=…` | 检查本机引擎连接，`projectId` 可选 |
+| `GET /api/workspace-usage`、`PUT /api/workspace-usage`、`POST /api/workspace-usage/clear` | 本机 MCP 使用统计（`range=today|7d|30d`，可选 `projectId`）、记录设置（默认开启、默认保留 30 天）和二次确认清空；只统计普通工具调用，钩子与鉴权失败分开 |
+| `GET /api/workspace-calls` | 本机 MCP 调用记录分页，支持 `projectId`、`directory`、`tool`、`outcome`、`source`、`callType`、`from`、`to`、`cursor` 与 `limit`（最多 100）；不返回搜索原文、正文、凭据或原始错误 |
 | `GET /api/engines/:id/mcp` | 读取当前数据目录下该引擎的最近检查记录。匹配引擎配置、实际 CLI、身份环境、项目和实际目录，不启动 MCP 查询。服务重启后清空。 |
 | `POST /api/engines/:id/mcp` | 按引擎能力查询，目前接入 Cursor、Codex 和 Claude Code。提交 `{ projectId }`，空字符串表示工作台目录。项目传 `checkTrust: true` 时另做无授权的目录检查。返回 `servers`、`checkedAt`、`scope` 及可选的 `trust`（独立状态、时间、证据或错误）。`failed` 或 `incomplete` 时不能推断缺失服务未配置。仅对 `authorization: automatic` 的待授权服务提交 `login: { server, directory, scope }`，旧版 Cursor 请求可省略 scope，Codex 授权必须携带最近返回的 scope。服务端复核范围、重新列举、授权后复查。断开请求取消检查。 |
 | Claude Code MCP | 默认仅运行 CLI 检查。`claude.cli` 和 `claude.acp` 分别标记检查进度与降级原因。`trust.state` 与 `trust.approvalPending` 独立。单目录确认后可带最近的 `scope` 作为 `compareScope`，服务端复核范围并重查 CLI。未信任、待批准、检查不完整或适配器版本未验证时不建会话。核对成功后 `servers` 包含两侧并集，`status` 默认来自 CLI，`acpOnly` 表示仅 ACP 列出，`acpStatus` 和 `tools` 来自临时会话。只支持通过原生 `/mcp` 手动登录。 |

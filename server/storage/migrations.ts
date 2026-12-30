@@ -92,6 +92,29 @@ export function initializeStorage(store: Store) {
       PRIMARY KEY(experience_id, run_id, revision)
     );
     CREATE INDEX IF NOT EXISTS experience_feedback_by_run ON project_experience_feedback(run_id, value);
+    CREATE TABLE IF NOT EXISTS workspace_mcp_calls (
+      id TEXT PRIMARY KEY,
+      at TEXT NOT NULL,
+      duration_ms INTEGER NOT NULL,
+      project_id TEXT,
+      directory TEXT,
+      iteration_id TEXT,
+      tool TEXT NOT NULL,
+      source TEXT NOT NULL,
+      call_type TEXT NOT NULL,
+      outcome TEXT NOT NULL,
+      return_kind TEXT,
+      reason TEXT,
+      object_id TEXT,
+      object_kind TEXT,
+      page INTEGER,
+      count INTEGER,
+      has_more INTEGER,
+      auth_failure INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS workspace_mcp_calls_time ON workspace_mcp_calls(at DESC, id DESC);
+    CREATE INDEX IF NOT EXISTS workspace_mcp_calls_project ON workspace_mcp_calls(project_id, at DESC, id DESC);
+    CREATE INDEX IF NOT EXISTS workspace_mcp_calls_directory ON workspace_mcp_calls(directory, at DESC, id DESC);
   `)
   if (store.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'task_attention_resolutions'").get()) {
     store.transaction(() => store.db.exec(`

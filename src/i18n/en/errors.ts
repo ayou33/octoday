@@ -304,6 +304,7 @@ export default {
   workspaceAmbiguous: "Workspace registered for multiple projects.",
   projectSharingDisabled: "Automatic sharing is disabled for this project.",
   workspaceReselect: "Project directory changed. Select the workspace again.",
+  sharedIterationUnavailable: "The shared iteration is archived, deleted or unavailable.",
   workspaceTasks: "No readable tasks in the current workspace and shared iteration.",
   optimizerEmpty: "Executor returned no usable optimization. Try again later.",
   utfRequired: "Only UTF-8 text files are supported.",

@@ -21,13 +21,16 @@ export async function callLocalWorkspaceTool(file: string, directory: string, re
   })
 }
 
-export async function withWorkspaceClient<T>(file: string, directory: string, signal: AbortSignal, read: (client: McpClient) => T) {
+export async function withWorkspaceClient<T>(file: string, directory: string, signal: AbortSignal, read: (client: McpClient) => T,
+  options: { callType?: 'tool' | 'hook' | 'validation' } = {}) {
   const connection = JSON.parse(await readFile(file, 'utf8')) as LocalMcpConnection
   const url = new URL(connection.origin)
   if (url.origin !== connection.origin || url.protocol !== 'http:' || url.hostname !== '127.0.0.1'
     || typeof connection.secret !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(connection.secret)) throw new Error('OctoDay 本机连接配置无效')
   url.pathname = '/mcp/workspace'
   url.searchParams.set('workspace', directory)
+  if (options.callType === 'hook') url.searchParams.set('hook', 'cursor')
+  if (options.callType === 'validation') url.searchParams.set('validation', '1')
   const [{ Client }, { StreamableHTTPClientTransport }] = await Promise.all([
     import('@modelcontextprotocol/sdk/client/index.js'),
     import('@modelcontextprotocol/sdk/client/streamableHttp.js'),

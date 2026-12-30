@@ -4,7 +4,11 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import { z } from 'zod'
 import { workspaceTools } from '../../shared/workspace-tools.ts'
+import { agentGuides } from '../../shared/agent-guides.ts'
 import type { WorkspaceToolCall } from '../../shared/workspace-tools.ts'
+import type { WorkspaceCallSource, WorkspaceCallType, WorkspaceReturnKind } from '../../shared/workspaces.ts'
+import { HttpError } from '../errors.ts'
+import { recordWorkspaceCall } from './calls.ts'
 import { workspaceGuidance } from './instructions.ts'
 import { workspaceMcpInstruction } from '../../shared/workspaces.ts'
 import type { Store } from '../storage/index.ts'
@@ -41,19 +45,92 @@ export function workspaceMcp(call: (request: WorkspaceToolCall, signal: AbortSig
   return server
 }
 
-export async function serveWorkspaceMcp(req: IncomingMessage, res: ServerResponse, store: Store, projectId: string, directory: string | undefined, body: unknown, origin: string, pinned = false) {
+export function workspaceRegisteredToolNames() {
+  const server = workspaceMcp(async () => ({ content: [] }))
+  const registered = (server as unknown as { _registeredTools?: Record<string, unknown> })._registeredTools ?? {}
+  return Object.keys(registered).sort()
+}
+
+export async function serveWorkspaceMcp(req: IncomingMessage, res: ServerResponse, store: Store, projectId: string, directory: string | undefined, body: unknown, origin: string, pinned = false, meta: { source?: WorkspaceCallSource; callType?: WorkspaceCallType } = {}) {
   const result = (value: object) => ({ content: [{ type: 'text' as const, text: JSON.stringify(value) }], structuredContent: value as Record<string, unknown> })
+  const source: WorkspaceCallSource = meta.source ?? (pinned ? 'automatic' : 'manual')
+  const callType: WorkspaceCallType = meta.callType ?? 'tool'
   const server = workspaceMcp(async (request, signal) => {
-    const context = await workspaceContext(store, projectId, pinned ? directory : request.arguments.workspace ?? directory)
-    if (request.name === workspaceTools.element.name) return result(await readWorkspaceElement(context, request.arguments.id, signal, request.arguments.page, store))
-    if (request.name === workspaceTools.tasks.name) return result(listWorkspaceTasks(store, context, request.arguments.query, request.arguments.limit ?? 10, origin))
-    if (request.name === workspaceTools.task.name) return result(readWorkspaceTask(store, context, request.arguments.id, origin))
-    const overview = workspaceOverview(context)
-    if (request.name === workspaceTools.context.name) return result(overview)
-    const { elements, iteration, revision } = overview
-    const search = request.arguments.query?.trim().toLowerCase()
-    return result({ iteration, revision, elements: search ? elements.filter(item => [item.name, item.category, item.kind]
-      .some(value => value.toLowerCase().includes(search))) : elements })
+    const started = performance.now()
+    let context: Awaited<ReturnType<typeof workspaceContext>> | undefined
+    let objectId: string | undefined
+    let objectKind: 'resource' | 'task' | 'background' | 'other' | undefined
+    let page: number | undefined
+    const finish = (fields: { outcome: 'ok' | 'failed' | 'timeout' | 'cancelled'; returnKind?: WorkspaceReturnKind
+      reason?: string; count?: number; hasMore?: boolean }) => {
+      recordWorkspaceCall(store, {
+        durationMs: performance.now() - started,
+        projectId,
+        ...(context?.directory ? { directory: context.directory } : {}),
+        ...(context?.iteration?.id ? { iterationId: context.iteration.id } : {}),
+        tool: request.name, source, callType,
+        outcome: fields.outcome,
+        ...(fields.returnKind ? { returnKind: fields.returnKind } : {}),
+        ...(fields.reason ? { reason: fields.reason } : {}),
+        ...(objectId ? { objectId } : {}),
+        ...(objectKind ? { objectKind } : {}),
+        ...(page ? { page } : {}),
+        ...(fields.count !== undefined ? { count: fields.count } : {}),
+        ...(fields.hasMore !== undefined ? { hasMore: fields.hasMore } : {}),
+      })
+    }
+    try {
+      context = await workspaceContext(store, projectId, pinned ? directory : request.arguments.workspace ?? directory)
+      if (request.name === workspaceTools.element.name) {
+        const requested = request.arguments.id
+        const resource = context.resources.find(item => item.id === requested)
+        const background = context.background.some(item => item.id === requested)
+        const guide = agentGuides(context.guideScope).some(item => item.id === requested)
+        if (resource) { objectId = requested; objectKind = 'resource' }
+        else if (background || guide) { objectId = requested; objectKind = 'background' }
+        else { objectKind = 'resource' }
+        page = request.arguments.page
+        const value = await readWorkspaceElement(context, requested, signal, request.arguments.page, store)
+        const status = (value as { status?: string; readError?: string }).status
+        const returnKind: WorkspaceReturnKind = status === 'restricted' ? 'restricted'
+          : status === 'reference' ? (value as { readError?: string }).readError ? 'partial' : 'reference'
+          : status === 'available' ? 'content' : 'unknown'
+        finish({ outcome: 'ok', returnKind })
+        return result(value)
+      }
+      if (request.name === workspaceTools.tasks.name) {
+        const value = listWorkspaceTasks(store, context, request.arguments.query, request.arguments.limit ?? 10, origin)
+        finish({ outcome: 'ok', returnKind: value.tasks.length ? 'index' : 'empty', count: value.tasks.length, hasMore: value.hasMore })
+        return result(value)
+      }
+      if (request.name === workspaceTools.task.name) {
+        objectKind = 'task'
+        const value = readWorkspaceTask(store, context, request.arguments.id, origin)
+        objectId = request.arguments.id
+        finish({ outcome: 'ok', returnKind: 'index', count: value.previousRounds.length + 1 })
+        return result(value)
+      }
+      const overview = workspaceOverview(context)
+      if (request.name === workspaceTools.context.name) {
+        finish({ outcome: 'ok', returnKind: overview.elements.length ? 'index' : 'empty', count: overview.elements.length })
+        return result(overview)
+      }
+      const { elements, iteration, revision } = overview
+      const search = request.arguments.query?.trim().toLowerCase()
+      const listed = search ? elements.filter(item => [item.name, item.category, item.kind]
+        .some(value => value.toLowerCase().includes(search))) : elements
+      finish({ outcome: 'ok', returnKind: listed.length ? 'index' : 'empty', count: listed.length })
+      return result({ iteration, revision, elements: listed })
+    } catch (error) {
+      const timeout = error instanceof Error && error.name === 'TimeoutError'
+        || signal.aborted && (signal.reason as { name?: string } | undefined)?.name === 'TimeoutError'
+      const cancelled = !timeout && (signal.aborted || (error instanceof Error && (error.name === 'AbortError' || error.name === 'AbortErrorException')))
+      const reason = error instanceof HttpError && error.errorCode ? error.errorCode : timeout ? 'timeout' : cancelled ? 'cancelled' : 'request_failed'
+      if (!objectKind && request.name === workspaceTools.element.name) objectKind = 'resource'
+      if (!objectKind && request.name === workspaceTools.task.name) objectKind = 'task'
+      finish({ outcome: timeout ? 'timeout' : cancelled ? 'cancelled' : 'failed', reason })
+      throw error
+    }
   }, workspaceGuidance(store).instructions)
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
   res.setHeader('Cache-Control', 'no-store')
