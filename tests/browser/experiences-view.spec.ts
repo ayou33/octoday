@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Project } from '../../shared/contracts.ts'
+import type { Iteration, Project, Resource } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
 test('记忆卡片弱化操作与零值反馈、区分类型并分隔知识建议', { timeout: 45_000 }, async t => {
@@ -69,4 +69,104 @@ test('记忆卡片弱化操作与零值反馈、区分类型并分隔知识建�
   assert.ok((await configure.getAttribute('class'))?.includes('plain'))
   assert.equal(await run.isDisabled(), false)
   assert.deepEqual(errors, [])
+})
+
+test('待确认事实从回执定位并转为待确认要素，展示原来源与下一步', { timeout: 45_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '事实转化项目', directory: h.project })
+  const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '退款迭代' })
+  const existing = await app.api<Resource>('/config/resources', 'POST', { projectId: project.id, name: '退款期限', category: '需求', kind: 'text',
+    value: '退款期限为 7 天', prompt: '项目现行规则', fetch: false, accountId: '', factStatus: 'confirmed', factKey: 'refund.deadline' })
+  const remembered = await app.api<{ status: string; entry: { id: string } }>('/experiences/remember', 'POST', {
+    origin: { kind: 'project', projectId: project.id }, knowledge: 'fact', text: '退款以支付成功时间起算',
+  })
+  assert.equal(remembered.status, 'pending')
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  await page.goto(`${app.baseUrl}/#/experiences/${project.id}?status=pending&item=${remembered.entry.id}`)
+  const card = page.locator(`[data-experience-id="${remembered.entry.id}"]`)
+  await card.waitFor()
+  assert.ok((await card.getAttribute('class'))?.includes('is-focused'))
+  await card.getByRole('button', { name: '转为待确认要素', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '转为待确认要素', exact: true })
+  await dialog.getByText(/将创建到：项目「事实转化项目」/).waitFor()
+  assert.match(await dialog.innerText(), /创建后状态为待确认/)
+  const source = dialog.locator('.memory-fact-sources li').filter({ hasText: '退款期限' })
+  assert.match(await source.getByRole('link', { name: '回源维护' }).getAttribute('href') ?? '', new RegExp(`#/projects/${project.id}\\?section=elements&resource=${existing.id}$`))
+  await dialog.getByLabel('要素名称').fill('退款起算规则')
+  await dialog.getByLabel('事实标识（可选）').fill('refund.start')
+  await dialog.getByRole('button', { name: '创建待确认要素', exact: true }).click()
+  await dialog.getByText('已创建待确认要素', { exact: true }).waitFor()
+  const openLink = dialog.getByRole('link', { name: '打开待确认要素' })
+  const href = await openLink.getAttribute('href')
+  assert.match(href ?? '', new RegExp(`#/projects/${project.id}\\?section=elements&resource=`))
+  const resourceId = new RegExp('resource=([^&]+)').exec(href ?? '')?.[1]!
+  const memory = (await app.api<Array<{ id: string; status: string; factResourceId?: string }>>(`/project-experiences/${project.id}`))[0]
+  assert.equal(memory.status, 'dismissed')
+  assert.equal(memory.factResourceId, resourceId)
+  await openLink.click()
+  const editor = page.getByRole('dialog', { name: '编辑要素', exact: true })
+  await editor.waitFor()
+  assert.equal(await editor.getByLabel('文本', { exact: true }).inputValue(), '退款以支付成功时间起算')
+  assert.equal(await editor.getByLabel('需求事实状态').inputValue(), 'pending')
+  await editor.getByRole('button', { name: '取消', exact: true }).click()
+  assert.equal(await page.getByText('退款期限为 7 天').count() > 0, true)
+})
+
+test('已转要素的记忆随来源状态同步，失效或删除后不展示有效操作入口', { timeout: 45_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '来源状态项目', directory: h.project })
+  const remembered = await app.api<{ entry: { id: string } }>('/experiences/remember', 'POST', {
+    origin: { kind: 'project', projectId: project.id }, knowledge: 'fact', text: '退款以支付成功时间起算',
+  })
+  const memory = (await app.api<Array<{ id: string; revision: number }>>(`/project-experiences/${project.id}`))[0]
+  const created = await app.api<{ id: string }>(`/experiences/${memory.id}/fact`, 'POST', {
+    revision: memory.revision, name: '退款起算规则', factKey: 'refund.start', text: '退款以支付成功时间起算',
+  })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  const url = `${app.baseUrl}/#/experiences/${project.id}?status=dismissed&item=${memory.id}`
+  const footer = page.locator(`[data-experience-id="${memory.id}"] footer`)
+  async function show() {
+    await page.goto(url)
+    await page.locator(`[data-experience-id="${memory.id}"]`).waitFor()
+  }
+  const update = async (patch: Record<string, unknown>) => {
+    const resource = (await app.api<{ resources: Resource[] }>('/catalog')).resources.find(item => item.id === created.id)!
+    await app.api(`/config/resources/${created.id}`, 'PUT', { ...resource, ...patch })
+  }
+  await show()
+  await footer.getByText('已转为待确认要素 · 查看要素', { exact: true }).waitFor()
+  assert.equal(await footer.getByRole('link', { name: '已转为待确认要素 · 查看要素' }).count(), 1)
+
+  await update({ factStatus: 'confirmed' })
+  await show()
+  await footer.getByText('已转为正式要素 · 查看要素', { exact: true }).waitFor()
+  assert.equal(await footer.getByRole('link').count(), 1)
+
+  await update({ factStatus: 'conflict' })
+  await show()
+  await footer.getByText('已转为存在冲突的要素 · 查看并处理', { exact: true }).waitFor()
+  assert.equal(await footer.getByRole('link').count(), 1)
+
+  await update({ factStatus: 'superseded' })
+  await show()
+  await footer.getByText('已转为已被替代的要素（仅供历史查阅）', { exact: true }).waitFor()
+  assert.equal(await footer.getByRole('link').count(), 0)
+
+  await update({ factStatus: 'invalid' })
+  await show()
+  await footer.getByText('已转为已失效的要素（仅供历史查阅）', { exact: true }).waitFor()
+  assert.equal(await footer.getByRole('link').count(), 0)
+
+  await app.api(`/config/resources/${created.id}`, 'DELETE')
+  await show()
+  await footer.getByText('关联要素已删除或当前不可访问', { exact: true }).waitFor()
+  assert.equal(await footer.getByRole('link').count(), 0)
+  const items = await app.api<Array<{ id: string; status: string; sources: unknown[] }>>(`/project-experiences/${project.id}`)
+  assert.equal(items.find(item => item.id === memory.id)?.status, 'dismissed')
+  assert.equal(items.find(item => item.id === memory.id)?.sources.length, 0)
+  await page.setViewportSize({ width: 390, height: 760 })
+  await footer.getByText('关联要素已删除或当前不可访问', { exact: true }).waitFor()
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
 })

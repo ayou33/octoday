@@ -262,7 +262,7 @@ export function App() {
                 void refreshStatus()
                 if (iterationChanged) void refresh().catch(() => {})
               }} />}
-            {route.page === 'experiences' && <ExperiencesView key={preferences.dataDirectory + ':' + route.id} initialProject={route.id} catalog={catalog} refresh={refresh} taskRunning={running} />}
+            {route.page === 'experiences' && <ExperiencesView key={preferences.dataDirectory + ':' + route.id} initialProject={route.id} initialFilter={route.experienceFilter} focusItem={route.experienceItem} catalog={catalog} refresh={refresh} taskRunning={running} />}
             {route.page === 'runs' && <>
               {route.id && route.attention && <a className="button compact attention-return" href={attentionHash(route.attention)}>{tr('workspace.backToInbox')}</a>}
               {route.id && <TaskActions.Provider value={taskActions}><RunView key={`${route.id}-${runVersion}`} id={route.id} followOutput={preferences.followOutput} setArchived={setArchived} onContinue={continueTask} onEdit={editTask}

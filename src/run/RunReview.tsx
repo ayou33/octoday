@@ -1,13 +1,16 @@
 import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
-import { causeLabels, reviewLabels } from '../i18n/labels.ts'
+import { causeLabels, experienceStatusLabels, reviewLabels } from '../i18n/labels.ts'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ClipboardCheck, Pencil } from 'lucide-react'
-import type { Run } from '../../shared/contracts.ts'
+import type { Catalog, Run } from '../../shared/contracts.ts'
 import { goalImageTypes, goalImageUrl, maxGoalImageBytes } from '../../shared/goal-images.ts'
 import { parallelFileWarning, reviewCauses, deliveryLabel, deliveryPath, maxReviewNote, reviewImageId, reviewStatuses } from '../../shared/task-review.ts'
 import type { ReviewCause, ReviewEvidence, ReviewItem, ReviewStatus, TaskDelivery } from '../../shared/task-review.ts'
-import { request } from '../api.ts'
+import { read, request } from '../api.ts'
+import type { ReviewCorrectionReceipt, ReviewExperienceLink } from '../../shared/project-experiences.ts'
+import { pageHash } from '../routes.ts'
+import { ReviewBasis } from './ReviewBasis.tsx'
 import { Dialog, EditForm, ExternalLink, Field } from '../components/ui.tsx'
 import { readImageContent } from '../tasks/task-goal.ts'
 
@@ -24,7 +27,7 @@ function screenshotUrl(run: Run, item: ReviewItem) {
   return `${goalImageUrl(run.id, reviewImageId(item.id))}?revision=${run.revision ?? 0}`
 }
 
-function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewItem; close: () => void; onSaved: (run: Run) => void }) {
+function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewItem; close: () => void; onSaved: (run: Run, correction?: ReviewCorrectionReceipt) => void }) {
   const [revision] = useState(run.revision ?? 0)
   const [status, setStatus] = useState<ReviewStatus>(item.review?.status ?? 'pending')
   const [cause, setCause] = useState(item.review?.cause)
@@ -49,11 +52,11 @@ function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewIte
     const evidence: ReviewEvidence | undefined = selected && choice
       ? { stage: selected.stage, attempt: selected.attempt.number, ...(choice === 'test' ? { kind: 'test' } : { kind: 'files', path: choice.slice(5) }) }
       : undefined
-    const next = await request<Run>(`/runs/${encodeURIComponent(run.id)}/review/${encodeURIComponent(item.id)}`, 'POST', {
+    const next = await request<Run & { reviewCorrection?: ReviewCorrectionReceipt }>(`/runs/${encodeURIComponent(run.id)}/review/${encodeURIComponent(item.id)}`, 'POST', {
       revision, status, cause: status === 'failed' ? cause : undefined,
       correction: canLearn && correction.trim() ? correction.trim() : undefined, note, evidence, screenshot: screenshot ? await readImageContent(screenshot) : screenshot,
     })
-    onSaved(next)
+    onSaved(next, next.reviewCorrection)
     close()
   }
 
@@ -100,17 +103,6 @@ function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewIte
   </Dialog>
 }
 
-function ReviewBasis({ run, id }: { run: Run; id: string }) {
-  const resource = run.resources.find(row => row.id === id)
-  const key = 'resource:' + id
-  const attempts = run.attempts.flat()
-  const statuses = attempts.map(attempt => attempt.promptContext?.submitted.items.find(row => row.id === key)?.status)
-  const summary = attempts.some(attempt => attempt.materialAccess?.some(row => row.id === key && row.body))
-    ? tr('run.contentReturned') : statuses.includes('included') ? tr('run.fullTextSent') : statuses.includes('excerpt') ? tr('run.excerptSent')
-    : statuses.includes('inherited') ? tr('run.sessionContextReused') : tr('run.noContentDeliveryRecorded')
-  return <p className="caption">{tr('run.reference')} {resource?.name ?? tr('run.outsideCurrentScope')} · {summary}</p>
-}
-
 export function ChainDeliverySummary({ delivery, runId }: { delivery: TaskDelivery; runId: string }) {
   return <section className="run-evidence-card task-review" aria-label={tr('run.taskChainDelivery')}>
     <header><h4><ClipboardCheck size={15} />{tr('run.taskChainDelivery')}</h4><span className="status run-evidence-value">{deliveryLabel(delivery)}</span></header>
@@ -144,14 +136,73 @@ export function ChainDeliverySummary({ delivery, runId }: { delivery: TaskDelive
   </section>
 }
 
-export function RunReview({ run, focus, reviewItemId, editable, followups, onSaved, onInspect, onContinue }: {
-  run: Run; focus?: boolean; reviewItemId?: string; editable: boolean; followups?: Record<string, string>; onSaved: (run: Run) => void
+export function RunReview({ run, catalog, focus, reviewItemId, editable, followups, onSaved, onInspect, onContinue, connected }: {
+  run: Run; catalog: Catalog; focus?: boolean; reviewItemId?: string; editable: boolean; followups?: Record<string, string>; onSaved: (run: Run) => void; connected?: boolean
   onInspect: (evidence: ReviewEvidence) => void; onContinue?: (item: ReviewItem) => void
 }) {
   const [editing, setEditing] = useState<string>()
   const region = useRef<HTMLElement>(null)
   const items = run.reviewItems ?? []
   const item = items.find(item => item.id === editing)
+  const [linkState, setLinkState] = useState<{ runId: string; entries: Record<string, { link: ReviewExperienceLink; local: number; query: number }> }>(() => ({ runId: run.id, entries: {} }))
+  const localVersion = useRef(0)
+  const queryVersion = useRef(0)
+  const links = linkState.runId === run.id ? Object.values(linkState.entries).map(entry => entry.link) : []
+  const reviewed = run.reviewItems?.some(item => item.review) ?? false
+  useEffect(() => {
+    localVersion.current = 0
+    queryVersion.current = 0
+    setLinkState({ runId: run.id, entries: {} })
+  }, [run.id])
+  useEffect(() => {
+    if (!reviewed || linkState.runId !== run.id) return
+    let disposed = false
+    let retry: number | undefined
+    let controller: AbortController | undefined
+    const load = () => {
+      controller = new AbortController()
+      const current = ++queryVersion.current
+      const localAtStart = localVersion.current
+      read<ReviewExperienceLink[]>(`/runs/${encodeURIComponent(run.id)}/review-experiences`, controller.signal)
+        .then(value => {
+          if (disposed || controller?.signal.aborted || current !== queryVersion.current) return
+          setLinkState(state => {
+            if (state.runId !== run.id) return state
+            const entries = { ...state.entries }
+            for (const link of value) {
+              const key = link.reviewItemId + ':' + link.id
+              const existing = entries[key]
+              if (existing && existing.local > localAtStart) continue
+              entries[key] = { link, local: existing?.local ?? 0, query: current }
+            }
+            return { runId: run.id, entries }
+          })
+        })
+        .catch(() => {
+          if (disposed || controller?.signal.aborted) return
+          retry = window.setTimeout(load, 5000)
+        })
+    }
+    void load()
+    return () => {
+      disposed = true
+      queryVersion.current++
+      window.clearTimeout(retry)
+      controller?.abort()
+    }
+  }, [run.id, reviewed, linkState.runId, connected])
+  function mergeCorrection(next: Run, correction?: ReviewCorrectionReceipt) {
+    onSaved(next)
+    if (!correction?.entry || !correction.reviewItemId) return
+    const link: ReviewExperienceLink = { id: correction.entry.id, status: correction.entry.status, revision: correction.entry.revision,
+      text: '', projectId: correction.entry.projectId, iterationId: correction.entry.iterationId, reviewItemId: correction.reviewItemId }
+    const local = ++localVersion.current
+    setLinkState(state => {
+      const base = state.runId === run.id ? state.entries : {}
+      const key = link.reviewItemId + ':' + link.id
+      return { runId: run.id, entries: { ...base, [key]: { link, local, query: 0 } } }
+    })
+  }
   useEffect(() => {
     if (!focus || !region.current) return
     const card = Array.from(region.current.querySelectorAll<HTMLElement>('[data-review-item]'))
@@ -171,9 +222,12 @@ export function RunReview({ run, focus, reviewItemId, editable, followups, onSav
           <div className="delivery-acceptance-heading">
             <strong>{item.text}</strong><span className={`review-status review-status--${status}`}>{reviewLabels[status]}</span>
           </div>
-          {item.resourceId && <ReviewBasis run={run} id={item.resourceId} />}
+          {item.resourceId && <ReviewBasis run={run} item={item} catalog={catalog} />}
           {item.review?.cause && <p className="caption">{tr('run.failureReason')} {causeLabels[item.review.cause]}</p>}
           {item.review?.note && <p className="run-evidence-detail delivery-summary-output">{item.review.note}</p>}
+          {links.filter(link => link.reviewItemId === item.id).map(link => <p className="caption review-correction-link" key={link.id}>
+            {tr('run.reviewCorrection')} · {experienceStatusLabels[link.status]} · <a href={`${pageHash('experiences', link.projectId)}?status=${link.status}&item=${encodeURIComponent(link.id)}`}>{tr('experiences.viewSavedEntry')}</a>
+          </p>)}
           <div className="action-row">
             {evidence && <button type="button" className="run-evidence-action" onClick={() => onInspect(evidence)}>
               {evidence.kind === 'files' ? evidence.path : tr('run.viewLinkedTests')}<ArrowRight size={14} />
@@ -187,6 +241,6 @@ export function RunReview({ run, focus, reviewItemId, editable, followups, onSav
         </li>
       })}
     </ul>
-    {editable && item && <ReviewEditor key={item.id} run={run} item={item} onSaved={onSaved} close={() => setEditing(undefined)} />}
+    {editable && item && <ReviewEditor key={item.id} run={run} item={item} onSaved={mergeCorrection} close={() => setEditing(undefined)} />}
   </section>
 }

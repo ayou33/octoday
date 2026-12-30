@@ -1,10 +1,12 @@
 import { tr } from '../i18n/index.ts'
 import { executionStatusLabels } from '../i18n/labels.ts'
 import { useEffect, useState } from 'react'
-import { MemoryDialog } from '../experiences/MemoryDialog.tsx'
+import { MemoryDialog, type MemorySource } from '../experiences/MemoryDialog.tsx'
+import { MemoryReceipt } from '../experiences/MemoryReceipt.tsx'
 import { BookmarkPlus, ChevronDown, ChevronUp, Crosshair, GitFork, MessageSquare } from 'lucide-react'
 
 import type { Conversation, ConversationBranch, ConversationTurn } from '../../shared/contracts.ts'
+import type { RememberResult } from '../../shared/project-experiences.ts'
 import { RichTextContent } from '../rich-text/RichTextContent.tsx'
 import { taskGoalValue } from '../tasks/task-goal.ts'
 import { dateTime, Empty, ErrorLine, message, Status } from '../components/ui.tsx'
@@ -38,9 +40,11 @@ function BranchSelector({ conversation, branch }: { conversation: Conversation; 
   </label>
 }
 
-function TurnDetails({ turn, hasIteration }: { turn: ConversationTurn; hasIteration: boolean }) {
-  const [field, setField] = useState<'input' | 'reply'>()
-  const [notice, setNotice] = useState('')
+function TurnDetails({ turn, hasIteration, projectName, iterationName, runTitle, projectId, iterationId }: {
+  turn: ConversationTurn; hasIteration: boolean; projectName?: string; iterationName?: string; runTitle?: string; projectId?: string; iterationId?: string
+}) {
+  const [source, setSource] = useState<MemorySource>()
+  const [receipt, setReceipt] = useState<{ result: RememberResult; iteration: boolean }>()
   const [loaded, setLoaded] = useState<ConversationTurn>()
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -54,28 +58,48 @@ function TurnDetails({ turn, hasIteration }: { turn: ConversationTurn; hasIterat
     return () => controller.abort()
   }, [runId, id, end, status, detailsPending, retry])
   const detail = detailsPending ? loaded : turn
+  const sourceMeta = {
+    runId, turnId: id, hasIteration, title: runTitle,
+    attempt: detail?.attempt, turn: detail?.seq,
+  }
+  function openSource(field: MemorySource['field'], text: string, supplement?: number) {
+    setReceipt(undefined)
+    setSource({ ...sourceMeta, field, text, supplement })
+  }
   function rememberButton(key: 'input' | 'reply') {
     return detail?.[key]?.trim() && <button className="remember-message" type="button" title={tr('experiences.rememberThis')}
-      aria-label={key === 'input' ? tr('run.rememberGoal') : tr('run.rememberResult')} onClick={() => { setNotice(''); setField(key) }}>
+      aria-label={key === 'input' ? tr('run.rememberGoal') : tr('run.rememberResult')} onClick={() => openSource(key, detail[key]!)}>
       <BookmarkPlus size={14} aria-hidden="true" />{tr('experiences.rememberThis')} </button>
   }
   return <>
-    {field && detail?.[field] && <MemoryDialog source={{ runId, turnId: id, field, text: detail[field], hasIteration }}
-      close={() => setField(undefined)} saved={status => {
-        setField(undefined); setNotice(status === 'pending' ? tr('run.savedToMemoryForReview') : tr('run.savedManageThisInMemory'))
+    {source && <MemoryDialog source={source} projectName={projectName} iterationName={iterationName} sourceProjectId={projectId} sourceIterationId={iterationId}
+      close={() => setSource(undefined)} saved={result => {
+        const iteration = result.entry.scope === 'iteration'
+        setSource(undefined)
+        setReceipt({ result, iteration })
       }} />}
-    {notice && <p role="status" className="caption">{notice}</p>}
+    {receipt && <MemoryReceipt result={receipt.result} projectName={projectName}
+      iterationName={receipt.iteration ? iterationName : undefined}
+      sourceHref={`#/runs/${encodeURIComponent(runId)}?turn=${encodeURIComponent(id)}`} />}
     <section><div className="memory-heading"><h4>{tr('run.goal')}</h4>{rememberButton('input')}</div>{detail?.goalImages?.length
       ? <RichTextContent value={taskGoalValue({ id: runId, goal: detail.input, goalImages: detail.goalImages })} />
       : <MessageText text={detail?.input ?? turn.input} />}</section>
+    {detail?.supplements?.map((text, index) => <section className="memory-supplement" key={index}>
+      <div className="memory-heading"><h5>{tr('run.turnSupplement', { index: index + 1 })}</h5>
+        {text.trim() && <button className="remember-message" type="button" title={tr('experiences.rememberThis')}
+          aria-label={tr('experiences.rememberSupplement')} onClick={() => openSource('supplement', text, index)}>
+          <BookmarkPlus size={14} aria-hidden="true" />{tr('experiences.rememberThis')} </button>}
+      </div>
+      <MessageText text={text} />
+    </section>)}
     {detail?.reply && <section><div className="memory-heading"><h4>{tr('run.result')}</h4>{rememberButton('reply')}</div><AgentResult text={detail.reply} handoff={detail.handoff} /></section>}
     {error ? <><ErrorLine text={error} /><button type="button" className="button compact" onClick={() => { setError(''); setRetry(value => value + 1) }}>{tr('run.reloadTurn')}</button></>
       : !detail && <p className="caption" role="status">{tr('run.loadingTurn')}</p>}
   </>
 }
 
-export function ExecutionRecords({ conversation, branch, turns, activeTurnId, focus, hasIteration }: {
-  hasIteration: boolean
+export function ExecutionRecords({ conversation, branch, turns, activeTurnId, focus, hasIteration, projectName, iterationName, runTitle, projectId, iterationId }: {
+  hasIteration: boolean; projectName?: string; iterationName?: string; runTitle?: string; projectId?: string; iterationId?: string
   conversation: Conversation; branch: ConversationBranch; turns: ConversationTurn[]; activeTurnId?: string; focus?: string
 }) {
   const [expansion, setExpansion] = useState<{ activeTurnId?: string; overrides: Record<string, boolean> }>()
@@ -126,7 +150,7 @@ export function ExecutionRecords({ conversation, branch, turns, activeTurnId, fo
               {expanded ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
             </button>
           </header>
-          <div id={detailsId} className="conversation-evidence" hidden={!expanded}>{expanded && <TurnDetails turn={turn} hasIteration={hasIteration} />}</div>
+          <div id={detailsId} className="conversation-evidence" hidden={!expanded}>{expanded && <TurnDetails turn={turn} hasIteration={hasIteration} projectName={projectName} iterationName={iterationName} runTitle={runTitle} projectId={projectId} iterationId={iterationId} />}</div>
           {related.map(item => <a className="conversation-child" key={item.id} href={recordsLink(item.latestRunId)}>
             <GitFork size={15} />{item.source?.kind === 'fork' ? tr('run.branch') : tr('run.separateSessionLabel')} · {item.title}
           </a>)}

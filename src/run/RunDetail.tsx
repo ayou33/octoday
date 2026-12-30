@@ -27,6 +27,7 @@ import { GuidanceComposer } from './GuidanceComposer.tsx'
 import type { GuidanceMode } from './GuidanceComposer.tsx'
 import { RawEvents } from './RawEvents.tsx'
 import { RunContext } from './RunContext.tsx'
+import { KnowledgeSuggestions } from '../experiences/KnowledgeSuggestions.tsx'
 import type { PromptTemplateTrial } from '../../shared/prompt-templates.ts'
 import { RunOverview } from './RunOverview.tsx'
 import { ChainDeliverySummary, RunReview } from './RunReview.tsx'
@@ -562,6 +563,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
       <section className="gate panel" ref={stageGate} tabIndex={-1}><Hourglass size={20} /><div><h3>{tr('config.waitForApproval')}</h3><p>
         {tr('run.stageCompleted', { name: liveStage.name })}</p></div><button className="button primary" disabled={busy} onClick={() => { setStageOverride(null); setAttemptOverride(null); setTab('timeline'); void action('advance') }}>{tr('run.releaseNextStage')}<ArrowRight size={15} /></button></section>
     </div>}
+    <KnowledgeSuggestions key={run.id} runId={run.id} projectId={run.project.id} iterationId={run.iteration?.id} />
     <div className={`run-layout${run.templateName ? '' : ' direct-task'}`}>
       {run.templateName && <aside className="panel run-stages"><div className="panel-header"><div><h2>{tr('config.stage')}</h2><p className="mono path" title={run.project.directory}>{run.project.directory}</p></div></div>
         {run.stages.map((stage, index) => {
@@ -626,7 +628,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
                 save={dates => saveSchedule(scheduleEditor.id, run.project.id, scheduleEditor.schedule, dates)}
                 remove={editedSchedule ? () => changeSchedule(() => removeTaskSchedule(scheduleEditor.id, editedSchedule)) : undefined} />}
               {delivery && showsChainDelivery(delivery, id) && <ChainDeliverySummary delivery={delivery} runId={id} />}
-              <RunReview run={run} focus={focusReview} reviewItemId={reviewItemId} followups={conversation?.reviewFollowups} editable={status === 'succeeded' && !projectArchived && !iterationArchived} onSaved={accept}
+              <RunReview run={run} catalog={catalog} connected={connected} focus={focusReview} reviewItemId={reviewItemId} followups={conversation?.reviewFollowups} editable={status === 'succeeded' && !projectArchived && !iterationArchived} onSaved={accept}
                 onInspect={inspectReview} onContinue={status === 'succeeded' && !projectArchived && !iterationArchived ? continueRun : undefined} />
               <RunOverview run={run} onInspect={inspect} focus={focusReview && !run.reviewItems?.length} schedule={currentIteration?.schedule
                 ? <ScheduleDates startDate={currentIteration.schedule.startDate} endDate={currentIteration.schedule.endDate}>
@@ -649,7 +651,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
                     onClick={openScheduleEditor}><Plus size={15} aria-hidden="true" />{tr('run.scheduleTask')}</button>}
                 </div> : undefined} />
               {conversation && branch && turns && <ExecutionRecords hasIteration={!!run.iteration} conversation={conversation} branch={branch} turns={turns}
-                activeTurnId={overviewTurn?.id} focus={focusTurn} />}
+                activeTurnId={overviewTurn?.id} focus={focusTurn} projectName={run.project.name} iterationName={run.iteration?.name} runTitle={run.title} projectId={run.project.id} iterationId={run.iteration?.id} />}
             </section>}
             {history?.failed && <p className="caption" role="status">{logMessage}</p>}
             {activeTab === 'timeline' && (userInput || messageFrames.length || activity

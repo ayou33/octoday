@@ -1777,3 +1777,39 @@ details.prompt-template-preview pre {
 .scope-embedded { display: grid; gap: 8px; min-width: 0; }
 .scope-embedded-title { color: var(--ink-3); font-size: var(--text-sm); font-weight: var(--weight-title); }
 .scope-embedded > .scope-body { margin: 0; padding: 0; border: 0; }
+.memory-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.memory-supplement { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); background: var(--surface-2); }
+.memory-supplement h5 { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.memory-source-meta { margin: 0; }
+.memory-original-text { margin: 0; padding: 8px 10px; max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(--ink-3); background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: var(--radius-sm); }
+.memory-receipt { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 6px 0 0; }
+.memory-duplicate { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.experience-card.is-focused { border-color: var(--brand-500); box-shadow: 0 0 0 1px var(--brand-tint-2); }
+.memory-fact-sources { display: grid; gap: 6px; padding: 9px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); background: var(--surface-2); }
+.memory-fact-sources ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.memory-fact-sources li { display: grid; gap: 3px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); min-width: 0; }
+.memory-fact-sources li:last-child { padding-bottom: 0; border-bottom: 0; }
+.memory-fact-source-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; color: var(--muted); font-size: var(--text-xs); }
+.memory-fact-sources p { margin: 0; overflow-wrap: anywhere; }
+.review-correction-link { margin: 4px 0 0; }
+.review-basis { display: grid; gap: 4px; margin-top: 4px; }
+.review-basis-summary { margin: 0; }
+.review-basis-summary a { color: var(--brand-ink); }
+.review-basis-gap { margin: 0; }
+.review-basis-details > summary { width: fit-content; color: var(--muted-2); cursor: pointer; font-size: var(--text-sm); }
+.review-basis-body { display: grid; gap: 8px; margin-top: 6px; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); background: var(--surface-inset); }
+.review-basis-attempts { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.review-basis-attempts > li { display: grid; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); }
+.review-basis-attempts > li:last-child { padding-bottom: 0; border-bottom: 0; }
+.review-basis-layers { display: grid; gap: 2px; margin: 0; font-size: var(--text-sm); }
+.review-basis-layers > div { display: grid; grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr); gap: 8px; }
+.review-basis-layers dt { color: var(--muted); }
+.review-basis-layers dd { margin: 0; overflow-wrap: anywhere; }
+.experience-converted-status { display: inline-flex; flex-wrap: wrap; }
+.knowledge-suggestions, .knowledge-maintenance { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+.knowledge-suggestions > h3, .knowledge-maintenance > h3 { margin: 0; }
+.knowledge-suggestion-actions { flex-wrap: wrap; gap: 8px; }
+.knowledge-suggestion-sources summary { cursor: pointer; color: var(--muted); }
+.knowledge-suggestion-sources ul { margin: 6px 0 0; padding-left: 18px; }
+.knowledge-suggestion-compare { padding: 8px 10px; background: var(--surface-2); border-radius: var(--radius-sm); }
+.knowledge-maintenance-item { padding: 10px 12px; }

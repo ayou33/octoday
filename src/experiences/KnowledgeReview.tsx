@@ -1,4 +1,6 @@
 import { tr } from '../i18n/index.ts'
+import { KnowledgeSuggestions } from './KnowledgeSuggestions.tsx'
+import { KnowledgeMaintenance } from './KnowledgeMaintenance.tsx'
 import { experienceStatusLabels } from '../i18n/labels.ts'
 import { useEffect, useMemo, useState } from 'react'
 import type { Catalog } from '../../shared/contracts.ts'
@@ -7,9 +9,11 @@ import { experienceTextLimit } from '../../shared/project-experiences.ts'
 import type { Advice } from '../../shared/knowledge.ts'
 import { materialAdvice, ruleRelation, ruleSignature, sameScope } from '../../shared/knowledge.ts'
 import type { LearningReport, QualityReport } from '../../shared/task-quality.ts'
+import { factLabels } from '../i18n/labels.ts'
+import { retired } from '../../shared/facts.ts'
 import { read, request, saveConfig } from '../api.ts'
 import { ConfirmDialog, Dialog, DisclosureSummary, EditForm, ErrorLine, Field, message } from '../components/ui.tsx'
-import { pageHash } from '../routes.ts'
+import { pageHash, resourceHash } from '../routes.ts'
 
 type Pair = { first: ProjectExperience; second: ProjectExperience; relation: 'similar' | 'conflict' }
 
@@ -57,8 +61,11 @@ export function KnowledgeReview({ catalog, items, scope, edit, reload }: {
           <button className="button compact" onClick={() => edit(item)}>{tr('experiences.reviewMemory')}</button></div>
       </div>)}
       {!pairs.length && !needsReview.length && <p className="caption">{tr('experiences.noReviewSuggestions')}</p>}
-      {scope && scope !== 'all' ? <MaterialAdvice key={scope} projectId={scope} catalog={catalog} reload={reload} />
-        : <p className="caption">{tr('experiences.selectAProjectToCheckLinks')}</p>}
+      {scope && scope !== 'all' ? <>
+        <KnowledgeMaintenance key={'maintenance:' + scope} projectId={scope} onChanged={() => void reload()} />
+        <KnowledgeSuggestions key={scope} projectId={scope} onChanged={() => void reload()} />
+        <MaterialAdvice key={scope} projectId={scope} catalog={catalog} reload={reload} />
+      </> : <p className="caption">{tr('experiences.selectAProjectToCheckLinks')}</p>}
     </div>}
     {merge && <MergeDialog pair={merge} close={() => setMerge(undefined)} reload={reload} />}
   </details>
@@ -84,21 +91,62 @@ function MergeDialog({ pair: { first, second }, close, reload }: { pair: Pair; c
   </Dialog>
 }
 
-export function FactDialog({ item, close, reload }: { item: ProjectExperience; close: () => void; reload: () => Promise<void> }) {
+export function FactDialog({ item, catalog, close, reload }: {
+  item: ProjectExperience; catalog: Catalog; close: () => void; reload: () => Promise<void>
+}) {
   const [name, setName] = useState('')
   const [key, setKey] = useState('')
   const [text, setText] = useState(item.text)
+  const [created, setCreated] = useState<{ id: string; projectId: string; iterationId?: string }>()
+  const scopeResources = catalog.resources.filter(resource => resource.projectId === item.projectId
+    && (item.iterationId ? (!resource.iterationId || resource.iterationId === item.iterationId) : !resource.iterationId))
+  const normalize = (value: string | undefined) => (value ?? '').normalize('NFKC').trim().toLowerCase()
+  const matching = scopeResources.slice().sort((a, b) => {
+    const score = (resource: typeof a) => Number(!retired(resource)) * 4
+      + Number(!!key.trim() && normalize(resource.factKey) === normalize(key)) * 2
+      + Number(!!name.trim() && normalize(resource.name) === normalize(name))
+    return score(b) - score(a)
+  }).slice(0, 12)
+  const scope = item.iterationId ? tr('projects.iteration') : tr('projects.project')
+  const projectName = catalog.projects.find(project => project.id === item.projectId)?.name ?? tr('projects.project')
+  const iterationName = catalog.iterations.find(iteration => iteration.id === item.iterationId)?.name
+  const destination = item.iterationId
+    ? tr('experiences.scopeIterationNamed', { name: iterationName ?? scope })
+    : tr('experiences.scopeProjectNamed', { name: projectName })
   return <Dialog title={tr('experiences.convertToPendingResource')} onClose={close}>
-    <EditForm onClose={close} submitLabel={tr('experiences.createPendingResource')} onSubmit={async () => {
-      await request('/experiences/' + item.id + '/fact', 'POST', { revision: item.revision, name, factKey: key.trim() || undefined, text })
+    {created ? <div className="dialog-body memory-fact-created">
+      <p role="status"><strong>{tr('experiences.factCreatedTitle')}</strong></p>
+      <p>{tr('experiences.factCreatedNext')}</p>
+      <div className="action-row">
+        <a className="button primary" href={resourceHash(created.projectId, created.iterationId, created.id)}>{tr('experiences.factCreatedOpen')}</a>
+        <button type="button" className="button" onClick={close}>{tr('common.close')}</button>
+      </div>
+    </div> : <EditForm onClose={close} submitLabel={tr('experiences.createPendingResource')} onSubmit={async () => {
+      const result = await request<{ id: string; projectId?: string; iterationId?: string }>('/experiences/' + item.id + '/fact', 'POST',
+        { revision: item.revision, name, factKey: key.trim() || undefined, text })
+      setCreated({ id: result.id, projectId: result.projectId ?? item.projectId, iterationId: result.iterationId ?? item.iterationId })
       await reload()
-      close()
     }}>
-      <p>{tr('experiences.createPendingHint', { scope: item.iterationId ? tr('projects.iteration') : tr('projects.project') })}</p>
+      <p>{tr('experiences.createPendingHint', { scope })}</p>
+      <p className="caption">{tr('experiences.factScope', { scope: destination })} · {tr('experiences.factNextSteps')}</p>
+      <div className="memory-fact-sources">
+        <strong>{tr('experiences.factSourceTitle')}</strong>
+        {matching.length ? <ul>{matching.map(resource => <li key={resource.id}>
+          <div className="memory-fact-source-head">
+            <span>{resource.iterationId ? tr('experiences.scopeIterationNamed', { name: iterationName ?? tr('projects.iteration') }) : tr('experiences.scopeProjectNamed', { name: projectName })}</span>
+            <span className="chip">{resource.kind === 'text' ? tr('projects.text') : resource.kind === 'url' ? 'URL' : tr('projects.localPath')}</span>
+            <span className="chip">{resource.factStatus ? factLabels[resource.factStatus] : tr('projects.standardResource')}</span>
+            {resource.factKey && <code>{resource.factKey}</code>}
+          </div>
+          <strong>{resource.name}</strong>
+          <p className="caption">{resource.value.slice(0, 120)}</p>
+          <a href={resourceHash(resource.projectId, resource.iterationId, resource.id)}>{tr('experiences.factSourceEdit')}</a>
+        </li>)}</ul> : <p className="caption">{tr('experiences.factSourceEmpty')}</p>}
+      </div>
       <Field label={tr('projects.resourceName')}><input required value={name} maxLength={150} onChange={e => setName(e.target.value)} /></Field>
       <Field label={tr('experiences.factIdOptional')} detail={tr('experiences.useTheSameIdForThe')}><input value={key} maxLength={150} onChange={e => setKey(e.target.value)} /></Field>
       <Field label={tr('labels.businessFacts')}><textarea required rows={5} value={text} maxLength={experienceTextLimit} onChange={e => setText(e.target.value)} /></Field>
-    </EditForm>
+    </EditForm>}
   </Dialog>
 }
 
@@ -135,7 +183,7 @@ function MaterialAdvice({ projectId, catalog, reload }: { projectId: string; cat
       <strong>{row.item.name} · {row.title}</strong>
       <p className="caption">{row.detail}</p>
       <div className="action-row">
-        <a href={pageHash('projects', projectId, row.item.iterationId) + '?section=elements'}>{tr('experiences.viewResource')}</a>
+        <a href={resourceHash(projectId, row.item.iterationId)}>{tr('experiences.viewResource')}</a>
         {row.change && <button className="button compact" disabled={busy} onClick={() => setPendingAdvice(row)}>{tr('experiences.applySuggestion')}</button>}
       </div>
     </div>)}

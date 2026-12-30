@@ -4,6 +4,16 @@ import { tr } from './i18n/index.ts'
 import type { ConfigKind, Entity, Run, RunRecord } from '../shared/contracts.ts'
 import type { PlanDates, PlanScheduleChange, TaskPlanSnapshot } from '../shared/plans.ts'
 
+export class RequestError extends Error {
+  data: Record<string, unknown>
+  status: number
+  constructor(message: string, data: Record<string, unknown>, status: number) {
+    super(message)
+    this.data = data
+    this.status = status
+  }
+}
+
 export class ConfigChanged extends Error {
   current: Record<string, unknown>
   constructor(current: Record<string, unknown>) {
@@ -19,7 +29,7 @@ export async function request<T>(path: string, method = 'GET', body?: unknown, s
   const result = await response.json()
   if (response.status === 409 && result.currentConfig) throw new ConfigChanged(result.currentConfig)
   if (!response.ok) {
-    throw new Error(responseError(result) || tr('common.requestFailed', { status: response.status }))
+    throw new RequestError(responseError(result) || tr('common.requestFailed', { status: response.status }), result, response.status)
   }
   return result as T
 }

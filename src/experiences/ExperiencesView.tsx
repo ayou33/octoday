@@ -16,14 +16,16 @@ import { ExperienceTaskType } from '../components/ExperienceTaskType.tsx'
 import { Check, ConfirmDialog, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, SectionHeading, dateTime, hasExecutor, message } from '../components/ui.tsx'
 import { pollVisible } from '../poll-visible.ts'
 import { deliveryPath } from '../../shared/task-review.ts'
-import { pageHash } from '../routes.ts'
+import { pageHash, resourceHash } from '../routes.ts'
 
 const settingsPath = '/experiences/settings'
 type SettingsResponse = { settings: ExperienceSettings; scan: ExperienceScanState }
 const verificationLabels = { get test() { return tr('experiences.testsPassed') }, get acceptance() { return tr('experiences.stageAccepted') }, get reported() { return tr('experiences.agentReported') } }
 const knowledgeTones = { practice: 'info', fact: 'ok', preference: 'violet', decision: 'warn' } as const
 
-export function ExperiencesView({ catalog, taskRunning, refresh, initialProject }: { initialProject?: string; catalog: Catalog; taskRunning: boolean; refresh: () => Promise<unknown> }) {
+export function ExperiencesView({ catalog, taskRunning, refresh, initialProject, initialFilter, focusItem }: {
+  initialProject?: string; initialFilter?: ExperienceStatus; focusItem?: string; catalog: Catalog; taskRunning: boolean; refresh: () => Promise<unknown>
+}) {
   const [items, setItems] = useState<ProjectExperience[]>()
   const [state, setState] = useState<SettingsResponse>()
   const [error, setError] = useState('')
@@ -35,10 +37,14 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
   const [scanning, setScanning] = useState(false)
   const [scanError, setScanError] = useState('')
   const [scanNotice, setScanNotice] = useState('')
-  const [filter, setFilter] = useState<ExperienceStatus>('active')
+  const [filter, setFilter] = useState<ExperienceStatus>(initialFilter ?? 'active')
   const [scope, setScope] = useState(initialProject || 'all')
   const [creating, setCreating] = useState(false)
   const [kind, setKind] = useState('')
+  useEffect(() => {
+    if (!focusItem || !items) return
+    document.querySelector(`[data-experience-id="${focusItem}"]`)?.scrollIntoView({ block: 'nearest' })
+  }, [focusItem, items, filter])
   useEffect(() => pollVisible(async signal => {
     try {
       const [settings, experiences] = await Promise.all([read<SettingsResponse>(settingsPath, signal), read<ProjectExperience[]>('/experiences', signal)])
@@ -148,7 +154,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
           <KnowledgeReview scope={scope} items={scoped} catalog={catalog} edit={setEditing} reload={reload} />
           <ErrorLine text={error} />
           {!visible.length && !error && <p className="caption">{items ? tr('experiences.emptyScope', { scope: experienceStatusLabels[filter] }) : tr('experiences.loadingMemories')}</p>}
-          {visible.map(item => <article className="experience-card quiet-actions" key={item.id}>
+          {visible.map(item => <article className={`experience-card quiet-actions${item.id === focusItem ? ' is-focused' : ''}`} data-experience-id={item.id} key={item.id}>
             <header className="experience-card-head">
               <div className="experience-card-tags">
                 <span className="chip">{item.projectId ? catalog.projects.find(project => project.id === item.projectId)?.name ?? tr('projects.project') : tr('experiences.acrossProjects')}</span>
@@ -207,7 +213,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
               </div>
             </details>}
             {(item.factResourceId || item.mergedInto) && <footer className="experience-card-footer">
-              {item.factResourceId && <a href={pageHash('projects', item.projectId, item.iterationId) + '?section=elements'}>{tr('experiences.convertedViewResource')}</a>}
+              {item.factResourceId && <ConvertedResourceStatus item={item} catalog={catalog} />}
               {item.mergedInto && <span className="caption">{tr('experiences.mergedIntoAnotherMemory')}</span>}
             </footer>}
           </article>)}
@@ -219,14 +225,14 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject 
       setState({ settings, scan: { running: false } })
       setConfig(undefined)
     }} />}
-    {fact && <FactDialog item={fact} close={() => setFact(undefined)} reload={reload} />}
+    {fact && <FactDialog item={fact} catalog={catalog} close={() => setFact(undefined)} reload={reload} />}
     {deleteTarget && <ConfirmDialog title={tr('experiences.deleteMemory')} description={tr('experiences.deleteThisMemoryPermanently')}
       confirmLabel={tr('common.deleteAction')} busy={busy}
       onClose={() => { if (!busy) setDeleteTarget(undefined) }}
       onConfirm={() => { const target = deleteTarget; setDeleteTarget(undefined); void remove(target) }} />}
     {creating && <MemoryDialog projects={catalog.projects} initialProject={catalog.projects.find(p => p.id === scope && !p.archivedAt)?.id}
-      close={() => setCreating(false)} saved={(status, projectId) => {
-        setCreating(false); setScope(projectId); setKind(''); setFilter(status)
+      close={() => setCreating(false)} saved={result => {
+        setCreating(false); setScope(result.entry.projectId); setKind(''); setFilter(result.entry.status)
         void reload().catch(error => setError(message(error)))
       }} />}
     {editing && <Dialog title={tr('experiences.editMemory')} onClose={closeEditor}>
@@ -414,4 +420,19 @@ function ScanOptionsFields({ catalog, value, change }: {
         </div>
       </div>
   </>
+}
+
+function ConvertedResourceStatus({ item, catalog }: { item: ProjectExperience; catalog: Catalog }) {
+  const resource = catalog.resources.find(entry => entry.id === item.factResourceId)
+  if (!resource) return <span className="caption experience-converted-status">{tr('experiences.convertedSourceUnavailable')}</span>
+  const label = resource.factStatus === 'confirmed' ? tr('experiences.convertedConfirmedResource')
+    : resource.factStatus === 'pending' ? tr('experiences.convertedPendingResource')
+    : resource.factStatus === 'conflict' ? tr('experiences.convertedConflictResource')
+    : resource.factStatus === 'superseded' ? tr('experiences.convertedSupersededResource')
+    : resource.factStatus === 'invalid' ? tr('experiences.convertedInvalidResource')
+    : tr('experiences.convertedOrdinaryResource')
+  if (['confirmed', 'pending', 'conflict'].includes(resource.factStatus ?? '')) {
+    return <a href={resourceHash(item.projectId, resource.iterationId, resource.id)}>{label}</a>
+  }
+  return <span className="caption experience-converted-status">{label}</span>
 }
