@@ -1,6 +1,5 @@
-import { remapText } from '../../shared/collaboration-sources.ts'
 import { isPolicyBlock } from '../../shared/result-blocker.ts'
-import { reviewedSnapshot } from '../collaboration/provenance.ts'
+import { failClosedTaskSourcePolicy, type TaskSource, type TaskSourcePolicy } from './task-sources.ts'
 import { implementationGoal, isImplementation, proposalBody } from '../../shared/proposal.ts'
 import { checkImplementation, linkImplementation, planDigest, PlanEvidence, recordReplyPlan } from './proposal.ts'
 import { releaseAuthenticatedPages } from '../resources/authenticated.ts'
@@ -91,11 +90,14 @@ function validateTaskPlan(dueDate: string | undefined, startDate?: string | null
 }
 
 type DispatchBinding = {
-  origin: NonNullable<Run['collaboration']>
+  origin: TaskSource
   persist(run:Run):void
   replay(run:Run):Run
 }
-type BindDispatch = (store:Store,input:Dispatch)=>DispatchBinding|undefined
+type BindDispatch = {
+  (store:Store,input:Dispatch):DispatchBinding|undefined
+  sourcePolicy?: TaskSourcePolicy
+}
 
 export class Workflow {
   private contextKeys = new WeakMap<Attempt, string>()
@@ -149,13 +151,15 @@ export class Workflow {
   private origin: () => string
   private skills: SkillCatalog
   private bindDispatch?: BindDispatch
+  private sourcePolicy: TaskSourcePolicy
 
-  constructor(store: Store, preferences: () => Preferences, origin: () => string, skills?: SkillCatalog, bindDispatch?: BindDispatch) {
+  constructor(store: Store, preferences: () => Preferences, origin: () => string, skills?: SkillCatalog, bindDispatch?: BindDispatch, sourcePolicy?: TaskSourcePolicy) {
     this.bindDispatch = bindDispatch
     this.store = store
     this.preferences = preferences
     this.origin = origin
     this.skills = skills ?? defaultSkillCatalog
+    this.sourcePolicy = sourcePolicy ?? bindDispatch?.sourcePolicy ?? failClosedTaskSourcePolicy
   }
 
   private async taskSnapshot(project: Project, text: string | undefined, stages: readonly StageSnapshot[], apiFiles?: boolean,
@@ -164,9 +168,14 @@ export class Workflow {
     return taskInstructionSnapshot(this.store, project, text, skills, stages, apiFiles, images)
   }
 
+  private taskSourceSnapshot(source: TaskSource, text: string | undefined, project: Project,
+    stages: readonly StageSnapshot[], apiFiles?: boolean, images: readonly { offset: number }[] = []) {
+    return this.sourcePolicy.snapshot({ store: this.store, source, text, images, project, stages, apiFiles })
+  }
+
   private async followupSnapshot(run: Run, text: string, stage: StageSnapshot | undefined, apiFiles?: boolean) {
     const project = run.project
-    if (run.collaboration) return { original:text, remainingText:text, injected:text, instructions:[], section:'' } as InstructionSnapshot
+    if (run.collaboration) return this.sourcePolicy.followup(text)
     const skills = await this.skills.forProject(this.store, project)
     return instructionSnapshot(this.store, project, text, skills, stage ? [stage] : [], apiFiles)
   }
@@ -324,7 +333,7 @@ export class Workflow {
   async previewNewTask(input: Dispatch, stageIndex: number) {
     const target = await this.dispatchTarget(input)
     const skills = await this.skills.forProject(this.store, target.project)
-    return previewDraft(this.store, this.preferences(), this.origin, input, target, stageIndex, skills)
+    return previewDraft(this.store, this.preferences(), this.origin, input, target, stageIndex, skills, this.sourcePolicy)
   }
 
   async checkNewLaunch(input: Dispatch): Promise<LaunchCheckResult> {
@@ -418,8 +427,10 @@ export class Workflow {
     const planStartDate = parent || iterationId ? undefined : input.planStartDate ?? undefined
     validateTaskPlan(dueDate, planStartDate)
     const apiFiles = input.apiFiles ?? parent?.apiFiles
-    const collaboration = link?.origin ?? (parent?.collaboration && { ...parent.collaboration, goalSources: [], explicitInstructions: [] })
-    const instructionSnapshot = collaboration ? undefined : await this.taskSnapshot(project, input.goal, stages, apiFiles, goalImages)
+    const collaboration = link?.origin ?? (parent?.collaboration && this.sourcePolicy.derive(parent.collaboration, input.continuation?.mode === 'fork' ? 'branch' : 'continuation'))
+    const instructionSnapshot = collaboration
+      ? await this.taskSourceSnapshot(collaboration, input.goal, project, stages, apiFiles, goalImages)
+      : await this.taskSnapshot(project, input.goal, stages, apiFiles, goalImages)
     const duplicateAfterSnapshot = this.store.getRun(input.requestId)
     if (duplicateAfterSnapshot) return link ? link.replay(duplicateAfterSnapshot) : duplicateAfterSnapshot
     if (this.closing) throw HttpError.coded(503, 'shutdown')
@@ -497,8 +508,11 @@ export class Workflow {
     const taskPlan = dueDate && (run.taskPlan || planStartDate || run.planStatus)
       ? { ...run.taskPlan, startDate: planStartDate, status: run.planStatus ?? run.taskPlan?.status } : undefined
     const collaboration = run.collaboration && (run.goal === input.goal ? run.collaboration :
-      { ...run.collaboration, goalSources: remapText(run.goal??'',input.goal??'',run.collaboration.goalSources), explicitInstructions: [] })
-    const instructionSnapshot = collaboration ? await reviewedSnapshot(this.store,run,input.goal,input.goalImages ?? run.goalImages) : await this.taskSnapshot(project, input.goal, stages, input.apiFiles, input.goalImages ?? run.goalImages)
+      this.sourcePolicy.rewrite(run.collaboration, run.goal ?? '', input.goal ?? ''))
+    const nextImages = input.goalImages ?? run.goalImages
+    const instructionSnapshot = collaboration
+      ? await this.taskSourceSnapshot(collaboration, input.goal, project, stages, input.apiFiles, nextImages)
+      : await this.taskSnapshot(project, input.goal, stages, input.apiFiles, nextImages)
     if (this.requireEditableRun(id).revision !== run.revision) throw HttpError.coded(409, 'task_status_changed')
     requireActiveProject(this.store, project.id)
     const updated: Run = {
@@ -574,7 +588,9 @@ export class Workflow {
     const { run, stage } = this.requirePromptStage(id, stageIndex)
     const latest = latestContext(this.store, run)
     const instructionSnapshot = canEditTask(run)
-      ? run.collaboration ? await reviewedSnapshot(this.store,run) : await this.taskSnapshot({ ...latest.project, directory: run.project.directory }, run.goal, latest.stages, run.apiFiles, run.goalImages)
+      ? run.collaboration
+        ? await this.taskSourceSnapshot(run.collaboration, run.goal, run.project, run.stages, run.apiFiles, run.goalImages)
+        : await this.taskSnapshot({ ...latest.project, directory: run.project.directory }, run.goal, latest.stages, run.apiFiles, run.goalImages)
       : run.instructionSnapshot
     const { resumeAttempt, retryMessage } = this.pendingRetry(run, stageIndex)
     const { freshAssembly, resumePrompt, resumeContext, useResume, parent, shareHandoff } = await preparePrompts(this.store, this.origin,
@@ -592,7 +608,9 @@ export class Workflow {
     const editable = canEditTask(run)
     const latest = editable ? latestContext(this.store, run) : undefined
     const instructionSnapshot = latest
-      ? run.collaboration ? await reviewedSnapshot(this.store,run) : await this.taskSnapshot({ ...latest.project, directory: run.project.directory }, run.goal, latest.stages, run.apiFiles, run.goalImages)
+      ? run.collaboration
+        ? await this.taskSourceSnapshot(run.collaboration, run.goal, run.project, run.stages, run.apiFiles, run.goalImages)
+        : await this.taskSnapshot({ ...latest.project, directory: run.project.directory }, run.goal, latest.stages, run.apiFiles, run.goalImages)
       : undefined
     const snapshot = latest
       ? { ...run, ...latest, stageIndex, instructionSnapshot }
@@ -672,7 +690,9 @@ export class Workflow {
       throw HttpError.coded(409, 'materials_changed')
     }
     if (this.closing) throw HttpError.coded(503, 'shutdown')
-    const instructionSnapshot = run.collaboration ? await reviewedSnapshot(this.store,run) : await this.taskSnapshot(project, run.goal, latest.stages, run.apiFiles, run.goalImages)
+    const instructionSnapshot = run.collaboration
+      ? await this.taskSourceSnapshot(run.collaboration, run.goal, run.project, run.stages, run.apiFiles, run.goalImages)
+      : await this.taskSnapshot(project, run.goal, latest.stages, run.apiFiles, run.goalImages)
     if (this.requireEditableRun(id).revision !== run.revision || JSON.stringify(latest) !== JSON.stringify(latestContext(this.store, run))) {
       throw HttpError.coded(409, 'materials_changed')
     }
@@ -1502,6 +1522,12 @@ export class Workflow {
     if (this.closing || this.active.has(id) || this.requireRun(id).revision !== run.revision) throw HttpError.coded(409, 'task_status_changed')
     if (this.store.getConfig('projects', run.project.id)?.archivedAt) throw HttpError.coded(409, 'project_archived')
     if (run.iteration && this.store.getConfig('iterations', run.iteration.id)?.archivedAt) throw HttpError.coded(409, 'iteration_archived')
+    if (run.collaboration) {
+      // Revalidate explicit source instructions against current config before retrying.
+      const instructionSnapshot = await this.taskSourceSnapshot(run.collaboration, run.goal, run.project, run.stages, run.apiFiles, run.goalImages)
+      if (this.closing || this.active.has(id) || this.requireRun(id).revision !== run.revision) throw HttpError.coded(409, 'task_status_changed')
+      run.instructionSnapshot = instructionSnapshot
+    }
     run.nextPromptTrial = undefined
     run.nextRetryGuidance = guidance ? { stage: guidance.stage, attempt: guidance.attempt, message: guidance.message } : undefined
     run.nextRetryResume = continueSource ? { attempt: continueSource.attempt.number } : undefined

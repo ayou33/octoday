@@ -1,4 +1,4 @@
-import { reviewedSnapshot } from '../collaboration/provenance.ts'
+import { failClosedTaskSourcePolicy, type TaskSourcePolicy } from './task-sources.ts'
 import { defaultTaskTitle } from '../../shared/context.ts'
 import { isApiExecutor } from '../../shared/contracts.ts'
 import type { Dispatch, Iteration, Project, Run, Template } from '../../shared/contracts.ts'
@@ -13,17 +13,29 @@ import { planRun } from './workflow-plan.ts'
 
 export async function previewDraft(store: Store, preferences: Preferences, origin: () => string, input: Dispatch,
   { project, iteration, template }: { project: Project; iteration?: Iteration; template?: Template }, stageIndex: number,
-  skills: readonly Skill[] = []): Promise<DraftPreview> {
+  skills: readonly Skill[] = [], sourcePolicy: TaskSourcePolicy = failClosedTaskSourcePolicy): Promise<DraftPreview> {
   const { catalog, resources, taskType, stages } = await planRun(store, preferences, { ...input, iterationId: iteration?.id }, project, template)
   const stage = stages[stageIndex]
   if (!stage?.engine) throw HttpError.coded(400, 'agent_stage')
   const now = new Date().toISOString()
   const saved = store.getRun(input.requestId)
-  const collaboration = saved?.collaboration ??
-    (input.continuation && store.getRun(input.continuation.parentId)?.collaboration)
+  const parent = input.continuation ? store.getRun(input.continuation.parentId) : undefined
+  let collaboration: Run['collaboration'] = undefined
+  if (saved?.collaboration) {
+    collaboration = saved.goal === input.goal ? saved.collaboration
+      : sourcePolicy.rewrite(saved.collaboration, saved.goal ?? '', input.goal ?? '')
+  } else if (parent?.collaboration) {
+    collaboration = sourcePolicy.derive(parent.collaboration, input.continuation?.mode === 'fork' ? 'branch' : 'continuation')
+  } else if (input.collaborationSource) {
+    collaboration = sourcePolicy.initial(input.collaborationSource)
+  }
+  const instructionSnapshot = collaboration
+    ? await sourcePolicy.snapshot({ store, source: collaboration, text: input.goal, images: input.goalImages ?? [],
+      project, stages, apiFiles: input.apiFiles })
+    : taskInstructionSnapshot(store, project, input.goal, skills, stages, input.apiFiles, input.goalImages)
   const run: Run = {
     id: input.requestId, readOnly: input.readOnly, strongIsolation: input.strongIsolation, title: input.title || defaultTaskTitle(input.goal), hasCustomTitle: !!input.title,
-    goal: input.goal, collaboration, instructionSnapshot: collaboration ? (saved && await reviewedSnapshot(store,saved,input.goal,input.goalImages)) : taskInstructionSnapshot(store, project, input.goal, skills, stages, input.apiFiles, input.goalImages),
+    goal: input.goal, collaboration, instructionSnapshot,
     goalImages: input.goalImages, brief: input.brief, details: input.details, reviewItems: input.reviewItems, approvalMode: input.approvalMode,
     apiFiles: input.apiFiles, apiExcluded: input.apiExcluded, extraResourceIds: input.extraResourceIds,
     taskType, project, iteration, templateName: template?.name ?? '', templateId: template?.id, stages, stageIndex, resources,

@@ -1,7 +1,7 @@
 import { SkillCatalog } from '../skills.ts'
 import { skillReadableForStages } from '../run/instructions.ts'
 import type { Store } from '../storage/index.ts'
-import type { Run } from '../../shared/contracts.ts'
+import type { Run, StageSnapshot } from '../../shared/contracts.ts'
 import { createHash } from 'node:crypto'
 import { collaborationDefaults } from './collaboration.ts'
 import { normalizeGoalSources, hasUnknownSource, sourceKindsInRange, summarizeArgsSource } from './provenance-types.ts'
@@ -9,6 +9,8 @@ import type { ExplicitInstructionRecord, GoalSourceRange } from './provenance-ty
 import { instructionApplies, parseInstructionInvocations } from '../../shared/instructions.ts'
 import { snapshotExplicitInstructions } from './explicit-snapshot.ts'
 import type { InstructionCandidate, InstructionInvocation, InstructionSnapshot } from '../../shared/instructions.ts'
+import { plainInstructionSnapshot, type TaskSourcePolicy, type TaskSourceSnapshotInput } from '../run/task-sources.ts'
+import { remapText } from '../../shared/collaboration-sources.ts'
 
 export type ProvenanceCandidate = InstructionCandidate & { id?: string; revisionHash?:string }
 export type CollaborationInstructionResult =
@@ -167,7 +169,7 @@ export function collaborationLimitsForProvenance() {
 }
 
 /** Re-evaluate only server-approved records. Never rescan an edited goal for implicit commands. */
-export async function selectedSkills(store:Store, project:Run['project'], ids:string[], stages:Run['stages']=[],apiFiles?:boolean) {
+export async function selectedSkills(store:Store, project:Run['project'], ids:string[], stages:readonly StageSnapshot[]=[],apiFiles?:boolean) {
   if(!ids.length)return []
   const catalog=new SkillCatalog()
   const available=await catalog.forProject(store,project)
@@ -180,14 +182,39 @@ export async function selectedSkills(store:Store, project:Run['project'], ids:st
   }))
 }
 
-export async function reviewedSnapshot(store: import('../storage/index.ts').Store, run: import('../../shared/contracts.ts').Run,
-  text = run.goal, images: readonly {offset:number}[] = run.goalImages ?? []) {
-  if (!run.collaboration || !text || text !== run.goal) return undefined
-  const ids=run.collaboration.explicitInstructions.filter(r=>r.kind==='skill').map(r=>r.instructionId)
-  const skills=await selectedSkills(store,run.project,ids,run.stages,run.apiFiles).catch(()=>[])
+/** Validated collaboration instruction snapshot for an explicit source and goal text. */
+export async function sourceInstructionSnapshot(input: TaskSourceSnapshotInput) {
+  const { store, source, text, images, project, stages, apiFiles } = input
+  if (!text) return undefined
+  const ids=source.explicitInstructions.filter(r=>r.kind==='skill').map(r=>r.instructionId)
+  const skills=await selectedSkills(store,project,ids,stages,apiFiles).catch(()=>[])
   const result = validateCollaborationGoal({
-    text, ...run.collaboration,allowUnknownText:true,candidates: [...store.listConfig('instructions'),...skills],
-    projectId: run.project.id, imageOffsets: images.map(image=>image.offset),
+    text, goalSources: source.goalSources, explicitInstructions: source.explicitInstructions,
+    allowUnknownText:true,candidates: [...store.listConfig('instructions'),...skills],
+    projectId: project.id, imageOffsets: images.map(image=>image.offset),
   })
   return result.ok ? result.snapshot : undefined
+}
+
+/** Collaboration implementation of the public task source policy consumed by the run core. */
+export const collaborationTaskSourcePolicy: TaskSourcePolicy = {
+  snapshot: sourceInstructionSnapshot,
+  rewrite(source, before, after) {
+    return { ...source, goalSources: remapText(before, after, source.goalSources), explicitInstructions: [] }
+  },
+  derive(source) {
+    return { ...source, goalSources: [], explicitInstructions: [] }
+  },
+  initial({ id, revision }) {
+    return { requestId: id, version: revision, goalSources: [], explicitInstructions: [] }
+  },
+  followup: plainInstructionSnapshot,
+}
+
+export async function reviewedSnapshot(store: Store, run: Run,
+  text = run.goal, images: readonly {offset:number}[] = run.goalImages ?? []) {
+  if (!run.collaboration || !text || text !== run.goal) return undefined
+  return sourceInstructionSnapshot({
+    store, source: run.collaboration, text, images: [...images], project: run.project, stages: run.stages, apiFiles: run.apiFiles,
+  })
 }

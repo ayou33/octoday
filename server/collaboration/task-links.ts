@@ -5,6 +5,7 @@ import { isFinished } from '../../shared/collaboration-progress.ts'
 import type { Store } from '../storage/index.ts'
 import { writableRequest } from './request-access.ts'
 import { HttpError } from '../errors.ts'
+import { collaborationTaskSourcePolicy } from './provenance.ts'
 
 function stale():never { throw HttpError.coded(409,'continuation_source') }
 
@@ -28,7 +29,7 @@ export function taskSource(store:Store,task:string){
     ORDER BY l.target_id=? DESC LIMIT 1`).get(task,task,task)
 }
 
-export function dispatchLink(store:Store,input:Dispatch){
+function bindDispatchLink(store:Store,input:Dispatch){
   const source=input.collaborationSource
   if(!source)return
   if(input.continuation?.implementation)stale()
@@ -59,3 +60,6 @@ export function dispatchLink(store:Store,input:Dispatch){
     }
   }
 }
+
+/** Dispatch binding plus the collaboration task source policy injected into the workflow. */
+export const dispatchLink = Object.assign(bindDispatchLink, { sourcePolicy: collaborationTaskSourcePolicy })
