@@ -7,6 +7,12 @@ export type MaterialAccess = {
   reference: number
   failed: number
   pages: number[]
+  // Minimal ordering evidence for aggregated counters. Older records omit these.
+  recovered?: true
+  failedAfterBody?: true
+  // Final ordered result per channel. Bounded to one outcome and sequence per channel entry.
+  lastResult?: 'body' | 'failed'
+  lastSeq?: number
 }
 
 export function recordAccess(attempt: Attempt, resource: Resource, channel: MaterialAccess['channel'], result: unknown, page = 1) {
@@ -21,10 +27,18 @@ export function recordAccess(attempt: Attempt, resource: Resource, channel: Mate
   }
   const data = result as { readError?: string; content?: unknown; local?: { content?: unknown } } | undefined
   const content = resource.kind === 'file' ? data?.local?.content : data?.content
-  if (!data || data.readError) entry.failed++
-  else if ((resource.kind === 'url' && !resource.fetch) || typeof content !== 'string' || !content.length) entry.reference++
+  const nextSeq = Math.max(0, ...attempt.materialAccess.map(row => row.lastSeq ?? 0)) + 1
+  if (!data || data.readError) {
+    if (entry.body > 0) entry.failedAfterBody = true
+    entry.failed++
+    entry.lastResult = 'failed'
+    entry.lastSeq = nextSeq
+  } else if ((resource.kind === 'url' && !resource.fetch) || typeof content !== 'string' || !content.length) entry.reference++
   else {
+    if (entry.failed > 0) entry.recovered = true
     entry.body++
+    entry.lastResult = 'body'
+    entry.lastSeq = nextSeq
     if (resource.kind === 'url' && !entry.pages.includes(page) && entry.pages.length < 128) entry.pages.push(page)
   }
 }
@@ -69,6 +83,25 @@ export type StrategyReport = {
   paired: { attempts: number; changed: number; reads: number; baseline: number; adaptive: number; gained: number; lost: number }
 }
 
+export type RatioSummary = { numerator: number; denominator: number; ratio?: number; unknown: number; source: string }
+export type RepeatedSupplementCategory = 'known_omission' | 'executor_not_followed' | 'wrong_scope' | 'expired'
+  | 'similar_candidate' | 'new_requirement' | 'history_unknown'
+export type ReuseMetrics = {
+  repeatedSupplement: RatioSummary & {
+    excludedExternal: number; totalChains: number; excludedControl: number
+    categories: Record<RepeatedSupplementCategory, number>
+    similarCandidates: number; reliableEvidence: number
+    basis: 'revision_history_as_of_task_start'
+  }
+  goalOnlyCompletion: RatioSummary
+  basisReuse: RatioSummary
+  deliveredNotPassed: RatioSummary
+  correctedRetest: RatioSummary
+  preparation: { attempts: number; measured: number; unknown: number; meanMs?: number; meanChars?: number }
+  maintenance: { measured: false; reason: 'not_collected' }
+  unknowns: string[]
+}
+
 export type QualityReport = {
   strategy: StrategyReport
   learning: LearningReport
@@ -80,6 +113,7 @@ export type QualityReport = {
   }
   replay: StrategyReplay
   observed: string[]
+  reuse: ReuseMetrics
   tasks: number; chains: number; tracked: number; firstReviewed: number; firstPassed: number
   reviews: number; reviewed: number; passed: number; followups: number; retries: number
   critical: number; read: number; sent: number; failed: number; tests: number; passedTests: number

@@ -6,7 +6,7 @@ import { RefreshCw } from 'lucide-react'
 import { DisclosureSummary } from '../components/ui.tsx'
 import { useEffect, useState } from 'react'
 import { read } from '../api.ts'
-import type { QualityReport } from '../../shared/task-quality.ts'
+import type { QualityReport, RatioSummary } from '../../shared/task-quality.ts'
 
 function rate(label: string, count: number, total: number) {
   return { label, value: total ? Math.round(count * 100 / total) + '%' : '', sample: count + ' / ' + total }
@@ -73,6 +73,49 @@ export function TaskQuality({ projectId, iterationId }: { projectId: string; ite
       </>}
       {report?.strategy && <StrategyDashboard projectId={projectId} data={report.strategy} changed={setting =>
         setReport(current => current && { ...current, strategy: { ...current.strategy, setting } })} />}
+      {!!report?.tasks && report.reuse && <details className="quality-notes reuse-metrics-details">
+        <DisclosureSummary>{tr('experiences.reuseSection')}</DisclosureSummary>
+        <div className="learning-results reuse-metrics">
+          {([
+            [tr('experiences.reuseRepeatedSupplement'), report.reuse.repeatedSupplement],
+            [tr('experiences.reuseGoalOnly'), report.reuse.goalOnlyCompletion],
+            [tr('experiences.reuseBasisReuse'), report.reuse.basisReuse],
+            [tr('experiences.reuseDeliveredNotPassed'), report.reuse.deliveredNotPassed],
+            [tr('experiences.reuseCorrectedRetest'), report.reuse.correctedRetest],
+          ] as [string, RatioSummary][]).map(([label, metric]) => <div key={label}>
+            <strong>{label}</strong>
+            <small>{metric.denominator ? Math.round((metric.ratio ?? 0) * 100) + '%' : tr('experiences.reuseNoSample')}
+              {' · '}{metric.numerator} / {metric.denominator} · {tr('experiences.reuseUnknownCount', { count: metric.unknown })}</small>
+            <small>{tr('experiences.reuseSource', { source: metric.source })}</small>
+          </div>)}
+          {(() => {
+            const metric = report.reuse.repeatedSupplement
+            return <div className="reuse-repeated-detail">
+              <strong>{tr('experiences.reuseRepeatedBasis')}</strong>
+              <small>{tr('experiences.reuseRepeatedBreakdown', {
+                known: metric.categories.known_omission, notFollowed: metric.categories.executor_not_followed,
+                scope: metric.categories.wrong_scope, expired: metric.categories.expired,
+                similar: metric.categories.similar_candidate, newRequirement: metric.categories.new_requirement,
+                unknown: metric.categories.history_unknown,
+              })}</small>
+              <small>{tr('experiences.reuseRepeatedExcluded', { external: metric.excludedExternal, control: metric.excludedControl })}</small>
+              <small>{tr('experiences.reuseRepeatedCandidates', { reliable: metric.reliableEvidence, similar: metric.similarCandidates })}</small>
+            </div>
+          })()}
+          <div>
+            <strong>{tr('experiences.reusePreparation')}</strong>
+            <small>{report.reuse.preparation.measured
+              ? tr('experiences.reusePreparationDetail', { meanMs: Math.round(report.reuse.preparation.meanMs ?? 0), meanChars: Math.round(report.reuse.preparation.meanChars ?? 0),
+                measured: report.reuse.preparation.measured, attempts: report.reuse.preparation.attempts, unknown: report.reuse.preparation.unknown })
+              : tr('experiences.reuseNoSample')}</small>
+          </div>
+          <div>
+            <strong>{tr('experiences.reuseMaintenance')}</strong>
+            <small>{tr('experiences.reuseMaintenanceUnknown')}</small>
+          </div>
+        </div>
+        <p className="caption">{tr('experiences.reuseUnknownCount', { count: report.reuse.unknowns.length })} · {report.reuse.unknowns.join('、')}</p>
+      </details>}
       {!!report?.tasks && report.outcomes && <details className="quality-notes">
         <DisclosureSummary>{tr('experiences.outcomesEvidenceAndFeedback')}</DisclosureSummary>
         {report.outcomes.linked ? <p>{tr('experiences.of')} {report.outcomes.linked} {tr('experiences.checksWithReferences')}{report.outcomes.delivered} {tr('experiences.receivedTextOrExcerptsAnd')} {report.outcomes.evidence} {tr('experiences.evidenceDeliveryHint')}</p> : <p>{tr('experiences.noChecksWithReferences')}</p>}

@@ -250,7 +250,7 @@ export async function preparePrompts(store: Store, getOrigin: () => string, run:
         sources.push({ id: entryId, level, reference: true, fact: note || undefined, critical: retired(resource) ? undefined : resource.critical, name: resource.name, category: resource.category,
           source: requiresAuthentication(resource) ? '已绑定账户，工作台按需认证' : apiTool ? '通过资料工具按需读取' : '通过任务资料索引按需读取',
           content: apiTool ? '' : detailUrl, prompt: '',
-          disposition: 'on-demand', delayed, onlineUnknown: resource.kind === 'url' })
+          disposition: delayed && preview && !stage.promptOverride ? 'pending' : 'on-demand', delayed, onlineUnknown: resource.kind === 'url' })
         let version = config
         if (resource.kind === 'file') {
           const local = await localPath(resource.value, run.project.directory).catch(() => undefined)
