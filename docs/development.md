@@ -92,7 +92,7 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `POST /api/config/:kind`、`PUT/DELETE /api/config/:kind/:id` | 新建、编辑或删除项目、迭代、要素、账户、引擎、模板等配置 |
 | `POST /api/resource-health/:id` | 按已保存配置检查本地路径或试读启用正文读取的网页，只返回 `available`。归档和仅链接资料不可试读 |
 | `PUT /api/task-quality/strategy` | 传入 `projectId`、`mode`（`adaptive` 或 `baseline`）和当前 `revision`，切换整个项目的学习排序。修订号冲突返回 409 |
-| `GET /api/task-quality?projectId=…&iterationId=…` | 最近 100 条已结束记录的质量与离线回放统计。`strategy` 包含项目设置、趋势、分组和实际排序对比。可省略迭代 ID，`observed` 为有发送、继承或成功查阅记录的要素 ID |
+| `GET /api/task-quality?projectId=…&iterationId=…` | 最近 100 条已结束记录的质量与离线回放统计。`strategy` 包含项目设置、趋势、分组和实际排序对比；`reuse` 给出重复补充、仅目标完成、关联资料复用、送达未通过、纠正复验、准备成本与维护成本未知项，并标明分子、分母、来源和未知数；`repeatedSupplement` 按任务链首次实际执行开始时（根任务首次尝试）的经验修订历史计算，仅使用该首次尝试的知识送达快照；重试或续改送达不追溯，缺少实际启动时间的旧记录计入未知（`task_execution_start_not_recorded`），送达但无明确验收失败证据保守归为已知遗漏。含 `basis`、分类计数、控制消息排除、相似候选与可靠匹配、历史不足未知。可省略迭代 ID，`observed` 为有发送、继承或成功查阅记录的要素 ID |
 | `PATCH /api/config/projects/:id`、`PATCH /api/config/iterations/:id` | 更新项目或迭代的归档等状态 |
 | `DELETE /api/config/projects/:id` | 永久删除已归档项目及其关联数据。JSON 请求传入准确的 `name` 和当前 `archivedAt` 用于确认 |
 | `GET /api/config/plan-items`、`GET /api/config/plan-day-marks` | 读取计划项和日期标记 |
@@ -100,6 +100,8 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `GET/PUT /api/workspaces/:id`、`POST/DELETE /api/workspaces/:id/connection` | 读取或保存共享设置，生成或撤销手动 MCP 连接；读取含 `diagnostics` 本机检查结果，`POST /api/workspaces/:id/check` 可重新检查，外部客户端始终标记未验证 |
 | `GET /api/engines/:id/health?projectId=…` | 检查本机引擎连接，`projectId` 可选 |
 | `GET /api/workspace-usage`、`PUT /api/workspace-usage`、`POST /api/workspace-usage/clear` | 本机 MCP 使用统计（`range=today|7d|30d`，可选 `projectId`）、记录设置（默认开启、默认保留 30 天）和二次确认清空；只统计普通工具调用，钩子与鉴权失败分开 |
+| `GET /api/knowledge-suggestions`、`GET /api/runs/:id/knowledge-suggestions`、`POST /api/knowledge-suggestions/action` | 本机计算重复补充/同类要求复用建议，返回内容类型、适用范围、来源/当前/目标迭代、生命周期与已有知识修订。动作区分保存项目、保存至迭代、复制到当前/其他迭代（需 `scopeConfirmed`）、更新已有（需 `expectedRevision` 等预期版本字段）、仅本次、忽略；更新已有仅允许相同适用范围和知识类别（业务事实与 active 知识隔离），不兼容返回结构化 `knowledge_update_incompatible` 且原知识保持不变，可另存为对应范围的新知识，业务事实仍待确认；版本冲突返回结构化 `knowledge_version_conflict` 和最新内容参数；不调用外部模型，不保存正文副本 |
+| `GET /api/knowledge-maintenance`、`POST /api/knowledge-maintenance/ignore` | 按影响排序的本地资源/记忆/资料维护建议及忽略决策，支持 `limit`（默认 40、上限 100）和 `offset` 分页并返回 `total`、`hasMore`、`nextOffset`；范围统一项目通用/当前迭代，分组聚合高度相似或冲突记忆并保留成员数、证据摘要和全部成员 ID；忽略指纹包含证据快照，证据变化才重新出现 |
 | `GET /api/workspace-calls` | 本机 MCP 调用记录分页，支持 `projectId`、`directory`、`tool`、`outcome`、`source`、`callType`、`from`、`to`、`cursor` 与 `limit`（最多 100）；不返回搜索原文、正文、凭据或原始错误 |
 | `GET /api/engines/:id/mcp` | 读取当前数据目录下该引擎的最近检查记录。匹配引擎配置、实际 CLI、身份环境、项目和实际目录，不启动 MCP 查询。服务重启后清空。 |
 | `POST /api/engines/:id/mcp` | 按引擎能力查询，目前接入 Cursor、Codex 和 Claude Code。提交 `{ projectId }`，空字符串表示工作台目录。项目传 `checkTrust: true` 时另做无授权的目录检查。返回 `servers`、`checkedAt`、`scope` 及可选的 `trust`（独立状态、时间、证据或错误）。`failed` 或 `incomplete` 时不能推断缺失服务未配置。仅对 `authorization: automatic` 的待授权服务提交 `login: { server, directory, scope }`，旧版 Cursor 请求可省略 scope，Codex 授权必须携带最近返回的 scope。服务端复核范围、重新列举、授权后复查。断开请求取消检查。 |
@@ -110,12 +112,13 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `GET/PUT /api/preferences`、`GET/PUT/POST /api/prompt-optimizer` | 读取或更新偏好，管理提示词优化和生成优化稿 |
 | `GET /api/todos`、`POST /api/todos` | 读取本仓库 docs 待办清单和活动数据目录 `todos.json` 中的手工待办，或新增一条手工待办（标题 1–200 字符）。独立页面入口为 `GET /todos`，需要有效管理会话 |
 | `PATCH /api/todos/:id`、`DELETE /api/todos/:id` | 修改手工待办标题或删除手工待办；条目不存在返回 404 |
-| `POST /api/runs/:id/review/:itemId` | 保存逐项验收。验收项可在创建时用 `resourceId` 关联同范围要素。未通过时可传 `cause`，除新增需求外可附带 `correction` 写入待确认经验 |
+| `POST /api/runs/:id/review/:itemId` | 保存逐项验收。验收项可在创建时用 `resourceId` 关联同范围要素。未通过时可传 `cause`，除新增需求外可附带 `correction` 写入待确认经验；响应附带 `reviewCorrection` 回执（`created`、`reviewItemId` 与精确匹配的条目定位） |
+| `GET /api/runs/:id/review-experiences?item=:itemId` | 返回当前任务该验收项来源的经验候选定位、状态、修订和文本；未匹配的来源不返回 |
 | `PUT /api/experiences/:id` | 按修订号审核或编辑经验，支持可选的 `module`、`stageName`、`trigger` 和 `exclude` 条件 |
 | `POST /api/experiences/:id/merge` | 传入 `revision`、`otherId`、`otherRevision` 和 `text`，合并同范围相似经验，保留来源并停用第二条 |
 | `POST /api/experiences/:id/fact` | 传入 `revision`、`name`、`text` 和可选的 `factKey`，将待确认业务事实转为同范围待确认要素，默认排除厂商 API |
 | `GET /api/experiences`、`GET /api/experiences/pending-count` | 读取记忆库，或读取待确认记忆数量，用于侧栏菜单标识 |
-| `POST /api/experiences/remember` | 手动添加项目记忆，或按来源任务、轮次和消息字段记录目标或结果。业务事实待确认，其他类型确认后启用 |
+| `POST /api/experiences/remember` | 手动添加项目记忆，或按来源任务、轮次和消息字段记录目标、结果或补充消息（`field` 为 `input`、`reply` 或 `supplement`，补充消息可带 `supplement` 序号）。返回 `status`、真实条目定位 `entry` 和来源 `source`。业务事实待确认，其他类型确认后启用；相同范围与正文返回 409，精确匹配时附带 `existing` 定位与 `matchedSource`（是否同一任务来源或手工项目来源） |
 | `GET/POST /api/runs`、`GET/PUT /api/runs/:id` | 列出、新建或保存任务，读取详情时已归档任务返回恢复所需概要。直接任务传入 `readOnly: true` 可启用只读并行，无法确认本机只读沙箱时预检返回警告，仍可执行。只读任务不支持流水线或自动验收。传入可选的 `strongIsolation: true` 显式要求操作系统级强隔离：当前没有执行器提供该能力，任务可保存待开始，但新建启动、开始、续改继承、重试与执行均以 409 `strong_isolation_unavailable` 阻止，预检列入 blockers；默认关闭，普通任务不受影响 |
 | `DELETE /api/runs/:id` | 删除尚未开始的任务（JSON 传当前 `revision`），或删除已归档会话（JSON 传 `archivedAt`；批量时用 `DELETE /api/runs` 与 `runs` 数组） |
 | `GET /api/runs/page`、`GET /api/runs/:id/related` | 分页读取任务记录和当前续改链 |
@@ -127,7 +130,7 @@ node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" 
 | `PATCH /api/plans/tasks/:id/status`、`PATCH /api/plans/iterations/:id/status` | 修改项目直属任务或迭代状态，不要求排期。传入 `{ status, expected }`，状态可为 `planned`、`in-progress`、`done`。当前状态与预期不符时返回 409 |
 | `POST /api/plans/order` | 按 `{ date, ids }` 保存同一开始日期的混合顺序，返回合并后的顺序。未参与的同日条目保留位置 |
 | `POST /api/config/plan-items/reorder` | 兼容旧手动排序。传入该日所有手动计划 ID，返回按新顺序排列的手动计划。计划集合已变化时返回 409 |
-| `GET /api/runs/:id/context-difference` | 查看待开始任务的资料差异 |
+| `GET /api/runs/:id/context-difference` | 查看待开始任务的资料差异：区分新增、移除、明确替代、作用范围变化和更新；移除来源不返回名称与正文；在线或文件正文不可比时返回 `partial`，旧记录缺少快照字段返回 `incomplete`；差异项带结构化 `subject` 和替代来源 `replaced`，供界面按语言显示 |
 | `GET /api/runs/:id/session-context-usage` | 读取续接会话最近上报的上下文用量，缺少上报时按已记录历史估算 |
 | `GET /api/runs/:id/context/:entryId?stage=N` | 按需读取上下文条目全文，`stage` 从 0 开始 |
 | `GET/PUT /api/runs/:id/prompt?stage=N` | 预览、保存或恢复自动生成的阶段提示词 |

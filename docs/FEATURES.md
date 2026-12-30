@@ -38,7 +38,8 @@ OctoDay 是本机项目知识库和 Agent 工作台，采用模块化单体。�
 
 - [迭代协作](features/iteration-collaboration/README.md)：协作者在独立 HTTPS 入口提交请求和反馈，负责人处理并关联任务。外部输入须经过来源和权限检查，协作身份不能管理工作台。
 - [独立 Todo 页面](features/todos/README.md)：独立 `/todos` 入口实时读取本仓库 docs 待办清单，并把手工新增保存在数据目录的独立 JSON 文件中；只新增、不写回 docs，不触发执行。
-- [对外工作区 MCP](features/workspace-mcp/README.md)：后台只发现工作区，用户显式安装客户端配置，按登记目录、worktree 和共享迭代限定其他客户端能读的范围；[五个只读工具](../server/workspace/mcp.ts)不等同于任务历史接口。与执行器使用第三方 MCP 的方向相反。
+- [项目知识复用](features/knowledge-reuse/README.md)贯穿项目、任务与验收。[复用建议](../server/knowledge-suggestions.ts)在写入前核对类型、范围和修订，[维护建议](../server/knowledge-maintenance.ts)按范围聚合，[质量统计](../server/run/quality.ts)按首次执行快照和历史修订判断重复补充。
+- [对外工作区 MCP](features/workspace-mcp/README.md)：后台只发现工作区，用户显式安装客户端配置，按登记目录、worktree 和共享迭代限定其他客户端能读的范围；[五个只读工具](../server/workspace/mcp.ts)不等同于任务历史接口。本机可查调用记录、使用情况和共享诊断，外部客户端一次性验证协议待确认。与执行器使用第三方 MCP 的方向相反。
 - [偏好](../src/preferences/PreferencesView.tsx)、[存储管理](../src/preferences/StorageView.tsx)、[国际化](../src/i18n/index.ts)、[帮助](../src/help/HelpView.tsx)和[关于](../src/about/AboutView.tsx)支持工作台配置与使用。部署见[运行与配置](configuration.md)，用户流程见[任务与工作流](task-workflows.md)，接口见[开发说明](development.md)。
 
 ## 如何判定架构变化
