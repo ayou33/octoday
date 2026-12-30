@@ -12,8 +12,12 @@ export class TaskNotificationDelivery {
   private pending = new Map<number, { timer: NodeJS.Timeout; target?: string }>()
   private notices: TaskNotification[] = []
   private desktop: (notice: TaskNotification) => void
+  private silent: boolean
 
-  constructor(desktop: (notice: TaskNotification) => void) { this.desktop = desktop }
+  constructor(desktop: (notice: TaskNotification) => void, options: { silent?: boolean } = {}) {
+    this.desktop = desktop
+    this.silent = options.silent === true
+  }
 
   connect(id: string, send: Client['send']) {
     const client = { send, activeUntil: 0, focusedAt: 0, revision: 0 }
@@ -49,6 +53,7 @@ export class TaskNotificationDelivery {
       this.pending.delete(id)
     }
     for (const client of this.clients.values()) client.send('notices', notices)
+    if (this.silent) return
     for (const notice of created) {
       if (!this.pending.has(notice.id)) this.pending.set(notice.id, { timer: setTimeout(() => this.deliver(notice), 250) })
     }

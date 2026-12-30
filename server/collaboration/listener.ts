@@ -9,6 +9,16 @@ import { createServer, type Server } from 'node:https'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { collaborationDefaults } from './collaboration.ts'
 import { CollaborationError, type CollaborationService } from './service.ts'
+import { errorMessage } from '../errors.ts'
+
+export type CollaborationPendingHandler = (iterationId:string, requestId:string, version:number, phase?:string)=>void
+
+// Pending notifications run after the business transaction has committed. A failing callback
+// must never turn a committed write into an HTTP error.
+function notifyPending(options: CollaborationListenerOptions, iterationId: string, requestId: string, version: number, phase?: string) {
+  try { options.onPending?.(iterationId, requestId, version, phase) }
+  catch (error) { console.error(`协作待处理通知失败 · ${errorMessage(error)}`) }
+}
 
 export type CollaborationListenerOptions = {
   service: CollaborationService
@@ -17,7 +27,7 @@ export type CollaborationListenerOptions = {
   host: string
   port: number
   publicHosts: readonly string[]
-  onPending?: (iterationId:string, requestId:string, version:number, phase?:string)=>void
+  onPending?: CollaborationPendingHandler
   rateLimit?: { sessionPerMinute?: number; ipPerMinute?: number }
 }
 
@@ -161,10 +171,26 @@ export async function startCollaborationListener(options: CollaborationListenerO
     active.add(pending)
     void pending.finally(() => active.delete(pending))
   })
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(options.port, options.host, () => { server.off('error', reject); resolve() })
-  })
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const onError = (error: Error) => { server.off('listening', onListening); reject(error) }
+      const onListening = () => { server.off('error', onError); resolve() }
+      server.once('error', onError)
+      server.once('listening', onListening)
+      server.listen(options.port, options.host)
+    })
+  } catch (error) {
+    server.removeAllListeners('error')
+    server.removeAllListeners('listening')
+    try {
+      if (server.listening) {
+        const closed = new Promise<void>(resolve => server.close(() => resolve()))
+        server.closeAllConnections()
+        await closed
+      }
+    } catch { /* The failed listener must not keep resources alive. */ }
+    throw error
+  }
   const address = server.address()
   const port = address && typeof address !== 'string' ? address.port : options.port
   const allowedHosts = [...new Set(options.publicHosts.flatMap(host => {
@@ -299,7 +325,7 @@ export async function startCollaborationListener(options: CollaborationListenerO
             expectedResult: typeof body.expectedResult === 'string' ? body.expectedResult : undefined,
             links: Array.isArray(body.links) ? body.links.map(String) : undefined, attachmentIds:body.attachments===undefined?undefined:attachmentIds,
           }, service.now())
-          options.onPending?.(request.iterationId,request.id,request.currentVersion)
+          notifyPending(options,request.iterationId,request.id,request.currentVersion)
         return json(res, 201, request)
         } catch (error) {
           for (const attachmentId of attachmentIds) service.discardAttachment(attachmentId, auth.guest.id)
@@ -315,7 +341,8 @@ export async function startCollaborationListener(options: CollaborationListenerO
       const auth=service.requireAccess(sessionToken,undefined,now)
       writeLimit(auth.session.id)
       const result=await advance(service,id,await readJson(req,collaborationDefaults.bodyLimitBytes),{token:sessionToken!})
-      if(result.iterationId && result.revision)options.onPending?.(result.iterationId,id,result.revision,result.state)
+      // Idempotent replays (created:false) are already committed and must not notify again.
+      if(result.created && result.iterationId && result.revision)notifyPending(options,result.iterationId,id,result.revision,result.state)
       return json(res,200,result)
     }
     if (area === 'requests' && id && pathParts.length === 4 && action === 'version' && method === 'POST') {
@@ -341,7 +368,7 @@ export async function startCollaborationListener(options: CollaborationListenerO
           expectedResult: typeof body.expectedResult === 'string' ? body.expectedResult : undefined,
           links: Array.isArray(body.links) ? body.links.map(String) : undefined, attachmentIds: [...retained,...attachmentIds],
         }, service.now())
-        options.onPending?.(request.iterationId,request.id,request.currentVersion)
+        notifyPending(options,request.iterationId,request.id,request.currentVersion)
         return json(res, 200, request)
       } catch (error) {
         for (const attachmentId of attachmentIds) service.discardAttachment(attachmentId, auth.guest.id)
@@ -368,16 +395,24 @@ export async function startCollaborationListener(options: CollaborationListenerO
     return json(res, 404, { error: 'not_found' })
   }
 
+  let closing: Promise<void> | undefined
   return {
     server,
     port,
     allowedHosts,
     urls: options.publicHosts.map(host => `https://${hostKey(host, port)}`),
-    async close() {
-      const closed = new Promise<void>(resolve => server.close(() => resolve()))
-      server.closeAllConnections()
-      await closed
-      await Promise.allSettled(active)
+    close() {
+      if (closing) return closing
+      closing = (async () => {
+        const closed = new Promise<void>(resolve => {
+          if (!server.listening) { resolve(); return }
+          server.close(() => resolve())
+        })
+        server.closeAllConnections()
+        await closed
+        await Promise.allSettled(active)
+      })()
+      return closing
     },
   }
 }

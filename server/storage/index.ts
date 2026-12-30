@@ -61,6 +61,11 @@ function recentHistoryScope(filters: HistoryFilters) {
 }
 const taskNoticeEvent = Symbol('task-notifications')
 
+export type ScopeLifecycleEvent =
+  | { scope: 'iteration'; action: 'archive' | 'delete'; iterationId: string }
+  | { scope: 'project'; action: 'archive' | 'delete'; projectId: string; iterationIds: readonly string[] }
+export type ScopeLifecycleListener = (event: ScopeLifecycleEvent) => void
+
 function lockDatabase(file: string) {
   const lock = new DatabaseSync(`${file}.lock`)
   try { lock.exec('BEGIN EXCLUSIVE'); return lock }
@@ -82,6 +87,8 @@ export class Store {
   private outputTimer?: NodeJS.Timeout
   private modelApiSettings: ModelApiSettings
   private pendingFilePreviews = new WeakMap<Attempt, Map<string, FileChangePreview>>()
+  private scopeLifecycle = new Set<ScopeLifecycleListener>()
+  private transactionDepth = 0
 
   constructor(file: string, lock?: DatabaseSync) {
     this.filename = file
@@ -105,7 +112,6 @@ export class Store {
     catch (error) { this.close(); throw error }
   }
 
-  closeCollaborationScope?: (iterationId: string, deleted: boolean) => void
 
   copyTo(filename: string, commit: (target: Store) => void) {
     this.flushOutput()
@@ -176,8 +182,32 @@ export class Store {
     return { usage: this.storageUsage(), checkpointPending }
   }
 
+  registerScopeLifecycle(listener: ScopeLifecycleListener) {
+    this.scopeLifecycle.add(listener)
+    return () => { this.scopeLifecycle.delete(listener) }
+  }
+
+  private notifyScopeLifecycle(event: ScopeLifecycleEvent) {
+    for (const listener of [...this.scopeLifecycle]) listener(event)
+  }
+
   transaction<T>(run: () => T): T {
+    if (this.transactionDepth > 0) {
+      const savepoint = `store_sp_${this.transactionDepth}`
+      this.db.exec(`SAVEPOINT ${savepoint}`)
+      this.transactionDepth++
+      try {
+        const result = run()
+        this.db.exec(`RELEASE ${savepoint}`)
+        return result
+      } catch (error) {
+        this.db.exec(`ROLLBACK TO ${savepoint}`)
+        this.db.exec(`RELEASE ${savepoint}`)
+        throw error
+      } finally { this.transactionDepth-- }
+    }
     this.db.exec('BEGIN IMMEDIATE')
+    this.transactionDepth = 1
     try {
       const result = run()
       this.db.exec('COMMIT')
@@ -185,7 +215,7 @@ export class Store {
     } catch (error) {
       this.db.exec('ROLLBACK')
       throw error
-    }
+    } finally { this.transactionDepth = 0 }
   }
 
   listConfig<K extends ConfigKind>(kind: K): Entity<K>[] {
@@ -360,7 +390,7 @@ export class Store {
         if (this.hasActiveRuns(current.projectId, id)) {
           throw HttpError.coded(409, 'iteration_busy')
         }
-        this.closeCollaborationScope?.(id,false)
+        this.notifyScopeLifecycle({ scope: 'iteration', action: 'archive', iterationId: id })
         return this.saveConfig('iterations', { ...current, active: false, archivedAt: new Date().toISOString() }, id)
       }
       if (action === 'restore') return !current.archivedAt ? current
@@ -383,7 +413,8 @@ export class Store {
       if (this.hasActiveRuns(id)) {
         throw HttpError.coded(409, 'project_busy')
       }
-      for (const iteration of this.listConfig('iterations')) if (iteration.projectId === id) this.closeCollaborationScope?.(iteration.id,false)
+      const iterationIds = this.listConfig('iterations').filter(iteration => iteration.projectId === id).map(iteration => iteration.id)
+      this.notifyScopeLifecycle({ scope: 'project', action: 'archive', projectId: id, iterationIds })
       return this.saveConfig('projects', { ...current, archivedAt: new Date().toISOString() }, id)
     })
   }
@@ -480,7 +511,7 @@ export class Store {
     if (kind === 'projects') throw HttpError.coded(400, 'delete_confirmation')
     this.transaction(() => {
       if (kind === 'iterations') {
-        this.closeCollaborationScope?.(id,true)
+        if (this.getConfig('iterations', id)) this.notifyScopeLifecycle({ scope: 'iteration', action: 'delete', iterationId: id })
         this.db.prepare('DELETE FROM project_experiences WHERE iteration_id = ?').run(id)
         this.db.prepare("DELETE FROM configs WHERE kind = 'resources' AND json_extract(json, '$.iterationId') = ?").run(id)
       } else if (kind === 'accounts') {
@@ -502,7 +533,8 @@ export class Store {
         throw HttpError.coded(409, 'project_mismatch')
       }
       if (this.hasActiveRuns(id)) throw HttpError.coded(409, 'delete_busy')
-      for (const iteration of this.listConfig('iterations')) if (iteration.projectId === id) this.closeCollaborationScope?.(iteration.id,true)
+      const iterationIds = this.listConfig('iterations').filter(iteration => iteration.projectId === id).map(iteration => iteration.id)
+      this.notifyScopeLifecycle({ scope: 'project', action: 'delete', projectId: id, iterationIds })
       deleteProjectData(this.db, id)
       this.db.prepare("DELETE FROM configs WHERE kind = 'projects' AND id = ?").run(id)
       this.deleteProjectIcon(id)

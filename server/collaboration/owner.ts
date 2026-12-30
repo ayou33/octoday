@@ -16,7 +16,7 @@ import type { Preferences } from '../../shared/preferences.ts'
 import { CollaborationService, CollaborationError } from './service.ts'
 import { getMeta, setMeta } from './schema.ts'
 import { loadOrCreateServiceTls } from './tls.ts'
-import { startCollaborationListener, type CollaborationListener } from './listener.ts'
+import { startCollaborationListener, type CollaborationListener, type CollaborationPendingHandler } from './listener.ts'
 import { commitCombinedReview, prepareCombinedReview, type PreparedReviewPlan } from './review.ts'
 import type { CollaborationPendingList, CollaborationStatusData, CollaborationStorageUsageData } from '../../shared/collaboration.ts'
 import { parseInstructionInvocations } from '../../shared/instructions.ts'
@@ -45,6 +45,16 @@ function addresses() {
 }
 function invalidCertificate():never {throw new CollaborationError('collaboration_certificate',409,'证书或私钥不可用')}
 function conflict(): never { throw new CollaborationError('configuration_changed',409,'状态已变化，请刷新后重新确认') }
+function stopped(): CollaborationError { return new CollaborationError('collaboration_stopped',409,'协作服务已停止') }
+function initialized(): CollaborationError { return new CollaborationError('collaboration_initialized',409,'协作服务已初始化') }
+
+const owners = new WeakMap<Store, CollaborationOwner>()
+
+export type CollaborationOwnerInit = { ok: true; owner: CollaborationOwner } | { ok: false; error: string }
+export function tryCreateCollaborationOwner(store: Store): CollaborationOwnerInit {
+  try { return { ok: true, owner: new CollaborationOwner(store) } }
+  catch (error) { return { ok: false, error: errorMessage(error) } }
+}
 
 export class CollaborationOwner {
   readonly service: CollaborationService
@@ -52,37 +62,103 @@ export class CollaborationOwner {
   private tls?: { certificate: string; fingerprint: string; expires: string }
   private names?:{dnsNames:string[];ipAddresses:string[]}
   private busy = false
+  private disposed = false
+  private stopping = false
+  private activeStart?: Promise<void>
+  private stopPromise?: Promise<void>
+  private disposePromise?: Promise<void>
   private autoStartError = ''
   private previews = new Map<string, PreparedReviewPlan>()
-  private unsubscribe:()=>void
-  private cleanup: NodeJS.Timeout
-  onPending?: (iterationId:string, requestId:string, version:number, phase?:string)=>void
+  private unsubscribe:()=>void = () => {}
+  private unregisterScope:()=>void = () => {}
+  private cleanup?: NodeJS.Timeout
+  private pendingHandler?: CollaborationPendingHandler
+  onPending?: CollaborationPendingHandler
   constructor(store: Store) {
+    if (owners.has(store)) throw initialized()
     this.service = new CollaborationService(store)
-    const reconcile=()=>{try{syncStarted(this.service)}catch(error){console.error(error)}}
-    this.unsubscribe=store.changes.subscribe(topics=>{if(topics.includes('runs')||topics.includes('catalog'))reconcile()})
-    reconcile()
-    try { if (!migrationLock(store)) this.service.cleanupExpiredAttachments() } catch { /* retry on next tick */ }
-    this.cleanup = setInterval(() => {
-      try { if(!migrationLock(store)) this.service.cleanupExpiredAttachments() } catch { /* retry next pass */ }
-      for (const [key, plan] of this.previews) if (plan.createdAt < Date.now()-600000) this.previews.delete(key)
-    }, 60000)
-    this.cleanup.unref()
-    store.closeCollaborationScope = (iterationId, deleted) => {
-      this.service.closeIteration(iterationId)
-      if (deleted) for (const row of store.db.prepare('SELECT id FROM collab_requests WHERE iteration_id = ?').all(iterationId)) {
-        this.service.startRequestRetention(String(row.id))
-      }
+    try {
+      const reconcile=()=>{try{syncStarted(this.service)}catch(error){console.error(error)}}
+      this.unsubscribe=store.changes.subscribe(topics=>{if(topics.includes('runs')||topics.includes('catalog'))reconcile()})
+      reconcile()
+      try { if (!migrationLock(store)) this.service.cleanupExpiredAttachments() } catch { /* retry on next tick */ }
+      this.cleanup = setInterval(() => {
+        if (this.disposed) return
+        try { if(!migrationLock(store)) this.service.cleanupExpiredAttachments() } catch { /* retry next pass */ }
+        for (const [key, plan] of this.previews) if (plan.createdAt < Date.now()-600000) this.previews.delete(key)
+      }, 60000)
+      this.cleanup.unref()
+      this.unregisterScope = store.registerScopeLifecycle(event => {
+        if (event.scope === 'iteration') this.service.closeIterationScope(event.iterationId, event.action === 'delete')
+        else this.service.closeProjectScope(event.projectId, event.iterationIds, event.action === 'delete')
+      })
+    } catch (error) {
+      try { this.unregisterScope() } catch { /* constructor cleanup */ }
+      try { this.unsubscribe() } catch { /* constructor cleanup */ }
+      if (this.cleanup) clearInterval(this.cleanup)
+      throw error
+    }
+    owners.set(store, this)
+  }
+  setPendingHandler(handler?: CollaborationPendingHandler) { this.pendingHandler = handler }
+  private emitPending(iterationId:string, requestId:string, version:number, phase?:string) {
+    if (this.disposed) return
+    const handler = this.pendingHandler ?? this.onPending
+    if (!handler) return
+    try { handler(iterationId, requestId, version, phase) } catch (error) {
+      console.error(`协作待处理通知失败 · ${errorMessage(error)}`)
     }
   }
-  async stop() {
-    await this.listener?.close()
-    this.listener = undefined
-    this.tls = undefined
-    this.names=undefined
-    this.previews.clear()
+  private trackStart<T>(run: () => Promise<T>): Promise<T> {
+    const task = run()
+    const active = task.then(() => undefined, () => undefined)
+    this.activeStart = active
+    void active.then(() => { if (this.activeStart === active) this.activeStart = undefined })
+    return task
   }
-  async dispose() { this.unsubscribe(); clearInterval(this.cleanup); await this.stop() }
+  private stopInternal(): Promise<void> {
+    if (this.stopPromise) return this.stopPromise
+    this.stopping = true
+    const task = (async () => {
+      await Promise.resolve()
+      while (this.activeStart) await this.activeStart
+      const listener = this.listener
+      this.listener = undefined
+      this.tls = undefined
+      this.names=undefined
+      this.previews.clear()
+      if (listener) {
+        try { await listener.close() } catch (error) { console.error(`协作监听关闭失败 · ${errorMessage(error)}`) }
+      }
+    })()
+    this.stopPromise = task
+    const clear = () => {
+      if (this.stopPromise === task) this.stopPromise = undefined
+      this.stopping = false
+    }
+    void task.then(clear, clear)
+    return task
+  }
+  async stop() { return this.stopInternal() }
+  dispose(): Promise<void> {
+    if (this.disposePromise) return this.disposePromise
+    this.disposed = true
+    let task: Promise<void>
+    task = (async () => {
+      try { this.unregisterScope() } catch { /* release must continue */ }
+      this.unregisterScope = () => {}
+      try { this.unsubscribe() } catch { /* release must continue */ }
+      this.unsubscribe = () => {}
+      if (this.cleanup) { clearInterval(this.cleanup); this.cleanup = undefined }
+      this.previews.clear()
+      this.pendingHandler = undefined
+      this.onPending = undefined
+      try { await this.stopInternal() }
+      finally { if (owners.get(this.service.store) === this) owners.delete(this.service.store) }
+    })()
+    this.disposePromise = task
+    return task
+  }
 
   private lastConfig(): ServiceConfig | undefined {
     try {
@@ -95,7 +171,9 @@ export class CollaborationOwner {
 
   private async startListener(body: unknown): Promise<ServiceConfig> {
     const { host, port, dns } = serviceConfig.parse(body)
+    if (this.disposed || this.stopping) throw stopped()
     if (this.listener || !addresses().includes(host)) conflict()
+    let created: CollaborationListener | undefined
     try {
       const names = { dnsNames: dns ? [dns] : [], ipAddresses: dns ? [] : [host] }
       const cert = process.env.OCTODAY_COLLAB_CERT
@@ -109,11 +187,16 @@ export class CollaborationOwner {
       for (const x of [leaf, ...(tls.caCertPem ? [new X509Certificate(tls.caCertPem)] : [])]) {
         if (Date.parse(x.validFrom) > Date.now() || Date.parse(x.validTo) <= Date.now()) invalidCertificate()
       }
-      this.listener = await startCollaborationListener({ service: this.service, onPending: this.onPending, host, port, publicHosts: [dns || host], certPem: tls.certPem, keyPem: tls.keyPem })
+      const tlsMeta = { certificate: tls.caCertPem, fingerprint: certificateFingerprint(tls.caCertPem || tls.certPem), expires: new Date(Math.min(Date.parse(leaf.validTo), tls.caCertPem ? Date.parse(new X509Certificate(tls.caCertPem).validTo) : Infinity)).toISOString() }
+      created = await startCollaborationListener({ service: this.service, onPending: (iterationId, requestId, version, phase) => this.emitPending(iterationId, requestId, version, phase), host, port, publicHosts: [dns || host], certPem: tls.certPem, keyPem: tls.keyPem })
+      if (this.disposed || this.stopping) throw stopped()
+      this.listener = created
       this.names = names
-      this.tls = { certificate: tls.caCertPem, fingerprint: certificateFingerprint(tls.caCertPem || tls.certPem), expires: new Date(Math.min(Date.parse(leaf.validTo), tls.caCertPem ? Date.parse(new X509Certificate(tls.caCertPem).validTo) : Infinity)).toISOString() }
+      this.tls = tlsMeta
+      created = undefined
       return { host, port, dns }
     } catch (error) {
+      if (created) { try { await created.close() } catch { /* discard the failed listener */ } }
       if (error instanceof CollaborationError || error instanceof z.ZodError) throw error
       if ((error as NodeJS.ErrnoException).code === 'EADDRINUSE') throw new CollaborationError('collaboration_port', 409, '端口被占用')
       invalidCertificate()
@@ -121,17 +204,22 @@ export class CollaborationOwner {
   }
 
   async restoreAutoStart() {
+    if (this.disposed) return
     const { db, store } = this.service
-    if (this.listener || this.busy || migrationLock(store) || getMeta(db, 'service.autoStart') !== '1') return
+    if (this.stopping || this.listener || this.busy || migrationLock(store) || getMeta(db, 'service.autoStart') !== '1') return
     this.busy = true
     try {
       const saved = this.lastConfig()
       if (!saved) throw new Error('协作监听配置不可用，请检查后手动开启')
-      const started = await this.startListener(saved)
-      setMeta(db, 'service.lastConfig', JSON.stringify(started))
-      this.autoStartError = ''
+      await this.trackStart(async () => {
+        const started = await this.startListener(saved)
+        if (!this.disposed && !this.stopping) setMeta(db, 'service.lastConfig', JSON.stringify(started))
+      })
+      if (!this.disposed && !this.stopping) this.autoStartError = ''
     } catch (error) {
-      this.autoStartError = errorMessage(error)
+      if (!this.disposed && !this.stopping && !(error instanceof CollaborationError && error.code === 'collaboration_stopped')) {
+        this.autoStartError = errorMessage(error)
+      }
     } finally {
       this.busy = false
     }
@@ -144,9 +232,17 @@ export class CollaborationOwner {
     return row?{id:String(row.id),phase:String(row.phase)}:null
   }
 
-  noticeSent(key:string){return !!getMeta(this.service.db,key)}
-  recordNotice(key:string){setMeta(this.service.db,key,'1')}
+  image(id: string): { mime: string; data: Uint8Array } | undefined {
+    if (this.disposed) return undefined
+    const row = this.service.db.prepare("SELECT mime,data FROM collab_attachments WHERE id=? AND state='committed'").get(id) as
+      { mime: string; data: Uint8Array } | undefined
+    return row ? { mime: String(row.mime), data: row.data } : undefined
+  }
+
+  noticeSent(key:string){return this.disposed ? false : !!getMeta(this.service.db,key)}
+  recordNotice(key:string){if(this.disposed)return; setMeta(this.service.db,key,'1')}
   noticeCurrent(id:string,phase:string,version:number){
+    if(this.disposed)return false
     const row=writableRequest(this.service.store,id)
     return row?.phase===phase && (phase==='pending'?row.current_version:row.revision)===version
   }
@@ -248,6 +344,7 @@ export class CollaborationOwner {
   async action(action: string, body: unknown, preferences: Preferences) {
     const s = this.service
     const { db,store } = s
+    if (this.disposed || this.stopping) throw stopped()
     if (this.busy || migrationLock(store)) conflict()
     if(action==='progress'||action==='linkTask'){
       const input=z.object({requestId:id,taskId:id.optional()}).parse(body)
@@ -289,9 +386,11 @@ export class CollaborationOwner {
       this.busy = true
       try {
         if (action === 'stop') { await this.stop(); return {} }
-        const started = await this.startListener(body)
-        setMeta(db, 'service.lastConfig', JSON.stringify(started))
-        this.autoStartError = ''
+        await this.trackStart(async () => {
+          const started = await this.startListener(body)
+          if (!this.disposed && !this.stopping) setMeta(db, 'service.lastConfig', JSON.stringify(started))
+        })
+        if (!this.disposed && !this.stopping) this.autoStartError = ''
       } finally { this.busy = false }
     } else if (action === 'autoStart') {
       const { enabled, ...config } = z.object({ enabled: z.boolean(), host: id.optional(), port: z.number().int().optional(), dns: z.string().optional() }).parse(body)

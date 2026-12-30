@@ -1,6 +1,8 @@
 import { dispatchLink } from './collaboration/task-links.ts'
-import { CollaborationOwner } from './collaboration/owner.ts'
+import { CollaborationOwner, tryCreateCollaborationOwner } from './collaboration/owner.ts'
 import { CollaborationError } from './collaboration/service.ts'
+import { CollaborationNotices } from './collaboration/notices.ts'
+import { registerCollaborationHttp } from './collaboration/http.ts'
 import { migrationLock, recoverTransfer, transfer } from './collaboration/migration.ts'
 import { LocalAccess } from './http/access.ts'
 import { createServer } from 'node:http'
@@ -13,8 +15,9 @@ import { loadPreferences, preferencesSchema, savePreferences, workbenchPaths } f
 import { projectDirectory, withinDirectory } from './resources/index.ts'
 import { closeAllBrowserLogins, prepareBrowserLogin } from './resources/browser-login.ts'
 import { Store } from './storage/index.ts'
-import { createDesktopNotifier } from './desktop-notifications.ts'
+import { createDesktopNotifier, createTestNotificationLog, desktopPayload, desktopTestMarker, resolveNotificationMode } from './desktop-notifications.ts'
 import { TaskNotificationDelivery } from './task-notification-delivery.ts'
+import type { TaskNotification } from '../shared/task-notifications.ts'
 import { terminalExitConfirmation, watchTerminalExit } from './terminal-exit.ts'
 import { Workflow } from './run/workflow.ts'
 import { SkillCatalog } from './skills.ts'
@@ -50,9 +53,13 @@ const { defaultDataDirectory, preferencesFile } = workbenchPaths(root)
 let preferences = loadPreferences(preferencesFile, defaultDataDirectory)
 let store = new Store(resolve(preferences.dataDirectory, 'workbench.sqlite'))
 const transferFile = preferencesFile + '.transfer'
-recoverTransfer(store,transferFile)
+let collaborationStartupIssue = ''
+try { recoverTransfer(store,transferFile) } catch (error) {
+  collaborationStartupIssue = errorMessage(error)
+  console.error(`协作迁移恢复失败 · ${collaborationStartupIssue}`)
+}
 const skillCatalog = new SkillCatalog()
-let collaboration = new CollaborationOwner(store)
+let collaboration: CollaborationOwner | undefined
 let workflow = new Workflow(store, () => preferences, workbenchOrigin, skillCatalog, dispatchLink)
 const automaticMcp = new AutomaticWorkspaceMcp(preferencesFile, () => store)
 let workspaceScan: NodeJS.Timeout | undefined
@@ -62,41 +69,74 @@ let closing = false
 const experienceLearning = new ExperienceLearning(() => store, () => switchingDirectory || closing || workflow.hasWork())
 const eventStreams = new Set<ServerResponse>()
 const port = Number(process.env.OCTODAY_PORT ?? process.env.FRONT_DAY_PORT ?? '4317')
+const notificationMode = resolveNotificationMode()
+const testNotificationLog = notificationMode === 'silent' || notificationMode === 'record'
+  ? createTestNotificationLog(process.env.OCTODAY_TEST_NOTIFICATIONS_LOG)
+  : undefined
+// Production and explicit real-mode tests use the OS notifier. Silent and recorded test
+// instances never create it; real-mode tests mark their payload so they cannot be mistaken
+// for ordinary user notifications.
+const desktopNotification = notificationMode === 'production'
+  ? createDesktopNotifier()
+  : notificationMode === 'real'
+    ? createDesktopNotifier(undefined, undefined, undefined, undefined, undefined, { testMarker: desktopTestMarker(notificationMode) })
+    : undefined
+async function deliverDesktop(source: 'task' | 'collaboration', notice: TaskNotification) {
+  const origin = workbenchOrigin()
+  if (notificationMode === 'record') {
+    testNotificationLog?.({ source, origin, notice, payload: desktopPayload(notice, origin) })
+    return
+  }
+  if (notificationMode === 'silent') {
+    // Silent test instances must never request a desktop delivery. Logging an unexpected
+    // attempt gives tests evidence without producing a delivery record.
+    console.error(`静默测试实例收到意外的桌面通知请求 · ${source} · ${notice.label}`)
+    testNotificationLog?.({ source, origin, notice, payload: desktopPayload(notice, origin), unexpected: true })
+    return
+  }
+  await desktopNotification!(notice, origin)
+}
 let desktopNoticeQueue = Promise.resolve()
-const desktopNotification = createDesktopNotifier()
+function queueDesktop(task: () => Promise<void>): Promise<void> {
+  const run = desktopNoticeQueue.then(task)
+  desktopNoticeQueue = run.then(() => undefined, () => undefined)
+  return run
+}
 const taskNotifications = new TaskNotificationDelivery(notice => {
   const source = store
   const sendNotice = async () => {
     if (closing || source !== store || !store.listTaskNotices().some(item => item.id === notice.id)) return
-    await desktopNotification(notice, workbenchOrigin())
+    await deliverDesktop('task', notice)
   }
   const logFailure = (error: unknown) => console.error(`任务通知失败 · ${errorMessage(error)}`)
-  if (process.platform === 'win32') desktopNoticeQueue = desktopNoticeQueue.then(sendNotice).catch(logFailure)
+  if (process.platform === 'win32') void queueDesktop(sendNotice).catch(logFailure)
   else void sendNotice().catch(logFailure)
+}, { silent: notificationMode === 'silent' })
+const collaborationNotices = new CollaborationNotices({
+  mode: () => notificationMode,
+  language: () => preferences.language,
+  deliver: notice => deliverDesktop('collaboration', notice),
+  queue: queueDesktop,
+  environment: () => process.env,
+  onError: error => console.error(`协作通知失败 · ${errorMessage(error)}`),
 })
-function watchCollaboration(owner: CollaborationOwner) {
-  const delivered = new Set<string>()
-  owner.onPending = (iterationId,requestId,version,phase='pending')=>{
-    const key='notice:'+requestId+':'+phase+':'+version
-    if(delivered.has(key) || closing || switchingDirectory || owner!==collaboration)return
-    if(owner.noticeSent(key))return
-    store.changes.notify('attention')
-    if(process.env.OCTODAY_DISABLE_COLLAB_NOTICES==='1')return
-    const iteration=store.getConfig('iterations',iterationId)
-    if(!iteration)return
-    const english=preferences.language==='en'
-    delivered.add(key)
-    const send=async()=>{
-      if(closing || owner!==collaboration || !owner.noticeCurrent(requestId,phase,version))return
-      await desktopNotification({id:Date.now(),at:new Date().toISOString(),kind:'action',runId:'',
-        label:phase==='completed'?(english?'Verification passed':'协作请求已完成'):phase==='needs_followup'?(english?'Follow-up needed':'协作请求待跟进'):english?'Collaboration request':'协作请求待处理',title:iteration.name,
-        collaboration:{iterationId,projectId:iteration.projectId,requestId}},workbenchOrigin())
-      if(!closing&&owner===collaboration)owner.recordNotice(key)
-    }
-    desktopNoticeQueue=desktopNoticeQueue.then(send).catch(error=>console.error(errorMessage(error))).finally(()=>{delivered.delete(key)})
+const collaborationHttp = registerCollaborationHttp()
+function attachCollaboration(target: Store): CollaborationOwner | undefined {
+  if (collaborationStartupIssue) {
+    const issue = collaborationStartupIssue
+    collaborationStartupIssue = ''
+    console.error(`协作服务初始化失败 · ${issue}`)
+    return undefined
   }
+  const result = tryCreateCollaborationOwner(target)
+  if (!result.ok) {
+    console.error(`协作服务初始化失败 · ${result.error}`)
+    return undefined
+  }
+  collaborationNotices.attach(result.owner)
+  return result.owner
 }
-watchCollaboration(collaboration)
+collaboration = attachCollaboration(store)
 let unsubscribeTaskNotices = watchTaskNotices()
 
 function watchTaskNotices() {
@@ -147,13 +187,40 @@ async function updatePreferences(next: Preferences) {
     }
     const previous = store
     if (migrationLock(store)) throw HttpError.coded(409,'directory_busy')
-    await collaboration.stop()
-    const target = transfer(store,directory,transferFile,()=>savePreferences(preferencesFile,updated))
-    await collaboration.dispose()
-    collaboration = new CollaborationOwner(target)
-    watchCollaboration(collaboration)
+    const previousCollaboration = collaboration
+    let previousState: { listening: boolean; autoStart: boolean; lastConfig?: { host: string; port: number; dns: string } } | undefined
+    if (previousCollaboration) {
+      try {
+        const status = previousCollaboration.status()
+        previousState = { listening: !!status.url, autoStart: status.autoStart, lastConfig: status.lastConfig }
+      } catch { /* A failed status must not block the switch decision. */ }
+    }
+    collaboration = undefined
+    if (previousCollaboration) {
+      collaborationNotices.detach(previousCollaboration)
+      try { await previousCollaboration.stop() } catch (error) { console.error(`协作服务停止失败 · ${errorMessage(error)}`) }
+      await previousCollaboration.dispose()
+    }
+    if (closing) throw HttpError.coded(409, 'shutdown')
+    let target: Store
+    try {
+      target = transfer(store,directory,transferFile,()=>savePreferences(preferencesFile,updated))
+    } catch (error) {
+      if (!closing) {
+        collaboration = attachCollaboration(previous)
+        if (collaboration && previousState?.listening) {
+          try {
+            if (previousState.autoStart) await collaboration.restoreAutoStart()
+            else if (previousState.lastConfig) await collaboration.action('start', previousState.lastConfig, preferences)
+          } catch (restoreError) { console.error(`协作服务恢复失败 · ${errorMessage(restoreError)}`) }
+        }
+      }
+      throw error
+    }
+    const nextCollaboration = attachCollaboration(target)
     preferences = updated
     store = target
+    collaboration = nextCollaboration
     workflow = new Workflow(store, () => preferences, workbenchOrigin, skillCatalog, dispatchLink)
     for (const stream of eventStreams) stream.end()
     unsubscribeTaskNotices()
@@ -220,25 +287,21 @@ server.on('request', (req, res) => {
       if (parts[1] === 'collaboration' && parts.length === 3) {
         if (switchingDirectory || closing) throw HttpError.coded(409,'service_busy')
         res.setHeader('Cache-Control','no-store')
-        if(req.method==='GET'&&parts[2]==='snapshot')return send(res,collaboration.snapshot(url.searchParams.get('requestId')??''))
-        if(req.method==='GET'&&parts[2]==='candidates')return send(res,collaboration.candidates(url.searchParams.get('requestId')??'',url.searchParams))
-        if (req.method === 'GET' && parts[2] === 'storage') return send(res,collaboration.storage())
-        if (req.method === 'GET' && parts[2] === 'source') return send(res,collaboration.source(url.searchParams.get('taskId')??''))
-        if (req.method === 'GET' && parts[2] === 'pending') return send(res,collaboration.pending())
-        if (req.method === 'GET' && parts[2] === 'status') return send(res,collaboration.status(url.searchParams.get('iterationId') || undefined, url.searchParams))
-        if (req.method === 'GET' && parts[2] === 'image') {
-          const image = store.db.prepare("SELECT mime,data FROM collab_attachments WHERE id=? AND state='committed'").get(url.searchParams.get('id') ?? '')
-          if (!image) return send(res,{},404)
-          res.writeHead(200,{'Content-Type': String(image.mime)})
-          return res.end(image.data as Uint8Array)
-        }
-        if (req.method === 'POST') {
-          pendingWrites++
-          try { return send(res,await collaboration.action(parts[2],await json(req,parts[2]==='progress'?16*1024*1024:undefined),preferences)) }
-          catch (error) {
-            if (error instanceof CollaborationError) return send(res,{error:error.message,code:error.code},error.status)
+        const current = collaboration
+        if (!current) return send(res,{error:'协作服务不可用',code:'collaboration_unavailable'},503)
+        if (req.method === 'GET' || req.method === 'POST') {
+          const write = req.method === 'POST'
+          if (write) pendingWrites++
+          try {
+            const handled = await collaborationHttp.handle({
+              method: req.method, action: parts[2]!, url, res, owner: current, preferences,
+              readJson: limit => json(req, limit),
+            })
+            if (handled) return
+          } catch (error) {
+            if (write && error instanceof CollaborationError) return send(res,{error:error.message,code:error.code},error.status)
             throw error
-          } finally { pendingWrites-- }
+          } finally { if (write) pendingWrites-- }
         }
       }
       if (req.method === 'GET' || req.method === 'HEAD') return api(apiDeps, req, res, url, parts)
@@ -263,7 +326,25 @@ server.on('request', (req, res) => {
   })
 })
 
-server.once('error', error => { console.error(`启动失败 · ${errorMessage(error)}`); process.exitCode = 1; void vite?.close(); store.close() })
+server.once('error', error => {
+  console.error(`启动失败 · ${errorMessage(error)}`)
+  process.exitCode = 1
+  closing = true
+  clearInterval(workspaceScan)
+  automaticMcp.stop()
+  void vite?.close()
+  const activeCollaboration = collaboration
+  collaboration = undefined
+  collaborationNotices.dispose()
+  collaborationHttp.release()
+  const releasing = activeCollaboration
+    ? activeCollaboration.dispose().catch(disposeError => console.error(`协作服务释放失败 · ${errorMessage(disposeError)}`))
+    : Promise.resolve()
+  void releasing.finally(() => {
+    unsubscribeTaskNotices()
+    try { store.close() } catch { /* startup failure cleanup */ }
+  })
+})
 server.listen(port, '127.0.0.1', () => {
   workflow.recover()
   void prepareBrowserLogin().catch(error => console.error(`清理浏览器登录临时目录失败 · ${errorMessage(error)}`))
@@ -277,7 +358,7 @@ server.listen(port, '127.0.0.1', () => {
   access.rotate()
   if (address && typeof address !== 'string') console.log(`OctoDay · http://127.0.0.1:${address.port}`)
   if (managedDev && process.connected) process.send?.('ready', () => {})
-  void collaboration.restoreAutoStart()
+  void collaboration?.restoreAutoStart()
 })
 
 let reloadTimer: NodeJS.Timeout | undefined
@@ -305,7 +386,11 @@ async function shutdown() {
   clearInterval(workspaceScan)
   automaticMcp.stop()
   server.close()
-  await collaboration.dispose()
+  const activeCollaboration = collaboration
+  collaboration = undefined
+  collaborationNotices.dispose()
+  collaborationHttp.release()
+  await activeCollaboration?.dispose()
   await experienceLearning.close()
   await workflow.close()
   unsubscribeTaskNotices()

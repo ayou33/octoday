@@ -1,17 +1,65 @@
 import { childEnvironment } from './security.ts'
 import { execFile, spawn } from 'node:child_process'
-import { join } from 'node:path'
+import { appendFileSync, mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { taskNotificationPath } from '../shared/task-notifications.ts'
 import type { TaskNotification } from '../shared/task-notifications.ts'
 import { createMacNotifierPreparer } from './macos-notifier.ts'
 
-type DesktopPayload = { title: string; body: string; url: string }
+export type DesktopPayload = { title: string; body: string; url: string }
 type WindowsPayload = DesktopPayload & { icon: string; image: string; origin: string }
-type DesktopCommand = (program: string, args: string[], timeout?: number) => Promise<string>
+export type DesktopCommand = (program: string, args: string[], timeout?: number) => Promise<string>
 type MacAppPreparer = (command: DesktopCommand) => Promise<string | undefined>
 type DesktopIcons = { windows?: string; windowsImage?: string; linux?: string }
+
+export type NotificationMode = 'production' | 'silent' | 'record' | 'real'
+export const TEST_NOTIFICATION_MARKER = '[OctoDay TEST]'
+
+// Only an explicit per-instance environment variable selects test notification behavior.
+// Unset keeps production delivery; unknown values fail fast instead of guessing.
+export function resolveNotificationMode(env: NodeJS.ProcessEnv = process.env): NotificationMode {
+  const raw = env.OCTODAY_TEST_NOTIFICATIONS?.trim()
+  if (!raw) return 'production'
+  if (raw === 'silent' || raw === 'record' || raw === 'real') return raw
+  throw new Error(`OCTODAY_TEST_NOTIFICATIONS 只接受 silent、record 或 real，收到 ${JSON.stringify(raw)}`)
+}
+
+export function desktopTestMarker(mode: NotificationMode) {
+  return mode === 'real' ? `${TEST_NOTIFICATION_MARKER} ` : ''
+}
+
+export function desktopPayload(notice: TaskNotification, origin: string, testMarker = ''): DesktopPayload {
+  const content = [notice.title, notice.stage].filter(Boolean).join(' · ').replaceAll('\0', '').slice(0, 180).toWellFormed()
+  return { title: `${testMarker}OctoDay · ${notice.label}`,
+    body: testMarker ? `${testMarker}${content}` : content,
+    url: new URL(taskNotificationPath(notice), origin).href }
+}
+
+export type RecordedTestNotification = {
+  seq: number
+  at: string
+  source: 'task' | 'collaboration'
+  origin: string
+  notice: TaskNotification
+  payload: DesktopPayload
+  unexpected?: true
+}
+
+// Test-only observer for simulated desktop delivery and unexpected silent calls. When no path is
+// set, entries are printed with an explicit marker so tests can never mistake them for real sends.
+export function createTestNotificationLog(logPath: string | undefined) {
+  let seq = 0
+  return (entry: Omit<RecordedTestNotification, 'seq' | 'at'>) => {
+    const record: RecordedTestNotification = { ...entry, seq: ++seq, at: new Date().toISOString() }
+    const line = JSON.stringify(record)
+    if (!logPath) { console.log(`OCTODAY-TEST-NOTIFICATION ${line}`); return record }
+    mkdirSync(dirname(logPath), { recursive: true })
+    appendFileSync(logPath, `${line}\n`)
+    return record
+  }
+}
 const exec = promisify(execFile)
 const windowsIconFile = fileURLToPath(new URL('./assets/octoday.ico', import.meta.url))
 const windowsImageFile = fileURLToPath(new URL('./assets/octoday.png', import.meta.url))
@@ -225,16 +273,14 @@ function windowsTaskNotification(notice: WindowsPayload) {
   return new Promise<void>(resolve => { child.once('close', () => resolve()); child.unref() })
 }
 
-export function createDesktopNotifier(platform = process.platform, command: DesktopCommand = desktopCommand, openUrl = openDesktopUrl, prepareMacApp?: MacAppPreparer, icons: DesktopIcons = {}) {
+export function createDesktopNotifier(platform = process.platform, command: DesktopCommand = desktopCommand, openUrl = openDesktopUrl, prepareMacApp?: MacAppPreparer, icons: DesktopIcons = {}, options: { testMarker?: string } = {}) {
   let linuxHelp: Promise<string> | undefined
   const defaultPrepare: MacAppPreparer = prepareMacApp ?? (() => createMacNotifierPreparer({ command }))()
   const windowsIcon = icons.windows ?? windowsIconFile
   const windowsImage = icons.windowsImage ?? windowsImageFile
   const linuxIcon = icons.linux ?? linuxIconFile
   return async (notice: TaskNotification, origin: string) => {
-    const payload = { title: `OctoDay · ${notice.label}`,
-      body: [notice.title, notice.stage].filter(Boolean).join(' · ').replaceAll('\0', '').slice(0, 180).toWellFormed(),
-      url: new URL(taskNotificationPath(notice), origin).href }
+    const payload = desktopPayload(notice, origin, options.testMarker)
     try {
       if (platform === 'win32') return await windowsTaskNotification({ ...payload, icon: windowsIcon, image: windowsImage, origin: new URL('/', origin).href })
       if (platform === 'darwin') return await macTaskNotification(payload, command, defaultPrepare)

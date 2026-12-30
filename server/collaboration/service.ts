@@ -155,11 +155,32 @@ export class CollaborationService {
     this.audit('iteration_open', { iterationId })
   }
 
-  closeIteration(iterationId: string) {
+  private closeIterationIfActive(iterationId: string, now = this.now()) {
+    const open = this.isIterationOpen(iterationId)
+    const invite = this.db.prepare(`SELECT 1 FROM collab_invites WHERE iteration_id = ? AND redeemed_at IS NULL AND revoked_at IS NULL LIMIT 1`).get(iterationId)
+    if (!open && !invite) return false
     setMeta(this.db, `iteration.open:${iterationId}`, '0')
-    const now = this.now()
     this.db.prepare(`UPDATE collab_invites SET revoked_at = ? WHERE iteration_id = ? AND redeemed_at IS NULL AND revoked_at IS NULL`).run(now, iterationId)
     this.audit('iteration_close', { iterationId })
+    return true
+  }
+
+  closeIteration(iterationId: string) {
+    this.closeIterationIfActive(iterationId)
+  }
+
+  /** Runs inside the Store transaction that archives or deletes an iteration. */
+  closeIterationScope(iterationId: string, deleted: boolean, now = this.now()) {
+    this.closeIterationIfActive(iterationId, now)
+    if (!deleted) return
+    const rows = this.db.prepare('SELECT id FROM collab_requests WHERE iteration_id = ?').all(iterationId) as Record<string, unknown>[]
+    for (const row of rows) this.startRequestRetention(String(row.id), now)
+  }
+
+  /** Runs inside the Store transaction that archives or deletes a project. */
+  closeProjectScope(projectId: string, iterationIds: readonly string[], deleted: boolean, now = this.now()) {
+    for (const iterationId of iterationIds) this.closeIterationIfActive(iterationId, now)
+    if (deleted) this.markProjectDeletedRetention(projectId, now)
   }
 
   private openIterationFor(iterationId: string) {
@@ -693,8 +714,9 @@ export class CollaborationService {
   }
 
   markProjectDeletedRetention(projectId: string, now = this.now()) {
-    const requests = this.db.prepare('SELECT id FROM collab_requests WHERE project_id = ?').all(projectId) as Record<string, unknown>[]
     this.transaction(() => {
+      const requests = this.db.prepare('SELECT id FROM collab_requests WHERE project_id = ?').all(projectId) as Record<string, unknown>[]
+      this.db.prepare(`UPDATE collab_invites SET revoked_at = ? WHERE project_id = ? AND redeemed_at IS NULL AND revoked_at IS NULL`).run(now, projectId)
       for (const row of requests) {
         const requestId = String(row.id)
         this.db.prepare('UPDATE collab_requests SET retention_started_at = COALESCE(retention_started_at, ?) WHERE id = ?').run(now, requestId)
