@@ -57,6 +57,12 @@ function parseJson<T>(value: unknown, fallback: T): T {
   try { return JSON.parse(String(value)) as T } catch { return fallback }
 }
 
+function chunks<T>(items: readonly T[], size = 200): T[][] {
+  const result: T[][] = []
+  for (let index = 0; index < items.length; index += size) result.push(items.slice(index, index + size))
+  return result
+}
+
 function guestFromRow(row: Record<string, unknown>): CollaborationGuest {
   return {
     id: String(row.id), name: String(row.name), note: String(row.note ?? ''),
@@ -393,20 +399,31 @@ export class CollaborationService {
     this.db.prepare('UPDATE collab_sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL').run(now, sessionId)
   }
 
-  listGuests(): CollaborationGuestView[] {
+  listGuests(iterationId?: string): CollaborationGuestView[] {
     const rows = this.db.prepare(`SELECT g.*, (SELECT COUNT(*) FROM collab_requests r WHERE r.guest_id = g.id) AS request_count,
       (SELECT COUNT(*) FROM collab_attachments a WHERE a.guest_id = g.id) AS attachment_count
-      FROM collab_guests g WHERE g.deleted_at IS NULL ORDER BY g.created_at`).all() as Record<string, unknown>[]
-    return rows.map(row => {
-      const authorizations = this.db.prepare('SELECT iteration_id FROM collab_authorizations WHERE guest_id = ? AND revoked_at IS NULL')
-        .all(String(row.id)) as Record<string, unknown>[]
-      return {
-        id: String(row.id), name: String(row.name), note: String(row.note ?? ''), disabled: row.disabled_at != null,
-        lastIp: String(row.last_ip ?? ''), lastSeenAt: Number(row.last_seen_at), createdAt: Number(row.created_at),
-        iterations: authorizations.map(item => String(item.iteration_id)), requestCount: Number(row.request_count ?? 0),
-        attachmentCount: Number(row.attachment_count ?? 0),
+      FROM collab_guests g WHERE g.deleted_at IS NULL
+      ${iterationId ? 'AND EXISTS (SELECT 1 FROM collab_authorizations a WHERE a.guest_id = g.id AND a.iteration_id = ? AND a.revoked_at IS NULL)' : ''}
+      ORDER BY g.created_at, g.id`).all(...(iterationId ? [iterationId] : [])) as Record<string, unknown>[]
+    const authorizations = new Map<string, string[]>()
+    for (const group of chunks(rows.map(row => String(row.id)))) {
+      if (!group.length) continue
+      const items = this.db.prepare(`SELECT guest_id, iteration_id FROM collab_authorizations
+        WHERE revoked_at IS NULL AND guest_id IN (${group.map(() => '?').join(',')})
+        ORDER BY created_at, iteration_id`).all(...group) as Record<string, unknown>[]
+      for (const item of items) {
+        const guestId = String(item.guest_id)
+        const list = authorizations.get(guestId) ?? []
+        list.push(String(item.iteration_id))
+        authorizations.set(guestId, list)
       }
-    })
+    }
+    return rows.map(row => ({
+      id: String(row.id), name: String(row.name), note: String(row.note ?? ''), disabled: row.disabled_at != null,
+      lastIp: String(row.last_ip ?? ''), lastSeenAt: Number(row.last_seen_at), createdAt: Number(row.created_at),
+      iterations: authorizations.get(String(row.id)) ?? [], requestCount: Number(row.request_count ?? 0),
+      attachmentCount: Number(row.attachment_count ?? 0),
+    }))
   }
 
   requireAccess(token: string | undefined, iterationId: string, now?: number): { guest: CollaborationGuest; session: CollaborationSession; iteration: Iteration; project: Project }
@@ -606,12 +623,29 @@ export class CollaborationService {
   }
 
   requestVersions(requestId: string): CollaborationRequestVersionView[] {
-    const rows = this.db.prepare('SELECT * FROM collab_request_versions WHERE request_id = ? ORDER BY version').all(requestId) as Record<string, unknown>[]
-    return rows.map(row => ({
-      cleaned: !!getMeta(this.db,'cleaned:'+requestId+':'+row.version), version: Number(row.version), title: String(row.title), description: String(row.description),
-      expectedResult: String(row.expected_result ?? ''), links: parseJson<string[]>(row.links_json, []),
-      attachmentIds: parseJson<string[]>(row.attachment_ids_json, []), createdAt: Number(row.created_at),
-    }))
+    return this.requestVersionsMany([requestId]).get(requestId) ?? []
+  }
+
+  requestVersionsMany(requestIds: readonly string[]): Map<string, CollaborationRequestVersionView[]> {
+    const result = new Map<string, CollaborationRequestVersionView[]>()
+    for (const id of requestIds) result.set(id, [])
+    for (const group of chunks(requestIds)) {
+      if (!group.length) continue
+      const rows = this.db.prepare(`SELECT v.*, (SELECT value FROM collab_meta WHERE key = 'cleaned:' || v.request_id || ':' || v.version) AS cleaned_at
+        FROM collab_request_versions v WHERE v.request_id IN (${group.map(() => '?').join(',')})
+        ORDER BY v.request_id, v.version`).all(...group) as Record<string, unknown>[]
+      for (const row of rows) {
+        const id = String(row.request_id)
+        const list = result.get(id) ?? []
+        list.push({
+          cleaned: Boolean(row.cleaned_at), version: Number(row.version), title: String(row.title), description: String(row.description),
+          expectedResult: String(row.expected_result ?? ''), links: parseJson<string[]>(row.links_json, []),
+          attachmentIds: parseJson<string[]>(row.attachment_ids_json, []), createdAt: Number(row.created_at),
+        })
+        result.set(id, list)
+      }
+    }
+    return result
   }
 
   private requireOwnRequest(token: string | undefined, requestId: string, now: number) {
@@ -622,11 +656,33 @@ export class CollaborationService {
     return { ...access, request: row }
   }
 
-  listOwnRequests(token: string | undefined, iterationId: string, now = this.now()) {
+  listOwnRequests(token: string | undefined, iterationId: string, now = this.now(), page: { limit?: number; offset?: number } = {}) {
     const access = this.requireAccess(token, iterationId, now)
-    const rows = this.db.prepare('SELECT id FROM collab_requests WHERE guest_id = ? AND iteration_id = ? ORDER BY updated_at DESC, created_at DESC')
-      .all(access.guest.id, iterationId) as Record<string, unknown>[]
-    return rows.map(row => this.requestView(String(row.id)))
+    const limit = page.limit !== undefined && Number.isFinite(page.limit)
+      ? Math.min(200, Math.max(1, Math.floor(page.limit))) : undefined
+    const offset = page.offset !== undefined && Number.isFinite(page.offset)
+      ? Math.max(0, Math.floor(page.offset)) : 0
+    const paging = limit !== undefined || offset > 0 ? ' LIMIT ? OFFSET ?' : ''
+    const params: Array<string | number> = [access.guest.id, iterationId]
+    if (paging) params.push(limit ?? -1, offset)
+    const rows = this.db.prepare(`SELECT r.*, v.title, v.description, v.expected_result, v.links_json, v.attachment_ids_json,
+      (SELECT value FROM collab_meta WHERE key = 'previous:' || r.id) AS previous_id,
+      (SELECT value FROM collab_meta WHERE key = 'cleaned:' || r.id || ':' || r.current_version) AS cleaned_at
+      FROM collab_requests r JOIN collab_request_versions v ON v.request_id = r.id AND v.version = r.current_version
+      WHERE r.guest_id = ? AND r.iteration_id = ?
+      ORDER BY r.updated_at DESC, r.created_at DESC, r.id DESC${paging}`).all(...params) as Record<string, unknown>[]
+    return rows.map(row => this.requestViewFromRow(row))
+  }
+
+  private requestViewFromRow(row: Record<string, unknown>): CollaborationRequestView {
+    return {
+      previousId: row.previous_id == null ? undefined : String(row.previous_id),
+      id: String(row.id), iterationId: String(row.iteration_id), type: row.type as CollaborationRequestType,
+      cleaned: Boolean(row.cleaned_at), status: row.status as CollaborationRequestStatus, currentVersion: Number(row.current_version),
+      title: String(row.title), description: String(row.description), expectedResult: String(row.expected_result ?? ''),
+      links: parseJson<string[]>(row.links_json, []), attachmentIds: parseJson<string[]>(row.attachment_ids_json, []),
+      externalNote: String(row.external_note ?? ''), createdAt: Number(row.created_at), updatedAt: Number(row.updated_at),
+    }
   }
 
   getOwnRequest(token: string | undefined, requestId: string, now = this.now()) {

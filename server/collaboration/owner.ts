@@ -1,6 +1,6 @@
 import { writableRequest } from './request-access.ts'
 import { taskSource } from './task-links.ts'
-import { advance, history, linkTask, relatedTasks, syncStarted } from './progress.ts'
+import { advance, histories, linkTask, relatedTasks, relatedTasksMany, syncStarted } from './progress.ts'
 import { selectedSkills, instructionConfigDigest } from './provenance.ts'
 import { remapText,normalizeGoalSources } from '../../shared/collaboration-sources.ts'
 import { cleanBatch, usage } from './storage.ts'
@@ -13,6 +13,7 @@ import { networkInterfaces } from 'node:os'
 import { z } from 'zod'
 import type { Store } from '../storage/index.ts'
 import type { Preferences } from '../../shared/preferences.ts'
+import type { Iteration, Project } from '../../shared/contracts.ts'
 import { CollaborationService, CollaborationError } from './service.ts'
 import { getMeta, setMeta } from './schema.ts'
 import { loadOrCreateServiceTls } from './tls.ts'
@@ -270,14 +271,23 @@ export class CollaborationOwner {
 
   pending(): CollaborationPendingList {
     const {db,store} = this.service
+    const scopes = new Map<string, { iteration: Iteration; project: Project } | null>()
+    const scope = (iterationId: string) => {
+      if (!scopes.has(iterationId)) {
+        const iteration = store.getConfig('iterations', iterationId)
+        const project = iteration && store.getConfig('projects', iteration.projectId)
+        scopes.set(iterationId, iteration && !iteration.archivedAt && project && !project.archivedAt ? { iteration, project } : null)
+      }
+      return scopes.get(iterationId) ?? null
+    }
     return db.prepare(`SELECT r.id,r.phase,r.iteration_id,r.current_version,r.updated_at,v.title,g.name AS guest_name,g.deleted_at AS guest_deleted_at
       FROM collab_inbox r JOIN collab_request_versions v ON v.request_id=r.id AND v.version=r.current_version
       LEFT JOIN collab_guests g ON g.id=r.guest_id WHERE r.phase IN ('pending','needs_followup') ORDER BY r.updated_at DESC`).all().flatMap(row=>{
-      const i=store.getConfig('iterations',String(row.iteration_id))
-      const project=i && store.getConfig('projects',i.projectId)
-      return i && !i.archivedAt && project && !project.archivedAt ? [{id:String(row.id), iterationId:i.id, iteration:i.name, project:project.name, projectId:i.projectId,
+      const target = scope(String(row.iteration_id))
+      if (!target) return []
+      return [{id:String(row.id), iterationId:target.iteration.id, iteration:target.iteration.name, project:target.project.name, projectId:target.iteration.projectId,
         phase:String(row.phase),title:String(row.title), version:Number(row.current_version), guestName:String(row.guest_name ?? ''), guestDeleted:row.guest_deleted_at!=null,
-        updatedAt:Number(row.updated_at)}] : []
+        updatedAt:Number(row.updated_at)}]
     })
   }
 
@@ -300,17 +310,45 @@ export class CollaborationOwner {
     const summary=mode==='summary'||mode==='list'
     const select=`SELECT r.id,r.guest_id,r.status,r.type,r.task_id,r.phase,r.round,r.revision,r.updated_at,r.current_version,v.title,
       g.name AS guest_name,g.deleted_at AS guest_deleted_at,
+      (SELECT value FROM collab_meta WHERE key = 'previous:' || r.id) AS previous_id,
       ${summary?"'' AS internal_note,'' AS external_note,'[]' AS element_ids_json,0 AS task_exists":
         "r.internal_note,r.external_note,r.element_ids_json,EXISTS(SELECT 1 FROM runs WHERE id=r.task_id) AS task_exists"}
       FROM collab_inbox r JOIN collab_request_versions v ON v.request_id=r.id AND v.version=r.current_version
       LEFT JOIN collab_guests g ON g.id=r.guest_id WHERE r.iteration_id=?`
     const order=' ORDER BY r.updated_at DESC,r.id DESC'
-    const requests = !iterationId || mode==='summary' ? [] : mode==='list' ? [
+    let requests: Record<string, unknown>[]
+    if (!iterationId || mode==='summary') requests = []
+    else if (mode==='list') requests = [
       ...db.prepare(select+" AND r.phase NOT IN ('completed','closed','rejected','collected','withdrawn')"+order).all(iterationId),
       ...db.prepare(select+" AND r.phase IN ('completed','closed','rejected','collected','withdrawn')"+order+' LIMIT ? OFFSET ?')
         .all(iterationId,page?pageSize:latest,page?latest+(page-1)*pageSize:0),
-    ] : mode==='detail' ? db.prepare(select+' AND r.id=?').all(iterationId,detailId)
-      : db.prepare(select+order).all(iterationId)
+    ] as Record<string, unknown>[]
+    else if (mode==='detail') requests = db.prepare(select+' AND r.id=?').all(iterationId,detailId) as Record<string, unknown>[]
+    else {
+      const limitValue=query.get('limit')
+      const offsetValue=query.get('offset')
+      const parsedLimit=limitValue===null||limitValue===''?undefined:Number(limitValue)
+      const parsedOffset=offsetValue===null||offsetValue===''?undefined:Number(offsetValue)
+      const limit=parsedLimit!==undefined&&Number.isFinite(parsedLimit)?Math.max(1,Math.min(200,Math.floor(parsedLimit))):undefined
+      const offset=parsedOffset!==undefined&&Number.isFinite(parsedOffset)?Math.max(0,Math.floor(parsedOffset)):0
+      requests = limit!==undefined||offset>0
+        ? db.prepare(select+order+' LIMIT ? OFFSET ?').all(iterationId,limit??-1,offset) as Record<string, unknown>[]
+        : db.prepare(select+order).all(iterationId) as Record<string, unknown>[]
+    }
+    const ids=requests.map(row=>String(row.id))
+    const versions=summary?new Map():this.service.requestVersionsMany(ids)
+    const events=summary?new Map():histories(db,ids,true)
+    const tasks=summary?new Map():relatedTasksMany(this.service,ids)
+    const parseElementIds=(value:unknown)=>{
+      try{const parsed=JSON.parse(String(value));return Array.isArray(parsed)?parsed.map(String):[]}catch{return []}
+    }
+    const elementIdsByRow=new Map(requests.map(row=>[String(row.id),parseElementIds(row.element_ids_json)]))
+    const resourceNames=new Map<string,string>()
+    if(!summary)for(const list of elementIdsByRow.values())for(const elementId of list){
+      if(resourceNames.has(elementId))continue
+      const resource=store.getConfig('resources',elementId)
+      if(resource)resourceNames.set(elementId,resource.name)
+    }
     const iterations = iterationId ? [store.getConfig('iterations',iterationId)] : store.listConfig('iterations')
     const scope = iterations.flatMap(i=>i && !i.archivedAt && !store.getConfig('projects',i.projectId)?.archivedAt?[i]:[])
     return {
@@ -320,23 +358,22 @@ export class CollaborationOwner {
       iterations: scope.map(i => ({ id:i.id, projectId:i.projectId, name:i.name, open:this.service.isIterationOpen(i.id),
         title:getMeta(db,'public.name:'+i.id) ?? '', description:getMeta(db,'public.description:'+i.id) ?? '',
         pending:Number(counts.get(i.id)?.pending??0) })),
-      guests: (summary||mode==='detail')&&query.get('settings')!=='1'?[]:this.service.listGuests().filter(g => !iterationId || g.iterations.includes(iterationId)),
+      guests: (summary||mode==='detail')&&query.get('settings')!=='1'?[]:this.service.listGuests(iterationId),
       requestCount:Number(count?.total??0), processedCount, page, lastPage,
       requests: requests.map(r => ({
-        previousId:getMeta(db,'previous:'+r.id),
+        previousId:r.previous_id==null?undefined:String(r.previous_id),
         phase:String(r.phase),round:Number(r.round),revision:Number(r.revision),
-        events:summary?[]:history(db,String(r.id),true),
-        elementNames:summary?[]:(JSON.parse(String(r.element_ids_json)) as string[]).flatMap(id=>{
-          const resource=store.getConfig('resources',id)
-          return resource?[resource.name]:[]
+        events:summary?[]:(events.get(String(r.id))??[]),
+        elementNames:summary?[]:(elementIdsByRow.get(String(r.id))??[]).flatMap(id=>{
+          return resourceNames.has(id)?[resourceNames.get(id)!]:[]
         }),
         candidates:mode==='detail'&&r.status==='approved'?this.candidates(String(r.id),query):[],
-        tasks:summary?[]:relatedTasks(this.service,String(r.id)),
+        tasks:summary?[]:(tasks.get(String(r.id))??[]),
         title:String(r.title), version:Number(r.current_version), taskMissing:!!r.task_id&&!r.task_exists&&!summary,
         id:String(r.id), guestId:String(r.guest_id), guestName:String(r.guest_name ?? ''), guestDeleted:r.guest_deleted_at!=null,
         status:String(r.status), type:String(r.type), updatedAt:Number(r.updated_at),
-        taskId:String(r.task_id ?? ''), elements: JSON.parse(String(r.element_ids_json)) as string[],
-        internalNote:String(r.internal_note), externalNote:String(r.external_note), versions:summary?[]:this.service.requestVersions(String(r.id)),
+        taskId:String(r.task_id ?? ''), elements: elementIdsByRow.get(String(r.id))??[],
+        internalNote:String(r.internal_note), externalNote:String(r.external_note), versions:summary?[]:(versions.get(String(r.id))??[]),
       })),
     }
   }

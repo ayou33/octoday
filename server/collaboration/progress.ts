@@ -18,13 +18,51 @@ const command=z.object({
 function conflict():never {throw new CollaborationError('configuration_changed',409,'状态已变化，请刷新后重新确认')}
 function invalid():never {throw new CollaborationError('invalid_progress',400,'请检查说明、链接和截图')}
 
+function chunks<T>(items:readonly T[],size=200):T[][]{
+  const result:T[][]=[]
+  for(let index=0;index<items.length;index+=size)result.push(items.slice(index,index+size))
+  return result
+}
+
+function deliveryMeta(db:DatabaseSync,ids:readonly string[]){
+  const result=new Map<string,string>()
+  for(const group of chunks(ids)){
+    if(!group.length)continue
+    const ranges=group.map(()=>'(key >= ? AND key < ?)').join(' OR ')
+    const params:string[]=[]
+    for(const id of group){const prefix='delivery:'+id+':';params.push(prefix,prefix.slice(0,-1)+';')}
+    const rows=db.prepare(`SELECT key,value FROM collab_meta WHERE ${ranges}`).all(...params) as Record<string,unknown>[]
+    for(const row of rows)result.set(String(row.key),String(row.value))
+  }
+  return result
+}
+
+export function histories(db:DatabaseSync,ids:readonly string[],internal=false):Map<string,ProgressEvent[]>{
+  const result=new Map<string,ProgressEvent[]>()
+  for(const id of ids)result.set(id,[])
+  if(!ids.length)return result
+  const meta=internal?deliveryMeta(db,ids):undefined
+  for(const group of chunks(ids)){
+    const rows=db.prepare(`SELECT * FROM collab_progress_events WHERE request_id IN (${group.map(()=>'?').join(',')})
+      ORDER BY request_id,revision`).all(...group) as Record<string,unknown>[]
+    for(const row of rows){
+      const id=String(row.request_id)
+      const list=result.get(id)??[]
+      const event={
+        ...(internal?{source:JSON.parse(meta?.get('delivery:'+id+':'+row.revision)??'null') as ProgressEvent['source']}:{}),
+        revision:Number(row.revision),round:Number(row.round),at:Number(row.created_at),action:row.action as ProgressEvent['action'],
+        state:row.state as ProgressState,note:String(row.note),instructions:String(row.instructions),
+        links:JSON.parse(String(row.links_json)),attachmentIds:JSON.parse(String(row.attachment_ids_json))
+      }
+      list.push(event)
+      result.set(id,list)
+    }
+  }
+  return result
+}
+
 export function history(db:DatabaseSync,id:string,internal=false):ProgressEvent[]{
-  return db.prepare('SELECT * FROM collab_progress_events WHERE request_id=? ORDER BY revision').all(id).map(row=>({
-    ...(internal?{source:JSON.parse(getMeta(db,'delivery:'+id+':'+row.revision)??'null') as ProgressEvent['source']}:{}),
-    revision:Number(row.revision),round:Number(row.round),at:Number(row.created_at),action:row.action as ProgressEvent['action'],
-    state:row.state as ProgressState,note:String(row.note),instructions:String(row.instructions),
-    links:JSON.parse(String(row.links_json)),attachmentIds:JSON.parse(String(row.attachment_ids_json))
-  }))
+  return histories(db,[id],internal).get(id)??[]
 }
 
 function active(service:CollaborationService,id:string){
@@ -94,6 +132,32 @@ export async function advance(service:CollaborationService,id:string,body:unknow
 
 export function relatedTasks(service:CollaborationService,id:string){
   return relatedRows(service.store,id).map(row=>({id:String(row.task),title:String(row.title??''),status:String(row.status??''),missing:!row.id,archived:!!row.archived,parentId:String(row.parent??'')}))
+}
+
+export function relatedTasksMany(service:CollaborationService,ids:readonly string[]):Map<string,ReturnType<typeof relatedTasks>>{
+  const result=new Map<string,ReturnType<typeof relatedTasks>>()
+  for(const id of ids)result.set(id,[])
+  const {db}=service
+  for(const group of chunks(ids)){
+    if(!group.length)continue
+    const rows=db.prepare(`WITH RECURSIVE linked(request_id,task) AS (
+      SELECT request_id,target_id FROM collab_links WHERE kind='task' AND request_id IN (${group.map(()=>'?').join(',')})
+      UNION
+      SELECT linked.request_id,s.id FROM linked JOIN run_summaries s ON json_extract(s.json,'$.continuation.parentId')=linked.task
+        JOIN collab_requests r ON r.id=linked.request_id AND r.project_id=s.project_id AND r.iteration_id=s.iteration_id
+        WHERE NOT EXISTS(SELECT 1 FROM collab_links l WHERE l.kind='task' AND l.target_id=s.id AND l.request_id<>linked.request_id)
+    ) SELECT linked.request_id AS request_id,linked.task AS task,s.id,s.archived,s.status,
+      json_extract(s.json,'$.title') AS title,json_extract(s.json,'$.continuation.parentId') AS parent
+      FROM linked LEFT JOIN run_summaries s ON s.id=linked.task
+      ORDER BY linked.request_id,s.created_at,linked.task`).all(...group) as Record<string,unknown>[]
+    for(const row of rows){
+      const id=String(row.request_id)
+      const list=result.get(id)??[]
+      list.push({id:String(row.task),title:String(row.title??''),status:String(row.status??''),missing:!row.id,archived:!!row.archived,parentId:String(row.parent??'')})
+      result.set(id,list)
+    }
+  }
+  return result
 }
 
 export function linkTask(service:CollaborationService,id:string,taskId:string){

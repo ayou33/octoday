@@ -408,3 +408,16 @@
 外部请求的 `goalSources` 保留 `external`、负责人编辑与未知来源区间；协作来源任务在自动经验扫描时跳过，不能自动形成生效经验，仍需负责人主动整理或确认。任务、已保存要素与请求通过既有 `collab_links` 保持关联；交付继续只返回经确认的公开字段，其他协作者、私有项目资料、项目记忆、内部审批和凭据不会进入协作者页面或交付结果。
 
 查看已有要素按要素真实迭代归属生成路径，必须实际打开对应编辑窗口；移除最后一个重复候选项时保留转任务能力，仅收录模式不会提交空要素，并保留目标、附件、来源区间和草稿。验证见 [协作知识浏览器测试](../../../tests/browser/collaboration-knowledge.spec.ts)、[项目经验测试](../../../tests/project-experiences.test.ts)与既有 [协作流程测试](../../../tests/browser/collaboration.spec.ts)。双设备真机、真实系统通知投递和真实引擎仍未在本节验证。
+
+<a id="batch3-gaps"></a>
+
+## 23. 第三批验收与保留缺口
+
+- C2–C5 已验证归档删除与回滚、来源身份及续改、接口注册和释放、提交后投递、切库与初始化失败降级。详见[系统清单](../../system-optimization/README.md)与[生命周期一致性用例](../../../verification/collaboration/lifecycle-consistency.test.ts)。覆盖协作接入，不代表其他业务已完成迁移。
+- [协作通知](../../../server/collaboration/notices.ts)使用有界内存重试。进程重启后未完成的重试不保证恢复。系统最终展示与点击仍需真机验证。暂不扩展持久投递机制。
+- 第三批发现同键事件在不同数据所有者之间互相抑制，第四批已验证修复，见第 24 节。
+
+## 24. 第四批：列表查询、定向刷新与容量恢复（2026-12-30）
+
+- 4A：`listOwnRequests` 与 `owner.status` 的完整列表支持可选 `limit`/`offset` 与稳定排序，pending 与 guests 优化查询和过滤，保留无参旧契约；两协作者、跨项目迭代、断线重连、撤权/停用、迟到/重复事件和订阅释放已验证。`CollaborationNotices` 的已见集合按数据所有者隔离，修复迁移副本新所有者首次 attention 被旧 seen 吞掉的问题；同所有者重复事件仍去重。证据：`tests/collaboration-list.test.ts`、`tests/collaboration-notices.test.ts`、`verification/collaboration/progress.test.ts`。前端分页接入与 S08 其他来源注册未在本批范围。重连用例在列表不变时按偏移读完并重查首页。后续接入分页时补测两页间插入或更新导致顺序变化，验证刷新后无重复、遗漏或越权。
+- 4B：在 7 协作者、2 迭代、200 请求、含重型版本/进度/附件/关联的合成数据集上验证启用/停用/再启用/两次数据目录切换/协作降级/重复启停；停用保留历史与关联，恢复后持久会话有效、临时会话失效，重复生命周期无残留监听/定时器/订阅。仅对限流器已证实无界的过期键增加有界清理。证据：`verification/collaboration/capacity-recovery.test.ts`。单次合成演练不代表长期容量承诺；持久通知 outbox 与真机最终展示仍为保留缺口。

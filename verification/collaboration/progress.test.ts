@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { setupCollaboration,createGuest,solidPng } from './helpers.ts'
 import { CollaborationOwner } from '../../server/collaboration/owner.ts'
-import { advance, history, linkTask, syncStarted } from '../../server/collaboration/progress.ts'
+import { advance, history, histories, linkTask, relatedTasks, relatedTasksMany, syncStarted } from '../../server/collaboration/progress.ts'
 import { nextProgress } from '../../shared/collaboration-progress.ts'
 import { cleanBatch,usage } from '../../server/collaboration/storage.ts'
 
@@ -139,4 +139,36 @@ test('关联保存校验失败回滚，按标题查询并沿续改追踪，交�
   assert.equal(service.submitRequest(token,env.iterationId,next).previousId,id)
   const other=createGuest(service,env.iterationId)
   assert.throws(()=>service.submitRequest(other.sessionToken,env.iterationId,next))
+})
+
+
+test('批量进度历史与关联任务查询结果等价且查询量固定',async t=>{
+  const {env,service,id,token}=await setup(t)
+  const guest=createGuest(service,env.iterationId,{name:'批量历史协作者'})
+  const second=service.submitRequest(guest.sessionToken,env.iterationId,{title:'批量二',description:'内容',type:'other'})
+  const admin={owner:true as const}
+  await advance(service,id,{action:'update',revision:0,operation:randomUUID(),note:'更新一'},admin)
+  await advance(service,id,{action:'deliver',revision:1,operation:randomUUID(),note:'交付二'},admin)
+  await advance(service,id,{action:'feedback',revision:2,operation:randomUUID(),note:'反馈三'},{token})
+  const singleA=history(service.db,id,true)
+  const singleB=history(service.db,second.id,true)
+  assert.equal(singleA.length,3)
+  assert.equal(singleA.at(-1)?.state,'needs_followup')
+  let queries=0
+  const original=service.db.prepare.bind(service.db)
+  ;(service.db as unknown as {prepare:typeof service.db.prepare}).prepare=((...args:Parameters<typeof service.db.prepare>)=>{
+    queries++
+    return original(...args)
+  }) as typeof service.db.prepare
+  const batch=histories(service.db,[id,second.id],true)
+  const historyQueries=queries
+  assert.deepEqual(batch.get(id),singleA)
+  assert.deepEqual(batch.get(second.id),singleB)
+  assert.ok(historyQueries<=4,`histories queries ${historyQueries}`)
+  queries=0
+  const tasks=relatedTasksMany(service,[id,second.id])
+  const taskQueries=queries
+  assert.deepEqual(tasks.get(id),relatedTasks(service,id))
+  assert.deepEqual(tasks.get(second.id),relatedTasks(service,second.id))
+  assert.ok(taskQueries<=1,`relatedTasksMany queries ${taskQueries}`)
 })

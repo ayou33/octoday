@@ -54,6 +54,19 @@ const responseHeaders = {
   'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 }
 
+function pageNumber(value: string | null, min: number, max: number) {
+  if (value === null || value === '') return undefined
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed)) return undefined
+  return Math.min(max, Math.max(min, Math.floor(parsed)))
+}
+
+function chunks<T>(items: readonly T[], size = 200): T[][] {
+  const result: T[][] = []
+  for (let index = 0; index < items.length; index += size) result.push(items.slice(index, index + size))
+  return result
+}
+
 function parseCookies(header: string | undefined) {
   const cookies: Record<string, string> = {}
   for (const part of (header ?? '').split(';')) {
@@ -133,10 +146,25 @@ function hostKey(host: string, port: number) {
   return lower.includes(':') && !lower.startsWith('[') ? `[${lower}]:${port}` : `${lower}:${port}`
 }
 
-class SlidingWindowLimiter {
+export class SlidingWindowLimiter {
   private readonly buckets = new Map<string, number[]>()
+  private lastSweep = -Infinity
+  /** Number of tracked keys; exposed for capacity checks and diagnostics. */
+  get size() { return this.buckets.size }
+  private sweep(now: number) {
+    if (now - this.lastSweep < 60_000) return
+    this.lastSweep = now
+    const cutoff = now - 60_000
+    for (const [key, times] of this.buckets) {
+      const last = times[times.length - 1]
+      if (last === undefined || last <= cutoff) this.buckets.delete(key)
+    }
+  }
   check(key: string, limit: number, now: number) {
     if (!Number.isFinite(limit) || limit <= 0) return true
+    // Session and IP buckets are long-lived across a listener's lifetime. Once the table
+    // grows, drop keys whose last write is outside the window so stale sessions cannot grow it forever.
+    if (this.buckets.size >= 1024) this.sweep(now)
     const recent = (this.buckets.get(key) ?? []).filter(time => time > now - 60_000)
     if (recent.length >= limit) {
       this.buckets.set(key, recent)
@@ -299,10 +327,19 @@ export async function startCollaborationListener(options: CollaborationListenerO
       return json(res, 200, service.authorizedIterations(sessionToken, now))
     }
     if (area === 'iterations' && id && action === 'requests' && pathParts.length === 4) {
-      if (method === 'GET') return json(res, 200, service.listOwnRequests(sessionToken, id, now).map(request=>{
-        const state=service.db.prepare('SELECT phase,revision,round FROM collab_inbox WHERE id=?').get(request.id)
-        return {...request,...state}
-      }))
+      if (method === 'GET') {
+        const limit = pageNumber(url.searchParams.get('limit'), 1, 200)
+        const offset = pageNumber(url.searchParams.get('offset'), 0, 1_000_000_000) ?? 0
+        const requests = service.listOwnRequests(sessionToken, id, now, { limit, offset })
+        const states = new Map<string, Record<string, unknown>>()
+        for (const group of chunks(requests.map(request => request.id))) {
+          if (!group.length) continue
+          const rows = service.db.prepare(`SELECT id,phase,revision,round FROM collab_inbox WHERE id IN (${group.map(() => '?').join(',')})`)
+            .all(...group) as Record<string, unknown>[]
+          for (const row of rows) states.set(String(row.id), { phase: row.phase, revision: row.revision, round: row.round })
+        }
+        return json(res, 200, requests.map(request => ({ ...request, ...(states.get(request.id) ?? {}) })))
+      }
       if (method === 'POST') {
         csrf(true)
         const auth = service.authenticate(sessionToken, now)
