@@ -16,6 +16,10 @@
 | [指令与技能](instructions/README.md) | 已实施 | `/` 指令、定义与快照复查、本机技能、内置预置与 MCP 使用指引 | 按使用反馈继续调整预置指令 |
 | [独立 Todo 页面](todos/README.md) | 已实施 | 独立 `/todos` 入口、本仓库 docs 待办清单与手工新增 JSON 文件 | 按使用反馈扩展维护能力 |
 
+## Agent 派工
+
+从[分批执行入口](../system-optimization/README.md#dispatch)选择一张卡。首批并行核对[资源访问 A](agent-resource-access/README.md#dispatch)、[引擎 MCP E](engine-mcp/README.md#dispatch)和[网页读取 W](web-login/README.md#dispatch)。[工作区 MCP M](workspace-mcp/README.md#dispatch)按决策条件另行启动。协作 C2–C7 是通用事项的验收场景，避免重复派发。
+
 ## 如何定位
 
 跨模块偏差、演进目标与系统优化待办独立维护在[系统优化待执行清单](../system-optimization/README.md)（已从模块子目录移至 `docs/` 根下）。

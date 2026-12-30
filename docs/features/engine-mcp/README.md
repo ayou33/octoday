@@ -53,8 +53,8 @@ Cursor、Codex 和 Claude Code 已接入。OpenCode、GitHub Copilot、Antigravi
 | 2 | [GitHub Copilot](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference) | 优先验证 `copilot mcp list --json`，交互授权引导至 `/mcp auth` | 分别验证普通 CLI 和 `--acp --stdio` 的信任请求 |
 | 3 | [Antigravity](https://antigravity.google/docs/cli/mcp/) | 验证 `agy acp` 可见的服务及认证方式，确认存在稳定入口后接入 | 缺少可靠证据时保留未知 |
 
-- [ ] 逐个记录本机版本、启动方式、检查范围和实测结果。普通 CLI 与任务会话结果不一致时提示差异。先交付已验证的查询能力，授权流程验证后再开放一键授权；已开放 Cursor、Codex 与 Claude Code 的授权，新适配器仍按此顺序推进。
-- [ ] 分开判断目录信任、项目配置加载、服务状态和授权范围。证据不足时保留未知，列表不完整时不推断服务未配置。按引擎、身份、配置、项目和实际目录隔离缓存，授权前复核范围，取消或迟到的结果不能覆盖新检查。
+- [ ] **E01** 逐个记录本机版本、启动方式、检查范围和实测结果。普通 CLI 与任务会话结果不一致时提示差异。先交付已验证的查询能力，授权流程验证后再开放一键授权；已开放 Cursor、Codex 与 Claude Code 的授权，新适配器仍按此顺序推进。
+- [ ] **E02** 分开判断目录信任、项目配置加载、服务状态和授权范围。证据不足时保留未知，列表不完整时不推断服务未配置。按引擎、身份、配置、项目和实际目录隔离缓存，授权前复核范围，取消或迟到的结果不能覆盖新检查。
 - **边界约束（非待办）**：暂缓重复服务检测、合并和删除。保留原始服务标识。厂商 API 不作为任务执行器，不扩展其 MCP 执行能力。
 
 ### 分阶段验收
@@ -70,5 +70,17 @@ Cursor、Codex 和 Claude Code 已接入。OpenCode、GitHub Copilot、Antigravi
 
 ## 交付检查
 
-- [ ] 同步中英文界面、帮助和相关接口文档。运行 pnpm build、node --test tests/i18n.test.ts tests/browser/language.spec.ts 及对应模块测试。
-- [ ] 使用隔离服务与测试数据，验证桌面和窄屏的加载、成功、失败、空状态、筛选和取消。本机引擎覆盖单目录、批量检查、信任确认和授权降级。
+- [ ] **E03** 同步中英文界面、帮助和相关接口文档。运行 pnpm build、node --test tests/i18n.test.ts tests/browser/language.spec.ts 及对应模块测试。
+- [ ] **E04** 使用隔离服务与测试数据，验证桌面和窄屏的加载、成功、失败、空状态、筛选和取消。本机引擎覆盖单目录、批量检查、信任确认和授权降级。
+
+<a id="dispatch"></a>
+
+## 分批交接 · 目录信任与引擎 MCP
+
+**第 1 批 E，E01–E02。** 从 [引擎入口](../../../server/executors/local/engine-mcp.ts)对照 Cursor、Codex、Claude Code 的现有实现，先记录 OpenCode、GitHub Copilot、Antigravity 的可用版本和探测证据。每个引擎独立交付。比较主目录与 worktree、普通 CLI 与任务会话、完整与部分列表。覆盖身份改变、取消和迟到响应。对未安装或无法稳定解析的组合记录未知。只读探测不得改变用户信任和授权。
+
+**第 2 批 E，逐个完成 E01–E04。** 只接入首个证据充分的引擎，默认依上述顺序选择。先交付只读查询，再核对原生授权、取消、回调与重载。只对可核实的能力开放操作。用同一组断言复测现有引擎，失败时只关闭新增能力。后续引擎分别重用本卡，不把一个引擎的结果计入其他引擎。
+
+每次交付执行 `node --test tests/engine-mcp.test.ts tests/cursor-mcp.test.ts tests/codex-mcp.test.ts tests/claude-mcp.test.ts` 及对应浏览器用例。E03 与 E04 是每次界面交付的验收条件，列出中英文、桌面与 390px、批量切换、空状态和取消结果。保留版本、实测日期及剩余平台，避免把版本样本当作永久支持声明。
+
+返回[批次安排与交付规则](../../system-optimization/README.md#dispatch)。
