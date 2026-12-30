@@ -32,10 +32,39 @@ export async function harness() {
 export async function serve(dir: string, env: NodeJS.ProcessEnv = {}, preload?: URL) {
   const args = [...preload ? ['--import', preload.href] : [], 'server/index.ts']
   const explicitHome = ['OCTODAY_SKILLS_HOME', 'HOME', 'USERPROFILE'].some(key => env[key] !== undefined)
-  const child = spawn(process.execPath, args, { cwd: root, env: { ...process.env, PATH: `${dir}${delimiter}${process.env.PATH ?? ''}`,
-    CLAUDE_CODE_EXECUTABLE: join(dir, 'missing-claude-cli'), ...(explicitHome ? {} : { OCTODAY_SKILLS_HOME: join(dir, 'skills-home') }), ...env,
-    OCTODAY_DISABLE_COLLAB_NOTICES: '1', FRONT_DAY_PORT: '0', FRONT_DAY_DATA_DIR: join(dir, 'data'),
-    FRONT_DAY_PREFERENCES_FILE: join(dir, '.front-day.preferences.json') }, stdio: 'pipe', windowsHide: true })
+  // Temporary test services are silent by default. Notification tests opt into simulated
+  // delivery with OCTODAY_TEST_NOTIFICATIONS=record (or a marked real delivery explicitly).
+  // Only an explicit caller value selects a mode; omitted and explicit undefined both stay silent,
+  // while null, empty strings and unknown values are rejected before any child is spawned.
+  const requestedMode = env.OCTODAY_TEST_NOTIFICATIONS
+  const notificationMode = requestedMode === undefined ? 'silent' : requestedMode
+  if (notificationMode !== 'silent' && notificationMode !== 'record' && notificationMode !== 'real') {
+    throw new Error(`OCTODAY_TEST_NOTIFICATIONS 只接受 silent、record 或 real，收到 ${JSON.stringify(requestedMode)}`)
+  }
+  const requestedLog = env.OCTODAY_TEST_NOTIFICATIONS_LOG
+  const notificationLogPath = requestedLog !== undefined
+    ? requestedLog
+    : (notificationMode === 'silent' || notificationMode === 'record' ? join(dir, 'test-notifications.jsonl') : undefined)
+  const requestedCollab = env.OCTODAY_DISABLE_COLLAB_NOTICES
+  const collaborationNotices = requestedCollab !== undefined
+    ? requestedCollab
+    : (notificationMode === 'silent' ? '1' : undefined)
+  // Merge ordinary variables first (caller overrides parent), then drop every inherited or caller
+  // notification key and write only the validated values so explicit undefined cannot erase them.
+  const childEnv: NodeJS.ProcessEnv = {
+    ...process.env, PATH: `${dir}${delimiter}${process.env.PATH ?? ''}`,
+    CLAUDE_CODE_EXECUTABLE: join(dir, 'missing-claude-cli'), ...(explicitHome ? {} : { OCTODAY_SKILLS_HOME: join(dir, 'skills-home') }),
+    FRONT_DAY_PORT: '0', FRONT_DAY_DATA_DIR: join(dir, 'data'),
+    FRONT_DAY_PREFERENCES_FILE: join(dir, '.front-day.preferences.json'),
+    ...env,
+  }
+  delete childEnv.OCTODAY_TEST_NOTIFICATIONS
+  delete childEnv.OCTODAY_TEST_NOTIFICATIONS_LOG
+  delete childEnv.OCTODAY_DISABLE_COLLAB_NOTICES
+  childEnv.OCTODAY_TEST_NOTIFICATIONS = notificationMode
+  if (notificationLogPath !== undefined) childEnv.OCTODAY_TEST_NOTIFICATIONS_LOG = notificationLogPath
+  if (collaborationNotices !== undefined) childEnv.OCTODAY_DISABLE_COLLAB_NOTICES = collaborationNotices
+  const child = spawn(process.execPath, args, { cwd: root, env: childEnv, stdio: 'pipe', windowsHide: true })
   let stdout = ''
   let stderr = ''
   child.stderr.setEncoding('utf8').on('data', text => { stderr += text })
@@ -67,7 +96,8 @@ export async function serve(dir: string, env: NodeJS.ProcessEnv = {}, preload?: 
     if (!response.ok) throw new Error(`${method} ${path} -> ${response.status} ${JSON.stringify(value)}\n${stderr}`)
     return value as T
   }
-  return { baseUrl, api, managerFetch, cookie, pid: child.pid, pairingCode: () => [...stdout.matchAll(/OctoDay pairing .*?([a-f0-9]{24})/g)].at(-1)?.[1], async stop() { if (child.exitCode !== null || child.signalCode) return; const exited = once(child, 'exit'); child.kill(); await exited } }
+  return { baseUrl, api, managerFetch, cookie, pid: child.pid, notificationMode, notificationLogPath,
+    pairingCode: () => [...stdout.matchAll(/OctoDay pairing .*?([a-f0-9]{24})/g)].at(-1)?.[1], async stop() { if (child.exitCode !== null || child.signalCode) return; const exited = once(child, 'exit'); child.kill(); await exited } }
 }
 
 export function browserPath() {

@@ -43,6 +43,8 @@
 
 按[项目指引](../AGENTS.md#开发与验证)隔离端口、数据目录和偏好文件后，Agent 可自行运行两条集成测试命令，并管理和清理自己创建的临时服务。不得影响现有服务和数据。
 
+临时测试服务默认静默通知：`tests/support.ts` 为每个子进程显式设置 `OCTODAY_TEST_NOTIFICATIONS`（未设置时生产服务保持原行为）。`silent` 仅保留任务事件、未读、铃铛列表、SSE 与协作待处理刷新；`record` 用模拟桌面记录器验证完整投递逻辑并写入 `OCTODAY_TEST_NOTIFICATIONS_LOG`；`real` 带 `[OctoDay TEST]` 标识，仅用于人工真机验证。非法值启动失败，不根据端口或目录名称猜测环境。详见[测试辅助函数](../tests/support.ts)与[通知测试](../tests/task-notifications.test.ts)。
+
 CI 在 Windows、macOS 和 Ubuntu 上执行构建与后端回归。[测试辅助函数](../tests/support.ts) · [CI 配置](../.github/workflows/engine-matrix.yml)
 
 ### 真实执行器发布回归

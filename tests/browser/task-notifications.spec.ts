@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
+
+const desktopProbePreload = new URL('../fixtures/desktop-notification-probe.ts', import.meta.url)
 
 async function completedRun(app: { api: <T>(path: string, method?: string, body?: unknown) => Promise<T> }, projectId: string, goal: string) {
   const run = await app.api<Run>('/runs', 'POST', {
@@ -134,4 +138,107 @@ test('待处理通知在全部标为已读后仍保留在列表和铃铛计数�
   assert.equal(await pending.count(), 1)
   assert.equal(await list.locator('.task-notice--unread').count(), 0)
   assert.equal(await page.locator('.task-notice-badge').textContent(), '1')
+})
+
+test('默认浏览器测试静默：无主动弹出提醒，铃铛、列表与未读保持可用，超过回退时间仍不发送', { timeout: 60_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t, {
+    env: dir => ({ OCTODAY_TEST_DESKTOP_LOG: join(dir, 'desktop-calls.jsonl') }),
+    preload: desktopProbePreload,
+  })
+  const desktopLog = join(h.dir, 'desktop-calls.jsonl')
+  await app.api('/config/engines/cursor-default', 'PUT', {
+    name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
+  })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '静默通知项目', directory: h.project })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  const presence = page.waitForResponse(response => response.url().includes('/api/task-notifications/')
+    && !response.url().includes('/events') && response.request().method() === 'POST')
+  await page.goto(app.baseUrl)
+  await presence
+  const run = await app.api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '静默完成', start: true,
+  })
+  await waitForRun(app.api, run.id, 'succeeded')
+  await page.locator('.task-notice-badge').waitFor()
+  assert.equal(await page.locator('.task-notice-badge').textContent(), '1')
+  await page.waitForTimeout(2400)
+  assert.equal(await page.locator('.task-notice-toast').count(), 0)
+  assert.equal(existsSync(app.notificationLogPath!), false)
+  assert.equal(existsSync(desktopLog), false)
+  await openBell(page)
+  const list = page.locator('.task-notice-list')
+  await list.waitFor()
+  assert.equal(await list.locator('.task-notice').count(), 1)
+  assert.equal(await list.locator('.task-notice--unread strong + span').textContent(), '静默完成')
+  assert.equal(await list.locator('.task-notice--unread').count(), 1)
+})
+
+test('显式 undefined 通知配置仍静默：保留铃铛与未读，超过回退时间无弹出且无桌面调用', { timeout: 60_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t, {
+    env: dir => ({
+      OCTODAY_TEST_NOTIFICATIONS: undefined,
+      OCTODAY_TEST_DESKTOP_LOG: join(dir, 'desktop-calls.jsonl'),
+    }),
+    preload: desktopProbePreload,
+  })
+  const desktopLog = join(h.dir, 'desktop-calls.jsonl')
+  await app.api('/config/engines/cursor-default', 'PUT', {
+    name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
+  })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '显式 undefined 通知项目', directory: h.project })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  const presence = page.waitForResponse(response => response.url().includes('/api/task-notifications/')
+    && !response.url().includes('/events') && response.request().method() === 'POST')
+  await page.goto(app.baseUrl)
+  await presence
+  const run = await app.api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '显式 undefined 静默完成', start: true,
+  })
+  await waitForRun(app.api, run.id, 'succeeded')
+  await page.locator('.task-notice-badge').waitFor()
+  assert.equal(await page.locator('.task-notice-badge').textContent(), '1')
+  await page.waitForTimeout(2600)
+  assert.equal(await page.locator('.task-notice-toast').count(), 0)
+  assert.equal(existsSync(app.notificationLogPath!), false)
+  assert.equal(existsSync(desktopLog), false)
+  await openBell(page)
+  const list = page.locator('.task-notice-list')
+  await list.waitFor()
+  assert.equal(await list.locator('.task-notice').count(), 1)
+  assert.equal(await list.locator('.task-notice--unread strong + span').textContent(), '显式 undefined 静默完成')
+  assert.equal(await list.locator('.task-notice--unread').count(), 1)
+})
+
+test('通知专项模拟投递：前台页面收到弹出提醒，确认后不写入桌面记录', { timeout: 60_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t, {
+    env: dir => ({ OCTODAY_TEST_NOTIFICATIONS: 'record', OCTODAY_TEST_DESKTOP_LOG: join(dir, 'desktop-calls.jsonl') }),
+    preload: desktopProbePreload,
+  })
+  const desktopLog = join(h.dir, 'desktop-calls.jsonl')
+  await app.api('/config/engines/cursor-default', 'PUT', {
+    name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
+  })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: '模拟通知项目', directory: h.project })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(8_000)
+  const presence = page.waitForResponse(response => response.url().includes('/api/task-notifications/')
+    && !response.url().includes('/events') && response.request().method() === 'POST')
+  await page.goto(app.baseUrl)
+  const presenceResponse = await presence
+  const active = (JSON.parse(presenceResponse.request().postData() ?? '{}') as { active?: boolean }).active
+  assert.equal(active, true, '浏览器测试页面需处于前台以验证前台弹出路径')
+  const run = await app.api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '模拟弹出', start: true,
+  })
+  await waitForRun(app.api, run.id, 'succeeded')
+  const toast = page.locator('.task-notice-toast')
+  await toast.waitFor()
+  assert.match(await toast.innerText(), /模拟弹出/)
+  assert.equal(await page.locator('.task-notice-badge').textContent(), '1')
+  await page.waitForTimeout(2300)
+  assert.equal(existsSync(app.notificationLogPath!), false)
+  assert.equal(existsSync(desktopLog), false)
+  assert.equal(await toast.count(), 1)
 })
