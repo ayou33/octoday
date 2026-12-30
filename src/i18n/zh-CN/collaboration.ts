@@ -195,4 +195,10 @@ export default {
   emptyReply: "暂无最终回复",
   feedbackImages: "带入本轮反馈截图",
   linkById: "或输入同迭代任务 ID",
+  knowledgeSummary: "知识范围 · 项目继承 {{project}} · 当期 {{iteration}} · 待核对 {{issues}}",
+  knowledgeIssues: "需要核对的异常",
+  existingSameContent: "已有相同内容的要素「{{name}}」，优先查看并复用原来源，不自动覆盖。",
+  existingSameName: "已有同名要素「{{name}}」但内容不同，请核对；本次保存不会覆盖原规则。",
+  viewExisting: "查看原要素",
+  removeDuplicate: "移除重复项",
 } as const

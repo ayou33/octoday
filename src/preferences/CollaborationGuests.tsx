@@ -13,7 +13,7 @@ type Guest = CollaborationStatus['guests'][number]
 type Confirm = { kind: 'disable' | 'delete' | 'revoke'; guestId: string; iterationId?: string }
 type Invitation = { guestId: string; iterationId: string; link: string; expiresAt: number }
 type Notice = 'enabledNote' | 'disabledDone' | 'removedDone' | 'anonymizedDone'
-const t = (key:Exclude<keyof typeof labels,'guestFacts'|'attemptLabel'|'stateChip'>) => tr(`collaboration.${key}`)
+const t=(key:Exclude<keyof typeof labels,'guestFacts'|'attemptLabel'|'stateChip'>, params?: Record<string,string|number>)=> (tr as unknown as (key:string, params?:Record<string,string|number>)=>string)(`collaboration.${key}`, params)
 const submitted = (g: Guest) => g.requestCount + g.attachmentCount > 0
 
 export function CollaborationGuests({ catalog, owner }: { catalog: Catalog; owner: CollaborationOwnerState }) {

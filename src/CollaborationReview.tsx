@@ -1,5 +1,9 @@
 import { useRef, useState } from 'react'
+import { resourceHash } from './routes.ts'
 import type { Catalog } from '../shared/contracts.ts'
+import { taskElements } from '../shared/context.ts'
+import { effectiveFacts, resourceIssues } from '../shared/facts.ts'
+import { resourceIssueText } from './i18n/labels.ts'
 import type { CollaborationStatusData, PreparedReviewPlan } from '../shared/collaboration.ts'
 import { applySourceEdit, remapText, normalizeGoalSources } from '../shared/collaboration-sources.ts'
 import type { GoalSourceRange } from '../shared/collaboration-sources.ts'
@@ -11,7 +15,7 @@ import { DisclosureSummary, ErrorLine, ExecutorOptions, message } from './compon
 import { tr } from './i18n/index.ts'
 import type labels from './i18n/zh-CN/collaboration.ts'
 
-const t=(key:Exclude<keyof typeof labels,'guestFacts'|'attemptLabel'|'stateChip'>)=>tr(`collaboration.${key}`)
+const t=(key:Exclude<keyof typeof labels,'guestFacts'|'attemptLabel'|'stateChip'>, params?: Record<string,string|number>)=> (tr as unknown as (key:string, params?:Record<string,string|number>)=>string)(`collaboration.${key}`, params)
 const sourceTone:Record<string,string>={external:'info',owner:'ok',unknown:'warn'}
 type Row=CollaborationStatusData['requests'][number]
 type Result={token?:string;preview?:PreparedReviewPlan['preview']}
@@ -33,9 +37,16 @@ function readDraft(key:string,initial:Draft,attachments:string[]) {
     return {...initial,...d,goal:{text,images},ranges:mapped.ok?mapped.ranges:[{start:0,end:text.length,kind:'unknown' as const}]}
   } catch {return}
 }
-export function ReviewForm({r,catalog,projectId,busy,act}:{r:Row;catalog:Catalog;projectId:string;busy:boolean;act:(action:string,body:object)=>Promise<Result|undefined|void>}) {
+export function ReviewForm({r,catalog,projectId,iterationId,busy,act}:{r:Row;catalog:Catalog;projectId:string;iterationId?:string;busy:boolean;act:(action:string,body:object)=>Promise<Result|undefined|void>}) {
   const v=r.versions.at(-1)!
   const text=[v.description,v.expectedResult,...v.links].filter(Boolean).join('\n')
+  const scopedResources = taskElements(catalog.resources, projectId, iterationId)
+  const effectiveScope = effectiveFacts(scopedResources)
+  const scopeIssues = resourceIssues(scopedResources).filter(issue => issue.code !== 'missing_classification').slice(0, 5)
+  const projectInherited = effectiveScope.filter(item => !item.iterationId).length
+  const iterationCount = effectiveScope.filter(item => !!item.iterationId).length
+  const existingResources = catalog.resources.filter(item => item.projectId === projectId && (!item.iterationId || item.iterationId === iterationId))
+  const existingLink = (item: { id: string; iterationId?: string }) => resourceHash(projectId, item.iterationId, item.id)
   const key='octoday.collaboration.'+r.id+'.'+v.version
   const blank=(url?:string):ElementDraft=>({name:url?new URL(url).hostname:v.title,category:t('material'),
     kind:url?'url':'text',value:url??text,apiShare:'excluded'})
@@ -87,6 +98,10 @@ export function ReviewForm({r,catalog,projectId,busy,act}:{r:Row;catalog:Catalog
   function replace(index:number,change:Partial<ElementDraft>){
     update({elements:d.elements.map((e,i)=>index===i?{...e,...change}:e)})
   }
+  function removeElement(index:number){
+    const elements=d.elements.filter((_,i)=>i!==index)
+    update({elements,...(elements.length===0?{append:false}:{})})
+  }
   async function optimizeGoal(){
     const start=revision.current
     optimize(true)
@@ -97,6 +112,7 @@ export function ReviewForm({r,catalog,projectId,busy,act}:{r:Row;catalog:Catalog
   }
   const checked=(field:'task'|'collect'|'readonly'|'append',label:string)=>
     <label className="checkbox"><input type="checkbox" checked={d[field]} onChange={e=>update({[field]:e.target.checked})}/><span>{label}</span></label>
+  const collecting=d.collect&&d.elements.length>0
   const unknown=d.ranges.some(i=>i.kind==='unknown')
   const screenshot=(id:string)=>t('attachments')+' '+(v.attachmentIds.indexOf(id)+1)
   return <form className="collab-review" onSubmit={async e=>{
@@ -106,10 +122,10 @@ export function ReviewForm({r,catalog,projectId,busy,act}:{r:Row;catalog:Catalog
     const notes={requestId:r.id,version:v.version,externalNote:d.external,internalNote:d.internal}
     const result=await act(action,action==='preview'?{
       ...notes,task:d.task?{goal:d.goal.text,engineId:d.engine,templateId:!d.readonly&&d.templateId||undefined,
-        excludeNew:d.collect?d.elements.flatMap((e,i)=>e.excludeTask?[i]:[]):[],ranges:d.ranges,reviewedUnknown:accepted,readOnly:d.readonly,args:d.args,
+        excludeNew:collecting?d.elements.flatMap((e,i)=>e.excludeTask?[i]:[]):[],ranges:d.ranges,reviewedUnknown:accepted,readOnly:d.readonly,args:d.args,
         instructions:d.commands.filter(id=>instructions.some(i=>i.id===id)),skills:d.commands.filter(id=>skills.some(i=>i.id===id)),
-        offsets:d.goal.images.map(i=>i.offset),includeAttachmentIds:d.goal.images.map(i=>i.id),append:d.collect&&d.append&&!d.readonly}:undefined,
-      elements:d.collect?d.elements:[],
+        offsets:d.goal.images.map(i=>i.offset),includeAttachmentIds:d.goal.images.map(i=>i.id),append:collecting&&d.append&&!d.readonly}:undefined,
+      elements:collecting?d.elements:[],
     }:{...notes,token:preview?.token})
     if(!result)setPreview(undefined)
     if(result && action==='preview' && start===revision.current)setPreview(result)
@@ -134,6 +150,14 @@ export function ReviewForm({r,catalog,projectId,busy,act}:{r:Row;catalog:Catalog
         <div onPasteCapture={()=>{paste.current=true}} onDropCapture={()=>{paste.current=true}}>
           <RichTextInput trackEdits={changes=>{edits.current=changes}} label={t('goal')} placeholder={t('goal')} maxLength={20000} value={d.goal} onChange={v=>changeGoal(v)}
             action={catalog.promptOptimizer?.enabled && <button type="button" className="button compact" disabled={optimizing} onClick={optimizeGoal}><Sparkles size={15}/>{tr('tasks.optimizeGoal')}</button>}/>
+        </div>
+        <div className="collab-knowledge-summary">
+          <p className="caption">{t('knowledgeSummary', { project: projectInherited, iteration: iterationCount, issues: scopeIssues.length })}</p>
+          {!!scopeIssues.length && <details className="optional-fields"><DisclosureSummary>{t('knowledgeIssues')} · {scopeIssues.length}</DisclosureSummary>
+            <ul className="collab-knowledge-issues">{scopeIssues.map(issue => <li key={issue.item.id + issue.code}>
+              <span>{issue.item.name}</span> · <span>{resourceIssueText(issue)}</span> · <a href={existingLink(issue.item)}>{t('viewExisting')}</a>
+            </li>)}</ul>
+          </details>}
         </div>
         <small className="caption">{t('sourceNote')}</small>
         {suggestion && <div className="collab-suggestion"><pre className="collab-text">{suggestion}</pre>
@@ -164,9 +188,11 @@ export function ReviewForm({r,catalog,projectId,busy,act}:{r:Row;catalog:Catalog
     <section className={d.collect?'collab-option is-on':'collab-option'}>
       {checked('collect',t('element'))}
       {d.collect && <div className="collab-option-body">
-        {d.elements.map((el,index)=><fieldset className="collab-fieldset" key={index}>
+        {d.elements.map((el,index)=>{ const sameContent = el.value.trim() ? existingResources.find(item => item.value.trim() === el.value.trim()) : undefined
+          const sameName = !sameContent && el.name.trim() ? existingResources.find(item => item.name.trim() === el.name.trim() && item.value.trim() !== el.value.trim()) : undefined
+          return <fieldset className="collab-fieldset" key={index}>
           <div className="collab-element-head"><span className="chip">#{index+1}</span>
-            <button type="button" className="button compact plain" onClick={()=>update({elements:d.elements.filter((_,i)=>i!==index)})}>{t('remove')}</button></div>
+            <button type="button" className="button compact plain" onClick={()=>removeElement(index)}>{t('remove')}</button></div>
           <div className="form-columns">
             <label className="field"><span>{t('kind')}</span><select value={el.kind} onChange={e=>replace(index,{kind:e.target.value as ElementDraft['kind']})}>
               <option value="text">{t('text')}</option><option value="url">{t('url')}</option></select></label>
@@ -177,12 +203,17 @@ export function ReviewForm({r,catalog,projectId,busy,act}:{r:Row;catalog:Catalog
           </div>
           <label className="field"><span>{t('value')}</span><textarea rows={3} required value={el.value} onChange={e=>replace(index,{value:e.target.value})}/></label>
           {d.task && <label className="checkbox"><input type="checkbox" checked={!!el.excludeTask} onChange={e=>replace(index,{excludeTask:e.target.checked})}/><span>{t('excludeTask')}</span></label>}
-        </fieldset>)}
+          {sameContent && <p className="caption collab-existing"><span>{t('existingSameContent', { name: sameContent.name })}</span>
+            <a href={existingLink(sameContent)}>{t('viewExisting')}</a>
+            <button type="button" className="button compact plain" onClick={() => removeElement(index)}>{t('removeDuplicate')}</button></p>}
+          {sameName && <p className="caption collab-existing"><span>{t('existingSameName', { name: sameName.name })}</span>
+            <a href={existingLink(sameName)}>{t('viewExisting')}</a></p>}
+        </fieldset>})}
         {d.elements.length<11 && <div className="action-row"><button type="button" className="button compact" onClick={()=>update({elements:[...d.elements,blank()]})}>{t('add')}</button>
           {v.links.map((url,i)=><button type="button" className="button compact collab-link-add" title={url} key={i} onClick={()=>update({elements:[...d.elements,blank(url)]})}>
             {t('add')} · <span>{url}</span></button>)}</div>}
         {d.task && <small className="caption">{t('scopeNote')}</small>}
-        {d.task&&!d.readonly&&checked('append',t('append'))}
+        {d.task&&!d.readonly&&d.elements.length>0&&checked('append',t('append'))}
       </div>}
     </section>
     {preview?.preview && <section className="collab-preview"><h4>{t('scope')}</h4>
@@ -196,7 +227,7 @@ export function ReviewForm({r,catalog,projectId,busy,act}:{r:Row;catalog:Catalog
     </section>}
     <ErrorLine text={error}/>
     <div className="action-row collab-review-actions">
-      <button className="button primary" disabled={busy||optimizing||(!d.task&&!d.collect)||(d.collect&&!d.elements.length)} value={preview?'commit':'preview'}>{t(preview?'commit':'preview')}</button>
+      <button className="button primary" disabled={busy||optimizing||(!d.task&&!collecting)} value={preview?'commit':'preview'}>{t(preview?'commit':'preview')}</button>
       <button className="button" disabled={busy} formNoValidate value="needs_info">{t('needsInfo')}</button>
       <button className="button danger" disabled={busy} formNoValidate value="rejected">{t('reject')}</button>
     </div>

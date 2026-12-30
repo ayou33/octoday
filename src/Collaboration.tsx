@@ -15,7 +15,7 @@ import type guest from './i18n/zh-CN/guest.ts'
 
 export type CollaborationStatus = CollaborationStatusData
 type Result = { link?:string; expiresAt:number; token?:string; preview?:PreparedReviewPlan['preview']; deleted?:'removed'|'anonymized' }
-const t = (key:Exclude<keyof typeof labels,'guestFacts'|'attemptLabel'|'stateChip'>) => tr(`collaboration.${key}`)
+const t=(key:Exclude<keyof typeof labels,'guestFacts'|'attemptLabel'|'stateChip'>, params?: Record<string,string|number>)=> (tr as unknown as (key:string, params?:Record<string,string|number>)=>string)(`collaboration.${key}`, params)
 const statusLabel = (key:string) => tr(`guest.${(key==='needs_info'?'needsInfo':phaseKey(key as ProgressState)) as Exclude<keyof typeof guest,'updated'|'round'>}`)
 export const lastSeen = (at:number) => dateTime(new Date(at).toISOString())
 
@@ -348,7 +348,7 @@ function RequestDialog({owner,catalog}:{owner:IterationCollaborationState;catalo
       {changed&&<div className="collab-notice" role="status">{tr('guest.changedHint')} <button type="button" disabled={busy} className="button compact" onClick={()=>void owner.load()}>{tr('guest.refresh')}</button></div>}
       {r&&<small className="caption">{tr(['needs_info','awaiting_verification'].includes(r.phase)?'guest.nextGuest':['pending','accepted','processing','needs_followup'].includes(r.phase)?'guest.nextOwner':'guest.endedHint')}{r.previousId&&' · '+tr('guest.previousRequest')+' · '+r.previousId}</small>}
       {!data || !owner.ready ? !error && <p className="caption">…</p>
-        : r && scope ? <RequestBody key={r.id+':'+r.versions.length+':'+r.status+':'+r.revision} r={r} projectId={scope.projectId} catalog={catalog} busy={busy} act={act}/>
+        : r && scope ? <RequestBody key={r.id+':'+r.versions.length+':'+r.status+':'+r.revision} r={r} projectId={scope.projectId} iterationId={scope.id} catalog={catalog} busy={busy} act={act}/>
         : <p className="collab-notice">{t('requestMissing')}</p>}
       {saved && <p className="collab-notice is-ok" role="status">{t('saved')}</p>}
       <ErrorLine text={error}/>
@@ -420,7 +420,7 @@ function CollaborationSettings({owner,data,onClose}:{owner:IterationCollaboratio
 
 const statusTone:Record<string,string>={needs_followup:'warn',completed:'ok',processing:'info',awaiting_verification:'violet',pending:'warn',needs_info:'info',rejected:'danger',collected:'violet',approved:'ok'}
 
-function RequestBody({r,catalog,busy,act,projectId}:{projectId:string;r:Request;catalog:Catalog;busy:boolean;act:(action:string,body:object)=>Promise<Result|undefined|void>}) {
+function RequestBody({r,catalog,busy,act,projectId,iterationId}:{projectId:string;iterationId:string;r:Request;catalog:Catalog;busy:boolean;act:(action:string,body:object)=>Promise<Result|undefined|void>}) {
   return <div className="collab-request-body">
     {r.versions.map(item=><article className="collab-version" key={item.version}>
       <div className="collab-version-head"><strong>v{item.version} · {item.title}</strong>{item.cleaned && <small className="caption">{tr('guest.cleaned')}</small>}</div>
@@ -435,7 +435,7 @@ function RequestBody({r,catalog,busy,act,projectId}:{projectId:string;r:Request;
       </dl>
       {!!r.elementNames.length && <p className="caption">{tr('collaboration.linkedElements')} · {r.elementNames.join(' · ')}</p>}
       {r.status==='approved' && <ProgressPanel request={r} busy={busy} act={act}/>}
-    </div> : <ReviewForm r={r} projectId={projectId} catalog={catalog} busy={busy} act={act}/>}
+    </div> : <ReviewForm r={r} projectId={projectId} iterationId={iterationId} catalog={catalog} busy={busy} act={act}/>}
   </div>
 }
 

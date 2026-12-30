@@ -197,4 +197,10 @@ export default {
   emptyReply: "No final reply yet",
   feedbackImages: "Include screenshots from this feedback",
   linkById: "Or enter a task ID from this iteration",
+  knowledgeSummary: "Knowledge scope · project inherited {{project}} · current {{iteration}} · to check {{issues}}",
+  knowledgeIssues: "Items to check",
+  existingSameContent: "An element with the same content already exists: “{{name}}”. View and reuse the original source; it will not be overwritten automatically.",
+  existingSameName: "An element with the same name “{{name}}” has different content. Check it; saving here will not overwrite the existing rule.",
+  viewExisting: "View existing element",
+  removeDuplicate: "Remove duplicate",
 } as const satisfies Record<keyof typeof zh, string>
