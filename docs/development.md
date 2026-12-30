@@ -39,7 +39,13 @@
 | `pnpm style:check` | 检查硬编码颜色、未使用 CSS 变量及非标准字号/圆角/z-index 是否超出[样式基线](style-baseline.md) |
 | `node --test tests/run-summary.test.ts tests/run-text.test.ts tests/plan-summary.test.ts` | 运行纯逻辑测试示例 |
 | `pnpm test` | 运行接口与工作流回归，使用模拟 CLI 覆盖握手、认证、会话配置和交互 |
-| `pnpm test:browser` | 使用 Playwright 和本机浏览器验证界面流程 |
+| `pnpm test:browser` | 使用 Playwright 和本机浏览器验证界面流程（正式串行验收入口，原行为不变） |
+| `pnpm test:browser:serial` | 正式结构化串行验收入口：生成 runDir/manifest/报告/耗时；出现跳过、待办、取消、超时或失败即非零且不标记合格基线 |
+| `pnpm test:browser:parallel` | 两片分片尝试入口（未采纳为默认，稳定性观察中）；需显式 `--baseline "<green serial runDir>"`，缺失或基线不合格直接失败；耗时仅用于调度 |
+| `pnpm test:browser:parallel:diagnostic` | 两片诊断运行（无基线亦标记非等价）；`--diagnostic` 可带基线做对照但结论仅诊断 |
+| `pnpm test:browser:concurrency` / `test:browser:shard` / `test:browser:verify` | 受控并发仅诊断入口、分片尝试入口、独立报告校验 CLI（`--run <dir> [--baseline <dir>]`） |
+
+T01 已阶段性结项：正式验收使用串行 `pnpm test:browser` / `pnpm test:browser:serial`。结构化正式串行将跳过、待办、取消、超时或失败判为不合格（非零退出、manifest 非合格基线、终端结论一致）；诊断模式保留警告但不宣称正式通过；独立校验器要求当前运行与基线均为正式资格，诊断/并发运行不能经 `--formal` 升级为等价，诊断对照只保留差异明细。两片并行在正式交替对照中仅 1/3 通过，未采纳为默认，后续仅在批量回归耗时成为瓶颈时重新评估稳定性。详见 [T01 正式验收](../verification/t01/formal-acceptance.md)、[独立复核](../verification/t01/independent-final-review.md) 与 [系统清单](system-optimization/README.md#browser-regression)。
 
 按[项目指引](../AGENTS.md#开发与验证)隔离端口、数据目录和偏好文件后，Agent 可自行运行两条集成测试命令，并管理和清理自己创建的临时服务。不得影响现有服务和数据。
 

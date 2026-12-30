@@ -1,0 +1,4811 @@
+{
+  "schemaVersion": "1.0",
+  "task": "T01-A read-only static inventory (no tests executed)",
+  "generatedAt": "2026-12-30T09:03:25.441Z",
+  "scope": {
+    "repository": ".",
+    "glob": "tests/browser/*.spec.ts",
+    "browserTestFiles": 50,
+    "note": "Read-only static scan for T01-A. No browser tests, builds, or notifications were run. Runtime per-file duration/startup/cleanup split must be recorded by the serial baseline owner."
+  },
+  "environment": {
+    "platform": "win32",
+    "os": "Microsoft Windows 11 专业版",
+    "osVersion": "10.0.26300",
+    "cpu": "12th Gen Intel(R) Core(TM) i3-12100F",
+    "physicalCores": 4,
+    "logicalProcessors": 8,
+    "memoryTotalBytesApprox": 34192400384,
+    "memoryTotalGiB": 31.85,
+    "memoryFreeGiBAtQuery": 8.47,
+    "diskFreeGiBAtQuery": 82.96,
+    "node": "v24.15.0",
+    "pnpm": "12.5.1",
+    "browserPathResolutionOrder": [
+      "OCTODAY_BROWSER",
+      "FRONT_DAY_BROWSER",
+      "C:/Program Files/Google/Chrome/Application/chrome.exe",
+      "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+      "other OS paths"
+    ],
+    "chromePath": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "chromeVersion": "159.0.8154.113",
+    "edgePath": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    "edgeVersion": "159.0.4402.78",
+    "playwrightCore": "1.65.1",
+    "browserLaunchMode": "headless: true, fresh Chromium process per test (no persistent user data dir, no cross-test reuse)"
+  },
+  "baseline": {
+    "gitBranch": "main",
+    "gitHead": "1eb1d2818f5f22c9b38fe2202c8adae07fd69555",
+    "worktreeDirty": true,
+    "worktreePorcelainEntries": 85,
+    "trackedDiffSummary": "61 files changed, 2623 insertions(+), 300 deletions(-) (plus untracked entries)",
+    "distBuiltAtLocal": "2026-12-30 16:42",
+    "hashes": {
+      "package.json": "69f0e1d2b55fe0766c501b8f52237b29df8b359c17c059f2d533f9927b6fe96b",
+      "pnpm-lock.yaml": "6e6a6ed7857447c06ded0472aa256a1153dd1ff31059a88a3292efb1092a39eb",
+      "tests/support.ts": "4f5761462a75d224f16470f36822365ab74d1b987e2c6e5c2e9df588d2d1aff4",
+      "tests/fixtures/agent.ts": "6bf16631db5f4a7e8de7c375ca2c810c5021424854e5586d5bc1ba2e6325b60a",
+      "dist/index.html": "a717c4449c4af63810ca8fbc6e27ce68ef4ed58d8cdaa7f64eac0d438e54d14d",
+      "index.html": "01454f1ca9ffc909b08f3be63ed0d9eedb54710f07684df596227e47edf5a7f7",
+      "tests/browser/execution-observation.spec.ts": "049545b210302b29c005479a30cef995d4331255d8610e3ffc3cdfb10864891d",
+      "tests/browser/pipeline.spec.ts": "477465930a7120c245a4369976fc2cb3db982338079e692b57804bae9ec00e13"
+    },
+    "warning": "Working tree has many uncommitted/untracked changes. Freeze code/build/deps before T01 timing runs and re-hash all inputs; do not compare runs across different hashes."
+  },
+  "packageOverview": {
+    "packageJsonHash": "69f0e1d2b55fe0766c501b8f52237b29df8b359c17c059f2d533f9927b6fe96b",
+    "lockfileVersion": "9.0",
+    "scripts": {
+      "build": "tsc --noEmit && vite build",
+      "test": "node --test tests/*.test.ts verification/collaboration/*.test.ts",
+      "test:browser": "node --test --test-concurrency=1 tests/browser/*.spec.ts"
+    },
+    "engines": {
+      "node": ">=24"
+    },
+    "declaredVersions": {
+      "playwright-core": "1.65.1",
+      "@agentclientprotocol/sdk": "2.12.0",
+      "@modelcontextprotocol/sdk": "^1.32.2",
+      "react": "^19.2.0",
+      "react-dom": "^19.2.0",
+      "vite": "^7.3.0",
+      "typescript": "~5.9.3"
+    },
+    "lockedVersionsSample": {
+      "playwright-core": "1.65.1",
+      "typescript": "5.9.3",
+      "vite": "7.3.8",
+      "react": "19.3.1",
+      "@modelcontextprotocol/sdk": "1.32.2"
+    },
+    "nodeTestRunnerCapabilities": [
+      "--test-concurrency",
+      "--test-shard",
+      "--test-reporter",
+      "--test-reporter-destination",
+      "--test-timeout"
+    ]
+  },
+  "summary": {
+    "browserSpecFiles": 50,
+    "totalLines": 8591,
+    "totalBytes": 549383,
+    "staticTestRegistrations": 115,
+    "runtimeTestCases": 116,
+    "filesWithDynamicRegistration": 1,
+    "runtimeCasesFromDynamicLoop": 2,
+    "filesUsingBrowserHarness": 50,
+    "estimatedHarnessInvocationsPerFullRun": 116,
+    "estimatedServerLaunchesPerFullRun": 116,
+    "estimatedChromiumLaunchesPerFullRun": 116,
+    "filesWithNoExplicitTestTimeout": [
+      {
+        "file": "tests/browser/collaboration.spec.ts",
+        "lines": [
+          8,
+          466,
+          575
+        ],
+        "count": 3
+      },
+      {
+        "file": "tests/browser/language.spec.ts",
+        "lines": [
+          6,
+          57
+        ],
+        "count": 2
+      },
+      {
+        "file": "tests/browser/management-access.spec.ts",
+        "lines": [
+          9
+        ],
+        "count": 1
+      },
+      {
+        "file": "tests/browser/navigation.spec.ts",
+        "lines": [
+          5
+        ],
+        "count": 1
+      },
+      {
+        "file": "tests/browser/todos.spec.ts",
+        "lines": [
+          5
+        ],
+        "count": 1
+      }
+    ],
+    "testsWithSkipTodoOnlyMarkers": 0,
+    "describeOrSuiteBlocks": 0,
+    "tTestSubtests": 0,
+    "conditionalTestRegistrations": 0,
+    "waitForTimeoutTotalMs": 22610,
+    "fixedWaitsEntries": 44
+  },
+  "files": [
+    {
+      "file": "tests/browser/accounts-view.spec.ts",
+      "lines": 82,
+      "bytes": 5034,
+      "sha256": "833fcf8454c5a5904dc13155772942d0aa7693738703adb1a4576a44ddce161a",
+      "staticRegistrations": 2,
+      "runtimeCases": 2,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000,
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 6,
+          "name": "资源账户页使用首字母徽标、多行说明、轻量元数据标签并弱化操作图标",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 55,
+          "name": "网页登录绑定保存与重新编辑在桌面和窄屏可用",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 16,
+          "ms": 8000
+        },
+        {
+          "line": 58,
+          "ms": 6000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 65,
+          "text": "for (const width of [1280, 375]) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": "External URLs are data-only (target=_blank anchors never clicked); no real network."
+    },
+    {
+      "file": "tests/browser/approval-position.spec.ts",
+      "lines": 69,
+      "bytes": 4514,
+      "sha256": "9f4990ab16f40ab90f5b2afeb6b4f714646ca5583e450806e9e4383d2c5ad4d9",
+      "staticRegistrations": 2,
+      "runtimeCases": 2,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        35000,
+        35000
+      ],
+      "maxTestTimeoutMs": 35000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 9,
+          "name": "长输出中出现授权请求时保持阅读位置，授权卡在消息栏上方",
+          "expression": null,
+          "timeoutMs": 35000,
+          "kind": "static"
+        },
+        {
+          "line": 45,
+          "name": "Claude 权限检查刷新后继续计时，自动拒绝展示原因",
+          "expression": null,
+          "timeoutMs": 35000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 16,
+          "ms": 8500
+        },
+        {
+          "line": 52,
+          "ms": 8500
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/branch-composer.spec.ts",
+      "lines": 43,
+      "bytes": 2843,
+      "sha256": "53b6cf9848706ae20e3b5355063a5c07db6883d96f7a0a642a3be68ee18310f9",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 7,
+          "name": "查看非本分支最新任务时底栏显示原因和前往新分支",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 16,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/claude-mcp.spec.ts",
+      "lines": 66,
+      "bytes": 3763,
+      "sha256": "5bbf042a29ab9529388ea5c1872008546331a700c49f39aece61e9313bd77734",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        60000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 9,
+          "name": "Claude MCP 授权、手动指引、ACP 二次确认、概览差异及窄屏待批准状态",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 24,
+          "ms": 10000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [
+        "CLAUDE_CODE_EXECUTABLE",
+        "FRONT_DAY_FIXTURE_CLAUDE_MCP",
+        "OCTODAY_TEST_OPEN_FILE"
+      ],
+      "flags": [
+        "preload",
+        "env-override"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": "Overrides CLAUDE_CODE_EXECUTABLE to temp fixture wrapper and OCTODAY_TEST_OPEN_FILE to temp; open-url preload prevents real browser launch."
+    },
+    {
+      "file": "tests/browser/codex-mcp.spec.ts",
+      "lines": 41,
+      "bytes": 2652,
+      "sha256": "37f9d963e12bcbf4a20b99b3292322d3c563484d26138708eabffb113595ef50",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        60000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 8,
+          "name": "Codex 单目录与项目概览区分授权、可用工具和跳过的配置",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 15,
+          "ms": 9000
+        },
+        {
+          "line": 35,
+          "ms": 9000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [
+        "CODEX_HOME"
+      ],
+      "flags": [
+        "env-override",
+        "home-or-engine-home-override"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": "Overrides CODEX_HOME to temp; fixture wrapper."
+    },
+    {
+      "file": "tests/browser/collaboration-knowledge.spec.ts",
+      "lines": 166,
+      "bytes": 11693,
+      "sha256": "2ec387acf1861e20653f8bb8ffb0cd3ce6dffad9855e3103c6cda21bf4193222",
+      "staticRegistrations": 2,
+      "runtimeCases": 2,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000,
+        40000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 8,
+          "name": "协作知识摘要、重复来源提示、双协作者隔离与外部来源边界",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 102,
+          "name": "协作查看原要素打开迭代要素编辑，移除最后重复项后可继续并可恢复草稿",
+          "expression": null,
+          "timeoutMs": 40000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 34,
+          "ms": 8000
+        },
+        {
+          "line": 59,
+          "ms": 10000
+        },
+        {
+          "line": 121,
+          "ms": 8000
+        },
+        {
+          "line": 131,
+          "ms": 10000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [
+        "local-http-server",
+        "local-listen-0",
+        "port-probe-rebind",
+        "multi-context-or-tabs",
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test",
+        "serverPort": "FRONT_DAY_PORT=0; collaboration HTTPS port from ephemeral probe-close-rebind",
+        "dataDir": "unique temp",
+        "browser": "fresh headless Chromium per test; multiple collaborator contexts"
+      },
+      "parallelClass": "serial-group-conditional",
+      "notes": "2 tests, two collaborator contexts, HTTPS probe-close-rebind ports at lines 19 and 110. Serialize relative to collaboration.spec.ts."
+    },
+    {
+      "file": "tests/browser/collaboration.spec.ts",
+      "lines": 643,
+      "bytes": 41313,
+      "sha256": "4065a57173c88c4f61b3d3aba0fd81014d0a9e7fe826cb37501db88530388a3b",
+      "staticRegistrations": 3,
+      "runtimeCases": 3,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        null,
+        null,
+        null
+      ],
+      "maxTestTimeoutMs": null,
+      "testsWithoutExplicitTimeout": [
+        8,
+        466,
+        575
+      ],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 8,
+          "name": "独立 HTTPS 协作者提交、修改与本机处理",
+          "expression": null,
+          "timeoutMs": null,
+          "kind": "static"
+        },
+        {
+          "line": 466,
+          "name": "协作状态标签与协作设置图标按服务与迭代开放状态显示，服务未开启时禁止新开放",
+          "expression": null,
+          "timeoutMs": null,
+          "kind": "static"
+        },
+        {
+          "line": 575,
+          "name": "关联任务首次启动、反馈续改和新建关联任务入口",
+          "expression": null,
+          "timeoutMs": null,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 23,
+          "ms": 5000
+        },
+        {
+          "line": 102,
+          "ms": 15000
+        },
+        {
+          "line": 476,
+          "ms": 8000
+        },
+        {
+          "line": 589,
+          "ms": 8000
+        },
+        {
+          "line": 604,
+          "ms": 12000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 341,
+          "kind": "page.waitForTimeout",
+          "ms": 200,
+          "source": "await owner.waitForTimeout(200)",
+          "note": "settle before reading computed colors"
+        },
+        {
+          "line": 532,
+          "kind": "page.waitForTimeout",
+          "ms": 200,
+          "source": "await page.waitForTimeout(200)",
+          "note": "settle after status reload"
+        },
+        {
+          "line": 542,
+          "kind": "page.waitForTimeout",
+          "ms": 200,
+          "source": "await page.waitForTimeout(200)",
+          "note": "settle after status reload"
+        },
+        {
+          "line": 551,
+          "kind": "page.waitForTimeout",
+          "ms": 200,
+          "source": "await page.waitForTimeout(200)",
+          "note": "settle after status reload"
+        }
+      ],
+      "loopOrIterationLines": [
+        {
+          "line": 172,
+          "text": "for(let i=1;i<=6;i++){"
+        },
+        {
+          "line": 188,
+          "text": "for(const r of batch)await action(r.versions[0]!.title==='批量 1'?'needs_info':'rejected',{requestId:r.id,version:1,externalNote:'',internalNo"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "local-http-server",
+        "local-listen-0",
+        "port-probe-rebind",
+        "fixed-wait",
+        "server-run-polling",
+        "route-mock"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0; collaboration HTTPS port from ephemeral probe-close-rebind",
+        "dataDir": "unique temp",
+        "browser": "fresh headless Chromium per test; multiple pages/contexts within test"
+      },
+      "parallelClass": "serial-group-conditional",
+      "notes": "3 tests, no explicit test timeout; multiple pages/contexts; HTTPS self-signed; creates local HTTPS server on probed port. Serialize relative to collaboration-knowledge.spec.ts due to probe-close-rebind port race. 4x fixed 200ms waits at lines 341/532/542/551."
+    },
+    {
+      "file": "tests/browser/continuation-handoff.spec.ts",
+      "lines": 184,
+      "bytes": 12503,
+      "sha256": "0f1be2ae8bc520458e61e5fe9b4ac227bf3a5ab18675e74633381635a8ae4c3e",
+      "staticRegistrations": 4,
+      "runtimeCases": 4,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000,
+        45000,
+        45000,
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 7,
+          "name": "继续修改的交接步骤可选择执行器并保留已填写的目标",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 54,
+          "name": "快捷续改选择交接时打开执行器步骤并保留输入",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 97,
+          "name": "继续修改的交接步骤和返回后保留粘贴图片",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 156,
+          "name": "只读续改的交接步骤先限制只读执行器并在允许写入后放开",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 18,
+          "ms": 8000
+        },
+        {
+          "line": 65,
+          "ms": 8000
+        },
+        {
+          "line": 106,
+          "ms": 8000
+        },
+        {
+          "line": 168,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [
+        "synthetic-clipboard",
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/cursor-mcp-overview.spec.ts",
+      "lines": 214,
+      "bytes": 12886,
+      "sha256": "8fe065d317043fd91a317c906742f6cef4b86f8d4676fc4b696a70c420494f4e",
+      "staticRegistrations": 2,
+      "runtimeCases": 2,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        75000,
+        75000
+      ],
+      "maxTestTimeoutMs": 75000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 9,
+          "name": "Cursor MCP 概览默认不扫描、排除归档，显示信任与独立服务状态，可筛选和原位授权",
+          "expression": null,
+          "timeoutMs": 75000,
+          "kind": "static"
+        },
+        {
+          "line": 142,
+          "name": "项目概览在链接目录按实际目录授权，并覆盖 390px 加载、空结果与授权未就绪",
+          "expression": null,
+          "timeoutMs": 75000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 25,
+          "ms": 16000
+        },
+        {
+          "line": 130,
+          "ms": 12000
+        },
+        {
+          "line": 163,
+          "ms": 16000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 15,
+          "text": "for (const name of ['Alpha', 'Beta', 'Archived']) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "route-mock"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": "2 tests, 75s timeouts; routes /api/engines/cursor-default/mcp in second test; symlink/linked directory test writes only under harness temp."
+    },
+    {
+      "file": "tests/browser/cursor-mcp.spec.ts",
+      "lines": 103,
+      "bytes": 6670,
+      "sha256": "015ab64d29057fed50dd4f71c8f68b9ccdd1c035c559cdefecad5fe03ada76e1",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        75000
+      ],
+      "maxTestTimeoutMs": 75000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 8,
+          "name": "Cursor MCP 管理按项目切换，授权自动复查，失败可刷新，窄屏与桌面布局稳定",
+          "expression": null,
+          "timeoutMs": 75000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 21,
+          "ms": 12000
+        },
+        {
+          "line": 94,
+          "ms": 12000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/cursor-trust.spec.ts",
+      "lines": 55,
+      "bytes": 3394,
+      "sha256": "2c3bf4d4b09f8d693e9e8b60919cbed7fb1abeac9aa284d1bca8147b7f3b07c4",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        65000
+      ],
+      "maxTestTimeoutMs": 65000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 9,
+          "name": "Cursor 目录信任须手动确认，长方案仅在执行区滚动",
+          "expression": null,
+          "timeoutMs": 65000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 21,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 28,
+          "text": "for (const [width, height] of [[1920, 1065], [1280, 720], [390, 844], [375, 667]]) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/engines-view.spec.ts",
+      "lines": 98,
+      "bytes": 6236,
+      "sha256": "c55ee4a2cecc04c610b56d1d35bcb2c6010262a036af9340b804c06049510112",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 5,
+          "name": "引擎配置页收拢目录选择、区分引擎图标并统一操作与厂商 API 文案",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 18,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 8,
+          "text": "for (const [id, name, provider, executable] of ["
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "dynamic-test-registration"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/execution-observation.spec.ts",
+      "lines": 141,
+      "bytes": 8401,
+      "sha256": "049545b210302b29c005479a30cef995d4331255d8610e3ffc3cdfb10864891d",
+      "staticRegistrations": 2,
+      "runtimeCases": 3,
+      "registrationStyle": "static+loop-parameterized",
+      "testTimeoutsMs": [
+        45000,
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 8,
+          "name": "无需指令，运行中自动发现跨时段重复读取，用户决定是否填写和发送，关闭清除记录",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 76,
+          "name": "<dynamic: provider + ' 跨页主动提示与用户纠偏'>",
+          "expression": "test(provider + ' 跨页主动提示与用户纠偏', { timeout: 45000 }, async t => {",
+          "timeoutMs": 45000,
+          "kind": "loop-parameterized"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 33,
+          "ms": 6000
+        },
+        {
+          "line": 86,
+          "ms": 10000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 23,
+          "kind": "sleep(setTimeout)",
+          "ms": 80,
+          "source": "await new Promise(resolve => setTimeout(resolve, 80))",
+          "loopAttempts": 50,
+          "poll": true,
+          "note": "poll execution-observation snapshot until review appears (<=4s if immediate)"
+        }
+      ],
+      "loopOrIterationLines": [
+        {
+          "line": 22,
+          "text": "for (let i = 0; i < 50 && !value?.review; i++) {"
+        },
+        {
+          "line": 75,
+          "text": "for (const provider of ['cursor', 'codex'] as const) {"
+        }
+      ],
+      "envOverrides": [
+        "CODEX_HOME"
+      ],
+      "flags": [
+        "fixed-wait",
+        "preload",
+        "env-override",
+        "home-or-engine-home-override",
+        "server-run-polling",
+        "dynamic-test-registration"
+      ],
+      "isolation": {
+        "tempDir": "unique per test",
+        "serverPort": "FRONT_DAY_PORT=0",
+        "dataDir": "unique temp",
+        "browser": "fresh headless Chromium per test; loop provider tests set CODEX_HOME=temp"
+      },
+      "parallelClass": "parallel-safe-dynamic-registration",
+      "notes": "DYNAMIC REGISTRATION: for (const provider of [cursor, codex]) at line 75 registers 2 runtime tests at line 76. Static regex sees 2 test( lines, actual runtime cases = 3. Uses observation-clock preload and 80ms polling loop up to 50x."
+    },
+    {
+      "file": "tests/browser/experiences-view.spec.ts",
+      "lines": 172,
+      "bytes": 11187,
+      "sha256": "c58d3b06a6ec7403221787ba4cdf23c4266571fd044b8a9df093a9a2397ca6f2",
+      "staticRegistrations": 3,
+      "runtimeCases": 3,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000,
+        45000,
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 6,
+          "name": "记忆卡片弱化操作与零值反馈、区分类型并分隔知识建议",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 74,
+          "name": "待确认事实从回执定位并转为待确认要素，展示原来源与下一步",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 116,
+          "name": "已转要素的记忆随来源状态同步，失效或删除后不展示有效操作入口",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 16,
+          "ms": 8000
+        },
+        {
+          "line": 85,
+          "ms": 8000
+        },
+        {
+          "line": 127,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/experiences.spec.ts",
+      "lines": 149,
+      "bytes": 9149,
+      "sha256": "3913486185aac9e8c6e8a427483fee9b56a530aedbc801b6bfd6697c93f06203",
+      "staticRegistrations": 3,
+      "runtimeCases": 3,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        30000,
+        30000,
+        30000
+      ],
+      "maxTestTimeoutMs": 30000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 6,
+          "name": "配置自动总结以带项目图标的卡片按钮选择扫描项目",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        },
+        {
+          "line": 50,
+          "name": "取消最后一个扫描项目时自动关闭自动总结并保持可保存",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        },
+        {
+          "line": 86,
+          "name": "执行器检测在按钮内显示过程和结果，3 秒后恢复并在异常时显示原因",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 16,
+          "ms": 8000
+        },
+        {
+          "line": 61,
+          "ms": 8000
+        },
+        {
+          "line": 92,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 110,
+          "kind": "page.waitForTimeout",
+          "ms": 250,
+          "source": "await page.waitForTimeout(250) // 等弹窗入场缩放动画结束再测宽度",
+          "note": "wait for modal scale animation"
+        },
+        {
+          "line": 140,
+          "kind": "explicit-timeout-option",
+          "ms": 4500,
+          "source": "await checkButton.getByText('检测', { exact: true }).waitFor({ timeout: 4_500 })"
+        },
+        {
+          "line": 147,
+          "kind": "explicit-timeout-option",
+          "ms": 4500,
+          "source": "await checkButton.getByText('检测', { exact: true }).waitFor({ timeout: 4_500 })"
+        }
+      ],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [
+        "fixed-wait",
+        "route-mock"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/instruction-input.spec.ts",
+      "lines": 168,
+      "bytes": 9501,
+      "sha256": "b42a410892d4a43ea59795cd49d7bf216069a1044db4ea0ab9cdbd1f52f22a05",
+      "staticRegistrations": 3,
+      "runtimeCases": 3,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000,
+        45000,
+        60000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 8,
+          "name": "新建任务输入框支持 / 菜单、命令标记和展开预览",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 98,
+          "name": "追加消息单行输入支持 / 菜单和展开预览",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 130,
+          "name": "继续修改和只读首任务弹窗共用 / 菜单与展开预览",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 15,
+          "ms": 8000
+        },
+        {
+          "line": 106,
+          "ms": 8000
+        },
+        {
+          "line": 138,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [
+        "CODEX_HOME"
+      ],
+      "flags": [
+        "synthetic-clipboard",
+        "env-override",
+        "home-or-engine-home-override",
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/instructions.spec.ts",
+      "lines": 69,
+      "bytes": 4269,
+      "sha256": "d255e16a02c412ca7aa01f65d85b6fa5944d4e9b97e674f1635181bca0099ab3",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 6,
+          "name": "指令与技能页创建、编辑、停用、删除全局和项目指令",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 10,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/knowledge-maintenance-fifth.spec.ts",
+      "lines": 87,
+      "bytes": 5780,
+      "sha256": "57aa572652422f392a3f252f950c40e48b204b26e7d50d1c434eaa2f27632cd8",
+      "staticRegistrations": 2,
+      "runtimeCases": 2,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        60000,
+        60000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 7,
+          "name": "K21 维护建议默认分页显示、加载更多保留聚合与窄屏布局稳定",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 40,
+          "name": "K19 跨迭代限定规则在界面明确显示来源与当前迭代，复制需二次确认",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 20,
+          "ms": 15000
+        },
+        {
+          "line": 68,
+          "ms": 15000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 54,
+          "kind": "sleep(setTimeout)",
+          "ms": 250,
+          "source": "await new Promise(resolve => setTimeout(resolve, 250))",
+          "loopAttempts": 12,
+          "poll": true,
+          "note": "retry followup until fixture turn accepts (<=3s)"
+        }
+      ],
+      "loopOrIterationLines": [
+        {
+          "line": 15,
+          "text": "for (let i = 0; i < 45; i++) {"
+        },
+        {
+          "line": 53,
+          "text": "for (let attempt = 0; attempt < 12 && !sent; attempt++) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "fixed-wait",
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/knowledge-reuse-flow.spec.ts",
+      "lines": 99,
+      "bytes": 7201,
+      "sha256": "23ea32991650df11aa123bfd42fcd437ffc5994bb0f979aca01607e862ee4442",
+      "staticRegistrations": 2,
+      "runtimeCases": 2,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        60000,
+        35000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 7,
+          "name": "K14 界面复用建议：A 补充、B 同类任务提示、确认后 C 只写目标自动获得且范围隔离",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 65,
+          "name": "K15 知识维护建议按影响展示，查看原要素可打开且忽略后证据不变不重复",
+          "expression": null,
+          "timeoutMs": 35000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 42,
+          "ms": 10000
+        },
+        {
+          "line": 77,
+          "ms": 10000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 25,
+          "kind": "sleep(setTimeout)",
+          "ms": 250,
+          "source": "await new Promise(resolve => setTimeout(resolve, 250))",
+          "loopAttempts": 8,
+          "poll": true,
+          "note": "retry followup until fixture turn accepts (<=2s)"
+        }
+      ],
+      "loopOrIterationLines": [
+        {
+          "line": 24,
+          "text": "for (let attempt = 0; attempt < 8 && !sent; attempt++) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "fixed-wait",
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/knowledge-reuse-wrapup.spec.ts",
+      "lines": 273,
+      "bytes": 16548,
+      "sha256": "7bde928ad0f6c1ae46a470a83404fa61362908368c73df76b3c30ba2c71d18ca",
+      "staticRegistrations": 2,
+      "runtimeCases": 2,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        75000,
+        75000
+      ],
+      "maxTestTimeoutMs": 75000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 50,
+          "name": "K19 收尾：不兼容建议更新项目偏好被拒绝，原条目保持不变，界面提供另存或说明",
+          "expression": null,
+          "timeoutMs": 75000,
+          "kind": "static"
+        },
+        {
+          "line": 195,
+          "name": "K19 收尾：建议保存的待确认业务事实确认前不进入任务上下文，确认后仅在正确迭代生效",
+          "expression": null,
+          "timeoutMs": 75000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 85,
+          "ms": 15000
+        },
+        {
+          "line": 104,
+          "ms": 15000
+        },
+        {
+          "line": 211,
+          "ms": 15000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 34,
+          "kind": "sleep(setTimeout)",
+          "ms": 250,
+          "source": "await new Promise(resolve => setTimeout(resolve, 250))",
+          "loopAttempts": 16,
+          "poll": true,
+          "note": "retry followup until fixture turn accepts (<=4s)"
+        },
+        {
+          "line": 135,
+          "kind": "explicit-timeout-option",
+          "ms": 5000,
+          "source": "&& item.request().method() === 'POST', { timeout: 5000 }).catch(() => undefined)"
+        },
+        {
+          "line": 143,
+          "kind": "explicit-timeout-option",
+          "ms": 5000,
+          "source": "}, { timeout: 5000 }).catch(() => undefined)"
+        }
+      ],
+      "loopOrIterationLines": [
+        {
+          "line": 15,
+          "text": "while (!payload.includes('event: ready')) {"
+        },
+        {
+          "line": 33,
+          "text": "for (let attempt = 0; attempt < 16 && !sent; attempt++) {"
+        },
+        {
+          "line": 167,
+          "text": "for (const item of added) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "fixed-wait",
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/knowledge-reuse.spec.ts",
+      "lines": 232,
+      "bytes": 15306,
+      "sha256": "c842f6b80915529a67df84a3d117dede0c5e4bd2ea50710c3d791e8fc5058d26",
+      "staticRegistrations": 2,
+      "runtimeCases": 2,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        120000,
+        60000
+      ],
+      "maxTestTimeoutMs": 120000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 31,
+          "name": "首批知识复用端到端：A 补充后确认规则，独立任务 B 只写目标即可收到当前版本",
+          "expression": null,
+          "timeoutMs": 120000,
+          "kind": "static"
+        },
+        {
+          "line": 186,
+          "name": "首批回归：草稿恢复、窄屏主按钮、弱网保留输入与双击只提交一次",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 49,
+          "ms": 10000
+        },
+        {
+          "line": 191,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 178,
+          "kind": "sleep(setTimeout)",
+          "ms": 150,
+          "source": "await new Promise(resolve => setTimeout(resolve, 150))",
+          "loopAttempts": 21,
+          "poll": true,
+          "note": "retry archive while project_busy (<=3.15s)"
+        },
+        {
+          "line": 196,
+          "kind": "page.waitForTimeout",
+          "ms": 500,
+          "source": "await page.waitForTimeout(500)",
+          "note": "settle before closing dialog"
+        },
+        {
+          "line": 219,
+          "kind": "sleep(setTimeout)",
+          "ms": 350,
+          "source": "await new Promise(resolve => setTimeout(resolve, 350))",
+          "note": "artificial route delay for double-submit/weak network path (350ms)"
+        }
+      ],
+      "loopOrIterationLines": [
+        {
+          "line": 14,
+          "text": "while (!payload.includes('event: ready')) {"
+        },
+        {
+          "line": 174,
+          "text": "for (let attempt = 0; ; attempt++) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "fixed-wait",
+        "server-run-polling",
+        "route-mock"
+      ],
+      "isolation": {
+        "tempDir": "unique per test",
+        "serverPort": "FRONT_DAY_PORT=0",
+        "dataDir": "unique temp",
+        "browser": "fresh headless Chromium per test"
+      },
+      "parallelClass": "parallel-safe-long-waits",
+      "notes": "2 tests with 120s/60s timeouts; 16-attempt 250ms supplement poll; 21-attempt 150ms archive retry; 500ms fixed wait; 350ms route delay. Likely slow; duration-balanced scheduling recommended."
+    },
+    {
+      "file": "tests/browser/language.spec.ts",
+      "lines": 91,
+      "bytes": 5427,
+      "sha256": "2e394bf47f0198a2f36a30af2225ab653c94b3bbbd357aa0911d71c358acf6f7",
+      "staticRegistrations": 2,
+      "runtimeCases": 2,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        null,
+        null
+      ],
+      "maxTestTimeoutMs": null,
+      "testsWithoutExplicitTimeout": [
+        6,
+        57
+      ],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 6,
+          "name": "语言保存后生效，刷新后保留，恢复默认偏好后跟随中文浏览器",
+          "expression": null,
+          "timeoutMs": null,
+          "kind": "static"
+        },
+        {
+          "line": 57,
+          "name": "英文浏览器默认英文，手动选择优先，恢复后继续跟随",
+          "expression": null,
+          "timeoutMs": null,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 9,
+          "ms": 8000
+        },
+        {
+          "line": 60,
+          "ms": 10000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [
+        "route-mock"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": "2 tests, no explicit test timeout (Node runner default), locales via newPage; route mock on /api/preferences lines 73/80."
+    },
+    {
+      "file": "tests/browser/management-access.spec.ts",
+      "lines": 115,
+      "bytes": 6372,
+      "sha256": "f48e8289f7619576219f746bbb7f01b4de3a7afeedcd7b0b9dad4d494f8934ae",
+      "staticRegistrations": 3,
+      "runtimeCases": 3,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        null,
+        40000,
+        35000
+      ],
+      "maxTestTimeoutMs": 40000,
+      "testsWithoutExplicitTimeout": [
+        9
+      ],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 9,
+          "name": "管理会话一次配对，刷新和同一浏览器的新标签保持登录，旧码失效",
+          "expression": null,
+          "timeoutMs": null,
+          "kind": "static"
+        },
+        {
+          "line": 44,
+          "name": "管理空闲后原位确认，保留草稿与选区，续接同一次执行",
+          "expression": null,
+          "timeoutMs": 40000,
+          "kind": "static"
+        },
+        {
+          "line": 86,
+          "name": "凭证丢失在原页补码，保存只执行一次，其他标签页同步恢复",
+          "expression": null,
+          "timeoutMs": 35000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 14,
+          "ms": 8000
+        },
+        {
+          "line": 51,
+          "ms": 8000
+        },
+        {
+          "line": 91,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 11,
+          "text": "for (const [locale, width, name] of [['zh-CN', 360, '连接工作台'], ['en-US', 1280, 'Connect']] as const) {"
+        },
+        {
+          "line": 34,
+          "text": "for (const tab of [page, second]) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "multi-context-or-tabs",
+        "preload"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": "3 tests; first test no explicit timeout; uses explicit newContext with empty storageState to test pairing+tabs; same-context second tab intentional."
+    },
+    {
+      "file": "tests/browser/model-options.spec.ts",
+      "lines": 92,
+      "bytes": 5028,
+      "sha256": "15ac09f9adcf39cdd2bb67e074500da9a04d24d6425ccc6d5a12797facfd6c47",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        60000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 6,
+          "name": "配置弹窗获取模型，重置模型和强度，获取失败仍可手填",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 11,
+          "ms": 10000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 18,
+          "text": "for (const width of [1280, 420]) {"
+        }
+      ],
+      "envOverrides": [
+        "CODEX_HOME"
+      ],
+      "flags": [
+        "env-override",
+        "home-or-engine-home-override",
+        "route-mock"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/navigation.spec.ts",
+      "lines": 43,
+      "bytes": 2475,
+      "sha256": "8766874137f6764fbb6987dd69391203a4b7beffb2a219e98c47288be3ef6fca",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        null
+      ],
+      "maxTestTimeoutMs": null,
+      "testsWithoutExplicitTimeout": [
+        5
+      ],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 5,
+          "name": "工作区分组独立折叠，窄屏直接进入子页时显示当前入口",
+          "expression": null,
+          "timeoutMs": null,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 35,
+          "text": "for (const path of ['storage', 'prompts', 'about', 'projects']) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": "1 test, no explicit test timeout."
+    },
+    {
+      "file": "tests/browser/pipeline.spec.ts",
+      "lines": 827,
+      "bytes": 57273,
+      "sha256": "477465930a7120c245a4369976fc2cb3db982338079e692b57804bae9ec00e13",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        150000
+      ],
+      "maxTestTimeoutMs": 150000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "root",
+        "stage",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 11,
+          "name": "在项目和迭代中配置资料、启动任务并使用流水线",
+          "expression": null,
+          "timeoutMs": 150000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 43,
+          "ms": 10000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 187,
+          "text": "for (const state of healthStates) {"
+        },
+        {
+          "line": 253,
+          "text": "for (const type of ['需求', '设计', '模板', '参考', '接口', '规范', '测试', '验收']) {"
+        },
+        {
+          "line": 475,
+          "text": "for (const marker of ['保持现有接口契约', '活动沿用通用报名组件', '覆盖报名表单和结果页', '报名结果支持重试', '结果接口按照订单编号查询', '提炼接口字段', '活动素材文件夹', '最多重试三次']) {"
+        }
+      ],
+      "envOverrides": [
+        "CODEX_HOME",
+        "FRONT_DAY_FIXTURE_UNIQUE_CODEX_SESSIONS"
+      ],
+      "flags": [
+        "os-clipboard",
+        "download",
+        "local-http-server",
+        "env-override",
+        "home-or-engine-home-override",
+        "server-run-polling",
+        "route-mock"
+      ],
+      "isolation": {
+        "tempDir": "unique per test; downloadsPath under node_modules/.handoff-downloads-<mkdtemp> cleaned in t.after",
+        "serverPort": "FRONT_DAY_PORT=0; local protectedSource HTTP server listen(0)",
+        "dataDir": "unique temp",
+        "browser": "fresh headless Chromium per test with custom downloadsPath"
+      },
+      "parallelClass": "serial-group-conditional",
+      "notes": "Single 827-line test, timeout 150s; OS clipboard grantPermissions+readText (line 671-676); Playwright download (line 578-580); local HTTP source server; writes ready.flag into temp project; huge flow. Longest single-test straggler; prefer dedicated shard/early slot. Serialize OS clipboard relative to run-exec-meta.spec.ts if needed."
+    },
+    {
+      "file": "tests/browser/plans.spec.ts",
+      "lines": 311,
+      "bytes": 20010,
+      "sha256": "57e3d4c6b3e9651d9227919a4c66bc54056aae67b9087bbbdc5f2eb3ffc45115",
+      "staticRegistrations": 3,
+      "runtimeCases": 3,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        30000,
+        30000,
+        30000
+      ],
+      "maxTestTimeoutMs": 30000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 7,
+          "name": "月历保留日期标记和已有计划操作，隐藏新建入口",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        },
+        {
+          "line": 264,
+          "name": "顶部计划逾期数量使用醒目红色",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        },
+        {
+          "line": 286,
+          "name": "月历关联未排期任务沿用完成状态，改回未开始后任务概览同步",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 11,
+          "ms": 5000
+        },
+        {
+          "line": 268,
+          "ms": 8000
+        },
+        {
+          "line": 294,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 50,
+          "kind": "page.waitForTimeout",
+          "ms": 80,
+          "source": "await page.waitForTimeout(80)",
+          "note": "settle month transition"
+        },
+        {
+          "line": 64,
+          "kind": "page.waitForTimeout",
+          "ms": 80,
+          "source": "await page.waitForTimeout(80)",
+          "note": "settle month transition"
+        },
+        {
+          "line": 148,
+          "kind": "page.waitForTimeout",
+          "ms": 300,
+          "source": "await page.waitForTimeout(300)",
+          "note": "settle calendar interaction"
+        }
+      ],
+      "loopOrIterationLines": [
+        {
+          "line": 19,
+          "text": "for (const plan of ["
+        },
+        {
+          "line": 133,
+          "text": "for (const item of briefTones) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "fixed-wait",
+        "clock-fixed"
+      ],
+      "isolation": {
+        "tempDir": "unique per test",
+        "serverPort": "FRONT_DAY_PORT=0",
+        "dataDir": "unique temp",
+        "browser": "fresh headless Chromium per test"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": "Deterministic via page.clock.setFixedTime (lines 24,228,269); localStorage isolated per context; 3 fixed waits (80/80/300ms)."
+    },
+    {
+      "file": "tests/browser/preferences-view.spec.ts",
+      "lines": 83,
+      "bytes": 4784,
+      "sha256": "88b905ba734e3dadd0203aa63d9b0b8383b32428bf019bef5364e6fed0e6538d",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 5,
+          "name": "偏好设置页对齐默认字段与语言列、复选框独立分隔并使用浅色主题选中态",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 8,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 51,
+          "text": "for (const [width, expectedRows] of [[900, 2], [500, 4]] as const) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/progress.spec.ts",
+      "lines": 238,
+      "bytes": 15270,
+      "sha256": "9b1a3f692366240a7094ec8415c9d7d50e94f64025f095a0788a991b5782bc26",
+      "staticRegistrations": 4,
+      "runtimeCases": 4,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        60000,
+        60000,
+        60000,
+        60000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 8,
+          "name": "执行中的格式化回复直接在最终回复位置显示，结束后只更换标题",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 41,
+          "name": "执行中只有一条进度时也按执行进度时间线排版",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 68,
+          "name": "Cursor 进度仅折叠早期条目，保留完整下载和最终 Markdown",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 205,
+          "name": "敏感访问记录可展开核对过程，保留脱敏边界",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 18,
+          "ms": 8000
+        },
+        {
+          "line": 51,
+          "ms": 8000
+        },
+        {
+          "line": 80,
+          "ms": 8000
+        },
+        {
+          "line": 220,
+          "ms": 6000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 33,
+          "kind": "explicit-timeout-option",
+          "ms": 20000,
+          "source": "await title.filter({ hasText: '最终回复' }).waitFor({ timeout: 20000 })"
+        },
+        {
+          "line": 62,
+          "kind": "explicit-timeout-option",
+          "ms": 20000,
+          "source": "await page.locator('.agent-reply-title').filter({ hasText: '最终回复' }).waitFor({ timeout: 20000 })"
+        }
+      ],
+      "loopOrIterationLines": [
+        {
+          "line": 78,
+          "text": "for (const [width, locale, name] of [[1280, 'zh-CN', '执行过程'], [390, 'en', 'Execution']] as const) {"
+        },
+        {
+          "line": 139,
+          "text": "for (const title of ['.agent-progress-title', '.agent-reply-title']) {"
+        },
+        {
+          "line": 152,
+          "text": "for (const stamp of stamps) {"
+        },
+        {
+          "line": 225,
+          "text": "for (const width of [1280, 375]) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "synthetic-clipboard",
+        "download",
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/project-history-settings.spec.ts",
+      "lines": 64,
+      "bytes": 3465,
+      "sha256": "f948724f1901514f694590325aa6b358ca13dab14f684269b3d8103df56575ca",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        60000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 8,
+          "name": "项目历史：新旧默认值、厂商正文授权与降级后重新授权",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 20,
+          "ms": 12000
+        },
+        {
+          "line": 56,
+          "ms": 12000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 22,
+          "kind": "explicit-timeout-option",
+          "ms": 30000,
+          "source": "await page.goto(url, { timeout: 30_000 })"
+        }
+      ],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/projects.spec.ts",
+      "lines": 353,
+      "bytes": 23476,
+      "sha256": "f24b66dfa61f23a9de91c7734ad5d699c7e3b9515279889702b9e956e63689f1",
+      "staticRegistrations": 6,
+      "runtimeCases": 6,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000,
+        30000,
+        30000,
+        45000,
+        60000,
+        45000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 8,
+          "name": "项目页支持迭代激活归档，最近任务按会话归并并打开最新一轮",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 119,
+          "name": "项目页配置上下文共享后，新建任务自动沿用当前迭代",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        },
+        {
+          "line": 156,
+          "name": "项目详情目录路径带下划线并可点击在系统资源管理器中打开",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        },
+        {
+          "line": 202,
+          "name": "消息保存区分原消息和确认摘录，回执定位真实条目，重复保存不改原任务",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 252,
+          "name": "记忆保存响应丢失或超时时先核对真实条目，不重复写入",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 297,
+          "name": "不同来源同内容不冒认，双击只保存一次，权限变化保留编辑草稿",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 29,
+          "ms": 8000
+        },
+        {
+          "line": 125,
+          "ms": 8000
+        },
+        {
+          "line": 160,
+          "ms": 8000
+        },
+        {
+          "line": 211,
+          "ms": 8000
+        },
+        {
+          "line": 260,
+          "ms": 12000
+        },
+        {
+          "line": 306,
+          "ms": 10000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 271,
+          "kind": "sleep(setTimeout)",
+          "ms": 8600,
+          "source": "await new Promise(resolve => setTimeout(resolve, 8600))",
+          "note": "artificial route delay to simulate timeout path (8.6s)"
+        },
+        {
+          "line": 291,
+          "kind": "explicit-timeout-option",
+          "ms": 15000,
+          "source": "await dialog.waitFor({ state: 'hidden', timeout: 15_000 })"
+        },
+        {
+          "line": 311,
+          "kind": "sleep(setTimeout)",
+          "ms": 300,
+          "source": "await new Promise(resolve => setTimeout(resolve, 300))",
+          "note": "settle after double-click save before negative assertion"
+        },
+        {
+          "line": 344,
+          "kind": "sleep(setTimeout)",
+          "ms": 150,
+          "source": "await new Promise(resolve => setTimeout(resolve, 150))",
+          "loopAttempts": 21,
+          "poll": true,
+          "note": "retry archive while project_busy (<=3.15s)"
+        }
+      ],
+      "loopOrIterationLines": [
+        {
+          "line": 131,
+          "text": "for (const width of [1280, 390]) {"
+        },
+        {
+          "line": 340,
+          "text": "for (let attempt = 0; ; attempt++) {"
+        }
+      ],
+      "envOverrides": [
+        "HOME",
+        "USERPROFILE",
+        "CLAUDE_CONFIG_DIR"
+      ],
+      "flags": [
+        "fixed-wait",
+        "env-override",
+        "home-or-engine-home-override",
+        "server-run-polling",
+        "route-mock"
+      ],
+      "isolation": {
+        "tempDir": "unique per test",
+        "serverPort": "FRONT_DAY_PORT=0",
+        "dataDir": "unique temp",
+        "browser": "fresh headless Chromium per test; one test overrides HOME/USERPROFILE/CLAUDE_CONFIG_DIR to temp"
+      },
+      "parallelClass": "parallel-safe-long-waits",
+      "notes": "6 tests; 8600ms route delay (line 271), 300ms (311), 150ms retry loops; test at line 156 mocks open-directory endpoint (no OS explorer launch); test at line 119 isolates workspace MCP config via HOME override."
+    },
+    {
+      "file": "tests/browser/prompts-view.spec.ts",
+      "lines": 62,
+      "bytes": 3120,
+      "sha256": "3548404b0cb2f90c9f8e699b67b54dd00722303af63ca145722f3a745ab5ce9b",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 6,
+          "name": "提示词页收拢执行器选择、整合预览区并标明来源与保存范围",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 13,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/proposal.spec.ts",
+      "lines": 119,
+      "bytes": 7668,
+      "sha256": "ed3778e1b55b10535abdb9457dec1937888507fa1cb8e533c15892a448c106cd",
+      "staticRegistrations": 3,
+      "runtimeCases": 3,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000,
+        60000,
+        45000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 7,
+          "name": "普通回复不显示方案卡片，明确标记的方案保留实施主按钮和写入确认",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 55,
+          "name": "原生方案一次批准衔接实施，拒绝和已自行执行不重复追加，转写入单独排队",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 96,
+          "name": "排队消息先处理，核对原方案后才能从卡片继续实施",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 13,
+          "ms": 8000
+        },
+        {
+          "line": 61,
+          "ms": 8000
+        },
+        {
+          "line": 106,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 14,
+          "text": "for (const marked of [false, true]) {"
+        },
+        {
+          "line": 62,
+          "text": "for (const scenario of ['approve', 'reject', 'NATIVE_EXECUTES', 'write']) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/restricted-approval.spec.ts",
+      "lines": 36,
+      "bytes": 2522,
+      "sha256": "6b7c6ce9f0ce7741a5715d95a0953b3cce7a2f7b5ec9d9f233042c975a85b752",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 7,
+          "name": "受限资源审批卡把说明、同账户风险和单次操作整理在同一卡片内",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 19,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 31,
+          "text": "for (const width of [1280, 390]) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/retry-continue.spec.ts",
+      "lines": 57,
+      "bytes": 3239,
+      "sha256": "fd077cec4e08d48b8b5047bd21ba21daa5247ef8f00f7fb2abef65a9a3acc3e8",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 9,
+          "name": "可重试的执行错误可在重试弹窗选择继续重试",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 20,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 32,
+          "text": "for (const button of [retry, resume]) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/run-exec-meta.spec.ts",
+      "lines": 337,
+      "bytes": 20232,
+      "sha256": "0fbe2632640d3daa0776f849bbfa8204268c674f0585f87e95bf4fb4d6583fbd",
+      "staticRegistrations": 6,
+      "runtimeCases": 6,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000,
+        60000,
+        45000,
+        30000,
+        30000,
+        60000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 7,
+          "name": "关键网页读取失败后保留原始地址，执行成功仍提示核对资料",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 37,
+          "name": "执行栏长警告在临界宽度保持稳定，不来回伸缩",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 83,
+          "name": "任务执行栏拆出执行器与任务类型，悬停显示模型配置和类型说明",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 156,
+          "name": "思考摘要折叠时显示纯文本预览，展开后形成清晰卡片并避免重复摘要",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        },
+        {
+          "line": 219,
+          "name": "执行过程的最终回复标题右侧提供图标下载与复制操作",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        },
+        {
+          "line": 294,
+          "name": "未使用执行进度样式的 Agent 输出把下载和复制放在正文右上角",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 97,
+          "ms": 10000
+        },
+        {
+          "line": 167,
+          "ms": 8000
+        },
+        {
+          "line": 230,
+          "ms": 8000
+        },
+        {
+          "line": 307,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 30,
+          "kind": "explicit-timeout-option",
+          "ms": 8000,
+          "source": "await alert.waitFor({ timeout: 8000 })"
+        },
+        {
+          "line": 55,
+          "kind": "explicit-timeout-option",
+          "ms": 8000,
+          "source": "await page.locator('.run-exec-alert').waitFor({ timeout: 8000 })"
+        },
+        {
+          "line": 70,
+          "kind": "sleep(setTimeout)",
+          "ms": 40,
+          "source": "await new Promise(resolve => setTimeout(resolve, 40))",
+          "loopAttempts": 20,
+          "viewports": 6,
+          "note": "layout stability sampling 20x40ms per viewport inside page.evaluate (~4.8s total per test)"
+        }
+      ],
+      "loopOrIterationLines": [
+        {
+          "line": 26,
+          "text": "for (const [width, locale, name] of [[1280, 'zh-CN', '关键资料待核对'], [390, 'en', 'Check key materials']] as const) {"
+        },
+        {
+          "line": 56,
+          "text": "for (const width of [1760, 1680, 1672, 1600, 1280, 390] as const) {"
+        },
+        {
+          "line": 63,
+          "text": "for (let i = 0; i < 20; i++) {"
+        }
+      ],
+      "envOverrides": [
+        "CODEX_HOME",
+        "FRONT_DAY_FIXTURE_EFFORT"
+      ],
+      "flags": [
+        "os-clipboard",
+        "download",
+        "fixed-wait",
+        "preload",
+        "env-override",
+        "home-or-engine-home-override",
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test; default Playwright download dir per browser",
+        "serverPort": "FRONT_DAY_PORT=0",
+        "dataDir": "unique temp",
+        "browser": "fresh headless Chromium per test"
+      },
+      "parallelClass": "serial-group-conditional",
+      "notes": "6 tests; 2 tests use OS clipboard grantPermissions+readText (lines 231/250, 308/321) and Playwright downloads (246, 317). Serialize OS clipboard relative to pipeline.spec.ts if contention observed. Test at line 37 samples layout 20x40ms across 6 viewports (~4.8s in-page)."
+    },
+    {
+      "file": "tests/browser/skill-sources.spec.ts",
+      "lines": 188,
+      "bytes": 12111,
+      "sha256": "6a9c5a77ae7422ec9c50f738a203d98e28efda48c3d5c50c08cabd9500c0e425",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        60000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 14,
+          "name": "技能分组、目录管理与冲突提示",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 30,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 51,
+          "text": "for (const width of [size.width, 360]) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/skills.spec.ts",
+      "lines": 96,
+      "bytes": 6402,
+      "sha256": "f35441b3e0a0bd5b2c1c70e2e65b9475d09f53c0163e9de1056dc0457c221c8f",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        60000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 14,
+          "name": "技能页只读展示、预览、启停，输入框菜单发现并插入项目和用户技能",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 20,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/storage-view.spec.ts",
+      "lines": 67,
+      "bytes": 3773,
+      "sha256": "808076d20ea8d0b87b6b6885bdb02e4f73180922e1939e0dcad35b2ddd959b56",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 5,
+          "name": "存储页拆分备份卡片、移动分析按钮并突出清理项大小与禁用态",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 8,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/summary-settings.spec.ts",
+      "lines": 71,
+      "bytes": 3934,
+      "sha256": "0707ae6554c7c869c74ed56c2e4fd5e02462fcb8961d64a3c2355e87179dbe97",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 6,
+          "name": "自动总结弹窗精简云端说明、三列项目网格并收拢执行器与数字输入宽度",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 15,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 11,
+          "text": "for (const name of ['项目一', '项目二', '项目三', '项目四', '项目五', '项目六']) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/task-context.spec.ts",
+      "lines": 223,
+      "bytes": 15635,
+      "sha256": "67fda68948ffec9b3ecd5d7a1c9d32643d4a0ad4f2a043607a9ff2d362af440a",
+      "staticRegistrations": 3,
+      "runtimeCases": 3,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000,
+        35000,
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 11,
+          "name": "任务上下文弱化资料入口、压缩读取记录并区分记录折叠层级",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 141,
+          "name": "资料读取失败时突出失败次数，无关键资料缺口时不显示告警",
+          "expression": null,
+          "timeoutMs": 35000,
+          "kind": "static"
+        },
+        {
+          "line": 172,
+          "name": "验收依据按来源定位阶段尝试，回看证据不读取正文也不改写记录",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 40,
+          "ms": 8000
+        },
+        {
+          "line": 155,
+          "ms": 8000
+        },
+        {
+          "line": 195,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [
+        "local-http-server",
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/task-creation-ux.spec.ts",
+      "lines": 308,
+      "bytes": 18190,
+      "sha256": "229dfcaabf17fc370f002cdff4eea61ead3128ad05319ccb3162fae347be40a0",
+      "staticRegistrations": 3,
+      "runtimeCases": 3,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        60000,
+        60000,
+        60000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 16,
+          "name": "K22 启动前检查区分阻断与提示，提示不阻止启动，加载失败与清空保持布局和输入",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 120,
+          "name": "K22 预览加载、刷新失败、恢复与清空不覆盖手动填写和明确选择",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 228,
+          "name": "K22 认证在线资料保持按需读取，不自动预读或触发额外授权请求",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 29,
+          "ms": 8000
+        },
+        {
+          "line": 131,
+          "ms": 8000
+        },
+        {
+          "line": 253,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 276,
+          "kind": "page.waitForTimeout",
+          "ms": 200,
+          "source": "await page.waitForTimeout(200)",
+          "note": "negative assertion settle"
+        }
+      ],
+      "loopOrIterationLines": [
+        {
+          "line": 13,
+          "text": "for (const key of ['x', 'y', 'width', 'height'] as const) assert.ok(Math.abs(before[key] - after[key]) <= 1, `${key} moved ${before[key]} ->"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [
+        "local-http-server",
+        "fixed-wait",
+        "server-run-polling",
+        "route-mock"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/task-dialog.spec.ts",
+      "lines": 389,
+      "bytes": 28923,
+      "sha256": "e50ace9ac465bb7b2978bb12848e11fe398025427be17d54ac028fd007990f44",
+      "staticRegistrations": 8,
+      "runtimeCases": 8,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        30000,
+        45000,
+        45000,
+        60000,
+        45000,
+        45000,
+        35000,
+        35000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 6,
+          "name": "新建任务弹窗区分配置与诊断折叠条，并统计已填写内容",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        },
+        {
+          "line": 69,
+          "name": "任务入口常驻同账户进程风险提示，强隔离标记在能力缺失时阻止启动",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 107,
+          "name": "普通任务默认显示继承摘要，展开复用来源表，输入不触发预览，切换范围无残留",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 177,
+          "name": "从任务资料异常回到原要素编辑，取消不改草稿，保存后刷新范围并恢复焦点",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 252,
+          "name": "待开始任务在编辑弹窗提示保存后的资料变化，并取消或关闭时停止刷新",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 298,
+          "name": "资料差异请求乱序时保留最新作用域结果，旧响应不覆盖",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 341,
+          "name": "资料差异慢请求不被固定周期取消，慢结果可正常显示",
+          "expression": null,
+          "timeoutMs": 35000,
+          "kind": "static"
+        },
+        {
+          "line": 362,
+          "name": "资料差异请求失败后串行重试并恢复，关闭弹窗后不再请求",
+          "expression": null,
+          "timeoutMs": 35000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 12,
+          "ms": 8000
+        },
+        {
+          "line": 74,
+          "ms": 8000
+        },
+        {
+          "line": 98,
+          "ms": 8000
+        },
+        {
+          "line": 121,
+          "ms": 8000
+        },
+        {
+          "line": 187,
+          "ms": 8000
+        },
+        {
+          "line": 261,
+          "ms": 10000
+        },
+        {
+          "line": 309,
+          "ms": 10000
+        },
+        {
+          "line": 348,
+          "ms": 15000
+        },
+        {
+          "line": 368,
+          "ms": 15000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 139,
+          "kind": "page.waitForTimeout",
+          "ms": 300,
+          "source": "await page.waitForTimeout(300)",
+          "note": "settle before negative request assertion"
+        },
+        {
+          "line": 292,
+          "kind": "page.waitForTimeout",
+          "ms": 5600,
+          "source": "await page.waitForTimeout(5600)",
+          "note": "negative assertion after dialog close (5.6s > poll interval)"
+        },
+        {
+          "line": 333,
+          "kind": "explicit-timeout-option",
+          "ms": 9000,
+          "source": "await summary.locator(':scope > summary').filter({ hasText: /保存后资料有变化 2 项/ }).waitFor({ timeout: 9_000 })"
+        },
+        {
+          "line": 336,
+          "kind": "page.waitForTimeout",
+          "ms": 200,
+          "source": "await page.waitForTimeout(200)",
+          "note": "settle after releasing held response"
+        },
+        {
+          "line": 353,
+          "kind": "sleep(setTimeout)",
+          "ms": 5800,
+          "source": "await new Promise(resolve => setTimeout(resolve, 5_800))",
+          "note": "artificial route delay to simulate slow context-difference response (5.8s)"
+        },
+        {
+          "line": 359,
+          "kind": "explicit-timeout-option",
+          "ms": 10000,
+          "source": "await summary.locator(':scope > summary').filter({ hasText: /保存后资料有变化 1 项/ }).waitFor({ timeout: 10_000 })"
+        },
+        {
+          "line": 383,
+          "kind": "explicit-timeout-option",
+          "ms": 9000,
+          "source": "await summary.locator(':scope > summary').filter({ hasText: /保存后资料有变化 1 项/ }).waitFor({ timeout: 9_000 })"
+        },
+        {
+          "line": 387,
+          "kind": "page.waitForTimeout",
+          "ms": 1200,
+          "source": "await page.waitForTimeout(1200)",
+          "note": "negative assertion after close (1.2s)"
+        }
+      ],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [
+        "fixed-wait",
+        "route-mock"
+      ],
+      "isolation": {
+        "tempDir": "unique per test",
+        "serverPort": "FRONT_DAY_PORT=0",
+        "dataDir": "unique temp",
+        "browser": "fresh headless Chromium per test"
+      },
+      "parallelClass": "parallel-safe-long-waits",
+      "notes": "8 tests; long fixed waits 5600ms (line 292), 5800ms route delay (line 353), 1200ms (387), 300ms/200ms; schedule by duration."
+    },
+    {
+      "file": "tests/browser/task-history.spec.ts",
+      "lines": 278,
+      "bytes": 16677,
+      "sha256": "12c36940c642c8c226746b98f1ffb8eb193231a5f2531442db8cc39c681380d8",
+      "staticRegistrations": 2,
+      "runtimeCases": 2,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        30000,
+        30000
+      ],
+      "maxTestTimeoutMs": 30000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 10,
+          "name": "任务记录分组显示项目图标并可打开项目或迭代",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        },
+        {
+          "line": 56,
+          "name": "任务类型和排期状态使用分层文字颜色，并同步到项目排期显示",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 23,
+          "ms": 8000
+        },
+        {
+          "line": 91,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 105,
+          "text": "for (const [title, status, label] of taskRows) {"
+        },
+        {
+          "line": 141,
+          "text": "for (const selector of ['thead th.history-type', 'thead th.history-status', 'thead th.history-execution']) {"
+        },
+        {
+          "line": 144,
+          "text": "for (const selector of ['thead th.history-session', 'thead th.history-activity']) {"
+        },
+        {
+          "line": 198,
+          "text": "for (const selector of ['.history-type', '.history-status', '.history-execution']) {"
+        },
+        {
+          "line": 201,
+          "text": "for (const selector of ['.history-session', '.history-activity']) {"
+        }
+      ],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test",
+        "serverPort": "FRONT_DAY_PORT=0",
+        "dataDir": "unique temp",
+        "browser": "fresh headless Chromium per test"
+      },
+      "parallelClass": "parallel-safe-time-sensitive",
+      "notes": "Uses real local date (localPlanDate(new Date())) for deadlines; avoid crossing midnight in baseline comparisons; not a shared-resource hazard."
+    },
+    {
+      "file": "tests/browser/task-notifications.spec.ts",
+      "lines": 244,
+      "bytes": 13409,
+      "sha256": "450eb545accbcc189960ae98f31f0dea2b4720ab49a24b1b5f73429e06b39751",
+      "staticRegistrations": 6,
+      "runtimeCases": 6,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000,
+        30000,
+        30000,
+        60000,
+        60000,
+        60000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 34,
+          "name": "任务通知弹窗不分组，未读优先、单条已读与全部标为已读",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 79,
+          "name": "旧版已读时间点迁移为逐条已读状态",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        },
+        {
+          "line": 100,
+          "name": "待处理通知在全部标为已读后仍保留在列表和铃铛计数中",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        },
+        {
+          "line": 143,
+          "name": "默认浏览器测试静默：无主动弹出提醒，铃铛、列表与未读保持可用，超过回退时间仍不发送",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 177,
+          "name": "显式 undefined 通知配置仍静默：保留铃铛与未读，超过回退时间无弹出且无桌面调用",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 214,
+          "name": "通知专项模拟投递：前台页面收到弹出提醒，确认后不写入桌面记录",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 28,
+          "ms": 8000
+        },
+        {
+          "line": 111,
+          "ms": 8000
+        },
+        {
+          "line": 154,
+          "ms": 8000
+        },
+        {
+          "line": 191,
+          "ms": 8000
+        },
+        {
+          "line": 225,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 165,
+          "kind": "page.waitForTimeout",
+          "ms": 2400,
+          "source": "await page.waitForTimeout(2400)",
+          "note": "silent mode: exceed fallback window and assert no toast/desktop call"
+        },
+        {
+          "line": 202,
+          "kind": "page.waitForTimeout",
+          "ms": 2600,
+          "source": "await page.waitForTimeout(2600)",
+          "note": "explicit undefined silent: exceed fallback window"
+        },
+        {
+          "line": 240,
+          "kind": "page.waitForTimeout",
+          "ms": 2300,
+          "source": "await page.waitForTimeout(2300)",
+          "note": "record mode: wait beyond fallback window to assert no desktop write"
+        }
+      ],
+      "loopOrIterationLines": [],
+      "envOverrides": [
+        "OCTODAY_TEST_DESKTOP_LOG",
+        "OCTODAY_TEST_NOTIFICATIONS"
+      ],
+      "flags": [
+        "notification-config",
+        "notification-record-mode",
+        "desktop-probe-preload",
+        "fixed-wait",
+        "preload",
+        "env-override",
+        "server-run-polling"
+      ],
+      "isolation": {
+        "tempDir": "unique per test",
+        "serverPort": "FRONT_DAY_PORT=0",
+        "dataDir": "unique temp",
+        "browser": "fresh headless Chromium per test",
+        "notifications": "silent default; record only explicit; desktop-notification-probe preload logs/intercepts"
+      },
+      "parallelClass": "parallel-safe-caution",
+      "notes": "N01: support defaults silent and clears/validates notification env. 3 tests use 2.3-2.6s fixed waits. Record-mode test (line 214) asserts browser presence active=true (foreground path) - verify headless foreground behavior under concurrency. No real OS notifications expected."
+    },
+    {
+      "file": "tests/browser/tasks.spec.ts",
+      "lines": 437,
+      "bytes": 29671,
+      "sha256": "88b0c6a2a23fb15b9fa77342c159d18a48a3c7b532a39de7063cbe5609b8d699",
+      "staticRegistrations": 7,
+      "runtimeCases": 7,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        30000,
+        60000,
+        60000,
+        30000,
+        45000,
+        40000,
+        45000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness",
+        "stage",
+        "waitForRun"
+      ],
+      "registrations": [
+        {
+          "line": 8,
+          "name": "任务文字回复保留草稿并支持重试，执行中可以发送引导指令",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        },
+        {
+          "line": 95,
+          "name": "保存和编辑任务提示词后启动",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 235,
+          "name": "已停止任务保留继续修改并可用新的输入续接会话",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 269,
+          "name": "新建项目任务的交付快捷选项与迭代排期一致地填入开始日期",
+          "expression": null,
+          "timeoutMs": 30000,
+          "kind": "static"
+        },
+        {
+          "line": 304,
+          "name": "验收纠正失败保留编辑，保存后显示候选去向，改为通过不改写原记录",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 354,
+          "name": "验收纠正回执在关联查询失败时不丢失，并在失败后恢复查询",
+          "expression": null,
+          "timeoutMs": 40000,
+          "kind": "static"
+        },
+        {
+          "line": 391,
+          "name": "旧关联查询不覆盖较新的本地回执，多个验收项与切换任务互不串扰",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 21,
+          "ms": 5000
+        },
+        {
+          "line": 102,
+          "ms": 10000
+        },
+        {
+          "line": 245,
+          "ms": 8000
+        },
+        {
+          "line": 275,
+          "ms": 8000
+        },
+        {
+          "line": 313,
+          "ms": 8000
+        },
+        {
+          "line": 363,
+          "ms": 10000
+        },
+        {
+          "line": 402,
+          "ms": 10000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [
+        {
+          "line": 380,
+          "kind": "page.waitForTimeout",
+          "ms": 700,
+          "source": "await page.waitForTimeout(700)",
+          "note": "negative assertion settle"
+        },
+        {
+          "line": 383,
+          "kind": "page.waitForTimeout",
+          "ms": 4800,
+          "source": "await page.waitForTimeout(4800)",
+          "note": "negative assertion after review failure (4.8s)"
+        },
+        {
+          "line": 431,
+          "kind": "page.waitForTimeout",
+          "ms": 300,
+          "source": "await page.waitForTimeout(300)",
+          "note": "settle before review failure response"
+        }
+      ],
+      "loopOrIterationLines": [
+        {
+          "line": 151,
+          "text": "for (let i = 0; i < 3; i++) await editGoal.press('ArrowLeft')"
+        },
+        {
+          "line": 197,
+          "text": "for (const name of ['编辑任务', '编辑上下文', '编辑提示词', '优化提示词']) {"
+        }
+      ],
+      "envOverrides": [
+        "CODEX_HOME"
+      ],
+      "flags": [
+        "synthetic-clipboard",
+        "fixed-wait",
+        "clock-fixed",
+        "preload",
+        "env-override",
+        "home-or-engine-home-override",
+        "server-run-polling",
+        "route-mock"
+      ],
+      "isolation": {
+        "tempDir": "unique per test",
+        "serverPort": "FRONT_DAY_PORT=0",
+        "dataDir": "unique temp",
+        "browser": "fresh headless Chromium per test; CODEX_HOME=temp"
+      },
+      "parallelClass": "parallel-safe-long-waits",
+      "notes": "7 tests; fixed waits 4800ms (383), 700ms (380), 300ms (431); synthetic ClipboardEvent paste (no OS clipboard); page.clock fixed time for delivery date test."
+    },
+    {
+      "file": "tests/browser/templates-view.spec.ts",
+      "lines": 91,
+      "bytes": 5045,
+      "sha256": "a9472b1379e3bf395ae001b12e64acca61085bc611232cf698b67625d5f39260",
+      "staticRegistrations": 2,
+      "runtimeCases": 2,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000,
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 5,
+          "name": "流水线模板卡片双列展示、阶段图标区分模式并突出人工放行",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        },
+        {
+          "line": 44,
+          "name": "点击阶段节点卡片直接定位并编辑对应节点",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 8,
+          "ms": 8000
+        },
+        {
+          "line": 53,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": null
+    },
+    {
+      "file": "tests/browser/todos.spec.ts",
+      "lines": 75,
+      "bytes": 4913,
+      "sha256": "1202ff7cf406bb280c50a3df3054417ea1057c5fb09ef39e80c9505dff8b1cec",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        null
+      ],
+      "maxTestTimeoutMs": null,
+      "testsWithoutExplicitTimeout": [
+        5
+      ],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 5,
+          "name": "独立 Todo 页面显示文档待办并新增手工待办",
+          "expression": null,
+          "timeoutMs": null,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 8,
+          "ms": 8000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [],
+      "flags": [],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": "1 test, no explicit test timeout; reads repo docs todo list via temp server data; reload checks persistence."
+    },
+    {
+      "file": "tests/browser/web-login-browser.spec.ts",
+      "lines": 68,
+      "bytes": 4271,
+      "sha256": "946f11bc9918cc5eea5c2bfd23070bf90d74363cfc4f2d137e35320670b4479c",
+      "staticRegistrations": 2,
+      "runtimeCases": 2,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        60000,
+        45000
+      ],
+      "maxTestTimeoutMs": 60000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 6,
+          "name": "浏览器登录账户在合成准入下可配置受限规则，桌面与窄屏稳定",
+          "expression": null,
+          "timeoutMs": 60000,
+          "kind": "static"
+        },
+        {
+          "line": 56,
+          "name": "默认实例显示本机浏览器发现结果但禁用浏览器登录选项",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 12,
+          "ms": 8000
+        },
+        {
+          "line": 59,
+          "ms": 6000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [
+        {
+          "line": 32,
+          "text": "for (const width of [1280, 390]) {"
+        },
+        {
+          "line": 34,
+          "text": "for (const name of ['账号输入框 name（可选）', '正文区域选择器（可选）', '密码']) {"
+        }
+      ],
+      "envOverrides": [
+        "OCTODAY_BROWSER_LOGIN",
+        "OCTODAY_WEB_LOGIN_VERIFY_TIMEOUT_MS"
+      ],
+      "flags": [
+        "preload",
+        "env-override"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": "Synthetic browser-login env (OCTODAY_BROWSER_LOGIN=synthetic, short timeout); no real browser login or network."
+    },
+    {
+      "file": "tests/browser/workspace-usage.spec.ts",
+      "lines": 74,
+      "bytes": 5225,
+      "sha256": "af876d3f6e59392591ba766d70a38e20942339be11c1869835bf42b63e8fd662",
+      "staticRegistrations": 1,
+      "runtimeCases": 1,
+      "registrationStyle": "static",
+      "testTimeoutsMs": [
+        45000
+      ],
+      "maxTestTimeoutMs": 45000,
+      "testsWithoutExplicitTimeout": [],
+      "usesBrowserHarness": true,
+      "supportImports": [
+        "browserHarness"
+      ],
+      "registrations": [
+        {
+          "line": 10,
+          "name": "MCP 使用情况、调用记录和共享诊断在桌面与窄屏下显示稳定",
+          "expression": null,
+          "timeoutMs": 45000,
+          "kind": "static"
+        }
+      ],
+      "defaultTimeouts": [
+        {
+          "line": 30,
+          "ms": 10000
+        },
+        {
+          "line": 59,
+          "ms": 10000
+        }
+      ],
+      "explicitWaitsAndTimeouts": [],
+      "loopOrIterationLines": [],
+      "envOverrides": [
+        "USERPROFILE",
+        "HOME",
+        "CLAUDE_CONFIG_DIR"
+      ],
+      "flags": [
+        "env-override",
+        "home-or-engine-home-override"
+      ],
+      "isolation": {
+        "tempDir": "unique per test (harness mkdtemp)",
+        "serverPort": "FRONT_DAY_PORT=0 (ephemeral)",
+        "dataDir": "unique temp (FRONT_DAY_DATA_DIR)",
+        "browser": "fresh headless Chromium per test via browserHarness"
+      },
+      "parallelClass": "parallel-safe",
+      "notes": "Overrides USERPROFILE/HOME/CLAUDE_CONFIG_DIR to temp; mocks MCP client over local server token; no real user config."
+    }
+  ],
+  "dynamicRegistrations": [
+    {
+      "file": "tests/browser/execution-observation.spec.ts",
+      "kind": "for-of loop wrapping test()",
+      "loopLine": 75,
+      "loopExpression": "for (const provider of ['cursor', 'codex'] as const) {",
+      "registrationLine": 76,
+      "registrationExpression": "test(provider + ' 跨页主动提示与用户纠偏', { timeout: 45000 }, async t => { ... })",
+      "registeredCases": [
+        "cursor 跨页主动提示与用户纠偏",
+        "codex 跨页主动提示与用户纠偏"
+      ],
+      "timeoutMsPerCase": 45000,
+      "loopBodyLines": [
+        75,
+        141
+      ],
+      "fileRuntimeCases": 3,
+      "fileStaticTestLines": 2,
+      "extraCasesBeyondStaticLines": 1,
+      "note": "Simple text/regex counting of test( lines sees 2 in this file but runtime suite has 3 cases; loop driver values are cursor and codex. Also the loop case sets CODEX_HOME=dir while the static case only uses cursor. Runtime event-name coverage (not regex counts) is required for equivalence checks.",
+      "otherDynamicPatternsChecked": [
+        "describe/suite: none across 50 files",
+        "t.test subtests: none",
+        "test.skip/only/todo: none",
+        "conditional test registration: none found",
+        "template-literal test names: none",
+        "helper functions registering tests: none beyond loop above"
+      ]
+    }
+  ],
+  "sharedResourceRisks": [
+    {
+      "id": "SR-01-port-probe-rebind",
+      "category": "fixed/dynamic port",
+      "files": [
+        "tests/browser/collaboration.spec.ts",
+        "tests/browser/collaboration-knowledge.spec.ts"
+      ],
+      "lines": [
+        "collaboration.spec.ts:12-18,421-427,470-474,580-586",
+        "collaboration-knowledge.spec.ts:19,110"
+      ],
+      "detail": "Tests pick an ephemeral 127.0.0.1 port with listen(0), close the probe socket, then ask the collaboration HTTPS server to bind that exact port (TOCTOU). Under parallel file runs another process/shard can claim the port in between, causing rare bind failures.",
+      "severity": "medium",
+      "mitigationPresent": "Ephemeral port avoids collisions with user services; no retry on bind.",
+      "recommendation": "Keep both collaboration files in the same shard / serial group relative to each other; validate under concurrency N=2 and 3 before allowing parallel."
+    },
+    {
+      "id": "SR-02-os-clipboard",
+      "category": "clipboard",
+      "files": [
+        "tests/browser/pipeline.spec.ts",
+        "tests/browser/run-exec-meta.spec.ts"
+      ],
+      "lines": [
+        "pipeline.spec.ts:671,676",
+        "run-exec-meta.spec.ts:231,250,308,321"
+      ],
+      "detail": "Three tests call grantPermissions(clipboard-read/clipboard-write) and read navigator.clipboard text after clicking copy. Clipboard is OS-global on Windows; concurrent browser processes from different files could interleave writes/reads.",
+      "severity": "medium",
+      "mitigationPresent": "Each test has its own headless Chromium process/context; reads happen immediately after click; progress.spec stubs navigator.clipboard instead of OS clipboard, and synthetic ClipboardEvents in other specs do not touch OS clipboard.",
+      "recommendation": "Prefer serializing pipeline.spec.ts and run-exec-meta.spec.ts relative to each other (same shard sequential or serial group); confirm multi-round stability under chosen strategy."
+    },
+    {
+      "id": "SR-03-downloads",
+      "category": "download directory",
+      "files": [
+        "tests/browser/pipeline.spec.ts",
+        "tests/browser/run-exec-meta.spec.ts",
+        "tests/browser/progress.spec.ts"
+      ],
+      "lines": [
+        "pipeline.spec.ts:13-17,578-580",
+        "run-exec-meta.spec.ts:246-247,317-318",
+        "progress.spec.ts:158-163"
+      ],
+      "detail": "pipeline uses a unique mkdtemp under repo node_modules/.handoff-downloads- (workaround for Windows long temp path) and cleans it in t.after; run-exec-meta/progress rely on per-browser default Playwright download dir; each browser is fresh per test.",
+      "severity": "low",
+      "mitigationPresent": "Unique directory per harness/browser plus t.after cleanup; no shared fixed download dir.",
+      "recommendation": "Safe in parallel; verify no leftover node_modules/.handoff-downloads-* after failed/killed runs."
+    },
+    {
+      "id": "SR-04-home-and-engine-config",
+      "category": "user home / engine config directories",
+      "files": [
+        "all (via tests/support.ts)",
+        "tests/browser/projects.spec.ts",
+        "tests/browser/workspace-usage.spec.ts"
+      ],
+      "lines": [
+        "tests/support.ts:33-66",
+        "projects.spec.ts:120",
+        "workspace-usage.spec.ts:12"
+      ],
+      "detail": "serve() always isolates FRONT_DAY_DATA_DIR, FRONT_DAY_PREFERENCES_FILE, FRONT_DAY_PORT=0, OCTODAY_SKILLS_HOME (unless caller sets HOME/USERPROFILE/OCTODAY_SKILLS_HOME), CLAUDE_CODE_EXECUTABLE (missing path) and prepends temp wrappers to PATH. It does NOT clear HOME/USERPROFILE/engine config vars by default; tests touching workspace MCP auto-setup or Codex/Claude config override HOME/USERPROFILE/CLAUDE_CONFIG_DIR/CODEX_HOME explicitly. Parent env FRONT_DAY_FIXTURE_* / CODEX_HOME / CLAUDE_* / CURSOR_* / OCTODAY_* other than notification keys is inherited.",
+      "severity": "low-medium",
+      "mitigationPresent": "Wrappers/fixtures for engines, temp data/preferences/skills, home overrides in workspace-usage and projects context-sharing test, notification env sanitized.",
+      "recommendation": "Run benchmark with a clean, fixed env; audit both directory trees before/after runs for stray .cursor/.codex/.claude writes; keep HOME overrides for any new workspace-sharing test."
+    },
+    {
+      "id": "SR-05-notifications-N01",
+      "category": "system notifications",
+      "files": [
+        "tests/browser/task-notifications.spec.ts",
+        "all (via tests/support.ts)"
+      ],
+      "lines": [
+        "tests/support.ts:35-66",
+        "task-notifications.spec.ts:143-244"
+      ],
+      "detail": "N01 enforced in tests/support.ts: omitted or explicit undefined OCTODAY_TEST_NOTIFICATIONS resolves to silent; invalid values throw before spawn; parent notification keys are deleted and rewritten; default silent sets OCTODAY_DISABLE_COLLAB_NOTICES=1 and writes no desktop calls. task-notifications uses preload desktop-notification-probe to intercept/log desktop commands and asserts no notification log or desktop log; one record-mode test simulates in-page toast only.",
+      "severity": "low",
+      "mitigationPresent": "Validated in support.ts; preload probe intercepts OS desktop paths; silent by default for every browser test.",
+      "recommendation": "Preserve N01 behavior during any scheduler/reporting change; independent reviewer must confirm no silent-mode bypass and no real OS notification in record/real paths."
+    },
+    {
+      "id": "SR-06-browser-context-and-focus",
+      "category": "browser session / focus / visibility",
+      "files": [
+        "all"
+      ],
+      "lines": [
+        "tests/support.ts:111-152",
+        "task-notifications.spec.ts:214-244"
+      ],
+      "detail": "Each test launches a fresh headless Chromium with no persistent profile; browser.newPage/newContext patched to attach that test server cookie via storageState. No test reuses a user browser/login state. Headless pages are foreground/visible; record-mode notification test asserts POST active=true. Keyboard/mouse actions are page-scoped. No test checks OS window focus.",
+      "severity": "low",
+      "mitigationPresent": "Fresh browser per test, per-test cookie, per-test contexts/tabs where needed (management-access intentionally shares a context within a test).",
+      "recommendation": "Do not reuse browser processes across tests without proving context/cookie/cache/permission/localStorage/login/logout isolation and close recovery (T01-D). Monitor active=true foreground assertion under concurrency."
+    },
+    {
+      "id": "SR-07-http-servers-and-routes",
+      "category": "local HTTP servers / route mocks",
+      "files": [
+        "tests/browser/pipeline.spec.ts",
+        "tests/browser/task-context.spec.ts",
+        "tests/browser/task-creation-ux.spec.ts"
+      ],
+      "lines": [
+        "pipeline.spec.ts:19-26",
+        "task-context.spec.ts:13-19,174-177",
+        "task-creation-ux.spec.ts:231-238"
+      ],
+      "detail": "Local HTTP fixture servers bind 127.0.0.1 port 0 and stay open until t.after; page.route mocks intercept in-browser requests only. No external network/service is required (external URLs in accounts/collab text are data-only or example.invalid).",
+      "severity": "low",
+      "mitigationPresent": "Ephemeral bind + per-test cleanup; mocks scoped to page.",
+      "recommendation": "Safe in parallel; ensure fixture servers are closed even on failure (t.after present)."
+    },
+    {
+      "id": "SR-08-shared-state-and-artifacts",
+      "category": "cross-file shared state / filesystem writes",
+      "files": [
+        "all"
+      ],
+      "lines": [
+        "tests/support.ts:14-30,57-58",
+        "pipeline.spec.ts:13,32-33,56,681-682"
+      ],
+      "detail": "All project/data/preference/skills dirs are created under a unique mkdtemp per test and removed in t.after. Wrapper scripts, project files, flags, opened-urls, desktop logs, SQLite DB all live under that temp dir. Only repo-adjacent write is pipeline downloadsPath node_modules/.handoff-downloads-<random> (cleaned). Browser downloads default to Playwright temp. No cross-file shared mutable state found in specs.",
+      "severity": "low",
+      "mitigationPresent": "mkdtemp per test + recursive cleanup with maxRetries; unique downloads dir.",
+      "recommendation": "Re-verify cleanup after killed shards; scheduler must not set a shared temp/data/download dir across shards."
+    },
+    {
+      "id": "SR-09-resource-contention-and-parallel-budget",
+      "category": "CPU/memory/process budget",
+      "files": [
+        "all"
+      ],
+      "lines": [
+        "tests/support.ts:111-152"
+      ],
+      "detail": "Every runtime case launches one Node OctoDay server plus one Chromium process (plus fixture child processes per run). With 116 runtime cases, concurrency N files means up to N concurrent servers + N Chromium instances (one test at a time per file by default). Machine has 4 physical/8 logical CPUs and ~32GiB RAM.",
+      "severity": "high-for-timing",
+      "mitigationPresent": "Per-file tests run sequentially by Node default; no global browser sharing.",
+      "recommendation": "Cap total concurrent browser tests to 2 initially, test 3 if resource stable; never run multiple Agents/full suites simultaneously; never double-layer (shard process concurrency × Node concurrency)."
+    },
+    {
+      "id": "SR-10-time-dependent-tests",
+      "category": "wall-clock date",
+      "files": [
+        "tests/browser/task-history.spec.ts",
+        "tests/browser/plans.spec.ts",
+        "tests/browser/tasks.spec.ts"
+      ],
+      "lines": [
+        "task-history.spec.ts:60-74",
+        "plans.spec.ts:24,228,269",
+        "tasks.spec.ts:276"
+      ],
+      "detail": "task-history derives today via localPlanDate(new Date()); plans/tasks use page.clock.setFixedTime. Parallelism does not change this, but midnight/month boundary could change expected values across baseline/candidate rounds.",
+      "severity": "low",
+      "mitigationPresent": "Clock fixed in plans and tasks; task-history uses real local date.",
+      "recommendation": "Run comparison rounds within same calendar day or record date; not a serial constraint."
+    }
+  ],
+  "serialCandidates": [
+    {
+      "group": "collaboration-port-probe",
+      "files": [
+        "tests/browser/collaboration.spec.ts",
+        "tests/browser/collaboration-knowledge.spec.ts"
+      ],
+      "reason": "listen(0) probe-close-rebind port race; two files running concurrently raise chance of bind conflict; HTTPS multi-context tests also longer.",
+      "handling": "Keep both files in one shard or sequential serial group; never run them in two concurrent shards until proven stable across rounds.",
+      "strictSerialRequired": false
+    },
+    {
+      "group": "os-clipboard-and-download",
+      "files": [
+        "tests/browser/pipeline.spec.ts",
+        "tests/browser/run-exec-meta.spec.ts"
+      ],
+      "reason": "OS-global clipboard writes/reads via grantPermissions and navigator.clipboard.readText; pipeline also uses node_modules downloads dir and is longest single test.",
+      "handling": "Serialize relative to each other (same shard sequential, or fixed serial group); pipeline should start early in duration-balanced schedule to reduce straggler tail.",
+      "strictSerialRequired": false
+    },
+    {
+      "group": "notification-foreground-record",
+      "files": [
+        "tests/browser/task-notifications.spec.ts"
+      ],
+      "reason": "Record-mode test asserts browser presence active=true and relies on silent/record + preload probe; verify no cross-browser visibility interaction under parallel headless runs.",
+      "handling": "Parallel-capable in principle; keep probe preload and silent defaults; review first if parallel shows active/presence flake.",
+      "strictSerialRequired": false
+    },
+    {
+      "group": "browser-process-reuse (hypothetical)",
+      "files": [],
+      "reason": "No reuse is currently implemented. Any future reuse must prove isolated Context/cookies/cache/permissions/localStorage/login and logout cleanup per test.",
+      "handling": "Remain serial or do not reuse until full isolation proof under T01-D.",
+      "strictSerialRequired": true
+    }
+  ],
+  "fixedWaits": [
+    {
+      "file": "tests/browser/collaboration.spec.ts",
+      "line": 341,
+      "kind": "page.waitForTimeout",
+      "ms": 200,
+      "source": "await owner.waitForTimeout(200)",
+      "loopAttempts": null,
+      "note": "settle before reading computed colors"
+    },
+    {
+      "file": "tests/browser/collaboration.spec.ts",
+      "line": 532,
+      "kind": "page.waitForTimeout",
+      "ms": 200,
+      "source": "await page.waitForTimeout(200)",
+      "loopAttempts": null,
+      "note": "settle after status reload"
+    },
+    {
+      "file": "tests/browser/collaboration.spec.ts",
+      "line": 542,
+      "kind": "page.waitForTimeout",
+      "ms": 200,
+      "source": "await page.waitForTimeout(200)",
+      "loopAttempts": null,
+      "note": "settle after status reload"
+    },
+    {
+      "file": "tests/browser/collaboration.spec.ts",
+      "line": 551,
+      "kind": "page.waitForTimeout",
+      "ms": 200,
+      "source": "await page.waitForTimeout(200)",
+      "loopAttempts": null,
+      "note": "settle after status reload"
+    },
+    {
+      "file": "tests/browser/execution-observation.spec.ts",
+      "line": 23,
+      "kind": "sleep(setTimeout)",
+      "ms": 80,
+      "source": "await new Promise(resolve => setTimeout(resolve, 80))",
+      "loopAttempts": 50,
+      "note": "poll execution-observation snapshot until review appears (<=4s if immediate)"
+    },
+    {
+      "file": "tests/browser/experiences.spec.ts",
+      "line": 110,
+      "kind": "page.waitForTimeout",
+      "ms": 250,
+      "source": "await page.waitForTimeout(250) // 等弹窗入场缩放动画结束再测宽度",
+      "loopAttempts": null,
+      "note": "wait for modal scale animation"
+    },
+    {
+      "file": "tests/browser/experiences.spec.ts",
+      "line": 140,
+      "kind": "explicit-timeout-option",
+      "ms": 4500,
+      "source": "await checkButton.getByText('检测', { exact: true }).waitFor({ timeout: 4_500 })",
+      "loopAttempts": null,
+      "note": null
+    },
+    {
+      "file": "tests/browser/experiences.spec.ts",
+      "line": 147,
+      "kind": "explicit-timeout-option",
+      "ms": 4500,
+      "source": "await checkButton.getByText('检测', { exact: true }).waitFor({ timeout: 4_500 })",
+      "loopAttempts": null,
+      "note": null
+    },
+    {
+      "file": "tests/browser/knowledge-maintenance-fifth.spec.ts",
+      "line": 54,
+      "kind": "sleep(setTimeout)",
+      "ms": 250,
+      "source": "await new Promise(resolve => setTimeout(resolve, 250))",
+      "loopAttempts": 12,
+      "note": "retry followup until fixture turn accepts (<=3s)"
+    },
+    {
+      "file": "tests/browser/knowledge-reuse-flow.spec.ts",
+      "line": 25,
+      "kind": "sleep(setTimeout)",
+      "ms": 250,
+      "source": "await new Promise(resolve => setTimeout(resolve, 250))",
+      "loopAttempts": 8,
+      "note": "retry followup until fixture turn accepts (<=2s)"
+    },
+    {
+      "file": "tests/browser/knowledge-reuse-wrapup.spec.ts",
+      "line": 34,
+      "kind": "sleep(setTimeout)",
+      "ms": 250,
+      "source": "await new Promise(resolve => setTimeout(resolve, 250))",
+      "loopAttempts": 16,
+      "note": "retry followup until fixture turn accepts (<=4s)"
+    },
+    {
+      "file": "tests/browser/knowledge-reuse-wrapup.spec.ts",
+      "line": 135,
+      "kind": "explicit-timeout-option",
+      "ms": 5000,
+      "source": "&& item.request().method() === 'POST', { timeout: 5000 }).catch(() => undefined)",
+      "loopAttempts": null,
+      "note": null
+    },
+    {
+      "file": "tests/browser/knowledge-reuse-wrapup.spec.ts",
+      "line": 143,
+      "kind": "explicit-timeout-option",
+      "ms": 5000,
+      "source": "}, { timeout: 5000 }).catch(() => undefined)",
+      "loopAttempts": null,
+      "note": null
+    },
+    {
+      "file": "tests/browser/knowledge-reuse.spec.ts",
+      "line": 178,
+      "kind": "sleep(setTimeout)",
+      "ms": 150,
+      "source": "await new Promise(resolve => setTimeout(resolve, 150))",
+      "loopAttempts": 21,
+      "note": "retry archive while project_busy (<=3.15s)"
+    },
+    {
+      "file": "tests/browser/knowledge-reuse.spec.ts",
+      "line": 196,
+      "kind": "page.waitForTimeout",
+      "ms": 500,
+      "source": "await page.waitForTimeout(500)",
+      "loopAttempts": null,
+      "note": "settle before closing dialog"
+    },
+    {
+      "file": "tests/browser/knowledge-reuse.spec.ts",
+      "line": 219,
+      "kind": "sleep(setTimeout)",
+      "ms": 350,
+      "source": "await new Promise(resolve => setTimeout(resolve, 350))",
+      "loopAttempts": null,
+      "note": "artificial route delay for double-submit/weak network path (350ms)"
+    },
+    {
+      "file": "tests/browser/plans.spec.ts",
+      "line": 50,
+      "kind": "page.waitForTimeout",
+      "ms": 80,
+      "source": "await page.waitForTimeout(80)",
+      "loopAttempts": null,
+      "note": "settle month transition"
+    },
+    {
+      "file": "tests/browser/plans.spec.ts",
+      "line": 64,
+      "kind": "page.waitForTimeout",
+      "ms": 80,
+      "source": "await page.waitForTimeout(80)",
+      "loopAttempts": null,
+      "note": "settle month transition"
+    },
+    {
+      "file": "tests/browser/plans.spec.ts",
+      "line": 148,
+      "kind": "page.waitForTimeout",
+      "ms": 300,
+      "source": "await page.waitForTimeout(300)",
+      "loopAttempts": null,
+      "note": "settle calendar interaction"
+    },
+    {
+      "file": "tests/browser/progress.spec.ts",
+      "line": 33,
+      "kind": "explicit-timeout-option",
+      "ms": 20000,
+      "source": "await title.filter({ hasText: '最终回复' }).waitFor({ timeout: 20000 })",
+      "loopAttempts": null,
+      "note": null
+    },
+    {
+      "file": "tests/browser/progress.spec.ts",
+      "line": 62,
+      "kind": "explicit-timeout-option",
+      "ms": 20000,
+      "source": "await page.locator('.agent-reply-title').filter({ hasText: '最终回复' }).waitFor({ timeout: 20000 })",
+      "loopAttempts": null,
+      "note": null
+    },
+    {
+      "file": "tests/browser/project-history-settings.spec.ts",
+      "line": 22,
+      "kind": "explicit-timeout-option",
+      "ms": 30000,
+      "source": "await page.goto(url, { timeout: 30_000 })",
+      "loopAttempts": null,
+      "note": null
+    },
+    {
+      "file": "tests/browser/projects.spec.ts",
+      "line": 271,
+      "kind": "sleep(setTimeout)",
+      "ms": 8600,
+      "source": "await new Promise(resolve => setTimeout(resolve, 8600))",
+      "loopAttempts": null,
+      "note": "artificial route delay to simulate timeout path (8.6s)"
+    },
+    {
+      "file": "tests/browser/projects.spec.ts",
+      "line": 291,
+      "kind": "explicit-timeout-option",
+      "ms": 15000,
+      "source": "await dialog.waitFor({ state: 'hidden', timeout: 15_000 })",
+      "loopAttempts": null,
+      "note": null
+    },
+    {
+      "file": "tests/browser/projects.spec.ts",
+      "line": 311,
+      "kind": "sleep(setTimeout)",
+      "ms": 300,
+      "source": "await new Promise(resolve => setTimeout(resolve, 300))",
+      "loopAttempts": null,
+      "note": "settle after double-click save before negative assertion"
+    },
+    {
+      "file": "tests/browser/projects.spec.ts",
+      "line": 344,
+      "kind": "sleep(setTimeout)",
+      "ms": 150,
+      "source": "await new Promise(resolve => setTimeout(resolve, 150))",
+      "loopAttempts": 21,
+      "note": "retry archive while project_busy (<=3.15s)"
+    },
+    {
+      "file": "tests/browser/run-exec-meta.spec.ts",
+      "line": 30,
+      "kind": "explicit-timeout-option",
+      "ms": 8000,
+      "source": "await alert.waitFor({ timeout: 8000 })",
+      "loopAttempts": null,
+      "note": null
+    },
+    {
+      "file": "tests/browser/run-exec-meta.spec.ts",
+      "line": 55,
+      "kind": "explicit-timeout-option",
+      "ms": 8000,
+      "source": "await page.locator('.run-exec-alert').waitFor({ timeout: 8000 })",
+      "loopAttempts": null,
+      "note": null
+    },
+    {
+      "file": "tests/browser/run-exec-meta.spec.ts",
+      "line": 70,
+      "kind": "sleep(setTimeout)",
+      "ms": 40,
+      "source": "await new Promise(resolve => setTimeout(resolve, 40))",
+      "loopAttempts": 20,
+      "note": "layout stability sampling 20x40ms per viewport inside page.evaluate (~4.8s total per test)"
+    },
+    {
+      "file": "tests/browser/task-creation-ux.spec.ts",
+      "line": 276,
+      "kind": "page.waitForTimeout",
+      "ms": 200,
+      "source": "await page.waitForTimeout(200)",
+      "loopAttempts": null,
+      "note": "negative assertion settle"
+    },
+    {
+      "file": "tests/browser/task-dialog.spec.ts",
+      "line": 139,
+      "kind": "page.waitForTimeout",
+      "ms": 300,
+      "source": "await page.waitForTimeout(300)",
+      "loopAttempts": null,
+      "note": "settle before negative request assertion"
+    },
+    {
+      "file": "tests/browser/task-dialog.spec.ts",
+      "line": 292,
+      "kind": "page.waitForTimeout",
+      "ms": 5600,
+      "source": "await page.waitForTimeout(5600)",
+      "loopAttempts": null,
+      "note": "negative assertion after dialog close (5.6s > poll interval)"
+    },
+    {
+      "file": "tests/browser/task-dialog.spec.ts",
+      "line": 333,
+      "kind": "explicit-timeout-option",
+      "ms": 9000,
+      "source": "await summary.locator(':scope > summary').filter({ hasText: /保存后资料有变化 2 项/ }).waitFor({ timeout: 9_000 })",
+      "loopAttempts": null,
+      "note": null
+    },
+    {
+      "file": "tests/browser/task-dialog.spec.ts",
+      "line": 336,
+      "kind": "page.waitForTimeout",
+      "ms": 200,
+      "source": "await page.waitForTimeout(200)",
+      "loopAttempts": null,
+      "note": "settle after releasing held response"
+    },
+    {
+      "file": "tests/browser/task-dialog.spec.ts",
+      "line": 353,
+      "kind": "sleep(setTimeout)",
+      "ms": 5800,
+      "source": "await new Promise(resolve => setTimeout(resolve, 5_800))",
+      "loopAttempts": null,
+      "note": "artificial route delay to simulate slow context-difference response (5.8s)"
+    },
+    {
+      "file": "tests/browser/task-dialog.spec.ts",
+      "line": 359,
+      "kind": "explicit-timeout-option",
+      "ms": 10000,
+      "source": "await summary.locator(':scope > summary').filter({ hasText: /保存后资料有变化 1 项/ }).waitFor({ timeout: 10_000 })",
+      "loopAttempts": null,
+      "note": null
+    },
+    {
+      "file": "tests/browser/task-dialog.spec.ts",
+      "line": 383,
+      "kind": "explicit-timeout-option",
+      "ms": 9000,
+      "source": "await summary.locator(':scope > summary').filter({ hasText: /保存后资料有变化 1 项/ }).waitFor({ timeout: 9_000 })",
+      "loopAttempts": null,
+      "note": null
+    },
+    {
+      "file": "tests/browser/task-dialog.spec.ts",
+      "line": 387,
+      "kind": "page.waitForTimeout",
+      "ms": 1200,
+      "source": "await page.waitForTimeout(1200)",
+      "loopAttempts": null,
+      "note": "negative assertion after close (1.2s)"
+    },
+    {
+      "file": "tests/browser/task-notifications.spec.ts",
+      "line": 165,
+      "kind": "page.waitForTimeout",
+      "ms": 2400,
+      "source": "await page.waitForTimeout(2400)",
+      "loopAttempts": null,
+      "note": "silent mode: exceed fallback window and assert no toast/desktop call"
+    },
+    {
+      "file": "tests/browser/task-notifications.spec.ts",
+      "line": 202,
+      "kind": "page.waitForTimeout",
+      "ms": 2600,
+      "source": "await page.waitForTimeout(2600)",
+      "loopAttempts": null,
+      "note": "explicit undefined silent: exceed fallback window"
+    },
+    {
+      "file": "tests/browser/task-notifications.spec.ts",
+      "line": 240,
+      "kind": "page.waitForTimeout",
+      "ms": 2300,
+      "source": "await page.waitForTimeout(2300)",
+      "loopAttempts": null,
+      "note": "record mode: wait beyond fallback window to assert no desktop write"
+    },
+    {
+      "file": "tests/browser/tasks.spec.ts",
+      "line": 380,
+      "kind": "page.waitForTimeout",
+      "ms": 700,
+      "source": "await page.waitForTimeout(700)",
+      "loopAttempts": null,
+      "note": "negative assertion settle"
+    },
+    {
+      "file": "tests/browser/tasks.spec.ts",
+      "line": 383,
+      "kind": "page.waitForTimeout",
+      "ms": 4800,
+      "source": "await page.waitForTimeout(4800)",
+      "loopAttempts": null,
+      "note": "negative assertion after review failure (4.8s)"
+    },
+    {
+      "file": "tests/browser/tasks.spec.ts",
+      "line": 431,
+      "kind": "page.waitForTimeout",
+      "ms": 300,
+      "source": "await page.waitForTimeout(300)",
+      "loopAttempts": null,
+      "note": "settle before review failure response"
+    }
+  ],
+  "supportAndPollingWaits": [
+    {
+      "file": "tests/support.ts",
+      "line": 72,
+      "kind": "server startup timeout",
+      "ms": 15000,
+      "note": "rejects and kills server child if pairing URL not printed in 15s"
+    },
+    {
+      "file": "tests/support.ts",
+      "line": 160,
+      "kind": "waitForRun polling",
+      "ms": 80,
+      "maxIterations": 150,
+      "note": "poll run status API up to ~12s + request time"
+    },
+    {
+      "file": "tests/support.ts",
+      "line": 100,
+      "kind": "server stop",
+      "ms": null,
+      "note": "waits for child exit event on kill; no timeout wrapper"
+    },
+    {
+      "file": "tests/browser/execution-observation.spec.ts",
+      "line": 23,
+      "kind": "polling loop",
+      "ms": 80,
+      "maxIterations": 50,
+      "note": "wait for execution-observation review value"
+    },
+    {
+      "file": "tests/browser/knowledge-maintenance-fifth.spec.ts",
+      "line": 54,
+      "kind": "polling retry",
+      "ms": 250,
+      "maxIterations": 12,
+      "note": "followup acceptance retry"
+    },
+    {
+      "file": "tests/browser/knowledge-reuse-flow.spec.ts",
+      "line": 25,
+      "kind": "polling retry",
+      "ms": 250,
+      "maxIterations": 8,
+      "note": "followup acceptance retry"
+    },
+    {
+      "file": "tests/browser/knowledge-reuse-wrapup.spec.ts",
+      "line": 34,
+      "kind": "polling retry",
+      "ms": 250,
+      "maxIterations": 16,
+      "note": "followup acceptance retry"
+    },
+    {
+      "file": "tests/browser/knowledge-reuse.spec.ts",
+      "line": 178,
+      "kind": "polling retry",
+      "ms": 150,
+      "maxIterations": 21,
+      "note": "archive project_busy retry"
+    },
+    {
+      "file": "tests/browser/projects.spec.ts",
+      "line": 344,
+      "kind": "polling retry",
+      "ms": 150,
+      "maxIterations": 21,
+      "note": "archive project_busy retry"
+    },
+    {
+      "file": "tests/browser/run-exec-meta.spec.ts",
+      "line": 70,
+      "kind": "in-page sampling loop",
+      "ms": 40,
+      "maxIterations": 20,
+      "viewports": 6,
+      "note": "layout stability sample per viewport (~4.8s in-page per test)"
+    }
+  ],
+  "parallelStrategies": [
+    {
+      "id": "S0-serial-baseline",
+      "name": "Serial baseline (existing pnpm test:browser)",
+      "command": "pnpm test:browser  (node --test --test-concurrency=1 tests/browser/*.spec.ts)",
+      "mechanism": "One Node test runner process, files and tests serial.",
+      "suitableFiles": "All 50 files (baseline/reference).",
+      "unsuitableFiles": "None; keep as fallback and validation baseline.",
+      "serialGroupHandling": "Everything serial by definition.",
+      "pros": [
+        "Current reference behavior",
+        "No port/clipboard/resource contention",
+        "Simple debugging and per-file timing output"
+      ],
+      "cons": [
+        "116 serial server+Chromium launch/teardown cycles; poor CPU utilization on 4C/8T",
+        "Dominant wall time from startup/teardown and fixed waits"
+      ],
+      "recommendation": "Preserve as pnpm test:browser and use for baseline rounds; do not remove."
+    },
+    {
+      "id": "S1-node-native-concurrency",
+      "name": "Node native controlled file concurrency",
+      "command": "node --test --test-concurrency=2 tests/browser/*.spec.ts (then evaluate 3, maybe 4)",
+      "mechanism": "Single Node runner schedules test files concurrently; tests inside each file remain sequential by default, so max concurrent tests/browsers equals concurrency N (assuming no per-test concurrency options, verified none).",
+      "suitableFiles": "All parallel-safe files; simplest full-coverage candidate. Expected to hide startup/teardown overlap.",
+      "unsuitableFiles": "Place SR-01 collaboration files and SR-02 clipboard files carefully: with N>=2 they may run concurrently; verify or pin to same shard/serialize. Long single-test pipeline/knowledge-reuse files still bound tail.",
+      "serialGroupHandling": "Run serial group in a separate serial pass/shard first or pin via wrapper; if multi-round equivalence is stable, regular concurrency is acceptable only after risk verification.",
+      "pros": [
+        "No new dependencies or orchestration code",
+        "Single process scheduling; easy to revert",
+        "Deterministic runner semantics and integrated reporting options"
+      ],
+      "cons": [
+        "No duration-aware ordering; long file can straggle if scheduled last",
+        "Concurrency also multiplies local ports/process load; cap by resources (start 2)"
+      ],
+      "recommendation": "Priority candidate to compare against serial; verify equivalent runtime cases (116) and per-case outcomes via structured report."
+    },
+    {
+      "id": "S2-fixed-shards",
+      "name": "Fixed file sharding (Node --test-shard or explicit file lists)",
+      "command": "node --test --test-shard=1/2 tests/browser/*.spec.ts and --test-shard=2/2 (or two disjoint explicit lists), each internal concurrency 1",
+      "mechanism": "Each shard is an independent Node runner process with its own report and cleanup; shard total N=2 (never multiply across shards). Node 24 supports --test-shard.",
+      "suitableFiles": "All files; shard assignment must be deterministic and non-overlapping; keep serial groups inside one shard.",
+      "unsuitableFiles": "No inherent exclusion; naive alphabetical sharding may unbalance long files and split collaboration/clipboard peers across shards.",
+      "serialGroupHandling": "Assign both collaboration files to same shard; both clipboard files to same shard; run pipeline early.",
+      "pros": [
+        "Independent processes/output/cleanup",
+        "Can pin serial groups deterministically",
+        "Works with two Agents each taking a disjoint manifest"
+      ],
+      "cons": [
+        "Fixed assignment ignores time; load imbalance",
+        "Extra process overhead small; report merger must validate union/disjointness"
+      ],
+      "recommendation": "Good fallback and multi-Agent vehicle; prefer duration-balanced assignment (S3) if file durations are recorded."
+    },
+    {
+      "id": "S3-duration-balanced-shards",
+      "name": "Duration-balanced (LPT) file shards",
+      "command": "Custom scheduler: read last per-file durations, sort descending, assign each file to currently lightest of 2 shards; each shard runs node --test --test-concurrency=1 with explicit file list; union all shards includes every current spec file (new/renamed/unmeasured files always assigned, e.g. first or to lightest with conservative estimate).",
+      "mechanism": "Longest-processing-time-first bin packing by file duration; max of shard sums determines wall time (plus startup overhead). Shards independent; same runId/baseline hash; plan generated from current file list before run.",
+      "suitableFiles": "All files; especially helpful with pipeline.spec.ts, knowledge-reuse.spec.ts, task-notifications.spec.ts, task-dialog.spec.ts dominating.",
+      "unsuitableFiles": "Single-file long tests cannot be split within file (pipeline is one 827-line test; knowledge-reuse has one 120s test) so balance across files only; treat unknown/new files conservatively.",
+      "serialGroupHandling": "Treat serial groups as weight-merged blocks when splitting (collaboration pair in one shard; clipboard pair in one shard) to avoid concurrent peers.",
+      "pros": [
+        "Minimizes tail imbalance; deterministic manifest with coverage check",
+        "Works with 2 processes on 4C/8T without deep browser overload",
+        "Scales to 2-3 shards if needed"
+      ],
+      "cons": [
+        "Requires persisted timing history + baseline hash guard",
+        "Stale timings or new slow tests shift balance; new files need default estimate and inclusion check",
+        "More orchestration than S1"
+      ],
+      "recommendation": "Primary sharded candidate after serial baseline; always validate file union == baseline and runtime case multiset equivalence."
+    },
+    {
+      "id": "S4-multi-agent-chunks",
+      "name": "Multi-Agent disjoint chunk execution",
+      "command": "Main Agent emits non-overlapping manifest (shard k/N + files); each Subagent runs assigned list with fixed env/runId and resource budget; main Agent validates merged structured reports.",
+      "mechanism": "Same as fixed shards, executed by different Agents; total concurrency across Agents capped (e.g., 2 agents × 1 browser each).",
+      "suitableFiles": "Any manifest partition; best for review/ops separation rather than maximum speed.",
+      "unsuitableFiles": "Do not let Agents each run full suite or enable internal concurrency simultaneously.",
+      "serialGroupHandling": "Manifests must keep port-probe and clipboard peers together/serialized.",
+      "pros": [
+        "Parallelizes human/agent review and shard execution",
+        "Useful if one process scheduler cannot use available capacity"
+      ],
+      "cons": [
+        "Coordination overhead; risk of double execution or env divergence",
+        "Harder to enforce shared concurrency cap; no speed advantage over S1/S3 on one machine"
+      ],
+      "recommendation": "Use only with immutable manifest, shared runId/baseline, and aggregate validation; not default recommendation."
+    },
+    {
+      "id": "S5-other-optimizations",
+      "name": "Other candidate optimizations (evaluate with evidence)",
+      "command": "Not a separate test runner; conditional follow-ups",
+      "mechanism": "single build reused by all runs; await server readiness via stdout URL (already implemented, 15s cap) and pairing; reduce only proven-unnecessary fixed waits via deterministic event/state waits in separate change; fixture init is already small; cap concurrent high-load tests; investigate browser startup cost.",
+      "suitableFiles": "Build reuse: all; initial fixture setup is per-test (wrappers tiny); fixed waits in task-dialog/task-notifications/tasks/projects/knowledge-reuse are intentional negative/timeout tests and must not be shortened blindly.",
+      "unsuitableFiles": "Browser process reuse across tests: not allowed without complete Context/cookie/cache/permission/localStorage/login/logout isolation proof (not attempted; T01-D). Removing/shortening assertions, wait conditions, timeouts, or reusing polluted state is forbidden.",
+      "pros": [
+        "Potential additional gains without changing semantics",
+        "Build-once removes duplicate compile work if orchestration invoked per shard"
+      ],
+      "cons": [
+        "Most per-test overhead is inherent to fresh server+Chromium launch",
+        "Fixed waits often verify timeout/fallback behavior (e.g., 8.6s memory timeout, 2.3-2.6s notification fallback, 5.6/5.8s context-difference) and cannot be blindly cut"
+      ],
+      "recommendation": "Only pursue build-once and readiness improvements that keep same build artifact; leave waits and browser lifecycle unchanged unless separately proven by equivalence tests."
+    }
+  ],
+  "limitations": [
+    "Static inventory only: no tests were executed; per-file wall time, startup/browser/cleanup split, first-failure counts, skip/cancel/flaky counts, CPU/memory peaks must be captured by the runtime baseline owner (T01-A).",
+    "Dynamic test names must be confirmed from structured runtime events (node:test reporter) rather than this static list.",
+    "Test files are 50 top-level tests/browser/*.spec.ts; tests/browser/{collaboration,engine-mcp,resource-access,web-login}/ contain other assets/helpers not matched by the browser test glob.",
+    "Environment free memory/disk are point-in-time observations while other work is active.",
+    "No claim of equivalence or parallel adoption is made here; recommendations require T01-A/B/C/D validation and at least three alternating full comparisons."
+  ]
+}

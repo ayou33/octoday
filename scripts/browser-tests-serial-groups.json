@@ -1,0 +1,4 @@
+[
+  ["collaboration.spec.ts", "collaboration-knowledge.spec.ts"],
+  ["pipeline.spec.ts", "run-exec-meta.spec.ts"]
+]

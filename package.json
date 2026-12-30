@@ -20,7 +20,13 @@
     "style:check": "node scripts/check-styles.ts",
     "style:baseline": "node scripts/check-styles.ts --update-baseline",
     "test": "node --test tests/*.test.ts verification/collaboration/*.test.ts",
-    "test:browser": "node --test --test-concurrency=1 tests/browser/*.spec.ts"
+    "test:browser": "node --test --test-concurrency=1 tests/browser/*.spec.ts",
+    "test:browser:parallel": "node scripts/browser-tests.ts --mode shard --shards 2 --strategy duration --max-parallel 2",
+    "test:browser:shard": "node scripts/browser-tests.ts --mode shard --shards 2 --strategy duration --max-parallel 2",
+    "test:browser:concurrency": "node scripts/browser-tests.ts --mode concurrency --concurrency 2 --diagnostic",
+    "test:browser:serial": "node scripts/browser-tests.ts --mode serial",
+    "test:browser:verify": "node scripts/browser-test-verify.ts",
+    "test:browser:parallel:diagnostic": "node scripts/browser-tests.ts --mode shard --shards 2 --strategy duration --max-parallel 2 --diagnostic"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "2.12.0",

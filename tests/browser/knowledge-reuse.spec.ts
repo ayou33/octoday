@@ -186,6 +186,9 @@ test('首批知识复用端到端：A 补充后确认规则，独立任务 B 只
 test('首批回归：草稿恢复、窄屏主按钮、弱网保留输入与双击只提交一次', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
+  // 固定默认执行器，避免弱网提交路径额外等待自动发现执行器时实时探测本机 CLI（与页面 8s 等待共用时限）。
+  const preferences = await app.api<Record<string, unknown>>('/preferences')
+  await app.api('/preferences', 'PUT', { ...preferences, defaultEngineId: 'cursor-default' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '回归项目', directory: h.project })
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
@@ -223,10 +226,13 @@ test('首批回归：草稿恢复、窄屏主按钮、弱网保留输入与双�
   await dialog.getByText('模拟网络中断', { exact: true }).waitFor()
   assert.equal(await dialog.getByLabel('任务目标', { exact: true }).innerText(), '弱网下的任务目标')
   assert.equal(posts, 1)
+  assert.deepEqual(await app.api<Array<{ id: string }>>('/runs'), [])
   await start.dblclick()
   await page.waitForURL(/#\/runs\/[0-9a-f-]+/)
   assert.equal(posts, 2)
   const runId = new URL(page.url()).hash.split('/')[2].split('?')[0]
+  const created = await app.api<Array<{ id: string; projectId: string }>>('/runs')
+  assert.deepEqual(created.map(({ id, projectId }) => ({ id, projectId })), [{ id: runId, projectId: project.id }])
   await waitForRun(app.api, runId, 'succeeded')
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
 })

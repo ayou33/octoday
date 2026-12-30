@@ -28,7 +28,8 @@ OctoDay 是本机项目知识库和 Agent 工作台。用户登记项目目录�
 - **保护现有服务和数据**。在不影响现有服务和数据的前提下，Agent 可自行新建、重启、停止和清理自己创建的 OctoDay 服务。使用独立的空闲端口、数据目录和偏好文件，避免与现有实例共用数据库或覆盖配置。
 - 验证结束后，按启动记录清理自己创建的临时进程和临时文件。若端口被占用，另选端口。未经用户明确授权，不得停止、重启或清理用户、其他任务创建的服务或归属不明的实例。
 - 使用 `pnpm build` 检查类型和构建。可用 `node --test` 执行所改模块的纯逻辑测试，例如 `tests/run-summary.test.ts`、`tests/run-text.test.ts` 和 `tests/plan-summary.test.ts`。
-- `pnpm test` 和 `pnpm test:browser` 都包含通过 [测试辅助函数](tests/support.ts) 启动临时 OctoDay 服务的集成测试。满足上述隔离条件时，Agent 可自行运行这两类测试并清理测试实例。
+- `pnpm test` 和 `pnpm test:browser` 都包含通过 [测试辅助函数](tests/support.ts) 启动临时 OctoDay 服务的集成测试。满足上述隔离条件时，Agent 可自行运行这两类测试并清理测试实例。全量浏览器正式验收继续使用串行 `pnpm test:browser` / `pnpm test:browser:serial`；两片并行当前未通过稳定性验收，`pnpm test:browser:parallel` 必须显式传入 `--baseline "<green serial runDir>"` 才进行正式等价校验，`pnpm test:browser:parallel:diagnostic` 仅用于诊断（不宣称等价）；详见 [T01 正式验收](verification/t01/formal-acceptance.md)。失败用例可单独对应用例文件复跑。
+- **测试通知隔离**：经 `tests/support.ts` 启动的临时服务默认使用 `OCTODAY_TEST_NOTIFICATIONS=silent`，不发送前台弹出、系统通知或超时补发，保留任务通知数据、SSE、铃铛与协作待处理刷新。通知专项测试须为本次临时实例显式选择 `record`（写入 `OCTODAY_TEST_NOTIFICATIONS_LOG` 模拟桌面投递）或 `real`（标题与正文带 `[OctoDay TEST]`，仅用于人工真机验证）。不得根据端口或目录名称猜测测试环境，不得为普通测试写用户偏好、修改全局环境或触发真实系统通知。`OCTODAY_DISABLE_COLLAB_NOTICES=1` 继续只跳过协作桌面提醒；独立验证脚本启动服务时同样遵守该约定。
 
 ## 样式分层与复用
 
