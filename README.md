@@ -72,7 +72,7 @@ OctoDay keeps those facts on your own machine. The executor runs the agent; Octo
 - **Read-only first, explicit write approval.** Run read-only exploration first, then continue with workspace write access. Approvals, questions, and form requests from the agent appear in the run timeline for you to answer.
 - **Repeatable pipelines, prompts, and skills.** Save multi-stage pipeline templates (analysis, implementation, verification). Reuse prompt templates and `/` instructions or local skills, with per-stage context previews.
 - **Cross-GUI context over MCP.** Share registered workspaces with your editor over five read-only MCP tools. Cursor and Claude Code can be configured automatically; Codex and other clients use a generated config snippet.
-- **Plans, memory, and optional collaboration.** Schedule work on a monthly calendar (planning never auto-starts agents), review reusable project memory, open a standalone `/todos` checklist page, or invite collaborators to submit requests over an opt-in HTTPS listener.
+- **Plans, memory, and optional collaboration.** Schedule work on a monthly calendar (planning never auto-starts agents), review reusable project memory, or invite collaborators to submit requests over an opt-in HTTPS listener.
 
 Six local agent CLIs are supported as task executors: **Codex, Cursor, Claude Code, GitHub Copilot, OpenCode, and Antigravity**. Claude Code connects through the separately installed `@agentclientprotocol/claude-agent-acp` adapter; the other five use their native App Server or ACP entry points.
 
