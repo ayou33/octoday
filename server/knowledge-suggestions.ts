@@ -81,18 +81,28 @@ function similarGoal(left: string, right: string) {
 }
 
 function triggerFor(evidence: KnowledgeSuggestionEvidence[]) {
-  const rootsByTerm = new Map<string, Set<string>>()
+  const terms = new Map<string, { roots: Set<string>; at: number }>()
   for (const item of evidence) {
+    const title = (item.title || '').normalize('NFKC').toLowerCase()
     for (const term of goalTerms(item.title || '')) {
-      const roots = rootsByTerm.get(term) ?? new Set<string>()
-      roots.add(item.rootId)
-      rootsByTerm.set(term, roots)
+      const entry = terms.get(term) ?? { roots: new Set<string>(), at: title.indexOf(term) }
+      entry.roots.add(item.rootId)
+      entry.at = Math.min(entry.at, title.indexOf(term))
+      terms.set(term, entry)
     }
   }
-  const ranked = [...rootsByTerm.entries()].filter(([, roots]) => roots.size >= 2)
-    .sort((left, right) => right[1].size - left[1].size || left[0].localeCompare(right[0]))
-    .map(([term]) => term).slice(0, 3)
-  return ranked.length ? ranked.join(',') : undefined
+  // Prefer the earliest non-overlapping terms so Chinese bigrams do not all come from one phrase,
+  // and break ties by code unit so triggers do not depend on the runtime locale.
+  const ranked = [...terms.entries()].filter(([, entry]) => entry.roots.size >= 2)
+    .sort(([leftTerm, left], [rightTerm, right]) => right.roots.size - left.roots.size || left.at - right.at
+      || (leftTerm < rightTerm ? -1 : leftTerm > rightTerm ? 1 : 0))
+  const chosen: { term: string; at: number }[] = []
+  for (const [term, entry] of ranked) {
+    if (chosen.some(item => entry.at <= item.at + item.term.length - 1 && item.at <= entry.at + term.length - 1)) continue
+    chosen.push({ term, at: entry.at })
+    if (chosen.length >= 3) break
+  }
+  return chosen.length ? chosen.map(item => item.term).join(',') : undefined
 }
 
 function isIterationScopedText(text: string) {
