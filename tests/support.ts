@@ -67,7 +67,7 @@ export async function serve(dir: string, env: NodeJS.ProcessEnv = {}, preload?: 
     if (!response.ok) throw new Error(`${method} ${path} -> ${response.status} ${JSON.stringify(value)}\n${stderr}`)
     return value as T
   }
-  return { baseUrl, api, managerFetch, cookie, pairingCode: () => [...stdout.matchAll(/OctoDay pairing .*?([a-f0-9]{24})/g)].at(-1)?.[1], async stop() { if (child.exitCode !== null || child.signalCode) return; const exited = once(child, 'exit'); child.kill(); await exited } }
+  return { baseUrl, api, managerFetch, cookie, pid: child.pid, pairingCode: () => [...stdout.matchAll(/OctoDay pairing .*?([a-f0-9]{24})/g)].at(-1)?.[1], async stop() { if (child.exitCode !== null || child.signalCode) return; const exited = once(child, 'exit'); child.kill(); await exited } }
 }
 
 export function browserPath() {

@@ -365,9 +365,31 @@ test('在项目和迭代中配置资料、启动任务并使用流水线', { tim
   await page.getByText('发送给 Agent 的任务上下文', { exact: true }).click()
   const input = page.locator('details[open] pre').first()
   assert.match(await input.innerText(), /保持现有接口契约/)
-  assert.match(await input.innerText(), /活动沿用通用报名组件/)
-  assert.match(await input.innerText(), /活动需求\.md/)
   assert.match(await input.innerText(), /任务类型 · 接口联调/)
+  // 普通本机任务按当前资料策略 deferred 非相关 resources to the on-demand index.
+  const runId = new URL(page.url()).hash.split('/')[2].split('?')[0]
+  const run = await app.api<Run>(`/runs/${runId}`)
+  const catalog = await app.api<Catalog>('/catalog')
+  const templateResource = catalog.resources.find(item => item.name === '活动参考模板')!
+  const submitted = run.attempts[0][0].promptContext?.submitted
+  assert.equal(submitted?.items.find(item => item.id === 'resource:' + templateResource.id)?.status, 'on-demand')
+  assert.doesNotMatch(await input.innerText(), /活动沿用通用报名组件/)
+  const guide = await app.api<{ items: { id: string; label: string; path: string }[] }>(`/runs/${runId}/context?stage=0&view=guide`)
+  const entry = guide.items.find(item => item.id === 'resource:' + templateResource.id)
+  assert.ok(entry)
+  assert.equal(entry.path, `/api/runs/${runId}/context/${encodeURIComponent(entry.id)}?stage=0`)
+  const detailResponse = await app.managerFetch(`${app.baseUrl}${entry.path}`)
+  assert.equal(detailResponse.status, 200)
+  assert.match((await detailResponse.json() as { content?: string }).content ?? '', /活动沿用通用报名组件/)
+  // Local files remain on-demand path references; the agent reads the file from the workspace itself.
+  const fileResource = catalog.resources.find(item => item.name === '活动需求附件')!
+  assert.equal(submitted?.items.find(item => item.id === 'resource:' + fileResource.id)?.status, 'on-demand')
+  const fileEntry = guide.items.find(item => item.id === 'resource:' + fileResource.id)
+  assert.ok(fileEntry)
+  const fileDetail = await (await app.managerFetch(`${app.baseUrl}${fileEntry.path}`)).json() as { content?: string; source?: string }
+  assert.equal(fileDetail.content, '活动需求.md')
+  assert.match(fileDetail.source ?? '', /项目文件相对路径/)
+  assert.equal(await readFile(join(h.project, '活动需求.md'), 'utf8'), '项目里的活动需求')
   await page.locator('.run-scope').getByRole('link', { name: '样例前端项目', exact: true }).click()
   await click('新建迭代')
   const iterationForm = page.getByRole('dialog', { name: '新建迭代' })
