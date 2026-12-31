@@ -50,7 +50,7 @@ type ListFixture = ReturnType<typeof buildListFixture>
 
 function buildListFixture(options: { requestsA?: number; requestsB?: number; requestsC?: number } = {}) {
   const env = setupCollaboration()
-  const owner = new CollaborationOwner(env.store)
+  const owner = new CollaborationOwner(env.store, { now: () => env.clock.value })
   const service = owner.service
   const db = service.db
   const queries = instrumentQueries(db)
@@ -367,7 +367,7 @@ test('4A 列表查询：旧查询对照、分页稳定排序、身份与项目�
 
 test('协作者分页与重连：断线重连不丢页不重复，跨身份/跨迭代隔离，撤权与停用即时生效', async t => {
   const env = setupCollaboration()
-  const owner = new CollaborationOwner(env.store)
+  const owner = new CollaborationOwner(env.store, { now: () => env.clock.value })
   t.after(async () => { await owner.dispose(); env.cleanup() })
   const service = owner.service
   const guestA = createGuest(service, env.iterationId, { name: '分页甲' })
@@ -444,7 +444,7 @@ test('协作者分页与重连：断线重连不丢页不重复，跨身份/跨�
 
 test('待处理数量与当前页面同步：处理、撤回、停用和归档后计数与列表一致', async t => {
   const env = setupCollaboration()
-  const owner = new CollaborationOwner(env.store)
+  const owner = new CollaborationOwner(env.store, { now: () => env.clock.value })
   t.after(async () => { await owner.dispose(); env.cleanup() })
   const service = owner.service
   const guest = createGuest(service, env.iterationId, { name: '计数协作者' })
@@ -503,7 +503,7 @@ class FakeResponse extends EventEmitter {
 
 test('定向事件同步：重复与迟到事件合并，进度重放零刷新，订阅关闭后不再接收事件', async t => {
   const env = setupCollaboration()
-  const owner = new CollaborationOwner(env.store)
+  const owner = new CollaborationOwner(env.store, { now: () => env.clock.value })
   t.after(async () => { await owner.dispose(); env.cleanup() })
   const service = owner.service
   const guest = createGuest(service, env.iterationId, { name: '事件协作者' })

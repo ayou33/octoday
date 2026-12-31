@@ -1,4 +1,5 @@
-import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { realpathSync } from 'node:fs'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 export const BROWSER_TEST_REPORT_SCHEMA_VERSION = 1
 
@@ -53,10 +54,30 @@ export function canonicalRoot(value: string | undefined): string {
  * Absolute paths outside the root are preserved as absolute POSIX paths so that
  * unexpected files are still reported instead of collapsing to a common basename.
  */
+export function canonicalFilesystemPath(value: string): string {
+  const target = resolve(value)
+  let current = target
+  const tail: string[] = []
+  for (;;) {
+    try {
+      const real = realpathSync.native(current)
+      return tail.length > 0 ? join(real, ...tail) : real
+    } catch {
+      const parent = dirname(current)
+      if (parent === current) return target
+      tail.unshift(basename(current))
+      current = parent
+    }
+  }
+}
+
 export function normalizeReportPath(input: string, root: string, baseForRelative?: string): string {
   const trimmed = input.trim()
-  const resolved = isAbsolute(trimmed) ? resolve(trimmed) : resolve(baseForRelative ?? root, trimmed)
-  const rel = relative(root, resolved)
+  // Resolve symlinked roots (for example macOS /var -> /private/var) on both sides before comparing.
+  const canonicalRoot = canonicalFilesystemPath(root)
+  const base = baseForRelative ? canonicalFilesystemPath(baseForRelative) : canonicalRoot
+  const resolved = isAbsolute(trimmed) ? canonicalFilesystemPath(trimmed) : resolve(base, trimmed)
+  const rel = relative(canonicalRoot, resolved)
   if (rel.length > 0 && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)) return toPosixPath(rel)
   return toPosixPath(resolved)
 }

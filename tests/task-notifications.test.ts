@@ -1026,5 +1026,11 @@ test('显式 real 测试模式保持显著标识且由预加载拦截，不发�
   assert.equal(calls[0].payload.title, `${TEST_NOTIFICATION_MARKER} OctoDay · 任务完成`)
   assert.ok(String(calls[0].payload.body).startsWith(`${TEST_NOTIFICATION_MARKER} `))
   assert.match(String(calls[0].payload.body), /真机标识完成/)
-  assert.match(String(calls[0].payload.url), /\/#\/runs\//)
+  // notify-send/osascript carry title/body but not the click URL on the command line; Windows toast and
+  // terminal-notifier include the task URL in the intercepted payload.
+  if (['windows-toast', 'terminal-notifier'].includes(calls[0].kind)) {
+    assert.match(String(calls[0].payload.url), /\/#\/runs\//)
+  } else {
+    assert.equal(calls[0].payload.url ?? '', '')
+  }
 })

@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util'
 import {
   BROWSER_TEST_REPORT_SCHEMA_VERSION,
   OUTCOMES,
+  canonicalFilesystemPath,
   canonicalRoot,
   emptyReportCounts,
   isCleanupFailure,
@@ -160,8 +161,8 @@ function text(value: unknown): string | null {
 }
 
 function sameCanonicalPath(left: string, right: string): boolean {
-  const a = resolve(left)
-  const b = resolve(right)
+  const a = canonicalFilesystemPath(left)
+  const b = canonicalFilesystemPath(right)
   return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b
 }
 
@@ -2137,4 +2138,4 @@ function main() {
   process.exitCode = outcome.exitCode
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (process.argv[1] && canonicalFilesystemPath(process.argv[1]) === canonicalFilesystemPath(fileURLToPath(import.meta.url))) main()

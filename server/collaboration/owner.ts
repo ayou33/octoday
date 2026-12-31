@@ -14,7 +14,7 @@ import { z } from 'zod'
 import type { Store } from '../storage/index.ts'
 import type { Preferences } from '../../shared/preferences.ts'
 import type { Iteration, Project } from '../../shared/contracts.ts'
-import { CollaborationService, CollaborationError } from './service.ts'
+import { CollaborationService, CollaborationError, type CollaborationServiceOptions } from './service.ts'
 import { getMeta, setMeta } from './schema.ts'
 import { loadOrCreateServiceTls } from './tls.ts'
 import { startCollaborationListener, type CollaborationListener, type CollaborationPendingHandler } from './listener.ts'
@@ -75,9 +75,9 @@ export class CollaborationOwner {
   private cleanup?: NodeJS.Timeout
   private pendingHandler?: CollaborationPendingHandler
   onPending?: CollaborationPendingHandler
-  constructor(store: Store) {
+  constructor(store: Store, options: CollaborationServiceOptions = {}) {
     if (owners.has(store)) throw initialized()
-    this.service = new CollaborationService(store)
+    this.service = new CollaborationService(store, options)
     try {
       const reconcile=()=>{try{syncStarted(this.service)}catch(error){console.error(error)}}
       this.unsubscribe=store.changes.subscribe(topics=>{if(topics.includes('runs')||topics.includes('catalog'))reconcile()})
