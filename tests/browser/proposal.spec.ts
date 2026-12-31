@@ -36,7 +36,9 @@ test('plain replies do not show a proposal card, while explicitly marked proposa
       const style = getComputedStyle(element)
       return [style.backgroundColor, style.backgroundImage, style.color, style.borderColor]
     }
-    assert.deepEqual(await implement.evaluate(colors), await modify.evaluate(colors))
+    assert.equal(await implement.evaluate(element => element.classList.contains('primary')), true)
+    assert.equal(await modify.evaluate(element => element.classList.contains('primary')), false)
+    assert.notDeepEqual(await implement.evaluate(colors), await modify.evaluate(colors))
     await implement.click()
     await page.waitForURL(url => !url.hash.includes(run.id) && url.hash.startsWith('#/runs/'))
     const child = await waitForRun(api, page.url().split('/').at(-1)!, 'succeeded')

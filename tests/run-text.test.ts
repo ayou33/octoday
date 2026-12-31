@@ -345,3 +345,17 @@ test('sensitive access keeps every decision and only folds consecutive records f
   assert.deepEqual(views.map(view => view.kind === 'system-log' && view.logKind),
     ['sensitive', 'sensitive', 'approval', 'sensitive'])
 })
+
+test('recent facts are bounded, coalesced, isolated by turn and free of tool payloads', () => {
+  const log = createRunLog()
+  const append = (...events: RunEvent[]) => log.append(events).logs.get(stageLogKey(0, 1))?.recent
+  append(event(1, 'turn', {}, 'started'))
+  for (let seq = 2; seq < 10; seq++) append(event(seq, 'agent_item', {
+    kind: seq % 2 ? 'read' : 'edit', title: 'private',
+  }, 'tool_call'))
+  const facts = append(event(10, 'agent_text', { text: 'private' }), event(11, 'agent_text', { text: 'private' }))
+  assert.deepEqual(facts?.map(item => item.seq), [11, 9, 8, 7])
+  assert.equal(JSON.stringify(facts).includes('private'), false)
+  assert.deepEqual(append(event(12, 'turn', { turn: 1 }, 'finished')), [])
+  assert.deepEqual(append(event(13, 'turn', {}, 'started')), [])
+})

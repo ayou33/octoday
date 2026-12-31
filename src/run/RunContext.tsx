@@ -117,7 +117,7 @@ export function RunContext({ run, stageIndex, sentPrompt, handoff, historical, o
         </div>
       </div>
     </details>}
-    {promptAttempt?.promptContext && <PromptContext runId={run.id} stage={stageIndex}
+    {promptAttempt?.promptContext && <PromptContext key={[run.id, stageIndex, promptAttempt.number].join(':')} access={promptAttempt.materialAccess} runId={run.id} stage={stageIndex}
       preview={promptAttempt.promptContext.preview} submitted={promptAttempt.promptContext.submitted} />}
       {sentPrompt && <details className="event-item event-item--record run-context-prompt">
         <summary>

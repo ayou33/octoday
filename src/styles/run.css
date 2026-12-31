@@ -224,6 +224,36 @@
 @media (hover: hover) {
   .run-session-id:hover { color: var(--brand-ink); }
 }
+.run-fact {
+  flex: 1 1 13rem;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--brand-ink);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: start;
+}
+.run-fact:hover { text-decoration: underline; }
+.run-recent-facts { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.run-recent-facts li { color: var(--ink-2); font-size: var(--text-md); line-height: var(--leading-body); }
+.run-recent-facts time { margin-inline-end: 6px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.run-delivery-conclusion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+}
+.run-delivery-conclusion strong { color: var(--ink); font-size: var(--text-md); font-weight: var(--weight-title); }
+.run-delivery-conclusion span { font-size: var(--text-sm); line-height: var(--leading-body); color: var(--ink-3); overflow-wrap: anywhere; }
 .run-exec-meta { min-width: 0; color: var(--muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .event-panel[data-execution-state="running"] .run-exec-meta,
 .event-panel[data-execution-state="stopping"] .run-exec-meta { color: var(--ink-3); }

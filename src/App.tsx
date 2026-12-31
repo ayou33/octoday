@@ -16,6 +16,7 @@ import type { WorkspaceOption } from '../shared/workspaces.ts'
 import { request, runAction } from './api.ts'
 import { PlanBrief } from './plans/PlanBrief.tsx'
 import { TaskNotifications } from './tasks/TaskNotifications.tsx'
+import { BeginAttention, useAttentionNavigation } from './tasks/AttentionNavigation.tsx'
 import { useTaskAttention } from './tasks/TaskAttentionList.tsx'
 import { useRecentProjectTasks, useRecentRuns } from './tasks/useRecentRuns.ts'
 import { useWorkspaceData } from './useWorkspaceData.ts'
@@ -108,6 +109,7 @@ export function App() {
   }, [locale])
   const collaborationPending = useCollaborationPending()
   const attention = useTaskAttention(preferences.dataDirectory, service === 'ready')
+  const inbox = useAttentionNavigation(preferences.dataDirectory, route.attention, route.id, attention.items, viewport)
   const inboxCount = (attention?.items?.length ?? 0) + collaborationPending.length
   const usesCatalog = !catalogFreePages.has(route.page)
   const projectId = route.page === 'projects' ? landingProjectId(catalog.projects, route.id) : ''
@@ -264,7 +266,7 @@ export function App() {
               }} />}
             {route.page === 'experiences' && <ExperiencesView key={preferences.dataDirectory + ':' + route.id} initialProject={route.id} initialFilter={route.experienceFilter} focusItem={route.experienceItem} catalog={catalog} refresh={refresh} taskRunning={running} />}
             {route.page === 'runs' && <>
-              {route.id && route.attention && <a className="button compact attention-return" href={attentionHash(route.attention)}>{tr('workspace.backToInbox')}</a>}
+              {inbox.navigation}
               {route.id && <TaskActions.Provider value={taskActions}><RunView key={`${route.id}-${runVersion}`} id={route.id} followOutput={preferences.followOutput} setArchived={setArchived} onContinue={continueTask} onEdit={editTask}
                 onNewTask={run => setTaskTarget({ projectId: run.project.id, iterationId: run.iteration?.id, workspaceDirectory: run.workspaceDirectory, chooseProjectScope: true })} optimizer={catalog.promptOptimizer} catalog={catalog}
                 onScheduleSaved={refreshStatus}
@@ -272,11 +274,11 @@ export function App() {
                 focusReview={route.focusReview} reviewItemId={route.reviewItemId} evidence={route.evidence} focusRecovery={route.focusRecovery}
                 back={(projectId, iterationId) => go('projects', projectId,
                 catalog.iterations.some(item => item.id === iterationId && item.projectId === projectId) ? iterationId : undefined)} /></TaskActions.Provider>}
-              <TaskHistory key={`${preferences.dataDirectory}:${historyScope?.projectId ?? ''}:${historyScope?.iterationId ?? ''}:${historyScope?.archived ?? ''}`}
+              <BeginAttention.Provider value={inbox.begin}><TaskHistory key={`${preferences.dataDirectory}:${historyScope?.projectId ?? ''}:${historyScope?.iterationId ?? ''}:${historyScope?.archived ?? ''}`}
                 dataDirectory={preferences.dataDirectory} visible={!route.id} catalog={catalog} initialScope={historyScope}
                 attentionFilters={route.attention} attentionState={attention}
                 projects={() => go('projects')} open={historyScope ? id => { window.location.hash = taskHistoryHash(historyScope, id) } : openRun}
-                setArchived={setArchived} />
+                setArchived={setArchived} /></BeginAttention.Provider>
             </>}
             {route.page === 'templates' && <TemplatesView key={route.id} catalog={catalog} refresh={refresh} editId={route.id} />}
             {route.page === 'commands' && <CommandsView key={preferences.dataDirectory} catalog={catalog} refresh={refresh} />}

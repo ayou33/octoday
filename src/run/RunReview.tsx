@@ -136,8 +136,8 @@ export function ChainDeliverySummary({ delivery, runId }: { delivery: TaskDelive
   </section>
 }
 
-export function RunReview({ run, catalog, focus, reviewItemId, editable, followups, onSaved, onInspect, onContinue, connected }: {
-  run: Run; catalog: Catalog; focus?: boolean; reviewItemId?: string; editable: boolean; followups?: Record<string, string>; onSaved: (run: Run) => void; connected?: boolean
+export function RunReview({ run, catalog, focus, target, reviewItemId, editable, followups, onSaved, onInspect, onContinue, connected }: {
+  run: Run; catalog: Catalog; focus?: boolean; target?: { id: string }; reviewItemId?: string; editable: boolean; followups?: Record<string, string>; onSaved: (run: Run) => void; connected?: boolean
   onInspect: (evidence: ReviewEvidence) => void; onContinue?: (item: ReviewItem) => void
 }) {
   const [editing, setEditing] = useState<string>()
@@ -204,12 +204,12 @@ export function RunReview({ run, catalog, focus, reviewItemId, editable, followu
     })
   }
   useEffect(() => {
-    if (!focus || !region.current) return
+    if ((!focus && !target) || !region.current) return
     const card = Array.from(region.current.querySelectorAll<HTMLElement>('[data-review-item]'))
-      .find(element => element.dataset.reviewItem === reviewItemId) ?? region.current
+      .find(element => element.dataset.reviewItem === (target?.id ?? reviewItemId)) ?? region.current
     card.scrollIntoView({ block: 'nearest' })
     card.focus({ preventScroll: true })
-  }, [focus, reviewItemId])
+  }, [focus, target, reviewItemId])
   if (!items.length) return null
   const passed = items.filter(item => item.review?.status === 'passed').length
   return <section ref={region} tabIndex={-1} className="run-evidence-card task-review" aria-label={tr('run.reviewItems')}>

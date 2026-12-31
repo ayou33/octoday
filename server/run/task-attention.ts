@@ -1,5 +1,5 @@
 import type { RunSummary } from '../../shared/contracts.ts'
-import { reviewAttentionId, reviewLabels } from '../../shared/task-review.ts'
+import { attentionPriority, failedStageCheck, reviewAttentionId, reviewLabels } from '../../shared/task-review.ts'
 import type { TaskAttention, TaskAttentionKind, TaskDelivery } from '../../shared/task-review.ts'
 import type { Store } from '../storage/index.ts'
 import { parse } from '../storage/parse.ts'
@@ -50,7 +50,11 @@ export function taskAttention(store: Store, scope: { projectId?: string; iterati
     }
     const children = attentionContinuations(store, summary.id)
     if (summary.status === 'failed' || summary.status === 'interrupted') {
-      if (!children.length) add(summary.status === 'interrupted' ? 'recovery' : 'failed',
+      const check = failedStageCheck(run)
+      if (!children.length && check) {
+        const detail = run.attempts[check.stage].at(-1)?.acceptance?.message ?? ''
+        add('failed', detail, { evidence: { ...check, runId: run.id, name: summary.stageName ?? '', message: detail } })
+      } else if (!children.length) add(summary.status === 'interrupted' ? 'recovery' : 'failed',
         summary.status === 'interrupted' ? '核对中断现场并继续任务' : '查看失败原因或重试')
       continue
     }
@@ -74,8 +78,7 @@ export function taskAttention(store: Store, scope: { projectId?: string; iterati
       add('review', blocker.message, { id: `${run.id}:verification:${blocker.stage}:${blocker.attempt}`, evidence: blocker, stage: blocker.name })
     }
   }
-  const priority: Record<TaskAttentionKind, number> = { approval: 0, reply: 0, advance: 0, recovery: 1, failed: 1, blocked: 1, review: 2 }
-  return result.sort((left, right) => priority[left.kind] - priority[right.kind])
+  return result.sort((left, right) => attentionPriority[left.kind] - attentionPriority[right.kind])
 }
 
 export function setTaskAttentionResolved(store: Store, runId: string, itemId: string, revision: number, resolved: boolean) {

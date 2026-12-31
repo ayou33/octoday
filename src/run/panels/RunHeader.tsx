@@ -1,3 +1,4 @@
+import type { nextAction } from '../run-next-action.ts'
 import { useState } from 'react'
 import { TaskActionSlot } from '../../tasks/TaskActionSlot.tsx'
 import { tr } from '../../i18n/index.ts'
@@ -12,21 +13,22 @@ import { ScopePath } from '../../components/ScopePath.tsx'
 export function RunHeader({
   run, title, canRename, titleDraft, titleError, renaming, busy, busyAction, status, atBranchTip, branchLatestRunId,
   inheritedArchive, iterationArchived, projectArchived, editable, canContinue, retry, retryLabel, actionable, pending,
-  permission, needsReply, onStart, onPending, onContinue, onNewTask, onEdit, onDelete, onStop, onRetry, onTitleBegin, onTitleChange,
+  proposalPrimary, recommendation, onRecommended, permission, needsReply, onStart, onPending, onContinue, onNewTask, onEdit, onDelete, onStop, onRetry, onTitleBegin, onTitleChange,
   onTitleCancel, onTitleSave, onError, accept,
 }: {
   run: Run; title: string; canRename: boolean; titleDraft: string | null; titleError: string; renaming: boolean
   busy: boolean; busyAction: string; status: RunStatus; atBranchTip: boolean; branchLatestRunId?: string
   inheritedArchive?: 'project' | 'iteration'; iterationArchived: boolean; projectArchived: boolean; editable: boolean
   canContinue: boolean; retry: boolean; retryLabel: string; actionable: boolean; pending: boolean; permission: boolean; needsReply: boolean
+  proposalPrimary: boolean; recommendation: ReturnType<typeof nextAction>; onRecommended: () => void
   onStart: () => void; onPending: () => void; onContinue: () => void; onNewTask: (run: Run) => void
   onEdit: (run: Run) => void; onDelete: () => void; onStop: () => void; onRetry: () => void
   onTitleBegin: () => void; onTitleChange: (value: string) => void; onTitleCancel: () => void
   onTitleSave: (value: string) => void | Promise<void>; onError: (error: string) => void; accept: (record: RunRecord) => void
 }) {
   const saved = status === 'saved'
-  const continuePrimary = !retry || status === 'stopped'
-  const retryPrimary = !canContinue || status === 'succeeded'
+  const continuePrimary = !proposalPrimary && !recommendation && (!retry || status === 'stopped')
+  const retryPrimary = !recommendation && (!canContinue || status === 'succeeded')
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [confirmingStop, setConfirmingStop] = useState(false)
   return <>
@@ -56,6 +58,13 @@ export function RunHeader({
       {pending && actionable && <button className="button compact primary" type="button" onClick={onPending}>
         {permission ? <><ShieldAlert size={15} aria-hidden="true" />{tr('run.reviewPermission')}</>
           : <><MessageSquare size={15} aria-hidden="true" />{needsReply ? tr('run.reply') : tr('run.viewPendingRequest')}</>}</button>}
+      {recommendation && (recommendation.kind === 'followup'
+        ? <a className="button compact primary" href={'#/runs/' + encodeURIComponent(recommendation.id)}>{tr('run.viewFollowUp')}</a>
+        : <button className="button compact primary" type="button" disabled={busy} onClick={onRecommended}>
+          {recommendation.kind === 'inspect' ? tr(recommendation.check.kind === 'test' ? 'run.inspectTests'
+            : recommendation.check.kind === 'files' ? 'run.inspectFiles' : 'run.viewStage')
+            : tr(recommendation.kind === 'fix' ? 'run.fixNext' : 'run.reviewNext')}
+        </button>)}
       {canContinue && status !== 'interrupted' && <div className="new-task-actions">
         <button className={`button compact${continuePrimary ? ' primary' : ''}`} type="button" disabled={busy}
           onClick={onContinue}><MessageSquarePlus size={15} />{tr('run.continue')}</button>

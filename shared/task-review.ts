@@ -106,8 +106,21 @@ export const attentionLabels: Record<TaskAttentionKind, string> = {
 export function reviewAttentionId(runId: string, itemId: string) { return `${runId}:review:${itemId}` }
 
 export function taskAttentionPath(item: Pick<TaskAttention, 'runId' | 'kind' | 'interactionId' | 'reviewItemId' | 'evidence'>) {
-  if (item.kind === 'review') return deliveryPath(item.runId, item.reviewItemId, item.evidence)
+  if (item.kind === 'review' || item.evidence) return deliveryPath(item.runId, item.reviewItemId, item.evidence)
   const query = item.kind === 'recovery' ? 'recover=1'
     : item.kind === 'failed' || item.kind === 'blocked' ? 'execution=timeline' : `interaction=${encodeURIComponent(item.interactionId ?? '')}`
   return `#/runs/${encodeURIComponent(item.runId)}?${query}`
+}
+
+export const attentionPriority = { approval: 0, reply: 0, advance: 0, recovery: 1, failed: 1, blocked: 1, review: 2 } as const
+
+export function failedStageCheck(run: import('./contracts.ts').Run) {
+  if (run.status !== 'failed') return
+  const stage = run.stages[run.stageIndex]
+  const attempt = run.attempts[run.stageIndex]?.at(-1)
+  if (!stage || !attempt || (!(attempt.test && attempt.test.code !== 0) && attempt.acceptance?.status !== 'failed')) return
+  const test = attempt.test || stage.kind === 'test' || stage.acceptance === 'test'
+  const files = stage.acceptance === 'changes' || attempt.fileChanges || attempt.acceptance?.files?.length
+  return { stage: run.stageIndex, attempt: attempt.number, status: 'failed',
+    kind: test ? 'test' : files ? 'files' : 'timeline' } as const
 }

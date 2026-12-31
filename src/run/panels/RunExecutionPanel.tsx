@@ -103,7 +103,7 @@ function ExecutionTabs({ tabs, activeTab, diagnostics, onSelectTab }: {
 
 export function RunExecutionPanel({
   executionState, stageHeading, stage, current, status, pending, hasProposal, sessionWait, busy, onResetWait,
-  executorLabel, modelTipLines, taskTypeLabel, taskTypeTip, metaParts,
+  executorLabel, modelTipLines, taskTypeLabel, taskTypeTip, metaParts, summarySlot,
   timeTooltip, alert, canChangeApproval, run, liveStage, contextStage,
   desktopAttempt, catalog, selectedTurnId, canExtractExperience, stageIndex, attempt, onSelectAttempt, followOutput,
   anchorFinalReply, focusTurn, activeTab, narrowedTurn, attemptKey, wholeAttempt, onToggleWholeAttempt, visibleTabs, diagnostics,
@@ -112,7 +112,7 @@ export function RunExecutionPanel({
   executionState: RunStatus; stageHeading: string; stage: Run['stages'][number]; current?: Attempt; status: RunStatus
   pending?: Run['pending'][number]; hasProposal: boolean; sessionWait: Run['sessionWait'] | null; busy: boolean
   onResetWait: () => void; executorLabel?: string; modelTipLines?: string[]; taskTypeLabel?: string; taskTypeTip?: string
-  metaParts: string[]; timeTooltip: string; alert?: ReturnType<typeof runAlert>
+  summarySlot: ReactNode; metaParts: string[]; timeTooltip: string; alert?: ReturnType<typeof runAlert>
   canChangeApproval: boolean; run: Run; liveStage?: Run['stages'][number]
   contextStage: number; desktopAttempt?: Attempt
   catalog: Catalog; selectedTurnId?: string; canExtractExperience: boolean; stageIndex: number; attempt: number
@@ -135,6 +135,7 @@ export function RunExecutionPanel({
       {executorLabel && <ExecMetaTip label={executorLabel} lines={modelTipLines} />}
       {taskTypeLabel && <ExecMetaTip label={taskTypeLabel} lines={taskTypeTip ? [taskTypeTip] : undefined} />}
       {metaParts.length > 0 && <span className="run-exec-meta" title={`${metaParts.join(' · ')}\n${timeTooltip}`}>{metaParts.join(' · ')}</span>}
+      {summarySlot}
       <RunAlertBanner alert={alert} />
     </div><div className="action-row">
       {canChangeApproval && <label className="run-approval-mode"><span>{tr('tasks.approvalMode')}</span>

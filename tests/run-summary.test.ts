@@ -1,3 +1,6 @@
+import { taskAttentionPath } from '../shared/task-review.ts'
+import { deliverySummary } from '../src/run/log/delivery-summary.ts'
+import { nextAction } from '../src/run/run-next-action.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fileBreakdown, fileEvidence, latestAttempts, runEvidence, testEvidence } from '../src/run/log/run-summary.ts'
@@ -74,4 +77,41 @@ test('the overview takes only each stage\'s latest attempt and combines evidence
 
 test('stages without attempts do not appear in the evidence', () => {
   assert.deepEqual(latestAttempts(run({ stages: [stage(), stage({ name: 'Test', kind: 'test' })], attempts: [[attempt()], []] })).map(row => row.index), [0])
+})
+
+test('latest checks and manual decisions stay independent and lead to the right attempt', () => {
+  const value = run({ stages: [stage({ acceptance: 'test' })], attempts: [[attempt(), attempt({
+    number: 2, acceptance: { status: 'failed', message: 'Failed' },
+  })]], reviewItems: [{ id: 'a', text: 'A', review: { status: 'passed' } }] })
+  const summary = deliverySummary(value)
+  assert.equal(summary.passed, 1)
+  assert.deepEqual(nextAction(value, summary, {}), { kind: 'inspect',
+    check: { stage: 0, attempt: 2, kind: 'test', status: 'failed' } })
+  value.attempts[0].push(attempt({ number: 3 }))
+  assert.equal(deliverySummary(value).problem?.status, 'unchecked')
+  assert.equal(deliverySummary(run({ attempts: [[]] })).missing, true)
+  assert.equal(deliverySummary(run({ readOnly: true })).checks.length, 0)
+})
+
+test('recommendations respect existing follow-ups, multiple items and active execution', () => {
+  const item = { id: 'a', text: 'A', review: { status: 'failed' as const } }
+  const value = run({ reviewItems: [item] })
+  const summary = deliverySummary(value)
+  assert.deepEqual(nextAction(value, summary, {}), { kind: 'fix', item })
+  assert.deepEqual(nextAction(value, summary, { a: 'child' }), { kind: 'followup', id: 'child' })
+  value.reviewItems!.push({ ...item, id: 'b' })
+  assert.equal(nextAction(value, deliverySummary(value), {})?.kind, 'review')
+  assert.equal(nextAction({ ...value, status: 'running' }, summary, {}), undefined)
+})
+
+test('blocked permissions without file or test evidence lead to the timeline', () => {
+  const value = run({ attempts: [[attempt({ acceptance: { status: 'blocked', message: 'Denied' } })]] })
+  assert.equal(deliverySummary(value).problem?.kind, 'timeline')
+  const failed = run({ status: 'failed', stages: [stage({ kind: 'test' })],
+    attempts: [[attempt({ status: 'failed', test: { code: 1, signal: null, ms: 500 } })]] })
+  const action = nextAction(failed, deliverySummary(failed), {})
+  assert.ok(action?.kind === 'inspect')
+  assert.equal(taskAttentionPath({ kind: 'failed', runId: failed.id,
+    evidence: { ...action.check, runId: failed.id, name: 'Test', message: 'Failed' } }),
+  '#/runs/' + failed.id + '?execution=test&stage=0&attempt=1')
 })

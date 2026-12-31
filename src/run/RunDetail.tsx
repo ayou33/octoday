@@ -29,6 +29,10 @@ import { RawEvents } from './RawEvents.tsx'
 import { RunContext } from './RunContext.tsx'
 import { KnowledgeSuggestions } from '../experiences/KnowledgeSuggestions.tsx'
 import type { PromptTemplateTrial } from '../../shared/prompt-templates.ts'
+import { deliverySummary } from './log/delivery-summary.ts'
+import { ExecutionActivity } from './panels/ExecutionActivity.tsx'
+import { DeliveryConclusion, deliveryText } from './panels/DeliverySummary.tsx'
+import { nextAction } from './run-next-action.ts'
 import { RunOverview } from './RunOverview.tsx'
 import { ChainDeliverySummary, RunReview } from './RunReview.tsx'
 import type { ReviewEvidence, ReviewItem, TaskDelivery } from '../../shared/task-review.ts'
@@ -335,6 +339,12 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
     setRetryMessage('')
   }
   useEffect(() => setRetryMessage(''), [id, run.stageIndex, guidanceAttempt])
+  const summary = useMemo(() => terminalStatuses.has(run.status) ? deliverySummary(run) : undefined, [run])
+  const outcome = summary ? deliveryText(run, summary) : ''
+  const recommendation = summary && (canContinue || retry) && branch?.latestRunId === id && conversation
+    ? nextAction(run, summary, conversation.reviewFollowups) : undefined
+  const [reviewTarget, setReviewTarget] = useState<{ id: string }>()
+  useEffect(() => { if (activeTab !== 'overview') setReviewTarget(undefined) }, [activeTab, id])
   const alert = runAlert({ run, attempt: current, actionError })
   useEffect(() => {
     if (!retry) { setRetryOpen(false); setRetryMessage('') }
@@ -360,7 +370,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
     isRunning && elapsed !== undefined && (elapsed > 0 || liveAttempt) ? tr('run.elapsed', { time: formatDuration(elapsed, 'clock') }) : undefined,
     !isRunning && run.durationMs !== undefined ? tr('run.duration', { time: formatDuration(run.durationMs, 'clock') }) : undefined,
     dateTime(run.createdAt, 'fixed'),
-    alert?.kind === 'info' && alert.label,
+    alert?.kind === 'info' && !summary && alert.label,
   ].filter(Boolean) as string[]
   const timeTooltip = tr('run.startedAt', { time: dateTime(run.createdAt, 'fixed'), end: liveAttempt?.endedAt ? tr('run.endedAt', { time: dateTime(liveAttempt.endedAt, 'fixed') }) : '' })
   async function changeSchedule(change: () => Promise<Run>) {
@@ -500,6 +510,18 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
       pending={!!pending}
       needsReply={needsReply}
       permission={pending?.purpose === 'permission'}
+      proposalPrimary={canImplement && !recommendation}
+      recommendation={recommendation}
+      onRecommended={() => {
+        if (recommendation?.kind === 'inspect') {
+          const { stage, kind, attempt } = recommendation.check
+          inspect(stage, kind, attempt)
+        } else if (recommendation?.kind === 'fix') continueRun(recommendation.item)
+        else if (recommendation?.kind === 'review') {
+          setReviewTarget({ id: recommendation.item.id })
+          setTab('overview')
+        }
+      }}
       onStart={() => void startRun()}
       onPending={() => {
         pendingCard.current?.scrollIntoView({ block: 'nearest' })
@@ -519,7 +541,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
       accept={accept}
     />
     {retry && retryOpen && <Dialog title={retryLabel} onClose={() => { if (!busy) { setRetryOpen(false); setRetryMessage('') } }}
-      note={status === 'interrupted' ? tr('run.retryRunsThisStageAgainReview') : undefined}>
+      note={tr('run.retryRunsThisStageAgainReview')}>
       <EditForm onClose={() => { setRetryOpen(false); setRetryMessage('') }} submitLabel={tr('run.confirmRetry')}
         onSubmit={() => submitRetry()}
         onSave={continueRetry ? () => submitRetry('continue') : retryWithHandoff ? () => submitRetry('handoff') : undefined}
@@ -595,6 +617,18 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
           modelTipLines={modelTipLines}
           taskTypeLabel={taskTypeLabel}
           taskTypeTip={taskTypeTip}
+          summarySlot={status === 'running' && !pending && !sessionWait && !alert
+            ? <ExecutionActivity run={run} historical={!!liveAttempt && !viewingLiveAttempt}
+              offline={!connected || !!history?.failed}
+              recent={viewingLiveAttempt && history?.ready && stageLog?.latestTurn?.name === 'started'
+                && (!latestTurn || latestTurn.seq === stageLog.latestTurn.seq) ? stageLog.recent : undefined}
+              onReturn={() => {
+                if (focusTurn || executionFocus) window.location.hash = '/runs/' + encodeURIComponent(id)
+                else inspect(run.stageIndex, 'timeline')
+              }} />
+            : summary && !historical && activeTab !== 'overview' && (!alert || alert.kind === 'info')
+            ? <button type="button" className="run-fact" title={outcome || tr('run.outcomeTitle')}
+              onClick={() => setTab('overview')}>{outcome || tr('run.outcomeTitle')}</button> : null}
           metaParts={metaParts}
           timeTooltip={timeTooltip}
           alert={alert}
@@ -627,8 +661,9 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
                 close={() => setScheduleEditor(undefined)}
                 save={dates => saveSchedule(scheduleEditor.id, run.project.id, scheduleEditor.schedule, dates)}
                 remove={editedSchedule ? () => changeSchedule(() => removeTaskSchedule(scheduleEditor.id, editedSchedule)) : undefined} />}
+              {summary && <DeliveryConclusion run={run} text={outcome} />}
               {delivery && showsChainDelivery(delivery, id) && <ChainDeliverySummary delivery={delivery} runId={id} />}
-              <RunReview run={run} catalog={catalog} connected={connected} focus={focusReview} reviewItemId={reviewItemId} followups={conversation?.reviewFollowups} editable={status === 'succeeded' && !projectArchived && !iterationArchived} onSaved={accept}
+              <RunReview run={run} catalog={catalog} connected={connected} focus={focusReview} target={reviewTarget} reviewItemId={reviewItemId} followups={conversation?.reviewFollowups} editable={status === 'succeeded' && !projectArchived && !iterationArchived} onSaved={accept}
                 onInspect={inspectReview} onContinue={status === 'succeeded' && !projectArchived && !iterationArchived ? continueRun : undefined} />
               <RunOverview run={run} onInspect={inspect} focus={focusReview && !run.reviewItems?.length} schedule={currentIteration?.schedule
                 ? <ScheduleDates startDate={currentIteration.schedule.startDate} endDate={currentIteration.schedule.endDate}>
@@ -709,7 +744,7 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
           <strong>{reviewReason ?? (needsWrite ? tr('run.implementationTaskNotice') : tr('run.proposalReadyTurnEnded'))}</strong>
           <button type="button" className="button compact" disabled={busy} onClick={discuss}>{tr('run.continueDiscussion')}</button>
           <button type="button"
-            className="button compact primary" disabled={busy || draftDirty}
+            className={recommendation ? 'button compact' : 'button compact primary'} disabled={busy || draftDirty}
             title={draftDirty ? tr('run.sendOrClearTheCurrentInput') : undefined}
             onClick={() => proposal ? implement(proposal) : void reviewProposal()}>
             <Play size={14} />{reviewReason ? tr('run.reviewPlan') : !proposal ? tr('run.fullProposal') : needsWrite ? tr('run.allowWritesAndImplement') : tr('run.implement')}
