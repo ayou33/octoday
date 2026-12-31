@@ -238,7 +238,9 @@
   text-overflow: ellipsis;
   text-align: start;
 }
-.run-fact:hover { text-decoration: underline; }
+@media (hover: hover) {
+  .run-fact:hover { text-decoration: underline; }
+}
 .run-recent-facts { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .run-recent-facts li { color: var(--ink-2); font-size: var(--text-md); line-height: var(--leading-body); }
 .run-recent-facts time { margin-inline-end: 6px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
