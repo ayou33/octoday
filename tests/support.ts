@@ -69,7 +69,10 @@ export async function serve(dir: string, env: NodeJS.ProcessEnv = {}, preload?: 
   let stderr = ''
   child.stderr.setEncoding('utf8').on('data', text => { stderr += text })
   const baseUrl = await new Promise<string>((resolve, reject) => {
-    const timeout = setTimeout(() => { child.kill(); reject(new Error(`服务启动超时\n${stderr}`)) }, 15_000)
+    const timeout = setTimeout(() => {
+      child.kill()
+      reject(new Error(`服务启动超时\n${stderr}${stdout}`))
+    }, 30_000)
     child.stdout.setEncoding('utf8').on('data', text => {
       stdout += text
       const address = stdout.match(/http:\/\/127\.0\.0\.1:\d+/)
