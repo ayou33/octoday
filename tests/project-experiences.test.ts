@@ -13,6 +13,7 @@ import { continuationOutputs, preparePrompts } from '../server/run/workflow-cont
 import { stamp } from '../server/run/continuation-context.ts'
 import { Workflow } from '../server/run/workflow.ts'
 import { Store } from '../server/storage/index.ts'
+import { libraryUsage } from '../server/experience-usage.ts'
 
 // Chinese fixtures stay in Chinese: they exercise CJK matching, rule signatures, prompts, and localized errors.
 
@@ -40,6 +41,23 @@ function fixture(t: import('node:test').TestContext) {
   }
   return { store, origin, workflow, project, iteration, completed, correction }
 }
+
+test('memory maintenance detects archived and deleted sources without retaining deleted source content', async t => {
+  const { store, completed } = fixture(t)
+  const run = await completed('Original private source')
+  const turnId = experienceTurns(store, run.id)[0].id
+  remember(store, { origin: { kind: 'message', runId: run.id, turnId, field: 'input', scope: 'project' },
+    knowledge: 'preference', text: 'Keep the navigation compact' })
+  const current = () => libraryUsage(store, listProjectExperiences(store))[0]
+  assert.equal(current().usage.unavailableSource, false)
+  const archivedAt = new Date().toISOString()
+  store.saveRun({ ...run, archivedAt })
+  assert.equal(current().usage.unavailableSource, true)
+  store.deleteArchivedConversations([{ id: run.id, archivedAt }])
+  assert.equal(current().usage.unavailableSource, true)
+  assert.deepEqual(current().sources, [])
+  assert.doesNotMatch(JSON.stringify(current()), /Original private source/)
+})
 
 test('message memory validates its source; a replacement decision uses only the new version and keeps the original text', async t => {
   const { store, project, iteration, completed } = fixture(t)

@@ -1,3 +1,4 @@
+import { initializeExperienceUsage } from '../experience-usage.ts'
 import { initializeSearch } from './history-search.ts'
 import { engineGuides } from '../../shared/engines.ts'
 import type { Provider } from '../../shared/engines.ts'
@@ -167,6 +168,7 @@ export function initializeStorage(store: Store) {
   migrateRunSummaries(store)
   migrateRunSummaryInput(store)
   migrateReadOnlyRuns(store)
+  initializeExperienceUsage(store)
   initializeSearch(store)
   migrateCursorExecutionErrors(store)
   const statuses = JSON.stringify([...terminalStatuses])

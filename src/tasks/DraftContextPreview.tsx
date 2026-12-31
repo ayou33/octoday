@@ -13,6 +13,7 @@ export function DraftContextPreview({ input, template, hasImages, quiet }: { inp
   const stages = template ? template.stages.flatMap((stage, index) => stage.kind === 'agent' || stage.analyzeTest
     ? [{ index, name: stage.name }] : []) : [{ index: 0, name: tr('run.taskExecution') }]
   const [selection, setSelection] = useState<number>()
+  const [handling, setHandling] = useState('')
   const [state, setState] = useState<PreviewState>()
   const stage = stages.find(item => item.index === selection)?.index ?? stages[0]?.index
   const body = { ...input, stage }
@@ -23,6 +24,7 @@ export function DraftContextPreview({ input, template, hasImages, quiet }: { inp
   const result = current?.result
   const busy = !!current?.checking
   async function preview() {
+    setHandling('')
     const requestKey = key
     setState(previous => ({ key: requestKey, checking: true, result: previous?.key === requestKey ? previous.result : undefined }))
     try {
@@ -35,9 +37,9 @@ export function DraftContextPreview({ input, template, hasImages, quiet }: { inp
     }
   }
   if (!stages.length) return null
-  const grouped = new Map<string, number>()
+  const grouped = new Map<DraftPreview['items'][number]['status'], number>()
   for (const item of result?.items ?? []) {
-    const label = promptContextLabels[item.status]
+    const label = item.status
     grouped.set(label, (grouped.get(label) ?? 0) + 1)
   }
   const missing = result?.items.filter(item => item.status === 'unavailable').length
@@ -57,9 +59,15 @@ export function DraftContextPreview({ input, template, hasImages, quiet }: { inp
       {result && <>
         <strong>{result.api ? tr('common.providerApis') : tr('tasks.localAgent')} · {result.executor} · {result.text.length.toLocaleString(currentLocale().locale)} {tr('tasks.charactersApprox')} {Math.ceil(result.text.length / 3).toLocaleString(currentLocale().locale)} tokens</strong>
         {result.focusHint && <p className="caption">{tr('tasks.taskInterpretation')} {result.focusHint}</p>}
-        {!!grouped.size && <p className="caption">{[...grouped].map(([label, count]) => label + ' ' + count + ' ' + tr('experiences.items')).join(' · ')}</p>}
+        {!!grouped.size && <select className="context-fact-filter" aria-label={tr('run.contextExpected')} value={handling}
+          onChange={event => setHandling(event.target.value)}>
+          <option value="">{tr('run.contextAll')} ({result.items.length})</option>
+          {[...grouped].map(([status, count]) => <option key={status} value={status}>
+            {promptContextLabels[status]} ({count})
+          </option>)}
+        </select>}
         {!!missing && <p className="error-line">{missing} {tr('tasks.resourcesCouldNotBeReadCheck')}</p>}
-        {result.items.map((item, i) => <details key={item.id + i} className="event-item">
+        {result.items.map((item, i) => (!handling || handling === item.status) && <details key={item.id + i} className="event-item">
           <summary>{[item.source, item.label, promptContextLabels[item.status]].filter(Boolean).join(' · ')}<FoldChevron /></summary>
           {item.reason && <p>{item.reason}</p>}
           {item.detail && <p>{item.detail}</p>}

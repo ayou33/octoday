@@ -21,7 +21,7 @@ export function LaunchSettingsLinks({ projectId, templateId }: { projectId: stri
 
 type LaunchCheckState = { key: string; checking?: boolean; result?: LaunchCheckResult; error?: string }
 
-export function LaunchCheck({ path, input, quiet, actions }: { path: string; input?: object; quiet?: boolean; actions?: ReactNode }) {
+export function LaunchCheck({ path, input, quiet, actions, notes }: { notes?: ReactNode[]; path: string; input?: object; quiet?: boolean; actions?: ReactNode }) {
   const key = JSON.stringify(input ?? {})
   const [state, setState] = useState<LaunchCheckState>()
   const latestKey = useRef(key)
@@ -54,8 +54,9 @@ export function LaunchCheck({ path, input, quiet, actions }: { path: string; inp
           : result ? tr('tasks.launchReady') : ''
 
   return <details className={`optional-fields${quiet ? ' optional-fields--quiet' : ''}`}>
-    <DisclosureSummary>{tr('tasks.preflightChecks')}{summary}</DisclosureSummary>
+    <DisclosureSummary>{tr('tasks.preflightChecks')}{summary}{!!notes?.length && tr('tasks.prepCount', { count: notes.length })}</DisclosureSummary>
     <div className="optional-body">
+      {notes}
       <p className="caption">{tr('tasks.preflightHint')}</p>
       <div className="action-row">
         <button type="button" className="button compact" disabled={checking} aria-busy={checking || undefined} onClick={() => void check()}>

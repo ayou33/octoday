@@ -189,6 +189,11 @@ test('K22 preview loading, refresh failure, recovery, and clearing do not overwr
   await preview.getByText(/本机 Agent · Cursor/).waitFor()
   assert.equal(await include.isChecked(), true)
 
+  // Filter the already loaded Chinese preview without another read.
+  const handling = preview.getByLabel('预计处理方式')
+  await handling.selectOption({ index: 1 })
+  assert.equal(previewCalls, 1)
+  await handling.selectOption('')
   const failedResponse = page.waitForResponse(response => response.url().includes('/api/runs/context-preview') && response.status() === 503)
   await preview.getByRole('button', { name: '重新预览', exact: true }).click()
   await failedResponse

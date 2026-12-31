@@ -1,4 +1,6 @@
 export default {
+  contextAll: "全部条目",
+  contextExpected: "预计处理方式",
   observationTitle: "执行观察",
   reviewNotice: "建议复查 {{count}} 个任务",
   reviewTasks: "建议复查",
@@ -460,9 +462,9 @@ export default {
   resumeTheSessionOrStartWith: "可续接原会话或用交接开启新会话。",
   retryHasNotStarted: "重试尚未开始",
   retryContinue: "继续",
-  retryContinueHint: "重试会重新执行当前阶段，继续会恢复上次会话。附加消息仅本次发送，不展开指令。原会话无法恢复时请改用重试。",
+  retryContinueHint: "继续会恢复上次会话。附加消息仅本次发送，不展开指令。原会话无法恢复时请改用重试。",
   retryMessageHint: "附加消息仅随本次重试发送，不展开指令，也不修改原目标。",
-  retryRunsThisStageAgainReview: "重试会重新执行当前阶段。请先核对工作区已有改动。",
+  retryRunsThisStageAgainReview: "重试会重新执行当前阶段及其操作，已有文件变更不会自动回滚。",
   retryStage: "重试当前阶段",
   retryTask: "重试任务",
   returnToCurrentTurn: "请切回当前执行轮次后再追加",

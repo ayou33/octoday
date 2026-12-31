@@ -34,6 +34,7 @@ import { taskNotices } from '../run/notice-state.ts'
 import type { WorkspaceSettings } from '../workspace/sharing.ts'
 import { deleteOptionalStorage, storageUsage } from './maintenance.ts'
 import { conversationEventFilter, initializeStorage } from './migrations.ts'
+import { syncExperienceUsage } from '../experience-usage.ts'
 import { taskChainDelivery, verificationBlockers } from '../run/task-delivery.ts'
 import { deliveryLabel } from '../../shared/task-review.ts'
 import { ModelApiSettings } from './model-apis.ts'
@@ -1220,6 +1221,7 @@ export class Store {
       .run(run.id, run.createdAt, JSON.stringify(run))
     if (images) this.replaceGoalImages(run.id, images)
     this.saveSummary(run)
+    syncExperienceUsage(this.db, run)
     indexRun(this, run)
     return this.insertEvent(run, 'state', '执行状态', state)
   }

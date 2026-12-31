@@ -136,7 +136,9 @@ export function AppliedExperiences({ runId, entries, allowFeedback }: { runId: s
     <div className="scope-body">
       {entries.map(item => <div key={item.id} className="stack">
         <div className="experience-text">{item.text}</div>
-        {item.reason && <small className="caption">{tr('about.version')} {item.revision} · {item.reason}</small>}
+        <small className="caption">{tr('about.version')} {item.revision}{item.reason && ' · ' + item.reason} · {' '}
+          <a href={pageHash('experiences') + '?item=' + encodeURIComponent(item.id)}>{tr('experiences.maintenanceViewMemory')}</a>
+        </small>
         {allowFeedback && <div className="action-row" role="group" aria-label={tr('run.memoryFeedback')}>
           {(['helpful', 'inapplicable'] as const).map(value => {
             const selected = values?.[`${item.id}:${item.revision}`] === value
@@ -145,6 +147,8 @@ export function AppliedExperiences({ runId, entries, allowFeedback }: { runId: s
           })}
         </div>}
       </div>)}
+      {allowFeedback &&
+        <p className="caption">{tr('experiences.usageFeedbackHint')}</p>}
       <ErrorLine text={error} />
     </div>
   </details>

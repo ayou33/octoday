@@ -33,9 +33,19 @@ export function recordedTaskType(run: Pick<Run, 'taskType' | 'attempts'>) {
 }
 
 export type AppliedExperience = Pick<ExperienceRule, 'text'> & { id: string; revision: number; reason?: string }
+export type ExperienceUse = {
+  runId: string; title: string; revision: number; stage: number; attempt: number; at: string
+  handling: import('./prompt-context.ts').PromptContextStatus | 'unknown'
+  status: Run['status']; archived: boolean; feedback?: ExperienceFeedback
+}
+export type ExperienceUsePage = { items: ExperienceUse[]; next?: string }
+export type LibraryExperience = ProjectExperience & {
+  usage: { matched: number; sent: number; lastSent?: string; unavailableSource: boolean; records: number }
+}
 export type ProjectExperience = ExperienceRule & AppliedExperience & {
   projectId: string; sources: ExperienceSource[]; status: ExperienceStatus
   previousDecisions?: { text: string; replacedAt: string }[]
+  removedSource?: true
   mergedInto?: string; factResourceId?: string
   guideNote?: string
   contentRevision?: number

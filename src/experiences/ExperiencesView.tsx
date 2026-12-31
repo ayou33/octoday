@@ -8,15 +8,23 @@ import { usesCloudInference } from '../../shared/contracts.ts'
 import { displayTaskType } from '../components/ui.tsx'
 import { ProjectIcon } from '../projects/ProjectIcon.tsx'
 import { MemoryDialog } from './MemoryDialog.tsx'
-import { FactDialog, KnowledgeReview } from './KnowledgeReview.tsx'
+import { ExperienceUsage } from './ExperienceUsage.tsx'
+import { compareMemories, FactDialog, KnowledgeReview } from './KnowledgeReview.tsx'
 import { experienceTextLimit } from '../../shared/project-experiences.ts'
-import type { ExperienceScanResult, ExperienceScanState, ExperienceSettings, ExperienceStatus, ProjectExperience } from '../../shared/project-experiences.ts'
+import type { ExperienceScanResult, ExperienceScanState, ExperienceSettings, ExperienceStatus, ProjectExperience, LibraryExperience } from '../../shared/project-experiences.ts'
 import { read, request } from '../api.ts'
 import { ExperienceTaskType } from '../components/ExperienceTaskType.tsx'
 import { Check, ConfirmDialog, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, SectionHeading, dateTime, hasExecutor, message } from '../components/ui.tsx'
 import { pollVisible } from '../poll-visible.ts'
 import { deliveryPath } from '../../shared/task-review.ts'
 import { pageHash, resourceHash } from '../routes.ts'
+
+const maintenanceLabels = {
+  all: 'experiences.maintenanceAll', conflicts: 'experiences.maintenanceConflicts',
+  feedback: 'experiences.maintenanceFeedback', dormant: 'experiences.maintenanceDormant',
+  replaced: 'experiences.maintenanceReplaced', source: 'experiences.maintenanceSource', unsent: 'experiences.maintenanceUnsent',
+} as const
+type Maintenance = keyof typeof maintenanceLabels
 
 const settingsPath = '/experiences/settings'
 type SettingsResponse = { settings: ExperienceSettings; scan: ExperienceScanState }
@@ -26,7 +34,7 @@ const knowledgeTones = { practice: 'info', fact: 'ok', preference: 'violet', dec
 export function ExperiencesView({ catalog, taskRunning, refresh, initialProject, initialFilter, focusItem }: {
   initialProject?: string; initialFilter?: ExperienceStatus; focusItem?: string; catalog: Catalog; taskRunning: boolean; refresh: () => Promise<unknown>
 }) {
-  const [items, setItems] = useState<ProjectExperience[]>()
+  const [items, setItems] = useState<LibraryExperience[]>()
   const [state, setState] = useState<SettingsResponse>()
   const [error, setError] = useState('')
   const [config, setConfig] = useState<ExperienceSettings>()
@@ -41,19 +49,26 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject,
   const [scope, setScope] = useState(initialProject || 'all')
   const [creating, setCreating] = useState(false)
   const [kind, setKind] = useState('')
+  const [maintenance, setMaintenance] = useState<Maintenance>('all')
+  const focused = useRef<string | undefined>(undefined)
+  const target = items?.find(item => item.id === focusItem)
   useEffect(() => {
-    if (!focusItem || !items) return
+    if (!focusItem || !target || focused.current === focusItem) return
+    if (target.status !== filter) { setFilter(target.status); return }
+    if (scope !== 'all' && scope !== target.projectId) { setScope(target.projectId); return }
+    if (kind || maintenance !== 'all') { setKind(''); setMaintenance('all'); return }
+    focused.current = focusItem
     document.querySelector(`[data-experience-id="${focusItem}"]`)?.scrollIntoView({ block: 'nearest' })
-  }, [focusItem, items, filter])
+  }, [focusItem, target, filter, scope, kind, maintenance])
   useEffect(() => pollVisible(async signal => {
     try {
-      const [settings, experiences] = await Promise.all([read<SettingsResponse>(settingsPath, signal), read<ProjectExperience[]>('/experiences', signal)])
+      const [settings, experiences] = await Promise.all([read<SettingsResponse>(settingsPath, signal), read<LibraryExperience[]>('/experiences', signal)])
       if (!signal.aborted) { setState(settings); setItems(experiences); setError('') }
     } catch (error) { if (!signal.aborted) setError(message(error)) }
   }, 0, 5000, ['experiences', 'catalog', 'runs']), [])
 
   async function reload() {
-    const [updated] = await Promise.all([read<ProjectExperience[]>('/experiences'), refresh()])
+    const [updated] = await Promise.all([read<LibraryExperience[]>('/experiences'), refresh()])
     setItems(updated)
   }
 
@@ -64,10 +79,11 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject,
         module: item.module?.trim() || undefined, stageName: item.stageName?.trim() || undefined,
         trigger: item.trigger?.trim() || undefined, exclude: item.exclude?.trim() || undefined,
         taskType: item.taskType?.trim() || undefined, status })
-      setItems(await read<ProjectExperience[]>('/experiences'))
+      setItems(await read<LibraryExperience[]>('/experiences'))
       setEditing(undefined)
       setFilter(status)
       setKind('')
+      setMaintenance('all')
       if (scope !== 'all') setScope(item.projectId)
     } finally { setBusy(false) }
   }
@@ -95,7 +111,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject,
     try {
       const result = await request<ExperienceScanResult>('/experiences/scan', 'POST')
       setScanNotice(result.runs ? tr('experiences.scanResult', { tasks: result.runs, added: result.created, note: result.more ? tr('experiences.moreTasksRemainRunAgainTo') : '' }) : tr('experiences.noNewTasksInThisScope'))
-      const [latest, experiences] = await Promise.all([read<SettingsResponse>(settingsPath), read<ProjectExperience[]>('/experiences')])
+      const [latest, experiences] = await Promise.all([read<SettingsResponse>(settingsPath), read<LibraryExperience[]>('/experiences')])
       setState(latest)
       setItems(experiences)
     } catch (error) { setScanError(message(error)) }
@@ -103,7 +119,22 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject,
   }
 
   const scoped = useMemo(() => items?.filter(item => scope === 'all' || item.projectId === scope) ?? [], [items, scope])
-  const filtered = scoped.filter(item => !kind || (item.knowledge ?? 'practice') === kind)
+  const conflicts = useMemo(() => maintenance === 'conflicts'
+    ? new Set(compareMemories(scoped).filter(pair => pair.relation === 'conflict').flatMap(pair => [pair.first.id, pair.second.id]))
+    : undefined, [scoped, maintenance])
+  const cutoff = Date.now() - 90 * 86400000
+  const filtered = scoped.filter(item => {
+    if (kind && (item.knowledge ?? 'practice') !== kind) return false
+    switch (maintenance) {
+      case 'conflicts': return conflicts?.has(item.id)
+      case 'feedback': return item.feedback.inapplicable > 0
+      case 'dormant': return item.usage?.lastSent && Date.parse(item.usage.lastSent) < cutoff
+      case 'replaced': return item.mergedInto || item.previousDecisions?.length
+      case 'source': return item.usage?.unavailableSource
+      case 'unsent': return item.usage?.sent === 0
+      default: return true
+    }
+  })
   const visible = filtered.filter(item => item.status === filter)
   const editInvalid = busy || !editing?.text.trim() || (!editing.projectId && !!editing.knowledge && editing.knowledge !== 'practice') || editing.taskType?.trim() === ''
   const configured = !!state && canScan(catalog, state.settings)
@@ -136,6 +167,11 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject,
       <section className="panel">
         <div className="panel-header"><h2>{tr('experiences.memoryLibrary')}</h2>
           <div className="action-row experience-library-tools">
+          <select aria-label={tr('experiences.maintenanceFilter')} value={maintenance}
+            onChange={event => setMaintenance(event.target.value as Maintenance)}>
+            {(Object.keys(maintenanceLabels) as Maintenance[]).map(value =>
+              <option key={value} value={value}>{tr(maintenanceLabels[value])}</option>)}
+          </select>
           <select aria-label={tr('experiences.filterMemoryTypes')} value={kind} onChange={event => setKind(event.target.value)}>
             <option value="">{tr('experiences.allTypes')}</option>
             {Object.entries(knowledgeLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
@@ -153,6 +189,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject,
               onClick={() => setFilter(status as ExperienceStatus)}>{label}{items && ` · ${filtered.filter(item => item.status === status).length}`}</button>)}</div>
           <KnowledgeReview scope={scope} items={scoped} catalog={catalog} edit={setEditing} reload={reload} />
           <ErrorLine text={error} />
+          {focusItem && items && !target && <p className="caption" role="status">{tr('experiences.usageRemoved')}</p>}
           {!visible.length && !error && <p className="caption">{items ? tr('experiences.emptyScope', { scope: experienceStatusLabels[filter] }) : tr('experiences.loadingMemories')}</p>}
           {visible.map(item => <article className={`experience-card quiet-actions${item.id === focusItem ? ' is-focused' : ''}`} data-experience-id={item.id} key={item.id}>
             <header className="experience-card-head">
@@ -191,6 +228,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject,
               {item.exclude && <span><strong>{tr('experiences.exclusions')}</strong>{item.exclude}</span>}
             </div>}
             {item.guideNote && <p className="experience-card-note">{item.guideNote}</p>}
+            <ExperienceUsage item={item} />
             {!!item.previousDecisions?.length && <details className="resource-detail experience-card-disclosure">
               <DisclosureSummary>{tr('experiences.supersededDecisions')} {item.previousDecisions.length} {tr('experiences.entries')}</DisclosureSummary>
               <div className="experience-card-history">
@@ -232,7 +270,7 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject,
       onConfirm={() => { const target = deleteTarget; setDeleteTarget(undefined); void remove(target) }} />}
     {creating && <MemoryDialog projects={catalog.projects} initialProject={catalog.projects.find(p => p.id === scope && !p.archivedAt)?.id}
       close={() => setCreating(false)} saved={result => {
-        setCreating(false); setScope(result.entry.projectId); setKind(''); setFilter(result.entry.status)
+        setCreating(false); setScope(result.entry.projectId); setKind(''); setMaintenance('all'); setFilter(result.entry.status)
         void reload().catch(error => setError(message(error)))
       }} />}
     {editing && <Dialog title={tr('experiences.editMemory')} onClose={closeEditor}>

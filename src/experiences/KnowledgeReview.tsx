@@ -17,7 +17,7 @@ import { pageHash, resourceHash } from '../routes.ts'
 
 type Pair = { first: ProjectExperience; second: ProjectExperience; relation: 'similar' | 'conflict' }
 
-function compare(items: ProjectExperience[]) {
+export function compareMemories(items: ProjectExperience[]) {
   const pairs: Pair[] = []
   const candidates = items.filter(item => item.status === 'active' || item.status === 'pending')
     .map(item => ({ item, signature: ruleSignature(item.text) }))
@@ -39,7 +39,7 @@ export function KnowledgeReview({ catalog, items, scope, edit, reload }: {
 }) {
   const [open, setOpen] = useState(false)
   const [merge, setMerge] = useState<Pair>()
-  const pairs = useMemo(() => open ? compare(items) : [], [items, open])
+  const pairs = useMemo(() => open ? compareMemories(items) : [], [items, open])
   const needsReview = items.filter(item => item.status === 'active' && item.feedback.inapplicable >= 2 &&
     item.feedback.inapplicable > item.feedback.helpful)
   const projectName = (item: ProjectExperience) => catalog.projects.find(p => p.id === item.projectId)?.name || tr('experiences.acrossProjects')

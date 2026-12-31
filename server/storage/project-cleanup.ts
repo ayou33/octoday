@@ -25,7 +25,7 @@ export function removeRunExperienceSources(db: DatabaseSync, ids: string[], remo
     const experience = parse<ProjectExperience>(row)
     const sources = experience.sources.filter(source => !removed.has(source.runId))
     if (sources.length || !removeOrphanExperiences) {
-      db.prepare('UPDATE project_experiences SET json = ? WHERE id = ?').run(JSON.stringify({ ...experience, sources }), row.id)
+      db.prepare('UPDATE project_experiences SET json = ? WHERE id = ?').run(JSON.stringify({ ...experience, sources, removedSource: true }), row.id)
     } else db.prepare('DELETE FROM project_experiences WHERE id = ?').run(row.id)
   }
 }

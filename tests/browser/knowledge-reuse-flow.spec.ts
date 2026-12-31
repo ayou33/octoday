@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
+import type { LibraryExperience } from '../../shared/project-experiences.ts'
 import type { Iteration, Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
@@ -61,6 +62,41 @@ test('K14 UI reuse suggestion: A supplements, B gets a similar-task hint, and af
   assert.ok(!unrelated.attempts?.[0]?.[0]?.projectExperiences?.some(item => item.text === supplement), 'unrelated iteration goal is not polluted')
   const foreign = await start('补退款截止日测试', { projectId: otherProject.id, iterationId: otherProjectIteration.id })
   assert.ok(!foreign.attempts?.[0]?.[0]?.projectExperiences?.some(item => item.text === supplement), 'other project is not polluted')
+  const memory = c.attempts[0][0].projectExperiences!.find(item => item.text === supplement)!
+  await page.goto(app.baseUrl + '/#/experiences?item=' + memory.id)
+  const card = page.locator('[data-experience-id="' + memory.id + '"].is-focused')
+  await card.locator('summary').filter({ hasText: '使用记录' }).click()
+  const backlink = card.locator('a[href*="' + c.id + '?execution=context&stage=0&attempt=1"]')
+  await backlink.waitFor()
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    assert.ok(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
+  await app.api('/runs/' + c.id + '/experience-feedback', 'PUT', { experienceId: memory.id, revision: memory.revision, value: 'helpful' })
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await card.locator('.experience-source').filter({ hasText: '有帮助' }).waitFor()
+  await backlink.click()
+  const negative = page.getByRole('button', { name: '不适用', exact: true }).first()
+  await negative.click()
+  await page.locator('button[aria-pressed=true]').filter({ hasText: '不适用' }).first().waitFor()
+  await page.getByRole('link', { name: '查看记忆', exact: true }).first().click()
+  await card.waitFor()
+  const maintenance = page.getByLabel('筛选记忆维护情况')
+  await maintenance.selectOption('feedback')
+  await card.waitFor()
+  await maintenance.selectOption('unsent')
+  await card.waitFor({ state: 'detached' })
+  const memories = () => app.api<LibraryExperience[]>('/experiences').then(items => items.find(item => item.id === memory.id)!)
+  const path = '/experiences/' + memory.id
+  await app.api(path, 'PUT', { ...await memories(), status: 'disabled' })
+  await page.reload()
+  await card.waitFor()
+  assert.equal((await memories()).usage.sent, 1)
+  await app.api(path, 'DELETE', { revision: (await memories()).revision })
+  await page.reload()
+  await page.getByText('这条记忆已不可用，任务快照仍保留。').waitFor()
+  assert.ok((await app.api<Run>('/runs/' + c.id)).attempts[0][0].projectExperiences?.some(item => item.id === memory.id))
   assert.deepEqual(errors, [])
 })
 

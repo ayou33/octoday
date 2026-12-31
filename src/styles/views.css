@@ -1815,3 +1815,20 @@ details.prompt-template-preview pre {
 .knowledge-suggestion-sources ul { margin: 6px 0 0; padding-left: 18px; }
 .knowledge-suggestion-compare { padding: 8px 10px; background: var(--surface-2); border-radius: var(--radius-sm); }
 .knowledge-maintenance-item { padding: 10px 12px; }
+
+.checklist-candidate > .checkbox { min-width: 0; flex: 1 1 160px; overflow-wrap: anywhere; }
+.goal-comparison {
+  max-height: 16rem;
+  padding: 10px 12px;
+  overflow: auto;
+  color: var(--ink-2);
+  font-size: var(--text-md);
+  line-height: var(--leading-reading);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+}
+.goal-comparison del, .goal-comparison ins { padding-inline: 2px; border-radius: var(--radius-check); }
+.goal-comparison del { background: var(--danger-soft); color: var(--danger); }
+.goal-comparison ins { background: var(--ok-soft); color: var(--ok); }

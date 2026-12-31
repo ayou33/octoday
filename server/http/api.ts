@@ -33,6 +33,7 @@ import { HttpError } from '../errors.ts'
 import { normalizeGuideFile } from '../resources/guide-files.ts'
 import { generateLocalText } from '../prompts/local.ts'
 import { buildPlanReport } from '../plan-report.ts'
+import { libraryUsage, experienceUsagePage } from '../experience-usage.ts'
 import { remember, createFactDraft, mergeExperiences, deleteExperience, draftFromSource, ExperienceDuplicateError, experienceProject, experienceSources, experienceTurns, feedbackForRun, listProjectExperiences, pendingExperienceCount, reviewExperiences, saveExperienceFeedback, scanProjectExperiences, submitExperiences, suggestExperience, updateExperience } from '../project-experiences.ts'
 import { checkExperienceExecutor, experienceGenerator, experienceSettings, saveExperienceSettings } from '../experience-learning.ts'
 import type { ExperienceLearning } from '../experience-learning.ts'
@@ -589,6 +590,10 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
     if (action === 'merge') return send(res, mergeExperiences(store, z.uuid().parse(id), mergeSchema.parse(await json(req))))
     if (action === 'fact') return send(res, createFactDraft(store, z.uuid().parse(id), factDraftSchema.parse(await json(req))))
   }
+  if (section === 'experiences' && id && action === 'usage' && parts.length === 4 && req.method === 'GET') {
+    const cursor = z.string().max(220).regex(/^[\dT:.Z+-]+\|[\w-]{1,128}\|\d{1,5}\|\d{1,6}$/).nullable().parse(url.searchParams.get('cursor'))
+    return send(res, experienceUsagePage(store, z.uuid().parse(id), cursor ?? undefined))
+  }
   if (section === 'experiences' && !action) {
     if (id === 'remember' && req.method === 'POST') {
       try { return send(res, remember(store, memorySchema.parse(await json(req)))) }
@@ -598,7 +603,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
         throw error
       }
     }
-    if (!id && req.method === 'GET') return send(res, listProjectExperiences(store))
+    if (!id && req.method === 'GET') return send(res, libraryUsage(store, listProjectExperiences(store)))
     if (id === 'check-executor' && req.method === 'POST') {
       const { executorId } = z.object({ executorId: z.string().trim().min(1).max(100) }).parse(await json(req, 512))
       return send(res, await checkExperienceExecutor(store, executorId, deps.root))

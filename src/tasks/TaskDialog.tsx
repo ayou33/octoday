@@ -4,6 +4,8 @@ import { tr } from '../i18n/index.ts'
 import { preferredReadOnlyEngine, readOnlyOptions, readOnlyWarning } from '../i18n/read-only.ts'
 import { providesStrongIsolation } from '../../shared/strong-isolation.ts'
 import { reviewSuggestions } from '../../shared/review-suggestions.ts'
+import { excludedReference } from './task-preparation.ts'
+import { ChecklistDraft, GoalComparison, preparationNotes } from './Preparation.tsx'
 import { DraftContextPreview } from './DraftContextPreview.tsx'
 import { draftPrefix, restoreText } from './task-draft.ts'
 import { useTaskDraft } from './useTaskDraft.tsx'
@@ -51,7 +53,7 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
     apiFiles: run?.apiFiles, apiExcluded: run?.apiExcluded, extraResourceIds: run?.extraResourceIds, acceptance: run?.stages[0]?.acceptance,
     templateId: run?.templateId ?? catalog.templates.find(template => template.name === run?.templateName)?.id }))
   const [type, setType] = useState<string>(run ? knownType || (run.taskType ? 'custom' : '') : preferences.defaultTaskType)
-  const suggestions = run?.continuation?.reviewItemId ? [] : reviewSuggestions(goal.text, form.details, reviewItems)
+  const suggestions = run?.continuation?.reviewItemId ? [] : reviewSuggestions(goal.text, form.details, reviewItems, key => tr(`tasks.${key}`))
   const reviewCount = reviewItems.filter(item => item.text.trim()).length
   const additionalFilled = [...taskFields.map(({ key }) => form.details?.[key]), form.brief].filter(value => value?.trim()).length
   const optimizer = catalog.promptOptimizer?.enabled ? catalog.promptOptimizer : undefined
@@ -150,6 +152,14 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
   const launchInput = { requestId: form.requestId, projectId: form.projectId, iterationId: form.iterationId, workspaceDirectory,
     ...execution, taskType: type === 'custom' ? customType : type,
     apiFiles: form.apiFiles, apiExcluded: form.apiExcluded }
+  const canReference = project.historyAccess !== 'off' && !collaborationSource && !run?.collaboration && !run?.continuation
+  const notes = preparationNotes({ goal: goal.text, readOnly, canReference, references: form.details?.references,
+    automaticTest: template ? template.stages.some(stage => stage.kind === 'test' || stage.acceptance === 'test') : execution.acceptance === 'test',
+    excludedName: !run && !readOnly ? excludedReference(goal.text, resources, { project, iteration }, stages, launchInput) : undefined,
+    missingReference: reviewItems.some(item => item.resourceId && !resources.some(resource => resource.id === item.resourceId)),
+    protectionCandidate: reviewItems.length < maxReviewItems && suggestions.some(item => item.source === '原文' &&
+      /保留|兼容|不得|不影响|不要影响|禁止|preserve|do not affect/i.test(item.text)),
+  })
   const showSchedule = !form.iterationId && !run?.continuation
   const previousDates = run?.dueDate ? taskPlanDates(run.taskPlan?.startDate, run.dueDate) : undefined
   const today = localPlanDate()
@@ -271,6 +281,7 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
             <ErrorLine text={optimizationError} />
             {optimization && optimization.original === goal.text && <div className="optimizer-preview">
               <Field label={tr('tasks.optimizationSuggestions')}><textarea rows={5} value={optimization.goal} onChange={event => setOptimization({ ...optimization, goal: event.target.value })} /></Field>
+              <GoalComparison {...optimization} />
               <div className="action-row"><button type="button" className="button compact" onClick={() => setOptimization(null)}>{tr('tasks.keepOriginal')}</button>
                 <button type="button" className="button primary compact" disabled={!optimization.goal.trim()} onClick={() => { setGoal({ ...goal, text: optimization.goal }); setOptimization(null) }}>{tr('tasks.applyChanges')}</button></div>
             </div>}
@@ -305,7 +316,7 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
             <option value="custom">{tr('projects.customType')}</option>
           </select></Field>
           {type === 'custom' && <Field label={tr('tasks.customTaskType')}><input required maxLength={100} value={customType} onChange={event => setCustomType(event.target.value)} /></Field>}
-          <details className="optional-fields"><DisclosureSummary>{tr('tasks.acceptanceChecklist')}{reviewCount ? tr('tasks.checkCount', { total: reviewCount }) : tr('tasks.optional')}</DisclosureSummary>
+          <details className="optional-fields task-checklist"><DisclosureSummary>{tr('tasks.acceptanceChecklist')}{reviewCount ? tr('tasks.checkCount', { total: reviewCount }) : tr('tasks.optional')}</DisclosureSummary>
             <div className="optional-body">
               {!!resources.length && !!reviewItems.length && <p className="caption">{tr('projects.linkOneReferencePerItemKey')}</p>}
               {reviewItems.map((item, index) => <div className="action-row task-review-input" key={item.id}>
@@ -324,12 +335,8 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
               </div>)}
               {!!suggestions.length && reviewItems.length < maxReviewItems && <details className="event-item">
                 <summary>{tr('tasks.draftChecklist')} {suggestions.length} {tr('tasks.suggestions')}<FoldChevron /></summary>
-                <p className="caption">{tr('tasks.checklistSuggestionHint')}</p>
-                {suggestions.map(({ source, text }) => <div className="action-row" key={text}>
-                  <span className="caption">{source} · {text}</span>
-                  <button type="button" className="button compact" aria-label={tr('tasks.acceptItem') + ' ' + text}
-                    onClick={() => setReviewItems(items => [...items, { id: crypto.randomUUID(), text }])}>{tr('tasks.accept')}</button>
-                </div>)}
+                <ChecklistDraft suggestions={suggestions} space={maxReviewItems - reviewItems.length}
+                  adopt={texts => setReviewItems(items => [...items, ...texts.map(text => ({ id: crypto.randomUUID(), text }))])} />
               </details>}
               {!run?.continuation?.reviewItemId && <div className="action-row"><button type="button" className="button compact" disabled={reviewItems.length >= maxReviewItems}
                 onClick={() => setReviewItems(items => [...items, { id: crypto.randomUUID(), text: '' }])}><Plus size={15} />{tr('tasks.addItem')}</button></div>}
@@ -372,7 +379,7 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
             </select></Field>}
           </div></details>
           {!run && <div className="composer-diagnostics">
-            <LaunchCheck path="/runs/launch-check" quiet input={{ ...launchInput, goal: goal.text.trim().slice(0, 4000) || undefined }}
+            <LaunchCheck path="/runs/launch-check" quiet notes={notes} input={{ ...launchInput, goal: goal.text.trim().slice(0, 4000) || undefined }}
               actions={<LaunchSettingsLinks projectId={project.id} templateId={template?.id} />} />
           </div>}
           {showLaunchSettings && <LaunchSettingsLinks projectId={project.id} templateId={template?.id} />}

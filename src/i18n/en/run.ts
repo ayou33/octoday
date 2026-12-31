@@ -1,6 +1,8 @@
 import type zh from '../zh-CN/run.ts'
 
 export default {
+  contextAll: "All items",
+  contextExpected: "Expected handling",
   observationTitle: "Execution activity",
   reviewNotice: "Review {{count}} running tasks",
   reviewTasks: "Review",
@@ -462,9 +464,9 @@ export default {
   resumeTheSessionOrStartWith: "Resume the session or start with a handoff.",
   retryHasNotStarted: "Retry has not started",
   retryContinue: "Continue",
-  retryContinueHint: "Retry reruns this stage. Continue resumes the previous session. The message is sent once as plain text. Use Retry if the session cannot resume.",
+  retryContinueHint: "Continue resumes the previous session. The message is sent once as plain text. Use Retry if the session cannot resume.",
   retryMessageHint: "The message is sent as plain text for this retry only. The original goal stays unchanged.",
-  retryRunsThisStageAgainReview: "Retry runs this stage again. Review existing changes first.",
+  retryRunsThisStageAgainReview: "Retry runs the stage again, including its actions. Existing file changes are not rolled back.",
   retryStage: "Retry stage",
   retryTask: "Retry task",
   returnToCurrentTurn: "Return to the active turn to send messages",
