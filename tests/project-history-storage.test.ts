@@ -13,7 +13,7 @@ function run(id: string, fields: Partial<Run> = {}): Run {
     project, ...fields }
 }
 
-test('同项目跨目录、状态和归档检索，仅投影索引字段，同时间以 ID 翻页', t => {
+test('Search across directories, statuses, and archives within a project; project only indexed fields; paginate equal timestamps by ID', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const engine = store.getConfig('engines', 'codex-default')!
@@ -52,7 +52,7 @@ test('同项目跨目录、状态和归档检索，仅投影索引字段，同�
   assert.deepEqual(ids({ limit: -1 }), [])
 })
 
-test('固定事件上界先落盘，覆盖原生和展示压缩块，翻页不混入后续事件', t => {
+test('Fixed event bounds persist first, cover native and displayed compacted blocks, and pagination excludes later events', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const task = run('a')

@@ -55,7 +55,7 @@ export function isDirectoryProtected(directory: string) {
 }
 
 export function assertCollaborationDirectoryUsable(directory: string) {
-  if (isDirectoryProtected(directory)) throw new Error('该数据目录已完成迁移并受保护，不能再次作为协作入口')
+  if (isDirectoryProtected(directory)) throw new Error('This data directory has already been migrated and protected; it cannot be used as a collaboration entry again')
 }
 
 import { verifyCollaborationIntegrity, scrubCollaborationCredentials } from '../../server/collaboration/integrity.ts'
@@ -106,12 +106,12 @@ export function migrateDataDirectory(options: MigrateOptions) {
   const hooks = options.hooks ?? {}
   const sourceDir = options.sourceStore.dataDirectory
   const targetDir = isAbsolute(options.targetDirectory) ? options.targetDirectory : realpathSync(options.targetDirectory)
-  if (relative(sourceDir, targetDir) === '') throw new Error('目标目录不能与当前数据目录相同')
-  if (isDirectoryProtected(sourceDir)) throw new Error('当前数据目录已完成迁移并受保护')
-  if (!existsSync(targetDir) || !lstatSync(targetDir).isDirectory()) throw new Error('目标目录不可用')
+  if (relative(sourceDir, targetDir) === '') throw new Error('Target directory cannot be the same as the current data directory')
+  if (isDirectoryProtected(sourceDir)) throw new Error('Current data directory has already been migrated and protected')
+  if (!existsSync(targetDir) || !lstatSync(targetDir).isDirectory()) throw new Error('Target directory is unavailable')
   const targetDb = join(targetDir, databaseFile)
   if (existsSync(targetDb) || ['.key', '-wal', '-shm', '-journal'].some(suffix => existsSync(targetDb + suffix))) {
-    throw new Error('目标目录已有数据库，拒绝覆盖')
+    throw new Error('Target directory already contains a database; refusing to overwrite')
   }
   const journal: MigrationJournal = {
     version: 1, id: randomUUID(), source: sourceDir, target: targetDir, step: 'started',
@@ -130,7 +130,7 @@ export function migrateDataDirectory(options: MigrateOptions) {
     target = new Store(targetDb)
     const integrity = verifyCollaborationIntegrity(target.db, now)
     if (!integrity.ok) {
-      throw new Error(`目标目录校验失败：${integrity.issues.map(issue => issue.message).join('；')}`)
+      throw new Error(`Target directory validation failed: ${integrity.issues.map(issue => issue.message).join('; ')}`)
     }
     updateJournal(targetDir, { ...initial, target: targetDir }, 'validated', now)
     hooks.afterValidate?.()
@@ -190,17 +190,17 @@ export function recoverDataDirectoryMigration(options: {
   const preferencesPointToTarget = relative(targetDir, currentDir) === ''
   if (preferencesPointToTarget && currentJournal.step === 'completed') return { status: 'completed', dataDirectory: targetDir, targetDirectory: targetDir }
   if (!sourceProtected) {
-    if (preferencesPointToTarget) throw new Error('迁移状态不明确，保留目标目录')
+    if (preferencesPointToTarget) throw new Error('Migration state is ambiguous; keeping target directory')
     rmSync(journalPath(currentDir), { force: true })
     return { status: 'rolled_back', dataDirectory: currentDir }
   }
   // Source is protected: never serve from it again. Validate target before completing.
   let targetStore: Store | undefined
   try {
-    if (!existsSync(targetDb)) throw new Error('目标目录数据库缺失')
+    if (!existsSync(targetDb)) throw new Error('Target directory database is missing')
     targetStore = new Store(targetDb)
     const integrity = verifyCollaborationIntegrity(targetStore.db, now)
-    if (!integrity.ok) throw new Error(integrity.issues.map(issue => issue.message).join('；'))
+    if (!integrity.ok) throw new Error(integrity.issues.map(issue => issue.message).join('; '))
     scrubCollaborationCredentials(targetStore.db, now)
     setMeta(targetStore.db, 'migration.completed', currentJournal.id)
     savePreferences(options.preferencesFile, { ...preferences, dataDirectory: targetDir })
@@ -231,7 +231,7 @@ export async function restoreBackupWithCollaborationScrub(sourceBackupDirectory:
   try {
     const integrity = verifyCollaborationIntegrity(target.db, now)
     if (!integrity.ok) {
-      throw new Error(`备份协作数据校验失败：${integrity.issues.map(issue => issue.message).join('；')}`)
+      throw new Error(`Backup collaboration data validation failed: ${integrity.issues.map(issue => issue.message).join('; ')}`)
     }
     scrubCollaborationCredentials(target.db, now)
   } catch (error) {

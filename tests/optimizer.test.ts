@@ -13,7 +13,8 @@ import { defaultPromptOptimizer, modelApiId, modelApiName, optimizerProviderOpti
 import type { ModelApiProfile } from '../shared/prompt-optimizer.ts'
 import { harness, serve, stage, waitForRun } from './support.ts'
 
-test('旧提示词优化配置迁移到厂商 API，密钥和优化选择独立保存', async t => {
+// Product error messages and fixture model/agent responses stay Chinese to cover localized behavior.
+test('legacy prompt optimizer configuration migrates to provider APIs, with keys and optimizer selection stored independently', async t => {
   const h = await harness()
   let app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -43,7 +44,7 @@ test('旧提示词优化配置迁移到厂商 API，密钥和优化选择独立�
   assert.deepEqual(await app.api('/model-apis/openai', 'PUT', { model: openai.model, apiKey: openAIKey }), openAIProfile)
   assert.deepEqual(await app.api('/prompt-optimizer'), options)
   assert.deepEqual(await app.api('/prompt-optimizer', 'PUT', selectOpenAI), { ...selectOpenAI, executorName: openAIProfile.name })
-  await assert.rejects(() => app.api('/prompt-optimizer', 'POST', { goal: '优化原始输入', executorId: select.executorId }), /执行器已变更/)
+  await assert.rejects(() => app.api('/prompt-optimizer', 'POST', { goal: 'Optimize the original input', executorId: select.executorId }), /执行器已变更/)
   await app.stop()
   const store = new Store(database)
   try {
@@ -58,7 +59,7 @@ test('旧提示词优化配置迁移到厂商 API，密钥和优化选择独立�
   assert.deepEqual(await app.api('/prompt-optimizer'), { ...select, enabled: false })
 })
 
-test('各厂商适配使用对应 API、模型和密钥，优化只发送目标和类型', async t => {
+test('provider adapters use their API, model, and key, and optimization sends only the goal and task type', async t => {
   const urls = {
     deepseek: 'https://api.deepseek.com/chat/completions',
     openai: 'https://api.openai.com/v1/responses',
@@ -72,13 +73,13 @@ test('各厂商适配使用对应 API、模型和密钥，优化只发送目标�
     glm: 'https://api.z.ai/api/paas/v4/chat/completions',
     minimax: 'https://api.minimax.cn/v1/chat/completions',
   }
-  const content = '核对输入和异常状态并记录结果'
+  const content = 'Check input and error states and record the results'
   const responsesResult = { status: 'completed', output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: content }] }] }
   const payloads = {
     openai: responsesResult,
     xai: responsesResult,
-    anthropic: { stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '推理过程' }, { type: 'text', text: content }] },
-    gemini: { candidates: [{ finishReason: 'STOP', content: { parts: [{ thought: true, text: '推理过程' }, { text: content }] } }] },
+    anthropic: { stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: 'reasoning' }, { type: 'text', text: content }] },
+    gemini: { candidates: [{ finishReason: 'STOP', content: { parts: [{ thought: true, text: 'reasoning' }, { text: content }] } }] },
     mistral: { choices: [{ finish_reason: 'stop', message: { content: [{ type: 'text', text: content }] } }] },
   }
   for (const provider of promptOptimizerProviders) await t.test(provider, async () => {
@@ -95,40 +96,41 @@ test('各厂商适配使用对应 API、模型和密钥，优化只发送目标�
       if (provider === 'openai' || provider === 'xai') assert.equal(body.store, false)
       if (provider === 'anthropic') assert.ok(headers.has('anthropic-version'))
       const goal = Array.isArray(body.input) ? body.input.at(-1).content : body.input
+      // Product task type labels stay Chinese; verification maps to its localized label.
       assert.deepEqual(JSON.parse(goal ?? body.contents?.[0].parts[0].text ?? body.messages.at(-1).content),
-        { goal: '检查表单输入校验', taskType: '测试验收' })
+        { goal: 'Check form input validation', taskType: '测试验收' })
       assert.equal(String(init?.body).includes(key), false)
       const result = provider === 'openai' || provider === 'xai' || provider === 'anthropic' || provider === 'gemini' || provider === 'mistral'
         ? payloads[provider] : { choices: [{ finish_reason: 'stop', message: { content } }] }
       return Response.json(result)
-    } }), { goal: '检查表单输入校验', taskType: 'verification' })
+    } }), { goal: 'Check form input validation', taskType: 'verification' })
     assert.equal(result.goal, content)
   })
 })
 
-test('任务图片按所选模型 API 的图片格式发送', async () => {
+test('task images are sent using each selected model API image format', async () => {
   const image = { mimeType: 'image/png', data: 'iVBORw0KGgo=' } as const
   const url = `data:${image.mimeType};base64,${image.data}`
   for (const provider of ['openai', 'xai', 'anthropic', 'gemini', 'qwen'] as const) {
-    await generateModelText({ provider, model: 'fixture' }, 'fixture-key', '看图', '任务说明', {
+    await generateModelText({ provider, model: 'fixture' }, 'fixture-key', 'Describe the image', 'Task instructions', {
       images: [image], probe: true, send: async (_url, init) => {
         const body = JSON.parse(String(init?.body))
-        if (provider === 'gemini') assert.deepEqual(body.contents[0].parts, [{ text: '看图' }, { inlineData: image }])
+        if (provider === 'gemini') assert.deepEqual(body.contents[0].parts, [{ text: 'Describe the image' }, { inlineData: image }])
         else if (provider === 'anthropic') assert.deepEqual(body.messages[0].content, [
-          { type: 'image', source: { type: 'base64', media_type: image.mimeType, data: image.data } }, { type: 'text', text: '看图' }])
+          { type: 'image', source: { type: 'base64', media_type: image.mimeType, data: image.data } }, { type: 'text', text: 'Describe the image' }])
         else if (provider === 'qwen') assert.deepEqual(body.messages.at(-1).content, [
-          { type: 'text', text: '看图' }, { type: 'image_url', image_url: { url } }])
+          { type: 'text', text: 'Describe the image' }, { type: 'image_url', image_url: { url } }])
         else assert.deepEqual(body.input.at(-1).content, [
-          { type: 'input_text', text: '看图' }, { type: 'input_image', image_url: url }])
+          { type: 'input_text', text: 'Describe the image' }, { type: 'input_image', image_url: url }])
         return Response.json({ content: [] })
       },
     })
   }
 })
 
-test('优化 Agent 提示词只提交当前正文，并返回建议正文', async () => {
-  const text = '核对报名表单。保持接口不变。'
-  const suggestion = '逐项验证报名表单，保留现有接口。'
+test('optimizing an agent prompt submits only the current body and returns the suggested body', async () => {
+  const text = 'Check the registration form. Keep the API unchanged.'
+  const suggestion = 'Verify the registration form item by item and keep the existing API.'
   const config = { provider: 'deepseek', model: 'deepseek-flash' } as const
   const result = await optimizeAgentPrompt((input, instructions) => generateModelText(config, 'fixture-deepseek-key', input, instructions, { send: async (_url, init) => {
     const body = JSON.parse(String(init?.body))
@@ -138,18 +140,19 @@ test('优化 Agent 提示词只提交当前正文，并返回建议正文', asyn
   assert.deepEqual(result, { text: suggestion })
 })
 
-test('本地引擎与 API 都能优化提示词，但厂商 API 不能执行任务', { timeout: 35_000 }, async t => {
+test('local engines and provider APIs can both optimize prompts, but provider APIs cannot execute tasks', { timeout: 35_000 }, async t => {
   const h = await harness()
   const app = await serve(h.dir, { CODEX_HOME: h.dir }, new URL('./fixtures/model-fetch.ts', import.meta.url))
   t.after(async () => { await app.stop(); await h.cleanup() })
   const config = { model: 'deepseek-flash', apiKey: 'fixture-deepseek-key' }
   const api = await app.api<ModelApiProfile>('/model-apis/deepseek', 'PUT', config)
   const cursor = await app.api('/config/engines/cursor-default', 'PUT',
-    { provider: 'cursor', name: '测试 Cursor', executable: h.wrappers.cursor, mode: 'agent', model: '' })
+    { provider: 'cursor', name: 'Test Cursor', executable: h.wrappers.cursor, mode: 'agent', model: '' })
   assert.ok(cursor)
   const select = (executorId: string, enabled = true) => app.api('/prompt-optimizer', 'PUT', { executorId, enabled })
-  const optimize = (executorId: string) => app.api('/prompt-optimizer', 'POST', { goal: '整理验收条件', executorId })
+  const optimize = (executorId: string) => app.api('/prompt-optimizer', 'POST', { goal: 'Organize acceptance criteria', executorId })
   await select('cursor-default')
+  // Fixture agent and model responses and product error messages are Chinese.
   assert.deepEqual(await optimize('cursor-default'), { goal: 'Cursor 结果 · 已处理' })
   await select(api.id)
   assert.deepEqual(await optimize(api.id), { goal: 'API 优化建议' })
@@ -159,9 +162,9 @@ test('本地引擎与 API 都能优化提示词，但厂商 API 不能执行任�
 
   const prefs = await app.api<Preferences>('/preferences')
   await assert.rejects(() => app.api('/preferences', 'PUT', { ...prefs, defaultEngineId: api.id }), /执行器/)
-  const project = await app.api<Project>('/config/projects', 'POST', { name: 'API 示例', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'API example', directory: h.project })
   await assert.rejects(() => app.api('/runs', 'POST', {
-    requestId: randomUUID(), title: 'API 任务', goal: '核对资料', projectId: project.id, engineId: api.id,
+    requestId: randomUUID(), title: 'API task', goal: 'Check the resource', projectId: project.id, engineId: api.id,
   }), /仅用于提示词优化/)
   assert.ok(!JSON.stringify(await app.api<Catalog>('/catalog')).includes(config.apiKey))
 })

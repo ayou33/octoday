@@ -22,7 +22,7 @@ async function setup(t:TestContext){
   return {env,service,id,token,taskId,owner}
 }
 
-test('多轮交付、身份隔离、并发保护、截图保留与完成清理',async t=>{
+test('Multi-round delivery, identity isolation, concurrency protection, screenshot retention, and completion cleanup',async t=>{
   const {env,service,id,token,owner,taskId}=await setup(t)
   const admin={owner:true as const}
   const image={data:(await solidPng()).toString('base64')}
@@ -60,7 +60,7 @@ test('多轮交付、身份隔离、并发保护、截图保留与完成清理',
   assert.equal(history(service.db,id)[1]?.note,'仍有问题')
 })
 
-test('关联、首次启动、主动关闭及终态保护',async t=>{
+test('Linking, first start, explicit close, and terminal-state protection',async t=>{
   const {env,service,id,taskId,owner}=await setup(t)
   assert.equal(owner.source(taskId)?.phase,'accepted')
   linkTask(service,id,taskId)
@@ -80,7 +80,7 @@ test('关联、首次启动、主动关闭及终态保护',async t=>{
   assert.equal(env.store.getRun(taskId)?.status,'saved')
 })
 
-test('同迭代追加任务、重复关联、归档冻结与来源回查',async t=>{
+test('Appending tasks within the same iteration, duplicate links, archive freezing, and source lookup',async t=>{
   const {env,service,id,taskId,owner}=await setup(t)
   const saved=env.store.getRun(taskId)!
   const second={...saved,id:randomUUID(),collaboration:undefined,title:'单独处理第二个问题'}
@@ -94,7 +94,7 @@ test('同迭代追加任务、重复关联、归档冻结与来源回查',async 
   assert.deepEqual(history(service.db,id),[])
 })
 
-test('请求与修改按内容去重，归档冻结所有待处理操作',async t=>{
+test('Requests and edits deduplicate by content; archiving freezes all pending operations',async t=>{
   const {env,service,token,owner}=await setup(t)
   const input={title:'标题',description:'内容',type:'defect' as const,clientRequestId:randomUUID()}
   const {id}=service.submitRequest(token,env.iterationId,input)
@@ -109,7 +109,7 @@ test('请求与修改按内容去重，归档冻结所有待处理操作',async 
   assert.equal(owner.snapshot(id)?.phase,'pending')
 })
 
-test('关联保存校验失败回滚，按标题查询并沿续改追踪，交付来源仅内部可见',async t=>{
+test('Link persistence rolls back on validation failure; title queries follow continuations; delivery sources are internal-only',async t=>{
   const {env,service,id,taskId,owner,token}=await setup(t)
   const saved=env.store.getRun(taskId)!
   const extra={...saved,id:randomUUID(),title:'Alpha',collaboration:undefined}
@@ -142,7 +142,7 @@ test('关联保存校验失败回滚，按标题查询并沿续改追踪，交�
 })
 
 
-test('批量进度历史与关联任务查询结果等价且查询量固定',async t=>{
+test('Batch progress history and related-task queries match single queries with a fixed query count',async t=>{
   const {env,service,id,token}=await setup(t)
   const guest=createGuest(service,env.iterationId,{name:'批量历史协作者'})
   const second=service.submitRequest(guest.sessionToken,env.iterationId,{title:'批量二',description:'内容',type:'other'})

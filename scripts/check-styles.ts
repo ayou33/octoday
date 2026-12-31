@@ -249,12 +249,12 @@ function printSummary(report: StyleDebtReport, baseline: StyleDebtBaseline) {
   for (const rule of RULES) {
     const current = report.baseline[rule]
     const limit = baseline[rule]
-    const trend = current.total < limit.total ? `（较基线减少 ${limit.total - current.total}）` : ''
-    console.log(`${rule}: ${current.total} / 基线 ${limit.total}${trend}`)
+    const trend = current.total < limit.total ? ` (${limit.total - current.total} below baseline)` : ''
+    console.log(`${rule}: ${current.total} / baseline ${limit.total}${trend}`)
   }
-  console.log(`unusedCustomProperties: ${report.baseline.unusedCustomProperties.length} / 基线 ${baseline.unusedCustomProperties.length}`)
+  console.log(`unusedCustomProperties: ${report.baseline.unusedCustomProperties.length} / baseline ${baseline.unusedCustomProperties.length}`)
   for (const rule of HARD_RULES) {
-    console.log(`${rule}: ${report.hard[rule].length}（硬门禁，基线恒为 0）`)
+    console.log(`${rule}: ${report.hard[rule].length} (hard gate, baseline is always 0)`)
   }
 }
 
@@ -264,12 +264,12 @@ function main() {
   const report = collectStyleDebt(root)
   if (process.argv.includes('--update-baseline')) {
     writeFileSync(baselinePath, `${JSON.stringify(report.baseline, null, 2)}\n`)
-    console.log(`已写入样式债务基线：${toPosix(relative(root, baselinePath))}`)
+    console.log(`Wrote style debt baseline: ${toPosix(relative(root, baselinePath))}`)
     printSummary(report, report.baseline)
     return
   }
   if (!existsSync(baselinePath)) {
-    console.error('缺少 scripts/style-debt-baseline.json，请先运行 pnpm style:baseline')
+    console.error('Missing scripts/style-debt-baseline.json; run pnpm style:baseline first')
     process.exitCode = 1
     return
   }
@@ -277,17 +277,17 @@ function main() {
   const diffs = compareStyleDebt(report, baseline)
   printSummary(report, baseline)
   if (!diffs.length) return
-  console.error('\n发现超出样式基线的改动：')
+  console.error('\nChanges exceeding the style baseline:')
   for (const diff of diffs) {
     if (diff.rule === 'unusedCustomProperties') {
-      console.error(`- 未使用变量 ${diff.file}`)
+      console.error(`- Unused variable ${diff.file}`)
       continue
     }
     const scope = diff.file ? `${diff.file}: ${diff.current} > ${diff.limit}` : `${diff.rule}: ${diff.current} > ${diff.limit}`
     console.error(`- ${scope}`)
     for (const sample of diff.samples) console.error(`    ${sample.file}:${sample.line} ${sample.property}: ${sample.value}`)
   }
-  console.error('\n请复用现有 Token/公共样式；仅减少既有债务时，确认视觉效果后运行 pnpm style:baseline 更新基线。')
+  console.error('\nReuse existing tokens and shared styles; when only reducing existing debt, confirm the visual result and run pnpm style:baseline to update the baseline.')
   process.exitCode = 1
 }
 

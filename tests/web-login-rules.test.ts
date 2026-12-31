@@ -31,7 +31,7 @@ function withSyntheticEnv<T>(fn: () => T): T {
   }
 }
 
-test('浏览器登录账户仅接受受限声明式规则', () => {
+test('Browser-login accounts accept only restricted declarative rules', () => {
   const parsed = accountWriteSchema.parse({ ...baseAccount, password: 'fixture-password', webLogin: {
     ...baseAccount.webLogin,
     rules: { usernameField: 'login_name', passwordField: 'secret', submitText: 'Sign in', contentSelector: '#content' },
@@ -50,7 +50,7 @@ test('浏览器登录账户仅接受受限声明式规则', () => {
   assert.throws(() => configSchemas.accounts.parse({ ...baseAccount, webLogin: { ...baseAccount.webLogin!, rules: { submitText: 'bad\nlabel' } } }))
 })
 
-test('账户凭据绑定保留旧格式并区分配置与类型', () => {
+test('Account credential binding preserves the old format and distinguishes config from type', () => {
   const basic = { id: 'a', type: 'basic', origin: 'https://example.test', username: 'u', webLogin: undefined }
   assert.equal(accountCredentialBinding(basic), JSON.stringify(['a', 'https://example.test', 'u']))
   const form = { id: 'a', type: 'form', origin: 'https://example.test', username: 'u', webLogin: baseAccount.webLogin }
@@ -61,7 +61,7 @@ test('账户凭据绑定保留旧格式并区分配置与类型', () => {
   assert.notEqual(accountCredentialBinding(browserChanged), accountCredentialBinding(browser))
 })
 
-test('网页登录公共校验保持静态表单兼容并限制浏览器路径', () => {
+test('Shared web-login validation stays compatible with static forms and restricts browser paths', () => {
   const form = { ...baseAccount, type: 'form' as const, webLogin: { ...baseAccount.webLogin!, detailPath: '/items/' } }
   assert.equal(webLoginSettings(form).detailPath, '/items/')
   assert.throws(() => webLoginSettings({ ...form, webLogin: { ...form.webLogin!, rules: { usernameField: 'user' } } }), { errorCode: 'web_login_rules' })
@@ -81,7 +81,7 @@ test('网页登录公共校验保持静态表单兼容并限制浏览器路径',
   })
 })
 
-test('默认准入关闭，合成模式需要显式策略并限制等待上限', () => {
+test('Default admission is off; synthesis mode requires an explicit policy and caps waiting', () => {
   const previous = process.env.OCTODAY_BROWSER_LOGIN
   const previousTimeout = process.env.OCTODAY_WEB_LOGIN_VERIFY_TIMEOUT_MS
   try {
@@ -112,7 +112,7 @@ test('默认准入关闭，合成模式需要显式策略并限制等待上限',
   }
 })
 
-test('URL、凭据版本与回显检查在两条路径间共用', () => {
+test('URL, credential version, and echo checks are shared by both paths', () => {
   const base = new URL('https://login.example.test/app')
   assert.equal(sameOriginHttpsUrl('/session', base)?.href, 'https://login.example.test/session')
   assert.equal(sameOriginHttpsUrl('/session#fragment', base)?.href, 'https://login.example.test/session')
@@ -134,7 +134,7 @@ test('URL、凭据版本与回显检查在两条路径间共用', () => {
   assert.doesNotThrow(() => assertNoSecretEcho('business report only', [secret]))
 })
 
-test('自建临时 profile 只清理过期自有目录并保留活跃实例和外来目录', async t => {
+test('Self-created temporary profiles only clean expired owned directories and keep active instances and foreign directories', async t => {
   const base = await mkdtemp(join(tmpdir(), 'octoday-w02-profiles-'))
   t.after(() => rm(base, { recursive: true, force: true }))
   const active = await createOwnedProfile({ baseDir: base })
@@ -165,7 +165,7 @@ test('自建临时 profile 只清理过期自有目录并保留活跃实例和�
   assert.equal(existsSync(userDir), true)
 })
 
-test('浏览器发现与能力接口不泄露策略例外', () => {
+test('Browser discovery and capability endpoints do not leak policy exceptions', () => {
   const capability = browserLoginCapability()
   assert.equal(typeof capability.admitted, 'boolean')
   assert.ok(Array.isArray(capability.browsers))
@@ -174,14 +174,14 @@ test('浏览器发现与能力接口不泄露策略例外', () => {
   assert.ok(!JSON.stringify(capability).includes('no-proxy-server'))
 })
 
-test('错误码包含浏览器登录入口与人工验证分类', () => {
+test('Error codes include browser-login entry and manual-verification classification', () => {
   for (const code of ['web_login_disabled', 'web_login_browser_missing', 'web_login_rules', 'web_login_identity',
     'web_login_verification', 'web_login_verification_timeout', 'web_login_verification_cancelled', 'web_login_browser'] as const) {
     assert.ok(HttpError.coded(502, code).errorCode === code)
   }
 })
 
-test('浏览器缺失时快速失败并回收自建临时 profile', async () => {
+test('Missing browsers fail fast and reclaim self-created temporary profiles', async () => {
   const previous = process.env.OCTODAY_BROWSER_LOGIN
   process.env.OCTODAY_BROWSER_LOGIN = 'synthetic'
   configureBrowserLoginTestPolicy({ launch: { executablePath: join(tmpdir(), 'octoday-w02-missing-browser.exe') } })

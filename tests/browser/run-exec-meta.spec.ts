@@ -4,20 +4,21 @@ import { test } from 'node:test'
 import type { Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('关键网页读取失败后保留原始地址，执行成功仍提示核对资料', { timeout: 45_000 }, async t => {
+test('critical web reads keep the original address after failure and still prompt to check resources after execution succeeds', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, {
     preload: new URL('../fixtures/model-options-fetch.ts', import.meta.url),
   })
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
   })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '资料降级', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Resource downgrade', directory: h.project })
+  // Chinese resource names are user content and cover CJK alert/label rendering.
   const value = 'https://design.example.invalid/page?node-id=947-3467#canvas'
   const resource = await app.api<{ id: string }>('/config/resources', 'POST', {
     projectId: project.id, name: '设计稿', category: '设计', kind: 'url', value, fetch: true, critical: true, prompt: '', accountId: '',
   })
   const created = await app.api<Run>('/runs', 'POST', {
-    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '核对设计稿', start: true,
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: 'Check design draft', start: true,
   })
   const run = await waitForRun(app.api, created.id, 'succeeded')
   const detail = await app.api<{ content: string; readError: string }>(`/runs/${run.id}/context/resource:${resource.id}?stage=0`)
@@ -34,20 +35,20 @@ test('关键网页读取失败后保留原始地址，执行成功仍提示核�
   }
 })
 
-test('执行栏长警告在临界宽度保持稳定，不来回伸缩', { timeout: 60_000 }, async t => {
+test('long execution bar warning stays stable at critical widths without oscillating', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, {
     preload: new URL('../fixtures/model-options-fetch.ts', import.meta.url),
   })
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
   })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '警告稳定', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Warning stability', directory: h.project })
   await app.api('/config/resources', 'POST', {
     projectId: project.id, name: '设计稿·接口更新·需求地址', category: '设计', kind: 'url',
     value: 'https://design.example.invalid/page?node-id=947-3467#canvas', fetch: true, critical: true, prompt: '', accountId: '',
   })
   const created = await app.api<Run>('/runs', 'POST', {
-    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '核对设计稿', start: true,
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: 'Check design draft', start: true,
   })
   const run = await waitForRun(app.api, created.id, 'succeeded')
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1680, height: 844 } })
@@ -80,7 +81,7 @@ test('执行栏长警告在临界宽度保持稳定，不来回伸缩', { timeou
   await page.close()
 })
 
-test('任务执行栏拆出执行器与任务类型，悬停显示模型配置和类型说明', { timeout: 45_000 }, async t => {
+test('task execution bar separates executor and task type, and hover shows model configuration and type explanation', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, {
     env: dir => ({ CODEX_HOME: dir, FRONT_DAY_FIXTURE_EFFORT: 'high' }),
     preload: new URL('../fixtures/model-options-fetch.ts', import.meta.url),
@@ -88,9 +89,9 @@ test('任务执行栏拆出执行器与任务类型，悬停显示模型配置�
   await app.api('/config/engines/codex-default', 'PUT', {
     name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: 'fixture-model', mode: 'agent', effort: 'high',
   })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '执行栏项目', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Execution bar project', directory: h.project })
   const created = await app.api<Run>('/runs', 'POST', {
-    requestId: randomUUID(), projectId: project.id, engineId: 'codex-default', goal: '核对执行栏悬停', start: true,
+    requestId: randomUUID(), projectId: project.id, engineId: 'codex-default', goal: 'Check execution bar hover', start: true,
   })
   const run = await waitForRun(app.api, created.id, 'succeeded', current => !!current.attempts[0]?.[0]?.modelSettings)
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
@@ -153,19 +154,20 @@ test('任务执行栏拆出执行器与任务类型，悬停显示模型配置�
   assert.match(await typeTip.innerText(), /根据目标和上下文判断任务类型/)
 })
 
-test('思考摘要折叠时显示纯文本预览，展开后形成清晰卡片并避免重复摘要', { timeout: 30_000 }, async t => {
+test('thinking summary shows a plain-text preview when collapsed, becomes a clear card when expanded, and avoids duplicate summaries', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
   })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '思考摘要项目', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Thought summary project', directory: h.project })
   const created = await app.api<Run>('/runs', 'POST', {
-    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: 'FIXTURE_THOUGHT_SUMMARY 梳理接口规范', start: true,
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: 'FIXTURE_THOUGHT_SUMMARY organize API conventions', start: true,
   })
   const run = await waitForRun(app.api, created.id, 'succeeded')
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
   await page.goto(`${app.baseUrl}/#/runs/${run.id}`)
+  // Fixture thought output is Chinese and is matched verbatim as localized execution output.
   await page.getByRole('tab', { name: '工具与日志', exact: true }).click()
   const thought = page.locator('.transcript details.event-thought').filter({ hasText: '思考摘要' })
   await thought.waitFor()
@@ -216,14 +218,14 @@ test('思考摘要折叠时显示纯文本预览，展开后形成清晰卡片�
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 })
 
-test('执行过程的最终回复标题右侧提供图标下载与复制操作', { timeout: 30_000 }, async t => {
+test('execution process final reply title offers icon download and copy actions on the right', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
   })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '回复操作项目', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Reply actions project', directory: h.project })
   const created = await app.api<Run>('/runs', 'POST', {
-    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '核对回复操作', start: true,
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: 'Check reply actions', start: true,
   })
   const run = await waitForRun(app.api, created.id, 'succeeded')
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
@@ -291,17 +293,17 @@ async function assertInlineReplyActions(result: import('playwright-core').Locato
   return { actions, download, copy }
 }
 
-test('未使用执行进度样式的 Agent 输出把下载和复制放在正文右上角', { timeout: 60_000 }, async t => {
+test('Agent output without execution progress styling places download and copy at the top right of the body', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
   })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '普通输出操作', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Plain output actions', directory: h.project })
   const created = await app.api<Run>('/runs', 'POST', {
     requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: 'FIXTURE_PROGRESS_HOLD', start: true,
   })
   await waitForRun(app.api, created.id, 'running', current => !!current.attempts[0]?.[0]?.sessionId)
-  await app.api(`/runs/${created.id}/followup`, 'POST', { text: '补充指令', delivery: 'next' })
+  await app.api(`/runs/${created.id}/followup`, 'POST', { text: 'Additional instruction', delivery: 'next' })
   const run = await waitForRun(app.api, created.id, 'succeeded')
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)

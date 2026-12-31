@@ -4,7 +4,7 @@ import type { Run } from '../shared/contracts.ts'
 import { Store } from '../server/storage/index.ts'
 import { initializeStorage } from '../server/storage/migrations.ts'
 
-test('原始事件和展示事件独立迁移，历史分页、用量和旧版轮次保持一致', t => {
+test('Raw and display events migrate independently; history pagination, usage, and legacy turns stay consistent', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const date = '2026-12-08T00:00:00.000Z'

@@ -15,6 +15,7 @@ import { instructionSnapshot, skillPathReadable } from '../server/run/instructio
 import { Workflow } from '../server/run/workflow.ts'
 import { harness, serve } from './support.ts'
 
+// Chinese fixture text stays Chinese where it covers Unicode frontmatter folding, description truncation, CJK prompt sections, and localized product messages.
 const skillFile = '---\nname: review-changes\ntitle: 审查改动\ndescription: 检查本次改动的风险和回归\n---\n# 技能正文\nSECRET_SKILL_BODY\n'
 
 async function writeSkill(root: string, directory: string, name: string, content: string) {
@@ -27,7 +28,7 @@ function apiEngine(): Engine {
   return { id: 'api:test', name: 'API', provider: 'cursor', executable: '', model: '', mode: 'agent' }
 }
 
-test('解析 SKILL.md frontmatter，保留名称、说明和标题且不读取正文', () => {
+test('parses SKILL.md frontmatter, keeping name, description, and title without reading the body', () => {
   const parsed = parseSkillMarkdown(`---\nname: Review_Changes\ntitle: 代码审查\ndescription: >\n  检查本次改动\n  的风险与回归\n---\n## 正文\n不要注入这段正文`, 'folder')
   assert.deepEqual(parsed, { name: 'review-changes', title: '代码审查', description: '检查本次改动 的风险与回归' })
   assert.ok(!JSON.stringify(parsed).includes('不要注入'))
@@ -43,19 +44,19 @@ test('解析 SKILL.md frontmatter，保留名称、说明和标题且不读取�
   assert.ok(cut.text.endsWith('…'))
 })
 
-test('技能与自定义指令按项目、全局、项目技能、用户技能、内置优先级解析', () => {
+test('skills and custom instructions resolve by project, global, project skill, user skill, and builtin priority', () => {
   const custom = (id: string, scope: 'global' | 'project', label: string, projectId?: string) => ({
-    id, name: 'review', description: '', body: `${label}正文`, scope, projectId, enabled: true,
+    id, name: 'review', description: '', body: `${label} body`, scope, projectId, enabled: true,
   })
   const skill = (id: string, level: 'project' | 'user', title: string, projectId?: string): Skill => ({
-    id, kind: 'skill', name: 'review', title, description: `${title}说明`, path: `/skills/${id}/SKILL.md`, directory: `/skills/${id}`,
+    id, kind: 'skill', name: 'review', title, description: `${title} description`, path: `/skills/${id}/SKILL.md`, directory: `/skills/${id}`,
     root: '/skills', level, projectId, enabled: true,
   })
-  const builtin = { id: 'builtin', name: 'review', description: '', body: '内置正文', scope: 'global' as const, enabled: true, builtin: true }
-  const projectSkill = skill('project-skill', 'project', '项目技能', 'p1')
-  const userSkill = skill('user-skill', 'user', '用户技能')
-  const globalCustom = custom('global', 'global', '全局')
-  const projectCustom = custom('project', 'project', '项目', 'p1')
+  const builtin = { id: 'builtin', name: 'review', description: '', body: 'Builtin body', scope: 'global' as const, enabled: true, builtin: true }
+  const projectSkill = skill('project-skill', 'project', 'Project skill', 'p1')
+  const userSkill = skill('user-skill', 'user', 'User skill')
+  const globalCustom = custom('global', 'global', 'Global')
+  const projectCustom = custom('project', 'project', 'Project', 'p1')
 
   assert.equal(resolveInstruction('review', [builtin, userSkill, projectSkill, globalCustom, projectCustom], 'p1')?.id, 'project')
   assert.equal(resolveInstruction('review', [builtin, userSkill, projectSkill, globalCustom], 'p1')?.id, 'global')
@@ -66,27 +67,27 @@ test('技能与自定义指令按项目、全局、项目技能、用户技能�
   assert.deepEqual(effectiveInstructions([userSkill, projectSkill, projectCustom, globalCustom, builtin], 'p1').map(item => item.id), ['project'])
   assert.deepEqual(effectiveInstructions([builtin, userSkill, projectSkill], 'p1').map(item => item.id), ['project-skill'])
 
-  const manualProject: Skill = { ...userSkill, id: 'manual-project', level: 'manual', projectId: 'p1', title: '手动项目技能' }
-  const manualGlobal: Skill = { ...userSkill, id: 'manual-global', level: 'manual', title: '手动全局技能' }
+  const manualProject: Skill = { ...userSkill, id: 'manual-project', level: 'manual', projectId: 'p1', title: 'Manual project skill' }
+  const manualGlobal: Skill = { ...userSkill, id: 'manual-global', level: 'manual', title: 'Manual global skill' }
   assert.equal(resolveInstruction('review', [manualGlobal, manualProject], 'p1')?.id, 'manual-project')
   assert.equal(resolveInstruction('review', [manualGlobal, manualProject], 'p2')?.id, 'manual-global')
   assert.equal(resolveInstruction('review', [manualGlobal, manualProject], undefined)?.id, 'manual-global')
 })
 
-test('同名冲突按全局和项目列出生效项与被覆盖项，停用项不参与', () => {
+test('conflicting names list the effective and shadowed entries for global and project scope, ignoring disabled entries', () => {
   const skill = (id: string, level: Skill['level'], title: string, projectId?: string, enabled = true): Skill => ({
-    id, kind: 'skill', name: 'review', title, description: `${title}说明`, path: `/skills/${id}/SKILL.md`,
+    id, kind: 'skill', name: 'review', title, description: `${title} description`, path: `/skills/${id}/SKILL.md`,
     directory: `/skills/${id}`, root: '/skills', level, projectId, enabled,
   })
-  const builtin = { id: 'builtin', name: 'review', description: '', body: '内置正文', scope: 'global' as const, enabled: true, builtin: true }
-  const globalCustom = { id: 'global', name: 'review', description: '', body: '全局正文', scope: 'global' as const, enabled: true }
-  const projectCustom = { id: 'project', name: 'review', description: '', body: '项目正文', scope: 'project' as const, projectId: 'p1', enabled: true }
-  const disabledGlobal = { id: 'disabled', name: 'review', description: '', body: '停用正文', scope: 'global' as const, enabled: false }
-  const projectSkill = skill('project-skill', 'project', '项目技能', 'p1')
-  const manualProject = skill('manual-project', 'manual', '手动项目技能', 'p1')
-  const manualGlobal = skill('manual-global', 'manual', '手动全局技能')
-  const userSkill = skill('user-skill', 'user', '用户技能')
-  const other = { id: 'other', name: 'other', description: '', body: '其他正文', scope: 'global' as const, enabled: true }
+  const builtin = { id: 'builtin', name: 'review', description: '', body: 'Builtin body', scope: 'global' as const, enabled: true, builtin: true }
+  const globalCustom = { id: 'global', name: 'review', description: '', body: 'Global body', scope: 'global' as const, enabled: true }
+  const projectCustom = { id: 'project', name: 'review', description: '', body: 'Project body', scope: 'project' as const, projectId: 'p1', enabled: true }
+  const disabledGlobal = { id: 'disabled', name: 'review', description: '', body: 'Disabled body', scope: 'global' as const, enabled: false }
+  const projectSkill = skill('project-skill', 'project', 'Project skill', 'p1')
+  const manualProject = skill('manual-project', 'manual', 'Manual project skill', 'p1')
+  const manualGlobal = skill('manual-global', 'manual', 'Manual global skill')
+  const userSkill = skill('user-skill', 'user', 'User skill')
+  const other = { id: 'other', name: 'other', description: '', body: 'Other body', scope: 'global' as const, enabled: true }
   const items = [builtin, disabledGlobal, globalCustom, userSkill, manualGlobal, projectSkill, manualProject, projectCustom, other]
 
   const global = instructionConflicts(items, undefined)
@@ -102,21 +103,21 @@ test('同名冲突按全局和项目列出生效项与被覆盖项，停用项�
   assert.equal(instructionConflicts(items, 'p2')[0]?.winner.id, 'global')
 })
 
-test('技能快照只注入名称、说明和源路径，截断与路径可读性标注清晰', () => {
+test('skill snapshots inject only name, description, and source path, with clear truncation and path-readability markers', () => {
   const skill: Skill = {
-    id: 's1', kind: 'skill', name: 'review-changes', title: '审查改动', description: '检查改动风险',
+    id: 's1', kind: 'skill', name: 'review-changes', title: 'Review changes', description: 'Checks change risk',
     path: '/project/.claude/skills/review-changes/SKILL.md', directory: '/project/.claude/skills/review-changes',
     root: '/project/.claude/skills', level: 'project', projectId: 'p1', enabled: true,
   }
-  const readable = snapshotInstructions('/review-changes 登录页\n继续', [{ ...skill, pathReadable: true }], 'p1')
+  const readable = snapshotInstructions('/review-changes Login page\nContinue', [{ ...skill, pathReadable: true }], 'p1')
   assert.equal(readable.instructions[0]?.source, 'skill')
   assert.equal(readable.instructions[0]?.scope, 'project')
-  assert.equal(readable.instructions[0]?.body, '检查改动风险')
+  assert.equal(readable.instructions[0]?.body, 'Checks change risk')
   assert.match(readable.section, /无关或缺少必要资源时直接跳过/)
   assert.ok(readable.section.startsWith('## 可选技能\n'))
-  assert.ok(readable.section.endsWith(`- 技能 review-changes：检查改动风险\n  源路径：${skill.path}`))
+  assert.ok(readable.section.endsWith(`- 技能 review-changes：Checks change risk\n  源路径：${skill.path}`))
   assert.doesNotMatch(readable.section, /本次指令/)
-  assert.ok(readable.injected.endsWith('\n\n## 用户消息\n登录页\n继续'))
+  assert.ok(readable.injected.endsWith('\n\n## 用户消息\nLogin page\nContinue'))
   assert.ok(!readable.injected.includes('SECRET_SKILL_BODY'))
   const unreadable = snapshotInstructions('/review-changes', [{ ...skill, pathReadable: false }], 'p1')
   assert.ok(unreadable.section.includes(`  ※ ${skillPathUnavailableNote}`))
@@ -133,32 +134,32 @@ test('技能快照只注入名称、说明和源路径，截断与路径可读�
   assert.ok(withLong.instructions[0]?.truncated)
 })
 
-test('混合输入按用途分组，技能标记不会进入指令参数或任务正文', () => {
-  const text = '/review /inspect 页面 https://example.com/a\n/unknown 保留'
+test('mixed input groups commands by purpose, and skill markers never enter command arguments or task text', () => {
+  const text = '/review /inspect page https://example.com/a\n/unknown keep'
   const snapshot = snapshotInstructions(text, [
-    { name: 'review', enabled: true, body: '核对 {{input}}' },
-    { name: 'inspect', enabled: true, kind: 'skill', path: '/tools/inspect/SKILL.md', description: '检查页面' },
+    { name: 'review', enabled: true, body: 'Check {{input}}' },
+    { name: 'inspect', enabled: true, kind: 'skill', path: '/tools/inspect/SKILL.md', description: 'Inspect page' },
   ])
   assert.equal(snapshot.original, text)
   assert.equal(snapshot.instructions[0]?.args, '')
-  assert.ok(snapshot.section.startsWith('## 本次指令（强调与补充）\n- /review：核对\n\n## 可选技能\n'))
-  assert.ok(snapshot.section.includes('技能 inspect：检查页面'))
-  assert.ok(snapshot.injected.endsWith('## 用户消息\n/review 页面 https://example.com/a\n/unknown 保留'))
+  assert.ok(snapshot.section.startsWith('## 本次指令（强调与补充）\n- /review：Check\n\n## 可选技能\n'))
+  assert.ok(snapshot.section.includes('技能 inspect：Inspect page'))
+  assert.ok(snapshot.injected.endsWith('## 用户消息\n/review page https://example.com/a\n/unknown keep'))
   assert.doesNotMatch(snapshot.injected, /\/inspect /)
   const split = text.indexOf('/inspect')
-  assert.equal(withoutSkillMarkers(text.slice(split), snapshot.skillMarkers, split), '页面 https://example.com/a\n/unknown 保留')
+  assert.equal(withoutSkillMarkers(text.slice(split), snapshot.skillMarkers, split), 'page https://example.com/a\n/unknown keep')
   assert.equal(withoutSkillMarkers(text, undefined), text)
 })
 
-test('技能路径可读性根据执行器和项目文件权限判断', () => {
-  const project: Project = { id: 'p1', name: '项目', directory: '/project', description: '', testCommand: null }
+test('skill path readability depends on executor and project file permissions', () => {
+  const project: Project = { id: 'p1', name: 'Project', directory: '/project', description: '', testCommand: null }
   const projectSkill: Skill = {
-    id: 's1', kind: 'skill', name: 'project-skill', title: '项目技能', description: '说明',
+    id: 's1', kind: 'skill', name: 'project-skill', title: 'Project skill', description: 'Description',
     path: '/project/.claude/skills/project-skill/SKILL.md', directory: '/project/.claude/skills/project-skill',
     root: '/project/.claude/skills', level: 'project', projectId: 'p1', enabled: true,
   }
   const userSkill: Skill = {
-    id: 's2', kind: 'skill', name: 'user-skill', title: '用户技能', description: '说明',
+    id: 's2', kind: 'skill', name: 'user-skill', title: 'User skill', description: 'Description',
     path: '/home/.claude/skills/user-skill/SKILL.md', directory: '/home/.claude/skills/user-skill',
     root: '/home/.claude/skills', level: 'user', enabled: true,
   }
@@ -173,27 +174,27 @@ test('技能路径可读性根据执行器和项目文件权限判断', () => {
   const store = new Store(':memory:')
   try {
     const snapshot = instructionSnapshot(store, { ...project, directory: '/project' }, '/project-skill\n/user-skill', [projectSkill, userSkill],
-      [{ name: '任务执行', engine: api } as never], true)
+      [{ name: 'Task execution', engine: api } as never], true)
     assert.ok(snapshot.section.includes('技能 project-skill'))
     assert.equal(snapshot.instructions[0]?.pathReadable, true)
     assert.equal(snapshot.instructions[1]?.pathReadable, false)
-    assert.ok(snapshot.section.includes(`技能 user-skill：说明\n  源路径：${userSkill.path}\n  ※ ${skillPathUnavailableNote}`))
+    assert.ok(snapshot.section.includes(`技能 user-skill：Description\n  源路径：${userSkill.path}\n  ※ ${skillPathUnavailableNote}`))
   } finally { store.close() }
 })
 
-test('扫描项目和用户技能，异常目录不影响其他来源并支持停用与缓存刷新', async t => {
+test('scanning project and user skills isolates broken directories from other sources and supports disabling and cache refresh', async t => {
   const h = await harness()
   t.after(() => h.cleanup())
   const home = join(h.dir, 'user-home')
-  await writeSkill(h.project, '.claude/skills', 'project-review', '---\nname: project-review\ndescription: 项目审查说明\n---\nSECRET_SKILL_BODY')
-  await writeSkill(h.project, '.cursor/skills', 'project-extra', '---\nname: project-extra\ndescription: 项目补充技能\n---\nSECRET_BODY')
-  await writeSkill(home, '.agents/skills', 'global-review', '---\nname: global-review\ntitle: 全局技能\ndescription: 用户级技能说明\n---\nSECRET_GLOBAL_BODY')
+  await writeSkill(h.project, '.claude/skills', 'project-review', '---\nname: project-review\ndescription: Project review description\n---\nSECRET_SKILL_BODY')
+  await writeSkill(h.project, '.cursor/skills', 'project-extra', '---\nname: project-extra\ndescription: Project extra skill\n---\nSECRET_BODY')
+  await writeSkill(home, '.agents/skills', 'global-review', '---\nname: global-review\ntitle: Global skill\ndescription: User-level skill description\n---\nSECRET_GLOBAL_BODY')
   await mkdir(join(h.project, '.codex'), { recursive: true })
   await writeFile(join(h.project, '.codex', 'skills'), 'not a directory', 'utf8')
 
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = store.saveConfig('projects', { name: '技能项目', directory: h.project, description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Skills project', directory: h.project, description: '', testCommand: null })
   const scanner = new SkillCatalog({ home })
   const initial = await scanner.scan(store)
   assert.deepEqual(initial.skills.map(item => item.name).sort(), ['global-review', 'project-extra', 'project-review'])
@@ -219,29 +220,29 @@ test('扫描项目和用户技能，异常目录不影响其他来源并支持�
   store.setSkillEnabled(review.id, true)
   assert.equal((await scanner.forProject(store, project)).find(item => item.id === review.id)?.enabled, true)
 
-  await writeFile(review.path, '---\nname: project-review\ndescription: 更新后的说明内容\n---\nSECRET_UPDATED', 'utf8')
+  await writeFile(review.path, '---\nname: project-review\ndescription: Updated description\n---\nSECRET_UPDATED', 'utf8')
   scanner.invalidate()
-  assert.equal((await scanner.forProject(store, project)).find(item => item.id === review.id)?.description, '更新后的说明内容')
+  assert.equal((await scanner.forProject(store, project)).find(item => item.id === review.id)?.description, 'Updated description')
 })
 
-test('任务提示词注入技能章节、保存快照且不内联 SKILL.md 正文', { timeout: 30000 }, async t => {
+test('task prompts inject skill sections, save snapshots, and never inline SKILL.md bodies', { timeout: 30000 }, async t => {
   const h = await harness()
   const home = join(h.dir, 'user-home')
   await writeSkill(h.project, '.claude/skills', 'review-changes', skillFile)
-  await writeSkill(home, '.claude/skills', 'user-check', '---\nname: user-check\ndescription: 用户级检查\n---\nUSER_SECRET_BODY')
+  await writeSkill(home, '.claude/skills', 'user-check', '---\nname: user-check\ndescription: User-level check\n---\nUSER_SECRET_BODY')
   const store = new Store(':memory:')
   const scanner = new SkillCatalog({ home })
   const workflow = new Workflow(store, () => defaultPreferences, () => '', scanner)
   t.after(async () => { await workflow.close(); store.close(); await h.cleanup() })
-  const project = store.saveConfig('projects', { name: '技能任务项目', directory: h.project, description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Skill task project', directory: h.project, description: '', testCommand: null })
   const engine = store.saveConfig('engines', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
   const projectSkill = (await scanner.forProject(store, project)).find(item => item.name === 'review-changes')!
-  const input = { requestId: randomUUID(), projectId: project.id, engineId: engine.id, brief: '', goal: '/review-changes 登录页\n/user-check 补充检查' }
+  const input = { requestId: randomUUID(), projectId: project.id, engineId: engine.id, brief: '', goal: '/review-changes Login page\n/user-check Extra check' }
   const preview = await workflow.previewNewTask(input, 0)
   assert.match(preview.text, /## 可选技能\n.+\n- 技能 review-changes：检查本次改动的风险和回归\n  源路径：/)
-  assert.match(preview.text, /- 技能 user-check：用户级检查\n  源路径：/)
+  assert.match(preview.text, /- 技能 user-check：User-level check\n  源路径：/)
   assert.ok(preview.text.indexOf('## 可选技能') < preview.text.indexOf('## 任务目标'))
-  assert.match(preview.text, /## 任务目标\n登录页\n补充检查/)
+  assert.match(preview.text, /## 任务目标\nLogin page\nExtra check/)
   assert.ok(!preview.text.includes('SECRET_SKILL_BODY'))
   assert.ok(!preview.text.includes('USER_SECRET_BODY'))
 
@@ -258,31 +259,31 @@ test('任务提示词注入技能章节、保存快照且不内联 SKILL.md 正�
   assert.ok(!finished.instructionSnapshot?.injected.includes('SECRET_SKILL_BODY'))
 
   store.setSkillEnabled(projectSkill.id, false)
-  const next = await workflow.previewNewTask({ ...input, requestId: randomUUID(), goal: '/review-changes 再次检查' }, 0)
+  const next = await workflow.previewNewTask({ ...input, requestId: randomUUID(), goal: '/review-changes Check again' }, 0)
   assert.doesNotMatch(next.text, /技能 review-changes/)
   assert.doesNotMatch(next.text, /SECRET_SKILL_BODY/)
 
   const manualRoot = join(h.dir, 'manual-skills')
-  await writeSkill(manualRoot, '.', 'manual-check', '---\nname: manual-check\ndescription: 手动目录检查\n---\nMANUAL_SECRET_BODY')
+  await writeSkill(manualRoot, '.', 'manual-check', '---\nname: manual-check\ndescription: Manual directory check\n---\nMANUAL_SECRET_BODY')
   const manualSource = store.saveManualSkillSource({ path: manualRoot })
-  const manualPreview = await workflow.previewNewTask({ ...input, requestId: randomUUID(), goal: '/manual-check 检查' }, 0)
-  assert.match(manualPreview.text, /技能 manual-check：手动目录检查\n  源路径：/)
+  const manualPreview = await workflow.previewNewTask({ ...input, requestId: randomUUID(), goal: '/manual-check Check' }, 0)
+  assert.match(manualPreview.text, /技能 manual-check：Manual directory check\n  源路径：/)
   assert.ok(!manualPreview.text.includes('MANUAL_SECRET_BODY'))
-  await writeSkill(manualRoot, 'nested', 'manual-added', '---\nname: manual-added\ndescription: 新登记技能\n---\n')
-  const addedPreview = await workflow.previewNewTask({ ...input, requestId: randomUUID(), goal: '/manual-added 检查' }, 0)
-  assert.match(addedPreview.text, /技能 manual-added：新登记技能/)
+  await writeSkill(manualRoot, 'nested', 'manual-added', '---\nname: manual-added\ndescription: Newly registered skill\n---\n')
+  const addedPreview = await workflow.previewNewTask({ ...input, requestId: randomUUID(), goal: '/manual-added Check' }, 0)
+  assert.match(addedPreview.text, /技能 manual-added：Newly registered skill/)
   store.deleteManualSkillSource(manualSource.id)
-  const removedPreview = await workflow.previewNewTask({ ...input, requestId: randomUUID(), goal: '/manual-check 检查' }, 0)
+  const removedPreview = await workflow.previewNewTask({ ...input, requestId: randomUUID(), goal: '/manual-check Check' }, 0)
   assert.doesNotMatch(removedPreview.text, /技能 manual-check/)
 })
 
-test('HTTP 提供技能查询、刷新、启停并汇总到 catalog', { timeout: 30000 }, async t => {
+test('HTTP serves skill queries, refresh, enable/disable, and catalog aggregation', { timeout: 30000 }, async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
-  await writeSkill(h.project, '.claude/skills', 'project-skill', '---\nname: project-skill\ndescription: 项目技能说明\n---\nSECRET_PROJECT_BODY')
-  await writeSkill(join(h.dir, 'skills-home'), '.agents/skills', 'user-skill', '---\nname: user-skill\ndescription: 用户技能说明\n---\nSECRET_USER_BODY')
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '技能接口项目', directory: h.project })
+  await writeSkill(h.project, '.claude/skills', 'project-skill', '---\nname: project-skill\ndescription: Project skill description\n---\nSECRET_PROJECT_BODY')
+  await writeSkill(join(h.dir, 'skills-home'), '.agents/skills', 'user-skill', '---\nname: user-skill\ndescription: User skill description\n---\nSECRET_USER_BODY')
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Skills API project', directory: h.project })
   const catalog = await app.api<Catalog>('/catalog')
   assert.deepEqual((catalog.skills ?? []).map(item => item.name).sort(), ['project-skill', 'user-skill'])
   assert.ok(catalog.skills?.find(item => item.name === 'project-skill')?.projectId === project.id)
@@ -297,7 +298,7 @@ test('HTTP 提供技能查询、刷新、启停并汇总到 catalog', { timeout:
   await app.api(`/skills/${skill.id}`, 'PUT', { enabled: true })
   assert.equal((await app.api<Catalog>('/catalog')).skills?.find(item => item.id === skill.id)?.enabled, true)
 
-  await writeSkill(h.project, '.claude/skills', 'new-skill', '---\nname: new-skill\ndescription: 新技能\n---\n')
+  await writeSkill(h.project, '.claude/skills', 'new-skill', '---\nname: new-skill\ndescription: New skill\n---\n')
   const refreshed = await app.api<{ skills: Skill[] }>('/skills/refresh', 'POST')
   assert.ok(refreshed.skills.some(item => item.name === 'new-skill'))
   const skillContent = await app.api<{ content: string }>(`/skills/${skill.id}/content`)
@@ -308,14 +309,14 @@ test('HTTP 提供技能查询、刷新、启停并汇总到 catalog', { timeout:
   await assert.rejects(app.api('/skills/missing', 'PUT', { enabled: false }), /404/)
 })
 
-test('技能正文支持通过系统默认应用打开', async t => {
+test('skill bodies can be opened with the system default app', async t => {
   const h = await harness()
   t.after(() => h.cleanup())
   const home = join(h.dir, 'user-home')
-  await writeSkill(h.project, '.claude/skills', 'open-skill', '---\nname: open-skill\ndescription: 打开测试\n---\n')
+  await writeSkill(h.project, '.claude/skills', 'open-skill', '---\nname: open-skill\ndescription: Open test\n---\n')
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = store.saveConfig('projects', { name: '打开项目', directory: h.project, description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Open project', directory: h.project, description: '', testCommand: null })
   const scanner = new SkillCatalog({ home })
   const skill = (await scanner.forProject(store, project))[0]!
   const launched: { program: string; args: string[] }[] = []
@@ -343,22 +344,22 @@ test('技能正文支持通过系统默认应用打开', async t => {
   const opened: string[] = []
   assert.equal((await scanner.open(store, skill.id, async path => { opened.push(path) }))?.id, skill.id)
   assert.deepEqual(opened, [skill.path])
-  await assert.rejects(scanner.open(store, skill.id, async () => { throw new Error('没有可用应用') }), /无法使用系统默认应用打开/)
+  await assert.rejects(scanner.open(store, skill.id, async () => { throw new Error('No application available') }), /无法使用系统默认应用打开/)
   assert.equal(await scanner.open(store, 'skill-missing', async () => {}), undefined)
 })
 
-test('HTTP 手动扫描目录登记、立即生效、停用、移除并支持关联项目和错误隔离', { timeout: 30000 }, async t => {
+test('manual scan directories over HTTP register, take effect immediately, disable, unlink from projects, and isolate errors', { timeout: 30000 }, async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
   await mkdir(join(h.dir, 'other-project'))
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '手动目录项目', directory: h.project })
-  const otherProject = await app.api<Project>('/config/projects', 'POST', { name: '其他项目', directory: join(h.dir, 'other-project') })
-  await writeSkill(h.project, '.claude/skills', 'auto-skill', '---\nname: auto-skill\ndescription: 自动技能\n---\n')
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Manual directory project', directory: h.project })
+  const otherProject = await app.api<Project>('/config/projects', 'POST', { name: 'Other project', directory: join(h.dir, 'other-project') })
+  await writeSkill(h.project, '.claude/skills', 'auto-skill', '---\nname: auto-skill\ndescription: Automatic skill\n---\n')
   const manualRoot = join(h.dir, 'manual-skills')
-  await writeSkill(manualRoot, '.', 'manual-skill', '---\nname: manual-skill\ndescription: 手动技能\n---\nMANUAL_SECRET')
+  await writeSkill(manualRoot, '.', 'manual-skill', '---\nname: manual-skill\ndescription: Manual skill\n---\nMANUAL_SECRET')
   const projectManualRoot = join(h.dir, 'project-manual-skills')
-  await writeSkill(projectManualRoot, '.', 'manual-project-skill', '---\nname: manual-project-skill\ndescription: 手动项目技能\n---\n')
+  await writeSkill(projectManualRoot, '.', 'manual-project-skill', '---\nname: manual-project-skill\ndescription: Manual project skill\n---\n')
   type SourceResponse = { source: ManualSkillSource; skills: Skill[]; sources: SkillSourceStatus[] }
   type RemoveResponse = { removed: boolean; skills: Skill[]; sources: SkillSourceStatus[] }
 
@@ -376,7 +377,7 @@ test('HTTP 手动扫描目录登记、立即生效、停用、移除并支持关
   assert.equal(globalSource.count, 1)
   await assert.rejects(app.api('/skills/sources', 'POST', { path: manualRoot }), /409/)
 
-  await writeSkill(manualRoot, 'nested', 'manual-added', '---\nname: manual-added\ndescription: 新增手动技能\n---\n')
+  await writeSkill(manualRoot, 'nested', 'manual-added', '---\nname: manual-added\ndescription: Added manual skill\n---\n')
   const afterAdd = await app.api<{ skills: Skill[] }>('/skills')
   assert.ok(afterAdd.skills.some(item => item.name === 'manual-added' && item.level === 'manual'))
 
@@ -416,28 +417,28 @@ test('HTTP 手动扫描目录登记、立即生效、停用、移除并支持关
   await assert.rejects(app.api(`/skills/sources/${global.source.id}`, 'DELETE'), /404/)
 })
 
-test('同一名称的项目自定义指令优先于项目技能，停用技能不影响已有快照', () => {
+test('project custom instructions outrank project skills with the same name, and disabling skills does not affect saved snapshots', () => {
   const definitions = [
-    { id: 'skill', kind: 'skill' as const, name: 'check', title: '技能检查', description: '技能说明', path: '/p/check/SKILL.md', directory: '/p/check', root: '/p', level: 'project' as const, projectId: 'p1', enabled: true, pathReadable: true },
-    { id: 'custom', name: 'check', description: '', body: '自定义正文', scope: 'project' as const, projectId: 'p1', enabled: true },
+    { id: 'skill', kind: 'skill' as const, name: 'check', title: 'Skill check', description: 'Skill description', path: '/p/check/SKILL.md', directory: '/p/check', root: '/p', level: 'project' as const, projectId: 'p1', enabled: true, pathReadable: true },
+    { id: 'custom', name: 'check', description: '', body: 'Custom body', scope: 'project' as const, projectId: 'p1', enabled: true },
   ]
   const snapshot = snapshotInstructions('/check', definitions, 'p1')
   assert.equal(snapshot.instructions[0]?.source, 'custom')
-  assert.equal(snapshot.instructions[0]?.body, '自定义正文')
+  assert.equal(snapshot.instructions[0]?.body, 'Custom body')
   const saved = snapshot
   const later = snapshotInstructions('/check', definitions.map(item => ({ ...item, enabled: false })), 'p1')
   assert.equal(later.instructions.length, 0)
-  assert.match(saved.section, /自定义正文/)
+  assert.match(saved.section, /Custom body/)
 })
 
-test('技能被停用后不参与解析和注入', async t => {
+test('disabled skills are excluded from resolution and injection', async t => {
   const h = await harness()
   t.after(() => h.cleanup())
   const home = join(h.dir, 'user-home')
-  await writeSkill(home, '.claude/skills', 'disabled-skill', '---\nname: disabled-skill\ndescription: 停用技能\n---\n')
+  await writeSkill(home, '.claude/skills', 'disabled-skill', '---\nname: disabled-skill\ndescription: Disabled skill\n---\n')
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = store.saveConfig('projects', { name: '停用项目', directory: h.project, description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Disabled project', directory: h.project, description: '', testCommand: null })
   const scanner = new SkillCatalog({ home })
   const [skill] = await scanner.forProject(store, project)
   assert.ok(skill)

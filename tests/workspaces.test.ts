@@ -20,7 +20,9 @@ import { harness, root, serve, waitForRun } from './support.ts'
 type Connection = { config: { mcpServers: Record<string, { url: string; headers: Record<string, string> }> } }
 const exec = promisify(execFile)
 
-test('工作区通过 MCP 共享最新要素，OctoDay 使用同一个 worktree 和迭代', async t => {
+// Chinese fixture text stays Chinese where it exercises CJK task search,
+// workspace context selection, localized prompts, and localized UI output.
+test('Workspace shares current resources through MCP, and OctoDay uses the same worktree and iteration', async t => {
   const h = await harness()
   const worktree = join(h.dir, '报名 worktree')
   const git = (...args: string[]) => exec('git', args, { cwd: h.project, windowsHide: true })
@@ -205,7 +207,7 @@ test('工作区通过 MCP 共享最新要素，OctoDay 使用同一个 worktree 
   assert.equal(revoked.status, 401)
 })
 
-test('用户级 MCP 隔离工作区且切换分支不写项目，保留现有配置并通过本机连接读取实时上下文', { timeout: 35_000 }, async t => {
+test('User-level MCP isolates workspaces, switching branches writes nothing to the project, existing config is preserved, and local connections read live context', { timeout: 35_000 }, async t => {
   const h = await harness()
   const git = (...args: string[]) => exec('git', args, { cwd: h.project, windowsHide: true })
   await git('init', '-b', 'main')
@@ -329,7 +331,7 @@ test('用户级 MCP 隔离工作区且切换分支不写项目，保留现有配
   } finally { await mainClient.close() }
 })
 
-test('旧配置清理只处理未跟踪且与当前安装完全匹配的条目', async t => {
+test('Legacy config cleanup only removes untracked entries that exactly match the current installation', async t => {
   const h = await harness()
   t.after(() => h.cleanup())
   const cwd = await realpath(h.project)

@@ -4,16 +4,16 @@ import { test } from 'node:test'
 import type { Conversation, Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('普通回复不显示方案卡片，明确标记的方案保留实施主按钮和写入确认', { timeout: 45_000 }, async t => {
+test('plain replies do not show a proposal card, while explicitly marked proposals keep the primary implement button and write confirmation', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const { api } = app
-  const project = await api<Project>('/config/projects', 'POST', { name: '方案交互', directory: h.project })
+  const project = await api<Project>('/config/projects', 'POST', { name: 'Proposal interaction', directory: h.project })
   await api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
   for (const marked of [false, true]) {
     const run = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id,
-      engineId: 'cursor-default', goal: marked ? 'FIXTURE_PROPOSAL_BODY' : '分析表单', readOnly: marked })
+      engineId: 'cursor-default', goal: marked ? 'FIXTURE_PROPOSAL_BODY' : 'Analyze form', readOnly: marked })
     await waitForRun(api, run.id, 'succeeded')
     await page.setViewportSize({ width: marked ? 390 : 1280, height: 844 })
     await page.goto(app.baseUrl + '/#/runs/' + run.id)
@@ -52,10 +52,10 @@ test('普通回复不显示方案卡片，明确标记的方案保留实施主�
   }
 })
 
-test('原生方案一次批准衔接实施，拒绝和已自行执行不重复追加，转写入单独排队', { timeout: 60_000 }, async t => {
+test('native proposal approval continues into implementation once, rejection and already-executed cases do not append again, and write handoff queues separately', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const { api } = app
-  const project = await api<Project>('/config/projects', 'POST', { name: '原生方案', directory: h.project })
+  const project = await api<Project>('/config/projects', 'POST', { name: 'Native proposal', directory: h.project })
   await api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
@@ -66,6 +66,7 @@ test('原生方案一次批准衔接实施，拒绝和已自行执行不重复�
     const pending = await waitForRun(api, run.id, 'waiting_approval')
     await page.goto(app.baseUrl + '/#/runs/' + run.id)
     const card = page.locator('.run-interactions--approval')
+    // Fixture plan output and native proposal prompt text are Chinese and matched verbatim.
     await card.getByText('先核对表单，再调整布局').waitFor()
     const box = (await card.boundingBox())!
     assert.ok(box.y + box.height <= (await page.locator('.run-guidance').boundingBox())!.y)
@@ -93,15 +94,15 @@ test('原生方案一次批准衔接实施，拒绝和已自行执行不重复�
   }
 })
 
-test('排队消息先处理，核对原方案后才能从卡片继续实施', { timeout: 45000 }, async t => {
+test('queued messages are handled first, and implementation continues from the card only after reviewing the original proposal', { timeout: 45000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const { api } = app
-  const project = await api<Project>('/config/projects', 'POST', { name: '排队核对', directory: h.project })
+  const project = await api<Project>('/config/projects', 'POST', { name: 'Queue review', directory: h.project })
   await api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const run = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id,
     engineId: 'cursor-default', goal: 'FIXTURE_NATIVE_PLAN QUEUE', readOnly: true })
   await waitForRun(api, run.id, 'waiting_approval')
-  await api('/runs/' + run.id + '/followup', 'POST', { text: '先核对变更范围', delivery: 'next' })
+  await api('/runs/' + run.id + '/followup', 'POST', { text: 'Check the change scope first', delivery: 'next' })
   const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
   await page.goto(app.baseUrl + '/#/runs/' + run.id)

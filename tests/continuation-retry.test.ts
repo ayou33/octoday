@@ -11,7 +11,7 @@ import type { Dispatch, RunState, SessionWait } from '../shared/contracts.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
 import { harness } from './support.ts'
 
-test('显式续接失败后可在同一任务中用交接摘要开启新会话', async t => {
+test('After an explicit continuation failure, a new session can start in the same task with a handoff summary', async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
@@ -93,7 +93,7 @@ test('显式续接失败后可在同一任务中用交接摘要开启新会话',
   assert.match(String(recovered?.text), /^session\/load · [\d.]+ 秒 · 历史回放 1 条更新 · 最后一条在第 [\d.]+ 秒$/)
 })
 
-test('运行中退出后保留排队消息，可在新工作流中显式续接中断会话', { timeout: 15_000 }, async t => {
+test('After exiting mid-run, queued messages are kept and the interrupted session can be explicitly continued in a new workflow', { timeout: 15_000 }, async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
@@ -134,7 +134,7 @@ test('运行中退出后保留排队消息，可在新工作流中显式续接�
   assert.doesNotMatch(JSON.stringify(store.history(next.id, 0)), /待发送的补充/)
 })
 
-test('本机会话重置后按新截止时间超时，并记录回放进度', { timeout: 15_000 }, async t => {
+test('After local session reset, timeout follows the new deadline and replay progress is recorded', { timeout: 15_000 }, async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const { sessionWaitSeconds: defaultSeconds, ...legacyPreferences } = defaultPreferences

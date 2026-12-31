@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { Account } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('浏览器登录账户在合成准入下可配置受限规则，桌面与窄屏稳定', { timeout: 60000 }, async t => {
+test('browser-login accounts can configure restricted rules under synthetic admission and stay stable on desktop and narrow screens', { timeout: 60000 }, async t => {
   const { app, browser } = await browserHarness(t, {
     env: () => ({ OCTODAY_BROWSER_LOGIN: 'synthetic', OCTODAY_WEB_LOGIN_VERIFY_TIMEOUT_MS: '1200' }),
     preload: new URL('../fixtures/web-login-browser.ts', import.meta.url),
@@ -15,7 +15,7 @@ test('浏览器登录账户在合成准入下可配置受限规则，桌面与�
   await page.getByRole('button', { name: '添加账户' }).click()
   await page.locator('[data-browser-list]').waitFor()
   const field = (name: string) => page.getByLabel(name, { exact: true })
-  await field('账户名称').fill('W02 浏览器')
+  await field('账户名称').fill('W02 Browser')
   await field('来源').fill('https://login.example.test')
   await field('认证方式').selectOption('browser')
   await page.getByText(/合成验证模式/).first().waitFor()
@@ -38,13 +38,13 @@ test('浏览器登录账户在合成准入下可配置受限规则，桌面与�
   }
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.getByRole('button', { name: '保存账户' }).click()
-  const row = page.locator('.account-row').filter({ hasText: 'W02 浏览器' })
+  const row = page.locator('.account-row').filter({ hasText: 'W02 Browser' })
   await row.waitFor()
   assert.ok((await row.locator('.account-meta-chip').allTextContents()).includes('网页登录（本机浏览器）'))
-  const saved = (await app.api<{ accounts: Account[] }>('/catalog')).accounts.find(account => account.name === 'W02 浏览器')
+  const saved = (await app.api<{ accounts: Account[] }>('/catalog')).accounts.find(account => account.name === 'W02 Browser')
   assert.ok(saved?.webLogin?.rules?.contentSelector === '#content')
   assert.equal(saved?.webLogin?.rules?.submitText, 'Sign in B')
-  await page.getByRole('button', { name: '编辑W02 浏览器' }).click()
+  await page.getByRole('button', { name: '编辑W02 Browser' }).click()
   await page.getByText('可选声明式规则').click()
   assert.equal(await field('密码').inputValue(), '')
   assert.equal(await field('密码').getAttribute('required'), null)
@@ -53,7 +53,7 @@ test('浏览器登录账户在合成准入下可配置受限规则，桌面与�
   assert.notEqual(await field('密码').getAttribute('required'), null)
 })
 
-test('默认实例显示本机浏览器发现结果但禁用浏览器登录选项', { timeout: 45000 }, async t => {
+test('default instance shows local browser discovery results but disables the browser login option', { timeout: 45000 }, async t => {
   const { app, browser } = await browserHarness(t)
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(6000)

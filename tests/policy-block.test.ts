@@ -12,7 +12,7 @@ import { harness } from './support.ts'
 
 const notice = 'Request blocked by Example We are unable to complete this request because it triggered restrictions on cyber content and was blocked under [Example Usage Policy](https://example.org/policy). Try a less sensitive prompt.'
 
-test('仅识别独立的策略拦截回复', () => {
+test('Only standalone policy-blocked replies are recognized', () => {
   for (const text of [notice, 'Your prompt has been rejected by our content filter.', '该请求因违反安全策略已被拦截。']) {
     assert.equal(isPolicyBlock(text), true, text)
   }
@@ -23,7 +23,7 @@ test('仅识别独立的策略拦截回复', () => {
   }
 })
 
-test('正常结束信号下的策略拦截可重试，历史误标成功的通知不进入续改', async t => {
+test('Policy blocks with a normal finish signal are retryable; historical notifications mislabeled as success do not enter continuation', async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://127.0.0.1:4317')

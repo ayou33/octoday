@@ -53,7 +53,7 @@ function fixture() {
   return { store, run, eventStreams, append, archive, open }
 }
 
-test('分批回放让出事件循环，期间产生的输出按序进入实时流', async t => {
+test('Batched replay yields to the event loop; output produced meanwhile enters the live stream in order', async t => {
   const { store, run, append, archive, open } = fixture()
   const response = new Response()
   t.after(() => { response.destroy(); store.close() })
@@ -75,7 +75,7 @@ test('分批回放让出事件循环，期间产生的输出按序进入实时�
   assert.equal(response.writableEnded, false, 'restored tasks can replay past an old archive event')
 })
 
-test('状态流从快照断点连接，按轮读取只发送所选类型并保留续读顺序', async t => {
+test('State streams connect from snapshot checkpoints; per-turn reads send only selected types and preserve resume order', async t => {
   const { store, run, open } = fixture()
   const meta = new Response()
   const timeline = new Response()
@@ -109,7 +109,7 @@ test('状态流从快照断点连接，按轮读取只发送所选类型并保�
   assert.ok(meta.sent.includes(next.seq))
 })
 
-test('历史和实时输出遵守背压，重连按 Last-Event-ID 续读并在归档后关闭', async t => {
+test('History and live output respect backpressure; reconnects resume by Last-Event-ID and close after archiving', async t => {
   const { store, run, eventStreams, append, archive, open } = fixture()
   const original = new Response()
   const resumed = new Response()
@@ -144,7 +144,7 @@ test('历史和实时输出遵守背压，重连按 Last-Event-ID 续读并在�
   assert.equal(eventStreams.size, 0)
 })
 
-test('背压期间清理最后一条原始事件后，回放恢复到实时流', async t => {
+test('After trimming the last raw event during backpressure, replay returns to the live stream', async t => {
   const { store, run, append, open } = fixture()
   const response = new Response()
   t.after(() => { response.destroy(); store.close() })

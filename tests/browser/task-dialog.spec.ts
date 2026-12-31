@@ -3,7 +3,8 @@ import { test } from 'node:test'
 import type { Catalog, Iteration, Project, Resource, Template } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('新建任务弹窗区分配置与诊断折叠条，并统计已填写内容', { timeout: 30_000 }, async t => {
+// Runs under zh-CN: localized selectors, expected Chinese product copy, and Chinese fixture/response values stay unchanged to cover Chinese UI behavior.
+test('New task dialog separates configuration and diagnostics accordions and counts filled content', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api<Project>('/config/projects', 'POST', { name: '表单布局项目', directory: h.project })
   await app.api('/model-apis/deepseek', 'PUT', { model: 'deepseek-flash', apiKey: 'fixture-deepseek-key' })
@@ -66,7 +67,7 @@ test('新建任务弹窗区分配置与诊断折叠条，并统计已填写内�
   assert.deepEqual(errors, [])
 })
 
-test('任务入口常驻同账户进程风险提示，强隔离标记在能力缺失时阻止启动', { timeout: 45_000 }, async t => {
+test('Task entry always shows the same-account process risk notice, and strong isolation blocks startup when the capability is missing', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor 隔离测试', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '强隔离入口项目', directory: h.project })
@@ -104,9 +105,10 @@ test('任务入口常驻同账户进程风险提示，强隔离标记在能力�
   await enDialog.getByText('No executor currently provides OS-level strong isolation, so tasks marked Strong isolation cannot start. Clear the mark to run as an ordinary task.', { exact: true }).waitFor()
 })
 
-test('普通任务默认显示继承摘要，展开复用来源表，输入不触发预览，切换范围无残留', { timeout: 45_000 }, async t => {
+test('Regular tasks show the inherited summary by default, expanding reuses the source table, typing does not trigger a preview, and switching scope leaves no remnants', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
+  // Long Chinese fixture names verify narrow-screen wrapping; fixture values remain persisted user content.
   const project = await app.api<Project>('/config/projects', 'POST', { name: '退款项目名称很长用于检查窄屏布局', directory: h.project, description: '订单退款业务背景',
     agentGuide: { text: '项目长期规范', mode: 'with-elements', share: 'shared' } })
   const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '十二月退款迭代名称也很长', description: '本期退款期限调整',
@@ -137,7 +139,7 @@ test('普通任务默认显示继承摘要，展开复用来源表，输入不�
 
   await dialog.getByLabel('任务目标', { exact: true }).fill('修复退款截止日判断')
   await page.waitForTimeout(300)
-  assert.equal(requests.length, 0, '输入目标不应触发预览或正文读取')
+  assert.equal(requests.length, 0, 'Typing a goal should not trigger preview or content reads')
   await summary.locator(':scope > summary').click()
   const body = summary.locator('.task-context-summary-body')
   await body.locator('.scope-issue-list').waitFor()
@@ -174,7 +176,7 @@ test('普通任务默认显示继承摘要，展开复用来源表，输入不�
   assert.equal(requests.filter(url => url.includes('/context/')).length, 0)
 })
 
-test('从任务资料异常回到原要素编辑，取消不改草稿，保存后刷新范围并恢复焦点', { timeout: 60_000 }, async t => {
+test('Returning from a task resource issue opens the original resource editor, cancel leaves the draft unchanged, and save refreshes scope and restores focus', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const project = await app.api<Project>('/config/projects', 'POST', { name: '来源编辑项目', directory: h.project })
   const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '当前迭代' })
@@ -249,7 +251,7 @@ test('从任务资料异常回到原要素编辑，取消不改草稿，保存�
   assert.equal(runPosts, 0)
 })
 
-test('待开始任务在编辑弹窗提示保存后的资料变化，并取消或关闭时停止刷新', { timeout: 45_000 }, async t => {
+test('Pending task edit dialog surfaces resource changes since save and stops refreshing on cancel or close', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '保存对比项目', directory: h.project, description: '初始背景' })
@@ -290,12 +292,12 @@ test('待开始任务在编辑弹窗提示保存后的资料变化，并取消�
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
   await page.waitForTimeout(5600)
-  assert.equal(requests.length, before, '关闭弹窗后不应继续请求差异')
+  assert.equal(requests.length, before, 'Closing the dialog should stop difference requests')
   const run = await app.api<{ resources: Resource[] }>(`/runs/${created.id}`)
   assert.equal(run.resources.find(item => item.id === resource.id)?.value, '退款期限为 7 天')
 })
 
-test('资料差异请求乱序时保留最新作用域结果，旧响应不覆盖', { timeout: 45_000 }, async t => {
+test('Out-of-order resource difference responses keep the latest scope result without stale overwrite', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '乱序比较项目', directory: h.project, description: '旧背景' })
@@ -338,7 +340,7 @@ test('资料差异请求乱序时保留最新作用域结果，旧响应不覆�
   assert.equal(holdCalls >= 2, true)
 })
 
-test('资料差异慢请求不被固定周期取消，慢结果可正常显示', { timeout: 35_000 }, async t => {
+test('A slow resource difference request is not canceled by a fixed interval and its result displays normally', { timeout: 35_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '慢请求项目', directory: h.project, description: '旧背景' })
@@ -359,7 +361,7 @@ test('资料差异慢请求不被固定周期取消，慢结果可正常显示',
   await summary.locator(':scope > summary').filter({ hasText: /保存后资料有变化 1 项/ }).waitFor({ timeout: 10_000 })
 })
 
-test('资料差异请求失败后串行重试并恢复，关闭弹窗后不再请求', { timeout: 35_000 }, async t => {
+test('Resource difference requests retry serially and recover after failure, and stop requesting when the dialog closes', { timeout: 35_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const project = await app.api<Project>('/config/projects', 'POST', { name: '失败恢复项目', directory: h.project })
   const created = await app.api<{ id: string }>('/runs', 'POST', { requestId: crypto.randomUUID(), projectId: project.id, engineId: 'cursor-default',

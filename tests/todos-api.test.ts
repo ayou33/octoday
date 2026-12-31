@@ -5,7 +5,7 @@ import test from 'node:test'
 import type { ManualTodo, TodoList } from '../shared/todos.ts'
 import { harness, serve } from './support.ts'
 
-test('独立 Todo 页面与接口：鉴权、实时 docs、JSON 持久化与重启保留', async t => {
+test('Standalone Todo page and API: auth, live docs, JSON persistence, and restart retention', async t => {
   const h = await harness()
   let app = await serve(h.dir)
   t.after(async () => {

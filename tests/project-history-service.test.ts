@@ -24,7 +24,7 @@ function setup(t: TestContext) {
   return { store, run, target, project, local: reader(false), api: reader(true), stop: () => { active = false } }
 }
 
-test('项目范围、实时撤权与厂商正文独立，拒绝和成功均在当前任务审计', t => {
+test('Project scope, live revocation, and vendor content are independent; both denials and successes are audited in the current task', t => {
   const { store, local, api, project, target, run, stop } = setup(t)
   store.saveRunTitle({ ...target, id: 'foreign', project: { ...project, id: 'other' } }, 'foreign-title')
   const query = { tool: 'read_project_run', id: target.id }
@@ -44,7 +44,7 @@ test('项目范围、实时撤权与厂商正文独立，拒绝和成功均在�
   assert.ok(store.history(target.id, 0).every(event => event.name !== 'project_history_access'))
 })
 
-test('事件分页上界隔离自身审计，长事件分段后仍可续读', t => {
+test('Event pagination bounds isolate the audit itself; long events remain resumable after chunking', t => {
   const { local, run, store } = setup(t)
   const content = '复盘'.repeat(60000)
   store.append(run, 'turn', 'finished', { text: content })
@@ -68,7 +68,7 @@ test('事件分页上界隔离自身审计，长事件分段后仍可续读', t 
   assert.match(JSON.stringify(audit), /read_project_run_events/)
 })
 
-test('已删除或被排除的历史资料不通过正文转交厂商', t => {
+test('Deleted or excluded history resources are not handed to vendors as content', t => {
   const { store, run, target, api, project } = setup(t)
   store.saveConfig('projects', { ...project, apiHistory: true }, project.id)
   const source = store.saveConfig('resources', { name: 'internal', category: 'test', projectId: project.id,
@@ -81,7 +81,7 @@ test('已删除或被排除的历史资料不通过正文转交厂商', t => {
   assert.doesNotMatch(JSON.stringify(api(query)), /evidence|private/)
 })
 
-test('停用指令可复查、覆盖规则由指令模块决定，跨项目不提供', t => {
+test('Disabled instructions remain reviewable; override rules are decided by the instruction module and not offered across projects', t => {
   const { local, store, project } = setup(t)
   const global = store.saveInstruction({ name: 'probe', scope: 'global', enabled: true, description: '', body: 'global' })
   const item = store.saveInstruction({ ...global, scope: 'project', projectId: project.id, body: 'current' })
@@ -96,7 +96,7 @@ test('停用指令可复查、覆盖规则由指令模块决定，跨项目不�
   assert.throws(() => read(item.id), { status: 404 })
 })
 
-test('HTTP 路由严格匹配且查询参数不能替换身份与目标', () => {
+test('HTTP routes match strictly and query params cannot replace identity or target', () => {
   const path = ['api', 'runs', 'caller', 'project-runs', 'target', 'events']
   assert.equal(historyRoute([...path, 'extra']), undefined)
   assert.equal(historyRoute(path), 'read_project_run_events')
@@ -105,7 +105,7 @@ test('HTTP 路由严格匹配且查询参数不能替换身份与目标', () => 
   }
 })
 
-test('保守口径：自由文本限制不放宽，但按受限环节给出脱敏原因码', t => {
+test('Conservative policy: free-text restrictions are not relaxed, but redaction reason codes are given per restricted stage', t => {
   const { store, run, target, project, local, api } = setup(t)
   const type = (value: unknown) => value as { access: string; limitation?: string; restrictionReasons?: string[] }
   assert.equal(type(local({ tool: 'read_project_run', id: target.id })).access, 'records')
@@ -156,7 +156,7 @@ test('保守口径：自由文本限制不放宽，但按受限环节给出脱�
   assert.deepEqual(stageView.restrictionReasons, ['stage_unselected'])
 })
 
-test('安全失败分类只返回白名单枚举，不回显错误原文中的密钥', () => {
+test('Safe failure classification returns only whitelisted enums and does not echo secrets from raw errors', () => {
   assert.equal(classifyHistoryError('Request timed out after 60000ms password=TOP_SECRET'), 'timeout')
   assert.equal(classifyHistoryError('401 unauthorized token=TOP_SECRET'), 'auth_failed')
   assert.equal(classifyHistoryError('Permission denied by sandbox TOP_SECRET'), 'permission_denied')

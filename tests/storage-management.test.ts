@@ -15,7 +15,7 @@ import { Workflow } from '../server/run/workflow.ts'
 import { createBackup, prepareRestore } from '../server/storage/backup.ts'
 import { harness } from './support.ts'
 
-test('在线备份能在独立目录恢复项目、任务、模板、偏好和加密凭据，并拒绝损坏副本', async t => {
+test('Online backup restores projects, tasks, templates, preferences, and encrypted credentials into an independent directory and rejects corrupt copies', async t => {
   const h = await harness()
   t.after(h.cleanup)
   const active = resolve(h.dir, 'active')
@@ -57,7 +57,7 @@ test('在线备份能在独立目录恢复项目、任务、模板、偏好和�
   } finally { store.close() }
 })
 
-test('存储管理仅清理已结束任务选中的类别，保留轮次、用量和变更列表', async t => {
+test('Storage management only cleans selected categories from finished tasks and keeps turns, usage, and change lists', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const url = new URL('http://localhost/api/storage')
@@ -126,7 +126,7 @@ test('存储管理仅清理已结束任务选中的类别，保留轮次、用�
   assert.equal(compacted.usage.reusableBytes, 0)
 })
 
-test('归档会话可整批删除，任一项归档状态失效时整批保留', async t => {
+test('Archived conversations can be deleted in bulk; the whole batch is kept if any archive state is stale', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://localhost')
   t.after(async () => { await workflow.close(); store.close() })

@@ -3,9 +3,9 @@ import { test } from 'node:test'
 import type { Project } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('指令与技能页创建、编辑、停用、删除全局和项目指令', { timeout: 45_000 }, async t => {
+test('commands and skills page creates, edits, disables, and deletes global and project commands', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '指令项目', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Command project', directory: h.project })
   const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
   await page.goto(app.baseUrl + '/#/commands')
@@ -25,8 +25,8 @@ test('指令与技能页创建、编辑、停用、删除全局和项目指令',
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('指令名称').fill('review')
   assert.equal(await dialog.getByLabel('标题').count(), 0)
-  await dialog.getByLabel('说明').fill('检查改动风险')
-  await dialog.getByLabel('提示词正文').fill('请审查以下改动：{{input}}')
+  await dialog.getByLabel('说明').fill('Review change risks')
+  await dialog.getByLabel('提示词正文').fill('Please review the following changes: {{input}}')
   await dialog.getByRole('button', { name: '保存配置' }).click()
   await dialog.waitFor({ state: 'detached' })
   const row = page.locator('.settings-row').filter({ hasText: 'review' })

@@ -1,191 +1,191 @@
-# 网页登录与要素读取
+# Web Login and Resource Reading
 
-状态：部分实施
+Status: Partially implemented
 
-[模块索引](../README.md) · [Agent 敏感资源访问控制](../agent-resource-access/README.md)
+[Module index](../README.md) · [Agent sensitive resource access control](../agent-resource-access/README.md)
 
-静态网页登录、自动识别和正文交付已接入任务。后续动态浏览器方案已确认排期：复用用户本机浏览器驱动，不捆绑浏览器二进制分发；跨域 SSO 与长期会话继续延后。实施前仍需通过隔离准入验收；操作系统级进程隔离仍在规划中。现有静态表单与后续浏览器方案在验证前均使用合成凭据，不以真实站点账号冒然测试。
+Static web login, automatic detection, and body delivery are connected to tasks. The follow-up dynamic browser plan has a confirmed schedule: reuse the user's local browser driver without bundling browser binary distribution; cross-origin SSO and long-term sessions remain deferred. Isolation admission acceptance is still required before implementation; OS-level process isolation is still planned. Existing static forms and the follow-up browser plan both use synthetic credentials before verification; do not rashly test with real site accounts.
 
-### P0 管理与任务身份（已接入）
+### P0 Management and task identity (connected)
 
-登录配置和手动试读限管理身份。任务只通过当前尝试的资料入口或内部工具读取授权正文，保留现有按需、撤销与分页复核。见[访问控制](../agent-resource-access/README.md)。
+Login configuration and manual trial reads are limited to the management identity. Tasks read authorized body text only through the current attempt's resource entry point or internal tools, preserving existing on-demand behavior, revocation, and pagination rechecks. See [Access control](../agent-resource-access/README.md).
 
-### 推荐与按需读取（已实施）
+### Recommendations and on-demand reads (implemented)
 
-[每轮推荐](../../../server/run/resource-selection.ts)优先考虑任务追加、阶段指定及验收引用。其余认证要素根据名称、业务模块和标签匹配目标，忽略仅重合的通用词。续改有独立目标时仅匹配本轮目标。关键标记或历史读取本身不会触发推荐。单纯排查或分析现有实现不推断为修复，明确指定类型仍优先。未推荐的授权条目保留入口，不提示漏读。未授权条目仍受原有阶段和发送范围限制。
+[Per-round recommendations](../../../server/run/resource-selection.ts) prioritize task appends, stage designations, and acceptance references. Remaining authenticated resources match the goal by name, business module, and tags, ignoring generic words that merely coincide. When a follow-up has an independent goal, only this round's goal matches. Critical markers or historical reads themselves do not trigger recommendations. Troubleshooting or analyzing an existing implementation alone is not inferred as a fix; explicitly specified types still take priority. Unrecommended authorized entries keep their entry point and do not indicate missed reads. Unauthorized entries remain subject to the original stage and sending scope limits.
 
-读取事件的 basis 表示明确指定、目标匹配或其他按需请求，不记录推理内容。cacheMiss 区分无可用快照、过期、凭据变化和响应禁止复用。storage 表示本次网络响应能否保留正文。首次和被淘汰后均可能显示无可用快照。响应禁止缓存时，后续翻页仍需重新认证。历史事件不补推原因。见[推荐测试](../../../tests/task-quality.test.ts)、[分类测试](../../../tests/task-focus.test.ts)及[读取测试](../../../tests/authenticated-resource.test.ts)。
+Read event basis indicates explicit designation, goal match, or other on-demand requests, and does not record reasoning content. cacheMiss distinguishes no available snapshot, expired, credential change, and response forbids reuse. storage indicates whether this network response can retain body text. No available snapshot may be shown initially or after eviction. When responses forbid caching, subsequent pages still require re-authentication. Historical events do not retroactively add reasons. See [recommendation tests](../../../tests/task-quality.test.ts), [classification tests](../../../tests/task-focus.test.ts), and [read tests](../../../tests/authenticated-resource.test.ts).
 
-### 认证要素的按需读取
+### On-demand reads of authenticated resources
 
-认证在线要素默认按需读取。工作台不会在任务启动时自动登录，Agent 主动请求后才访问。表单读取成功表示通过页面与会话检查，其他方式仅报告已附带认证信息。允许缓存时，同次尝试在快照有效期内复用正文。所有认证方式沿用现有资料入口，API 排除优先；预检、预览与列表不取正文。复用仅限当前任务阶段尝试内短期脱敏正文，禁止跨尝试共享 Cookie，复核绑定、凭据和权限。进入认证读取流程后记录来源、页码和结果，不记密钥、地址或正文。优化静态 HTML 中的重复显示并保留记录层级；关联链接只有匹配本阶段允许读取的要素，或匹配用户明确配置的同源详情路径时才可取正文。禁止任意 URL 输入。
+Authenticated online resources are read on demand by default. The workbench does not automatically log in at task start; access happens only after the Agent actively requests it. Form read success indicates passing page and session checks; other methods only report that authentication information was attached. When caching is allowed, body text is reused within the snapshot validity period in the same attempt. All authentication methods use the existing resource entry; API exclusion takes priority; preflight, preview, and lists do not fetch body text. Reuse is limited to short-lived redacted body text within the current task stage attempt; cookies must not be shared across attempts, and binding, credentials, and permissions are rechecked. After entering the authenticated read flow, source, page number, and result are recorded without keys, addresses, or body text. Optimize repeated display in static HTML and preserve record hierarchy; related links can fetch body text only when they match resources allowed for reading in this stage or match user-explicitly configured same-origin detail paths. Arbitrary URL input is prohibited.
 
-验收覆盖未请求、请求并发、重复翻页、权限收回和过期、详情越界、API 排除、无凭据回显、双语与窄屏。旧账户默认不扩大读权限。清空详情授权或取消要素绑定后旧引用失效。
+Acceptance covers unrequested, concurrent requests, repeated paging, permission revocation and expiration, out-of-bounds details, API exclusion, no credential echo, bilingual UI, and narrow screens. Old accounts do not expand read permissions by default. Clearing detail authorization or unbinding a resource invalidates old references.
 
-### 当前入口与验证范围
+### Current entry points and verification scope
 
-1. 在可信本机的「资源账户」选择「网页登录（表单）」，填写来源、唯一目标页完整地址、账号和本机保存的密码。在 URL 要素开启正文读取并绑定该账户。也可从要素直接创建账户，自动带入目标地址。目标须为公网 HTTPS。
-2. 登录页、实际 POST 地址、成功标记可留空。现有手动配置继续生效，不自动迁移或清空。指定了地址就要求匹配，指定标记后要求正文包含该文字。更改绑定需重新输入密码。不要把口令或会话信息放在地址、标记或说明里。
-3. 通过「试读在线正文」查看可用性和失败阶段。任务预检不提交表单，正式读取沿用阶段选择及按需和排除规则。已结束任务不得重新登录。首次任务无需补充登录说明。
-4. [登录组件](../../../server/resources/web-login.ts)从指定登录页或目标页开始，处理同源跳转及明确的登录链接，按账户类型选择邮箱或用户名表单。只提交一次，使用隐藏字段和页面元数据中的 CSRF。拒绝跨源请求、表单歧义及可识别的验证挑战。允许同源的中间 GET 跳转，每条导航链最多 5 次请求，每次读取最多 10 次请求。不会重放 POST。
-5. 支持 HTML、重定向和含明确成功字段的 JSON 登录结果。中间页不作为目标返回。要求目标会话有效、页面不是已识别的登录表单且有静态正文。自动识别与文字标记都不能独立证明账户身份。单响应最多 8 MB，提取正文最多 1 MB，复用[正文提取与分页](../../../server/resources/url-document.ts)。同一阶段的同一次尝试合并并发读取，最多保留 12 个页面条目，正文快照有效期为 5 分钟。no-store 响应不保留正文。读取记录显示来源、是否尝试提交表单和结果。新请求独立登录，不复用 Cookie。可选填同源只读详情路径（如 /items/），仅允许页面实际链接的直属数字或 UUID 详情，不含查询或片段。更改授权需重新输入密码。见[受控读取](../../../server/resources/authenticated.ts)和[缓存测试](../../../tests/authenticated-resource.test.ts)。
-6. 无法判断入口或表单时补充配置。认证失败应检查账号或验证要求，避免重复尝试。会话无效、目标无正文、跳转越界、数据超限和敏感回显均停止交付。停用时关闭正文读取或解除绑定，已交付的任务历史仍保留。
-7. [隔离 HTTPS 集成测试](../../../tests/web-login.test.ts)覆盖手动配置和无说明首次执行、约 2.8 MB 页面、跨源拒绝、凭据回显和绑定撤销。[账户界面测试](../../../tests/browser/accounts-view.spec.ts)覆盖桌面与窄屏。登录凭据不作为资料返回，但授权正文会进入历史或模型输入，管理接口要求配对，同权限进程仍未隔离。
+1. In trusted local "Resource accounts", choose "Web login (form)", fill source, unique target page full URL, account, and locally saved password. Enable body reading on the URL resource and bind the account. You can also create an account directly from a resource, automatically bringing in the target URL. The target must be public HTTPS.
+2. Sign-in page, actual POST URL, and success marker can be left blank. Existing manual configuration continues to work and is not migrated or cleared automatically. When an address is specified, it must match; when a marker is specified, the body must contain that text. Changing bindings requires re-entering the password. Do not put passphrases or session information in the address, marker, or description.
+3. Use "Try reading online body" to check availability and the failure stage. Task preflight does not submit forms; formal reads follow stage selection and on-demand and exclusion rules. Finished tasks must not log in again. First tasks do not need supplementary login instructions.
+4. [Login component](../../../server/resources/web-login.ts) starts from the specified sign-in page or target page, handles same-origin redirects and explicit login links, and chooses email or username forms according to account type. Submits only once, using hidden fields and CSRF from page metadata. Rejects cross-origin requests, ambiguous forms, and identifiable verification challenges. Allows same-origin intermediate GET redirects, with at most 5 requests per navigation chain and at most 10 requests per read. Does not replay POST.
+5. Supports HTML, redirect, and JSON login results with explicit success fields. Intermediate pages are not returned as targets. Requires a valid target session, a page that is not a recognized login form, and static body text. Automatic detection and text markers cannot independently prove account identity. Single response max 8 MB, extracted body max 1 MB, reusing [body extraction and paging](../../../server/resources/url-document.ts). Concurrent reads in the same attempt of the same stage are merged, keeping at most 12 page entries, with a 5-minute body snapshot validity. no-store responses do not retain body text. Read records show source, whether form submission was attempted, and result. New requests log in independently and do not reuse cookies. Optionally specify a same-origin read-only detail path (such as /items/), allowing only directly linked numeric or UUID details on the page, without query or fragment. Changing authorization requires re-entering the password. See [controlled reads](../../../server/resources/authenticated.ts) and [cache tests](../../../tests/authenticated-resource.test.ts).
+6. When the entry point or form cannot be determined, add configuration. On authentication failure, check the account or verification requirements and avoid repeated attempts. Invalid session, target with no body, out-of-bounds redirects, excessive data, and sensitive echo all stop delivery. On disabling, turn off body reading or unbind; delivered task history is still retained.
+7. [Isolated HTTPS integration tests](../../../tests/web-login.test.ts) cover manual configuration and first execution without instructions, an about 2.8 MB page, cross-origin rejection, credential echo, and binding revocation. [Account UI tests](../../../tests/browser/accounts-view.spec.ts) cover desktop and narrow screen. Login credentials are not returned as resources, but authorized body text enters history or model input; management APIs require pairing, and same-permission processes are still not isolated.
 
-### 浏览器方案首版（W02，合成环境基础能力，2026-12-30）
+### Browser plan first release (W02, synthetic environment baseline capability, 2026-12-30)
 
-状态：合成环境基础能力已接入；**真实密码自动登录继续禁用**，静态「网页登录（表单）」默认行为保持不变。
+Status: Synthetic-environment baseline capabilities are connected; **automatic sign-in with real passwords remains disabled**, and the default behavior of static "Web login (form)" remains unchanged.
 
-1. **准入与边界**。默认生产实例不允许保存或使用 `type=browser` 账户，能力接口报告 `mode=off`，保存、测试登录和读取返回编码错误 `web_login_disabled`。仅隔离测试实例显式传入 `OCTODAY_BROWSER_LOGIN=synthetic`，并在测试预加载中注册测试策略时开放；合成模式只允许 `.test` 主机和合成凭据。准入不依据端口、目录名、全局环境或用户偏好推断；测试策略（含夹具证书例外、回环域名映射与禁用代理参数）只存在于 [测试预加载](../../../tests/fixtures/web-login-browser.ts)，不进入生产实现或配置。能力查询为 `GET /api/web-login/capability`。
-2. **本机浏览器与临时 profile**。[浏览器发现](../../../server/resources/browser-discovery.ts)检查 Windows Chrome/Edge 安装路径并给出缺失提示；[浏览器登录组件](../../../server/resources/browser-login.ts)使用 `playwright-core`（已锁定为运行时依赖 `1.65.1`）驱动本机浏览器，不下载捆绑浏览器。每次登录由[受控 profile](../../../server/resources/browser-profile.ts)创建独立临时目录和 sidecar 所有者标记，关闭上下文后删除；异常退出留下的自有目录在下次进入时清扫，只回收带有效标记且所有者进程已退出的目录，保留活跃实例、其他目录和用户浏览器资料。首次进入前惰性清扫；[服务入口](../../../server/index.ts)在启动时调用 `prepareBrowserLogin()` 清扫过期自建目录，在退出与切换数据目录时调用 `closeAllBrowserLogins()` 取消在途会话。
-3. **表单绑定与受限规则**。在动态渲染后检查同源单页表单，记录候选表单签名并绑定到同一 DOM 表单句柄；填充字段、提交前复核和提交控件都在该表单内查找，不再通过全页第一个同名输入框跨表单填写。多表单歧义、动态替换、字段值变化、提交前 action/method、来源、目标或授权变化都会在提交前中止。支持账户配置中的受限声明式规则 `webLogin.rules`：`usernameField`、`passwordField`、`submitText`、`contentSelector`（以及已有的 `login`/`target`/`marker`）；字段名与选择器按[共享规则](../../../shared/web-login.ts)与[共享校验](../../../server/resources/web-auth.ts)限制为常量，不支持脚本、任意选择器或站点专用脚本。提交前再次读取并比对账户绑定、密码版本与资源配置，提交后每次状态转换和交付前同样复核。
-4. **测试登录**。`POST /api/accounts/:id/test-login` 由用户显式发起，使用独立临时上下文完成同一登录与目标校验，结束后销毁会话；只返回成功/耗时与目标来源，不返回正文、密码或 Cookie，不授权任何任务；界面在账户编辑中提供入口和错误提示。
-5. **人工验证**。遇到 `[data-manual-verification]`、验证码或 MFA 字段时暂停自动操作，登记不含凭据/画面的等待记录；任务时间线追加 `web_login_verification` 系统事件原位显示等待状态、倒计时及继续/取消入口，管理接口 `GET /api/web-login/verifications` 与 `POST /api/web-login/verifications/:id/(continue|cancel)` 可用于恢复或取消。等待默认 300 秒，可用 `OCTODAY_WEB_LOGIN_VERIFY_TIMEOUT_MS` 配置但硬上限 600 秒；等待期间不向 Agent 转发画面或输入。超时、取消、窗口关闭、改绑、密码更新、撤权、重试、阶段结束或服务退出都会关闭上下文并丢弃迟到结果。合成测试通过测试策略注入模拟用户完成 OTP；真实站点可用的可见专用验证窗口尚未实现（真实登录仍禁用），任务时间线已提供最小可观察状态与继续/取消入口。
-6. **单页正文提取与泄露检查**。只提取配置的 `contentSelector` 或主要业务区域的清理后正文；不输出原始 DOM、表单值、隐藏字段、脚本、验证码、带认证参数链接；沿用 8 MB 响应与 1 MB 正文上限、成功标记与身份一致性检查，拒绝登录页/错误页 200、跨源跳转、身份不符、写操作请求以及密码/Cookie/本地存储/隐藏字段回显。浏览器响应不进入普通 HTTP 正文缓存；同一尝试内并发读取仍合并，不落盘保存会话。
-7. **撤销与 S09 最小共用**。账户改绑、密码更新、资源变更、阶段结束和服务退出通过会话取消与 `releaseAuthenticatedPages` 使旧引用失效；[认证分页](../../../server/resources/authenticated.ts) 的读取合并、快照策略和审计字段继续生效。S09 只抽取两条真实路径共用的能力：[共享约束类型与账户凭据绑定](../../../shared/web-login.ts)（`isWebLoginAccountType`、`usesSavedPassword`、`accountCredentialBinding`，并保留旧账户加密绑定格式）、[共享认证校验](../../../server/resources/web-auth.ts)（URL/配置校验、凭据版本复核、敏感回显检查和受限规则），静态路径和浏览器路径共同调用，不建设通用认证插件框架或注册表。静态表单只复用必要校验，默认流程和错误行为保持不变。
-8. **已知限制与后续开放条件**。真实密码自动登录仍需第 5 节联合隔离准入（当前无引擎/平台组合满足）；可用可见验证窗口、完整 300 秒静置等待、真实站点代理/证书策略、SPA 拦截提交/fetch 登录、iframe/Shadow DOM、多步登录、真实验证码供应商、跨域 SSO/OAuth、macOS/Linux/Chromium 与并发登录内存均未在真实站点覆盖。未通过隔离的组合继续只保留合成实验。
+1. **Admission and boundaries**. Default production instances do not allow saving or using `type=browser` accounts; the capability endpoint reports `mode=off`, and saving, test sign-in, and reading return coded error `web_login_disabled`. Only isolated test instances explicitly passing `OCTODAY_BROWSER_LOGIN=synthetic` and registering a test policy in the test preload open it; synthetic mode allows only `.test` hosts and synthetic credentials. Admission is not inferred from port, directory name, global environment, or user preferences; test policies (including fixture certificate exceptions, loopback domain mapping, and disabled-proxy parameters) exist only in [test preload](../../../tests/fixtures/web-login-browser.ts) and do not enter production implementation or configuration. Capability query is `GET /api/web-login/capability`.
+2. **Local browser and temporary profile**. [Browser discovery](../../../server/resources/browser-discovery.ts) checks Windows Chrome/Edge installation paths and provides missing prompts; [browser login component](../../../server/resources/browser-login.ts) uses `playwright-core` (pinned as runtime dependency `1.65.1`) to drive the local browser without downloading a bundled browser. Each login creates an independent temporary directory and sidecar owner marker through the [controlled profile](../../../server/resources/browser-profile.ts), deleting it after closing the context; own directories left by abnormal exits are swept on next entry, reclaiming only directories with valid markers whose owner process has exited, preserving active instances, other directories, and user browser profiles. Lazy sweep before first entry; [service entry](../../../server/index.ts) calls `prepareBrowserLogin()` at startup to sweep expired self-created directories, and calls `closeAllBrowserLogins()` to cancel in-flight sessions on exit and data directory switch.
+3. **Form binding and restricted rules**. After dynamic rendering, inspect same-origin single-page forms, record candidate form signatures, and bind to the same DOM form handle; field filling, pre-submit rechecks, and submit controls are all looked up within that form, no longer filling across forms through the first same-name input on the whole page. Multiple-form ambiguity, dynamic replacement, field value changes, pre-submit action/method, source, target, or authorization changes all abort before submission. Supports restricted declarative rules in account configuration `webLogin.rules`: `usernameField`, `passwordField`, `submitText`, `contentSelector` (as well as existing `login`/`target`/`marker`); field names and selectors are restricted to constants by [shared rules](../../../shared/web-login.ts) and [shared validation](../../../server/resources/web-auth.ts), no scripts, arbitrary selectors, or site-specific scripts. Before submission, account binding, password version, and resource configuration are reread and compared; after submission, the same recheck runs on every state transition and before delivery.
+4. **Test sign-in**. `POST /api/accounts/:id/test-login` is explicitly initiated by the user, completes the same login and target validation using an independent temporary context, and destroys the session afterward; returns only success/duration and target source, not body text, password, or cookies, and authorizes no tasks; the UI provides an entry point and error prompts in account editing.
+5. **Manual verification**. When `[data-manual-verification]`, CAPTCHA, or MFA fields are encountered, pause automatic operation and register a wait record without credentials or screen content; the task timeline appends a `web_login_verification` system event showing waiting status, countdown, and continue/cancel entry in place; management endpoints `GET /api/web-login/verifications` and `POST /api/web-login/verifications/:id/(continue|cancel)` can resume or cancel. Wait defaults to 300 seconds, configurable with `OCTODAY_WEB_LOGIN_VERIFY_TIMEOUT_MS` but hard-capped at 600 seconds; during the wait no screen or input is forwarded to the Agent. Timeout, cancellation, window close, rebinding, password update, revocation, retry, stage end, or service exit all close the context and discard late results. Synthetic tests inject a simulated user completing OTP via test policy; a visible dedicated verification window for real sites is not yet implemented (real login remains disabled); the task timeline provides minimal observable status and continue/cancel entries.
+6. **Single-page body extraction and leak checks**. Extracts only the configured `contentSelector` or the cleaned body text of the main business area; does not output raw DOM, form values, hidden fields, scripts, CAPTCHA, or links with authentication parameters; reuses the 8 MB response and 1 MB body limits, success markers, and identity consistency checks; rejects login/error pages returning 200, cross-origin redirects, identity mismatch, write-operation requests, and password/cookie/local storage/hidden-field echoes. Browser responses do not enter the ordinary HTTP body cache; concurrent reads within the same attempt are still merged, and sessions are not saved to disk.
+7. **Revocation and minimal S09 sharing**. Account rebinding, password updates, resource changes, stage end, and service exit invalidate old references through session cancellation and `releaseAuthenticatedPages`; reading merge, snapshot policy, and audit fields in [authenticated paging](../../../server/resources/authenticated.ts) continue to apply. S09 extracts only capabilities shared by the two real paths: [shared constraint types and account credential binding](../../../shared/web-login.ts) (`isWebLoginAccountType`, `usesSavedPassword`, `accountCredentialBinding`, retaining the legacy account encrypted binding format), [shared authentication validation](../../../server/resources/web-auth.ts) (URL/configuration validation, credential version recheck, sensitive echo checks, and restricted rules), called by both static and browser paths, without building a generic authentication plugin framework or registry. Static forms reuse only necessary validation, and default flow and error behavior remain unchanged.
+8. **Known limits and future opening conditions**. Automatic sign-in with real passwords still requires the Section 5 joint isolation admission (currently no engine/platform combination satisfies it); usable visible verification window, full 300-second idle wait, real-site proxy/certificate policies, SPA intercepting submit/fetch login, iframe/Shadow DOM, multi-step login, real CAPTCHA providers, cross-origin SSO/OAuth, macOS/Linux/Chromium, and concurrent login memory have not been covered on real sites. Combinations that fail isolation continue to keep only synthetic experiments.
 
-验证：`node --test tests/web-login.test.ts tests/login-address.test.ts tests/authenticated-resource.test.ts tests/web-login-rules.test.ts tests/web-login-browser.test.ts` 全部通过；规则/准入/profile 纯逻辑测试 9 项、浏览器集成回归 2 项（Chrome/Edge 已安装环境，合成 HTTPS 站点 + 合成凭据）通过；HTML 界面 `tests/browser/accounts-view.spec.ts`、`tests/browser/web-login-browser.spec.ts`、`tests/browser/language.spec.ts` 与 `pnpm build`、`pnpm style:check` 通过。集成验证覆盖默认禁用与静态保存回归、动态页面成功、登录页/错误页 200、错误密码、歧义表单、跨源 action/重定向、身份不符、敏感回显、写操作阻止、动态替换表单、跨表单同名字段、多表单受限规则、内容区域选择、人工验证自动恢复/继续/取消/超时、慢提交期间账户/资源变更撤销、并发合并、任务时间线等待事件、profile 清理与过期目录清扫、秘密不进入正文/快照/SSE。
+Verification: `node --test tests/web-login.test.ts tests/login-address.test.ts tests/authenticated-resource.test.ts tests/web-login-rules.test.ts tests/web-login-browser.test.ts` all passed; rule/admission/profile pure logic tests 9, browser integration regression 2 (Chrome/Edge installed environment, synthetic HTTPS site + synthetic credentials) passed; HTML UI `tests/browser/accounts-view.spec.ts`, `tests/browser/web-login-browser.spec.ts`, `tests/browser/language.spec.ts`, plus `pnpm build` and `pnpm style:check` passed. Integration verification covers default disabled and static save regression, dynamic page success, login/error page 200, wrong password, ambiguous form, cross-origin action/redirect, identity mismatch, sensitive echo, write blocking, dynamically replaced form, same-name fields across forms, multi-form restricted rules, content area selection, manual verification auto-resume/continue/cancel/timeout, account/resource change revocation during slow submissions, concurrent merging, task timeline wait events, profile cleanup and expired directory sweeping, secrets not entering body/snapshots/SSE.
 
-## 1. 后续浏览器方案的范围
+## 1. Scope of the follow-up browser plan
 
-[账户存储](../../../server/storage/index.ts)已将本地保存的密码与账户 ID、来源和用户名绑定。[在线要素读取](../../../server/resources/index.ts)支持 Basic、Bearer 和自定义请求头，并限制来源与重定向。表单登录还需要页面交互和会话维护，现有请求头认证不能直接完成这一步。
+[Account storage](../../../server/storage/index.ts) binds locally saved passwords with account ID, source, and username. [Online resource reading](../../../server/resources/index.ts) supports Basic, Bearer, and custom request headers, and restricts source and redirects. Form login also requires page interaction and session maintenance, which existing request-header authentication cannot directly accomplish.
 
-后续浏览器方案新增可选的登录路径，复用账户、URL 要素、阶段资料范围和按需读取。支持 HTTPS 同源的邮箱或用户名加密码表单，登录后只提取指定页面的业务正文。已确认由可信组件控制独立 Playwright 浏览器上下文，**复用用户本机已安装的 Chrome/Edge/Chromium 驱动**（优先 Windows Chrome/Edge、macOS Chrome、Linux Chrome/Chromium），不下载捆绑浏览器二进制。现有 `playwright-core` 是开发依赖，实施时需转为运行时依赖，并在界面写明本机浏览器自动发现路径、缺失提示与支持的版本范围。
+The follow-up browser plan adds an optional login path, reusing accounts, URL resources, stage resource scope, and on-demand reads. Supports HTTPS same-origin email or username plus password forms, and after login extracts only the business body of the specified page. Confirmed to use a trusted component controlling an independent Playwright browser context, **reusing the user's locally installed Chrome/Edge/Chromium driver** (prefer Windows Chrome/Edge, macOS Chrome, Linux Chrome/Chromium), without downloading bundled browser binaries. Existing `playwright-core` is a dev dependency; implementation must convert it to a runtime dependency and document in the UI the local browser auto-discovery path, missing prompts, and supported version range.
 
-不扫描全局账户，不读取日常浏览器登录态，不向 Agent 提供通用浏览器、任意 URL 代理或业务写操作。首版不支持跨域单点登录、跨任务会话复用及站点专用脚本。
+Does not scan global accounts, read everyday browser login states, or provide the Agent with a general browser, arbitrary URL proxy, or business write operations. The first release does not support cross-domain single sign-on, cross-task session reuse, or site-specific scripts.
 
-## 2. 后续浏览器方案的用户入口与操作流程
+## 2. User entry points and workflow of the follow-up browser plan
 
-1. **账户管理**。用户选择「网页登录」，确认服务来源、登录地址、用户名和已保存凭据。默认自动识别表单。识别不唯一时停止填充，允许用户在可信界面指定登录入口、账号框、密码框、提交按钮与成功标记。只保存受限的声明式规则。
-2. **测试登录**。用户主动发起，用独立临时会话验证来源、表单与登录结果。只展示成功或可处理的错误，测试结束销毁会话。测试成功不授权任何任务。
-3. **项目或迭代要素**。添加 URL 引用，开启正文读取并绑定账户，确认目标地址、正文区域和可发送范围。默认仅限这一页。保存或预览配置不触发登录。
-4. **任务执行**。沿用现有阶段选择与资料发送策略。排除的资料不访问，按需资料仅在有效请求到达后访问。认证要素仅在明确请求时加载。Agent 无权切换账户、改写登录步骤或扩大目标范围。
-5. **安全验证**。遇到验证码、扫码或 MFA，在任务时间线原位显示「等待用户验证」。用户通过已认证的本机界面打开专用浏览器窗口直接操作。验证期间暂停自动操作，禁止向 Agent 转发画面和输入。完成后由组件重新校验账户和页面，用户也可取消。
-6. **交付**。任务只收到清理后的业务正文及读取状态。保留现有中英文界面、桌面与窄屏布局约定。等待、失败、重试和完成在同一位置更新。
+1. **Account management**. The user chooses "Web login", confirms service source, login URL, username, and saved credentials. Auto-detects forms by default. When detection is not unique, stops filling and allows the user to specify the login entry, username field, password field, submit button, and success marker in the trusted UI. Saves only restricted declarative rules.
+2. **Test sign-in**. Explicitly initiated by the user, using an independent temporary session to validate source, form, and login result. Shows only success or actionable errors, destroys the session after the test. Test success authorizes no task.
+3. **Project or iteration resource**. Add a URL reference, enable body reading and bind the account, confirm target URL, content region, and sendable scope. Defaults to this page only. Saving or previewing configuration does not trigger login.
+4. **Task execution**. Uses existing stage selection and resource sending policies. Excluded resources are not accessed; on-demand resources are accessed only after a valid request arrives. Authenticated resources are loaded only when explicitly requested. The Agent has no right to switch accounts, rewrite login steps, or expand the target scope.
+5. **Security verification**. On CAPTCHA, QR scan, or MFA, show "Waiting for user verification" in place on the task timeline. The user operates directly in a dedicated browser window opened from the authenticated local UI. Automatic operations pause during verification, and no screen or input is forwarded to the Agent. After completion the component rechecks the account and page, and the user can also cancel.
+6. **Delivery**. The task receives only cleaned business body text and read status. Preserves existing Chinese/English UI and desktop/narrow layout conventions. Waiting, failure, retry, and completion update in the same position.
 
-例如，用户给项目的「issue 列表」绑定网页登录账户后，任务可读取指定列表并分析。未授权详情时只分析列表，明确缺少的资料。不能把账户说明中的筛选偏好视为新增访问权限。
+For example, after a user binds a web login account to a project's "issue list", a task can read the specified list and analyze it. Without authorized details, analyze only the list and explicitly state the missing material. Filtering preferences in the account description cannot be treated as additional access permission.
 
-## 3. 浏览器方案的登录与数据边界
+## 3. Login and data boundaries of the browser plan
 
-| 组件 | 可以接触 | 禁止提供给任务 |
+| Component | Can access | Prohibited from providing to tasks |
 | --- | --- | --- |
-| 工作台授权层 | 任务、阶段、尝试、要素、账户版本和访问范围 | 管理会话、其他项目资料、任意目标选择权 |
-| 可信登录组件 | 经校验的账户、短暂解密的凭据、专属浏览器上下文 | 密码、Cookie、令牌、浏览器控制或调试接口 |
-| 正文提取组件 | 已验证页面中配置的业务区域 | 原始 DOM、表单值、隐藏字段、脚本、网络记录、带认证参数的链接 |
-| Agent 与历史厂商 API | 按现有发送策略允许的业务文本和状态 | 验证码、登录截图、会话文件及凭据原文 |
+| Workbench authorization layer | Tasks, stages, attempts, resources, account versions, and access scope | Management sessions, other project resources, arbitrary target selection |
+| Trusted login component | Validated accounts, briefly decrypted credentials, dedicated browser context | Passwords, cookies, tokens, browser control or debugging interfaces |
+| Body extraction component | Configured business region in verified pages | Raw DOM, form values, hidden fields, scripts, network records, links with auth parameters |
+| Agent and historical provider APIs | Business text and status allowed by existing sending policies | CAPTCHA, login screenshots, session files, raw credentials |
 
-传统表单登录要求可信组件、浏览器和目标站点处理明文。用户需信任该站点及其登录页面。浏览器上下文隔离用于分离会话，同一系统身份下的本机进程访问另行验证。
+Traditional form login requires the trusted component, browser, and target site to handle plaintext. Users must trust that site and its login page. Browser context isolation separates sessions; local process access under the same system identity is verified separately.
 
-- 登录前校验账户当前绑定、来源、目标和表单提交地址。导航、弹窗、子框架、重定向及网络请求均受策略约束。首版拒绝跨源认证、非 HTTPS、未授权本机及内网目标。页面变化或目标不明时停止，禁止盲填。
-- 凭据仅在即将填充时由可信组件取得。禁止经提示词、命令行、环境变量、普通临时文件或日志传递。关闭录屏、截图、追踪、下载和持久化浏览器状态。调试通道不得向任务进程开放。
-- 仅允许登录所需的受控提交。读取业务内容时限制导航及附带请求，阻止未授权写入。无法确认只读行为的网站暂不支持。页面文字按外部资料处理，不能驱动新的授权或登录操作。
-- 校验登录成功标记、实际身份及目标页面，不能仅凭 HTTP 200 判定成功。只输出允许字段，限制长度并检查敏感内容。无法安全提取时拒绝返回。登录页、错误页和原始响应不得作为业务资料回退。
-- 首版不复用普通 HTTP 正文缓存，不落盘保存会话。业务正文仍可能进入任务历史或发送给所选模型，界面需说明这一点。审计仅保留脱敏资源标识、状态、耗时和错误类别。
+- Before login, validate current account binding, source, target, and form submission address. Navigation, popups, subframes, redirects, and network requests are all constrained by policy. The first release rejects cross-origin authentication, non-HTTPS, unauthorized local, and intranet targets. Stop when the page changes or the target is unclear; no blind filling.
+- Credentials are obtained by the trusted component only when about to fill. Never pass them via prompts, command lines, environment variables, ordinary temporary files, or logs. Disable screen recording, screenshots, tracing, downloads, and persistent browser state. Debugging channels must not be opened to task processes.
+- Allow only controlled submissions required for login. Limit navigation and ancillary requests when reading business content, and block unauthorized writes. Sites whose read-only behavior cannot be confirmed are not supported for now. Page text is treated as external material and cannot drive new authorization or login operations.
+- Verify the login success marker, actual identity, and target page; do not judge success from HTTP 200 alone. Output only allowed fields, limit length, and check sensitive content. Refuse to return if safe extraction is not possible. Login pages, error pages, and raw responses must not be used as fallback business resources.
+- The first release does not reuse the ordinary HTTP body cache and does not save sessions to disk. Business body text may still enter task history or be sent to the selected model; the UI must explain this. Auditing retains only redacted resource identifiers, status, duration, and error category.
 
-## 4. 浏览器方案的状态、失效与恢复
+## 4. States, invalidation, and recovery of the browser plan
 
-正常路径为「待授权 → 检查范围 → 登录中 → 已认证 → 读取中 → 已交付 → 销毁」。需要人工验证时从登录中进入等待状态，完成后回到身份校验。失败、撤销和取消均须有清理路径。
+The normal path is "Authorized → Check scope → Signing in → Authenticated → Reading → Delivered → Destroyed". When manual verification is needed, it enters waiting from signing in, and returns to identity verification after completion. Failure, revocation, and cancellation all require a cleanup path.
 
-| 情况 | 处理方式 |
+| Case | Handling |
 | --- | --- |
-| 同一要素并发请求 | 在同一任务、阶段、尝试、账户版本和要素内合并登录。每次读取和交付前复核权限，禁止跨任务复用 |
-| 密码错误、表单变化或登录结果不明 | 停止自动重试，提示用户检查账户或重新配置。避免反复提交导致锁定 |
-| 验证超时、用户取消或无法打开窗口 | 销毁会话，说明未取得正文。允许继续独立工作，恢复时重新授权登录 |
-| 会话过期 | 清除旧状态，经复核后最多重新登录一次。仍失败则交由用户处理 |
-| 账户改绑、密码更新、撤权、重试、阶段结束、服务退出 | 使旧引用失效，取消在途读取，丢弃迟到结果并关闭上下文。异常退出后清理自建残留，不恢复历史会话 |
-| 浏览器缺失或隔离能力不足 | 显示具体缺口，保留其他认证方式和任务能力。禁止自动切换到用户日常浏览器 |
+| Concurrent requests for the same resource | Merge login within the same task, stage, attempt, account version, and resource. Recheck permissions before each read and delivery; cross-task reuse is prohibited |
+| Wrong password, form changes, or unclear login result | Stop automatic retries; prompt the user to check the account or reconfigure. Avoid repeated submissions causing lockout |
+| Verification timeout, user cancellation, or unable to open window | Destroy the session and state that body text was not obtained. Allow continuing independent work; re-authorize login when resuming |
+| Session expired | Clear old state; after rechecking, log in again at most once. Hand over to the user if still failing |
+| Account rebinding, password update, revocation, retry, stage end, service exit | Invalidate old references, cancel in-flight reads, discard late results, and close the context. Clean up self-created leftovers after abnormal exit; do not restore historical sessions |
+| Browser missing or insufficient isolation | Show the specific gap and retain other authentication methods and task capabilities. Do not automatically switch to the user's everyday browser |
 
-## 5. 浏览器方案与敏感资源访问控制的关系
+## 5. Relationship to sensitive resource access control
 
-[敏感资源访问控制](../agent-resource-access/README.md)负责身份与权限判定。网页登录组件仅在授权范围内使用账户，不能自行批准操作。用户允许登录不会赋予 Agent 读取原始凭据的权利。
+[Sensitive resource access control](../agent-resource-access/README.md) handles identity and permission decisions. The web login component uses accounts only within the authorized scope and cannot approve operations on its own. Allowing the user to log in does not grant the Agent the right to read raw credentials.
 
-| 对应阶段 | 访问控制提供的能力 | 网页登录依赖与可并行工作 |
+| Stage | Capability provided by access control | Web login dependency and parallel work |
 | --- | --- | --- |
-| 第一阶段，审批与审计 | 核心机密不可放行、事件过滤 | 可并行用模拟站点验证登录、正文提取与销毁。联合检查自动允许无法放开凭据 |
-| 第二阶段，接口与环境 | 管理会话、任务身份、阶段范围校验及撤销 | 接入账户配置、人工验证和任务读取。未通过身份隔离前仅做隔离实验 |
-| 第三阶段，原生限制 | 按引擎验证进程、工具和子进程的实际访问能力 | 仅对通过联合验收的运行组合开放真实凭据。历史厂商 API 需验证工具边界及同任务测试进程 |
-| 第四阶段，系统隔离 | 补足原生引擎无法强制限制的路径 | 缺少必要隔离的组合继续禁用真实凭据自动登录。已验证的组合可独立发布 |
+| Stage 1, approval and auditing | Core secrets cannot be allowed through, event filtering | Can validate login, body extraction, and destruction in parallel with a simulated site. Joint check of automatic allow cannot open credentials |
+| Stage 2, interfaces and environment | Management sessions, task identity, stage scope validation, and revocation | Connect account configuration, manual verification, and task reads. Until identity isolation passes, only isolated experiments |
+| Stage 3, native restrictions | Verify actual access capabilities of processes, tools, and child processes per engine | Only open real credentials to runtime combinations that pass joint acceptance. Historical provider APIs must verify tool boundaries and same-task test processes |
+| Stage 4, system isolation | Fill paths that native engines cannot forcibly restrict | Combinations lacking necessary isolation continue to disable automatic sign-in with real credentials. Verified combinations can be released independently |
 
-## 6. 浏览器方案的分期、迁移与回退
+## 6. Phasing, migration, and rollback of the browser plan
 
-- [x] **W01** **技术验证（已完成，2026-12-30）**。复用用户本机浏览器，使用隔离模拟站点和合成凭据验证表单识别、动态页面、异常跳转、身份确认和会话销毁，并实测资源占用与本机浏览器版本兼容。受第 5 节联合隔离约束：未通过身份隔离的凭据组合仅做合成凭据实验，不接真实密码自动登录。验证等待时长与站点兼容清单在此阶段实测记录，结果见下方「W01 动态登录技术验证记录」。
-- [x] **W02** **浏览器方案首版（合成环境基础能力，2026-12-30）**。已基于已通过验证的本机浏览器路径，接入受限声明式填充规则配置、测试登录、人工验证暂停恢复与取消/超时、单页正文提取、权限撤回与会话销毁，将 `playwright-core` 锁定为运行时依赖，并同步共享校验、服务端错误码、中英文界面与帮助、运行配置与接口文档；与上方已交付静态表单路径共用最小认证校验且不重复实现账户配置。**真实密码自动登录继续禁用，真实站点可见验证窗口与完整 300 秒等待留作隔离准入后的剩余项**，详见上方「浏览器方案首版（W02，合成环境基础能力）」.
-- **已确认边界（非待办）**。复用用户本机 Chrome/Edge/Chromium（`playwright-core` 驱动），不做捆绑浏览器二进制分发；跨域 SSO（跨源单点登录）与长期会话继续延后，不支持跨任务会话复用及站点专用脚本。
+- [x] **W01** **Technical verification (completed, 2026-12-30)**. Reused the user's local browser, validated form detection, dynamic pages, abnormal redirects, identity confirmation, and session destruction using isolated simulated sites and synthetic credentials, and measured resource usage and local browser version compatibility. Subject to the Section 5 joint isolation constraint: credential combinations that have not passed identity isolation only run synthetic credential experiments, not automatic sign-in with real passwords. Verification wait duration and site compatibility list were measured and recorded at this stage; results are in "W01 dynamic login technical verification record" below.
+- [x] **W02** **Browser plan first release (synthetic environment baseline capability, 2026-12-30)**. Based on the verified local browser path, connected restricted declarative fill rule configuration, test sign-in, manual verification pause/resume and cancel/timeout, single-page body extraction, permission revocation and session destruction, pinned `playwright-core` as a runtime dependency, and synchronized shared validation, server error codes, Chinese/English UI and help, runtime configuration, and API documentation; shares minimal authentication validation with the delivered static form path above without duplicating account configuration. **Automatic sign-in with real passwords remains disabled; the visible verification window for real sites and full 300-second wait remain as items after isolation admission**, see "Browser plan first release (W02, synthetic environment baseline capability)" above.
+- **Confirmed boundaries (not backlog)**. Reuse the user's local Chrome/Edge/Chromium (driven by `playwright-core`); do not bundle browser binary distribution; cross-domain SSO (cross-origin single sign-on) and long-term sessions remain deferred; cross-task session reuse and site-specific scripts are not supported.
 
-现有 Basic、Bearer 和 Header 账户保持认证方式，不自动转换为表单账户，任务读取时机统一调整为按需。用户显式切换时重新确认来源和用途，检查所有受影响绑定，已有要素未经确认不得自动触发网页登录。绑定失效时由用户重新录入凭据。关闭功能时撤销所有网页登录会话，保留配置并标记不可用，不自动降级认证或解除敏感资源限制。
+Existing Basic, Bearer, and Header accounts keep their authentication method and are not automatically converted to form accounts; task read timing is uniformly changed to on-demand. When the user explicitly switches, reconfirm source and purpose and check all affected bindings; existing resources must not automatically trigger web login without confirmation. When bindings fail, the user re-enters credentials. When the feature is disabled, revoke all web login sessions, retain configuration and mark unavailable, without automatically downgrading authentication or relaxing sensitive resource restrictions.
 
-## 7. 验收与发布条件
+## 7. Acceptance and release conditions
 
-本节为后续浏览器自动登录的发布要求。首期静态表单验证范围见上方「当前入口与验证范围」。
+This section defines release requirements for future browser automatic login. See "Current entry points and verification scope" above for first-phase static form verification scope.
 
-使用独立端口、临时数据目录、偏好文件和浏览器实例，结束后按启动记录清理。使用可追踪的合成密码、会话标记和模拟业务内容，禁止使用日常浏览器资料。
+Use independent ports, temporary data directories, preference files, and browser instances, and clean up according to startup records afterward. Use traceable synthetic passwords, session markers, and simulated business content; never use everyday browser profiles.
 
-| 验收场景 | 通过条件 |
+| Acceptance scenario | Pass conditions |
 | --- | --- |
-| 正常登录与兼容 | 自动及手动表单均能取得指定正文，登录页返回 200 不误报成功。旧认证回归通过，排除或未请求的要素不发起登录 |
-| 数据泄露检查 | 模型输入、工具返回、SSE、数据库事件、日志、导出及临时文件中均找不到合成密码和会话标记。允许的业务字段完整 |
-| 越权与异常页面 | 错误来源、异常表单、跨域跳转、身份不符、未授权详情和写操作均拒绝。任务身份无法修改配置或接管验证 |
-| 隔离与撤销 | 并发任务互不可见，改绑、撤销、超时、取消和重启后旧引用不可用，在途结果不交付。验证实际子进程无法接触机密及浏览器控制通道 |
-| 界面与恢复 | 中英文、桌面和窄屏下检查等待、成功、失败、重试与清空。验证取消不误报完成，用户可以继续其他工作 |
+| Normal login and compatibility | Both automatic and manual forms obtain the specified body text; a login page returning 200 is not falsely reported as success. Legacy authentication regressions pass; excluded or unrequested resources do not initiate login |
+| Data leak check | Synthetic passwords and session markers are absent from model input, tool returns, SSE, database events, logs, exports, and temporary files. Allowed business fields are complete |
+| Unauthorized access and abnormal pages | Wrong source, abnormal forms, cross-origin redirects, identity mismatch, unauthorized details, and write operations are all rejected. Task identity cannot modify configuration or take over verification |
+| Isolation and revocation | Concurrent tasks are mutually invisible; old references are unusable after rebinding, revocation, timeout, cancellation, and restart; in-flight results are not delivered. Verify actual child processes cannot access secrets or the browser control channel |
+| UI and recovery | Check waiting, success, failure, retry, and clearing in Chinese/English, desktop, and narrow screen. Verify cancellation does not falsely report completion and the user can continue other work |
 
-交付时运行 `pnpm build`、相关模块与浏览器测试、`node --test tests/i18n.test.ts tests/browser/language.spec.ts`。记录平台、引擎、浏览器版本与实际覆盖范围。模拟站点通过后，再在明确授权的测试账户上做兼容验证。未验证的组合不宣称支持，未通过保密或隔离验收的组合不得启用真实凭据。
+Run `pnpm build`, relevant module and browser tests, and `node --test tests/i18n.test.ts tests/browser/language.spec.ts` at delivery. Record platform, engine, browser version, and actual coverage. After simulated sites pass, perform compatibility verification on explicitly authorized test accounts. Do not claim support for unverified combinations; combinations that fail confidentiality or isolation acceptance must not enable real credentials.
 
-## W01 动态登录技术验证记录（2026-12-30）
+## W01 Dynamic Login Technical Verification Record (2026-12-30)
 
-状态：技术验证完成，未接入生产默认路径。现有静态表单回归 `node --test tests/web-login.test.ts tests/login-address.test.ts tests/authenticated-resource.test.ts` 6/6 通过，静态路径未发现本批需修复缺陷，`package.json` 未改动（`playwright-core` 仍为开发依赖，安装版本 1.65.1）。
+Status: Technical verification complete; not connected to the production default path. Existing static form regression `node --test tests/web-login.test.ts tests/login-address.test.ts tests/authenticated-resource.test.ts` 6/6 passed; no defects requiring fixes in this batch were found in the static path; `package.json` unchanged (`playwright-core` remains a dev dependency, installed version 1.65.1).
 
-使用[验证脚本](../../../verification/web-login/run.ts)复跑（`node verification/web-login/run.ts` 同时验证 Chrome 与 Edge 并检查父进程异常退出；`--browser=chrome` 或 `--browser=edge` 单独运行）。脚本自建随机端口本地 HTTPS 站点（测试自签 CA、合成域名 `login.example.test` 映射回环）、合成凭据（`W01-SYNTH-PASS-9f3a`）、合成会话与业务标记，浏览器使用独立临时 profile（位于项目外的系统临时目录），结束后关闭浏览器、上下文并清理自建临时目录；不读取日常浏览器配置或登录态。
+Rerun using the [verification script](../../../verification/web-login/run.ts) (`node verification/web-login/run.ts` validates both Chrome and Edge and checks abnormal parent-process exit; `--browser=chrome` or `--browser=edge` runs one separately). The script self-creates a random-port local HTTPS site (test self-signed CA, synthetic domain `login.example.test` mapped to loopback), synthetic credentials (`W01-SYNTH-PASS-9f3a`), synthetic session and business markers; the browser uses an independent temporary profile (in system temp directory outside the project), and after completion closes the browser, context, and cleans up self-created temporary directories; does not read everyday browser config or login state.
 
-| 场景 | Chrome 159.0.8154.113 | Edge 159.0.4402.78 |
+| Scenario | Chrome 159.0.8154.113 | Edge 159.0.4402.78 |
 | --- | --- | --- |
-| 原始 HTML 无登录表单与正文，JS 渲染后出现（动态页面必需性） | 通过 | 通过 |
-| 动态页面同源表单识别、填充、提交并取回动态渲染正文（3 次） | 通过 | 通过 |
-| 登录页 / 错误页返回 HTTP 200 不误判成功 | 通过 | 通过 |
-| 错误密码与 200 登录页拒绝 | 通过 | 通过 |
-| 跨源重定向拒绝，跨源目标命中 0 次 | 通过 | 通过 |
-| 跨源表单 action 在填充前拒绝，未提交 | 通过 | 通过 |
-| 歧义表单（两个候选）拒绝，未提交 | 通过 | 通过 |
-| 成功标记存在但显示身份与配置用户名不符时拒绝 | 通过 | 通过 |
-| 人工验证：暂停等待、合成用户窗口完成 OTP 后恢复 | 通过 | 通过 |
-| 人工验证：超时、取消（AbortSignal）、窗口被关闭均销毁上下文 | 通过 | 通过 |
-| 权限在提交前撤回：拒绝提交、未产生 POST、上下文关闭 | 通过 | 通过 |
-| 两个独立浏览器上下文 Cookie 互不可见；无 Cookie 访问目标返回登录页 | 通过 | 通过 |
-| 浏览器可执行文件缺失：快速失败，无残留 | 7–13 ms 失败 | 11 ms 失败 |
+| Raw HTML has no login form or body; appears after JS rendering (necessity of dynamic pages) | Passed | Passed |
+| Dynamic page same-origin form detection, filling, submission, and retrieving dynamically rendered body (3 times) | Passed | Passed |
+| Login page / error page returning HTTP 200 not misjudged as success | Passed | Passed |
+| Wrong password and 200 login page rejected | Passed | Passed |
+| Cross-origin redirect rejected; cross-origin targets hit 0 times | Passed | Passed |
+| Cross-origin form action rejected before filling, not submitted | Passed | Passed |
+| Ambiguous form (two candidates) rejected, not submitted | Passed | Passed |
+| Success marker present but displayed identity differs from configured username rejected | Passed | Passed |
+| Manual verification: pause and wait; resume after synthetic user window completes OTP | Passed | Passed |
+| Manual verification: timeout, cancellation (AbortSignal), closed window all destroy context | Passed | Passed |
+| Permission revoked before submission: submission rejected, no POST produced, context closed | Passed | Passed |
+| Two independent browser contexts have mutually invisible cookies; accessing target without cookies returns login page | Passed | Passed |
+| Browser executable missing: fast failure, no residue | 7–13 ms failure | 11 ms failure |
 
-资源实测（Windows 11，Node 24.15.0，`playwright-core` 1.65.1，无头模式；两次完整运行范围；WorkingSet 为 PowerShell `Win32_Process` 进程树累计，含共享页重复计数，仅作量级参考）：Chrome 启动约 321–325 ms，单次独立上下文读取 596–634 ms（每次 3 轮），峰值 8 个进程 / 约 484–489 MB，关闭上下文后回落至 5 个进程 / 约 312–314 MB，关闭浏览器后根进程退出且临时 profile 已删除。Edge 启动约 279–579 ms，单次读取 616–753 ms（每次 3 轮），峰值 8 个进程 / 约 467–477 MB，关闭上下文后 6 个进程 / 约 363–373 MB，关闭浏览器后同样无进程与 profile 残留。
+Resource measurement (Windows 11, Node 24.15.0, `playwright-core` 1.65.1, headless; twice full run scope; WorkingSet is PowerShell `Win32_Process` process tree cumulative, including shared-page double counting, for magnitude reference only): Chrome startup about 321–325 ms, single independent context read 596–634 ms (3 rounds each), peak 8 processes / about 484–489 MB, falls back to 5 processes / about 312–314 MB after closing context, root process exits after closing browser and temporary profile deleted. Edge startup about 279–579 ms, single read 616–753 ms (3 rounds each), peak 8 processes / about 467–477 MB, 6 processes / about 363–373 MB after closing context, similarly no leftover processes or profiles after closing browser.
 
-人工验证等待建议：默认等待上限 **300 秒**，可配置硬上限 **600 秒**，界面原位显示等待状态、倒计时和取消入口。依据：短信/邮件验证码或扫码通常需 1–2 分钟，需给用户切换设备的时间；实测取消与窗口关闭检测约 0.31–0.37 秒，超时误差约 0.03–0.08 秒（50 ms 轮询与浏览器事件，配置 700 ms 实测 730–781 ms），合成用户在等待后 0.25 秒完成验证时整体恢复约 0.72–0.85 秒。等待期间上下文持续占用约 0.47–0.49 GB，超时、取消或窗口关闭应立即销毁；本次仅测短时等待，未覆盖完整 5 分钟静置下的内存变化，W02 需补长时等待用例。
+Manual verification wait recommendation: default wait limit **300 seconds**, configurable hard limit **600 seconds**, UI shows wait status, countdown, and cancel entry in place. Basis: SMS/email verification codes or QR scans usually take 1–2 minutes, requiring time for users to switch devices; measured cancellation and window-close detection about 0.31–0.37 seconds, timeout error about 0.03–0.08 seconds (50 ms polling and browser events; configured 700 ms measured 730–781 ms), overall recovery about 0.72–0.85 seconds when synthetic user completes verification 0.25 seconds after wait. Context occupancy during wait about 0.47–0.49 GB; timeout, cancellation, or window close should destroy immediately; this run measured only short waits, not memory changes under the full 5-minute idle wait; W02 needs to add a long-wait case.
 
-发现的限制与 W02 前置条件：
+Discovered limitations and W02 prerequisites:
 
-- 本机系统代理会拦截合成域名，实验仅对回环夹具使用 `--no-proxy-server`。真实公网站点必须明确代理策略并与现有 Fake-IP/DoH 约束一致，不得为实验而关闭真实站点代理，且不得使用 `ignoreHTTPSErrors`。
-- 父进程异常退出时浏览器进程随调试管道退出（观测到 0 个残留进程），但临时 profile 目录仍残留。W02 应自行创建并记录受控临时 profile 目录，在启动时清扫过期自建目录、在关闭与异常路径删除。
-- 仅验证 Chrome/Edge 无头模式下的单页、同源、静态 HTML 表单 + JS 渲染结果；未覆盖 SPA 拦截提交/fetch 登录、iframe/Shadow DOM、多步登录、真实验证码供应商、跨域 SSO、OAuth、macOS/Linux/Chromium、并发登录内存及真实站点兼容。真实站点需在明确授权的测试账户上另行验证，未验证组合不宣称支持。
+- Local system proxy intercepts synthetic domains; the experiment used `--no-proxy-server` only for loopback fixtures. Real public sites must have an explicit proxy policy consistent with existing Fake-IP/DoH constraints; do not disable real-site proxy for experiments, and do not use `ignoreHTTPSErrors`.
+- On abnormal parent-process exit, browser processes exit with the debug pipe (observed 0 leftover processes), but temporary profile directories remain. W02 should create and record controlled temporary profile directories itself, sweep expired self-created directories at startup, and delete on close and abnormal paths.
+- Only verified single-page, same-origin, static HTML forms + JS rendering results in Chrome/Edge headless mode; did not cover SPA intercepting submit/fetch login, iframe/Shadow DOM, multi-step login, real CAPTCHA providers, cross-domain SSO, OAuth, macOS/Linux/Chromium, concurrent login memory, or real-site compatibility. Real sites require separate verification on explicitly authorized test accounts; unverified combinations are not claimed supported.
 
-W01 的合成实验已用于 W02 首版。真实凭据仍须满足第 5 节联合隔离要求，详见[敏感资源访问控制](../agent-resource-access/README.md)。
+W01 synthetic experiments have been used for the W02 first release. Real credentials must still meet the Section 5 joint isolation requirements; see [Sensitive resource access control](../agent-resource-access/README.md).
 
-## Fake-IP 兼容（已实施）
+## Fake-IP Compatibility (implemented)
 
-已绑定表单账户读取公网 HTTPS 要素时，系统 DNS 可能只提供代理虚拟地址。仅在全部结果为 198.18.0.0/15 且域名有公共后缀时，向固定的 Cloudflare DoH 服务查询域名 A 记录，逐次校验并固定公网地址。仅发送主机名，不发送路径或账户资料。混合、私网、异常结果拒绝，区分解析、代理与跳转错误。沿用原有同源、凭据复核和超时约束，不改变其他认证、存储和历史任务。验收覆盖合成地址、表单回归及授权目标正文。代理异常时可改用系统真实 DNS。
+When a form account bound to a public HTTPS resource is read, system DNS may provide only proxy virtual addresses. Only when all results are in 198.18.0.0/15 and the domain has a public suffix, query the fixed Cloudflare DoH service for the domain's A records, validating and pinning the public address each time. Sends only the hostname, not paths or account data. Mixed, private, or abnormal results are rejected, distinguishing resolution, proxy, and redirect errors. Reuses existing same-origin, credential recheck, and timeout constraints without changing other authentication, storage, or historical tasks. Acceptance covers synthetic addresses, form regression, and authorized target body. On proxy anomalies, system real DNS can be used instead.
 
-验证记录见 [地址校验测试](../../../tests/login-address.test.ts) 和 [表单测试](../../../tests/web-login.test.ts)。Windows 下使用 Mihomo 和已授权账户，两次读取同一目标均返回清单标题与问题正文。未覆盖其他代理地址池和仅有 IPv6 的回退目标。
+Verification records are in [address validation tests](../../../tests/login-address.test.ts) and [form tests](../../../tests/web-login.test.ts). On Windows with Mihomo and an authorized account, two reads of the same target both returned the list title and issue body. Other proxy address pools and IPv6-only fallback targets were not covered.
 
-[执行上下文](../execution-results/README.md)在查询问题编号或处理编号问题时优先推荐匹配的问题清单。清单自编号、源站编号和详情引用用途不同。没有推荐的授权资料仍可从本轮索引读取，认证和详情范围不变。
+[Execution context](../execution-results/README.md) prefers matching issue lists when querying or handling issue numbers. List self-numbering, origin-site numbering, and detail references serve different purposes. Authorized resources without recommendations can still be read from this round's index; authentication and detail scope are unchanged.
 
 <a id="dispatch"></a>
 
-## 动态网页资料的验证与准入
+## Verification and Admission for Dynamic Web Resources
 
-**第 1 批复验与第 2 批边界。** W01 的 Chrome/Edge 合成验证可作为 W02 基础开发依据。当前无满足联合隔离条件的引擎与平台组合。先在 Windows 同源模拟站点、合成账户中验证，不开放真实密码自动登录，不改变静态表单默认路径。S09 只提取两条实际路径都使用的校验。
+**Batch 1 re-verification and Batch 2 boundaries.** W01 Chrome/Edge synthetic verification can serve as the basis for W02 baseline development. Currently no engine and platform combination satisfies joint isolation conditions. First verify on Windows same-origin simulated sites and synthetic accounts, do not open automatic sign-in with real passwords, and do not change the static form default path. S09 extracts only validation used by both actual paths.
 
-1. [验证脚本](../../../verification/web-login/run.ts)选出合法表单后仍通过全页首个同名输入框填写。W02 必须把识别、填写、提交绑定到同一已核验表单，提交前复核来源、目标及授权。补同名字段、多表单、动态替换和授权中途撤回用例，目标不唯一时中止。测试夹具的证书与代理例外不得进入正式实现。
-2. 覆盖长时间人工等待、超时、取消、异常退出后再次启动。只回收本实例明确拥有的临时目录，保留活跃实例和用户浏览器资料。验收时记录遗留目录、进程、会话与清理结果。此项完成前不扩大验证范围。
+1. [Verification script](../../../verification/web-login/run.ts) still fills through the first same-name input on the whole page after selecting a valid form. W02 must bind detection, filling, and submission to the same verified form, and recheck source, target, and authorization before submission. Add cases for same-name fields, multiple forms, dynamic replacement, and mid-flow authorization revocation; abort when the target is not unique. Test fixture certificate and proxy exceptions must not enter production implementation.
+2. Cover long manual waits, timeouts, cancellation, and startup after abnormal exit. Reclaim only temporary directories explicitly owned by this instance, keeping active instances and user browser profiles. Record leftover directories, processes, sessions, and cleanup results during acceptance. Do not expand verification scope before this is complete.
 
-**W01 复验。** 从 [现有读取实现](../../../server/resources/web-login.ts)和[本地站点夹具](../../../tests/fixtures/web-login-local.ts)确认静态表单已经支持的路径。仅对确实依赖动态渲染的模拟页面做实验。使用一次性独立浏览器上下文和合成凭据，验证同源表单、异常跳转、身份不符、人工验证等待、超时、取消、权限撤回与进程退出。输出浏览器版本、启动耗时、峰值占用、等待上限依据及会话清理结果。实验失败不修改生产默认路径。
+**W01 re-verification.** Confirm paths already supported by the static form from the [existing read implementation](../../../server/resources/web-login.ts) and [local site fixture](../../../tests/fixtures/web-login-local.ts). Experiment only on simulated pages that truly rely on dynamic rendering. Use one-time independent browser contexts and synthetic credentials to verify same-origin forms, abnormal redirects, identity mismatch, manual verification waits, timeouts, cancellation, permission revocation, and process exit. Output browser versions, startup duration, peak occupancy, wait-limit basis, and session cleanup results. Failed experiments do not modify the production default path.
 
-W02 只交付合成环境的受限规则、显式测试登录、人工验证、单页正文提取及会话销毁。生产实例保持禁用，未来逐组合核对第 5 节的隔离证据。
+W02 delivers only restricted rules, explicit test sign-in, manual verification, single-page body extraction, and session destruction for the synthetic environment. Production instances remain disabled; verify Section 5 isolation evidence combination by combination in the future.
 
-验证 `node --test tests/web-login.test.ts tests/login-address.test.ts tests/authenticated-resource.test.ts tests/browser/task-creation-ux.spec.ts`，并运行 [动态登录用例](../../../tests/browser/web-login-browser.spec.ts)。预览或创建任务不得提前登录。检查旧账户兼容、无跨任务会话、无凭据进入日志或快照。关闭新路径时销毁会话，保留原配置与静态读取能力，不自动切换认证方式。
+Verify `node --test tests/web-login.test.ts tests/login-address.test.ts tests/authenticated-resource.test.ts tests/browser/task-creation-ux.spec.ts`, and run [dynamic login cases](../../../tests/browser/web-login-browser.spec.ts). Previewing or creating a task must not log in early. Check legacy account compatibility, no cross-task sessions, and no credentials entering logs or snapshots. When disabling the new path, destroy sessions while keeping original configuration and static read capability; do not automatically switch authentication methods.
 
-返回[分批结项记录](../../system-optimization/README.md#dispatch)。
+Return to the [batched closure record](../../system-optimization/README.md#dispatch).

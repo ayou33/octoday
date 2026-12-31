@@ -35,13 +35,13 @@ async function timed<T>(action: () => Promise<T> | T) {
   return { value, ms: Math.round((performance.now() - started) * 10) / 10 }
 }
 
-test('K12 容量基线：大量要素、记忆和长历史下的目录、任务创建、验收和差异查询', { timeout: 60_000 }, async t => {
+test('K12 capacity baseline: catalog, task creation, review, and diff queries with many resources, memories, and long history', { timeout: 60_000 }, async t => {
   const h = await harness()
   const dataDirectory = join(h.dir, 'data')
   const file = join(dataDirectory, 'workbench.sqlite')
   const store = new Store(file)
-  const project = store.saveConfig('projects', { name: '容量项目', directory: h.project, description: '合成容量验证', testCommand: null })
-  const iteration = store.saveIteration({ projectId: project.id, name: '容量迭代', description: '合成迭代' })
+  const project = store.saveConfig('projects', { name: 'Capacity project', directory: h.project, description: 'Synthetic capacity validation', testCommand: null })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'Capacity iteration', description: 'Synthetic iteration' })
   store.saveConfig('engines', { name: 'Cursor fixture', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' }, 'cursor-default')
   const resourceCount = 300
   const memoryCount = 300
@@ -115,15 +115,15 @@ test('K12 容量基线：大量要素、记忆和长历史下的目录、任务�
   assert.ok(requests.every(ms => ms < 5000), JSON.stringify(summary))
 })
 
-test('K12 恢复核心：归档恢复、要素替代删除、记忆停用、备份还原与长订阅释放', { timeout: 60_000 }, async t => {
+test('K12 recovery core: archive/restore, resource replacement/deletion, memory disabling, backup/restore, and long subscription release', { timeout: 60_000 }, async t => {
   const h = await harness()
   t.after(h.cleanup)
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://localhost')
   t.after(async () => { await workflow.close(); store.close() })
   const engine = store.saveConfig('engines', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
-  const project = store.saveConfig('projects', { name: '恢复项目', directory: h.project, description: '', testCommand: null })
-  const iteration = store.saveIteration({ projectId: project.id, name: '恢复迭代', description: '' })
+  const project = store.saveConfig('projects', { name: 'Restore project', directory: h.project, description: '', testCommand: null })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'Restore iteration', description: '' })
   const original = store.saveConfig('resources', { projectId: project.id, name: '退款期限', category: '需求', kind: 'text',
     value: '退款期限为 7 天', prompt: '', fetch: false, accountId: '', factStatus: 'confirmed', factKey: 'refund.deadline' })
   const replacement = store.saveConfig('resources', { projectId: project.id, iterationId: iteration.id, name: '退款期限', category: '需求', kind: 'text',
@@ -223,11 +223,11 @@ test('K12 恢复核心：归档恢复、要素替代删除、记忆停用、备�
   assert.equal(reviewExperiences(store, reviewRun.id, reviewItem).length, 1)
 })
 
-test('K18 大量 MCP 调用记录、多项目/worktree 统计、暂停与清理性能', async t => {
+test('K18 performance with many MCP call records, multi-project/worktree statistics, pausing, and clearing', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const projects = Array.from({ length: 3 }, (_, index) => store.saveConfig('projects', {
-    name: '容量项目' + (index + 1), directory: process.cwd(), description: '', testCommand: null,
+    name: 'Capacity project ' + (index + 1), directory: process.cwd(), description: '', testCommand: null,
   }))
   const directories = ['/work/a', '/work/b']
   const total = 3000
@@ -300,7 +300,7 @@ function processRssBytes(pid: number | undefined) {
   } catch { return undefined }
 }
 
-test('K21 容量：300/1000/3000 相似、低相似与冲突记忆的维护、建议和质量报告基线及优化后指标', { timeout: 180_000 }, async t => {
+test('K21 capacity: maintenance, suggestions, and quality reporting baselines and optimized metrics for 300/1000/3000 similar, dissimilar, and conflicting memories', { timeout: 180_000 }, async t => {
   const h = await harness()
   const dataDirectory = join(h.dir, 'data')
   const file = join(dataDirectory, 'workbench.sqlite')
@@ -319,14 +319,15 @@ test('K21 容量：300/1000/3000 相似、低相似与冲突记忆的维护、�
     }
     return result + code(index)
   }
+  // Chinese fixture text and suffixes below stay Chinese to exercise CJK similarity and conflict detection at scale.
   const chars = '甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉'
   const suffix = (index: number) => chars[Math.floor(index / 400) % 20] + chars[Math.floor(index / 20) % 20] + chars[index % 20]
   const templateCache = new Map<string, ReturnType<typeof listProjectExperiences>[number]>()
   const timestamp = '2026-12-01T00:00:00.000Z'
   function seedProject(key: string, iterationName?: string) {
-    const project = store.saveConfig('projects', { name: 'K21 ' + key, directory: h.project, description: '合成容量验证', testCommand: null })
+    const project = store.saveConfig('projects', { name: 'K21 ' + key, directory: h.project, description: 'Synthetic capacity validation', testCommand: null })
     projectIds[key] = project.id
-    const iteration = store.saveIteration({ projectId: project.id, name: iterationName ?? (key + ' 迭代'), description: '' })
+    const iteration = store.saveIteration({ projectId: project.id, name: iterationName ?? (key + ' iteration'), description: '' })
     if (!templateCache.has(project.id)) {
       const created = remember(store, { origin: { kind: 'project', projectId: project.id }, knowledge: 'preference', text: '容量模板规则' + key })
       templateCache.set(project.id, listProjectExperiences(store, project.id).find(item => item.id === created.entry.id)!)
@@ -362,7 +363,7 @@ test('K21 容量：300/1000/3000 相似、低相似与冲突记忆的维护、�
     seedMemories(project.id, iteration.id, texts)
   }
   const multi = seedProject('multi')
-  const multiIteration2 = store.saveIteration({ projectId: multi.project.id, name: '多项目第二迭代', description: '' })
+  const multiIteration2 = store.saveIteration({ projectId: multi.project.id, name: 'Multi-project second iteration', description: '' })
   seedMemories(multi.project.id, multi.iteration.id, Array.from({ length: 150 }, (_, i) => '多迭代规则七' + randomCode(i)))
   seedMemories(multi.project.id, multiIteration2.id, Array.from({ length: 150 }, (_, i) => '多迭代规则十四' + randomCode(i + 500)))
   seedMemories(multi.project.id, undefined, Array.from({ length: 100 }, (_, i) => '项目公共规则' + randomCode(i + 1000)))

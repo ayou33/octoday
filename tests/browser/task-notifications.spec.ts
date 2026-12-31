@@ -6,6 +6,7 @@ import { test } from 'node:test'
 import type { Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
+// Runs under zh-CN: localized selectors and expected Chinese product copy stay unchanged to cover Chinese UI behavior; Chinese fixture values remain persisted user content.
 const desktopProbePreload = new URL('../fixtures/desktop-notification-probe.ts', import.meta.url)
 
 async function completedRun(app: { api: <T>(path: string, method?: string, body?: unknown) => Promise<T> }, projectId: string, goal: string) {
@@ -31,7 +32,7 @@ async function prepare(t: Parameters<typeof browserHarness>[0]) {
 
 const openBell = (page: Awaited<ReturnType<typeof prepare>>['page']) => page.locator('.task-notifications > details > summary').click()
 
-test('任务通知弹窗不分组，未读优先、单条已读与全部标为已读', { timeout: 45_000 }, async t => {
+test('Task notification popover is flat, prioritizes unread items, and supports single and mark-all read', { timeout: 45_000 }, async t => {
   const { app, page } = await prepare(t)
   await page.goto(app.baseUrl)
   const badge = page.locator('.task-notice-badge')
@@ -48,7 +49,7 @@ test('任务通知弹窗不分组，未读优先、单条已读与全部标为�
   assert.deepEqual(await unread.locator('strong + span').allTextContents(), ['通知三', '通知二', '通知一'])
   const notices = list.locator('.task-notice')
   assert.equal(await list.locator('details, h3').count(), 0)
-  // 点击最新一条只标记该条为已读，已读后排到未读之后
+  // Clicking the newest item marks only that item read and moves it after unread items.
   await unread.filter({ hasText: '通知三' }).click()
   await page.waitForURL(url => url.hash.startsWith('#/runs/'))
   await openBell(page)
@@ -57,7 +58,7 @@ test('任务通知弹窗不分组，未读优先、单条已读与全部标为�
   assert.deepEqual(await notices.locator('strong + span').allTextContents(), ['通知二', '通知一', '通知三'])
   assert.equal(await notices.last().evaluate(node => node.classList.contains('task-notice--unread')), false)
   assert.equal(await notices.last().isVisible(), true)
-  // 全部标为已读后按最新优先排列且按钮禁用
+  // After marking all as read, items are ordered newest-first and the button is disabled.
   await readAll.click()
   await page.waitForFunction(() => document.querySelectorAll('.task-notice-list .task-notice--unread').length === 0)
   assert.deepEqual(await notices.locator('strong + span').allTextContents(), ['通知三', '通知二', '通知一'])
@@ -76,11 +77,11 @@ test('任务通知弹窗不分组，未读优先、单条已读与全部标为�
   assert.equal((JSON.parse(stored) as number[]).length, 3)
 })
 
-test('旧版已读时间点迁移为逐条已读状态', { timeout: 30_000 }, async t => {
+test('Legacy read timestamp migrates to per-item read state', { timeout: 30_000 }, async t => {
   const { app, page } = await prepare(t)
   await page.goto(app.baseUrl)
   await page.locator('.task-notice-badge').waitFor()
-  // 通过加载后的实际存储键写入旧版时间点格式
+  // Write the legacy timestamp format under the actual storage key loaded by the page.
   const storageKey = await page.evaluate(async () => {
     const preferences = await fetch('/api/preferences').then(response => response.json()) as { dataDirectory: string }
     return `octoday-task-notices-read:${preferences.dataDirectory}`
@@ -97,7 +98,7 @@ test('旧版已读时间点迁移为逐条已读状态', { timeout: 30_000 }, as
   assert.deepEqual(JSON.parse(stored ?? '[]'), [1, 2])
 })
 
-test('待处理通知在全部标为已读后仍保留在列表和铃铛计数中', { timeout: 30_000 }, async t => {
+test('Pending notifications remain in the list and bell count after marking all as read', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
@@ -140,7 +141,7 @@ test('待处理通知在全部标为已读后仍保留在列表和铃铛计数�
   assert.equal(await page.locator('.task-notice-badge').textContent(), '1')
 })
 
-test('默认浏览器测试静默：无主动弹出提醒，铃铛、列表与未读保持可用，超过回退时间仍不发送', { timeout: 60_000 }, async t => {
+test('Default browser tests stay silent: no proactive toast, bell/list/unread stay available, and nothing is sent after the fallback delay', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, {
     env: dir => ({ OCTODAY_TEST_DESKTOP_LOG: join(dir, 'desktop-calls.jsonl') }),
     preload: desktopProbePreload,
@@ -174,7 +175,7 @@ test('默认浏览器测试静默：无主动弹出提醒，铃铛、列表与�
   assert.equal(await list.locator('.task-notice--unread').count(), 1)
 })
 
-test('显式 undefined 通知配置仍静默：保留铃铛与未读，超过回退时间无弹出且无桌面调用', { timeout: 60_000 }, async t => {
+test('Explicit undefined notification configuration stays silent: bell and unread remain, with no toast or desktop call after the fallback delay', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, {
     env: dir => ({
       OCTODAY_TEST_NOTIFICATIONS: undefined,
@@ -211,7 +212,7 @@ test('显式 undefined 通知配置仍静默：保留铃铛与未读，超过回
   assert.equal(await list.locator('.task-notice--unread').count(), 1)
 })
 
-test('通知专项模拟投递：前台页面收到弹出提醒，确认后不写入桌面记录', { timeout: 60_000 }, async t => {
+test('Notification-specific simulated delivery: foreground page receives a toast and writes no desktop record', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, {
     env: dir => ({ OCTODAY_TEST_NOTIFICATIONS: 'record', OCTODAY_TEST_DESKTOP_LOG: join(dir, 'desktop-calls.jsonl') }),
     preload: desktopProbePreload,
@@ -228,7 +229,7 @@ test('通知专项模拟投递：前台页面收到弹出提醒，确认后不�
   await page.goto(app.baseUrl)
   const presenceResponse = await presence
   const active = (JSON.parse(presenceResponse.request().postData() ?? '{}') as { active?: boolean }).active
-  assert.equal(active, true, '浏览器测试页面需处于前台以验证前台弹出路径')
+  assert.equal(active, true, 'Browser test page must be foregrounded to verify the foreground toast path')
   const run = await app.api<Run>('/runs', 'POST', {
     requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '模拟弹出', start: true,
   })

@@ -21,4 +21,4 @@ try {
   store.close()
 }
 const mib = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(2)} MiB`
-console.log(`${filename}\n数据库和 WAL 合计从 ${mib(before)} 缩至 ${mib(diskSize())}`)
+console.log(`${filename}\nDatabase plus WAL shrank from ${mib(before)} to ${mib(diskSize())}`)

@@ -223,7 +223,7 @@ async function readEventsUntil(app: Awaited<ReturnType<typeof serve>>, runId: st
   return text
 }
 
-test('默认实例不开放浏览器登录，静态表单保存保持不变', { timeout: 30000 }, async t => {
+test('Default instances do not expose browser login; static form saves stay unchanged', { timeout: 30000 }, async t => {
   const h = await harness()
   let app: Awaited<ReturnType<typeof serve>> | undefined
   t.after(async () => { await app?.stop(); await h.cleanup() })
@@ -246,7 +246,7 @@ test('默认实例不开放浏览器登录，静态表单保存保持不变', { 
   assert.equal(form.status, 201)
 })
 
-test('浏览器登录首版：绑定表单、受限规则、拒绝路径、人工验证与读取隔离', { timeout: 180000, skip: !browserAvailable ? '未安装 Chrome/Edge' : false }, async t => {
+test('Browser login v1: bound form, restricted rules, denied paths, manual verification, and read isolation', { timeout: 180000, skip: !browserAvailable ? 'Chrome/Edge not installed' : false }, async t => {
   const h = await harness()
   const site = await startSite()
   let app: Awaited<ReturnType<typeof serve>> | undefined

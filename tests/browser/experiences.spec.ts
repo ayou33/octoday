@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { Engine, Iteration, Project } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('配置自动总结以带项目图标的卡片按钮选择扫描项目', { timeout: 30_000 }, async t => {
+test('auto-summary configuration selects scanned projects with card buttons that show project icons', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const first = await app.api<Project>('/config/projects', 'POST', {
     name: '项目甲', directory: h.project, icon: { kind: 'emoji', emoji: '🐙' },
@@ -12,6 +12,7 @@ test('配置自动总结以带项目图标的卡片按钮选择扫描项目', { 
     name: '项目乙', directory: h.project, icon: { kind: 'emoji', emoji: '📘' },
   })
   const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: first.id, name: '首期迭代' })
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
   await page.goto(`${app.baseUrl}/#/experiences`)
@@ -26,7 +27,7 @@ test('配置自动总结以带项目图标的卡片按钮选择扫描项目', { 
   assert.equal(await toggle('项目甲').getAttribute('aria-pressed'), 'false')
   assert.equal(await card('项目甲').locator('.project-icon-emoji').textContent(), '🐙')
   assert.equal(await card('项目乙').locator('.project-icon-emoji').textContent(), '📘')
-  // 未选中也显示范围下拉，且标签与下拉同行
+  // Unselected cards still show the range dropdown, with its label and the dropdown on the same line.
   await range('项目乙').waitFor()
   const rangeLabel = await card('项目甲').locator('.scan-project-range > span').boundingBox()
   const rangeSelect = await range('项目甲').boundingBox()
@@ -41,13 +42,13 @@ test('配置自动总结以带项目图标的卡片按钮选择扫描项目', { 
   assert.equal(await toggle('项目甲').getAttribute('aria-pressed'), 'false')
   assert.equal(await range('项目甲').isVisible(), true)
   assert.equal(await range('项目甲').inputValue(), '')
-  // 调整未选中卡片的范围会同时选中项目
+  // Changing the range of an unselected card also selects the project.
   await range('项目甲').selectOption({ label: '首期迭代' })
   assert.equal(await toggle('项目甲').getAttribute('aria-pressed'), 'true')
   assert.equal(await range('项目甲').inputValue(), iteration.id)
 })
 
-test('取消最后一个扫描项目时自动关闭自动总结并保持可保存', { timeout: 30_000 }, async t => {
+test('removing the last scanned project turns off auto-summary and keeps the settings saveable', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api<Engine>('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
@@ -57,6 +58,7 @@ test('取消最后一个扫描项目时自动关闭自动总结并保持可保�
   const current = await app.api<{ settings: Record<string, unknown> }>('/experiences/settings')
   await app.api('/experiences/settings', 'PUT', { ...current.settings, enabled: true, executorId: 'cursor-default',
     projects: [{ projectId: first.id, allowApi: true }, { projectId: second.id, allowApi: true }] })
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
   await page.goto(`${app.baseUrl}/#/experiences`)
@@ -83,11 +85,12 @@ test('取消最后一个扫描项目时自动关闭自动总结并保持可保�
   assert.deepEqual(updated.settings.projects, [])
 })
 
-test('执行器检测在按钮内显示过程和结果，3 秒后恢复并在异常时显示原因', { timeout: 30_000 }, async t => {
+test('executor check shows progress and result in the button, resets after 3 seconds, and shows the reason on failure', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api<Engine>('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
   })
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
   let calls = 0
@@ -107,7 +110,7 @@ test('执行器检测在按钮内显示过程和结果，3 秒后恢复并在异
   await dialog.getByRole('combobox', { name: '默认执行器', exact: true }).selectOption('cursor-default')
   const checkButton = dialog.locator('.scan-executor-check')
   await page.waitForFunction(() => !(document.querySelector('.scan-executor-check') as HTMLButtonElement | null)?.disabled)
-  await page.waitForTimeout(250) // 等弹窗入场缩放动画结束再测宽度
+  await page.waitForTimeout(250) // Wait for the dialog's entrance scale animation to finish before measuring width.
   await checkButton.getByText('检测', { exact: true }).waitFor()
   await dialog.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)))
   const width = (await checkButton.boundingBox())!.width

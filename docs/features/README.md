@@ -1,39 +1,41 @@
-# OctoDay 模块计划与说明
+English | [简体中文](README.zh-CN.md)
 
-[架构与模块全景](../FEATURES.md)覆盖现有业务和基础设施。本表只列已建立专题文档的模块及治理事项。每个子目录用 `README.md` 维护规划和实际行为，标题下用 `状态：部分实施` 等独立行标明进度。同次更新本表及模块文档，运行 `node --test tests/feature-docs.test.ts` 核对。规则见 [AGENTS.md](../../AGENTS.md#模块文档治理)。
+# OctoDay Module Plans and Documentation
 
-| 模块 | 状态 | 当前范围 | 下一步 |
+[Architecture and modules](../FEATURES.md) covers existing business and infrastructure. This table lists only modules with dedicated documentation and governance items. Each subdirectory maintains plans and actual behavior in `README.md`, with an independent line such as `Status: Partially implemented` under the title to indicate progress. Update this table and the module documents in the same change, and run `node --test tests/feature-docs.test.ts` to verify. For rules, see [AGENTS.md](../../AGENTS.md#module-documentation-governance).
+
+| Module | Status | Current scope | Next steps |
 | --- | --- | --- | --- |
-| [项目知识复用与任务体验](knowledge-reuse/README.md) | 已实施 | 专项已结项。任务继承与差异核对、记忆和事实确认、验收纠正、跨任务复用、维护建议及效果统计 | [保留缺口](knowledge-reuse/README.md#gaps)包括 K17 协议待决、真机与长期效果验证 |
-| [项目开发过程检索与复查](project-history/README.md) | 部分实施 | 同项目任务、事件和指令只读复查，厂商正文独立授权，读取审计 | 真实引擎复盘与来源细化 |
-| [迭代协作](iteration-collaboration/README.md) | 已实施 | 处理进度、交付验收、任务衔接、接入指引、临时草稿、请求回查与按需加载、HTTPS 邀请、处理与来源、待办、附件留存、跨迭代协作者管理、迁移恢复、证书管理、知识范围摘要、要素回源与外部来源边界 | C2–C5 已验收，C6、C7 与保留缺口见第 23 节，真机验收见第 18 节 |
-| [OctoDay 对外 MCP 服务](workspace-mcp/README.md) | 部分实施 | 只读工具、用户级与手动接入、指引维护、去重后的调用记录与统计、标识最小化、本机诊断、留存与清空；真实客户端一次性验证协议待确认 | 确认 K17 一次性验证协议与真实客户端验证，趋势图暂缓 |
-| [本机引擎的目录信任与第三方 MCP 管理](engine-mcp/README.md) | 部分实施 | 已接入 Cursor、Codex、Claude Code；2026-12-30 完成三引擎核对、E02 修正、实际目录授权修复与 E03/E04 复验 | 补 CLI 环境后逐个验证 OpenCode、GitHub Copilot、Antigravity；现有三引擎补真实授权与信任样本 |
-| [Agent 敏感资源访问控制](agent-resource-access/README.md) | 部分实施 | 管理配对、滑动续期与原页恢复、任务凭证与历史投影、敏感分级、子进程环境过滤、脱敏审计记录展开、强隔离标记准入与残余风险提示；2026-12-30 扩大合成回放并核对 Windows 真机 | 补齐 Cursor/Codex 真实会话、其余引擎与平台及进程隔离验证 |
-| [网页登录与要素读取](web-login/README.md) | 部分实施 | Fake-IP 解析与错误提示、同源 HTTPS 登录入口与表单识别、CSRF、JSON 结果、逐轮推荐、按需分页、限定详情和快照诊断；2026-12-30 完成 W01 与 W02 合成环境基础能力（本机 Chrome/Edge、受限规则、测试登录、人工验证暂停/取消/超时、单页正文、撤销与清理） | 真实密码自动登录待隔离准入；可见验证窗口、完整 300 秒等待、Edge 单独复跑与真实站点兼容验证 |
-| [执行结果与续改](execution-results/README.md) | 已实施 | 重试与继续的单次附加消息、策略拦截识别、按本轮目标筛选历史、按序读取资料与权限反馈 | 持续核对引擎返回格式和误判 |
-| [执行效率监测与引导](execution-efficiency/README.md) | 已实施 | MVP 实际使用观察，统一从顶部处理复查提醒 | 见第 7.1 节。复核提醒时机、正常长任务误判和分引擎纠偏效果 |
-| [指令与技能](instructions/README.md) | 已实施 | `/` 指令、定义与快照复查、本机技能、内置预置与 MCP 使用指引 | 按使用反馈继续调整预置指令 |
-| [独立 Todo 页面](todos/README.md) | 已实施 | 独立 `/todos` 入口、本仓库 docs 待办清单与手工新增 JSON 文件 | 按使用反馈扩展维护能力 |
+| [Project knowledge reuse and task experience](knowledge-reuse/README.md) | Implemented | Special project closed. Task inheritance and difference review, memory and fact confirmation, acceptance corrections, cross-task reuse, maintenance suggestions, and effect statistics | [Remaining gaps](knowledge-reuse/README.md#gaps) include the pending K17 protocol, real-device and long-term effect verification |
+| [Project development history search and review](project-history/README.md) | Partially implemented | Read-only review of tasks, events, and instructions in the same project, independent authorization for provider content, read auditing | Real-engine review and finer source attribution |
+| [Iteration collaboration](iteration-collaboration/README.md) | Implemented | Handling progress, delivery verification, task handoff, connection guide, temporary drafts, request lookup and on-demand loading, HTTPS invitations, handling and sources, pending items, attachment retention, cross-iteration collaborator management, migration and recovery, certificate management, knowledge scope summary, resource source tracing, and external source boundaries | C2–C5 accepted; C6, C7 and remaining gaps are in Section 23; real-device acceptance is in Section 18 |
+| [OctoDay external MCP service](workspace-mcp/README.md) | Partially implemented | Read-only tools, user-level and manual connections, guidance maintenance, deduplicated call records and statistics, identifier minimization, local diagnostics, retention and clearing; real-client one-time verification protocol pending confirmation | Confirm the K17 one-time verification protocol and real-client verification; trend charts deferred |
+| [Local engine directory trust and third-party MCP management](engine-mcp/README.md) | Partially implemented | Cursor, Codex, and Claude Code connected; 2026-12-30 completed three-engine checks, E02 fixes, real directory authorization fixes, and E03/E04 re-verification | Verify OpenCode, GitHub Copilot, and Antigravity one by one after adding CLI environments; add real authorization and trust samples for the existing three engines |
+| [Agent sensitive resource access control](agent-resource-access/README.md) | Partially implemented | Management pairing, sliding renewal and original-page recovery, task credentials and history projection, sensitivity levels, child-process environment filtering, redacted audit record expansion, strong-isolation marker admission and residual-risk notices; 2026-12-30 expanded synthetic replay and checked Windows real devices | Complete real Cursor/Codex sessions, remaining engines and platforms, and process isolation verification |
+| [Web login and resource reading](web-login/README.md) | Partially implemented | Fake-IP resolution and error prompts, same-origin HTTPS login entry and form detection, CSRF, JSON results, per-round recommendations, on-demand paging, restricted details, and snapshot diagnostics; 2026-12-30 completed W01 and W02 synthetic-environment baseline capabilities (local Chrome/Edge, restricted rules, test sign-in, manual verification pause/cancel/timeout, single-page content, revocation and cleanup) | Real-password automatic sign-in awaits isolation admission; visible verification window, full 300-second wait, separate Edge rerun, and real-site compatibility verification |
+| [Execution results and follow-ups](execution-results/README.md) | Implemented | Single appended message for retry and continue, policy obstruction recognition, filtering history by the current round's goal, ordered resource reads and permission feedback | Continuously check engine return formats and misjudgments |
+| [Execution efficiency monitoring and guidance](execution-efficiency/README.md) | Implemented | MVP actual-use observation, unified handling of review reminders from the top | See Section 7.1. Review reminder timing, misjudgment of normal long tasks, and per-engine correction effects |
+| [Instructions and skills](instructions/README.md) | Implemented | `/` commands, definition and snapshot review, local skills, built-in presets, and MCP usage guidance | Continue adjusting presets based on usage feedback |
+| [Standalone Todo page](todos/README.md) | Implemented | Standalone `/todos` entry, this repository's docs to-do list, and manually added JSON files | Extend maintenance capabilities based on usage feedback |
 
-## TODO 分批优化阶段性结项
+## TODO batched optimization phase closure
 
-[本轮五批工作](../system-optimization/README.md#dispatch)已阶段性结项。正式全量回归保留串行，分片仅用于诊断与候选方案验证。未完成事项按原模块和通用清单的业务触发条件继续维护，K17 与真实密码自动登录的准入条件不变。
+[This round's five batches of work](../system-optimization/README.md#dispatch) have reached a phase closure. Formal full regression remains serial; sharding is used only for diagnostics and candidate validation. Unfinished items continue to be maintained under the original modules and the general checklist's business trigger conditions; the admission conditions for K17 and real-password automatic sign-in remain unchanged.
 
-## 如何定位
+## How to find the right module
 
-跨模块偏差、演进目标与系统优化待办独立维护在[系统优化待执行清单](../system-optimization/README.md)（已从模块子目录移至 `docs/` 根下）。
+Cross-module deviations, evolution goals, and system optimization backlog items are maintained separately in the [system optimization backlog](../system-optimization/README.md) (moved from module subdirectories to the root of `docs/`).
 
 
-- 让当前任务复查其他任务、历史审批或指令，查看「项目开发过程检索与复查」。处理某次执行的权限反馈或继续修改，查看「执行结果与续改」。
+- To have the current task review other tasks, historical approvals, or instructions, see "Project development history search and review". To handle permission feedback from an execution or continue making changes, see "Execution results and follow-ups".
 
-- 局域网内的同事通过浏览器提交需求或资料，查看「迭代协作」。
-- 在其他编辑器里读取 OctoDay 保存的背景、要素和历史任务，查看「OctoDay 对外 MCP 服务」。
-- 排查本机 Agent 能否在某个目录加载、调用或授权第三方服务，查看「本机引擎的目录信任与第三方 MCP 管理」。
-- 判断自动授权能否放行敏感访问、任务能读取哪些数据，查看「Agent 敏感资源访问控制」。
-- 让任务读取需要登录的网页，或排查验证码、登录失效与页面读取失败，查看「网页登录与要素读取」。
-- 维护 `/` 指令、查看本机技能，或使用内置 `/is-ready` 做编辑前检查，查看「指令与技能」。
+- For colleagues on the LAN to submit requests or materials through a browser, see "Iteration collaboration".
+- To read project background, resources, and task history saved by OctoDay in another editor, see "OctoDay external MCP service".
+- To troubleshoot whether a local Agent can load, call, or authorize third-party services in a directory, see "Local engine directory trust and third-party MCP management".
+- To decide whether automatic authorization allows sensitive access and which data a task can read, see "Agent sensitive resource access control".
+- To let tasks read web pages that require login, or to troubleshoot CAPTCHA, expired login, and page reading failures, see "Web login and resource reading".
+- To maintain `/` commands, view local skills, or use the built-in `/is-ready` for pre-edit checks, see "Instructions and skills".
 
-## 文档分工
+## Documentation responsibilities
 
-模块文档收录功能边界、当前行为、决策、待办与验收。跨模块操作仍见[运行与配置](../configuration.md)、[任务与工作流](../task-workflows.md)及[开发与 HTTP 接口](../development.md)。实验报告可单独存放，由相应模块链接并标注验证范围。
+Module documents cover feature boundaries, current behavior, decisions, backlog items, and acceptance. Cross-module operations are still covered in [Configuration and runtime](../configuration.md), [Tasks and workflows](../task-workflows.md), and [Development and HTTP API](../development.md). Experiment reports may be stored separately and linked by the relevant module with the verification scope noted.

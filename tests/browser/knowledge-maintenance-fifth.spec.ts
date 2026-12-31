@@ -4,7 +4,9 @@ import { test } from 'node:test'
 import type { Iteration, Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('K21 维护建议默认分页显示、加载更多保留聚合与窄屏布局稳定', { timeout: 60_000 }, async t => {
+// Pages run under zh-CN; Chinese selectors, expected labels, and fixture resources below verify the localized Chinese UI and preserved user content.
+
+test('K21 Maintenance suggestions paginate by default, load more keeps aggregation, and narrow layout stays stable', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const project = await app.api<Project>('/config/projects', 'POST', { name: '维护分页项目', directory: h.project })
   const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '维护分页迭代' })
@@ -37,7 +39,7 @@ test('K21 维护建议默认分页显示、加载更多保留聚合与窄屏布�
   assert.deepEqual(errors, [])
 })
 
-test('K19 跨迭代限定规则在界面明确显示来源与当前迭代，复制需二次确认', { timeout: 60_000 }, async t => {
+test('K19 Cross-iteration scoped rule clearly shows source and current iteration in the UI, and copying requires confirmation', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '跨迭代建议项目', directory: h.project })

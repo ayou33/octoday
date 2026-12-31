@@ -4,11 +4,15 @@ import { Store } from '../server/storage/index.ts'
 import { ignoreKnowledgeMaintenance, knowledgeMaintenance, knowledgeMaintenancePage } from '../server/knowledge-maintenance.ts'
 import { remember, updateExperience, listProjectExperiences } from '../server/project-experiences.ts'
 
-test('知识维护建议按影响排序，忽略后证据变化前不重复，支持关联与范围问题', async t => {
+// Resource names, values, and memory texts remain Chinese because rule
+// signatures, duplicate detection, similarity clustering, and conflict
+// detection operate on Chinese bigrams; assertion messages are English.
+
+test('Knowledge maintenance suggestions sort by impact, stay hidden after ignoring until evidence changes, and cover link and scope issues', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = store.saveConfig('projects', { name: '维护项目', directory: process.cwd(), description: '', testCommand: null })
-  const iteration = store.saveIteration({ projectId: project.id, name: '维护迭代', description: '' })
+  const project = store.saveConfig('projects', { name: 'Maintenance project', directory: process.cwd(), description: '', testCommand: null })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'Maintenance iteration', description: '' })
   const add = (fields: Partial<import('../shared/contracts.ts').Resource>) => store.saveConfig('resources', {
     projectId: project.id, iterationId: iteration.id, name: '资料', category: '需求', kind: 'text', value: '内容',
     prompt: '', fetch: false, accountId: '', ...fields,
@@ -22,7 +26,7 @@ test('知识维护建议按影响排序，忽略后证据变化前不重复，�
   const fileA = add({ name: '文件一', kind: 'file', value: 'a.md', critical: true, factStatus: 'superseded' })
   void broken; void factA; void factB
 
-  const normalProject = store.saveConfig('projects', { name: '正常项目', directory: process.cwd(), description: '', testCommand: null })
+  const normalProject = store.saveConfig('projects', { name: 'Healthy project', directory: process.cwd(), description: '', testCommand: null })
   store.saveConfig('resources', { projectId: normalProject.id, name: '普通资料', category: '需求', kind: 'text', value: '正常内容', prompt: '', fetch: false, accountId: '' })
   assert.deepEqual(knowledgeMaintenance(store, normalProject.id), [], 'healthy project has no extra reminders')
 
@@ -72,12 +76,12 @@ test('知识维护建议按影响排序，忽略后证据变化前不重复，�
   void dupA; void iteration
 })
 
-test('K21 统一项目/迭代/公共范围，迭代查询不混入其他迭代的冲突，项目规则在两个迭代可见', async t => {
+test('K21 unifies project, iteration, and common scopes; iteration queries exclude other iterations conflicts, and project rules remain visible in both iterations', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = store.saveConfig('projects', { name: '范围项目', directory: process.cwd(), description: '', testCommand: null })
-  const iterationA = store.saveIteration({ projectId: project.id, name: '迭代A', description: '' })
-  const iterationB = store.saveIteration({ projectId: project.id, name: '迭代B', description: '' })
+  const project = store.saveConfig('projects', { name: 'Scope project', directory: process.cwd(), description: '', testCommand: null })
+  const iterationA = store.saveIteration({ projectId: project.id, name: 'Iteration A', description: '' })
+  const iterationB = store.saveIteration({ projectId: project.id, name: 'Iteration B', description: '' })
   const { saveKnowledgeSuggestion } = await import('../server/project-experiences.ts')
   for (const text of ['本迭代先运行订单测试', '本迭代不要运行订单测试']) {
     saveKnowledgeSuggestion(store, { projectId: project.id, iterationId: iterationA.id, scope: 'iteration',
@@ -116,11 +120,11 @@ test('K21 统一项目/迭代/公共范围，迭代查询不混入其他迭代�
   assert.ok(!knowledgeMaintenance(store, project.id, iterationB.id).some(item => item.fingerprint === projectCommonDuplicate.fingerprint))
 })
 
-test('K21 高相似记忆聚合保留证据，冲突聚合不丢失，忽略后证据不变不重复，分页有界', async t => {
+test('K21 aggregates highly similar memories while preserving evidence, keeps conflict evidence, suppresses repeats until evidence changes after ignoring, and bounds pagination', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = store.saveConfig('projects', { name: '聚合项目', directory: process.cwd(), description: '', testCommand: null })
-  const iteration = store.saveIteration({ projectId: project.id, name: '聚合迭代', description: '' })
+  const project = store.saveConfig('projects', { name: 'Aggregation project', directory: process.cwd(), description: '', testCommand: null })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'Aggregation iteration', description: '' })
   const chars = '甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉'
   const similarText = (index: number) => '以后每次提交前核对订单测试规则' + chars[Math.floor(index / chars.length) % chars.length] + chars[index % chars.length]
   const similarIds: string[] = []
@@ -150,7 +154,7 @@ test('K21 高相似记忆聚合保留证据，冲突聚合不丢失，忽略后�
   assert.equal(changed.memberCount, 301)
 
   // Conflict variants aggregate into one actionable item while preserving all member evidence.
-  const conflictProject = store.saveConfig('projects', { name: '冲突项目', directory: process.cwd(), description: '', testCommand: null })
+  const conflictProject = store.saveConfig('projects', { name: 'Conflict project', directory: process.cwd(), description: '', testCommand: null })
   store.transaction(() => {
     for (let i = 0; i < 30; i++) {
       const suffix = chars[Math.floor(i / chars.length) % chars.length] + chars[i % chars.length]
@@ -169,10 +173,10 @@ test('K21 高相似记忆聚合保留证据，冲突聚合不丢失，忽略后�
   assert.equal(conflict[0].members?.length, 2)
 })
 
-test('K21 分页按影响稳定排序并保留总数与下一页位置', async t => {
+test('K21 pagination sorts stably by impact and preserves totals and next-page offsets', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = store.saveConfig('projects', { name: '分页项目', directory: process.cwd(), description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Pagination project', directory: process.cwd(), description: '', testCommand: null })
   store.transaction(() => {
     for (let i = 0; i < 55; i++) {
       store.saveConfig('resources', { projectId: project.id, name: '重复资料甲' + i, category: '需求', kind: 'text',

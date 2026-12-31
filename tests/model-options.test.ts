@@ -10,7 +10,7 @@ import { apiTransports } from '../server/executors/api/transports/index.ts'
 import { acpModels, configureAcp } from '../server/executors/local/transports/acp.ts'
 import { harness, serve, waitForRun } from './support.ts'
 
-test('获取模型按厂商分页，过滤非生成模型并隐藏凭据和上游错误', async () => {
+test('Fetch models page per vendor, filter non-generation models, and hide credentials and upstream errors', async () => {
   const key = 'secret-test-credential'
   const calls: string[] = []
   const list = await apiModels('gemini', key, async (url, init) => {
@@ -28,7 +28,7 @@ test('获取模型按厂商分页，过滤非生成模型并隐藏凭据和上�
   await assert.rejects(apiModels('openai', key, async () => { throw Error(key) }), error => !String(error).includes(key))
 })
 
-test('模型强度按协议发送，未设置时保留原行为', () => {
+test('Model strength is sent per protocol and unset keeps prior behavior', () => {
   function body(provider: keyof typeof apiTransports, model: string, effort?: string) {
     return apiTransports[provider].request({ config: { provider, model, effort }, apiKey: 'fake',
       input: 'hello', instructions: '', images: [], stream: false, maxOutputTokens: 100 }).body
@@ -42,7 +42,7 @@ test('模型强度按协议发送，未设置时保留原行为', () => {
   assert.partialDeepStrictEqual(body('qwen', 'qwen-plus', 'enabled'), { enable_thinking: true })
 })
 
-test('ACP 解析分组与旧版模型，切换后使用最新强度选项', async () => {
+test('ACP parses groups and legacy models and uses the latest strength options after switching', async () => {
   const model = { id: 'model', category: 'model', currentValue: 'old', options: [{ options: [{ value: 'new', name: 'New' }] }] }
   const session = { configOptions: [model] }
   assert.equal(acpModels(session).models[0].id, 'new')
@@ -60,7 +60,7 @@ test('ACP 解析分组与旧版模型，切换后使用最新强度选项', asyn
   await assert.rejects(configureAcp(rpc, { ...engine, effort: 'unknown' }, session, 'session'))
 })
 
-test('通过模拟 CLI 获取模型、执行指定强度并独立保存和重置配置', async t => {
+test('Fetch models via a mock CLI, execute with the specified strength, and save and reset config independently', async t => {
   const h = await harness()
   const app = await serve(h.dir, { CODEX_HOME: h.dir, FRONT_DAY_FIXTURE_EFFORT: 'high' }, new URL('./fixtures/model-options-fetch.ts', import.meta.url))
   t.after(async () => { await app.stop(); await h.cleanup() })

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { Engine } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('提示词页收拢执行器选择、整合预览区并标明来源与保存范围', { timeout: 45_000 }, async t => {
+test('prompts page consolidates executor selection, integrates the preview area, and labels the source and save scope', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const engine = await app.api<Engine>('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',

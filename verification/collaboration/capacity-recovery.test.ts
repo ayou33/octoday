@@ -81,7 +81,7 @@ function insertProgress(db: DatabaseSync, requestId: string, revision: number, s
     .run(requestId, revision, round, state, action, `说明 ${revision}`, '', '[]', '[]', Date.now() + revision, `op-${requestId}-${revision}`)
 }
 
-test('C7 容量基准：多协作者大数据集列表/分页/重连，停用、再启用与重建后数据、权限、订阅和通知一致', { timeout: 90_000 }, async t => {
+test('C7 capacity baseline: listing/pagination/reconnect on a large multi-collaborator dataset; data, permissions, subscriptions, and notices stay consistent after disable, re-enable, and rebuild', { timeout: 90_000 }, async t => {
   const env = setupCollaboration({ additionalIteration: { name: '二期迭代' } })
   const iteration1 = env.iterationId
   const iteration2 = 'iteration-two'
@@ -407,7 +407,7 @@ test('C7 容量基准：多协作者大数据集列表/分页/重连，停用、
   console.log(JSON.stringify(summary))
 })
 
-test('C7 生命周期：重复初始化、启停与释放无残留监听、定时器、订阅和端口', { timeout: 60_000 }, async t => {
+test('C7 lifecycle: repeated initialization, start/stop, and disposal leave no stray listeners, timers, subscriptions, or ports', { timeout: 60_000 }, async t => {
   const env = setupCollaboration()
   const baselineListeners = (env.store.changes as unknown as { listeners: Set<unknown> }).listeners.size
   const baselineScope = (env.store as unknown as { scopeLifecycle: Set<unknown> }).scopeLifecycle.size
@@ -491,7 +491,7 @@ test('C7 生命周期：重复初始化、启停与释放无残留监听、定�
   assert.ok(memoryAfter - memoryBefore < 64 * 1024 * 1024, JSON.stringify(summary))
 })
 
-test('C7 连续目录切换：旧端口关闭、旧库释放，历史、关联与通知元数据完整且旧凭据失效', { timeout: 60_000 }, async t => {
+test('C7 repeated directory switching: old port closes and old database releases; history, links, and notice metadata stay intact and old credentials are invalidated', { timeout: 60_000 }, async t => {
   const env = setupCollaboration()
   let owner: CollaborationOwner | undefined
   let target1: Store | undefined
@@ -599,7 +599,7 @@ test('C7 连续目录切换：旧端口关闭、旧库释放，历史、关联�
   console.log(JSON.stringify(summary))
 })
 
-test('C7 限流器容量：过期会话与 IP 桶清理后保持有界，不削弱当前窗口限流', () => {
+test('C7 rate limiter capacity: expired sessions and IP buckets are cleaned while staying bounded, without weakening current-window limiting', () => {
   const limiter = new SlidingWindowLimiter()
   const start = 1_000_000
   for (let index = 0; index < 3000; index++) assert.equal(limiter.check(`session:${index}`, 10, start), true)
@@ -619,7 +619,7 @@ test('C7 限流器容量：过期会话与 IP 桶清理后保持有界，不削�
   console.log(JSON.stringify(summary))
 })
 
-async function waitFor(predicate: () => boolean, timeoutMs = 5000, message = '等待条件超时') {
+async function waitFor(predicate: () => boolean, timeoutMs = 5000, message = 'timed out waiting for condition') {
   const deadline = Date.now() + timeoutMs
   while (!predicate()) {
     if (Date.now() > deadline) throw new Error(message)
@@ -681,14 +681,14 @@ function storeCookies(response: { rawCookies: string[] }, cookies: Record<string
   }
 }
 
-test('C7 恢复降级：协作停止或启动失败时普通任务与工作区 API 保持可用，恢复后数据与订阅正常且无真实通知', { timeout: 90_000 }, async t => {
+test('C7 recovery degradation: when collaboration is stopped or fails to start, ordinary tasks and workspace APIs stay available; after recovery, data and subscriptions work normally with no real notifications', { timeout: 90_000 }, async t => {
   const h = await harness()
   const desktopLog = join(h.dir, 'desktop-calls.jsonl')
   const app = await serve(h.dir, { OCTODAY_TEST_DESKTOP_LOG: desktopLog })
   t.after(async () => { await app.stop(); await h.cleanup() })
   const stream = await openNoticeEvents(app)
   t.after(() => stream.close())
-  await waitFor(() => stream.events.some(event => event.event === 'notices'), 5000, '未建立工作区事件流')
+  await waitFor(() => stream.events.some(event => event.event === 'notices'), 5000, 'workspace event stream was not established')
   const project = await app.api<Project>('/config/projects', 'POST', { name: '恢复项目', directory: h.project })
   const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '恢复迭代' })
   const resource = await app.api('/config/resources', 'POST', {
@@ -722,7 +722,7 @@ test('C7 恢复降级：协作停止或启动失败时普通任务与工作区 A
   assert.equal(submitted.status, 201, submitted.text)
   const requestId = submitted.json<{ id: string }>().id
   await waitFor(() => stream.events.some(event => event.event === 'workspace'
-    && Array.isArray(event.data) && (event.data as string[]).includes('attention')), 5000, '未收到协作待处理刷新')
+    && Array.isArray(event.data) && (event.data as string[]).includes('attention')), 5000, 'collaboration pending refresh was not received')
   assert.ok((await app.api<Array<{ id: string }>>('/collaboration/pending')).some(item => item.id === requestId))
   assert.equal((await app.api<{ bytes: number }>('/collaboration/storage')).bytes, 0)
 

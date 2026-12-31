@@ -7,7 +7,7 @@ function native(seq: number, name: string, data: unknown, at = '2026-11-30T10:00
   return { seq, kind: 'native', name, data, stageIndex: 0, attempt: 1, at }
 }
 
-test('原始事件分类并提取摘要预览', () => {
+test('Classify raw events and extract summary previews', () => {
   const acpTool = classifyRawEvent(native(1, 'session/update', {
     update: { sessionUpdate: 'tool_call', title: '读取配置', status: 'in_progress' },
   }))
@@ -28,7 +28,7 @@ test('原始事件分类并提取摘要预览', () => {
   assert.equal(codexTurn.summary, 'completed · turn-1')
 })
 
-test('开启合并连续分片时折叠相邻同类型流式事件，保留逐条原始数据', () => {
+test('With consecutive chunk merging enabled, adjacent same-type streaming events fold while raw entries remain', () => {
   const events = [
     native(1, 'turn/started', { turn: { id: 't1', status: 'inProgress' } }),
     native(2, 'item/agentMessage/delta', { itemId: 'm1', delta: '你好，' }),

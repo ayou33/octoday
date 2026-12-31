@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { browserHarness } from '../support.ts'
 
-test('工作区分组独立折叠，窄屏直接进入子页时显示当前入口', async t => {
+test('workspace groups collapse independently and narrow screens show the current entry when opening a subpage directly', async t => {
   const { app, browser } = await browserHarness(t)
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 640 } })
   await page.goto(app.baseUrl + '/#/projects')

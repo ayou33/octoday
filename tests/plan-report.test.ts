@@ -31,26 +31,26 @@ function planRequests(store: Store, workflow: Workflow) {
   }
 }
 
-test('总结范围支持本周截至今天、上周和所选月份', () => {
+test('summary ranges cover this week through today, the previous week, and the selected month', () => {
   assert.deepEqual(planReportDates('week', '2026-01-02', '2025-12'), { startDate: '2025-12-29', endDate: '2026-01-02' })
   assert.deepEqual(planReportDates('previous-week', '2026-01-02', '2025-12'), { startDate: '2025-12-22', endDate: '2025-12-28' })
   assert.deepEqual(planReportDates('month', '2026-01-02', '2024-02'), { startDate: '2024-02-01', endDate: '2024-02-29' })
 })
 
-test('月历写回任务和迭代的计划属性，延期说明和混合排序可回读', async t => {
+test('the calendar writes task and iteration planning fields back, and postponement notes and mixed ordering round-trip', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '计划项目', directory: process.cwd(), description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Planning project', directory: process.cwd(), description: '', testCommand: null })
   const today = localPlanDate()
   const tomorrow = deliveryDates(today).tomorrow
   const dates = { startDate: today, endDate: tomorrow }
-  const iteration = store.saveIteration({ projectId: project.id, name: '旧迭代', description: '迭代内容', schedule: { ...dates, status: 'planned' } })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'old iteration', description: 'iteration content', schedule: { ...dates, status: 'planned' } })
   const task = await workflow.dispatch(dispatchSchema.parse({
-    requestId: randomUUID(), projectId: project.id, iterationId: null, engineId: 'codex-default', dueDate: tomorrow, goal: '原任务', start: false,
+    requestId: randomUUID(), projectId: project.id, iterationId: null, engineId: 'codex-default', dueDate: tomorrow, goal: 'original task', start: false,
   }))
   const iterationTask = await workflow.dispatch(dispatchSchema.parse({
-    requestId: randomUUID(), projectId: project.id, iterationId: iteration.id, engineId: 'codex-default', goal: '迭代任务', start: false,
+    requestId: randomUUID(), projectId: project.id, iterationId: iteration.id, engineId: 'codex-default', goal: 'iteration task', start: false,
   }))
   const historyEntry = (id: string) => store.runPage({ archived: false, limit: 10 }).records.find(group => group.source.id === id)
   assert.equal(historyEntry(task.id)?.planStatus, 'planned')
@@ -60,22 +60,22 @@ test('月历写回任务和迭代的计划属性，延期说明和混合排序�
   assert.deepEqual(store.scheduledTaskBrief(), [{ projectId: project.id, endDate: tomorrow, status: 'planned' }])
   const request = planRequests(store, workflow)
   await request(`/api/plans/iterations/${iteration.id}`, 'PATCH', {
-    name: '更名迭代', endDate: tomorrow, status: 'in-progress', postponementNote: '等待评审',
+    name: 'renamed iteration', endDate: tomorrow, status: 'in-progress', postponementNote: 'waiting for review',
   })
   const updatedIteration = store.getConfig('iterations', iteration.id)!
-  assert.equal(updatedIteration.name, '更名迭代')
-  assert.equal(updatedIteration.description, '迭代内容')
-  assert.equal(updatedIteration.schedule?.postponementNote, '等待评审')
+  assert.equal(updatedIteration.name, 'renamed iteration')
+  assert.equal(updatedIteration.description, 'iteration content')
+  assert.equal(updatedIteration.schedule?.postponementNote, 'waiting for review')
   assert.equal(historyEntry(iterationTask.id)?.planStatus, 'in-progress')
   assert.equal(historyEntry(iterationTask.id)?.runs[0].status, 'saved')
   await request(`/api/plans/tasks/${task.id}`, 'PATCH', {
-    startDate: today, name: '更名任务', status: 'done', postponementNote: '完成前补充验证',
+    startDate: today, name: 'renamed task', status: 'done', postponementNote: 'add verification before completion',
   })
   const updated = workflow.requireRun(task.id)
-  assert.equal(updated.title, '更名任务')
+  assert.equal(updated.title, 'renamed task')
   assert.equal(updated.status, 'saved')
   assert.equal(updated.dueDate, tomorrow)
-  assert.equal(updated.taskPlan?.postponementNote, '完成前补充验证')
+  assert.equal(updated.taskPlan?.postponementNote, 'add verification before completion')
   const scheduled = store.scheduledTasks({ startDate: today, endDate: today })[0]
   assert.equal(scheduledPlanStatus(scheduled), 'done')
   assert.deepEqual(store.scheduledTaskBrief(), [])
@@ -84,9 +84,9 @@ test('月历写回任务和迭代的计划属性，延期说明和混合排序�
   assert.equal(historyEntry(task.id)?.planEndDate, tomorrow)
   assert.equal(historyEntry(task.id)?.runs[0].status, 'saved')
   assert.equal(store.recentRunGroups(project.id, iteration.id, 5)[0]?.planStatus, 'in-progress')
-  const manual = store.saveConfig('plan-items', { ...dates, name: '独立计划', status: 'in-progress', notes: '', postponementNote: '等待材料' })
-  const second = store.saveConfig('plan-items', { startDate: today, endDate: today, name: '仅当天', status: 'planned', notes: '' })
-  const marks = [{ label: '标记', style: 'border' as const, color: '#ffffff' }]
+  const manual = store.saveConfig('plan-items', { ...dates, name: 'standalone plan', status: 'in-progress', notes: '', postponementNote: 'waiting for materials' })
+  const second = store.saveConfig('plan-items', { startDate: today, endDate: today, name: 'today only', status: 'planned', notes: '' })
+  const marks = [{ label: 'marker', style: 'border' as const, color: '#ffffff' }]
   store.saveConfig('plan-day-marks', { marks }, today)
   store.saveConfig('plan-day-marks', { marks }, tomorrow)
   const order = [`task:${task.id}`, manual.id, `iteration:${iteration.id}`, second.id]
@@ -109,14 +109,14 @@ test('月历写回任务和迭代的计划属性，延期说明和混合排序�
   assert.deepEqual(partial.ids, [manual.id, `task:${task.id}`, `iteration:${iteration.id}`, second.id])
 })
 
-test('月历首次关联只写回未排期的直属任务或迭代，并拒绝覆盖', async t => {
+test('first calendar linking writes back only unscheduled direct tasks or iterations and rejects overwrites', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '排期项目', directory: process.cwd(), description: '', testCommand: null })
-  const other = store.saveConfig('projects', { ...project, name: '其他项目' })
-  const iteration = store.saveIteration({ projectId: project.id, name: '尚未排期的迭代', description: '保留说明' })
-  const archived = store.saveIteration({ projectId: project.id, name: '归档迭代', description: '' })
+  const project = store.saveConfig('projects', { name: 'Scheduling project', directory: process.cwd(), description: '', testCommand: null })
+  const other = store.saveConfig('projects', { ...project, name: 'Other project' })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'unscheduled iteration', description: 'keep description' })
+  const archived = store.saveIteration({ projectId: project.id, name: 'archived iteration', description: '' })
   store.changeIteration(archived.id, 'archive')
   const today = localPlanDate()
   const tomorrow = deliveryDates(today).tomorrow
@@ -125,29 +125,29 @@ test('月历首次关联只写回未排期的直属任务或迭代，并拒绝�
   const create = (goal: string, overrides: object = {}) => workflow.dispatch(dispatchSchema.parse({
     ...input, ...overrides, goal, requestId: randomUUID(),
   }))
-  const task = await create('待排期的项目任务')
-  const iterationTask = await create('待排期的迭代任务', { iterationId: iteration.id })
-  await create('已排期任务', { dueDate: tomorrow })
-  await create('其他项目任务', { projectId: other.id })
-  const archivedTask = await create('已归档任务')
+  const task = await create('unscheduled project task')
+  const iterationTask = await create('unscheduled iteration task', { iterationId: iteration.id })
+  await create('scheduled task', { dueDate: tomorrow })
+  await create('other project task', { projectId: other.id })
+  const archivedTask = await create('archived task')
   store.writeRun({ ...archivedTask, archivedAt: archivedTask.updatedAt })
-  const continuation = { ...task, id: randomUUID(), title: '续改任务', continuation: { parentId: task.id, parentTitle: task.title, mode: 'handoff' as const } }
+  const continuation = { ...task, id: randomUUID(), title: 'follow-up task', continuation: { parentId: task.id, parentTitle: task.title, mode: 'handoff' as const } }
   store.writeRun(continuation)
 
   const request = planRequests(store, workflow)
   const candidates = `/api/plans/task-candidates?projectId=${project.id}`
   assert.deepEqual((await request<PlanTaskCandidatePage>(candidates, 'GET')).items.map(item => item.id), [task.id])
-  for (let index = 0; index < 20; index++) await create(`普通草稿 ${index}`)
+  for (let index = 0; index < 20; index++) await create(`ordinary draft ${index}`)
   const first = await request<PlanTaskCandidatePage>(candidates, 'GET')
   assert.equal(first.items.length, 20)
   assert.ok(first.next)
   const next = await request<PlanTaskCandidatePage>(`${candidates}&cursor=${encodeURIComponent(first.next)}`, 'GET')
   assert.equal(next.items.length, 1)
   assert.equal(new Set([...first.items, ...next.items].map(item => item.id)).size, 21)
-  const matching = `${candidates}&query=${encodeURIComponent('待排期')}`
+  const matching = `${candidates}&query=${encodeURIComponent('unscheduled')}`
   assert.deepEqual((await request<PlanTaskCandidatePage>(matching, 'GET')).items, [{ id: task.id, title: task.title }])
 
-  const schedule = { ...dates, projectId: project.id, status: 'in-progress', notes: '月历添加的备注' }
+  const schedule = { ...dates, projectId: project.id, status: 'in-progress', notes: 'note added from calendar' }
   await assert.rejects(request(`/api/plans/tasks/${iterationTask.id}`, 'POST', schedule), /原始会话/)
   await assert.rejects(request(`/api/plans/tasks/${continuation.id}`, 'POST', schedule), /原始会话/)
   await assert.rejects(request(`/api/plans/tasks/${task.id}`, 'POST', { ...schedule, projectId: other.id }), /所属项目/)
@@ -160,7 +160,7 @@ test('月历首次关联只写回未排期的直属任务或迭代，并拒绝�
   }
   const { projectId: _projectId, ...expectedSchedule } = schedule
   assert.deepEqual(store.getConfig('iterations', iteration.id)?.schedule, expectedSchedule)
-  assert.equal(store.getConfig('iterations', iteration.id)?.description, '保留说明')
+  assert.equal(store.getConfig('iterations', iteration.id)?.description, 'keep description')
   assert.deepEqual(store.getRun(task.id)?.taskPlan, { startDate: dates.startDate, status: schedule.status, notes: schedule.notes })
   assert.equal(store.getRun(task.id)?.status, 'saved')
   assert.equal(store.getRun(task.id)?.dueDate, dates.endDate)
@@ -172,7 +172,7 @@ test('月历首次关联只写回未排期的直属任务或迭代，并拒绝�
   assert.deepEqual(calendar.tasks.map(item => item.rootId), [task.id])
   assert.deepEqual(calendar.iterations.map(item => item.id), [iteration.id])
 
-  const manual = await request<PlanItem>('/api/config/plan-items', 'POST', { ...dates, name: '历史独立计划', status: 'done' })
+  const manual = await request<PlanItem>('/api/config/plan-items', 'POST', { ...dates, name: 'legacy standalone plan', status: 'done' })
   const manualPath = `/api/config/plan-items/${manual.id}`
   const moved = await request<PlanItem>(manualPath, 'PATCH', { startDate: '1999-12-31' })
   assert.equal(moved.startDate, '1999-12-31')
@@ -181,15 +181,15 @@ test('月历首次关联只写回未排期的直属任务或迭代，并拒绝�
   await assert.rejects(request(manualPath, 'PATCH', { endDate: '1999-12-30' }), /早于开始日期/)
 })
 
-test('报告以截止日前的复验为准，月历和 MCP 读取当前且已授权的交付结果', async t => {
+test('reports use the re-verification as of the end date, while the calendar and MCP read current authorized delivery results', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = store.saveConfig('projects', { name: '样例', directory: process.cwd(), description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'sample', directory: process.cwd(), description: '', testCommand: null })
   const context = await workspaceContext(store, project.id, project.directory)
   const wednesday = new Date('2026-02-04T12:00:00').toISOString()
   const thursday = new Date('2026-02-05T12:00:00').toISOString()
-  const item = { id: randomUUID(), text: '复验布局' }
-  const root: Run = { id: 'review-root', planStatus: 'in-progress', taskPlan: { status: 'in-progress' }, title: '本周交付', project, dueDate: '2026-02-04', stageIndex: 0, templateName: '',
+  const item = { id: randomUUID(), text: 'recheck layout' }
+  const root: Run = { id: 'review-root', planStatus: 'in-progress', taskPlan: { status: 'in-progress' }, title: 'this week delivery', project, dueDate: '2026-02-04', stageIndex: 0, templateName: '',
     stages: [], attempts: [], pending: [], resources: [], accounts: [], brief: '', status: 'succeeded',
     reviewItems: [{ ...item, review: { status: 'failed' } }], createdAt: wednesday, updatedAt: wednesday }
   const write = (run: Run, at: string) => {
@@ -220,15 +220,15 @@ test('报告以截止日前的复验为准，月历和 MCP 读取当前且已授
   assert.equal(store.scheduledTasks(dates)[0].complete, true)
   assert.equal(store.runPage({ archived: false, limit: 5 }).records[0]?.planStatus, 'in-progress')
   assert.equal(readWorkspaceTask(store, context, root.id).delivery?.remaining, 0)
-  const template = '{{completed}}\n\n## 阻塞\n{{ongoing}}'
+  const template = '{{completed}}\n\n## Blockers\n{{ongoing}}'
   const atWednesday = await buildPlanReport(store, planReportSchema.parse({ ...dates, template }), 'http://localhost')
-  assert.match(atWednesday.markdown, /## 阻塞[\s\S]+本周交付.*1 项待处理/)
+  assert.match(atWednesday.markdown, /## Blockers[\s\S]+this week delivery.*1 项待处理/)
   assert.doesNotMatch(atWednesday.markdown, /人工验收全部通过/)
   const atThursday = await buildPlanReport(store, planReportSchema.parse({ ...dates, endDate: '2026-02-05', template }), 'http://localhost')
-  assert.match(atThursday.markdown, /本周交付.*人工验收全部通过/)
+  assert.match(atThursday.markdown, /this week delivery.*人工验收全部通过/)
 })
 
-test('交付快捷日期按日历周五和从明天起的五个工作日计算', () => {
+test('delivery quick dates use the calendar Friday and five workdays from tomorrow', () => {
   assert.deepEqual(deliveryDates('2026-12-04'), {
     today: '2026-12-04', tomorrow: '2026-12-05', friday: '2026-12-04', fifthWorkday: '2026-12-11',
   })
@@ -237,14 +237,14 @@ test('交付快捷日期按日历周五和从明天起的五个工作日计算',
   })
 })
 
-test('仅归属项目的待开始任务可保存、保留和清空交付日期', async t => {
+test('only saved direct project tasks can keep, preserve, and clear the due date', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://127.0.0.1:4317')
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '报名项目', directory: process.cwd(), description: '', testCommand: null })
-  const iteration = store.saveIteration({ projectId: project.id, name: '当前迭代', description: '' })
+  const project = store.saveConfig('projects', { name: 'Signup project', directory: process.cwd(), description: '', testCommand: null })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'current iteration', description: '' })
   const input = { requestId: randomUUID(), projectId: project.id, workspaceDirectory: project.directory, iterationId: null,
-    engineId: 'codex-default', goal: '项目直属交付', start: false }
+    engineId: 'codex-default', goal: 'project-level delivery', start: false }
   const today = localPlanDate()
   const tomorrow = deliveryDates(today).tomorrow
   const range = { startDate: today, endDate: tomorrow }
@@ -261,22 +261,22 @@ test('仅归属项目的待开始任务可保存、保留和清空交付日期',
   assert.deepEqual(store.scheduledTasks(range), [])
 })
 
-test('任务表单和月历共享日期校验，日期变更保留排期元数据', async t => {
+test('task forms and the calendar share date validation, and date changes preserve schedule metadata', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '排期项目', directory: process.cwd(), description: '', testCommand: null })
-  const input = { requestId: randomUUID(), projectId: project.id, engineId: 'codex-default', goal: '安排验证', start: false }
+  const project = store.saveConfig('projects', { name: 'Scheduling project', directory: process.cwd(), description: '', testCommand: null })
+  const input = { requestId: randomUUID(), projectId: project.id, engineId: 'codex-default', goal: 'schedule verification', start: false }
   const today = localPlanDate()
   const tomorrow = deliveryDates(today).tomorrow
   const run = await workflow.dispatch(dispatchSchema.parse({ ...input, planStartDate: tomorrow, dueDate: tomorrow }))
-  workflow.updateTaskPlan(run.id, { notes: '待测试', status: 'planned' })
+  workflow.updateTaskPlan(run.id, { notes: 'pending tests', status: 'planned' })
   await assert.rejects(workflow.update(run.id, dispatchSchema.parse({ ...input, dueDate: today })), /结束日期不能早于开始日期/)
   assert.throws(() => workflow.updateTaskPlan(run.id, { endDate: today }), /结束日期不能早于开始日期/)
-  assert.deepEqual(store.getRun(run.id)?.taskPlan, { startDate: tomorrow, notes: '待测试', status: 'planned' })
+  assert.deepEqual(store.getRun(run.id)?.taskPlan, { startDate: tomorrow, notes: 'pending tests', status: 'planned' })
   await workflow.update(run.id, dispatchSchema.parse({ ...input, planStartDate: today, dueDate: today }))
   assert.equal(store.scheduledTasks({ startDate: today, endDate: today })[0]?.plan?.startDate, today)
-  assert.equal(store.getRun(run.id)?.taskPlan?.notes, '待测试')
+  assert.equal(store.getRun(run.id)?.taskPlan?.notes, 'pending tests')
   const oldDate = '2000-01-01'
   const historicalInput = { ...input, requestId: randomUUID(), planStartDate: oldDate, dueDate: oldDate }
   const historical = await workflow.dispatch(dispatchSchema.parse(historicalInput))
@@ -287,11 +287,11 @@ test('任务表单和月历共享日期校验，日期变更保留排期元数�
   assert.equal(moved.taskPlan?.startDate, '1999-12-31')
 })
 
-test('工作台状态读取失败的模块不会阻断其他模块', async t => {
+test('a module that fails to load in workspace status does not block other modules', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close() })
-  t.mock.method(store, 'scheduledTaskBrief', () => { throw new Error('排期查询失败') })
+  t.mock.method(store, 'scheduledTaskBrief', () => { throw new Error('scheduling query failed') })
   t.mock.method(console, 'error', () => {})
   const deps = { store: () => store, workflow: () => workflow, preferences: () => defaultPreferences } as ApiDeps
   const req = { method: 'GET' } as IncomingMessage
@@ -303,11 +303,11 @@ test('工作台状态读取失败的模块不会阻断其他模块', async t => 
   assert.match(response?.plans.error ?? '', /暂时无法刷新/)
 })
 
-test('工作台状态返回未结束任务数量，结束后归零', async t => {
+test('workspace status returns the number of unfinished tasks and resets to zero when they finish', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '执行计数', directory: process.cwd(), description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'execution count', directory: process.cwd(), description: '', testCommand: null })
   const stage = { ...store.getConfig('templates', 'requirements-brief')!.stages[0], engine: null }
   const at = '2026-03-10T12:00:00.000Z'
   const write = (id: string, status: Run['status']) => {
@@ -335,13 +335,13 @@ test('工作台状态返回未结束任务数量，结束后归零', async t => 
   assert.equal(store.activeRunCount(), 0)
 })
 
-test('按日期汇总相交迭代及关联会话，保留跨周进展和确定的验收结果', async t => {
+test('date summaries include overlapping iterations and linked sessions, preserving cross-week progress and confirmed verification results', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = store.saveConfig('projects', { name: '报名项目', directory: process.cwd(), description: '', testCommand: null })
-  const iteration = store.saveIteration({ projectId: project.id, name: '跨周迭代', description: '',
+  const project = store.saveConfig('projects', { name: 'Signup project', directory: process.cwd(), description: '', testCommand: null })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'cross-week iteration', description: '',
     schedule: { startDate: '2026-03-01', endDate: '2026-03-13', status: 'in-progress' } })
-  const unplanned = store.saveIteration({ projectId: project.id, name: '无排期迭代', description: '' })
+  const unplanned = store.saveIteration({ projectId: project.id, name: 'unscheduled iteration', description: '' })
   const stage = { ...store.getConfig('templates', 'requirements-brief')!.stages[0], engine: null }
   const before = new Date('2026-03-06T12:00:00').toISOString()
   const during = new Date('2026-03-10T12:00:00').toISOString()
@@ -354,7 +354,7 @@ test('按日期汇总相交迭代及关联会话，保留跨周进展和确定�
     store.writeRun(run)
     return run
   }
-  const released = store.saveIteration({ projectId: project.id, name: '已交付迭代', description: '',
+  const released = store.saveIteration({ projectId: project.id, name: 'delivered iteration', description: '',
     schedule: { startDate: '2026-03-01', endDate: '2026-03-13', status: 'planned' } })
   recordPlanChange(store, 'iterations', released.id, 'in-progress', 'done', { source: 'manual' }, during)
   recordPlanChange(store, 'iterations', iteration.id, 'planned', 'in-progress', { source: 'execution' }, before)
@@ -363,22 +363,22 @@ test('按日期汇总相交迭代及关联会话，保留跨周进展和确定�
   recordPlanChange(store, 'tasks', 'project-task', 'done', 'in-progress', { source: 'continuation' }, after)
   assert.equal(planAt(store, 'tasks', 'project-task', after).completedAt, during)
   assert.equal(planAt(store, 'tasks', 'project-task', '2026-03-20').completedAt, undefined)
-  write('root', '报名规则', { iteration: released, dueDate: '2026-03-10' })
-  write('follow-up', '处理剩余边界', { iteration: released, createdAt: during, continuation: { parentId: 'root', mode: 'handoff', parentTitle: '报名规则' } })
+  write('root', 'signup rules', { iteration: released, dueDate: '2026-03-10' })
+  write('follow-up', 'handle remaining edges', { iteration: released, createdAt: during, continuation: { parentId: 'root', mode: 'handoff', parentTitle: 'signup rules' } })
   recordPlanChange(store, 'tasks', 'old', 'planned', 'done', { source: 'manual' }, before)
-  write('old', '上周已完成', { iteration: undefined, dueDate: '2026-03-10', updatedAt: before, attempts: [[{ number: 1, status: 'succeeded', startedAt: before, endedAt: before }]] })
-  write('unscheduled-complete', '无排期交付', { iteration: undefined })
+  write('old', 'completed last week', { iteration: undefined, dueDate: '2026-03-10', updatedAt: before, attempts: [[{ number: 1, status: 'succeeded', startedAt: before, endedAt: before }]] })
+  write('unscheduled-complete', 'unscheduled delivery', { iteration: undefined })
   recordPlanChange(store, 'tasks', 'unscheduled-complete', 'planned', 'done', { source: 'manual' }, during)
-  write('without-schedule', '独立草稿', { iteration: unplanned })
-  write('archived', '归档任务', { archivedAt: during })
-  write('project-task', '项目直属交付', { iteration: undefined, dueDate: '2026-03-11' })
-  write('overlapping', '跨区间直属任务', { iteration: undefined, status: 'running', dueDate: '2026-03-14',
+  write('without-schedule', 'standalone draft', { iteration: unplanned })
+  write('archived', 'archived task', { archivedAt: during })
+  write('project-task', 'project-level delivery', { iteration: undefined, dueDate: '2026-03-11' })
+  write('overlapping', 'cross-range project task', { iteration: undefined, status: 'running', dueDate: '2026-03-14',
     taskPlan: { startDate: '2026-03-11' }, attempts: [[{ number: 1, status: 'running', startedAt: during }]] })
-  write('outside', '区间外直属任务', { iteration: undefined, status: 'running', dueDate: '2026-03-14', taskPlan: { startDate: '2026-03-12' } })
-  write('after-deadline', '截止后才创建', { iteration: undefined, createdAt: after, updatedAt: after, dueDate: '2026-03-14',
+  write('outside', 'outside-range project task', { iteration: undefined, status: 'running', dueDate: '2026-03-14', taskPlan: { startDate: '2026-03-12' } })
+  write('after-deadline', 'created after deadline', { iteration: undefined, createdAt: after, updatedAt: after, dueDate: '2026-03-14',
     taskPlan: { startDate: '2026-03-11' } })
-  write('ongoing', '等待接口确认', { status: 'waiting_input', attempts: [[{ number: 1, status: 'running', startedAt: before }]] })
-  const later = write('later', '下周完成的事项', { updatedAt: after,
+  write('ongoing', 'waiting for API confirmation', { status: 'waiting_input', attempts: [[{ number: 1, status: 'running', startedAt: before }]] })
+  const later = write('later', 'item completed next week', { updatedAt: after,
     attempts: [[{ number: 1, status: 'succeeded', startedAt: before, endedAt: after }]] })
   store.db.prepare('INSERT INTO run_events (run_id, json) VALUES (?, ?)').run(later.id, JSON.stringify({
     at: during, kind: 'state', data: { status: 'running' },
@@ -390,16 +390,16 @@ test('按日期汇总相交迭代及关联会话，保留跨周进展和确定�
   })
   const origin = 'http://127.0.0.1:4317'
   const report = await buildPlanReport(store, input, origin)
-  assert.match(report.markdown, /报名项目 \/ 跨周迭代/)
-  assert.match(report.markdown, /已完成事项及验证结果[\s\S]*报名规则\].*follow-up\).*验收通过.*测试退出码 0/)
-  assert.equal(report.markdown.split('报名规则').length, 2)
-  assert.match(report.markdown.split('## 进行中与阻塞事项')[0], /无排期交付/)
-  assert.match(report.markdown, /项目直属交付\].*2026-03-11 交付/)
+  assert.match(report.markdown, /Signup project \/ cross-week iteration/)
+  assert.match(report.markdown, /已完成事项及验证结果[\s\S]*signup rules\].*follow-up\).*验收通过.*测试退出码 0/)
+  assert.equal(report.markdown.split('signup rules').length, 2)
+  assert.match(report.markdown.split('## 进行中与阻塞事项')[0], /unscheduled delivery/)
+  assert.match(report.markdown, /project-level delivery\].*2026-03-11 交付/)
   const ongoing = report.markdown.split('## 进行中与阻塞事项')[1].split('## 下一步')[0]
-  assert.match(ongoing, /等待接口确认/)
-  assert.match(ongoing, /下周完成的事项/)
-  assert.match(ongoing, /跨区间直属任务.*2026-03-14 交付/)
-  assert.doesNotMatch(report.markdown, /上周已完成|独立草稿|归档任务|区间外直属任务|截止后才创建/)
+  assert.match(ongoing, /waiting for API confirmation/)
+  assert.match(ongoing, /item completed next week/)
+  assert.match(ongoing, /cross-range project task.*2026-03-14 交付/)
+  assert.doesNotMatch(report.markdown, /completed last week|standalone draft|archived task|outside-range project task|created after deadline/)
   assert.equal(report.format, 'xlsx')
   assert.match(report.filename, /\.xlsx$/)
   const workbook = new ExcelJS.Workbook()
@@ -409,12 +409,12 @@ test('按日期汇总相交迭代及关联会话，保留跨周进展和确定�
   const taskSheet = workbook.getWorksheet('任务明细')!
   assert.ok(taskSheet.getColumn(2).values.some(value => value && typeof value === 'object' && 'hyperlink' in value && value.hyperlink.endsWith('/project-task')))
 
-  const custom = await buildPlanReport(store, { ...input, template: '# 周报\n\n{{completed}}', executorId: 'unavailable' }, origin)
-  assert.match(custom.markdown, /^# 周报\n\n- \[报名规则\]/)
+  const custom = await buildPlanReport(store, { ...input, template: '# Weekly report\n\n{{completed}}', executorId: 'unavailable' }, origin)
+  assert.match(custom.markdown, /^# Weekly report\n\n- \[signup rules\]/)
   assert.equal(custom.format, 'markdown')
   assert.ok(custom.warning)
   const userTemplate = new ExcelJS.Workbook()
-  const userSheet = userTemplate.addWorksheet('周报')
+  const userSheet = userTemplate.addWorksheet('Weekly report')
   userSheet.getCell('A1').value = '{{range}}'
   userSheet.getCell('A2').value = '{{completed}}'
   userSheet.getCell('A2').font = { bold: true }
@@ -423,22 +423,22 @@ test('按日期汇总相交迭代及关联会话，保留跨周进展和确定�
   assert.equal(customXlsx.format, 'xlsx')
   const reopened = new ExcelJS.Workbook()
   await reopened.xlsx.load(Uint8Array.from(Buffer.from(customXlsx.workbook, 'base64')).buffer)
-  const week = reopened.getWorksheet('周报')!
+  const week = reopened.getWorksheet('Weekly report')!
   assert.equal(week.getCell('A1').value, '2026-03-09 至 2026-03-11')
-  assert.match(String(week.getCell('A2').value), /报名规则.*验收通过/)
+  assert.match(String(week.getCell('A2').value), /signup rules.*验收通过/)
   assert.equal(week.getCell('A2').font.bold, true)
-  await assert.rejects(() => buildPlanReport(store, { ...input, template: '没有占位符' }, origin), /内容占位符/)
+  await assert.rejects(() => buildPlanReport(store, { ...input, template: 'no placeholders' }, origin), /内容占位符/)
   assert.match((await buildPlanReport(store, { ...input, iterationId: unplanned.id }, origin)).markdown, /本期没有迭代排期/)
 
   const model = store.saveModelApi({ provider: 'openai', model: 'fixture-model' }, 'fixture-key')
   const requests: { input: string; instructions: string }[] = []
   t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
     requests.push(JSON.parse(String(init.body)))
-    return Response.json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: '按项目生成的摘要' }] }] })
+    return Response.json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: 'summary generated per project' }] }] })
   })
-  const summaryPrompt = '按项目归纳成果，突出等待接口确认的阻塞。'
+  const summaryPrompt = 'summarize outcomes per project and highlight the waiting-for-API-confirmation blocker.'
   const withSummary = await buildPlanReport(store, { ...input, executorId: model.id, summaryPrompt }, origin)
-  assert.match(withSummary.markdown, /按项目生成的摘要/)
+  assert.match(withSummary.markdown, /summary generated per project/)
   assert.match(withSummary.markdown, /验收通过.*测试退出码 0/)
   assert.equal(JSON.parse(requests[0].input).summaryPrompt, summaryPrompt)
   assert.match(requests[0].instructions, /只根据所给事实归纳/)

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { browserHarness } from '../support.ts'
 
-test('引擎配置页收拢目录选择、区分引擎图标并统一操作与厂商 API 文案', { timeout: 45_000 }, async t => {
+test('engine configuration page groups directory selection, distinguishes engine icons, and unifies actions and provider API copy', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
-  await app.api('/config/projects', 'POST', { name: '连接目录项目', directory: h.project })
+  await app.api('/config/projects', 'POST', { name: 'Connection directory project', directory: h.project })
   for (const [id, name, provider, executable] of [
     ['cursor-default', 'Cursor', 'cursor', h.wrappers.cursor],
     ['codex-default', 'Codex', 'codex', h.wrappers.codex],
@@ -13,7 +13,7 @@ test('引擎配置页收拢目录选择、区分引擎图标并统一操作与�
     await app.api(`/config/engines/${id}`, 'PUT', { name, provider, executable, model: '', mode: 'agent' })
   }
   await app.api('/model-apis', 'POST', { provider: 'deepseek', model: 'deepseek-flash', apiKey: 'secret-key' })
-  await app.api('/model-apis', 'POST', { provider: 'deepseek', model: 'deepseek-flash', apiKey: 'secret-key', name: '自定义 DeepSeek' })
+  await app.api('/model-apis', 'POST', { provider: 'deepseek', model: 'deepseek-flash', apiKey: 'secret-key', name: 'Custom DeepSeek' })
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
   const errors: string[] = []
@@ -71,7 +71,7 @@ test('引擎配置页收拢目录选择、区分引擎图标并统一操作与�
   assert.equal((await copyCommand.textContent())?.trim(), '')
 
   const apiRow = page.getByRole('article', { name: 'DeepSeek · deepseek-flash', exact: true })
-  const customRow = page.getByRole('article', { name: '自定义 DeepSeek', exact: true })
+  const customRow = page.getByRole('article', { name: 'Custom DeepSeek', exact: true })
   await apiRow.waitFor()
   assert.equal(await apiRow.locator('.list-description .ellipsis').textContent(), '仅提示词优化')
   assert.equal(await customRow.locator('.list-description .ellipsis').textContent(), 'DeepSeek · deepseek-flash · 仅提示词优化')

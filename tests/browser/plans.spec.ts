@@ -4,9 +4,10 @@ import { test } from 'node:test'
 import type { PlanItem, Project, Run } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('月历保留日期标记和已有计划操作，隐藏新建入口', { timeout: 30_000 }, async t => {
+test('calendar keeps date marks and existing plan actions while hiding the create entry', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
 
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 1100 }, timezoneId: 'Asia/Shanghai' })
   page.setDefaultTimeout(5_000)
   // Use a future November whose last week also displays the first six days of December.
@@ -261,9 +262,10 @@ test('月历保留日期标记和已有计划操作，隐藏新建入口', { tim
   assert.equal((await app.api<PlanItem[]>('/config/plan-items')).find(item => item.name === '跨日发布')?.postponementNote, '等待联调确认')
 })
 
-test('顶部计划逾期数量使用醒目红色', { timeout: 30000 }, async t => {
+test('top plan overdue count uses a prominent red', { timeout: 30000 }, async t => {
   const { app, browser } = await browserHarness(t)
   await app.api('/config/plan-items', 'POST', { name: '逾期核对', startDate: '2026-11-25', endDate: '2026-11-26', status: 'in-progress', notes: '', order: 0 })
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Shanghai' })
   page.setDefaultTimeout(8000)
   await page.clock.setFixedTime(new Date('2026-11-27T12:00:00+08:00'))
@@ -283,13 +285,14 @@ test('顶部计划逾期数量使用醒目红色', { timeout: 30000 }, async t =
   assert.equal(await page.locator('.inbox-count-badge').count(), 0)
 })
 
-test('月历关联未排期任务沿用完成状态，改回未开始后任务概览同步', { timeout: 30000 }, async t => {
+test('linking an unscheduled task from the calendar keeps its completed status and syncs the task overview after reverting to not started', { timeout: 30000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const project = await app.api<Project>('/config/projects', 'POST', { name: '排期验证', directory: h.project })
   const task = await app.api<Run>('/runs', 'POST', {
     requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: '确认发版', start: false,
   })
   await app.api('/plans/tasks/' + task.id + '/status', 'PATCH', { status: 'done', expected: 'planned' })
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8000)
   await page.goto(app.baseUrl + '/#/plans')

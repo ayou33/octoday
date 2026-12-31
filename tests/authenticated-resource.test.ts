@@ -10,14 +10,14 @@ const account: Account = { id: 'account', name: '测试账户', origin: 'https:/
 const resource: Resource = { id: 'r', name: '文档', value: 'https://test.invalid/doc', kind: 'url',
   category: '参考', prompt: '', fetch: true, accountId: account.id, projectId: 'project', critical: true }
 
-test('关键或手动选择的认证要素仍按需，排除优先', () => {
+test('Critical or manually selected authenticated resources remain on-demand; exclusion takes priority', () => {
   assert.equal(sharing(resource, { extraResourceIds: ['r'] }), 'on-demand')
   assert.equal(sharing(resource, { apiExcluded: ['r'] }), 'excluded')
   assert.equal(sharing({ ...resource, apiShare: 'excluded' }, { extraResourceIds: ['r'] }), 'excluded')
   assert.equal(sharing({ ...resource, accountId: '' }, {}), 'auto')
 })
 
-test('快照按尝试隔离，尊重凭据轮换、撤销、时效和 no-store', async t => {
+test('Snapshots isolate by attempt and respect credential rotation, revocation, expiry, and no-store', async t => {
   let now = Date.now()
   t.mock.method(Date, 'now', () => now)
   let calls = 0
@@ -61,7 +61,7 @@ test('快照按尝试隔离，尊重凭据轮换、撤销、时效和 no-store',
   assert.deepEqual(misses, ['empty', undefined, 'empty', 'changed', undefined, 'empty', 'expired', 'empty', 'policy'])
 })
 
-test('关联详情要求明确授权的同源只读路径和单个记录标识', () => {
+test('Linked details require an explicitly authorized same-origin read-only path and a single record ID', () => {
   const form: Account = { ...account, type: 'form', username: 'test',
     webLogin: { login: '', submit: '', marker: '', target: resource.value, detailPath: '/items/' } }
   loginSettings(form)

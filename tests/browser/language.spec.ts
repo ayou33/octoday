@@ -3,7 +3,8 @@ import type { Project } from '../../shared/contracts.ts'
 import { test } from 'node:test'
 import { browserHarness } from '../support.ts'
 
-test('语言保存后生效，刷新后保留，恢复默认偏好后跟随中文浏览器', async t => {
+// Language-switching coverage below keeps both Chinese and English UI strings verbatim.
+test('language takes effect after saving, persists across reload, and follows a Chinese browser after restoring default preferences', async t => {
   const { h, app, browser } = await browserHarness(t)
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 800 } })
   page.setDefaultTimeout(8000)
@@ -54,7 +55,7 @@ test('语言保存后生效，刷新后保留，恢复默认偏好后跟随中�
   assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN')
 })
 
-test('英文浏览器默认英文，手动选择优先，恢复后继续跟随', async t => {
+test('an English browser defaults to English, manual selection takes precedence, and restoring returns to browser preference', async t => {
   const { app, browser } = await browserHarness(t)
   const page = await browser.newPage({ locale: 'en-GB' })
   page.setDefaultTimeout(10000)

@@ -23,7 +23,9 @@ function fixture(store: Store): Run {
   }
 }
 
-test('历史搜索保留归并范围，匹配短词、引号、文件和续改，更新删除后清除旧索引', t => {
+// Chinese titles, goals, scope, and queries stay Chinese to exercise Chinese
+// full-text search tokenization, scoping, and follow-up indexing.
+test('History search preserves merged scope, matches short terms, quotes, files, and follow-ups, and clears old indexes after updates and deletes', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const run = fixture(store)
@@ -53,7 +55,7 @@ test('历史搜索保留归并范围，匹配短词、引号、文件和续改�
   assert.equal(search('调整布局').length, 0)
 })
 
-test('排期摘要缓存随验收、续改、归档和手动排期变化失效', t => {
+test('Schedule summary cache invalidates on acceptance, continuation, archiving, and manual scheduling', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const run = fixture(store)
@@ -61,12 +63,12 @@ test('排期摘要缓存随验收、续改、归档和手动排期变化失效',
   assert.equal(store.scheduledTaskBrief()[0]?.status, 'planned')
   const before = store.scheduledTaskBrief()
   assert.equal(store.scheduledTaskBrief(), before)
-  run.reviewItems = [{ id: 'one', text: '复查' }]
+  run.reviewItems = [{ id: 'one', text: 'Review' }]
   store.saveRun(run)
   assert.equal(store.scheduledTaskBrief().length, 1)
   const child = { ...run, id: 'child', createdAt: '2026-01-03T00:00:00.000Z',
     continuation: { parentId: run.id, parentTitle: run.title, mode: 'handoff' as const, reviewItemId: 'one' },
-    reviewItems: [{ id: 'one', text: '复查', review: { status: 'passed' as const, note: '', updatedAt: run.createdAt } }] }
+    reviewItems: [{ id: 'one', text: 'Review', review: { status: 'passed' as const, note: '', updatedAt: run.createdAt } }] }
   store.saveRun(child)
   assert.equal(store.scheduledTaskBrief()[0]?.status, 'planned')
   assert.equal(store.scheduledTasks({ startDate: '2026-01-01', endDate: '2026-01-31' })[0].complete, true)
@@ -77,59 +79,59 @@ test('排期摘要缓存随验收、续改、归档和手动排期变化失效',
   assert.deepEqual(store.scheduledTaskBrief(), [])
 })
 
-test('三方合并保留互不冲突的字段并报告双方修改和删除', () => {
-  const base = { name: '甲', description: '原始', schedule: { status: 'done' } }
-  const mine = { name: '乙', description: '原始' }
-  const current = { name: '丙', description: '最新', schedule: { status: 'pending' } }
+test('Three-way merge keeps non-conflicting fields and reports edits and deletes from both sides', () => {
+  const base = { name: 'Original', description: 'Original description', schedule: { status: 'done' } }
+  const mine = { name: 'Mine', description: 'Original description' }
+  const current = { name: 'Current', description: 'Latest description', schedule: { status: 'pending' } }
   const { merged, conflicts } = mergeConfig(base, mine, current)
-  assert.equal(merged.description, '最新')
+  assert.equal(merged.description, 'Latest description')
   assert.deepEqual(conflicts.map(item => item.key), ['name', 'schedule'])
   assert.equal(conflicts[1].mine, undefined)
   assert.equal(mergeConfig(base, mine, mine).conflicts.length, 0)
 })
 
-test('任务草稿仅在名称或目标有实质修改时保存', () => {
+test('Task drafts are saved only when the title or goal has substantive changes', () => {
   const empty = { text: '' }
   const settings = { brief: '', readOnly: true, engineId: 'codex' }
   assert.equal(hasDraftChanges({ text: '  ', settings }, empty), false)
-  assert.equal(hasDraftChanges({ text: '分析' }, empty), true)
-  assert.equal(hasDraftChanges({ text: '', settings: { brief: '', title: '调查' } }, empty), true)
-  const original = { text: '目标', settings: { brief: '', title: '已有' } }
-  assert.equal(hasDraftChanges({ text: '目标 ', settings: { ...settings, title: '已有' } }, original), false)
-  assert.equal(hasDraftChanges({ text: '新目标', settings }, original), true)
+  assert.equal(hasDraftChanges({ text: 'Analyze' }, empty), true)
+  assert.equal(hasDraftChanges({ text: '', settings: { brief: '', title: 'Investigate' } }, empty), true)
+  const original = { text: 'Goal', settings: { brief: '', title: 'Existing' } }
+  assert.equal(hasDraftChanges({ text: 'Goal ', settings: { ...settings, title: 'Existing' } }, original), false)
+  assert.equal(hasDraftChanges({ text: 'New goal', settings }, original), true)
   assert.equal(hasDraftChanges({ text: '', settings }, original), false)
 })
 
-test('草稿按保存时间倒序显示，兼容无时间记录的旧草稿，预览为名称点号目标', () => {
+test('Drafts are listed newest first, tolerate legacy drafts without timestamps, and preview as title dot goal', () => {
   const values = [
-    { text: '旧草稿' },
-    { text: ' ', settings: { title: '仅有名称' }, savedAt: '2026-12-14T11:12:00.000Z' },
-    { text: '第一行\n  第二行', settings: { title: '排版' }, savedAt: '2026-12-15T11:12:00.000Z' },
+    { text: 'Old draft' },
+    { text: ' ', settings: { title: 'Title only' }, savedAt: '2026-12-14T11:12:00.000Z' },
+    { text: 'First line\n  Second line', settings: { title: 'Layout' }, savedAt: '2026-12-15T11:12:00.000Z' },
   ]
   const storage = { length: values.length, key: String, getItem: (key: string) => JSON.stringify(values[Number(key)]) }
   const drafts = readDrafts(storage, '')
-  assert.deepEqual(drafts.map(item => draftPreview(item.value)), ['排版 · 第一行 第二行', '仅有名称', '旧草稿'])
+  assert.deepEqual(drafts.map(item => draftPreview(item.value)), ['Layout · First line Second line', 'Title only', 'Old draft'])
   assert.equal(drafts[0].value.text, values[2].text)
   assert.equal(drafts[2].value.savedAt, undefined)
 })
 
-test('草稿隔离作用域，忽略损坏项和不应恢复的请求字段，保留现有输入', () => {
+test('Drafts isolate scopes, ignore corrupt entries and request fields that should not be restored, and keep existing input', () => {
   const prefix = draftPrefix('dir', 'project', 'iteration', 'workspace', 'edit')
   const other = draftPrefix('dir', 'project', 'iteration', 'workspace', undefined, 'edit')
-  const entries = new Map([[prefix + 'a', JSON.stringify({ text: '已写目标', settings: { brief: '说明', requestId: 'invalid' } })],
-    [prefix + 'bad', '{'], [other + 'a', '{"text":"续改"}']])
+  const entries = new Map([[prefix + 'a', JSON.stringify({ text: 'Written goal', settings: { brief: 'Note', requestId: 'invalid' } })],
+    [prefix + 'bad', '{'], [other + 'a', '{"text":"Follow-up"}']])
   const storage = { length: entries.size, key: (i: number) => [...entries.keys()][i], getItem: (key: string) => entries.get(key) } as Storage
-  assert.deepEqual(readDrafts(storage, prefix).map(item => item.value), [{ text: '已写目标', settings: { brief: '说明' } }])
-  assert.equal(restoreText('', '本次输入', '原有内容'), '本次输入\n\n原有内容')
-  assert.equal(restoreText('原目标', '原目标', '修改后'), '修改后')
+  assert.deepEqual(readDrafts(storage, prefix).map(item => item.value), [{ text: 'Written goal', settings: { brief: 'Note' } }])
+  assert.equal(restoreText('', 'This input', 'Existing content'), 'This input\n\nExisting content')
+  assert.equal(restoreText('Original goal', 'Original goal', 'Modified'), 'Modified')
 })
 
-test('配置写入核对旧快照，冲突不覆盖，合并后的重试使用新快照', async t => {
+test('Config writes check the old snapshot, conflicts do not overwrite, and a merged retry uses the new snapshot', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const base = store.saveConfig('projects', { name: '原名', description: '', directory: process.cwd(), testCommand: null })
-  const changed = store.saveConfig('projects', { ...base, description: '新的背景' }, base.id)
-  const mine = { ...base, name: '新名称' }
+  const base = store.saveConfig('projects', { name: 'Original name', description: '', directory: process.cwd(), testCommand: null })
+  const changed = store.saveConfig('projects', { ...base, description: 'New background' }, base.id)
+  const mine = { ...base, name: 'New name' }
   const deps = { store: () => store, workflow: () => undefined } as unknown as ApiDeps
   async function put(body: object) {
     const url = new URL('/api/config/projects/' + base.id, 'http://localhost')
@@ -145,5 +147,5 @@ test('配置写入核对旧快照，冲突不覆盖，合并后的重试使用�
   const { merged, conflicts } = mergeConfig(base, mine, changed)
   assert.deepEqual(conflicts, [])
   assert.equal(await put({ ...merged, expectedConfig: changed }), 200)
-  assert.deepEqual(store.getConfig('projects', base.id), { ...changed, name: '新名称' })
+  assert.deepEqual(store.getConfig('projects', base.id), { ...changed, name: 'New name' })
 })

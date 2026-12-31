@@ -3,8 +3,9 @@ import { test } from 'node:test'
 import type { Account } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('资源账户页使用首字母徽标、多行说明、轻量元数据标签并弱化操作图标', { timeout: 45_000 }, async t => {
+test('resource accounts page uses initial-letter avatars, multi-line notes, lightweight metadata chips, and muted action icons', { timeout: 45_000 }, async t => {
   const { app, browser } = await browserHarness(t)
+  // Chinese fixture notes cover multi-line CJK note rendering under the zh-CN locale.
   const longNotes = 'tower 是用来记录 issue 的。说明读取时保留 46288 以前的内容，每次最多读取 10 条，并保留来源链接和更新时间。'
   await app.api<Account>('/config/accounts', 'POST', {
     name: 'tower', origin: 'https://tower.im', type: 'basic', credentialSource: 'saved', username: 'qa', header: '', usage: longNotes, password: 'fixture-password',
@@ -52,7 +53,7 @@ test('资源账户页使用首字母徽标、多行说明、轻量元数据标�
   assert.deepEqual(errors, [])
 })
 
-test('网页登录绑定保存与重新编辑在桌面和窄屏可用', { timeout: 45000 }, async t => {
+test('web login binding saves and re-edits on desktop and narrow screens', { timeout: 45000 }, async t => {
   const { app, browser } = await browserHarness(t)
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(6000)

@@ -15,7 +15,7 @@ import { optimizePrompt } from '../server/executors/api/model.ts'
 import { defaultPromptOptimizer, optimizerProviderOptions, promptOptimizerProviders } from '../shared/prompt-optimizer.ts'
 import { harness, serve, stage, waitForRun } from './support.ts'
 
-test('Cursor 和 Codex 的原生审批、提问、补充轮次与中断', async t => {
+test('Native approval, questions, follow-up turns, and cancellation for Cursor and Codex', async t => {
   const h = await harness()
   const app = await serve(h.dir, { FRONT_DAY_FIXTURE_CURSOR_AUTH: 'mixed' })
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -86,7 +86,7 @@ test('Cursor 和 Codex 的原生审批、提问、补充轮次与中断', async 
   }
 })
 
-test('发现本机 CLI，区分认证状态并优先派发到已就绪的引擎', async t => {
+test('Discover local CLIs, distinguish auth state, and prefer dispatching to ready engines', async t => {
   const h = await harness()
   const app = await serve(h.dir, { FRONT_DAY_FIXTURE_CURSOR_AUTH: 'signed-out', FRONT_DAY_FIXTURE_CODEX_AUTH: 'unknown', CURSOR_API_KEY: '', CURSOR_AUTH_TOKEN: '' })
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -123,7 +123,7 @@ test('发现本机 CLI，区分认证状态并优先派发到已就绪的引擎'
   }
 })
 
-test('引擎默认授权可由任务覆盖，执行中切换只处理权限请求', async t => {
+test('Task settings can override engine default authorization; mid-run switching only handles permission requests', async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -158,7 +158,7 @@ test('引擎默认授权可由任务覆盖，执行中切换只处理权限请�
 })
 
 
-test('工作台重启后，Codex 检查和项目任务沿用同一个本机配置目录', async t => {
+test('After workbench restart, Codex checks and project tasks reuse the same local config directory', async t => {
   const h = await harness()
   const profile = join(h.dir, '.codex')
   await mkdir(profile)
@@ -180,7 +180,7 @@ test('工作台重启后，Codex 检查和项目任务沿用同一个本机配�
   assert.equal(done.attempts[0][0].sessionId, 'codex-session')
 })
 
-test('项目连接检查使用项目目录和引擎公布的配置，Codex 项目探测使用临时线程', async t => {
+test('Project connection checks use the project directory and engine-declared config; Codex project probing uses a temporary thread', async t => {
   const h = await harness()
   const app = await serve(h.dir, { CLAUDE_CODE_EXECUTABLE: h.wrappers.claude, FRONT_DAY_FIXTURE_PROJECT_CWD: h.project, FRONT_DAY_FIXTURE_MODE: 'readonly-custom',
     FRONT_DAY_FIXTURE_PROBE_ONLY: '1', CODEX_HOME: h.dir })
@@ -209,7 +209,7 @@ test('项目连接检查使用项目目录和引擎公布的配置，Codex 项�
   assert.equal(codex.sessionReady, true, codex.message)
 })
 
-test('ACP 引擎撤回授权后，工作台清理待处理请求', async t => {
+test('After an ACP engine revokes authorization, the workbench clears pending requests', async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })

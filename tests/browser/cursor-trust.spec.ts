@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import type { Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('Cursor 目录信任须手动确认，长方案仅在执行区滚动', { timeout: 65_000 }, async t => {
+test('Cursor directory trust requires manual confirmation and long plans scroll only within the output area', { timeout: 65_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const { api } = app
   const project = await api<Project>('/config/projects', 'POST', { name: 'Cursor', directory: h.project })

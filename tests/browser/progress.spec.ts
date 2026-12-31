@@ -5,12 +5,12 @@ import { test } from 'node:test'
 import type { Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('执行中的格式化回复直接在最终回复位置显示，结束后只更换标题', { timeout: 60000 }, async t => {
+test('streaming formatted reply renders in its final reply position and only the title changes when it finishes', { timeout: 60000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
   })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '回复', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Reply', directory: h.project })
   const run = await app.api<Run>('/runs', 'POST', {
     requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: 'FIXTURE_REPLY_HOLD', start: true,
   })
@@ -38,12 +38,12 @@ test('执行中的格式化回复直接在最终回复位置显示，结束后�
   assert.equal(await page.locator('.agent-progress-row').count(), 2)
 })
 
-test('执行中只有一条进度时也按执行进度时间线排版', { timeout: 60000 }, async t => {
+test('a single progress item during execution still uses the execution timeline layout', { timeout: 60000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
   })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '单条进度', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Single progress', directory: h.project })
   const run = await app.api<Run>('/runs', 'POST', {
     requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: 'FIXTURE_PROGRESS_HOLD', start: true,
   })
@@ -65,12 +65,13 @@ test('执行中只有一条进度时也按执行进度时间线排版', { timeou
   assert.equal(await page.locator('.agent-progress').evaluate(el => el.getBoundingClientRect().top), top)
 })
 
-test('Cursor 进度仅折叠早期条目，保留完整下载和最终 Markdown', { timeout: 60000 }, async t => {
+test('Cursor progress collapses only earlier entries while keeping full download and final Markdown', { timeout: 60000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
   })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '进度', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Progress', directory: h.project })
+  // The fixture streams Chinese transcript text, asserted verbatim as localized execution output.
   const run = await app.api<Run>('/runs', 'POST', {
     requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', goal: 'FIXTURE_PROGRESS_ROWS LONG_OUTPUT', start: true,
   })
@@ -202,7 +203,7 @@ test('Cursor 进度仅折叠早期条目，保留完整下载和最终 Markdown'
   }
 })
 
-test('敏感访问记录可展开核对过程，保留脱敏边界', { timeout: 60000 }, async t => {
+test('sensitive access records can expand to show the process while preserving redaction boundaries', { timeout: 60000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const { api } = app
   await api('/config/engines/cursor-default', 'PUT', {
@@ -210,6 +211,7 @@ test('敏感访问记录可展开核对过程，保留脱敏边界', { timeout: 
   })
   const project = await api<Project>('/config/projects', 'POST', { name: 'Scope', directory: h.project })
   await api('/config/resources', 'POST', { name: 'Scoped resource', projectId: project.id, kind: 'text',
+  // '参考' is the persisted resource category enum value.
     fetch: false, accountId: '', prompt: '', value: 'authorized fixture', category: '参考' })
   const run = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id,
     goal: 'CHECK_CONTEXT_SCOPE', start: true, approvalMode: 'auto-approve' })

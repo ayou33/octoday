@@ -15,6 +15,9 @@ import { createGuest, httpsRequest, setupCollaboration } from '../verification/c
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
+// Chinese fixture text stays Chinese to keep serialized payload byte baselines
+// stable and to exercise localized collaboration errors and notes.
+
 function instrumentQueries(db: DatabaseSync) {
   let queries = 0
   const original = db.prepare.bind(db)
@@ -191,7 +194,7 @@ function legacyListGuests(fixture: ListFixture, iterationId?: string) {
   }).filter(guest => !iterationId || guest.iterations.includes(iterationId))
 }
 
-test('4A 列表查询：旧查询对照、分页稳定排序、身份与项目迭代隔离、查询量基线', async t => {
+test('4A list queries: legacy query comparison, stable pagination order, identity and project/iteration isolation, and query count baselines', async t => {
   const fixture = buildListFixture()
   t.after(() => disposeFixture(fixture))
   const { env, owner, service, queries, guestA, guestB, guestC, sameName, requestsA, requestsB, requestsC, heavyId } = fixture
@@ -365,7 +368,7 @@ test('4A 列表查询：旧查询对照、分页稳定排序、身份与项目�
   }))
 })
 
-test('协作者分页与重连：断线重连不丢页不重复，跨身份/跨迭代隔离，撤权与停用即时生效', async t => {
+test('Collaborator pagination and reconnect: reconnecting loses no pages and duplicates none, identities and iterations stay isolated, and revocation/disable take effect immediately', async t => {
   const env = setupCollaboration()
   const owner = new CollaborationOwner(env.store, { now: () => env.clock.value })
   t.after(async () => { await owner.dispose(); env.cleanup() })
@@ -442,7 +445,7 @@ test('协作者分页与重连：断线重连不丢页不重复，跨身份/跨�
   assert.throws(() => service.listOwnRequests(recovered.sessionToken, env.iterationId), /不可访问/)
 })
 
-test('待处理数量与当前页面同步：处理、撤回、停用和归档后计数与列表一致', async t => {
+test('Pending counts stay in sync with the current page after handling, withdrawal, disabling, and archiving', async t => {
   const env = setupCollaboration()
   const owner = new CollaborationOwner(env.store, { now: () => env.clock.value })
   t.after(async () => { await owner.dispose(); env.cleanup() })
@@ -501,7 +504,7 @@ class FakeResponse extends EventEmitter {
   end() { this.writableEnded = true; return this }
 }
 
-test('定向事件同步：重复与迟到事件合并，进度重放零刷新，订阅关闭后不再接收事件', async t => {
+test('Targeted event sync coalesces duplicate and late events, progress replay triggers no refresh, and closed subscriptions receive no more events', async t => {
   const env = setupCollaboration()
   const owner = new CollaborationOwner(env.store, { now: () => env.clock.value })
   t.after(async () => { await owner.dispose(); env.cleanup() })

@@ -70,4 +70,4 @@ icoSizes.forEach((size, index) => {
   icoOffset += image.length
 })
 await writeFile(icoTarget, Buffer.concat([icoHeader, icoDirectory, ...icoSizes.map(size => rendered.get(size)!)]))
-console.log(`已生成 ${icnsTarget}、${icoTarget}、${pngTarget}`)
+console.log(`Generated ${icnsTarget}, ${icoTarget}, ${pngTarget}`)

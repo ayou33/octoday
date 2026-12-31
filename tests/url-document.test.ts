@@ -10,7 +10,7 @@ const resource: Resource = {
 }
 const signal = new AbortController().signal
 
-test('网络异常、超时、非文本及空响应均保留完整定位链接，恢复后返回正文和链接', async t => {
+test('Network errors, timeouts, non-text, and empty responses keep the full locator link; once recovered, content and link are returned', async t => {
   const item = { ...resource, value: resource.value + '?node-id=947-3467&tab=2#section' }
   const owner = {}
   const read = () => resolveResourcePage(owner, 'run', item, [], '.', signal, () => '')
@@ -35,7 +35,7 @@ test('网络异常、超时、非文本及空响应均保留完整定位链接�
   assert.equal(recovered.readError, undefined)
 })
 
-test('取消任务、非法地址和失效的账户配置不会降级成可用链接', async t => {
+test('Cancelled tasks, invalid addresses, and expired account configs do not degrade into usable links', async t => {
   const controller = new AbortController()
   t.mock.method(globalThis, 'fetch', async () => {
     controller.abort(new Error('任务已取消'))
@@ -46,7 +46,7 @@ test('取消任务、非法地址和失效的账户配置不会降级成可用�
   await assert.rejects(resolveResource({ ...resource, accountId: 'missing' }, [], '.', signal, () => ''), /账户已删除/)
 })
 
-test('超过旧上限的分享页提取静态正文与章节，跳过页面外壳', async t => {
+test('Share pages exceeding the old limit extract static content and sections and skip page chrome', async t => {
   const html = `<title>分享页面</title><script>${'a'.repeat(110_000)}</script><nav>分享按钮</nav>
     <main><h1>活动需求 &amp; 规则</h1><p>${'规则'.repeat(3000)}</p>
     <h2>验收条款</h2><p>保留这段需求。${'检查'.repeat(1500)}<span hidden>隐藏内容</span></p></main><footer>版权信息</footer>`
@@ -64,7 +64,7 @@ test('超过旧上限的分享页提取静态正文与章节，跳过页面外�
   assert.throws(() => urlDocumentPage(resolved.content, 3), /没有这一页/)
 })
 
-test('分页不会截断代理对，简单的文本和 JSON 保持原文', async t => {
+test('Pagination does not split surrogate pairs; plain text and JSON stay unchanged', async t => {
   const original = `${'文'.repeat(7999)}📝尾`
   const { pages } = paginateUrlDocument(original)
   assert.equal(pages.join(''), original)
@@ -76,7 +76,7 @@ test('分页不会截断代理对，简单的文本和 JSON 保持原文', async
   assert.deepEqual(urlDocumentPage(resolved.content), { content: json })
 })
 
-test('超限与只有脚本的分享页保留原链接并说明原因', async t => {
+test('Oversized and script-only share pages keep the original link and explain why', async t => {
   let response = new Response('界'.repeat(333_334), { headers: { 'Content-Type': 'text/plain' } })
   t.mock.method(globalThis, 'fetch', async () => response)
   const oversized = await resolveResource(resource, [], '.', signal, () => '')
@@ -88,7 +88,7 @@ test('超限与只有脚本的分享页保留原链接并说明原因', async t 
   assert.match(dynamic.readError ?? '', /没有可读取的正文/)
 })
 
-test('HTML 正文提取后仍脱敏，包括实体编码的密钥', async t => {
+test('HTML content stays redacted after extraction, including entity-encoded secrets', async t => {
   const account: Account = { id: 'protected', name: '文档账户', type: 'header', header: 'X-Token',
     origin: 'https://example.com', credentialSource: 'saved', username: '', secretEnv: '', usage: '' }
   t.mock.method(globalThis, 'fetch', async () => new Response('<main><p>测试 key&amp;value</p></main>', { headers: { 'Content-Type': 'text/html' } }))

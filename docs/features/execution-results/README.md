@@ -1,67 +1,67 @@
-# 执行结果与续改
+# Execution Results and Follow-Ups
 
-状态：已实施
+Status: Implemented
 
-## 执行栏提示
+## Execution Bar Notices
 
-已实施。任务详情「任务执行」栏在错误、验收失败、受阻、任务警告或关键资料待核对时显示对应提示，无需配置。
+Implemented. The "Task execution" bar in task details shows the corresponding notice for errors, acceptance failures, blockage, task warnings, or critical resources awaiting verification, with no configuration required.
 
-- 提示文字超出可用宽度时，在原位置循环滚动；悬停或键盘聚焦时暂停。减少动效偏好下停止滚动，仍可悬停查看全文。
-- 滚动开关不改变提示条和耗时文字的占位宽度，临界宽度下执行栏保持稳定。
-- 同一位置只显示当前最需要处理的一条提示。提示不改变执行结果或验收结论。
+- When notice text exceeds the available width, it scrolls in a loop in place; scrolling pauses on hover or keyboard focus. With the reduced-motion preference, scrolling stops while hovering still shows the full text.
+- The scroll toggle does not change the reserved width of the notice bar and elapsed-time text; the execution bar stays stable at threshold widths.
+- Only the single most urgent notice is shown in the same position. Notices do not change execution results or acceptance conclusions.
 
-验证见[执行栏浏览器测试](../../../tests/browser/run-exec-meta.spec.ts)，覆盖资料读取失败提示、临界宽度下提示条与耗时占位稳定，以及桌面和窄屏布局。
+Verification is in [execution bar browser tests](../../../tests/browser/run-exec-meta.spec.ts), covering the resource-read failure notice, stable reserved width of the notice bar and elapsed time at threshold widths, and desktop and narrow layouts.
 
-## 执行过程中的权限反馈
+## Permission Feedback During Execution
 
-已实施。任务详情默认在「执行过程」显示权限反馈，无需配置。
+Implemented. Task details show permission feedback in "Execution process" by default, with no configuration required.
 
-- 执行者打开执行过程，当前轮收到 Claude Code 检查开始信号时，在原活动行查看等待时间。按工具独立跟踪，并行时显示最早仍在检查的操作用时，结束、工具完成或轮次结束时清除，重连按已保存事件恢复。无法识别的消息保留原始日志，不推测授权。
-- Claude Code 工具失败且返回可识别的自动拒绝通知时，正文显示引擎原因。在「工具与日志」展开带有自动拒绝标记的记录可回看完整输出，包括已有历史。工具失败不改变整轮结论。
-- 正式权限请求出现时，点顶部「处理授权」定位到消息栏上方的授权卡，核对后按现有选项决定。保持阅读位置和只读限制，不新增授权操作或更改默认策略。
+- When the executor opens the execution process and the current round receives a Claude Code check-start signal, view the wait time in the original activity row. Tracked independently per tool; during parallel operations, show the elapsed time of the earliest operation still checking; cleared on end, tool completion, or round end, and restored from saved events on reconnect. Unrecognized messages remain in the raw log without inferring authorization.
+- When a Claude Code tool fails and returns a recognizable auto-deny notification, the body shows the engine reason. Expanding records with an auto-deny marker in "Tools and logs" lets you review the full output, including existing history. Tool failure does not change the round's conclusion.
+- When a formal permission request appears, clicking "Handle authorization" at the top jumps to the authorization card above the message bar; review and decide with existing options. Keep the reading position and read-only restrictions; no new authorization actions or default policy changes are added.
 
-沿用现有事件存储，无需迁移，旧记录不补算等待时间或补写正文。信号缺失时可检查原始日志。[解析与并发测试](../../../tests/run-text.test.ts)覆盖分片、会话隔离与清除，[隔离浏览器测试](../../../tests/browser/approval-position.spec.ts)覆盖刷新、分条返回的拒绝原因、桌面和窄屏授权定位。已核对真实记录的格式，未在真实 Claude 会话中重新触发权限检查。
+The existing event store is reused with no migration; old records do not backfill wait times or body text. When signals are missing, check the raw log. [Parsing and concurrency tests](../../../tests/run-text.test.ts) cover chunking, session isolation, and clearing; [isolated browser tests](../../../tests/browser/approval-position.spec.ts) cover refresh, separately returned denial reasons, and desktop and narrow-width authorization positioning. The format of real records has been checked; permission checks were not re-triggered in a real Claude session.
 
-## 最终回复与续改
+## Final Reply and Follow-Ups
 
-已实施。引擎可能以正常结束信号返回策略拦截通知。OctoDay 在[共享轮次出口](../../../server/run/workflow.ts)检查本机引擎和 API 最终回复，无需配置。
+Implemented. An engine may return a policy-block notification with a normal end signal. OctoDay checks the final reply of local engines and APIs at the [shared round exit](../../../server/run/workflow.ts), with no configuration required.
 
-任务执行者在详情查看最终结果。识别到明确的整段策略通知时，该轮和 Agent 阶段记为失败，保留错误原文和文件核对。确认权限和任务范围后可重试当前阶段。测试解读仍按原规则单独记录错误。[识别规则](../../../shared/result-blocker.ts)要求同时有请求被拒与策略依据，仅覆盖短篇中英文通知，其他格式可能漏判。用户输入、工具日志不参与判断。
+Task executors view final results in details. When an explicit whole-paragraph policy notification is recognized, that round and the Agent stage are marked failed, preserving the original error text and file verification. The current stage can be retried after confirming permissions and task scope. Test interpretation still records errors separately under the original rules. The [recognition rule](../../../shared/result-blocker.ts) requires both a denied request and a policy basis and covers only short Chinese/English notifications; other formats may be missed. User input and tool logs do not participate in the judgement.
 
-继续修改时，[分支历史](../../../server/run/task-trail.ts)、[只读产出和交接摘要](../../../server/run/continuation-context.ts)跳过历史通知，保留用户目标和正常产出。历史成功记录不重写，以拦截通知结束的任务使用新会话，不能从被拦截轮次创建分支。执行权限、资料范围和原始事件不变，不清理引擎端数据。与[访问控制](../agent-resource-access/README.md)独立。
+When continuing to modify, the [branch history](../../../server/run/task-trail.ts) and [read-only outputs and handoff summary](../../../server/run/continuation-context.ts) skip historical notifications while preserving the user's goal and normal outputs. Historical success records are not rewritten; tasks ending with a block notification use a new session, and branches cannot be created from the blocked round. Execution permissions, resource scope, and raw events are unchanged, and engine-side data is not cleaned up. Independent of [access control](../agent-resource-access/README.md).
 
-[回归测试](../../../tests/policy-block.test.ts)覆盖中英文通知、引用反例、正常结束信号下的失败和重试、历史交接与按需读取。无需迁移。模拟执行器测试未覆盖各服务的全部真实返回格式。
+[Regression tests](../../../tests/policy-block.test.ts) cover Chinese/English notifications, quoted counterexamples, failure and retry under a normal end signal, historical handoff, and on-demand reading. No migration is needed. Simulated executor tests do not cover all real response formats of every service.
 
-### 失败重试的继续模式
+### Continue Mode for Failed Retries
 
-已实施。当前阶段最近一次尝试以失败、停止或中断结束，且记录了本机执行器会话、不是策略拦截、未设置阶段提示词覆盖时，重试弹窗除「重试」外还提供「继续」按钮，由用户选择重试方式。
+Implemented. When the most recent attempt of the current stage ended in failure, stop, or interruption, has a recorded local executor session, is not a policy block, and has no stage prompt override set, the retry dialog provides a "Continue" button in addition to "Retry", letting the user choose the retry method.
 
-- 「继续」复用该尝试的会话 ID 和已完成进度，使用 `task-resume` 模板补充上下文变化，与重试共用一个可选输入框。[执行观察](../execution-efficiency/README.md)中不支持本轮追加的引擎确认停止后，满足恢复条件会打开同一弹窗。新尝试记为 `contextMode: resume`，保留完整历史。
-- 「重试」按原有上下文和会话策略重新执行当前阶段。Agent 阶段的重试、交接重试和继续均可填写附加消息，包括厂商 API 重试与自定义提示词。测试命令阶段不提供输入框。
-- 留空沿用原流程。非空消息作为普通文本附在本次尝试的首次提示末尾，不展开指令，不修改目标、提示词或权限。排队前核对阶段、尝试和版本，开始尝试即消费，失败也不自动重发。关闭弹窗或提交成功后清空，提交失败保留草稿。历史输入可查，恢复原会话时引擎仍可能记得先前消息。
-- 原会话加载失败、刷新配置后切换执行器或阶段提示词覆盖时拒绝继续并提示错误，用户可改用重试。历史 API 执行器任务没有可恢复会话，不显示继续按钮。
-- 两种方式共用资料和提示词版本刷新选项、原有重试状态校验和审批权限；原会话无法恢复时本次尝试失败，不自动降级为重试。恢复标记 `nextRetryResume` 和单次消息 `nextRetryGuidance` 随现有任务 JSON 保存，无需迁移。
+- "Continue" reuses that attempt's session ID and completed progress, using the `task-resume` template to add context changes, and shares one optional input box with retry. After confirming stop in [execution observation](../execution-efficiency/README.md) for an engine that does not support current-round append, meeting recovery conditions opens the same dialog. The new attempt is recorded as `contextMode: resume`, retaining the complete history.
+- "Retry" re-executes the current stage under the original context and session policy. Agent-stage retry, handoff retry, and continue can all enter an additional message, including provider API retry and custom prompts. The test command stage does not provide an input box.
+- Leaving it empty follows the original flow. Non-empty messages are appended as ordinary text at the end of this attempt's first prompt, without expanding instructions or modifying the goal, prompt, or permissions. Stage, attempt, and version are checked before queueing; consumed when the attempt starts and not automatically resent on failure. Cleared when the dialog closes or submission succeeds; the draft is preserved on submission failure. Historical input can be reviewed, and the engine may still remember earlier messages when resuming the original session.
+- When the original session fails to load, the executor is switched after refreshing configuration, or a stage prompt override exists, continuing is rejected with an error, and the user can use retry instead. Historical API executor tasks have no resumable session and do not show the Continue button.
+- Both modes share resource and prompt version refresh options, original retry state validation, and approval permissions; if the original session cannot be recovered, this attempt fails and does not automatically fall back to retry. The resume flag `nextRetryResume` and one-time message `nextRetryGuidance` are saved with the existing task JSON, with no migration.
 
-验证见[执行错误与继续重试测试](../../../tests/cursor-execution.test.ts)和[重试弹窗浏览器测试](../../../tests/browser/retry-continue.spec.ts)，覆盖原会话恢复、上下文变化、按钮选择与窄屏布局。真实引擎在长会话和后端超时后的会话可恢复性仍需按引擎验证。
+Verification is in [execution error and continue retry tests](../../../tests/cursor-execution.test.ts) and [retry dialog browser tests](../../../tests/browser/retry-continue.spec.ts), covering original session recovery, context changes, button selection, and narrow layouts. Session recoverability of real engines after long sessions and backend timeouts still needs per-engine verification.
 
-[迭代协作](../iteration-collaboration/README.md)的关联任务可回查来源并由负责人发起续改。外部反馈不自动执行，原有权限和历史过滤继续适用。
+Related tasks in [iteration collaboration](../iteration-collaboration/README.md) can trace their source and be followed up by the assignee. External feedback is not executed automatically; original permissions and history filtering continue to apply.
 
-### 关联任务续改
+### Related Task Follow-Up
 
-[迭代协作](../iteration-collaboration/README.md)从请求详情带入反馈时显式传入来源和修订号。复用原续改对话框和权限检查，目标中的外部斜杠文字保持原文。执行器启动前，任务保存和关联处于同一事务。普通任务的续改规则不变。
+When [iteration collaboration](../iteration-collaboration/README.md) brings feedback in from request details, it explicitly passes the source and revision. Reuses the original follow-up dialog and permission checks; external slash text in the goal is kept verbatim. Before the executor starts, task saving and association are in the same transaction. Follow-up rules for ordinary tasks are unchanged.
 
-## 本轮目标与上下文筛选
+## Current-Round Goal and Context Filtering
 
-已实施。创建或续改时，在「任务上下文」核对目标、建议资料和实际发送的输入。比较方案时，备选内容中的“实现”不会单独触发开发提示。“已确认的问题”和“先确认再实施”按不同语义处理。自动提示仅供核对，不改变用户原文、阶段模式或审批。
+Implemented. When creating or following up, check the goal, recommended resources, and actually sent input in "Task context". When comparing plans, "implementation" in alternative content does not by itself trigger a development prompt. "Confirmed questions" and "confirm first, then implement" are handled with different semantics. Automatic hints are for review only and do not change the user's original text, stage mode, or approval.
 
-恢复本机会话时，[历史筛选](../../../server/run/task-trail.ts)在当前可见分支内优先选取用户约束、决定和最近目标，再按本轮对象、重试现场或问题编号关联度补充证据，按新到旧显示。没有配置自动验收不作为业务待办。恢复失败时新会话仍使用较大的历史预算和原交接逻辑。自定义提示词、分叉截止点、项目隔离和厂商共享规则不变。
+When resuming a local session, [history filtering](../../../server/run/task-trail.ts) prefers user constraints, decisions, and recent goals within the currently visible branch, then supplements evidence by relevance to this round's objects, retry scene, or question IDs, displayed newest to oldest. Missing automatic acceptance is not treated as a business backlog. When recovery fails, the new session still uses the larger history budget and original handoff logic. Custom prompts, branch cutoffs, project isolation, and provider sharing rules are unchanged.
 
-[任务焦点](../../../server/run/task-focus.ts)与[资料推荐](../../../server/run/resource-selection.ts)区分问题清单和处理方法。编号与详情引用需分别核实，缺失时说明。场景明确但没有配置条件的部分设计、组件和翻译经验不再仅靠反馈权重进入无关任务。显式条件仍优先，短续接和重试保留候选。推荐遗漏时仍能按[网页资料规则](../web-login/README.md)从索引读取已授权资料。[项目历史](../project-history/README.md)在普通任务中保留只读入口、安全限制和分页方式，历史复查目标附详细筛选说明。
+[Task focus](../../../server/run/task-focus.ts) and [resource recommendation](../../../server/run/resource-selection.ts) distinguish question lists from handling methods. IDs and detail references are verified separately, and gaps are stated. Partial design, component, and translation experience with a clear scenario but no configured conditions no longer enters unrelated tasks solely by feedback weight. Explicit conditions still take priority, and short continuations and retries retain candidates. When recommendations miss items, authorized resources can still be read from the index per the [web resource rules](../web-login/README.md). [Project history](../project-history/README.md) keeps its read-only entry, security restrictions, and paging method in ordinary tasks; the history review goal carries detailed filtering explanations.
 
-验证见[任务焦点](../../../tests/task-focus.test.ts)、[资料按需读取](../../../tests/task-quality.test.ts)和[经验与分叉](../../../tests/project-experiences.test.ts)。离线对照用同一批十条本机任务的实发输入和当时的继承状态，核对目标段、入口和推荐与历史读取的重合。回放不执行 Agent，不代表新一轮实际读取或验收结果。无需迁移，旧输入保持原样。
+Verification is in [task focus](../../../tests/task-focus.test.ts), [on-demand resource reading](../../../tests/task-quality.test.ts), and [experiences and branching](../../../tests/project-experiences.test.ts). Offline comparison uses the actually sent input and inherited state at the time for the same ten local tasks, checking the overlap of the goal segment, entry, recommendation, and historical reading. Replay does not execute the Agent and does not represent actual new-round reads or acceptance results. No migration is needed; old input remains as-is.
 
-### 逐层读取
+### Layered Reading
 
-本机默认直接任务在有目标并启用全部要素时，按[资料选择](../../../server/run/resource-selection.ts)延后无直接关联的普通文本、文件和网页，未命中的网页不因数量少就预取。明确选择、验收依据、关键资料、事实、显式同级指引、匹配约束及续改变更仍按原范围处理。按需项可在任务上下文查看，资料失效可能在实际请求时才发现。原有阶段限制和认证规则优先。
+For local default direct tasks with a goal and all resources enabled, [resource selection](../../../server/run/resource-selection.ts) defers ordinary text, files, and web pages without a direct relationship; unmatched web pages are not prefetched just because there are few. Explicit selections, acceptance evidence, critical resources, facts, explicit same-level references, matching constraints, and follow-up changes are still handled under the original scope. On-demand items can be viewed in task context, and invalid resources may only be discovered at actual request time. Original stage restrictions and authentication rules take priority.
 
-本轮默认索引使用[有序视图](../../development.md)，先列明确指定、再列目标匹配、最后列其余可见条目。Agent 缺少证据时按条目读取，长文按需翻页，已知入口可直达。顺序是建议，不强制读取。索引只给定位信息和读取协议，获取索引不会触发网页请求或计为正文读取。索引不可用时报告缺口，禁止绕过权限。自定义读取模板和旧版快照保留原协议；不迁移历史输入。覆盖[真实任务凭据](../../../tests/access-boundary.test.ts)、[未推荐资料](../../../tests/task-quality.test.ts)和[续改差异](../../../tests/runs.test.ts)。
+The current-round default index uses the [ordered view](../../development.md): explicitly specified items first, then goal-matched items, and finally the remaining visible entries. When the Agent lacks evidence, it reads by item, pages long text on demand, and can jump directly to known entries. The order is a recommendation, not mandatory reading. The index provides only locating information and the reading protocol; obtaining the index does not trigger web requests or count as body reading. When the index is unavailable, report the gap and do not bypass permissions. Custom reading templates and legacy snapshots keep the original protocol; historical input is not migrated. Covers [real task credentials](../../../tests/access-boundary.test.ts), [unrecommended resources](../../../tests/task-quality.test.ts), and [follow-up differences](../../../tests/runs.test.ts).

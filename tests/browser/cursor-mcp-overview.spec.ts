@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import type { Project } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('Cursor MCP 概览默认不扫描、排除归档，显示信任与独立服务状态，可筛选和原位授权', { timeout: 75_000 }, async t => {
+test('Cursor MCP overview does not scan by default, excludes archived projects, shows trust and per-service status, and supports filtering and in-place authorization', { timeout: 75_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor Demo', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
@@ -139,7 +139,7 @@ test('Cursor MCP 概览默认不扫描、排除归档，显示信任与独立服
   assert.equal(await enDialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true)
 })
 
-test('项目概览在链接目录按实际目录授权，并覆盖 390px 加载、空结果与授权未就绪', { timeout: 75_000 }, async t => {
+test('project overview authorizes linked directories by their real path and covers 390px loading, empty results, and authorization not ready', { timeout: 75_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor Demo', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',

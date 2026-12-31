@@ -7,15 +7,16 @@ import type { Iteration, Project, Resource } from '../../shared/contracts.ts'
 import type { WorkspaceSharing } from '../../shared/workspaces.ts'
 import { browserHarness } from '../support.ts'
 
-test('MCP 使用情况、调用记录和共享诊断在桌面与窄屏下显示稳定', { timeout: 45_000 }, async t => {
+test('MCP usage, call records, and sharing diagnostics display stably on desktop and narrow screens', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, {
     env: dir => ({ USERPROFILE: join(dir, 'user'), HOME: join(dir, 'user'), CLAUDE_CONFIG_DIR: join(dir, 'user', '.claude') }),
   })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '统计界面项目', directory: h.project })
-  const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '界面迭代' })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Usage page project', directory: h.project })
+  const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: 'Interface iteration' })
   const resource = await app.api<Resource>('/config/resources', 'POST', {
-    projectId: project.id, iterationId: iteration.id, name: '界面资料', category: '接口', kind: 'text',
-    value: '界面正文不得出现在调用列表', prompt: '', fetch: false, accountId: '',
+  // '接口' is the persisted resource category enum value.
+    projectId: project.id, iterationId: iteration.id, name: 'Interface resource', category: '接口', kind: 'text',
+    value: 'Interface body must not appear in the call list', prompt: '', fetch: false, accountId: '',
   })
   const route = `/workspaces/${project.id}`
   await app.api(route, 'PUT', { directory: h.project, iterationId: iteration.id })
@@ -37,22 +38,22 @@ test('MCP 使用情况、调用记录和共享诊断在桌面与窄屏下显示�
   await page.getByRole('tab', { name: '使用情况', exact: true }).click()
   await page.getByRole('heading', { name: '使用情况', exact: true }).waitFor()
   await page.getByText('调用次数').first().waitFor()
-  await page.getByText('统计界面项目').first().waitFor()
+  await page.getByText('Usage page project').first().waitFor()
   assert.ok(await page.getByRole('button', { name: '清空调用记录', exact: true }).isVisible())
   await page.getByRole('tab', { name: '调用记录', exact: true }).click()
   await page.locator('.workspace-call code').filter({ hasText: 'read_workspace_element' }).first().waitFor()
-  await page.locator('.workspace-call-project').filter({ hasText: '统计界面项目' }).first().waitFor()
-  assert.doesNotMatch(await page.locator('.mcp-guide').innerText(), /界面正文不得出现在调用列表/)
+  await page.locator('.workspace-call-project').filter({ hasText: 'Usage page project' }).first().waitFor()
+  assert.doesNotMatch(await page.locator('.mcp-guide').innerText(), /Interface body must not appear in the call list/)
   await page.locator('.workspace-call > summary').first().click()
   await page.getByText('返回正文').first().waitFor()
   await page.setViewportSize({ width: 390, height: 820 })
   assert.ok(await page.locator('.mcp-guide').evaluate(el => el.scrollWidth <= el.clientWidth + 1))
   await page.setViewportSize({ width: 1280, height: 900 })
-  await page.locator('.workspace-call-details a').filter({ hasText: '界面资料' }).click()
+  await page.locator('.workspace-call-details a').filter({ hasText: 'Interface resource' }).click()
   await page.waitForURL(url => url.hash.includes(`/projects/${project.id}/iterations/${iteration.id}?section=elements&resource=${resource.id}`))
   const editor = page.getByRole('dialog', { name: '编辑要素', exact: true })
   await editor.waitFor()
-  assert.match(await editor.getByLabel('文本', { exact: true }).inputValue(), /界面正文不得出现在调用列表/)
+  assert.match(await editor.getByLabel('文本', { exact: true }).inputValue(), /Interface body must not appear in the call list/)
   await editor.getByRole('button', { name: /关闭/ }).click()
 
   const owner = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })

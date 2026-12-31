@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import type { Iteration, Project, Resource, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('协作知识摘要、重复来源提示、双协作者隔离与外部来源边界', { timeout: 45_000 }, async t => {
+test('Collaboration knowledge summary, duplicate-source warning, isolation between two collaborators, and external source boundaries', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '协作知识项目', directory: h.project })
@@ -28,6 +28,7 @@ test('协作知识摘要、重复来源提示、双协作者隔离与外部来�
   const inviteA = (await action('invite')).link
   const inviteB = (await action('invite')).link
 
+  // Guest and owner pages run under zh-CN; selectors and expected strings follow the localized Chinese UI, and Chinese fixture values are persisted user content.
   async function submit(invite: string, name: string, title: string, description: string) {
     const context = await browser.newContext({ locale: 'zh-CN', ignoreHTTPSErrors: true, viewport: { width: 390, height: 820 } })
     const page = await context.newPage()
@@ -99,7 +100,7 @@ test('协作知识摘要、重复来源提示、双协作者隔离与外部来�
   assert.equal((await app.api<Run>(`/runs/${taskId}`)).status, 'succeeded')
 })
 
-test('协作查看原要素打开迭代要素编辑，移除最后重复项后可继续并可恢复草稿', { timeout: 40_000 }, async t => {
+test('Viewing the original resource from collaboration opens the iteration resource editor; removing the last duplicate allows continuing and restores the draft', { timeout: 40_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const project = await app.api<Project>('/config/projects', 'POST', { name: '定位项目', directory: h.project })
   const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '定位迭代' })

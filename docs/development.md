@@ -1,180 +1,180 @@
-中文 | [English](development.en.md)
+[简体中文](development.zh-CN.md) | English
 
-# 开发与 HTTP 接口
+# Development & HTTP API
 
-安装和启动步骤见[快速上手](../README.md)，环境变量和数据路径见[运行与配置](configuration.md)。
+For installation and startup steps, see [Quick Start](../README.md#quick-start). For environment variables and data paths, see [Configuration & Runtime](configuration.md).
 
-## 本机调用方
+## Local clients
 
-通过 `POST /api/session` (`{"code":"…"}`) 换取 HttpOnly 会话 Cookie，GET 检查会话。验收脚本从环境变量 `OCTODAY_PAIR_CODE` 读取一次性配对码。未认证返回 HTTP 401。
+Exchange a one-time pairing code for an HttpOnly session cookie via `POST /api/session` (`{"code":"…"}`); use GET to check the session. Release scripts read the one-time pairing code from the `OCTODAY_PAIR_CODE` environment variable. Unauthenticated requests receive HTTP 401.
 
-前台交互通过 `POST /api/session` 发送 `{"activity":true}`，滑动续期 12 小时。GET 不续期。配对和有效 GET 返回的 `proof` 仅保留在页面内存。空闲过期后的 12 小时内，用户确认时提交 `{"confirm":"<proof>"}` 和原 Cookie，成功后两者轮换。仅对分发前返回 401 且带 `X-Octoday-Session`（`confirm` 或 `pair`）的请求在恢复后重试一次。SSE 收到 `session-expired` 后复核会话，恢复时用 `after` 续接任务进度。
+Foreground activity posts `{"activity":true}` to `/api/session` to renew access for 12 hours on a sliding basis. GET does not renew access. Keep the `proof` returned by pairing and authenticated GET in page memory only. For 12 hours after idle expiry, user confirmation posts `{"confirm":"<proof>"}` with the original cookie. Success rotates both. Retry once after recovery only for pre-dispatch 401 responses marked with `X-Octoday-Session` (`confirm` or `pair`). On the SSE event `session-expired`, check the session and resume task progress with `after` after recovery.
 
-仅本机任务进程获得 `OCTODAY_CONTEXT_TOKEN`，使用 `Authorization: Bearer <token>` 读取本次尝试的 `GET /api/runs/:id/context[/:entry]?stage=N` 和以下[项目历史](features/project-history/README.md)投影。MCP 独立认证。禁止在 URL 中传递凭证。
+Only local task processes receive `OCTODAY_CONTEXT_TOKEN` and use `Authorization: Bearer <token>` to read `GET /api/runs/:id/context[/:entry]?stage=N` and the following [project history](features/project-history/README.md) projections during the current attempt. MCP authentication is independent. Never place credentials in URLs.
 
-任务资料索引 `GET /api/runs/:id/context?stage=N` 默认返回原数组。追加 `&view=guide` 返回 `instructions`、按明确指定和目标匹配排序的 `items` 及启用时的 `history`。条目 `path` 是带阶段的同源相对路径，沿用本轮认证 GET。读取长文按 sections 或 nextPage 追加 page，详情引用仍用编码后的条目 ID。两种索引共用阶段过滤，不获取网页正文。
+The task context index `GET /api/runs/:id/context?stage=N` returns the original array by default. Adding `&view=guide` returns `instructions`, `items` sorted by explicit selection and goal match, and `history` when enabled. An entry's `path` is a same-origin relative path with the stage, using the current attempt's authenticated GET. Reading long text appends `page` by `sections` or `nextPage`; detail references still use the encoded entry ID. Both indexes share stage filtering and do not fetch web page bodies.
 
-当前任务 `/api/runs/:id/` 下增加五个 GET（均须 `?stage=N`，从 0 开始）：`project-runs`、`project-runs/:targetId`、`project-runs/:targetId/events`、`instructions`、`instructions/:instructionId`。厂商工具依次为 `list_project_runs`、`read_project_run`、`read_project_run_events`、`list_instructions`、`read_instruction`，目标参数为 `id`，不分发令牌。
+Five GET paths under the current task's `/api/runs/:id/` require zero-based `?stage=N`: `project-runs`, `project-runs/:targetId`, `project-runs/:targetId/events`, `instructions`, `instructions/:instructionId`. Provider tools are `list_project_runs`, `read_project_run`, `read_project_run_events`, `list_instructions`, `read_instruction` respectively. Pass the target as `id`; providers receive no token.
 
-列表按 `nextCursor` 续传 `cursor`，`limit` 默认 20、最多 50。任务按标题或 ID 的 `query`、`status`、`archived`、`executor`、`iterationId`、更新时间 `from/to` 筛选。事件按 `stageIndex/attempt/kinds` 筛选，`limit` 默认 100、最多 200，固定首次 `through`，有 `hasMore` 时将 `nextAfter` 传给 `after`（即使本页为空）。HTTP 多值使用逗号分隔，工具使用数组。`kinds=audit` 查历史访问审计。长正文按 `nextOffset` 续传 `offset`，拼接 `fragment` 后解析 JSON。`access=summary` 或 `disclosure=filtered` 表示证据受限。当 `access=summary` 时响应额外返回 `limitation` 与白名单字段 `restrictionReasons`（数组，取值：`history_summary_only`、`api_history_disabled`、`project_unavailable`、`local_experience_context`、`guide_restricted`、`no_stage`、`resource_missing`、`resource_removed_from_stage`、`authentication_required`、`stage_unselected`、`sharing_excluded`）；保守口径下任一来源受限即整项保留自由正文为摘要，只返回原因码不返回受限正文。任务与尝试存在 `hasError: true` 时附带白名单 `errorCategory`（`stopped`、`timeout`、`auth_failed`、`permission_denied`、`process_start_failed`、`session_error`、`executor_failed`），不回显错误原文。授权关闭返回 403，越界及不存在均为 404。
+Pass `nextCursor` as `cursor` (default `limit` 20, maximum 50). Filter runs by title or ID via `query`, `status`, `archived`, `executor`, `iterationId` and update dates `from/to`. Filter events by `stageIndex/attempt/kinds` (default 100, maximum 200). Keep the initial `through` and pass `nextAfter` as `after` while `hasMore`, even on empty pages. Use comma-separated values over HTTP and arrays in tools. Request `kinds=audit` for history access audits. For long records pass `nextOffset` as `offset`, concatenate `fragment` values and parse JSON. `access=summary` or `disclosure=filtered` signals limited evidence. When `access=summary`, responses also include `limitation` and an allowlisted `restrictionReasons` array (`history_summary_only`, `api_history_disabled`, `project_unavailable`, `local_experience_context`, `guide_restricted`, `no_stage`, `resource_missing`, `resource_removed_from_stage`, `authentication_required`, `stage_unselected`, `sharing_excluded`); under the conservative policy, if any source is restricted the whole item keeps only free text as a summary and returns reason codes without restricted body content. Runs or attempts with `hasError: true` carry an allowlisted `errorCategory` (`stopped`, `timeout`, `auth_failed`, `permission_denied`, `process_start_failed`, `session_error`, `executor_failed`) rather than raw error text. Disabled access returns 403; missing and out-of-scope targets both return 404.
 
-## 代码入口
+## Code Entry Points
 
-| 目录 | 内容 |
+| Directory | Contents |
 | --- | --- |
-| `src/` | React、TypeScript 与 Vite 单页应用，使用 URL hash 路由 |
-| `server/` | Node.js HTTP 服务，提供页面、JSON API、SSE 与 MCP，负责执行编排和 SQLite 持久化 |
-| `shared/` | 前后端共用的类型、Zod 校验和业务规则 |
-| `tests/` | 纯逻辑测试、接口与工作流集成测试、浏览器端到端测试 |
+| `src/` | React, TypeScript, and Vite single-page app using URL hash routing |
+| `server/` | Node.js HTTP server providing pages, JSON APIs, SSE, and MCP, plus execution orchestration and SQLite persistence |
+| `shared/` | Types, Zod schemas, and business rules shared between frontend and backend |
+| `tests/` | Pure-logic tests, API & workflow integration tests, and browser end-to-end tests |
 
-按功能定位代码、了解关键业务规则和帮助文档更新要求，见[项目开发指引](../AGENTS.md)。
+For locating code by feature, key business rules, and help documentation update requirements, see [Project Guidelines](../AGENTS.md).
 
-## 开发与验证
+## Development & Verification
 
-开发模式下，Vite 提供前端热更新。修改 `server/` 或 `shared/` 中的 TypeScript 后，开发服务会等执行中和排队的任务及写入结束，再自动重启并重新加载浏览器页面。
+In development mode, Vite provides frontend HMR. After TypeScript files in `server/` or `shared/` change, the dev server waits for active and queued tasks and pending writes to finish before automatically restarting and reloading the browser page.
 
-| 命令 | 用途 |
+| Command | Purpose |
 | --- | --- |
-| `pnpm build` | TypeScript 类型检查和 Vite 构建 |
-| `pnpm style:check` | 检查硬编码颜色、未使用 CSS 变量及非标准字号/圆角/z-index 是否超出[样式基线](style-baseline.md) |
-| `node --test tests/run-summary.test.ts tests/run-text.test.ts tests/plan-summary.test.ts` | 运行纯逻辑测试示例 |
-| `pnpm test` | 运行接口与工作流回归，使用模拟 CLI 覆盖握手、认证、会话配置和交互 |
-| `pnpm test:browser` | 使用 Playwright 和本机浏览器验证界面流程（正式串行验收入口，原行为不变） |
-| `pnpm test:browser:serial` | 正式结构化串行验收入口：生成 runDir/manifest/报告/耗时；出现跳过、待办、取消、超时或失败即非零且不标记合格基线 |
-| `pnpm test:browser:parallel` | 两片分片尝试入口（未采纳为默认，稳定性观察中）；需显式 `--baseline "<green serial runDir>"`，缺失或基线不合格直接失败；耗时仅用于调度 |
-| `pnpm test:browser:parallel:diagnostic` | 两片诊断运行（无基线亦标记非等价）；`--diagnostic` 可带基线做对照但结论仅诊断 |
-| `pnpm test:browser:concurrency` / `test:browser:shard` / `test:browser:verify` | 受控并发仅诊断入口、分片尝试入口、独立报告校验 CLI（`--run <dir> [--baseline <dir>]`） |
+| `pnpm build` | TypeScript type checking and Vite build |
+| `pnpm style:check` | Check hardcoded colors, unused CSS variables, and non-standard font sizes/radii/z-index against the [style baseline](style-baseline.md) |
+| `node --test tests/run-summary.test.ts tests/run-text.test.ts tests/plan-summary.test.ts` | Example pure-logic tests |
+| `pnpm test` | Run API and workflow regression using mock CLIs to cover handshakes, auth, session config, and interactions |
+| `pnpm test:browser` | Verify UI workflows with Playwright and a local browser (formal serial acceptance entry; behavior unchanged) |
+| `pnpm test:browser:serial` | Formal structured serial acceptance entry: generates runDir/manifest/report/timing; any skip, todo, cancel, timeout, or failure exits non-zero and does not mark a qualified baseline |
+| `pnpm test:browser:parallel` | Two-shard attempt entry (not adopted as default, under stability observation); requires an explicit `--baseline "<green serial runDir>"`, and fails immediately if missing or unqualified; timing is used for scheduling only |
+| `pnpm test:browser:parallel:diagnostic` | Two-shard diagnostic run (marked non-equivalent even without a baseline); `--diagnostic` may take a baseline for comparison, but the conclusion is diagnostic only |
+| `pnpm test:browser:concurrency` / `test:browser:shard` / `test:browser:verify` | Controlled concurrency diagnostic-only entry, shard attempt entry, and standalone report verification CLI (`--run <dir> [--baseline <dir>]`) |
 
-T01 已阶段性结项：正式验收使用串行 `pnpm test:browser` / `pnpm test:browser:serial`。结构化正式串行将跳过、待办、取消、超时或失败判为不合格（非零退出、manifest 非合格基线、终端结论一致）；诊断模式保留警告但不宣称正式通过；独立校验器要求当前运行与基线均为正式资格，诊断/并发运行不能经 `--formal` 升级为等价，诊断对照只保留差异明细。两片并行在正式交替对照中仅 1/3 通过，未采纳为默认，后续仅在批量回归耗时成为瓶颈时重新评估稳定性。详见 [T01 正式验收](../verification/t01/formal-acceptance.md)、[独立复核](../verification/t01/independent-final-review.md) 与 [系统清单](system-optimization/README.md#browser-regression)。
+T01 has concluded its phase: formal acceptance uses serial `pnpm test:browser` / `pnpm test:browser:serial`. Structured formal serial runs treat skips, todos, cancellations, timeouts, or failures as unqualified (non-zero exit, unqualified manifest baseline, consistent terminal conclusion); diagnostic mode keeps warnings but does not claim a formal pass; the standalone verifier requires both the current run and the baseline to be formally qualified, and diagnostic/concurrent runs cannot be upgraded to equivalent via `--formal`; diagnostic comparisons keep only difference details. Two-shard parallelism passed only 1/3 of formal alternating comparisons and is not adopted as the default; stability will be re-evaluated only when batch regression time becomes a bottleneck. See [T01 formal acceptance](../verification/t01/formal-acceptance.md), [independent review](../verification/t01/independent-final-review.md), and the [system backlog](system-optimization/README.md#browser-regression).
 
-按[项目指引](../AGENTS.md#开发与验证)隔离端口、数据目录和偏好文件后，Agent 可自行运行两条集成测试命令，并管理和清理自己创建的临时服务。不得影响现有服务和数据。
+After isolating ports, data directories, and preferences files as described in [Project Guidelines](../AGENTS.md#development-and-verification), an agent may run both integration test commands and manage and clean up temporary services it created. Do not affect existing services or data.
 
-临时测试服务默认静默通知：`tests/support.ts` 为每个子进程显式设置 `OCTODAY_TEST_NOTIFICATIONS`（未设置时生产服务保持原行为）。`silent` 仅保留任务事件、未读、铃铛列表、SSE 与协作待处理刷新；`record` 用模拟桌面记录器验证完整投递逻辑并写入 `OCTODAY_TEST_NOTIFICATIONS_LOG`；`real` 带 `[OctoDay TEST]` 标识，仅用于人工真机验证。非法值启动失败，不根据端口或目录名称猜测环境。详见[测试辅助函数](../tests/support.ts)与[通知测试](../tests/task-notifications.test.ts)。
+Temporary test services are silent by default: `tests/support.ts` explicitly sets `OCTODAY_TEST_NOTIFICATIONS` for each child process (production services keep the original behavior when it is unset). `silent` keeps only task events, unread state, the bell list, SSE, and collaboration-pending refreshes; `record` validates the full delivery logic with a mock desktop recorder and writes `OCTODAY_TEST_NOTIFICATIONS_LOG`; `real` carries the `[OctoDay TEST]` marker and is only for manual verification on a real machine. Invalid values fail at startup, and the environment is not guessed from the port or directory name. See [test helpers](../tests/support.ts) and [notification tests](../tests/task-notifications.test.ts).
 
-CI 在 Windows、macOS 和 Ubuntu 上执行构建与后端回归。[测试辅助函数](../tests/support.ts) · [CI 配置](../.github/workflows/engine-matrix.yml)
+CI runs build and backend regression tests on Windows, macOS, and Ubuntu. [Test Helpers](../tests/support.ts) · [CI Workflow](../.github/workflows/engine-matrix.yml)
 
-### 真实执行器发布回归
+### Real Executor Release Regression
 
-在已启动并加载待验收代码的 OctoDay 服务上运行。检查 Codex 和 Cursor 的连接及认证状态；厂商 API 不能作为任务执行器，不参与这项回归。
+Run against an OctoDay service that is already running and loaded with the code under acceptance. Check the connection and authentication status of Codex and Cursor; provider APIs cannot act as task executors and do not participate in this regression.
 
 ```sh
 node scripts/release-smoke.ts
 node scripts/release-smoke.ts --execute
 ```
 
-`--execute` 会创建独立的合成项目和临时流水线模板，验证新建和待开始任务的启动检查、资料读取、阶段放行时的补充消息、SSE 断点续读、测试退出码及验证证据。本机执行器使用原会话续改。脚本只提交合成资料。成功的合成项目会归档，失败的项目保留以便从任务详情定位，临时模板会在运行结束后删除。可用 `--port`、`--codex` 和 `--cursor` 指定非默认实例或引擎配置 ID。
+`--execute` creates an isolated synthetic project and temporary pipeline template to verify launch checks for new and pending tasks, resource reads, supplement messages at stage release, SSE resume from a breakpoint, test exit codes, and verification evidence. Local executors continue the original session. The script submits only synthetic materials. Successful synthetic projects are archived; failed projects are kept for investigation from task details; temporary templates are deleted after the run. Use `--port`, `--codex`, and `--cursor` to specify a non-default instance or engine configuration ID.
 
-服务重启中的恢复是单独的验收场景。需要由操作人使用隔离测试项目，在任务运行且有排队补充时重启服务，回到任务详情确认现场、未发送的补充和未确认送达的记录，再尝试续接或交接。发布检查脚本连接现有进程，不触发重启。
+Recovery during service restart is a separate acceptance scenario. The operator must use an isolated test project, restart the service while a task is running with queued supplements, return to task details to confirm the scene, unsent supplements, and records with unconfirmed delivery, then try continuing or handing off. The release-check script connects to an existing process and does not trigger restarts.
 
-### 发布基线与现场验收
+### Release Baseline and On-Site Acceptance
 
-使用同一台机器、同一个已完成的长任务 ID 和同一个大型工作区复跑以下步骤。记录版本、样本数和脚本输出，便于和前一版比较。
+Repeat the following steps on the same machine with the same completed long task ID and the same large workspace. Record the version, sample count, and script output so results can be compared with the previous version.
 
-1. 用户启动待发布服务后，运行上面的真实执行器回归脚本。
-2. 运行基线脚本。将示例里的任务 ID 和目录替换为真实样本。
+1. After the user starts the service under release, run the real executor regression script above.
+2. Run the baseline script. Replace the task ID and directory in the example with real samples.
 
 ```sh
 node scripts/release-baseline.ts --run TASK_ID --workspace "/path/to/workspace" --samples 3 --browser
 ```
 
-`--run` 对服务所用数据库作只读查询，记录历史事件量、详情摘要体积、概览回放条数和当前轮事件量。`--browser` 需要服务已加载按需读取接口，会用独立 Chromium 页面测量从导航开始到「变更与验证」可见的耗时。`--workspace` 只读工作区，记录建立快照、复用快照核对所花的时间和期间的变更数。工作区扫描期间有改动时，先记录变更数，性能对比使用稳定工作区的结果。
+`--run` performs read-only queries against the service database, recording historical event volume, detail summary size, overview replay entry count, and current-turn event volume. `--browser` requires the service to have loaded the on-demand read endpoints and uses an isolated Chromium page to measure time from navigation until **Changes & Verification** is visible. `--workspace` reads the workspace read-only and records time spent creating a snapshot, verifying a reused snapshot, and the change count during the period. If changes occur during the workspace scan, record the change count first; performance comparisons use results from a stable workspace.
 
-每次运行都会用临时数据库测量备份和恢复，其中包含合成任务历史及加密凭据样本。输出包含每项的中位数、最大值、样本数和样本规模。仅运行恢复基线时可直接执行 `node scripts/release-baseline.ts`。
+Each run measures backup and restore with a temporary database containing synthetic task history and encrypted credential samples. Output includes the median, maximum, sample count, and sample size for each item. To run only the restore baseline, run `node scripts/release-baseline.ts` directly.
 
-3. 在隔离项目发起一条只读长任务，执行中提交一条「下一轮处理」消息，确认它仍在队列。由操作人重启服务，再打开同一任务，核对中断阶段、已保存的文件和测试证据、未发送的补充。若有「结果待确认」的消息，先回看原会话。继续原会话或用交接开启新会话后，确认保留的补充可手动加入目标。
-4. 在「存储 → 存储管理」对隔离数据执行一次「创建备份」和「准备恢复副本」。核对新目录、项目和任务数量，使用恢复副本的偏好文件启动时检查项目、历史及模板。保留原数据目录，以便恢复演练结束后切回。
+3. Start a long read-only task in an isolated project, submit a **Process in next turn** message while it is running, and confirm it is still queued. The operator restarts the service, then opens the same task and checks the interrupted stage, saved files and test evidence, and unsent supplements. If a message has a pending result confirmation, review the original session first. After continuing the original session or starting a new session with a handoff, confirm the retained supplement can be manually added to the goal.
+4. In **Storage → Storage Management**, run **Create backup** and **Prepare restore copy** once on the isolated data. Check the new directory, project count and task count, and start with the restore copy's preferences file to check projects, history, and templates. Keep the original data directory so you can switch back after the recovery drill.
 
-首次记录以结果为基线。后续若首开、核对或恢复耗时变慢，先用相同任务、文件范围和样本规模复测，再定位具体环节。
+Use the first recorded results as the baseline. If first-open, verification, or restore time later becomes slower, re-test with the same task, file scope, and sample size before locating the specific step.
 
-## HTTP 接口
+## HTTP API
 
-界面通过同源 `/api` 调用本机服务。下表列出常用路由，完整处理逻辑和请求校验见[服务端路由](../server/http/api.ts)及[共享校验规则](../shared/schemas.ts)。
+The UI calls the local server via same-origin `/api`. Common routes are listed below; for complete handlers and request validation, see [Server Routes](../server/http/api.ts) and [Shared Validation Schemas](../shared/schemas.ts).
 
-| 方法与路径 | 用途 |
+| Method & Path | Purpose |
 | --- | --- |
-| `GET /api/ping`、`GET /api/catalog` | 检查服务，或读取项目、迭代、要素、执行器与模板等目录数据，包含本机技能和扫描源状态 |
-| `GET /api/skills?projectId=…`、`POST /api/skills/refresh` | 扫描项目和用户级技能及手动登记目录，返回技能与扫描源状态；刷新会清空解析缓存后重新扫描 |
-| `PUT /api/skills/:id`、`GET /api/skills/:id/content`、`POST /api/skills/:id/open`、`GET/POST /api/skills/sources`、`PUT/DELETE /api/skills/sources/:id` | 启停单个技能；按需读取技能文件全文供管理页预览；用本机系统默认应用打开技能文件；读取或登记手动扫描目录（绝对路径，可选关联项目），停用、启用或移除手动目录并立即返回最新扫描结果 |
-| `GET /api/directories?path=&files=1` | 浏览目录，可包含文件 |
-| `POST /api/config/accounts`、`PUT /api/config/accounts/:id` | 表单登录使用 `type=form`、`credentialSource=saved`、`username` 和 `webLogin`（target 必填，login、submit、marker 可省略或留空自动识别）。首次或更改绑定时传入 password，仅写。绑定 URL 要素的 value 必须等于 target。`webLogin.detailPath` 可选，如 `/items/`。本机浏览器登录使用 `type=browser` 与同样的 `webLogin`，另可带受限声明式 `webLogin.rules`（`usernameField`、`passwordField`、`submitText`、`contentSelector`）；默认生产实例拒绝并返回 `web_login_disabled`，显式合成准入的隔离测试实例仅接受 `.test` 主机。活动尝试的资料入口接受正文中返回的 `resource:<id>:detail:<ref>`。响应 `access` 记录方式、来源、抓取时间和分页，系统事件 `resource_access` 记录登录尝试和读取结果。`basis` 为 `explicit`、`matched` 或 `on-demand`，仅说明资料选择依据。新请求的 `cacheMiss` 为 `empty`、`expired`、`changed` 或 `policy`，成功响应的 `storage` 表示是否允许复用。旧事件可缺省这些字段。 |
-| `GET /api/web-login/capability` | 返回本机浏览器登录准入状态（默认 `mode=off`）、Windows Chrome/Edge 发现路径与可用性、缺失提示及人工验证等待上限。不返回任何测试策略例外。 |
-| `POST /api/accounts/:id/test-login` | 对已保存的本机浏览器账户显式测试登录。仅合成准入环境可用，使用独立临时浏览器上下文并在结束后销毁会话；不授权任务、不返回正文或凭据，成功返回 `{ ok, elapsedMs, target }`，失败返回编码错误（如 `web_login_auth`、`web_login_verification_timeout`）。 |
-| `GET /api/web-login/verifications`、`POST /api/web-login/verifications/:id/(continue|cancel)` | 管理会话可列出当前等待人工验证的浏览器会话（仅状态、来源、目标路径、过期时间与要素/账户标识，不含凭据或画面），并请求继续或取消。超时、取消、撤权、改绑、阶段结束或服务退出后记录移除且上下文销毁。 |
-| `GET /api/runs/:id/context/...` | 任务时间线在人工验证期间追加 `web_login_verification` 系统事件（`waiting`、`resumed`、`cancelled`、`timeout`、`failed`），不记录正文、凭据或验证输入；浏览器资源读取请求在验证等待期间可延长至等待上限加缓冲，超过上限、资源变更或取消即失败且不交付旧结果。 |
-| `POST /api/config/:kind`、`PUT/DELETE /api/config/:kind/:id` | 新建、编辑或删除项目、迭代、要素、账户、引擎、模板等配置 |
-| `POST /api/resource-health/:id` | 按已保存配置检查本地路径或试读启用正文读取的网页，只返回 `available`；失败时附带安全错误详情。浏览器账户使用独立临时会话，人工验证可等待至配置上限并在超时/取消时销毁。归档和仅链接资料不可试读 |
-| `PUT /api/task-quality/strategy` | 传入 `projectId`、`mode`（`adaptive` 或 `baseline`）和当前 `revision`，切换整个项目的学习排序。修订号冲突返回 409 |
-| `GET /api/task-quality?projectId=…&iterationId=…` | 最近 100 条已结束记录的质量与离线回放统计。`strategy` 包含项目设置、趋势、分组和实际排序对比；`reuse` 给出重复补充、仅目标完成、关联资料复用、送达未通过、纠正复验、准备成本与维护成本未知项，并标明分子、分母、来源和未知数；`repeatedSupplement` 按任务链首次实际执行开始时（根任务首次尝试）的经验修订历史计算，仅使用该首次尝试的知识送达快照；重试或续改送达不追溯，缺少实际启动时间的旧记录计入未知（`task_execution_start_not_recorded`），送达但无明确验收失败证据保守归为已知遗漏。含 `basis`、分类计数、控制消息排除、相似候选与可靠匹配、历史不足未知。可省略迭代 ID，`observed` 为有发送、继承或成功查阅记录的要素 ID |
-| `PATCH /api/config/projects/:id`、`PATCH /api/config/iterations/:id` | 更新项目或迭代的归档等状态 |
-| `DELETE /api/config/projects/:id` | 永久删除已归档项目及其关联数据。JSON 请求传入准确的 `name` 和当前 `archivedAt` 用于确认 |
-| `GET /api/config/plan-items`、`GET /api/config/plan-day-marks` | 读取计划项和日期标记 |
-| `PUT /api/workspaces/:id/automatic` | enabled 控制项目接入；仅显式传 enabled、install 均为 true 时合并用户级配置。pending 表示待安装，issue 表示异常。 |
-| `GET/PUT /api/workspaces/:id`、`POST/DELETE /api/workspaces/:id/connection` | 读取或保存共享设置，生成或撤销手动 MCP 连接；读取含 `diagnostics` 本机检查结果，`POST /api/workspaces/:id/check` 可重新检查，外部客户端始终标记未验证 |
-| `GET /api/engines/:id/health?projectId=…` | 检查本机引擎连接，`projectId` 可选 |
-| `GET /api/workspace-usage`、`PUT /api/workspace-usage`、`POST /api/workspace-usage/clear` | 本机 MCP 使用统计（`range=today|7d|30d`，可选 `projectId`）、记录设置（默认开启、默认保留 30 天）和二次确认清空；只统计普通工具调用，钩子与鉴权失败分开 |
-| `GET /api/knowledge-suggestions`、`GET /api/runs/:id/knowledge-suggestions`、`POST /api/knowledge-suggestions/action` | 本机计算重复补充/同类要求复用建议，返回内容类型、适用范围、来源/当前/目标迭代、生命周期与已有知识修订。动作区分保存项目、保存至迭代、复制到当前/其他迭代（需 `scopeConfirmed`）、更新已有（需 `expectedRevision` 等预期版本字段）、仅本次、忽略；更新已有仅允许相同适用范围和知识类别（业务事实与 active 知识隔离），不兼容返回结构化 `knowledge_update_incompatible` 且原知识保持不变，可另存为对应范围的新知识，业务事实仍待确认；版本冲突返回结构化 `knowledge_version_conflict` 和最新内容参数；不调用外部模型，不保存正文副本 |
-| `GET /api/knowledge-maintenance`、`POST /api/knowledge-maintenance/ignore` | 按影响排序的本地资源/记忆/资料维护建议及忽略决策，支持 `limit`（默认 40、上限 100）和 `offset` 分页并返回 `total`、`hasMore`、`nextOffset`；范围统一项目通用/当前迭代，分组聚合高度相似或冲突记忆并保留成员数、证据摘要和全部成员 ID；忽略指纹包含证据快照，证据变化才重新出现 |
-| `GET /api/workspace-calls` | 本机 MCP 调用记录分页，支持 `projectId`、`directory`、`tool`、`outcome`、`source`、`callType`、`from`、`to`、`cursor` 与 `limit`（最多 100）；不返回搜索原文、正文、凭据或原始错误 |
-| `GET /api/engines/:id/mcp` | 读取当前数据目录下该引擎的最近检查记录。匹配引擎配置、实际 CLI、身份环境、项目和实际目录，不启动 MCP 查询。服务重启后清空。 |
-| `POST /api/engines/:id/mcp` | 按引擎能力查询，目前接入 Cursor、Codex 和 Claude Code。提交 `{ projectId }`，空字符串表示工作台目录。项目传 `checkTrust: true` 时另做无授权的目录检查。返回 `servers`、`checkedAt`、`scope` 及可选的 `trust`（独立状态、时间、证据或错误）。`failed` 或 `incomplete` 时不能推断缺失服务未配置。仅对 `authorization: automatic` 的待授权服务提交 `login: { server, directory, scope }`；`directory` 必须是最近检查返回的实际目录（链接路径、大小写差异按实际目录核对），旧版 Cursor 请求可省略 scope，Codex 授权必须携带最近返回的 scope。目录、项目、引擎配置或身份环境变化后旧 scope 返回 409。服务端复核范围、重新列举、授权后复查。断开请求取消检查。 |
-| Claude Code MCP | 默认仅运行 CLI 检查。`claude.cli` 和 `claude.acp` 分别标记检查进度与降级原因。`trust.state` 与 `trust.approvalPending` 独立。单目录确认后可带最近的 `scope` 作为 `compareScope`，服务端复核范围并重查 CLI。未信任、待批准、检查不完整或适配器版本未验证时不建会话。核对成功后 `servers` 包含两侧并集，`status` 默认来自 CLI，`acpOnly` 表示仅 ACP 列出，`acpStatus` 和 `tools` 来自临时会话。只支持通过原生 `/mcp` 手动登录。 |
-| Codex MCP 返回字段 | `inventory` 区分 thread、global、unknown 和 unsupported。`trust.projectConfig` 区分 loaded、skipped 和 unknown。服务的 `auth`、`tools` 和 `status` 分别表示认证、可见工具数量和运行状态。`listError` 表示查询出错，`loginIssue` 标记授权或重载异常。临时连接完成 OAuth 后重新建立探测线程，其他同一配置环境下的同名服务可能标为 `recheck`。不向页面返回授权链接、工具内容或原始协议错误。 |
-| `GET/POST /api/model-apis`、`PUT/DELETE /api/model-apis/:id` | 管理厂商 API 配置 |
-| `POST /api/model-apis/:id/health` | 检查厂商 API Key 和模型 |
-| `GET/PUT /api/preferences`、`GET/PUT/POST /api/prompt-optimizer` | 读取或更新偏好，管理提示词优化和生成优化稿 |
-| `GET /api/todos`、`POST /api/todos` | 读取本仓库 docs 待办清单和活动数据目录 `todos.json` 中的手工待办，或新增一条手工待办（标题 1–200 字符）。独立页面入口为 `GET /todos`，需要有效管理会话 |
-| `PATCH /api/todos/:id`、`DELETE /api/todos/:id` | 修改手工待办标题或删除手工待办；条目不存在返回 404 |
-| `POST /api/runs/:id/review/:itemId` | 保存逐项验收。验收项可在创建时用 `resourceId` 关联同范围要素。未通过时可传 `cause`，除新增需求外可附带 `correction` 写入待确认经验；响应附带 `reviewCorrection` 回执（`created`、`reviewItemId` 与精确匹配的条目定位） |
-| `GET /api/runs/:id/review-experiences?item=:itemId` | 返回当前任务该验收项来源的经验候选定位、状态、修订和文本；未匹配的来源不返回 |
-| `PUT /api/experiences/:id` | 按修订号审核或编辑经验，支持可选的 `module`、`stageName`、`trigger` 和 `exclude` 条件 |
-| `POST /api/experiences/:id/merge` | 传入 `revision`、`otherId`、`otherRevision` 和 `text`，合并同范围相似经验，保留来源并停用第二条 |
-| `POST /api/experiences/:id/fact` | 传入 `revision`、`name`、`text` 和可选的 `factKey`，将待确认业务事实转为同范围待确认要素，默认排除厂商 API |
-| `GET /api/experiences`、`GET /api/experiences/pending-count` | 读取记忆库，或读取待确认记忆数量，用于侧栏菜单标识 |
-| `POST /api/experiences/remember` | 手动添加项目记忆，或按来源任务、轮次和消息字段记录目标、结果或补充消息（`field` 为 `input`、`reply` 或 `supplement`，补充消息可带 `supplement` 序号）。返回 `status`、真实条目定位 `entry` 和来源 `source`。业务事实待确认，其他类型确认后启用；相同范围与正文返回 409，精确匹配时附带 `existing` 定位与 `matchedSource`（是否同一任务来源或手工项目来源） |
-| `GET/POST /api/runs`、`GET/PUT /api/runs/:id` | 列出、新建或保存任务，读取详情时已归档任务返回恢复所需概要。直接任务传入 `readOnly: true` 可启用只读并行，无法确认本机只读沙箱时预检返回警告，仍可执行。只读任务不支持流水线或自动验收。传入可选的 `strongIsolation: true` 显式要求操作系统级强隔离：当前没有执行器提供该能力，任务可保存待开始，但新建启动、开始、续改继承、重试与执行均以 409 `strong_isolation_unavailable` 阻止，预检列入 blockers；默认关闭，普通任务不受影响 |
-| `DELETE /api/runs/:id` | 删除尚未开始的任务（JSON 传当前 `revision`），或删除已归档会话（JSON 传 `archivedAt`；批量时用 `DELETE /api/runs` 与 `runs` 数组） |
-| `GET /api/runs/page`、`GET /api/runs/:id/related` | 分页读取任务记录和当前续改链 |
-| `GET /api/runs/recent-groups?projectId=…&iterationId=…&limit=…` | 按会话读取项目或迭代的最近任务。每组返回会话来源、范围内的最近任务和分支数。迭代可省略，默认返回 5 组 |
-| `GET /api/runs/recent-groups?scope=overview&limit=5` | 一次读取所有未归档项目的近期任务，按项目 ID 分组，返回任务标题和最新一轮 ID。每个项目默认 5 条，最多 30 条 |
-| `GET /api/plans/calendar?startDate=…&endDate=…` | 一次读取日期范围内的手动计划、迭代排期、项目直属任务、日期标记和涉及的同日排序 |
-| `GET /api/plans/task-candidates?projectId=…` | 分页读取尚未排期的项目直属任务原始会话，支持 `query` 和 `cursor` |
-| `POST /api/plans/tasks/:id`、`POST /api/plans/iterations/:id` | 为未排期对象首次写入排期。传入项目 ID、起止日期、排期状态及可选备注。对象已有排期时返回 409 |
-| `PATCH /api/plans/tasks/:id/status`、`PATCH /api/plans/iterations/:id/status` | 修改项目直属任务或迭代状态，不要求排期。传入 `{ status, expected }`，状态可为 `planned`、`in-progress`、`done`。当前状态与预期不符时返回 409 |
-| `POST /api/plans/order` | 按 `{ date, ids }` 保存同一开始日期的混合顺序，返回合并后的顺序。未参与的同日条目保留位置 |
-| `POST /api/config/plan-items/reorder` | 兼容旧手动排序。传入该日所有手动计划 ID，返回按新顺序排列的手动计划。计划集合已变化时返回 409 |
-| `GET /api/runs/:id/context-difference` | 查看待开始任务的资料差异：区分新增、移除、明确替代、作用范围变化和更新；移除来源不返回名称与正文；在线或文件正文不可比时返回 `partial`，旧记录缺少快照字段返回 `incomplete`；差异项带结构化 `subject` 和替代来源 `replaced`，供界面按语言显示 |
-| `GET /api/runs/:id/session-context-usage` | 读取续接会话最近上报的上下文用量，缺少上报时按已记录历史估算 |
-| `GET /api/runs/:id/context/:entryId?stage=N` | 按需读取上下文条目全文，`stage` 从 0 开始 |
-| `GET/PUT /api/runs/:id/prompt?stage=N` | 预览、保存或恢复自动生成的阶段提示词 |
-| `POST /api/runs/:id/optimize-prompt?stage=N` | 为当前提示词正文生成优化建议 |
-| `POST /api/runs/:id/{start,advance,stop,retry,archive,unarchive,approval,followup}` | 开始、放行、停止、重试、归档、恢复、切换授权模式或追加消息 |
-| `GET /api/workspace-status` | `executionReviews.data` 为当前可见的复查引用列表，含 id、turn、reviewId、title。SSE 主题 `executionReviews` 仅通知失效，不发送工具内容。 |
-| `GET / PUT /api/runs/:id/execution-observation` | 管理会话读取当前执行聚合，无活动观察返回 `null`。PUT `{turn, enabled}` 切换本次观察，或 `{turn, dismiss: reviewId}` 忽略本轮。过期轮次返回 409，不发送消息。 |
-| `POST /api/runs/:id/stop` 与 `POST /api/runs/:id/retry` | 从提醒停止时附带 `reviewId`，已失效拒绝。Agent 阶段的重试、交接重试与继续均允许可选 `guidance: {message, stage, attempt, revision}`，校验原尝试，附加消息与现有引导同长度上限，仅在本次尝试首次输入时发送。 |
-| `POST /api/runs/:id/run-now` | 排队任务先提交 `{}`。有目录冲突时返回 `conflicts` 和 `confirmation`，用户确认后回传 `{ confirmation }`。冲突变更时重新确认，成功返回 `run`，同一会话占用时返回 409。可能写入的任务重叠执行时，在各自的尝试中记录 `parallelRunIds`，工作区差异的自动验收记为 `unchecked` |
-| `POST /api/runs/:id/interactions/:requestId` | 回复审批、提问或表单请求 |
-| `GET /api/runs/:id/events` | 订阅任务 SSE 事件流 |
+| `GET /api/ping`, `GET /api/catalog` | Check server health, or fetch projects, iterations, resources, executors, templates, local skills, and scan source status |
+| `GET /api/skills?projectId=…`, `POST /api/skills/refresh` | Scan project and user-level skills and manually registered directories, returning skills and scan source status; refresh clears the parse cache before rescanning |
+| `PUT /api/skills/:id`, `GET /api/skills/:id/content`, `POST /api/skills/:id/open`, `GET/POST /api/skills/sources`, `PUT/DELETE /api/skills/sources/:id` | Enable or disable a skill; read a skill file's full text on demand for management preview; open the skill file with the local system's default application; read or register manual scan directories (absolute path, optional project association); disable, enable, or remove manual sources and return the updated scan immediately |
+| `GET /api/directories?path=&files=1` | Browse directories, optionally including files |
+| `POST /api/config/accounts`, `PUT /api/config/accounts/:id` | Form login uses `type=form`, `credentialSource=saved`, `username` and `webLogin` (target required; login, submit and marker can be omitted or left blank for automatic detection). Supply a write-only password on creation or binding changes. A URL resource bound to the account must have a value equal to target. Optional `webLogin.detailPath` accepts a path such as `/items/`. Local browser login uses `type=browser` with the same `webLogin`, and can also supply limited declarative `webLogin.rules` (`usernameField`, `passwordField`, `submitText`, `contentSelector`); the default production instance rejects it with `web_login_disabled`, and isolated test instances with explicit synthetic admission accept only `.test` hosts. During an active attempt, the context endpoint accepts `resource:<id>:detail:<ref>` returned in text. Response `access` records method, source, fetch time and pagination; system event `resource_access` records login attempts and read results. `basis` is `explicit`, `matched`, or `on-demand`, describing only the resource selection basis. New requests set `cacheMiss` to `empty`, `expired`, `changed`, or `policy`; a successful response's `storage` indicates whether reuse is allowed. Older events may omit these fields. |
+| `GET /api/web-login/capability` | Returns local browser login admission status (default `mode=off`), Windows Chrome/Edge discovery paths and availability, missing-browser hints, and the manual verification wait limit. Returns no test strategy exceptions. |
+| `POST /api/accounts/:id/test-login` | Explicitly test login for a saved local browser account. Available only in synthetic-admission environments; uses an isolated temporary browser context and destroys the session at the end. Does not authorize tasks or return body content or credentials; returns `{ ok, elapsedMs, target }` on success and a coded error on failure (such as `web_login_auth`, `web_login_verification_timeout`). |
+| `GET /api/web-login/verifications`, `POST /api/web-login/verifications/:id/(continue|cancel)` | A management session can list browser sessions currently waiting for manual verification (status, source, target path, expiry, and resource/account identifiers only; no credentials or screen content), and request continue or cancel. After timeout, cancellation, revocation, re-binding, stage end, or service exit, the record is removed and the context is destroyed. |
+| `GET /api/runs/:id/context/...` | The task timeline appends a `web_login_verification` system event during manual verification (`waiting`, `resumed`, `cancelled`, `timeout`, `failed`) without recording body content, credentials, or verification input; a browser resource read request can be extended during verification wait up to the wait limit plus a buffer, and fails without delivering stale results if the limit is exceeded, the resource changes, or the request is cancelled. |
+| `POST /api/config/:kind`, `PUT/DELETE /api/config/:kind/:id` | Create, update, or delete projects, iterations, resources, accounts, engines, templates, etc. |
+| `POST /api/resource-health/:id` | Check a saved local path or test-fetch a web page with content reading enabled, returning only `available`; on failure, includes safe error details. Browser accounts use an isolated temporary session; manual verification can wait up to the configured limit and the session is destroyed on timeout or cancellation. Archived and link-only resources cannot be test-read. |
+| `PUT /api/task-quality/strategy` | Set project-wide learning ranking with `projectId`, `mode` (`adaptive` or `baseline`) and the current `revision`. Stale revisions return 409 |
+| `GET /api/task-quality?projectId=…&iterationId=…` | Quality and offline replay statistics for the latest 100 finished records. `strategy` includes project settings, trends, grouping, and actual ranking comparison; `reuse` reports repeated supplements, goal-only completion, related resource reuse, delivered but not passed, corrected re-verification, preparation cost, and maintenance cost unknown items, with numerator, denominator, source, and unknown counts; `repeatedSupplement` is computed from the experience revision history at the actual first execution start of the task chain (the root task's first attempt), using only that first attempt's knowledge delivery snapshot; deliveries from retries or follow-ups are not traced retroactively, old records missing an actual start time count as unknown (`task_execution_start_not_recorded`), and delivery without explicit acceptance-failure evidence is conservatively classified as a known miss. Includes `basis`, category counts, control-message exclusions, similar candidates and reliable matches, and insufficient-history unknowns. The iteration ID may be omitted; `observed` lists resource IDs with sent, inherited, or successfully accessed records |
+| `PATCH /api/config/projects/:id`, `PATCH /api/config/iterations/:id` | Update project or iteration status such as archiving |
+| `DELETE /api/config/projects/:id` | Permanently delete an archived project and its associated data. The JSON body confirms the exact `name` and current `archivedAt` |
+| `GET /api/config/plan-items`, `GET /api/config/plan-day-marks` | Read plan items and day marks |
+| `PUT /api/workspaces/:id/automatic` | `enabled` controls project integration; user-level configuration is merged only when `enabled` and `install` are both explicitly true. `pending` means pending installation; `issue` means an error. |
+| `GET/PUT /api/workspaces/:id`, `POST/DELETE /api/workspaces/:id/connection` | Read or save sharing settings, and generate or revoke manual MCP connections; reads include `diagnostics` local check results; `POST /api/workspaces/:id/check` re-checks; external clients are always marked unverified |
+| `GET /api/engines/:id/health?projectId=…` | Check local engine connection (`projectId` optional) |
+| `GET /api/workspace-usage`, `PUT /api/workspace-usage`, `POST /api/workspace-usage/clear` | Local MCP usage statistics (`range=today|7d|30d`, optional `projectId`), recording settings (on by default, default retention 30 days), and clearing with confirmation; counts only ordinary tool calls, with hooks and authentication failures reported separately |
+| `GET /api/knowledge-suggestions`, `GET /api/runs/:id/knowledge-suggestions`, `POST /api/knowledge-suggestions/action` | Compute repeated-supplement/similar-requirement reuse suggestions locally, returning content type, applicable scope, source/current/target iteration, lifecycle, and existing knowledge revision. Actions distinguish save to project, save to iteration, copy to current/other iteration (requires `scopeConfirmed`), update existing (requires expected version fields such as `expectedRevision`), this time only, and ignore; updating existing allows only the same applicable scope and knowledge category (business facts are isolated from active knowledge), returns structured `knowledge_update_incompatible` and leaves the original knowledge unchanged when incompatible, and can instead save a new knowledge item for the corresponding scope, while business facts still await confirmation; version conflicts return structured `knowledge_version_conflict` with the latest content parameters; does not call external models or store a copy of the body |
+| `GET /api/knowledge-maintenance`, `POST /api/knowledge-maintenance/ignore` | Local resource, memory, and material maintenance suggestions sorted by impact and ignore decisions, supporting `limit` (default 40, maximum 100) and `offset` pagination and returning `total`, `hasMore`, `nextOffset`; scope is unified project-shared/current iteration; groups highly similar or conflicting memories and keeps member count, evidence summary, and all member IDs; ignore fingerprint includes the evidence snapshot, and the suggestion reappears only when evidence changes |
+| `GET /api/workspace-calls` | Paged local MCP call records, supporting `projectId`, `directory`, `tool`, `outcome`, `source`, `callType`, `from`, `to`, `cursor` and `limit` (maximum 100); does not return search text, body content, credentials, or raw errors |
+| `GET /api/engines/:id/mcp` | Read the latest check records for the engine under the current data directory. Matches engine configuration, actual CLI, identity environment, project, and actual directory; does not start an MCP query. Cleared after service restart. |
+| `POST /api/engines/:id/mcp` | Query according to engine capabilities; currently integrates Cursor, Codex, and Claude Code. Submit `{ projectId }`, where an empty string means the workbench directory. When `checkTrust: true` is passed for a project, also performs an unauthorized directory check. Returns `servers`, `checkedAt`, `scope`, and optional `trust` (independent status, time, evidence, or error). When `failed` or `incomplete`, missing services cannot be inferred as unconfigured. Submit `login: { server, directory, scope }` only for pending-authorization services with `authorization: automatic`; `directory` must be the actual directory returned by the latest check (linked paths and case differences are checked against the actual directory); older Cursor requests may omit scope; Codex authorization must include the scope returned by the latest check. Old scope returns 409 after the directory, project, engine configuration, or identity environment changes. The server verifies scope, re-enumerates, and re-checks after authorization. Disconnecting cancels the check. |
+| Claude Code MCP | By default only runs CLI checks. `claude.cli` and `claude.acp` respectively mark check progress and degradation reasons. `trust.state` and `trust.approvalPending` are independent. After single-directory confirmation, the latest `scope` can be passed as `compareScope`; the server verifies scope and re-checks the CLI. No session is created when untrusted, pending approval, check incomplete, or adapter version unverified. After successful verification `servers` includes the union of both sides; `status` comes from the CLI by default; `acpOnly` indicates listed only by ACP; `acpStatus` and `tools` come from the temporary session. Only manual sign-in through native `/mcp` is supported. |
+| Codex MCP return fields | `inventory` distinguishes thread, global, unknown, and unsupported. `trust.projectConfig` distinguishes loaded, skipped, and unknown. A service's `auth`, `tools`, and `status` indicate authentication, visible tool count, and running status respectively. `listError` indicates a query error; `loginIssue` marks authorization or reload anomalies. The temporary connection re-establishes a probe thread after OAuth completes; other same-named services in the same configuration environment may be marked `recheck`. Authorization links, tool content, or raw protocol errors are not returned to the page. |
+| `GET/POST /api/model-apis`, `PUT/DELETE /api/model-apis/:id` | Manage provider API profiles |
+| `POST /api/model-apis/:id/health` | Check provider API key and model |
+| `GET/PUT /api/preferences`, `GET/PUT/POST /api/prompt-optimizer` | Read or update preferences, manage prompt optimization, and generate optimized drafts |
+| `GET /api/todos`, `POST /api/todos` | Read document checklist todos from this repository's docs and manual todos from `todos.json` in the active data directory, or add a manual todo (title 1–200 characters). The standalone page is `GET /todos` and requires a valid management session |
+| `PATCH /api/todos/:id`, `DELETE /api/todos/:id` | Rename or delete a manual todo; returns 404 when the item does not exist |
+| `POST /api/runs/:id/review/:itemId` | Save an item-by-item review. Review items can be created with a `resourceId` linking an in-scope resource. For a failed review, optionally pass `cause`; except for added requirements, a `correction` may be included to write a pending experience. The response includes a `reviewCorrection` receipt (`created`, `reviewItemId`, and an exact-match entry location) |
+| `GET /api/runs/:id/review-experiences?item=:itemId` | Return candidates, status, revision, and text for experiences sourced from this review item of the current task; unmatched sources are not returned |
+| `PUT /api/experiences/:id` | Review or edit a rule by revision with optional `module`, `stageName`, `trigger` and `exclude` filters |
+| `POST /api/experiences/:id/merge` | Send `revision`, `otherId`, `otherRevision` and `text` to merge similar rules in the same scope, preserve sources and disable the second rule |
+| `POST /api/experiences/:id/fact` | Send `revision`, `name`, `text` and optional `factKey` to create a pending fact in the original scope, excluded from model API sharing by default |
+| `GET /api/experiences`, `GET /api/experiences/pending-count` | Read the experience library, or the pending-experience count used by the sidebar badge |
+| `POST /api/experiences/remember` | Manually add a project memory, or record a goal, result, or supplement message by source task, turn, and message field (`field` is `input`, `reply`, or `supplement`; supplement messages can include a `supplement` sequence number). Returns `status`, the actual entry location `entry`, and source `source`. Business facts await confirmation; other types are enabled after confirmation. The same scope and text return 409; on an exact match, includes `existing` location and `matchedSource` (whether from the same task source or a manual project source) |
+| `GET/POST /api/runs`, `GET/PUT /api/runs/:id` | List, create, or save runs; reading an archived run's details returns the summary needed for restoration. The direct-task request accepts `readOnly: true` to enable read-only parallelism; when a local read-only sandbox cannot be confirmed, preflight returns a warning but execution is still allowed. Read-only tasks do not support pipelines or automatic acceptance. Pass optional `strongIsolation: true` to explicitly require OS-level strong isolation: no executor currently provides it, so a task can be saved as pending, but creating-and-starting, starting, inherited continuations, retries, and execution are blocked with 409 `strong_isolation_unavailable`, and preflight lists it as a blocker; off by default, ordinary tasks are unaffected |
+| `DELETE /api/runs/:id` | Delete a never-started run (JSON `revision`), or an archived conversation (JSON `archivedAt`; batch via `DELETE /api/runs` with a `runs` array) |
+| `GET /api/runs/page`, `GET /api/runs/:id/related` | Paginate task history and fetch the current follow-up chain |
+| `GET /api/runs/recent-groups?projectId=…&iterationId=…&limit=…` | List recent task groups for a project or iteration. Each group includes the session source, the latest matching task in scope, and the branch count. The iteration is optional and the default limit is five groups |
+| `GET /api/runs/recent-groups?scope=overview&limit=5` | Fetch recent tasks for all unarchived projects in one request, grouped by project ID. Each project returns 5 entries by default, up to 30. Entries contain the title and latest run ID |
+| `GET /api/plans/calendar?startDate=…&endDate=…` | Read manual plans, scheduled iterations, project-level tasks, date marks, and the relevant same-day ordering in one response |
+| `GET /api/plans/task-candidates?projectId=…` | Page through unscheduled project-level task roots. Supports `query` and `cursor` |
+| `POST /api/plans/tasks/:id`, `POST /api/plans/iterations/:id` | Set the initial schedule in place using a project ID, start and end dates, status, and optional notes. Returns 409 when a schedule already exists |
+| `PATCH /api/plans/tasks/:id/status`, `PATCH /api/plans/iterations/:id/status` | Change the status of a project-level task or iteration without requiring a schedule. Pass `{ status, expected }`, where status is `planned`, `in-progress`, or `done`. Returns 409 when the current status does not match expected |
+| `POST /api/plans/order` | Save the order of mixed calendar entries sharing a start date with `{ date, ids }`. Entries outside the submitted list keep their positions |
+| `POST /api/config/plan-items/reorder` | Backward-compatible manual sorting. Send all manual plan IDs for the date and receive the updated manual plans. Returns 409 if that set has changed |
+| `GET /api/runs/:id/context-difference` | Inspect context differences for a pending task: distinguishes added, removed, explicitly replaced, scope changed, and updated; removed sources do not return names or bodies; returns `partial` when online or file bodies cannot be compared, and `incomplete` when old records lack snapshot fields; difference items carry a structured `subject` and replacing source `replaced` for localized UI display |
+| `GET /api/runs/:id/session-context-usage` | Read the context usage most recently reported for a continued session; estimates from recorded history when reporting is missing |
+| `GET /api/runs/:id/context/:entryId?stage=N` | Fetch full context entry content on demand (`stage` is 0-indexed) |
+| `GET/PUT /api/runs/:id/prompt?stage=N` | Preview, save, or reset auto-generated stage prompts |
+| `POST /api/runs/:id/optimize-prompt?stage=N` | Generate optimization suggestions for the current prompt body |
+| `POST /api/runs/:id/{start,advance,stop,retry,archive,unarchive,approval,followup}` | Start, advance, stop, retry, archive, unarchive, switch approval mode, or send follow-ups |
+| `GET /api/workspace-status` | `executionReviews.data` is the list of currently visible review references, with id, turn, reviewId, and title. SSE topic `executionReviews` only notifies invalidation and does not send tool content. |
+| `GET / PUT /api/runs/:id/execution-observation` | A management session reads the current execution aggregation; returns `null` when no observation is active. PUT `{turn, enabled}` switches this observation, or `{turn, dismiss: reviewId}` dismisses this turn. Stale turns return 409 and send no message. |
+| `POST /api/runs/:id/stop` and `POST /api/runs/:id/retry` | When stopping from a reminder, include `reviewId`; stale ones are rejected. Agent-stage retries, handoff retries, and continuations all allow optional `guidance: {message, stage, attempt, revision}`, verified against the original attempt; the appended message has the same length limit as existing guidance and is sent only on the first input of this attempt. |
+| `POST /api/runs/:id/run-now` | Queued tasks submit `{}` first. Directory conflicts return `conflicts` and `confirmation`; after user confirmation send `{ confirmation }`. Conflicts that change require re-confirmation; success returns `run`; returns 409 when the same session is occupied. When overlapping execution of possibly-writing tasks occurs, each attempt records `parallelRunIds`, and automatic acceptance of workspace differences is marked `unchecked` |
+| `POST /api/runs/:id/interactions/:requestId` | Respond to approvals, questions, or form requests |
+| `GET /api/runs/:id/events` | Subscribe to the run's SSE event stream |
 
-### SSE 与请求限制
+### SSE & Request Limits
 
-SSE 使用事件的 `seq` 作为事件 ID。断线重连时携带 `Last-Event-ID` 请求头或 `after` 查询参数，服务会从指定序号之后补发已保存的事件。待发送缓冲超过 4 MiB 时，服务会关闭当前连接。
+SSE uses each event's `seq` as its event ID. When reconnecting with a `Last-Event-ID` header or `after` query parameter, the server replays saved events after that sequence number. If the pending send buffer exceeds 4 MiB, the server closes the connection.
 
-服务校验 `Host`、`Origin` 和 `Sec-Fetch-Site`。常规 JSON 请求体上限为 2 MB，新建和编辑任务的请求会另计内联图片额度。构建模式启用 CSP 等响应头，限制可载入资源和嵌入页面的来源。[服务端实现](../server/index.ts) · [图片额度](../shared/goal-images.ts)
+The server validates `Host`, `Origin`, and `Sec-Fetch-Site`. Standard JSON request bodies are capped at 2 MB, with an additional inline image quota for creating and editing runs. Production build mode enables CSP and related security headers restricting resource origins and framing. [Server Implementation](../server/index.ts) · [Image Quota](../shared/goal-images.ts)
 
-## 迭代协作
+## Iteration collaboration
 
-本机 GET /api/collaboration/source?taskId=… 回查来源，POST /api/collaboration/linkTask 传 requestId 和 taskId，限定同项目、同迭代。POST /api/collaboration/progress 传 requestId，支持 start、update、deliver、close。协作者仅能在本人请求上 POST /collab-api/requests/:id/progress，支持 feedback、complete。两端传 revision、operation（本次操作 UUID）、action、note，可选 instructions、links、attachments（每项含 base64 data）。重复操作按原操作去重，过期修订返回 409。列表 phase 与原始 status 独立，round 为交付轮次，详情 events 提供处理记录。
+Local GET /api/collaboration/source?taskId=… returns the source. POST /api/collaboration/linkTask accepts requestId and taskId in the same project and iteration. POST /api/collaboration/progress takes requestId and supports start, update, deliver and close. Collaborators can only POST feedback or complete on their own /collab-api/requests/:id/progress. Both accept revision, operation (UUID for this operation), action, note and optional instructions, links and attachments (each with base64 data). Duplicate operations are deduplicated by the original operation; stale revisions return 409. In lists, `phase` is independent of raw `status`, `round` is the delivery round, and details `events` provide handling records.
 
-本机 GET snapshot 传 requestId，GET candidates 另传 task（标题或 ID）、offset，每页 50 条。POST /api/runs 可传 collaborationSource {id,revision} 同事务关联并保护反馈输入。交付 source {id,stage,attempt} 仅内部可见，阶段从 0 开始，执行次数从 1 开始。同一操作内容变化返回 409。新请求可传 previousId 引用本人同迭代结束请求。
+Local GET snapshot accepts requestId. GET candidates also accepts task (title or ID) and offset, 50 per page. POST /api/runs accepts collaborationSource {id,revision} for same-transaction linking and protected feedback input. Delivery source {id,stage,attempt} is internal-only, with zero-based stage and one-based attempt. The same operation with changed content returns 409. A new request may reference previousId for a finished request owned by the same collaborator in this iteration.
 
-本机 status 按 iterationId 限定范围。view=summary 仅取计数与状态，view=list 返回待处理、待补充和已处理摘要（page=0 最近 5 条，后续每页 25 条），view=detail 携带 requestId 获取单条版本和 taskMissing。settings=1 附带协作者。省略 view 保留原接口。HTTPS GET /check 提供无身份连接检查。协作者页面请求附带 X-Collab-Identity，身份变化返回 409。
+Scope local status by iterationId. Use view=summary for counts and status, view=list for pending, needs-information, and processed summaries (page=0 for the latest five, then 25 per page), or view=detail with requestId for a single item's version and taskMissing. Add settings=1 for collaborators. Omit view for legacy behavior. HTTPS GET /check tests connectivity without a session. Collaborator page requests include X-Collab-Identity; identity changes return 409.
 
-仅本机 · GET /api/collaboration/status?iterationId=… · POST /api/collaboration/{start,stop,autoStart,open,close,invite,revoke,disable,enable,delete,preview,commit,needs_info,rejected}. `status` 另返回 `autoStart`（重启后自动开启勾选）、`autoStartError`（自动开启失败原因，为空表示无错误）和 `lastConfig`（最近保存的 `{host,port,dns}`）；`autoStart` 传 `{enabled,host?,port?,dns?}`，`enabled` 为 true 时须同时提供有效的 `host`、`port`（1024-65535）和 `dns`（可空串）。预览凭证十分钟过期。delete 对无请求和附件的协作者彻底删除，返回 `{deleted:"removed"}`；对已停用且有提交的协作者匿名化，返回 `{deleted:"anonymized"}`；有提交但未停用时返回 409 `guest_active`。
+Loopback only · GET /api/collaboration/status?iterationId=… · POST /api/collaboration/{start,stop,autoStart,open,close,invite,revoke,disable,enable,delete,preview,commit,needs_info,rejected}. `status` also returns `autoStart` (start-on-restart checkbox), `autoStartError` (auto-start failure reason, empty when none) and `lastConfig` (last saved `{host,port,dns}`). `autoStart` takes `{enabled,host?,port?,dns?}`; when `enabled` is true it requires valid `host`, `port` (1024-65535) and `dns` (may be empty). Preview tokens expire after ten minutes. delete permanently removes a collaborator without requests or attachments and returns `{deleted:"removed"}`. It anonymizes a disabled collaborator with submissions and returns `{deleted:"anonymized"}`. A collaborator with submissions who is still active gets 409 `guest_active`.
 
 HTTPS · GET /collab-api/session · POST /collab-api/invitation/:token/redeem · GET/POST /collab-api/iterations/:id/requests · POST /collab-api/requests/:id/{version,withdraw} · GET /collab-api/attachments/:id · X-Collab-CSRF.
 
-本机协作接口前缀 /api/collaboration/
+Local collaboration API under /api/collaboration/
 
-- GET pending 按请求列出未归档项目与迭代中的待处理请求（请求 ID、项目、迭代、标题、当前版本、协作者称呼及更新时间），按更新时间倒序。GET storage 返回字节用量、配额、留存天数、下一批请求及确认令牌。
-- POST limits 接收 global、guest（MiB）和 days（整天）。POST cleanup 使用最新 token，事务内复核引用，每批最多 100 件。POST renew 为本地 CA 重新签发服务证书。
-- POST preview 支持 elements 数组和可选 task，含 templateId、ranges、offsets、instructions、skills、args、excludeNew 序号。delivery 分开展示阶段选中、追加和发送方式。POST commit 重新核对版本、配置和技能内容。
+- GET pending lists each pending request in unarchived projects and iterations (request ID, project, iteration, title, current version, collaborator name and update time), newest first. GET storage returns byte usage, quotas, retention days, requests in the next batch and a confirmation token.
+- POST limits accepts global and guest in MiB and days in whole days. POST cleanup requires the latest token and rechecks references inside the transaction (up to 100 attachments per batch). POST renew reissues the local CA service certificate.
+- POST preview accepts an elements array and optional task with templateId, ranges, offsets, instructions, skills, args and excludeNew indices. delivery separately shows stage selection, appending and delivery method. POST commit rechecks version, configuration and skill contents.

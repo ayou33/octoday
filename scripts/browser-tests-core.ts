@@ -88,17 +88,17 @@ const STRING_OPTIONS = new Set([
 const BOOLEAN_OPTIONS = new Set(['dry-run', 'help', 'diagnostic'])
 
 function parseIntegerOption(raw: string, flag: string, min: number, max: number): number {
-  if (!/^\d+$/.test(raw)) throw new UsageError(`--${flag} 需要 ${min} 到 ${max} 的整数，收到 ${JSON.stringify(raw)}`)
+  if (!/^\d+$/.test(raw)) throw new UsageError(`--${flag} requires an integer from ${min} to ${max}, received ${JSON.stringify(raw)}`)
   const value = Number(raw)
   if (!Number.isSafeInteger(value) || value < min || value > max) {
-    throw new UsageError(`--${flag} 需要 ${min} 到 ${max} 的整数，收到 ${JSON.stringify(raw)}`)
+    throw new UsageError(`--${flag} requires an integer from ${min} to ${max}, received ${JSON.stringify(raw)}`)
   }
   return value
 }
 
 export function validateRunId(runId: string): string {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(runId)) {
-    throw new UsageError('--run-id 只能包含字母、数字、点、下划线和连字符，长度 1 到 80，且必须以字母或数字开头')
+    throw new UsageError('--run-id may contain only letters, digits, dots, underscores, and hyphens; length 1 to 80; and must start with a letter or digit')
   }
   return runId
 }
@@ -108,22 +108,22 @@ export function parseCli(argv: string[], machine: MachineProfile = readMachinePr
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index]
     if (arg === '-h') { values.help = true; continue }
-    if (!arg.startsWith('--')) throw new UsageError(`未知参数：${arg}`)
+    if (!arg.startsWith('--')) throw new UsageError(`Unknown argument: ${arg}`)
     const equals = arg.indexOf('=')
     const key = equals >= 0 ? arg.slice(2, equals) : arg.slice(2)
     let value: string | undefined = equals >= 0 ? arg.slice(equals + 1) : undefined
     if (BOOLEAN_OPTIONS.has(key)) {
-      if (value !== undefined) throw new UsageError(`参数 --${key} 不接受值`)
+      if (value !== undefined) throw new UsageError(`Option --${key} does not accept a value`)
       values[key] = true
       continue
     }
-    if (!STRING_OPTIONS.has(key)) throw new UsageError(`未知参数：--${key}`)
+    if (!STRING_OPTIONS.has(key)) throw new UsageError(`Unknown option: --${key}`)
     if (value === undefined) {
-      if (index + 1 >= argv.length) throw new UsageError(`参数 --${key} 需要值`)
+      if (index + 1 >= argv.length) throw new UsageError(`Option --${key} requires a value`)
       value = argv[++index]
-      if (value.startsWith('--')) throw new UsageError(`参数 --${key} 需要值`)
+      if (value.startsWith('--')) throw new UsageError(`Option --${key} requires a value`)
     }
-    if (value === '') throw new UsageError(`参数 --${key} 不能为空`)
+    if (value === '') throw new UsageError(`Option --${key} cannot be empty`)
     values[key] = value
   }
 
@@ -134,27 +134,27 @@ export function parseCli(argv: string[], machine: MachineProfile = readMachinePr
 
   const rawMode = text('mode') ?? 'serial'
   if (rawMode !== 'serial' && rawMode !== 'concurrency' && rawMode !== 'shard') {
-    throw new UsageError(`--mode 只接受 serial、concurrency 或 shard，收到 ${JSON.stringify(rawMode)}`)
+    throw new UsageError(`--mode accepts only serial, concurrency, or shard; received ${JSON.stringify(rawMode)}`)
   }
   const mode: Mode = rawMode
   const rawStrategy = text('strategy')
   if (rawStrategy !== undefined && rawStrategy !== 'round-robin' && rawStrategy !== 'duration') {
-    throw new UsageError(`--strategy 只接受 round-robin 或 duration，收到 ${JSON.stringify(rawStrategy)}`)
+    throw new UsageError(`--strategy accepts only round-robin or duration; received ${JSON.stringify(rawStrategy)}`)
   }
   const shardOnly = ['shards', 'strategy', 'concurrency-in-shard', 'max-parallel']
   if (mode !== 'shard') {
     for (const key of shardOnly) {
-      if (has(key)) throw new UsageError(`--${key} 仅用于 --mode shard`)
+      if (has(key)) throw new UsageError(`--${key} is only valid with --mode shard`)
     }
   }
   if (mode !== 'concurrency' && has('concurrency')) {
-    throw new UsageError('--concurrency 仅用于 --mode concurrency')
+    throw new UsageError('--concurrency is only valid with --mode concurrency')
   }
   if (mode !== 'shard' && has('durations')) {
-    throw new UsageError('--durations 仅用于 --mode shard')
+    throw new UsageError('--durations is only valid with --mode shard')
   }
   if (mode !== 'shard' && has('serial-groups')) {
-    throw new UsageError('--serial-groups 仅用于 --mode shard；concurrency 模式无法约束文件组，存在共享资源竞争风险')
+    throw new UsageError('--serial-groups is only valid with --mode shard; concurrency mode cannot enforce file groups and risks shared-resource contention')
   }
 
   const concurrency = mode === 'concurrency'
@@ -163,10 +163,10 @@ export function parseCli(argv: string[], machine: MachineProfile = readMachinePr
       : Math.min(DEFAULT_CONCURRENCY, cap))
     : mode === 'serial' ? 1 : 0
   if (mode === 'concurrency' && concurrency > cap) {
-    throw new UsageError(`本机资源建议并发上限为 ${cap}（当前请求 ${concurrency}），请降低 --concurrency`)
+    throw new UsageError(`Recommended concurrency cap for this machine is ${cap} (requested ${concurrency}); lower --concurrency`)
   }
 
-  if (mode === 'shard' && !has('shards')) throw new UsageError('--mode shard 需要 --shards <分片数>')
+  if (mode === 'shard' && !has('shards')) throw new UsageError('--mode shard requires --shards <count>')
   const shards = mode === 'shard'
     ? parseIntegerOption(text('shards') ?? '', 'shards', 1, MAX_SHARDS)
     : null
@@ -177,7 +177,7 @@ export function parseCli(argv: string[], machine: MachineProfile = readMachinePr
       : 1)
     : null
   if (concurrencyInShard !== null && concurrencyInShard > cap) {
-    throw new UsageError(`本机资源建议并发上限为 ${cap}（当前 --concurrency-in-shard ${concurrencyInShard}）`)
+    throw new UsageError(`Recommended concurrency cap for this machine is ${cap} (current --concurrency-in-shard ${concurrencyInShard})`)
   }
   let maxParallel = 1
   if (mode === 'shard') {
@@ -185,10 +185,10 @@ export function parseCli(argv: string[], machine: MachineProfile = readMachinePr
       ? parseIntegerOption(text('max-parallel')!, 'max-parallel', 1, HARD_MAX_CONCURRENCY)
       : Math.min(DEFAULT_MAX_PARALLEL, cap)
     if (maxParallel > cap) {
-      throw new UsageError(`本机资源建议并发上限为 ${cap}（当前 --max-parallel ${maxParallel}）`)
+      throw new UsageError(`Recommended concurrency cap for this machine is ${cap} (current --max-parallel ${maxParallel})`)
     }
     if (maxParallel < concurrencyInShard!) {
-      throw new UsageError(`--max-parallel (${maxParallel}) 不能小于 --concurrency-in-shard (${concurrencyInShard})`)
+      throw new UsageError(`--max-parallel (${maxParallel}) cannot be less than --concurrency-in-shard (${concurrencyInShard})`)
     }
   }
 
@@ -200,16 +200,16 @@ export function parseCli(argv: string[], machine: MachineProfile = readMachinePr
   const baseline = text('baseline') ?? null
   if (mode === 'concurrency' && !diagnostic) {
     throw new UsageError(
-      '--mode concurrency 无法执行共享资源串行组，禁止作为正式等价验收模式（即使提供 --baseline 也拒绝）。'
-      + '请改用 --mode shard --shards 2 --strategy duration --max-parallel 2 --baseline <串行基线目录> 做正式等价验收；'
-      + '如仅做受控并发放样/诊断，请显式传入 --diagnostic。',
+      '--mode concurrency cannot enforce shared-resource serial groups and is not allowed as a formal equivalence acceptance mode (rejected even with --baseline).'
+      + 'Use --mode shard --shards 2 --strategy duration --max-parallel 2 --baseline <serial baseline dir> for formal equivalence acceptance;'
+      + 'pass --diagnostic explicitly for controlled concurrent sampling or diagnostics.',
     )
   }
   if (mode !== 'serial' && !diagnostic && baseline === null) {
     throw new UsageError(
-      `--mode ${mode} 默认属于正式等价验收，必须提供 --baseline <成功串行基线运行目录>。`
-      + `请先运行 pnpm test:browser:serial 生成串行基线，再以 --baseline <runDir> 重试；`
-      + `如仅诊断分片/并发行为或耗时，请显式传入 --diagnostic；或改用 --mode serial。`,
+      `--mode ${mode} is a formal equivalence acceptance mode by default and requires --baseline <successful serial baseline run dir>.`
+      + `Run pnpm test:browser:serial to create a serial baseline, then retry with --baseline <runDir>;`
+      + `pass --diagnostic explicitly to diagnose only shard/concurrency behavior or timing, or use --mode serial.`,
     )
   }
 
@@ -236,97 +236,97 @@ export function parseCli(argv: string[], machine: MachineProfile = readMachinePr
 
 export function helpText(): string {
   return [
-    'OctoDay 浏览器测试执行器',
+    'OctoDay browser test runner',
     '',
-    '用法：',
-    '  # 正式串行基线（可作为后续正式等价验收的基线）',
+    'Usage:',
+    '  # Formal serial baseline (usable as the baseline for later formal equivalence acceptance)',
     '  node scripts/browser-tests.ts --mode serial [--out DIR]',
-    '  # 正式等价验收：必须提供独立、同输入、全部通过的串行基线（仅 shard/serial 支持）',
-    '  node scripts/browser-tests.ts --mode shard --shards 2 --strategy duration --max-parallel 2 --baseline <基线运行目录> [--durations PATH]',
-    '  # concurrency 不支持串行组，仅可作为诊断入口：',
+    '  # Formal equivalence acceptance: requires an independent, same-input, fully passing serial baseline (only shard/serial supported)',
+    '  node scripts/browser-tests.ts --mode shard --shards 2 --strategy duration --max-parallel 2 --baseline <baseline run dir> [--durations PATH]',
+    '  # concurrency does not support serial groups and is diagnostics-only:',
     '  node scripts/browser-tests.ts --mode concurrency --concurrency 2 --diagnostic',
-    '  # 诊断运行：无基线也可运行，manifest 与输出明确标记非正式等价验收',
+    '  # Diagnostic run: runs without a baseline; manifest and output explicitly mark it non-formal',
     '  node scripts/browser-tests.ts --mode shard --shards 2 --strategy duration --max-parallel 2 --diagnostic [--baseline DIR] [--durations PATH]',
     '',
-    '验收语义：',
-    '  formal（默认，未传 --diagnostic）',
-    '    - shard/concurrency 属于正式等价验收，必须传入 --baseline <runDir>，且基线必须：',
-    '      * 是完整、成功（status=passed、exitCode=0、清理通过）的 serial 运行；',
-    '      * 报告逐例全部通过，无失败、跳过、待办、取消或超时；',
-    '      * 与当前运行相互独立（runId 不同、目录不重叠）；',
-    '      * 与当前同输入（productDigest、node/platform/arch、文件集合与哈希、浏览器等环境一致）。',
-    '      基线缺失或不合格时直接失败（退出码 2），不会静默按无基线分片通过。',
-    '    - 未显式指定模式且缺少有效基线时，正式入口明确失败并提示生成串行基线或显式使用 --diagnostic。',
-    '    - serial 运行自身即正式基准，不要求 --baseline；如提供 --baseline 同样校验并逐例对照。',
-    '    - 正式运行（含正式串行）若出现任何用例/套件/文件级的失败、跳过、待办、取消或超时，',
-    '      判定为验收不合格：manifest.status=failed、exitCode 非零（1），acceptance.formalEquivalence=false、',
-    '      acceptance.qualified=false、acceptance.warnings 列出未通过项，不得作为合格基线或正式通过结论；',
-    '      原始结构化报告保持不变以保留跳过/待办记录。',
-    '  diagnostic（显式 --diagnostic）',
-    '    - 允许无基线运行，用于观察分片行为与耗时；',
-    '    - manifest acceptance.mode=diagnostic、formalEquivalence=false、qualified=false，输出明确标注',
-    '      “诊断模式（非正式等价验收）”，不得作为正式验收依据或合格基线；',
-    '    - 允许保留跳过/待办用例警告：诊断运行结构合法且无失败/取消/超时/崩溃时可退出 0，',
-    '      跳过/待办明细记录在 acceptance.warnings，终端明确提示非正式；失败或结构异常仍非零退出；',
-    '    - 若同时提供 --baseline 仍会校验基线并执行对照，但结论仍仅为诊断。',
+    'Acceptance semantics:',
+    '  formal (default, without --diagnostic)',
+    '    - shard/concurrency are formal equivalence acceptance modes and require --baseline <runDir>; the baseline must:',
+    '      * be a complete, successful (status=passed, exitCode=0, cleanup passed) serial run;',
+    '      * report every case as passed, with no failures, skips, todos, cancellations, or timeouts;',
+    '      * be independent of the current run (different runId, non-overlapping directories);',
+    '      * have the same inputs as the current run (matching productDigest, node/platform/arch, file set and hashes, browser, and other environment fields).',
+    '      A missing or invalid baseline fails immediately (exit code 2); it never silently passes sharding without a baseline.',
+    '    - If no mode is specified and no valid baseline is available, the formal entry point fails and tells you to create a serial baseline or pass --diagnostic explicitly.',
+    '    - A serial run is itself the formal baseline and does not require --baseline; when --baseline is provided, it is validated and compared case by case as well.',
+    '    - If a formal run (including formal serial) has any case/suite/file-level failure, skip, todo, cancellation, or timeout,',
+    '      acceptance fails: manifest.status=failed, non-zero exitCode (1), acceptance.formalEquivalence=false,',
+    '      acceptance.qualified=false, and acceptance.warnings lists the problems; it cannot serve as a qualified baseline or formal pass;',
+    '      the raw structured report is preserved unchanged to keep skip/todo records.',
+    '  diagnostic (explicit --diagnostic)',
+    '    - May run without a baseline to observe sharding behavior and timing;',
+    '    - manifest acceptance.mode=diagnostic, formalEquivalence=false, qualified=false, and output explicitly states',
+    '      "diagnostic mode (non-formal equivalence acceptance)"; it cannot be used as formal evidence or a qualified baseline;',
+    '    - Skip/todo warnings are allowed: a structurally valid diagnostic run with no failures/cancellations/timeouts/crashes may exit 0;',
+    '      skip/todo details are recorded in acceptance.warnings and the terminal explicitly marks the run non-formal; failures or structural errors still exit non-zero;',
+    '    - When --baseline is also provided, the baseline is validated and compared, but the conclusion remains diagnostic only.',
     '',
-    '模式：',
-    '  serial       固定排序的全部 tests/browser/*.spec.ts，单进程 --test-concurrency=1（与 pnpm test:browser 等价）',
-    '  concurrency  固定文件清单，单 Node 进程受控并发 --test-concurrency=N；无法约束共享资源串行组，',
-    '               禁止作为正式等价验收模式（即使提供 --baseline 也拒绝），仅允许显式 --diagnostic 用于诊断',
-    '  shard        文件分片，每片独立 Node 子进程、独立报告与日志；默认片内串行（正式需 --baseline）',
+    'Modes:',
+    '  serial       all tests/browser/*.spec.ts in fixed sorted order, single process --test-concurrency=1 (same as pnpm test:browser)',
+    '  concurrency  fixed file list, single Node process with controlled concurrency --test-concurrency=N; cannot enforce shared-resource serial groups,',
+    '               so it is not allowed as a formal equivalence acceptance mode (rejected even with --baseline) and is only allowed with --diagnostic',
+    '  shard        file sharding, each shard in its own Node child process with separate reports and logs; serial within shards by default (formal requires --baseline)',
     '',
-    '选项：',
-    '  --shards K                 分片数（--mode shard 必填，1..32 且不超过测试文件数）',
-    '  --strategy S               round-robin（默认）或 duration（按历史文件耗时从长到短分到当前最轻分片）',
-    '  --durations PATH           仅用于调度的历史耗时来源（JSON 文件、上一轮 manifest、或运行目录）。',
-    '                             未提供时在存在基线时自动从基线 manifest/报告派生；缺失或无效仅告警并',
-    '                             回退均衡分配，不影响正确性判定（正确性由基线等价校验决定）。',
-    '                             显式 --durations 优先于基线耗时。',
-    '  --serial-groups PATH       JSON 文件：[[文件名,...],...]（basename 相对 tests/browser）；默认读取',
-    '                             scripts/browser-tests-serial-groups.json（不存在则无组）；同组文件不拆分',
-    '  --concurrency N            --mode concurrency 的单进程并发（默认 2，硬上限 4，受本机资源建议上限约束）。',
-    '                             concurrency 模式不执行串行分组，无法约束共享资源文件组，存在竞争风险；',
-    '                             需要串行组时请使用 --mode shard（round-robin/duration 均遵守分组）',
-    '  --concurrency-in-shard N   每片内 --test-concurrency（默认 1）。当加载到非空串行组时，',
-    '                             片内并发 > 1 会破坏共享资源互斥，直接拒绝（退出码 2）；默认片内串行',
-    '  --max-parallel N           所有分片子进程共享的全局并发上限（默认 2；片内并发 > 1 时同时运行的片数不超过 floor(N/片内并发)）',
-    '  --out DIR                  指定运行目录（必须不存在或为空；默认在系统临时目录下新建 octoday-browser-tests/<runId>）',
-    '  --run-id ID                指定唯一运行编号（默认自动生成）',
-    '  --baseline DIR             正式等价验收的必需基线（诊断模式可选）；运行前校验并运行后调用',
-    '                             scripts/browser-test-verify.ts --run <本次目录> --baseline <基线目录> 逐例对照',
-    '  --diagnostic               显式标记诊断运行（非正式等价验收，允许无基线）；manifest 记录',
-    '                             acceptance.mode=diagnostic、formalEquivalence=false；不得用于正式验收',
-    '  --reporter PATH            结构化测试报告器路径（默认 scripts/browser-test-reporter.ts）',
-    '  --verify-script PATH       独立校验脚本路径（默认 scripts/browser-test-verify.ts）',
-    '  --timeout-ms N             整次运行墙钟超时（毫秒，0 表示不启用）',
-    '  --dry-run                  只输出文件发现、历史耗时匹配、验收模式与分片计划（JSON），不运行测试、不写文件、不校验基线内容',
-    '  --help, -h                 显示本帮助',
+    'Options:',
+    '  --shards K                 number of shards (required for --mode shard; 1..32 and no more than the test file count)',
+    '  --strategy S               round-robin (default) or duration (assigns longer historical files first to the lightest shard)',
+    '  --durations PATH           historical duration source for scheduling only (JSON file, previous manifest, or run directory).',
+    '                             When omitted, derived automatically from the baseline manifest/report if a baseline exists; missing or invalid sources only warn and',
+    '                             fall back to balanced assignment, without affecting correctness (decided by baseline equivalence verification).',
+    '                             An explicit --durations takes precedence over baseline durations.',
+    '  --serial-groups PATH       JSON file: [[filename,...],...] (basenames relative to tests/browser); by default reads',
+    '                             scripts/browser-tests-serial-groups.json (no groups if absent); files in the same group are never split',
+    '  --concurrency N            per-process concurrency for --mode concurrency (default 2, hard cap 4, subject to the machine recommended cap).',
+    '                             concurrency mode does not enforce serial groups; shared-resource file groups cannot be constrained and may race;',
+    '                             use --mode shard when you need serial groups (both round-robin and duration honor groups)',
+    '  --concurrency-in-shard N   --test-concurrency within each shard (default 1). When non-empty serial groups are loaded,',
+    '                             concurrency > 1 inside a shard breaks shared-resource mutual exclusion and is rejected (exit code 2); serial within shards by default',
+    '  --max-parallel N           global concurrency cap shared by all shard child processes (default 2; when in-shard concurrency > 1, at most floor(N/in-shard concurrency) shards run at once)',
+    '  --out DIR                  run directory (must not exist or must be empty; by default creates octoday-browser-tests/<runId> under the system temp directory)',
+    '  --run-id ID                explicit unique run ID (generated automatically by default)',
+    '  --baseline DIR             required baseline for formal equivalence acceptance (optional in diagnostic mode); validated before the run and used after it by',
+    '                             scripts/browser-test-verify.ts --run <current dir> --baseline <baseline dir> for case-by-case comparison',
+    '  --diagnostic               explicitly mark a diagnostic run (non-formal equivalence acceptance, baseline optional); manifest records',
+    '                             acceptance.mode=diagnostic, formalEquivalence=false; must not be used for formal acceptance',
+    '  --reporter PATH            structured test reporter path (default scripts/browser-test-reporter.ts)',
+    '  --verify-script PATH       independent verification script path (default scripts/browser-test-verify.ts)',
+    '  --timeout-ms N             wall-clock timeout for the whole run in milliseconds (0 disables)',
+    '  --dry-run                  only print file discovery, duration matching, acceptance mode, and shard plan as JSON; no tests, no files written, baseline not validated',
+    '  --help, -h                 show this help',
     '',
-    '隔离与产物：',
-    '  - 每个测试子进程清除继承的测试通知变量并显式设置 OCTODAY_TEST_NOTIFICATIONS=silent，',
-    '    通知日志路径位于本次运行目录 logs/ 下；绝不设置 real。',
-    '  - 运行目录包含 manifest.json、reports/shard-N.jsonl（自定义报告器事件）、',
-    '    reports/shard-N.durations.jsonl、logs/shard-N.stdout.log、logs/shard-N.stderr.log。',
-    '  - 分片编号 index 从 0 开始，与 OCTODAY_TEST_SHARD_ID 及 scripts/browser-test-verify.ts 一致。',
-    '  - 测试文件由执行器扫描 tests/browser/*.spec.ts 并固定为排序清单，不使用 shell glob。',
-    '  - 若 scripts/browser-test-verify.ts 存在则自动执行内部校验；传入 --baseline 时另做逐项对照。',
-    '  - 正式模式缺少有效基线或校验脚本直接失败，不生成“通过”结论；诊断模式明确记录非正式等价。',
-    '  - manifest 记录 acceptance（mode、formalEquivalence、qualified、baselineComparison、note、',
-    '    baseline、warnings、outcomes）与 durations（调度耗时来源、错误与未知文件）。',
-    '  - 正式串行生成基线时自动核对结构化报告：跳过、待办、取消、超时或失败均使 status=failed、退出码非零。',
+    'Isolation and artifacts:',
+    '  - Each test child process strips inherited test notification variables and explicitly sets OCTODAY_TEST_NOTIFICATIONS=silent;',
+    '    notification log paths live under logs/ in this run directory; real is never set.',
+    '  - The run directory contains manifest.json, reports/shard-N.jsonl (custom reporter events),',
+    '    reports/shard-N.durations.jsonl, logs/shard-N.stdout.log, and logs/shard-N.stderr.log.',
+    '  - Shard index starts at 0, matching OCTODAY_TEST_SHARD_ID and scripts/browser-test-verify.ts.',
+    '  - The runner discovers tests/browser/*.spec.ts and fixes them as a sorted list; no shell glob is used.',
+    '  - scripts/browser-test-verify.ts runs automatically when present; passing --baseline also performs per-case comparison.',
+    '  - In formal mode, a missing valid baseline or verification script fails directly and never produces a "passed" conclusion; diagnostic mode marks itself non-formal.',
+    '  - manifest records acceptance (mode, formalEquivalence, qualified, baselineComparison, note,',
+    '    baseline, warnings, outcomes) and durations (scheduling duration source, errors, and unknown files).',
+    '  - When a formal serial baseline is created, the structured report is checked automatically: skips, todos, cancellations, timeouts, or failures make status=failed and exit non-zero.',
     '',
-    '退出码：',
-    '  0 通过或诊断运行结构合法（诊断即使含跳过/待办也仅为非正式，manifest/输出明确标注）；',
-    '  1 测试失败、正式运行存在跳过/待办/取消/超时/失败、报告缺失或清理失败；',
-    '  2 参数、配置或基线校验错误；3 独立校验失败；',
-    '  124 墙钟超时；130 SIGINT 取消；143 SIGTERM 取消。',
+    'Exit codes:',
+    '  0 passed or structurally valid diagnostic run (diagnostic runs with skips/todos are still non-formal, explicitly marked in manifest/output);',
+    '  1 test failure, formal run with skip/todo/cancellation/timeout/failure, missing report, or cleanup failure;',
+    '  2 argument, configuration, or baseline validation error; 3 independent verification failure;',
+    '  124 wall-clock timeout; 130 cancelled by SIGINT; 143 cancelled by SIGTERM.',
   ].join('\n')
 }
 
 export function discoverBrowserTestFiles(root: string): string[] {
   const directory = join(root, 'tests', 'browser')
-  if (!existsSync(directory)) throw new UsageError(`找不到浏览器测试目录：${directory}`)
+  if (!existsSync(directory)) throw new UsageError(`Browser test directory not found: ${directory}`)
   const names = readdirSync(directory, { withFileTypes: true })
     .filter(entry => entry.isFile() && entry.name.endsWith('.spec.ts'))
     .map(entry => entry.name)
@@ -480,7 +480,7 @@ export function parseDurationsJsonl(text: string, root: string): Record<string, 
 }
 
 export function loadDurations(source: string, root: string): { durations: Record<string, number>; sourceLabel: string } {
-  if (!existsSync(source)) throw new UsageError(`找不到历史耗时来源：${source}`)
+  if (!existsSync(source)) throw new UsageError(`Duration source not found: ${source}`)
   const stats = statSync(source)
   if (stats.isFile()) {
     const text = readFileSync(source, 'utf8')
@@ -489,7 +489,7 @@ export function loadDurations(source: string, root: string): { durations: Record
     }
     let parsed: unknown
     try { parsed = JSON.parse(text) } catch (error) {
-      throw new UsageError(`无法解析历史耗时 JSON：${source}（${(error as Error).message}）`)
+      throw new UsageError(`Unable to parse duration JSON: ${source} (${(error as Error).message})`)
     }
     const durations = durationEntriesFromJson(parsed, root)
     // A single report file passed directly may still contain JSONL events.
@@ -499,7 +499,7 @@ export function loadDurations(source: string, root: string): { durations: Record
     }
     return { durations, sourceLabel: source }
   }
-  if (!stats.isDirectory()) throw new UsageError(`历史耗时来源不是文件或目录：${source}`)
+  if (!stats.isDirectory()) throw new UsageError(`Duration source is not a file or directory: ${source}`)
   const durations: Record<string, number> = {}
   const manifestPath = join(source, 'manifest.json')
   if (existsSync(manifestPath)) {
@@ -526,7 +526,7 @@ export function loadDurations(source: string, root: string): { durations: Record
         }
       }
     } catch (error) {
-      throw new UsageError(`无法解析历史 manifest：${manifestPath}（${(error as Error).message}）`)
+      throw new UsageError(`Unable to parse historical manifest: ${manifestPath} (${(error as Error).message})`)
     }
   }
   const reportsDir = join(source, 'reports')
@@ -598,16 +598,16 @@ export function loadSerialGroups(source: string | null, files: string[], root: s
   }
   if (!resolved) return { groups: [], ignored: [], source: null }
   if (!existsSync(resolved)) {
-    if (explicit) throw new UsageError(`找不到串行分组配置：${resolved}`)
+    if (explicit) throw new UsageError(`Serial group config not found: ${resolved}`)
     return { groups: [], ignored: [], source: null }
   }
   let parsed: unknown
   try {
     parsed = JSON.parse(readFileSync(resolved, 'utf8'))
   } catch (error) {
-    throw new UsageError(`无法解析串行分组配置：${resolved}（${(error as Error).message}）`)
+    throw new UsageError(`Unable to parse serial group config: ${resolved} (${(error as Error).message})`)
   }
-  if (!Array.isArray(parsed)) throw new UsageError('串行分组配置必须是 [[文件名,...],...] 数组')
+  if (!Array.isArray(parsed)) throw new UsageError('Serial group config must be a [[filename,...],...] array')
   const byBasename = new Map<string, string>()
   for (const file of files) byBasename.set(basename(file), file)
   const claims = new Map<string, number>()
@@ -615,7 +615,7 @@ export function loadSerialGroups(source: string | null, files: string[], root: s
   const ignored: string[] = []
   parsed.forEach((rawGroup, groupIndex) => {
     if (!Array.isArray(rawGroup) || rawGroup.some(item => typeof item !== 'string' || item.trim().length === 0)) {
-      throw new UsageError(`串行分组配置第 ${groupIndex + 1} 组必须是非空字符串数组`)
+      throw new UsageError(`Serial group config group ${groupIndex + 1} must be an array of non-empty strings`)
     }
     const members: string[] = []
     for (const rawName of rawGroup as string[]) {
@@ -627,7 +627,7 @@ export function loadSerialGroups(source: string | null, files: string[], root: s
       }
       const owner = claims.get(file)
       if (owner !== undefined) {
-        throw new UsageError(`串行分组配置重复包含文件：${file}（第 ${owner + 1} 组与第 ${groupIndex + 1} 组）`)
+        throw new UsageError(`Serial group config contains duplicate file: ${file} (group ${owner + 1} and group ${groupIndex + 1})`)
       }
       claims.set(file, groupIndex)
       members.push(file)
@@ -651,9 +651,9 @@ export function planShards(
   matchedDurations: Record<string, number> = {},
   serialGroups: string[][] = [],
 ): { shards: ShardPlan[]; unknownFiles: string[]; fallbackDurationMs: number } {
-  if (!Number.isInteger(shardCount) || shardCount < 1) throw new UsageError('分片数必须是正整数')
-  if (shardCount > files.length) throw new UsageError(`分片数 ${shardCount} 不能超过测试文件数 ${files.length}`)
-  if (shardCount > MAX_SHARDS) throw new UsageError(`分片数不能超过 ${MAX_SHARDS}`)
+  if (!Number.isInteger(shardCount) || shardCount < 1) throw new UsageError('Shard count must be a positive integer')
+  if (shardCount > files.length) throw new UsageError(`Shard count ${shardCount} cannot exceed test file count ${files.length}`)
+  if (shardCount > MAX_SHARDS) throw new UsageError(`Shard count cannot exceed ${MAX_SHARDS}`)
   const unknownFiles = files.filter(file => matchedDurations[file] === undefined)
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
   const knownValues = Object.values(matchedDurations).filter(value => Number.isFinite(value) && value >= 0)
@@ -668,7 +668,7 @@ export function planShards(
     const members = [...new Set(group.filter(file => fileSet.has(file)))].sort()
     if (members.length === 0) continue
     for (const member of members) {
-      if (assigned.has(member)) throw new UsageError(`串行分组重复包含文件：${member}`)
+      if (assigned.has(member)) throw new UsageError(`Serial group contains duplicate file: ${member}`)
       assigned.add(member)
     }
     units.push({
@@ -719,21 +719,21 @@ export function planShards(
   return { shards, unknownFiles, fallbackDurationMs }
 }
 
-export function validatePartition(files: string[], shardFiles: string[][], label = '分片'): void {
+export function validatePartition(files: string[], shardFiles: string[][], label = 'Shard'): void {
   const baseline = new Set(files)
   const seen = new Map<string, number>()
   shardFiles.forEach((bucket, index) => {
     for (const file of bucket) {
       const previous = seen.get(file)
       if (previous !== undefined) {
-        throw new UsageError(`${label}重复分配文件：${file}（分片 ${previous + 1} 与 ${index + 1}）`)
+        throw new UsageError(`${label} assigns duplicate file: ${file} (shard ${previous + 1} and ${index + 1})`)
       }
-      if (!baseline.has(file)) throw new UsageError(`${label}包含基准清单之外的文件：${file}`)
+      if (!baseline.has(file)) throw new UsageError(`${label} contains a file outside the baseline list: ${file}`)
       seen.set(file, index)
     }
   })
   const missing = files.filter(file => !seen.has(file))
-  if (missing.length > 0) throw new UsageError(`${label}遗漏文件：${missing.join(', ')}`)
+  if (missing.length > 0) throw new UsageError(`${label} is missing file: ${missing.join(', ')}`)
 }
 
 export function buildNodeTestArgs(input: {
@@ -990,8 +990,8 @@ export function createManifest(init: ManifestInit): BrowserTestManifest {
     qualified: false,
     baselineComparison: false,
     note: init.mode === 'serial'
-      ? '正式串行运行（运行结束后按实际结果判定验收资格）'
-      : '正式运行（未记录验收语义）',
+      ? 'Formal serial run (acceptance eligibility determined from actual results after completion)'
+      : 'Formal run (acceptance semantics not recorded)',
     baseline: null,
     warnings: [],
   }
@@ -1096,12 +1096,12 @@ export interface ShardReportInspection {
 
 function outcomeText(outcome: string): string {
   switch (outcome) {
-    case 'fail': return '失败'
-    case 'skip': return '跳过'
-    case 'todo': return '待办'
-    case 'cancelled': return '取消'
-    case 'timeout': return '超时'
-    default: return outcome.length > 0 ? outcome : '异常'
+    case 'fail': return 'failed'
+    case 'skip': return 'skipped'
+    case 'todo': return 'todo'
+    case 'cancelled': return 'cancelled'
+    case 'timeout': return 'timed out'
+    default: return outcome.length > 0 ? outcome : 'errored'
   }
 }
 
@@ -1129,14 +1129,14 @@ export function inspectShardReport(reportFile: string): ShardReportInspection {
   }
   const addStructural = (message: string) => { inspection.structuralIssues.push(message) }
   if (!existsSync(reportFile)) {
-    addStructural(`缺少结构化报告文件：${reportFile}`)
+    addStructural(`Structured report file missing: ${reportFile}`)
     return inspection
   }
   let text: string
   try {
     text = readFileSync(reportFile, 'utf8')
   } catch (error) {
-    addStructural(`无法读取结构化报告：${reportFile}（${(error as Error).message}）`)
+    addStructural(`Unable to read structured report: ${reportFile} (${(error as Error).message})`)
     return inspection
   }
   inspection.readable = true
@@ -1156,11 +1156,11 @@ export function inspectShardReport(reportFile: string): ShardReportInspection {
     let record: Record<string, unknown>
     try {
       const parsed: unknown = JSON.parse(line)
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('不是对象')
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object')
       record = parsed as Record<string, unknown>
     } catch {
       inspection.malformedLines++
-      addStructural(`报告第 ${lineNumber} 行无法解析`)
+      addStructural(`Report line ${lineNumber} could not be parsed`)
       continue
     }
     const type = typeof record.type === 'string' ? record.type : ''
@@ -1197,21 +1197,21 @@ export function inspectShardReport(reportFile: string): ShardReportInspection {
         record.occurrence ?? null,
       ])
       if (identities.has(identity)) {
-        addStructural(`报告包含重复${kind === 'suite' ? '套件' : '用例'}：${file ?? '?'} :: ${name}`)
+        addStructural(`Report contains duplicate ${kind === 'suite' ? 'suite' : 'case'}: ${file ?? '?'} :: ${name}`)
       }
       identities.add(identity)
       if (outcome === 'pass') {
-        if (record.passed === false) addStructural(`报告${kind === 'suite' ? '套件' : '用例'} ${file ?? '?'} :: ${name} passed=false 与 outcome=pass 矛盾`)
+        if (record.passed === false) addStructural(`Report ${kind === 'suite' ? 'suite' : 'case'} ${file ?? '?'} :: ${name} passed=false contradicts outcome=pass`)
         continue
       }
       const known = outcome === 'fail' || outcome === 'skip' || outcome === 'todo' || outcome === 'cancelled' || outcome === 'timeout'
-      if (!known) addStructural(`报告${kind === 'suite' ? '套件' : '用例'}结局无效：${outcome}（${file ?? '?'} :: ${name}）`)
+      if (!known) addStructural(`Report ${kind === 'suite' ? 'suite' : 'case'} has invalid outcome: ${outcome} (${file ?? '?'} :: ${name})`)
       inspection.issues.push({
         kind,
         outcome,
         file,
         name,
-        message: `${kind === 'suite' ? '套件' : '用例'}${outcomeText(outcome)}：${file ?? '?'} :: ${name}`,
+        message: `${kind === 'suite' ? 'Suite' : 'Case'} ${outcomeText(outcome)}: ${file ?? '?'} :: ${name}`,
       })
       continue
     }
@@ -1229,8 +1229,8 @@ export function inspectShardReport(reportFile: string): ShardReportInspection {
           outcome: issueOutcome,
           file,
           name: file ?? '?',
-          message: `文件${outcomeText(issueOutcome)}：${file ?? '?'}（outcome=${outcome}`
-            + `${exitCode !== null ? `，exitCode=${exitCode}` : ''}${signal ? `，signal=${signal}` : ''}）`,
+          message: `File ${outcomeText(issueOutcome)}: ${file ?? '?'} (outcome=${outcome}`
+            + `${exitCode !== null ? `, exitCode=${exitCode}` : ''}${signal ? `, signal=${signal}` : ''})`,
         })
       }
       continue
@@ -1247,13 +1247,13 @@ export function inspectShardReport(reportFile: string): ShardReportInspection {
       inspection.runCompleteSeen = true
       inspection.runCompleteComplete = typeof record.complete === 'boolean' ? record.complete : null
       inspection.runCompleteSuccess = typeof record.success === 'boolean' ? record.success : null
-      if (inspection.runCompleteComplete !== true) addStructural('报告 run_complete.complete 不是 true')
-      if (inspection.runCompleteSuccess === null) addStructural('报告 run_complete 缺少布尔 success')
-      if (!Array.isArray(record.files)) addStructural('报告 run_complete 缺少 files 数组')
+      if (inspection.runCompleteComplete !== true) addStructural('Report run_complete.complete is not true')
+      if (inspection.runCompleteSuccess === null) addStructural('Report run_complete is missing a boolean success')
+      if (!Array.isArray(record.files)) addStructural('Report run_complete is missing the files array')
       if (record.counts && typeof record.counts === 'object' && !Array.isArray(record.counts)) {
         runCompleteCounts = record.counts as Record<string, unknown>
       } else {
-        addStructural('报告 run_complete 缺少 counts')
+        addStructural('Report run_complete is missing counts')
       }
       continue
     }
@@ -1268,17 +1268,17 @@ export function inspectShardReport(reportFile: string): ShardReportInspection {
       outcome: 'fail',
       file,
       name: file,
-      message: `文件失败：${file}（file_summary.success=false）`,
+      message: `File failed: ${file} (file_summary.success=false)`,
     })
   }
-  if (!inspection.runStartSeen) addStructural('报告缺少 run_start')
-  if (!inspection.runCompleteSeen) addStructural('报告缺少 run_complete（不完整、被截断或进程异常退出）')
-  if (recordAfterComplete) addStructural('报告在 run_complete 之后仍有记录')
+  if (!inspection.runStartSeen) addStructural('Report is missing run_start')
+  if (!inspection.runCompleteSeen) addStructural('Report is missing run_complete (incomplete, truncated, or process exited abnormally)')
+  if (recordAfterComplete) addStructural('Report has records after run_complete')
   if (inspection.runSummarySuccess === false && inspection.issues.length === 0) {
-    addStructural('run_summary.success=false 但报告中没有失败、跳过或待办记录')
+    addStructural('run_summary.success=false but the report has no failure, skip, or todo records')
   }
   if (inspection.runCompleteSuccess === false && inspection.issues.length === 0) {
-    addStructural('run_complete.success=false 但报告中没有失败、跳过或待办记录')
+    addStructural('run_complete.success=false but the report has no failure, skip, or todo records')
   }
   if (runCompleteCounts) {
     const parsed: Record<string, number> = {
@@ -1295,12 +1295,12 @@ export function inspectShardReport(reportFile: string): ShardReportInspection {
       if (typeof value !== 'number' || !Number.isFinite(value)) {
         if (!nonFiniteCountKeys.has(key)) {
           nonFiniteCountKeys.add(key)
-          addStructural(`报告 run_complete.counts.${key} 缺失或不是有效数值`)
+          addStructural(`Report run_complete.counts.${key} is missing or not a valid number`)
         }
         continue
       }
       if (value !== parsed[key]) {
-        addStructural(`报告 run_complete.counts.${key}=${value} 与逐例统计 ${parsed[key]} 不一致`)
+        addStructural(`Report run_complete.counts.${key}=${value} does not match per-case count ${parsed[key]}`)
       }
     }
   }
@@ -1424,27 +1424,27 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
     issues,
   }
   if (!existsSync(baselineDir) || !statSync(baselineDir).isDirectory()) {
-    add('baseline_missing', `基线目录不存在或不是目录：${baselineDir}`)
+    add('baseline_missing', `Baseline directory does not exist or is not a directory: ${baselineDir}`)
     return result
   }
   if (pathsOverlap(baselineDir, resolve(input.runDir))) {
-    add('baseline_dir_overlap', `基线目录与本次运行目录重叠：基线 ${baselineDir}，本次 ${resolve(input.runDir)}`)
+    add('baseline_dir_overlap', `Baseline directory overlaps the current run directory: baseline ${baselineDir}, current ${resolve(input.runDir)}`)
   }
   const manifestPath = join(baselineDir, 'manifest.json')
   if (!existsSync(manifestPath)) {
-    add('baseline_manifest_missing', `基线缺少 manifest.json：${manifestPath}`)
+    add('baseline_manifest_missing', `Baseline is missing manifest.json: ${manifestPath}`)
     return result
   }
   let raw: Record<string, unknown>
   try {
     const parsed: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      add('baseline_manifest_invalid', `基线 manifest.json 顶层不是对象：${manifestPath}`)
+      add('baseline_manifest_invalid', `Baseline manifest.json top level is not an object: ${manifestPath}`)
       return result
     }
     raw = parsed as Record<string, unknown>
   } catch (error) {
-    add('baseline_manifest_invalid', `基线 manifest.json 无法解析：${(error as Error).message}`)
+    add('baseline_manifest_invalid', `Unable to parse baseline manifest.json: ${(error as Error).message}`)
     return result
   }
   const baselineRunId = identityString(raw.runId)
@@ -1454,35 +1454,35 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
   result.mode = baselineMode
   result.status = baselineStatus
   if (raw.kind !== undefined && raw.kind !== 'octoday-browser-test-manifest') {
-    add('baseline_manifest_invalid', `基线 manifest kind 不受支持：${String(raw.kind)}`)
+    add('baseline_manifest_invalid', `Unsupported baseline manifest kind: ${String(raw.kind)}`)
   }
-  if (!baselineRunId) add('baseline_manifest_invalid', '基线 manifest 缺少唯一 runId')
+  if (!baselineRunId) add('baseline_manifest_invalid', 'Baseline manifest is missing a unique runId')
   else if (baselineRunId === input.runId) {
-    add('baseline_same_run_id', `基线 runId 与本次运行相同（${baselineRunId}），基线必须独立`)
+    add('baseline_same_run_id', `Baseline runId matches the current run (${baselineRunId}); the baseline must be independent`)
   }
   const acceptance = raw.acceptance && typeof raw.acceptance === 'object' && !Array.isArray(raw.acceptance)
     ? raw.acceptance as Record<string, unknown>
     : null
   if (acceptance && identityString(acceptance.mode) === 'diagnostic') {
-    add('baseline_diagnostic', '基线是显式诊断运行（acceptance.mode=diagnostic），不能作为正式等价验收基线')
+    add('baseline_diagnostic', 'Baseline is an explicit diagnostic run (acceptance.mode=diagnostic) and cannot serve as a formal equivalence baseline')
   } else if (acceptance && (acceptance.formalEquivalence === false || acceptance.qualified === false)) {
-    add('baseline_not_qualified', '基线 acceptance 标记为非正式等价或不合格（formalEquivalence/qualified 为 false），不能作为正式等价验收基线')
+    add('baseline_not_qualified', 'Baseline acceptance marks a non-formal equivalence or unqualified run (formalEquivalence/qualified is false) and cannot serve as a formal equivalence baseline')
   }
   if (baselineMode !== 'serial') {
-    add('baseline_not_serial', `基线必须是串行运行（mode=serial），实际为 ${baselineMode ?? '缺失'}`)
+    add('baseline_not_serial', `Baseline must be a serial run (mode=serial); actual: ${baselineMode ?? 'missing'}`)
   }
-  if (raw.complete !== true) add('baseline_not_complete', '基线 manifest.complete 不是 true（运行未完整结束）')
-  if (baselineStatus !== 'passed') add('baseline_not_passed', `基线运行状态不是 passed：${baselineStatus ?? '缺失'}`)
-  if (raw.exitCode !== 0) add('baseline_not_passed', `基线 manifest.exitCode 不是 0：${String(raw.exitCode)}`)
+  if (raw.complete !== true) add('baseline_not_complete', 'Baseline manifest.complete is not true (run did not complete)')
+  if (baselineStatus !== 'passed') add('baseline_not_passed', `Baseline run status is not passed: ${baselineStatus ?? 'missing'}`)
+  if (raw.exitCode !== 0) add('baseline_not_passed', `Baseline manifest.exitCode is not 0: ${String(raw.exitCode)}`)
   if (raw.interruptedBy !== undefined && raw.interruptedBy !== null) {
-    add('baseline_not_passed', `基线运行被中断：${String(raw.interruptedBy)}`)
+    add('baseline_not_passed', `Baseline run was interrupted: ${String(raw.interruptedBy)}`)
   }
   if (Array.isArray(raw.errors) && raw.errors.length > 0) {
-    add('baseline_manifest_errors', `基线 manifest 记录了错误：${raw.errors.map(value => String(value)).join('; ')}`)
+    add('baseline_manifest_errors', `Baseline manifest records errors: ${raw.errors.map(value => String(value)).join('; ')}`)
   }
   const cleanup = raw.cleanup && typeof raw.cleanup === 'object' ? raw.cleanup as Record<string, unknown> : null
   if (!cleanup || cleanup.ok !== true) {
-    add('baseline_cleanup_failed', '基线清理未通过（manifest.cleanup.ok 不是 true）')
+    add('baseline_cleanup_failed', 'Baseline cleanup did not pass (manifest.cleanup.ok is not true)')
   }
   if (Array.isArray(raw.cleanups)) {
     const failedCleanups = raw.cleanups.filter(record => {
@@ -1490,17 +1490,17 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
       const entry = record as Record<string, unknown>
       return entry.blocking !== false && entry.ok !== true
     })
-    if (failedCleanups.length > 0) add('baseline_cleanup_failed', '基线存在阻断性清理失败项（manifest.cleanups）')
+    if (failedCleanups.length > 0) add('baseline_cleanup_failed', 'Baseline has blocking cleanup failures (manifest.cleanups)')
   }
-  if (raw.shardCount !== 1) add('baseline_not_serial', `基线 shardCount 必须是 1，实际为 ${String(raw.shardCount)}`)
+  if (raw.shardCount !== 1) add('baseline_not_serial', `Baseline shardCount must be 1; actual: ${String(raw.shardCount)}`)
   const shards = Array.isArray(raw.shards) ? raw.shards : null
   if (!shards || shards.length !== 1) {
-    add('baseline_not_serial', `基线必须恰好包含 1 个分片，实际为 ${shards ? shards.length : '缺失'}`)
+    add('baseline_not_serial', `Baseline must contain exactly 1 shard; actual: ${shards ? shards.length : 'missing'}`)
   }
   const baselineFiles: string[] = Array.isArray(raw.files)
     ? raw.files.filter((file): file is string => typeof file === 'string' && file.length > 0).map(normalizeReportKey)
     : []
-  if (baselineFiles.length === 0) add('baseline_manifest_invalid', '基线 manifest 缺少文件清单 files')
+  if (baselineFiles.length === 0) add('baseline_manifest_invalid', 'Baseline manifest is missing the files list')
   const baselineHashMap = new Map<string, string>()
   if (raw.fileHashes && typeof raw.fileHashes === 'object' && !Array.isArray(raw.fileHashes)) {
     for (const [file, hash] of Object.entries(raw.fileHashes as Record<string, unknown>)) {
@@ -1508,37 +1508,37 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
     }
   }
   if (baselineFiles.length > 0 && baselineHashMap.size === 0) {
-    add('baseline_manifest_invalid', '基线 manifest 缺少文件哈希 fileHashes')
+    add('baseline_manifest_invalid', 'Baseline manifest is missing file hashes (fileHashes)')
   }
   const currentFiles = new Set(input.files.map(normalizeReportKey))
   const baselineFileSet = new Set(baselineFiles)
   for (const file of currentFiles) {
-    if (!baselineFileSet.has(file)) add('baseline_file_set_mismatch', `基线缺少当前文件：${file}`)
+    if (!baselineFileSet.has(file)) add('baseline_file_set_mismatch', `Baseline is missing current file: ${file}`)
   }
   for (const file of baselineFileSet) {
-    if (!currentFiles.has(file)) add('baseline_file_set_mismatch', `基线包含当前不存在的文件：${file}`)
+    if (!currentFiles.has(file)) add('baseline_file_set_mismatch', `Baseline contains a file that no longer exists: ${file}`)
   }
   for (const file of currentFiles) {
     if (!baselineFileSet.has(file)) continue
     const baselineHash = baselineHashMap.get(file) ?? null
     const currentHash = input.fileHashes[file] ?? null
-    if (!baselineHash) add('baseline_file_hash_missing', `基线缺少文件哈希：${file}`)
+    if (!baselineHash) add('baseline_file_hash_missing', `Baseline is missing file hash: ${file}`)
     else if (currentHash && baselineHash !== currentHash) {
-      add('baseline_file_hash_mismatch', `基线文件哈希与当前不一致：${file}`)
+      add('baseline_file_hash_mismatch', `Baseline file hash differs from current: ${file}`)
     }
   }
   if (baselineFiles.length > 0 && baselineHashMap.size > 0) {
     const recomputed = hashFileSet(baselineFiles, Object.fromEntries(baselineHashMap))
     const declared = identityString(raw.fileSetSha256)
-    if (!declared) add('baseline_manifest_invalid', '基线 manifest 缺少 fileSetSha256')
-    else if (declared !== recomputed) add('baseline_manifest_invalid', '基线 manifest 文件集合摘要与 files/fileHashes 不一致')
+    if (!declared) add('baseline_manifest_invalid', 'Baseline manifest is missing fileSetSha256')
+    else if (declared !== recomputed) add('baseline_manifest_invalid', 'Baseline manifest file set digest does not match files/fileHashes')
   }
 
   const baselineEnvironment = raw.environment && typeof raw.environment === 'object' && !Array.isArray(raw.environment)
     ? raw.environment as Record<string, unknown>
     : {}
   if (!raw.environment || typeof raw.environment !== 'object' || Array.isArray(raw.environment)) {
-    add('baseline_manifest_invalid', '基线 manifest 缺少 environment 对象')
+    add('baseline_manifest_invalid', 'Baseline manifest is missing the environment object')
   }
   const baselineIdentity = extractIdentity(baselineEnvironment, raw)
   const currentIdentity = extractIdentity(input.environment, {
@@ -1549,14 +1549,14 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
   })
   result.productDigest = baselineIdentity.productDigest
   if (identityString(raw.productDigest) && identityString(raw.productDigest) !== input.productDigest) {
-    add('baseline_product_digest_mismatch', `基线 productDigest 与当前不一致（基线 ${String(raw.productDigest)}，当前 ${input.productDigest}）`)
+    add('baseline_product_digest_mismatch', `Baseline productDigest differs from current (baseline ${String(raw.productDigest)}, current ${input.productDigest})`)
   }
   for (const key of ['node', 'platform', 'arch', 'productDigest'] as const) {
     const baselineValue = baselineIdentity[key]
     const currentValue = currentIdentity[key]
-    if (!baselineValue) add('baseline_environment_missing', `基线 environment 缺少 ${key}`)
+    if (!baselineValue) add('baseline_environment_missing', `Baseline environment is missing ${key}`)
     else if (currentValue && baselineValue !== currentValue) {
-      add('baseline_environment_mismatch', `环境字段 ${key} 与基线不一致（基线 ${baselineValue}，当前 ${currentValue}）`)
+      add('baseline_environment_mismatch', `Environment field ${key} differs from baseline (baseline ${baselineValue}, current ${currentValue})`)
     }
   }
   for (const key of ['browser', 'browserVersion', 'depsHash', 'commit'] as const) {
@@ -1564,11 +1564,11 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
     const currentValue = currentIdentity[key]
     if (baselineValue === null && currentValue === null) continue
     if (baselineValue === null || currentValue === null) {
-      add('baseline_environment_mismatch', `环境字段 ${key} 仅一方提供（基线 ${baselineValue ?? '缺失'}，当前 ${currentValue ?? '缺失'}）`)
+      add('baseline_environment_mismatch', `Environment field ${key} was provided by only one side (baseline ${baselineValue ?? 'missing'}, current ${currentValue ?? 'missing'})`)
       continue
     }
     if (baselineValue !== currentValue) {
-      add('baseline_environment_mismatch', `环境字段 ${key} 与基线不一致（基线 ${baselineValue}，当前 ${currentValue}）`)
+      add('baseline_environment_mismatch', `Environment field ${key} differs from baseline (baseline ${baselineValue}, current ${currentValue})`)
     }
   }
 
@@ -1582,28 +1582,28 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
       if (!rawShard || typeof rawShard !== 'object') continue
       const shard = rawShard as Record<string, unknown>
       const index = typeof shard.index === 'number' ? shard.index : -1
-      if (shard.status !== 'passed') add('baseline_not_green', `基线分片 ${index} 状态不是 passed：${String(shard.status)}`)
-      if (shard.exitCode !== 0) add('baseline_not_green', `基线分片 ${index} 退出码不是 0：${String(shard.exitCode)}`)
-      if (shard.signal !== undefined && shard.signal !== null) add('baseline_not_green', `基线分片 ${index} 被信号终止：${String(shard.signal)}`)
-      if (shard.cleanupOk === false) add('baseline_cleanup_failed', `基线分片 ${index} 清理失败`)
-      if (identityString(shard.error)) add('baseline_not_green', `基线分片 ${index} 记录错误：${String(shard.error)}`)
+      if (shard.status !== 'passed') add('baseline_not_green', `Baseline shard ${index} status is not passed: ${String(shard.status)}`)
+      if (shard.exitCode !== 0) add('baseline_not_green', `Baseline shard ${index} exit code is not 0: ${String(shard.exitCode)}`)
+      if (shard.signal !== undefined && shard.signal !== null) add('baseline_not_green', `Baseline shard ${index} was terminated by signal: ${String(shard.signal)}`)
+      if (shard.cleanupOk === false) add('baseline_cleanup_failed', `Baseline shard ${index} cleanup failed`)
+      if (identityString(shard.error)) add('baseline_not_green', `Baseline shard ${index} recorded error: ${String(shard.error)}`)
       const reportFileRaw = identityString(shard.reportFile)
       if (!reportFileRaw) {
-        add('baseline_report_missing', `基线分片 ${index} 缺少 reportFile`)
+        add('baseline_report_missing', `Baseline shard ${index} is missing reportFile`)
         continue
       }
       const reportFile = isAbsolute(reportFileRaw) ? resolve(reportFileRaw) : resolve(baselineDir, reportFileRaw)
       if (!existsSync(reportFile) || !statSync(reportFile).isFile()) {
-        add('baseline_report_missing', `基线报告文件缺失：${reportFile}`)
+        add('baseline_report_missing', `Baseline report file missing: ${reportFile}`)
         continue
       }
       let text: string
       try { text = readFileSync(reportFile, 'utf8') } catch (error) {
-        add('baseline_report_unreadable', `无法读取基线报告：${reportFile}（${(error as Error).message}）`)
+        add('baseline_report_unreadable', `Unable to read baseline report: ${reportFile} (${(error as Error).message})`)
         continue
       }
       if (text.trim().length === 0) {
-        add('baseline_report_corrupt', `基线报告为空：${reportFile}`)
+        add('baseline_report_corrupt', `Baseline report is empty: ${reportFile}`)
         continue
       }
       let runStartSeen = false
@@ -1623,7 +1623,7 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
           if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object')
           record = parsed as Record<string, unknown>
         } catch {
-          add('baseline_report_corrupt', `基线报告包含无法解析的行：${reportFile}`)
+          add('baseline_report_corrupt', `Baseline report contains an unparseable line: ${reportFile}`)
           reportFailure = true
           break
         }
@@ -1633,7 +1633,7 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
           runStartSeen = true
           const digest = identityString(record.productDigest)
           if (digest && digest !== input.productDigest) {
-            add('baseline_report_identity_mismatch', `基线报告 run_start.productDigest 与当前不一致（报告 ${digest}，当前 ${input.productDigest}）`)
+            add('baseline_report_identity_mismatch', `Baseline report run_start.productDigest differs from current (report ${digest}, current ${input.productDigest})`)
           }
         } else if (type === 'case') {
           const outcome = identityString(record.outcome) ?? 'missing'
@@ -1646,28 +1646,28 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
             record.occurrence ?? null,
           ])
           if (caseIdentities.has(identity)) {
-            add('baseline_report_corrupt', `基线报告包含重复用例：${String(record.fullName ?? record.name ?? '?')}（${String(record.file ?? '?')}）`)
+            add('baseline_report_corrupt', `Baseline report contains duplicate case: ${String(record.fullName ?? record.name ?? '?')} (${String(record.file ?? '?')})`)
           }
           caseIdentities.add(identity)
           if (outcome === 'pass') reportCasesPassed++
           else {
             reportFailure = true
-            if (outcome === 'fail') add('baseline_failed_case', `基线包含失败用例：${String(record.fullName ?? record.name ?? '?')}（${String(record.file ?? '?')}）`)
-            else if (outcome === 'skip') add('baseline_skipped_case', `基线包含跳过用例：${String(record.fullName ?? record.name ?? '?')}（${String(record.file ?? '?')}）`)
-            else if (outcome === 'todo') add('baseline_todo_case', `基线包含待办用例：${String(record.fullName ?? record.name ?? '?')}（${String(record.file ?? '?')}）`)
-            else if (outcome === 'cancelled') add('baseline_cancelled_case', `基线包含取消用例：${String(record.fullName ?? record.name ?? '?')}（${String(record.file ?? '?')}）`)
-            else if (outcome === 'timeout') add('baseline_timeout_case', `基线包含超时用例：${String(record.fullName ?? record.name ?? '?')}（${String(record.file ?? '?')}）`)
-            else add('baseline_report_corrupt', `基线用例结局无效：${outcome}（${reportFile}）`)
+            if (outcome === 'fail') add('baseline_failed_case', `Baseline contains failed case: ${String(record.fullName ?? record.name ?? '?')} (${String(record.file ?? '?')})`)
+            else if (outcome === 'skip') add('baseline_skipped_case', `Baseline contains skipped case: ${String(record.fullName ?? record.name ?? '?')} (${String(record.file ?? '?')})`)
+            else if (outcome === 'todo') add('baseline_todo_case', `Baseline contains todo case: ${String(record.fullName ?? record.name ?? '?')} (${String(record.file ?? '?')})`)
+            else if (outcome === 'cancelled') add('baseline_cancelled_case', `Baseline contains cancelled case: ${String(record.fullName ?? record.name ?? '?')} (${String(record.file ?? '?')})`)
+            else if (outcome === 'timeout') add('baseline_timeout_case', `Baseline contains timeout case: ${String(record.fullName ?? record.name ?? '?')} (${String(record.file ?? '?')})`)
+            else add('baseline_report_corrupt', `Baseline case has invalid outcome: ${outcome} (${reportFile})`)
           }
           if (record.passed === false && outcome === 'pass') {
-            add('baseline_report_corrupt', `基线用例 passed=false 与 outcome=pass 矛盾：${String(record.fullName ?? record.name ?? '?')}`)
+            add('baseline_report_corrupt', `Baseline case passed=false contradicts outcome=pass: ${String(record.fullName ?? record.name ?? '?')}`)
           }
           reportCases++
         } else if (type === 'suite') {
           const outcome = identityString(record.outcome) ?? 'missing'
           if (outcome !== 'pass') {
             reportFailure = true
-            add('baseline_not_green', `基线套件结局不是 pass：${String(record.fullName ?? record.name ?? '?')}（outcome=${outcome}）`)
+            add('baseline_not_green', `Baseline suite outcome is not pass: ${String(record.fullName ?? record.name ?? '?')} (outcome=${outcome})`)
           }
         } else if (type === 'file_complete') {
           const file = identityString(record.file)
@@ -1675,20 +1675,20 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
           const outcome = identityString(record.outcome) ?? 'missing'
           if (outcome !== 'pass' || record.passed === false) {
             reportFailure = true
-            add('baseline_not_green', `基线文件结局不是通过：${file ?? '?'}（outcome=${outcome}）`)
+            add('baseline_not_green', `Baseline file outcome is not pass: ${file ?? '?'} (outcome=${outcome})`)
           }
           if (typeof record.exitCode === 'number' && record.exitCode !== 0) {
             reportFailure = true
-            add('baseline_not_green', `基线文件执行退出码非 0：${file ?? '?'}（${record.exitCode}）`)
+            add('baseline_not_green', `Baseline file process exit code is non-zero: ${file ?? '?'} (${record.exitCode})`)
           }
           if (record.signal !== undefined && record.signal !== null) {
             reportFailure = true
-            add('baseline_not_green', `基线文件被信号终止：${file ?? '?'}（${String(record.signal)}）`)
+            add('baseline_not_green', `Baseline file was terminated by signal: ${file ?? '?'} (${String(record.signal)})`)
           }
         } else if (type === 'file_summary') {
           if (record.success === false) {
             reportFailure = true
-            add('baseline_not_green', `基线文件汇总 success=false：${String(record.file ?? '?')}`)
+            add('baseline_not_green', `Baseline file summary success=false: ${String(record.file ?? '?')}`)
           }
           const counts = record.counts && typeof record.counts === 'object' ? record.counts as Record<string, unknown> : null
           if (counts) {
@@ -1696,7 +1696,7 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
               const value = counts[key]
               if (typeof value === 'number' && value > 0) {
                 reportFailure = true
-                add('baseline_not_green', `基线文件汇总 ${String(record.file ?? '?')} 的 ${key}=${value}，基线必须全部通过`)
+                add('baseline_not_green', `Baseline file summary for ${String(record.file ?? '?')} has ${key}=${value}; baseline must pass completely`)
               }
             }
           }
@@ -1710,37 +1710,37 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
             : null
           if (record.complete !== true) {
             reportFailure = true
-            add('baseline_report_incomplete', `基线报告 run_complete.complete 不是 true：${reportFile}`)
+            add('baseline_report_incomplete', `Baseline report run_complete.complete is not true: ${reportFile}`)
           }
           if (record.success !== true) {
             reportFailure = true
-            add('baseline_not_green', `基线报告 run_complete.success 不是 true：${reportFile}`)
+            add('baseline_not_green', `Baseline report run_complete.success is not true: ${reportFile}`)
           }
         }
       }
-      if (!runStartSeen) add('baseline_report_corrupt', `基线报告缺少 run_start：${reportFile}`)
-      if (!runCompleteSeen) add('baseline_report_incomplete', `基线报告缺少 run_complete（不完整或截断）：${reportFile}`)
-      if (recordAfterComplete) add('baseline_report_corrupt', `基线报告在 run_complete 之后仍有记录：${reportFile}`)
+      if (!runStartSeen) add('baseline_report_corrupt', `Baseline report is missing run_start: ${reportFile}`)
+      if (!runCompleteSeen) add('baseline_report_incomplete', `Baseline report is missing run_complete (incomplete or truncated): ${reportFile}`)
+      if (recordAfterComplete) add('baseline_report_corrupt', `Baseline report has records after run_complete: ${reportFile}`)
       if (runCompleteComplete !== true || runCompleteSuccess !== true) reportFailure = true
       if (!runCompleteCounts) {
-        add('baseline_report_corrupt', `基线报告 run_complete 缺少 counts：${reportFile}`)
+        add('baseline_report_corrupt', `Baseline report run_complete is missing counts: ${reportFile}`)
       } else {
         for (const key of ['failed', 'skipped', 'todo', 'cancelled', 'timedOut']) {
           const value = runCompleteCounts[key]
           if (typeof value !== 'number' || !Number.isFinite(value)) {
-            add('baseline_report_corrupt', `基线报告 run_complete.counts 缺少有效 ${key}：${reportFile}`)
+            add('baseline_report_corrupt', `Baseline report run_complete.counts is missing a valid ${key}: ${reportFile}`)
             continue
           }
           if (value !== 0) {
             reportFailure = true
-            add('baseline_not_green', `基线报告 run_complete.counts.${key}=${value}，基线必须全部通过且无跳过/取消/超时`)
+            add('baseline_not_green', `Baseline report run_complete.counts.${key}=${value}; baseline must pass completely with no skips, cancellations, or timeouts`)
           }
         }
         if (typeof runCompleteCounts.cases === 'number' && runCompleteCounts.cases !== reportCases) {
-          add('baseline_report_corrupt', `基线报告 run_complete.counts.cases=${runCompleteCounts.cases} 与实际用例数 ${reportCases} 不一致：${reportFile}`)
+          add('baseline_report_corrupt', `Baseline report run_complete.counts.cases=${runCompleteCounts.cases} does not match actual case count ${reportCases}: ${reportFile}`)
         }
         if (typeof runCompleteCounts.passed === 'number' && runCompleteCounts.passed !== reportCasesPassed) {
-          add('baseline_report_corrupt', `基线报告 run_complete.counts.passed=${runCompleteCounts.passed} 与实际通过数 ${reportCasesPassed} 不一致：${reportFile}`)
+          add('baseline_report_corrupt', `Baseline report run_complete.counts.passed=${runCompleteCounts.passed} does not match actual passed count ${reportCasesPassed}: ${reportFile}`)
         }
       }
       if (Array.isArray(runCompleteFiles)) {
@@ -1748,20 +1748,20 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
           .filter((file): file is string => typeof file === 'string' && file.length > 0)
           .map(normalizeReportKey))
         for (const file of baselineFileSet) {
-          if (!declared.has(file)) add('baseline_report_incomplete', `基线报告 run_complete.files 缺少文件：${file}`)
+          if (!declared.has(file)) add('baseline_report_incomplete', `Baseline report run_complete.files is missing file: ${file}`)
         }
         for (const file of declared) {
-          if (!baselineFileSet.has(file)) add('baseline_report_corrupt', `基线报告 run_complete.files 含未登记文件：${file}`)
+          if (!baselineFileSet.has(file)) add('baseline_report_corrupt', `Baseline report run_complete.files contains unregistered file: ${file}`)
         }
       } else if (runCompleteSeen) {
-        add('baseline_report_corrupt', `基线报告 run_complete 缺少 files 数组：${reportFile}`)
+        add('baseline_report_corrupt', `Baseline report run_complete is missing the files array: ${reportFile}`)
       }
     }
   }
-  if (reportCases === 0) add('baseline_report_incomplete', '基线报告没有任何用例记录')
+  if (reportCases === 0) add('baseline_report_incomplete', 'Baseline report contains no case records')
   if (baselineFiles.length > 0 && reportFiles.size !== baselineFiles.length) {
     const missing = [...baselineFileSet].filter(file => !reportFiles.has(file))
-    if (missing.length > 0) add('baseline_report_incomplete', `基线报告缺少文件完成事件：${missing.join(', ')}`)
+    if (missing.length > 0) add('baseline_report_incomplete', `Baseline report is missing file completion events: ${missing.join(', ')}`)
   }
   result.green = !reportFailure && reportCases > 0 && issues.every(issue => !issue.code.startsWith('baseline_not_green') && issue.code !== 'baseline_failed_case')
   result.ok = issues.length === 0

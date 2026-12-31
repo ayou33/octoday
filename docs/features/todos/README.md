@@ -1,38 +1,38 @@
-# 独立 Todo 页面
+# Standalone Todo Page
 
-状态：已实施
+Status: Implemented
 
-[模块索引](../README.md)
+[Module index](../README.md)
 
-在浏览器打开本机服务地址的 `/todos`（例如 `http://127.0.0.1:4317/todos`），可在独立页面查看本仓库文档待办并新增手工待办。页面不进入主工作台 SPA 和导航，不触发 Agent 执行。
+Open `/todos` on the local service address in a browser (for example `http://127.0.0.1:4317/todos`) to view this repository's documentation todos and add manual todos on a standalone page. The page does not enter the main workbench SPA or navigation and does not trigger Agent execution.
 
-## 入口与权限
+## Entry and Permissions
 
-- 页面由独立入口 [todos.html](../../../todos.html) 和 [main.tsx](../../../src/todos-page/main.tsx) 构建，服务端把 `/todos` 与 `/todos/` 映射到构建产物；其他未知路径仍回退主应用。
-- 页面与主应用共用本机管理会话：首次打开或会话过期时需输入终端配对码或确认恢复。`/api/todos` 需要有效管理会话，并沿用本机回环地址、Host、Origin 和 Fetch Metadata 限制。
+- The page is built from the independent entry [todos.html](../../../todos.html) and [main.tsx](../../../src/todos-page/main.tsx); the server maps `/todos` and `/todos/` to the build output, while other unknown paths still fall back to the main app.
+- The page shares the local management session with the main app: on first open or when the session expires, enter the terminal pairing code or confirm recovery. `/api/todos` requires a valid management session and keeps the local loopback address, Host, Origin, and Fetch Metadata restrictions.
 
-## 数据来源
+## Data Sources
 
-- **文档待办**：每次 `GET /api/todos` 实时扫描仓库 `docs/` 下所有 Markdown 文件，读取行首任务清单（`- [ ]`、`- [x]` 等），记录文档标题、所在标题、行号和勾选状态，跳过代码围栏、符号链接和超过 1 MB 的文件。扫描限制最多 2000 个文件。更新文档进度后刷新页面即可反映，页面不会写回 docs。
-- **手工待办**：通过 `POST /api/todos` 新增，`PATCH /api/todos/:id` 修改标题，`DELETE /api/todos/:id` 删除；标题去空白后限制 1–200 字符。数据保存在当前活动数据目录的 `todos.json` 独立文件中（默认 `.octoday/todos.json`），不进入 SQLite。写入使用同目录临时文件加原子重命名，写操作串行执行；文件不存在视为空列表，格式损坏时返回错误而不覆盖原文件，编辑或删除不存在的条目返回 404。
+- **Documentation todos**: each `GET /api/todos` scans all Markdown files under the repository `docs/` in real time, reads line-start task checklists (`- [ ]`, `- [x]`, etc.), records the document title, containing heading, line number, and checked state, and skips code fences, symlinks, and files larger than 1 MB. Scanning is limited to at most 2000 files. After updating document progress, refresh the page to reflect it; the page does not write back to docs.
+- **Manual todos**: added via `POST /api/todos`, title edited via `PATCH /api/todos/:id`, and deleted via `DELETE /api/todos/:id`; titles are trimmed and limited to 1–200 characters. Data is stored in a separate `todos.json` file in the currently active data directory (default `.octoday/todos.json`) and does not enter SQLite. Writes use a temporary file in the same directory plus atomic rename, and write operations are serialized; a missing file is treated as an empty list, a corrupted format returns an error without overwriting the original file, and editing or deleting a nonexistent entry returns 404.
 
-## 页面行为
+## Page Behavior
 
-- 手工项支持新增、编辑标题和删除（删除前确认），不提供完成标记；文档项只读展示。
-- 「我的待办」与新增输入区合并展示，手工项按创建时间倒序显示；列表为空时只显示一行弱化提示。
-- 「文档待办」按文档分组并默认收起，分组标题显示未完成与已完成数量，可单个或全部展开折叠；工具条支持关键词搜索、按文档筛选和只看未完成，输入筛选条件时自动展开命中的分组。长条目默认显示两行，可展开查看全文；已完成项弱化显示。
-- 待办正文中的 `**粗体**` 安全拆分渲染为加粗前缀，紧随的句号以轻量分隔符替代；同一分组内连续同章节的条目合并显示一次章节标题，每条仅在行尾显示行号徽标，完整文档路径保留在悬浮提示中。
-- 搜索与折叠等交互状态只保存在当前页面内存中，不写入 docs 或 JSON；窗口重新聚焦、页面恢复可见或点击「刷新」时重新读取数据。加载、空状态、错误和刷新中状态保持布局稳定，窄屏改为单列且不出现横向滚动。
-- 手工项和文档项都使用中英文文案，并应用偏好中保存的语言和主题；未读取到偏好时使用浏览器语言和系统主题。
+- Manual items support adding, editing titles, and deleting (with confirmation before deletion); no completed marker is provided. Documentation items are displayed read-only.
+- "My todos" and the add-input area are shown together, with manual items sorted by creation time descending; when the list is empty, only one muted hint line is shown.
+- "Documentation todos" are grouped by document and collapsed by default; group titles show incomplete and completed counts, and groups can be expanded or collapsed individually or all at once; the toolbar supports keyword search, filtering by document, and showing only incomplete items, and entering filter conditions automatically expands matching groups. Long entries show two lines by default and can be expanded to view the full text; completed items are shown muted.
+- `**bold**` in todo text is safely split and rendered as a bold prefix, and the following period is replaced by a lightweight separator; consecutive entries from the same section within a group merge to show the section heading once, each entry shows only a line-number badge at the end of the line, and the full document path is kept in the tooltip.
+- Interaction state such as search and collapse is kept only in current page memory, not written to docs or JSON; data is re-read when the window regains focus, the page becomes visible again, or "Refresh" is clicked. Loading, empty, error, and refreshing states keep the layout stable, and narrow screens switch to a single column without horizontal scrolling.
+- Both manual and documentation items use Chinese/English copy and apply the language and theme saved in preferences; when preferences are unavailable, the browser language and system theme are used.
 
-## 限制与边界
+## Limitations and Boundaries
 
-- JSON 文件不进入 SQLite 备份与还原流程；切换数据目录后按新目录的文件读取，旧目录文件保留。
-- 文档扫描只覆盖本仓库 `docs/`，不读取已登记项目目录或其他包。
-- 独立页面不提供文档跳转、文档项编辑、排序、截止日期或完成操作，后续按需要扩展。
+- The JSON file does not enter the SQLite backup and restore flow; after switching the data directory, it reads the file in the new directory and keeps the old directory's file.
+- Documentation scanning covers only this repository's `docs/` and does not read registered project directories or other packages.
+- The standalone page does not provide document jumps, documentation item editing, sorting, due dates, or completion actions; these will be extended as needed later.
 
-## 验证
+## Verification
 
-- [逻辑测试](../../../tests/todos.test.ts)覆盖 Markdown 清单解析（勾选状态、标题、行号、代码围栏）、JSON 原子新增、损坏文件拒绝和入参校验。
-- [接口与页面测试](../../../tests/todos-api.test.ts)使用隔离服务和临时数据目录验证 `/todos` 独立页面、未配对拒绝、新增持久化、重启保留和 docs 状态实时变化。
-- 运行 `pnpm build` 确认主应用与独立入口同时构建；样式变更后检查桌面和窄屏布局。
+- [Logic tests](../../../tests/todos.test.ts) cover Markdown checklist parsing (checked state, title, line number, code fences), atomic JSON addition, corrupted-file rejection, and input validation.
+- [API and page tests](../../../tests/todos-api.test.ts) use an isolated service and temporary data directory to verify the standalone `/todos` page, unpaired rejection, add persistence, retention across restarts, and real-time changes of docs state.
+- Run `pnpm build` to confirm the main app and standalone entry build together; after style changes, check desktop and narrow layouts.

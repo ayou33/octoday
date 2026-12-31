@@ -9,7 +9,7 @@ import { Store } from '../server/storage/index.ts'
 import { initializeStorage } from '../server/storage/migrations.ts'
 import { harness } from './support.ts'
 
-test('Antigravity 默认配置会补入既有数据库，已删除的配置不会被重复创建', t => {
+test('Antigravity default configs are added to existing databases and deleted configs are not recreated', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const id = 'antigravity-default'
@@ -27,7 +27,7 @@ test('Antigravity 默认配置会补入既有数据库，已删除的配置不�
   assert.equal(store.getConfig('engines', id), undefined)
 })
 
-test('Antigravity 检查 ACP 登录，使用开发与规划模式，并恢复已有会话', async t => {
+test('Antigravity checks ACP sign-in, uses development and planning modes, and resumes existing sessions', async t => {
   const h = await harness()
   t.after(h.cleanup)
   const engine: Engine = { id: 'antigravity-default', name: 'Antigravity', provider: 'antigravity',

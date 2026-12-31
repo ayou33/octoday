@@ -9,7 +9,7 @@ import type { CursorMcpReport } from '../shared/cursor-mcp.ts'
 import { parseCursorMcp, parseCursorReport } from '../server/executors/local/cursor-mcp.ts'
 import { harness, serve } from './support.ts'
 
-test('Cursor MCP 列表区分批准与 OAuth，保留服务标识，清除颜色与诊断内容', () => {
+test('Cursor MCP list distinguishes approval and OAuth, keeps service IDs, and strips colors and diagnostic content', () => {
   const list = parseCursorMcp([
     'figma: \x1b[32mready\x1b[0m (tools)', 'plugin-figma: requires_authentication',
     'git: disabled', 'search: loading', 'local: not loaded (needs approval)',
@@ -26,7 +26,7 @@ test('Cursor MCP 列表区分批准与 OAuth，保留服务标识，清除颜色
   assert.equal(duplicated.servers[0].status, 'unknown')
 })
 
-test('按项目执行 MCP 授权，拒绝跨目录、并发和未确认的服务，回查真实状态', async t => {
+test('Run MCP authorization per project, reject cross-directory, concurrent, and unconfirmed services, and re-query real state', async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -83,7 +83,7 @@ test('按项目执行 MCP 授权，拒绝跨目录、并发和未确认的服务
   await assert.rejects(check(sub.id), error => /502/.test(String(error)) && !String(error).includes('secret-fixture'))
 })
 
-test('Cursor 未登录时 MCP 查询仍区分服务状态，目录信任降级为需登录', async t => {
+test('With Cursor signed out, MCP queries still distinguish service states and directory trust degrades to sign-in required', async t => {
   const h = await harness()
   const app = await serve(h.dir, { FRONT_DAY_FIXTURE_CURSOR_AUTH: 'signed-out', CURSOR_API_KEY: '', CURSOR_AUTH_TOKEN: '' })
   t.after(async () => { await app.stop(); await h.cleanup() })

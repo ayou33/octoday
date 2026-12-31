@@ -6,9 +6,9 @@ import { test } from 'node:test'
 import type { Project, Run } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('长输出中出现授权请求时保持阅读位置，授权卡在消息栏上方', { timeout: 35_000 }, async t => {
+test('approval request during long output keeps reading position and places the card above the composer', { timeout: 35_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '授权位置', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Approval position', directory: h.project })
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id,
     engineId: 'cursor-default', goal: 'REQUEST_INPUT FIXTURE_SCROLL_APPROVAL', approvalMode: 'manual' })
@@ -42,9 +42,9 @@ test('长输出中出现授权请求时保持阅读位置，授权卡在消息�
   await page.getByText('确认资源范围', { exact: true }).first().waitFor()
 })
 
-test('Claude 权限检查刷新后继续计时，自动拒绝展示原因', { timeout: 35000 }, async t => {
+test('Claude permission check keeps timing after reload and auto-deny shows its reason', { timeout: 35000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '检查权限', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Permission check', directory: h.project })
   await app.api('/config/engines/claude-default', 'PUT', { name: 'Claude Code', provider: 'claude', executable: h.wrappers.claude, model: '', mode: 'agent' })
   const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id,
     engineId: 'claude-default', goal: 'FIXTURE_PERMISSION_CHECK' })

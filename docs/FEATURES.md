@@ -1,49 +1,51 @@
-# OctoDay 现有架构与模块
+English | [简体中文](FEATURES.zh-CN.md)
 
-本文描述仓库当前怎样工作。[产品定位与演进目标](../AGENTS.md#产品定位)决定设计取舍；[模块索引](features/README.md)汇总已有专题文档的状态；[系统优化清单](system-optimization/README.md)记录跨模块偏差及验收条件。这里按职责划分，不把目录、页面或规划中的插件当成独立部署单元。
+# OctoDay Current Architecture and Modules
 
-## 运行架构
+This document describes how the repository currently works. [Product positioning and evolution goals](../AGENTS.md#product-positioning) decide design trade-offs; the [module index](features/README.md) summarizes the status of existing feature documents; the [system optimization backlog](system-optimization/README.md) records cross-module deviations and acceptance conditions. The breakdown here is by responsibility; directories, pages, or planned plugins are not treated as independently deployable units.
 
-OctoDay 是本机项目知识库和 Agent 工作台，采用模块化单体。用户确认目标、资料和授权，执行器执行，工作台组织上下文、转交决定、保留证据和衔接后续工作。普通任务不要求配置协作、MCP 或厂商 API。
+## Runtime architecture
 
-- **工作台**：[React 入口](../src/main.tsx)挂载[应用](../src/App.tsx)。[Hash 路由](../src/routes.ts)声明页面，[工作区数据](../src/useWorkspaceData.ts)管理共享快照，各视图按需加载。[请求层](../src/api.ts)访问本机服务，[任务详情](../src/run/useRun.ts)合并初始记录与 SSE 增量。
-- **服务**：[Node.js 入口](../server/index.ts)装配存储、工作流和共享服务，默认监听 `127.0.0.1:4317`。[管理会话与任务身份](../server/http/access.ts)在[HTTP 分发](../server/http/api.ts)前核验；[响应和事件流](../server/http/respond.ts)负责交付。工作区 MCP 与协作者另有授权边界。
-- **共享契约**：[类型](../shared/contracts.ts)、[Zod 校验](../shared/schemas.ts)和 `shared/` 内的领域规则由前后端共同使用。登录凭据、进程启动、数据库写入与授权决策由服务端控制；界面显示不构成许可。
-- **持久化与恢复**：[Store](../server/storage/index.ts)通过 SQLite 保存配置、运行快照、摘要和事件；[事件块](../server/storage/event-blocks.ts)支持压缩与按序回放。[迁移](../server/storage/migrations.ts)和[备份](../server/storage/backup.ts)维护数据兼容。[本机偏好](../server/preferences.ts)与业务库分开，默认分别为 `.octoday.preferences.json` 和 `.octoday/workbench.sqlite`。
+OctoDay is a local project knowledge base and Agent workbench built as a modular monolith. The user confirms the goal, resources, and authorization; the executor executes; the workbench organizes context, relays decisions, preserves evidence, and connects follow-up work. Ordinary tasks do not require configuring collaboration, MCP, or provider APIs.
 
-## 一次任务如何流转
+- **Workbench:** the [React entry](../src/main.tsx) mounts the [application](../src/App.tsx). [Hash routing](../src/routes.ts) declares pages, [workspace data](../src/useWorkspaceData.ts) manages shared snapshots, and views load on demand. The [request layer](../src/api.ts) accesses the local server, and [task details](../src/run/useRun.ts) merge the initial record with SSE increments.
+- **Server:** the [Node.js entry](../server/index.ts) wires storage, workflow, and sharing services and listens on `127.0.0.1:4317` by default. [Management sessions and task identity](../server/http/access.ts) are verified before [HTTP dispatch](../server/http/api.ts); [responses and event streams](../server/http/respond.ts) handle delivery. Workspace MCP and collaborators have separate authorization boundaries.
+- **Shared contracts:** [types](../shared/contracts.ts), [Zod validation](../shared/schemas.ts), and domain rules in `shared/` are shared by frontend and backend. Sign-in credentials, process startup, database writes, and authorization decisions are controlled by the server; UI display is not permission.
+- **Persistence and recovery:** the [Store](../server/storage/index.ts) stores configuration, run snapshots, summaries, and events in SQLite; [event blocks](../server/storage/event-blocks.ts) support compression and ordered replay. [Migrations](../server/storage/migrations.ts) and [backup](../server/storage/backup.ts) maintain data compatibility. [Local preferences](../server/preferences.ts) are separate from the business database, defaulting to `.octoday.preferences.json` and `.octoday/workbench.sqlite` respectively.
 
-1. **确认目标**：用户在[任务对话框](../src/tasks/TaskDialog.tsx)选择项目、迭代、目标、执行器或流水线。项目保存长期资料，迭代补充当期范围。已保存任务开始时按最新配置准备资料，保留手动提示词。指令展开不改变授权。
-2. **理解过程**：[工作流](../server/run/workflow.ts)按阶段启动尝试，[上下文准备](../server/run/workflow-context.ts)与[提示组装](../server/run/prompt.ts)决定发送内容。一次提交产生一个 `Run`，重试增加尝试，补充消息形成会话回合。执行器的审批、提问和输出进入任务时间线，用户决定经工作台回传。
-3. **利用结果**：[详情页](../src/run/RunView.tsx)呈现回复、工具、测试和验收；[交付规则](../shared/task-review.ts)区分执行结果和人工验收。可将适合复用的内容整理为项目记忆。执行器自报不等同于测试通过或用户确认。
-4. **衔接工作**：[任务记录](../src/tasks/TaskHistory.tsx)按续改链归并，[会话分支](../server/run/conversation-branches.ts)和[分支轨迹](../server/run/task-trail.ts)组织后续上下文。续改产生关联任务。跨任务调查另走受限历史投影，不依赖分支上下文，也不继承旧审批。
+## How a run flows
 
-## 模块边界与入口
+1. **Confirm the goal:** the user chooses the project, iteration, goal, executor, or pipeline in the [task dialog](../src/tasks/TaskDialog.tsx). Projects store long-term context; iterations supplement current scope. When a saved task starts, context is prepared from the latest configuration while manually edited prompts are preserved. Expanding instructions does not change authorization.
+2. **Understand the process:** the [workflow](../server/run/workflow.ts) starts attempts by stage, and [context preparation](../server/run/workflow-context.ts) and [prompt assembly](../server/run/prompt.ts) determine what is sent. One submission produces a `Run`; retries add attempts, and supplement messages form conversation turns. Executor approvals, questions, and output enter the task timeline, and user decisions are returned through the workbench.
+3. **Use the results:** the [details page](../src/run/RunView.tsx) presents replies, tools, tests, and acceptance; [delivery rules](../shared/task-review.ts) distinguish execution results from manual acceptance. Content suitable for reuse can be organized into project memories. Executor self-reporting does not equal passing tests or user confirmation.
+4. **Connect follow-up work:** [Task History](../src/tasks/TaskHistory.tsx) groups by follow-up chain, while [conversation branches](../server/run/conversation-branches.ts) and [branch trails](../server/run/task-trail.ts) organize follow-up context. Follow-ups create associated tasks. Cross-task investigation uses a restricted history projection instead, without depending on branch context or inheriting old approvals.
 
-### 项目知识与执行配置
+## Module boundaries and entry points
 
-- [项目、迭代与要素](../src/projects/ProjectsView.tsx)：登记目录、维护背景和资源、设置共享及历史权限。要素即 `Resource`；[资料选取](../shared/context.ts)和[厂商发送规则](../shared/task-context.ts)共同约束可用范围。
-- [项目记忆](../src/experiences/ExperiencesView.tsx)：整理来源、复用经验并反馈，由[经验服务](../server/project-experiences.ts)维护。记忆是经整理的材料，不能替代历史取证。
-- [流水线](../src/config/TemplatesView.tsx)、[提示模板](../src/preferences/PromptsView.tsx)、[指令与技能](features/instructions/README.md)：分别配置阶段、组织提示和复用指令。技能可用性还受执行器与目录范围影响。
-- [引擎与 API](../src/config/EnginesView.tsx)：本机会话通过[本机传输映射](../server/executors/local/transports/index.ts)接入不同协议；任务执行器只能选择本机 Agent 引擎。[厂商模型接口](../server/executors/api/model.ts)通过[厂商传输映射](../server/executors/api/transports/index.ts)为提示词优化、经验总结和计划报告等辅助生成提供文本，不作为任务执行器；历史厂商会话记录仍可查看。[引擎目录信任与第三方 MCP](features/engine-mcp/README.md)管理执行器连接的外部服务。
+### Project knowledge and execution configuration
 
-### 权限、执行与复查
+- [Projects, iterations, and resources](../src/projects/ProjectsView.tsx): register directories, maintain background and resources, and configure sharing and history permissions. A resource is a `Resource`; [context selection](../shared/context.ts) and [provider send rules](../shared/task-context.ts) jointly constrain the available scope.
+- [Project memories](../src/experiences/ExperiencesView.tsx): organize sources, reuse experience, and give feedback, maintained by the [experience service](../server/project-experiences.ts). Memories are curated material and cannot replace historical evidence.
+- [Pipelines](../src/config/TemplatesView.tsx), [prompt templates](../src/preferences/PromptsView.tsx), [instructions and skills](features/instructions/README.md): configure stages, organize prompts, and reuse instructions respectively. Skill availability is also affected by the executor and directory scope.
+- [Engines & APIs](../src/config/EnginesView.tsx): local sessions connect to different protocols through the [local transport mapping](../server/executors/local/transports/index.ts); task executors can only choose local Agent engines. The [provider model interface](../server/executors/api/model.ts) supplies text for helper generation such as prompt optimization, experience summaries, and plan reports through the [provider transport mapping](../server/executors/api/transports/index.ts), and is not a task executor; historical provider session records remain viewable. [Engine directory trust and third-party MCP](features/engine-mcp/README.md) manages external services the executor connects to.
 
-- [敏感资源访问](features/agent-resource-access/README.md)区分管理身份、执行尝试及外部共享，处理路径分级、审批和审计。[账户配置](../src/config/AccountsView.tsx)与[网页登录](features/web-login/README.md)负责认证，任务获取授权资料而非登录会话。静态表单与浏览器路径共用[账户绑定](../shared/web-login.ts)和[认证校验](../server/resources/web-auth.ts)。[浏览器准入](../server/resources/browser-admission.ts)只允许显式启用的合成验证，未开放真实密码自动登录。受控入口检查不等于操作系统隔离。
-- [执行结果与续改](features/execution-results/README.md)处理权限反馈、结果与历史衔接。[项目历史](features/project-history/README.md)允许按项目设置检索任务、事件和指令；本机与厂商共用[读取服务](../server/project-history/service.ts)。旧项目未设置时仅摘要，新项目默认开发记录，厂商正文需另行开启。
-- [执行效率监测与引导](features/execution-efficiency/README.md)的[观察器](../server/execution-efficiency/live.ts)由 Workflow 在执行期间订阅当前任务，复用[事件配对](../server/execution-efficiency/events.ts)，在内存中判断。通过工作台变化通知刷新[跨页入口](../src/run/ReviewNotice.tsx)，从[任务详情](../src/run/ExecutionObservation.tsx)沿用当前轮引导、停止及[原会话继续](features/execution-results/README.md#失败重试的继续模式)。不自动发消息、停止或调用模型。
-- [月历计划](../src/plans/PlansView.tsx)基于[排期规则](../shared/plans.ts)安排工作，不自动启动执行器。任务待办和提醒依赖[任务状态](../server/run/notice-state.ts)，不代替用户决定。
+### Permissions, execution, and review
 
-### 外部协作与工作台支持
+- [Sensitive resource access](features/agent-resource-access/README.md) distinguishes management identity, execution attempts, and external sharing, handling path classification, approval, and auditing. [Account configuration](../src/config/AccountsView.tsx) and [web login](features/web-login/README.md) handle authentication; tasks obtain authorized resources rather than login sessions. Static forms and the browser path share [account binding](../shared/web-login.ts) and [authentication verification](../server/resources/web-auth.ts). [Browser admission](../server/resources/browser-admission.ts) allows only explicitly enabled synthetic verification and does not open real-password automatic sign-in. Controlled read access is not OS isolation.
+- [Execution results and follow-ups](features/execution-results/README.md) handle permission feedback and the connection between results and history. [Project history](features/project-history/README.md) allows per-project retrieval of tasks, events, and instructions; local and provider paths share the [read service](../server/project-history/service.ts). Existing projects without a setting use summaries only; new projects default to development records; provider body content requires separate opt-in.
+- [Execution efficiency monitoring and guidance](features/execution-efficiency/README.md): the [observer](../server/execution-efficiency/live.ts) is subscribed to the current task by the workflow during execution, reuses [event pairing](../server/execution-efficiency/events.ts), and evaluates in memory. The [cross-page entry](../src/run/ReviewNotice.tsx) refreshes through workbench change notifications; from [task details](../src/run/ExecutionObservation.tsx) it reuses the current turn's guidance, stop, and [continue in original session](features/execution-results/README.md#continue-mode-for-failed-retries). It does not automatically send messages, stop, or call models.
+- [Calendar plans](../src/plans/PlansView.tsx) schedule work based on [scheduling rules](../shared/plans.ts) without automatically starting executors. Task todos and reminders depend on [task status](../server/run/notice-state.ts) and do not replace user decisions.
 
-- [迭代协作](features/iteration-collaboration/README.md)：协作者在独立 HTTPS 入口提交请求和反馈，负责人处理并关联任务。外部输入须经过来源和权限检查，协作身份不能管理工作台。工作流通过[来源策略](../server/run/task-sources.ts)保留外部输入标记。[协作所有者](../server/collaboration/owner.ts)随数据目录初始化和释放，归档与删除参与存储事务。[接口](../server/collaboration/http.ts)与[提交后通知](../server/collaboration/notices.ts)分别管理注册和投递，协作启动失败时普通任务仍可运行。
-- [独立 Todo 页面](features/todos/README.md)：独立 `/todos` 入口实时读取本仓库 docs 待办清单，并把手工新增保存在数据目录的独立 JSON 文件中；只新增、不写回 docs，不触发执行。
-- [项目知识复用](features/knowledge-reuse/README.md)贯穿项目、任务与验收。[复用建议](../server/knowledge-suggestions.ts)在写入前核对类型、范围和修订，[维护建议](../server/knowledge-maintenance.ts)按范围聚合，[质量统计](../server/run/quality.ts)按首次执行快照和历史修订判断重复补充。
-- [对外工作区 MCP](features/workspace-mcp/README.md)：后台只发现工作区，用户显式安装客户端配置，按登记目录、worktree 和共享迭代限定其他客户端能读的范围；[五个只读工具](../server/workspace/mcp.ts)不等同于任务历史接口。本机可查调用记录、使用情况和共享诊断，外部客户端一次性验证协议待确认。与执行器使用第三方 MCP 的方向相反。
-- [偏好](../src/preferences/PreferencesView.tsx)、[存储管理](../src/preferences/StorageView.tsx)、[国际化](../src/i18n/index.ts)、[帮助](../src/help/HelpView.tsx)和[关于](../src/about/AboutView.tsx)支持工作台配置与使用。部署见[运行与配置](configuration.md)，用户流程见[任务与工作流](task-workflows.md)，接口见[开发说明](development.md)。
+### External collaboration and workbench support
 
-## 如何判定架构变化
+- [Iteration collaboration](features/iteration-collaboration/README.md): collaborators submit requests and feedback through an independent HTTPS entry, and owners handle them and link tasks. External input must pass source and permission checks, and collaborator identity cannot manage the workbench. The workflow records external-input markers through the [source policy](../server/run/task-sources.ts). The [collaboration owner](../server/collaboration/owner.ts) initializes and releases with the data directory, and archiving and deletion participate in storage transactions. [HTTP](../server/collaboration/http.ts) and [post-commit notifications](../server/collaboration/notices.ts) manage registration and delivery separately; ordinary tasks still run when collaboration fails to start.
+- [Standalone Todo page](features/todos/README.md): the standalone `/todos` entry reads this repository's docs todo list in real time and keeps manually added todos in a separate JSON file in the data directory; it only adds and never writes back to docs, and does not trigger execution.
+- [Project knowledge reuse](features/knowledge-reuse/README.md) spans projects, tasks, and acceptance. [Reuse suggestions](../server/knowledge-suggestions.ts) check type, scope, and revision before writing, [maintenance suggestions](../server/knowledge-maintenance.ts) aggregate by scope, and [quality statistics](../server/run/quality.ts) judge repeated supplements from the first-execution snapshot and historical revisions.
+- [External workspace MCP](features/workspace-mcp/README.md): the server only discovers workspaces; the user explicitly installs client configuration; accessible scope for other clients is limited by registered directory, worktree, and shared iterations; the [five read-only tools](../server/workspace/mcp.ts) are not equivalent to task history endpoints. Locally you can inspect call records, usage, and sharing diagnostics; one-time external client protocol verification is pending confirmation. It is the opposite direction from executors using third-party MCP.
+- [Preferences](../src/preferences/PreferencesView.tsx), [storage management](../src/preferences/StorageView.tsx), [internationalization](../src/i18n/index.ts), [help](../src/help/HelpView.tsx), and [about](../src/about/AboutView.tsx) support workbench configuration and use. For deployment see [Configuration & Runtime](configuration.md), for user workflows see [Tasks & Workflows](task-workflows.md), and for the API see [Development & HTTP API](development.md).
 
-新增一种执行协议时优先核对现有传输映射；新增一类任务资料时先明确来源、权限、交付和撤销；新增页面时说明谁持有数据、入口如何移除、旧记录如何读取。当前页面和服务仍由核心静态装配，传输适配器可复用不代表业务模块已经能独立启停。职责、依赖或入口变化时更新本文；状态、操作和验收证据写在对应模块 README，避免维护两套进度。
+## How to judge architectural changes
 
-[本机任务的逐层读取](features/execution-results/README.md)由执行模块筛选首轮资料，HTTP 在同一阶段索引上提供可选有序视图。索引与详情复用现有授权和资料读取边界。
+When adding an execution protocol, check the existing transport mapping first; when adding a type of task resource, first clarify source, permission, delivery, and revocation; when adding a page, state who owns the data, how the entry is removed, and how old records are read. Pages and services are still statically assembled by the core; reusable transport adapters do not mean business modules can start and stop independently. Update this document when responsibilities, dependencies, or entry points change; write status, operations, and acceptance evidence in the corresponding module README to avoid maintaining two progress lists.
+
+[Layer-by-layer reading for local tasks](features/execution-results/README.md) has the execution module filter first-round resources; HTTP provides an optional ordered view over the same stage index. The index and details reuse existing authorization and resource read boundaries.

@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import type { Catalog, Iteration, Project, Resource, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
+// Chinese fixtures and expected strings below are persisted user content or localized zh-CN product output, so they stay in Chinese.
 const supplement = '以支付成功时间起算'
 
 async function actualPrompt(baseUrl: string, managerFetch: (url: string, init?: RequestInit) => Promise<Response>, runId: string) {
@@ -23,12 +24,13 @@ async function actualPrompt(baseUrl: string, managerFetch: (url: string, init?: 
 }
 
 function goalSection(prompt: string) {
+  // The task goal heading in the assembled prompt is localized Chinese output; parse that literal heading.
   const start = prompt.indexOf('## 任务目标')
   if (start < 0) return ''
   return prompt.slice(start + '## 任务目标'.length).split(/\n## /)[0]
 }
 
-test('首批知识复用端到端：A 补充后确认规则，独立任务 B 只写目标即可收到当前版本', { timeout: 120_000 }, async t => {
+test('Initial knowledge reuse end to end: after A supplements and the rule is confirmed, independent task B receives the current version from its goal alone', { timeout: 120_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '订单退款', directory: h.project, description: '订单退款业务' })
@@ -50,7 +52,7 @@ test('首批知识复用端到端：A 补充后确认规则，独立任务 B 只
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
 
-  // A：从普通新建入口创建，并在原会话补充一句。
+  // A: create through the normal new-task entry and add a supplement in the original conversation.
   await page.goto(`${app.baseUrl}/#/projects/${project.id}/iterations/${iteration.id}`)
   await page.getByRole('button', { name: '新建任务', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新建任务', exact: true })
@@ -64,7 +66,7 @@ test('首批知识复用端到端：A 补充后确认规则，独立任务 B 只
   const a = await waitForRun(app.api, aId, 'succeeded')
   assert.equal(a.status, 'succeeded', a.error)
 
-  // 从 A 的第二轮消息保存补充为业务事实。
+  // Save the supplement from A's second message turn as a business fact.
   await page.goto(`${app.baseUrl}/#/runs/${aId}`)
   await page.getByRole('tab', { name: '任务概览' }).click()
   const turn = page.locator('.conversation-turn').filter({ hasText: supplement }).last()
@@ -83,7 +85,7 @@ test('首批知识复用端到端：A 补充后确认规则，独立任务 B 只
   assert.match(await receipt.innerText(), /已保存到项目「订单退款」/)
   await receipt.getByRole('link', { name: '查看已保存条目' }).click()
 
-  // 将待确认事实转为待确认要素，再在要素中明确确认生效。
+  // Convert the pending fact into a pending resource, then explicitly confirm it in the resource.
   const card = page.locator('.experience-card.is-focused')
   await card.getByText(supplement, { exact: true }).first().waitFor()
   await card.getByRole('button', { name: '转为待确认要素', exact: true }).click()
@@ -103,7 +105,7 @@ test('首批知识复用端到端：A 补充后确认规则，独立任务 B 只
   const confirmed = catalog.resources.find(resource => resource.name === '退款起算规则')!
   assert.equal(confirmed.factStatus, 'confirmed')
 
-  // B：普通新建只写本次目标，不粘贴 A 的对话。
+  // B: a normal new task writes only its goal and does not paste A's conversation.
   await page.goto(`${app.baseUrl}/#/projects/${project.id}/iterations/${iteration.id}`)
   await page.getByRole('button', { name: '新建任务', exact: true }).click()
   const bDialog = page.getByRole('dialog', { name: '新建任务', exact: true })
@@ -124,7 +126,7 @@ test('首批知识复用端到端：A 补充后确认规则，独立任务 B 只
   assert.doesNotMatch(prompt, /退款期限为 7 天|退款期限为 30 天/)
   assert.equal(b.attempts[0][0].promptContext?.submitted.items.find(item => item.id === 'resource:' + confirmed.id)?.status, 'included')
 
-  // 换迭代：14 天不外溢，项目起的起算规则继续生效。
+  // Switch iterations: the 14-day rule does not leak, while the project-level rule still applies.
   const january = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, iterationId: otherIteration.id,
     engineId: 'cursor-default', goal: '补退款截止日测试', start: true })
   assert.equal((await waitForRun(app.api, january.id, 'succeeded')).status, 'succeeded')
@@ -133,7 +135,7 @@ test('首批知识复用端到端：A 补充后确认规则，独立任务 B 只
   assert.match(januaryPrompt, new RegExp(supplement))
   assert.doesNotMatch(januaryPrompt, /退款期限为 14 天|退款期限为 30 天/)
 
-  // 异项目：同名资料不串用。
+  // Another project: resources with the same name are not shared.
   const foreign = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: otherProject.id,
     engineId: 'cursor-default', goal: '补退款截止日测试', start: true })
   assert.equal((await waitForRun(app.api, foreign.id, 'succeeded')).status, 'succeeded')
@@ -142,7 +144,7 @@ test('首批知识复用端到端：A 补充后确认规则，独立任务 B 只
   assert.doesNotMatch(foreignPrompt, /退款期限为 7 天|退款期限为 14 天/)
   assert.doesNotMatch(foreignPrompt, new RegExp(supplement))
 
-  // 停用记忆后新任务不再引用，旧任务记录不变。
+  // After disabling the memory, new tasks no longer use it while old run records stay unchanged.
   const preferenceText = '核对退款前先确认送达记录'
   const preference = await app.api<{ status: string; entry: { id: string } }>('/experiences/remember', 'POST', {
     origin: { kind: 'project', projectId: project.id }, knowledge: 'preference', text: preferenceText,
@@ -160,7 +162,7 @@ test('首批知识复用端到端：A 补充后确认规则，独立任务 B 只
   assert.doesNotMatch(await actualPrompt(app.baseUrl, app.managerFetch, withoutMemory.id), new RegExp(preferenceText))
   assert.equal(preference.status, 'active')
 
-  // 撤下确认要素后，新请求不再拿到该规则，旧任务仍保留当时版本和记录。
+  // After removing the confirmed resource, new requests no longer receive the rule while the old run keeps its version and records.
   await app.api(`/config/resources/${confirmed.id}`, 'DELETE')
   const afterRemoval = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, iterationId: iteration.id,
     engineId: 'cursor-default', goal: '补退款截止日测试', start: true })
@@ -170,7 +172,7 @@ test('首批知识复用端到端：A 补充后确认规则，独立任务 B 只
   assert.equal(oldRun.resources.find(resource => resource.id === confirmed.id)?.value, supplement)
   assert.match(await actualPrompt(app.baseUrl, app.managerFetch, b.id), new RegExp(supplement))
 
-  // 归档项目后拒绝新任务，已产生的记录仍可回看。
+  // After archiving the project, new tasks are rejected while existing records remain viewable.
   for (let attempt = 0; ; attempt++) {
     try { await app.api(`/config/projects/${project.id}`, 'PATCH', { action: 'archive' }); break }
     catch (error) {
@@ -183,10 +185,10 @@ test('首批知识复用端到端：A 补充后确认规则，独立任务 B 只
   assert.deepEqual(errors, [])
 })
 
-test('首批回归：草稿恢复、窄屏主按钮、弱网保留输入与双击只提交一次', { timeout: 60_000 }, async t => {
+test('Initial regression: draft restore, narrow-screen primary button, preserving input on weak network, and double-click submitting only once', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
-  // 固定默认执行器，避免弱网提交路径额外等待自动发现执行器时实时探测本机 CLI（与页面 8s 等待共用时限）。
+  // Pin the default executor so the weak-network submit path does not wait for auto-discovery to probe local CLIs (which shares the page's 8s wait budget).
   const preferences = await app.api<Record<string, unknown>>('/preferences')
   await app.api('/preferences', 'PUT', { ...preferences, defaultEngineId: 'cursor-default' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '回归项目', directory: h.project })

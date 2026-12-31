@@ -41,7 +41,7 @@ const elementDrafts = [
   { name: '设计稿链接', category: '设计', kind: 'url' as const, value: 'https://design.example/spec', prompt: '' },
 ]
 
-test('组合处理预览：候选要素未落库即可参与选择，外部斜杠命令不展开，提交后快照一致并可幂等重试', async t => {
+test('Combined review preview: candidate elements can be selected before persistence, external slash commands do not expand, committed snapshot matches, and retries are idempotent', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
   const guest = createGuest(env.service, env.iterationId, { name: '设计师' })
@@ -133,7 +133,7 @@ test('组合处理预览：候选要素未落库即可参与选择，外部斜�
   assert.equal(Number((env.service.db.prepare('SELECT COUNT(*) AS count FROM collab_links WHERE request_id = ?').get(request.id) as { count: number }).count), 3)
 })
 
-test('组合处理并发与配置变化：旧版本、撤回、配置变化均拒绝且不产生部分成果', async t => {
+test('Combined review concurrency and configuration changes: stale versions, withdrawal, and config changes are rejected without partial results', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
   const guest = createGuest(env.service, env.iterationId, { name: '并发协作者' })
@@ -175,7 +175,7 @@ test('组合处理并发与配置变化：旧版本、撤回、配置变化均�
   assert.equal(env.service.requestStatus(requestC.id), 'pending')
 })
 
-test('组合处理单事务回滚：任一写入步骤失败都不留下任务、要素、图片、事件或处理记录', async t => {
+test('Combined review single-transaction rollback: a failure at any write step leaves no task, element, image, event, or review record', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
   const guest = createGuest(env.service, env.iterationId, { name: '回滚协作者' })
@@ -193,7 +193,7 @@ test('组合处理单事务回滚：任一写入步骤失败都不留下任务�
     assert.equal(env.service.requestStatus(request.id), 'pending')
   }
   for (const hook of ['afterResources', 'afterRun', 'afterReviewRow'] as const) {
-    assert.throws(() => commitCombinedReview(env.service, plan, { hooks: { [hook]() { throw new Error(`注入失败:${hook}`) } } }), new RegExp(`注入失败:${hook}`))
+    assert.throws(() => commitCombinedReview(env.service, plan, { hooks: { [hook]() { throw new Error(`injected failure:${hook}`) } } }), new RegExp(`injected failure:${hook}`))
     assertClean()
   }
   let notifications = 0
@@ -204,7 +204,7 @@ test('组合处理单事务回滚：任一写入步骤失败都不留下任务�
   assert.ok(env.store.getRun(plan.taskId!))
 })
 
-test('仅收录、仅转任务与只读冲突：状态映射和要素来源关联正确', async t => {
+test('Collect-only, task-only, and read-only conflict: status mapping and element source links are correct', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
   const guest = createGuest(env.service, env.iterationId, { name: '路径协作者' })
@@ -244,7 +244,7 @@ test('仅收录、仅转任务与只读冲突：状态映射和要素来源关�
   assert.equal(env.service.requestStatus(conflict.id), 'pending')
 })
 
-test('预览阶段拒绝未知指令来源与不匹配配置，普通任务解析规则保持不变', async t => {
+test('Preview rejects unknown instruction sources and mismatched config; ordinary task parsing rules remain unchanged', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
   const guest = createGuest(env.service, env.iterationId, { name: '来源协作者' })
@@ -258,6 +258,7 @@ test('预览阶段拒绝未知指令来源与不匹配配置，普通任务解�
       ...task, explicitInstructions: [{ ...task.explicitInstructions![0]!, configDigest: 'stale-digest' }],
     }, elements: elementDrafts, preferences: env.preferences,
   })
+  // Product provenance diagnostics are Chinese messages.
   assert.ok(badPlan.preview.provenanceIssues.some(issue => issue.includes('内容已变化')))
   assert.equal(badPlan.preview.instructionSnapshot, undefined)
   // Saving with an invalid source still keeps text and pauses expansion (fail closed), not an error.
@@ -269,7 +270,7 @@ test('预览阶段拒绝未知指令来源与不匹配配置，普通任务解�
 })
 
 import { Workflow } from '../../server/run/workflow.ts'
-test('正式工作流保留协作者文字，允许只读任务同时独立收录', async t => {
+test('Production workflow preserves collaborator text and allows a read-only task to collect elements independently', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
   const guest = createGuest(env.service, env.iterationId)

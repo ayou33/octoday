@@ -14,7 +14,7 @@ async function tempDirectory(t: test.TestContext) {
   return directory
 }
 
-test('解析 Markdown 待办：勾选状态、标题层级、行号与代码围栏', () => {
+test('Parse Markdown todos: checkbox state, heading levels, line numbers, and code fences', () => {
   const source = [
     '# 模块说明',
     '',
@@ -38,12 +38,12 @@ test('解析 Markdown 待办：勾选状态、标题层级、行号与代码围�
   ])
 })
 
-test('没有一级标题时使用文件名作为文档标题', () => {
+test('Use the filename as the document title when there is no H1', () => {
   const items = parseDocTodos('- [ ] 一项\n', 'docs/plan.md')
   assert.equal(items[0].docTitle, 'plan')
 })
 
-test('扫描 docs 目录并返回相对路径', async t => {
+test('Scan the docs directory and return relative paths', async t => {
   const root = await tempDirectory(t)
   await mkdir(join(root, 'docs', 'features', 'alpha'), { recursive: true })
   await writeFile(join(root, 'docs', 'features', 'alpha', 'README.md'), '# Alpha\n\n- [ ] A\n')
@@ -57,7 +57,7 @@ test('扫描 docs 目录并返回相对路径', async t => {
   assert.deepEqual(await scanDocsTodos(join(root, 'missing')), [])
 })
 
-test('手工待办写入独立 JSON 文件并串行持久化', async t => {
+test('Manual todos write to a separate JSON file and persist serially', async t => {
   const directory = await tempDirectory(t)
   assert.deepEqual(await readManualTodos(directory), [])
   const first = await addManualTodo(directory, { title: '  第一条  ' }, Date.parse('2026-01-01T00:00:00.000Z'))
@@ -70,7 +70,7 @@ test('手工待办写入独立 JSON 文件并串行持久化', async t => {
   assert.deepEqual((await readManualTodos(directory)).map(item => item.title), ['第二条', '第一条'])
 })
 
-test('损坏的 JSON 文件报错且不被覆盖', async t => {
+test('Corrupt JSON files fail without being overwritten', async t => {
   const directory = await tempDirectory(t)
   await writeFile(todosFilePath(directory), '{broken')
   await assert.rejects(() => readManualTodos(directory), (error: unknown) => error instanceof HttpError && error.status === 500)
@@ -78,7 +78,7 @@ test('损坏的 JSON 文件报错且不被覆盖', async t => {
   assert.equal(await readFile(todosFilePath(directory), 'utf8'), '{broken')
 })
 
-test('手工待办可编辑和删除，缺失项返回 404', async t => {
+test('Manual todos can be edited and deleted; missing items return 404', async t => {
   const directory = await tempDirectory(t)
   const first = await addManualTodo(directory, { title: '原内容' }, Date.parse('2026-01-01T00:00:00.000Z'))
   const second = await addManualTodo(directory, { title: '保留项' }, Date.parse('2026-01-02T00:00:00.000Z'))
@@ -93,7 +93,7 @@ test('手工待办可编辑和删除，缺失项返回 404', async t => {
   await assert.rejects(() => removeManualTodo(directory, first.id), (error: unknown) => error instanceof HttpError && error.status === 404)
 })
 
-test('新增待办的入参校验', () => {
+test('Input validation for creating todos', () => {
   assert.deepEqual(todoCreateSchema.parse({ title: '  有效  ' }), { title: '有效' })
   assert.throws(() => todoCreateSchema.parse({ title: '   ' }))
   assert.throws(() => todoCreateSchema.parse({ title: 'x'.repeat(201) }))

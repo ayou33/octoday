@@ -12,7 +12,7 @@ import { resourceIssues } from '../shared/facts.ts'
 import { errorKeys } from '../src/i18n/error-keys.ts'
 import { presetAssessInstruction, presetFixInstruction, presetReadyInstruction } from '../shared/instructions.ts'
 
-test('注册语言的模块、语义键和插值变量与中文一致', async () => {
+test('Registered languages match Chinese in modules, semantic keys, and interpolation variables', async () => {
   const base = await languageLoaders['zh-CN']()
   const variables = (value: string) => (value.match(/{{\w+}}/g) ?? []).sort()
   assert.deepEqual(Object.keys(languageLoaders).sort(), [...languages].sort())
@@ -33,7 +33,7 @@ test('注册语言的模块、语义键和插值变量与中文一致', async ()
   assert.deepEqual(Object.keys(errorKeys).sort(), Object.keys(httpErrors).sort())
 })
 
-test('切换语言只替换界面文案，保留变量中的原文', async () => {
+test('Switching language replaces only UI copy and preserves original text in variables', async () => {
   const name = '项目 <A> & {{name}}'
   assert.equal(tr('common.edit', { name }), '编辑' + name)
   await i18n.changeLanguage('en')
@@ -45,7 +45,7 @@ test('切换语言只替换界面文案，保留变量中的原文', async () =>
   }
 })
 
-test('内置指令说明按界面语言显示，已编辑说明保持原文', async () => {
+test('Built-in instruction descriptions follow the UI language; edited descriptions stay as written', async () => {
   assert.equal(instructionDisplayDescription(presetFixInstruction), '定位问题根因并做最小修复，复测原场景和相关回归。')
   assert.equal(instructionDisplayDescription(presetAssessInstruction), '从可行性、成本、必要性和收益四个角度评估参数内容，给出依据、风险和建议。')
   assert.equal(instructionDisplayDescription(presetReadyInstruction), '检查分支同步和工作区是否干净，作为编辑或修改前的前置门槛。未通过时停止改动。')
@@ -60,14 +60,14 @@ test('内置指令说明按界面语言显示，已编辑说明保持原文', as
   }
 })
 
-test('按浏览器偏好顺序匹配区域语言，不支持时回退到简体中文', () => {
+test('Match locale languages by browser preference order, falling back to Simplified Chinese when unsupported', () => {
   assert.equal(browserLanguage(['fr', 'en-GB', 'zh-CN']), 'en')
   assert.equal(browserLanguage(['zh-Hant-TW', 'en']), 'zh-CN')
   assert.equal(browserLanguage(['de']), 'zh-CN')
   assert.equal(browserLanguage([]), 'zh-CN')
 })
 
-test('各语言帮助保留相同的章节、步骤、表格、链接与示例结构', () => {
+test('All language help preserves the same sections, steps, tables, links, and example structure', () => {
   const structure = (language: string) => {
     const source = readFileSync(new URL('../src/i18n/' + language + '/HelpContent.tsx', import.meta.url), 'utf8')
     return source.match(/<(?:section|h[23]|li|p|tr|td|th|code|kbd|a|DisclosureSummary)\b[^>]*>/g)
@@ -77,7 +77,7 @@ test('各语言帮助保留相同的章节、步骤、表格、链接与示例�
   for (const language of languages) assert.deepEqual(structure(language), original)
 })
 
-test('接口错误保留协议原文，支持具名变量、多条校验和嵌套诊断', async () => {
+test('API errors keep protocol text and support named variables, multiple validation issues, and nested diagnostics', async () => {
   const path = 'D:/项目/{{name}}/$&'
   const failure = HttpError.coded(400, 'directory_access', { path })
   assert.equal(failure.message, '无法浏览该目录 · ' + path)
@@ -99,7 +99,7 @@ test('接口错误保留协议原文，支持具名变量、多条校验和嵌�
 })
 
 
-test('资料问题和来源状态使用结构化代码并完整切换中英文', async () => {
+test('Resource issues and source states use structured codes and fully switch between Chinese and English', async () => {
   const base = { projectId: 'p', category: '需求', kind: 'text' as const, prompt: '', fetch: false, accountId: '' }
   const resources = [
     { ...base, id: 'a', name: '退款规范', value: '相同正文' },

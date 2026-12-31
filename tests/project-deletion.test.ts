@@ -10,7 +10,7 @@ import { experienceSettings } from '../server/experience-learning.ts'
 import { Workflow } from '../server/run/workflow.ts'
 import { Store } from '../server/storage/index.ts'
 
-test('删除项目要求归档和名称确认，失败会回滚，成功会清理项目数据', async t => {
+test('Project deletion requires archiving and name confirmation; failures roll back and success cleans up project data', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close() })

@@ -12,7 +12,7 @@ const project = (id: string, archivedAt?: string): Project =>
 const iteration = (id: string, projectId: string, endDate: string, fields: Partial<Iteration> = {}): Iteration =>
   ({ id, name: id, projectId, description: '', schedule: { startDate: endDate, endDate, status: 'planned' }, ...fields })
 
-test('项目入口只在恰有一个未归档项目时默认打开其详情，显式链接保留原项目', () => {
+test('The project entry opens detail by default only when exactly one unarchived project exists; explicit links keep their project', () => {
   const archived = project('archived', '2026-12-02T00:00:00Z')
   assert.equal(landingProjectId([], ''), '')
   assert.equal(landingProjectId([archived], ''), '')
@@ -21,7 +21,7 @@ test('项目入口只在恰有一个未归档项目时默认打开其详情，�
   assert.equal(landingProjectId([project('one'), archived], 'archived'), 'archived')
 })
 
-test('项目总览按最早未完成的迭代或项目任务截止日期排序', () => {
+test('Project overview sorts by the earliest incomplete iteration or project task due date', () => {
   const archivedAt = '2026-12-01T00:00:00Z'
   const rows = projectOverview([project('no-date'), project('iteration'), project('task'), project('archived', archivedAt)], [
     iteration('active', 'iteration', '2026-12-22', { active: true }),
@@ -41,7 +41,7 @@ test('项目总览按最早未完成的迭代或项目任务截止日期排序',
   ])
 })
 
-test('区分逾期天数、今天、明天和具体日期，沿用月历的逾期口径', () => {
+test('Distinguish overdue days, today, tomorrow, and concrete dates, matching the overdue semantics in the calendar', () => {
   const today = '2027-01-01'
   assert.deepEqual(projectDeadlineLabel({ endDate: '2026-12-29', status: 'in-progress' }, today),
     { priority: 'overdue', label: '逾期+3' })
@@ -55,7 +55,7 @@ test('区分逾期天数、今天、明天和具体日期，沿用月历的逾�
     { priority: 'done', label: '已完成' })
 })
 
-test('批量读取多项目活动，支持每个项目独立限额，查询口径和项目详情相同', async t => {
+test('Batch-read multi-project activity with independent per-project limits using the same query semantics as project detail', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close() })

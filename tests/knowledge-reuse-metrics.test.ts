@@ -6,12 +6,13 @@ import { Store } from '../server/storage/index.ts'
 import { taskQuality } from '../server/run/quality.ts'
 import { listProjectExperiences, remember, saveKnowledgeSuggestion, updateExperience } from '../server/project-experiences.ts'
 
+// Chinese knowledge and supplement text stays Chinese to exercise CJK similarity and repeated-supplement metrics.
 function fixture(t: test.TestContext) {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = store.saveConfig('projects', { name: '指标项目', directory: process.cwd(), description: '', testCommand: null })
-  const iteration = store.saveIteration({ projectId: project.id, name: '退款迭代', description: '' })
-  const otherIteration = store.saveIteration({ projectId: project.id, name: '登录迭代', description: '' })
+  const project = store.saveConfig('projects', { name: 'Metrics project', directory: process.cwd(), description: '', testCommand: null })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'Refund iteration', description: '' })
+  const otherIteration = store.saveIteration({ projectId: project.id, name: 'Login iteration', description: '' })
   const future = (offset = 5000) => new Date(Date.now() + offset).toISOString()
   function task(id: string, options: {
     createdAt?: string; startedAt?: string | null; iteration?: Iteration; supplements?: string[]
@@ -46,7 +47,7 @@ function fixture(t: test.TestContext) {
   return { store, project, iteration, otherIteration, task, addKnowledge, setRevisionTime, future }
 }
 
-test('K20 保存知识不会改写过去：首次提出不算重复，后续任务才计入已知遗漏', t => {
+test('K20 saving knowledge does not rewrite the past: a first mention is not repeated, and only later tasks count as known omissions', t => {
   const f = fixture(t)
   const text = '退款以支付成功时间起算'
   const past = '2020-01-01T00:00:00.000Z'
@@ -74,7 +75,7 @@ test('K20 保存知识不会改写过去：首次提出不算重复，后续任�
   assert.equal(report.reuse.repeatedSupplement.reliableEvidence, 1)
 })
 
-test('K20 区分控制消息、首次新要求、相似候选与可靠证据', t => {
+test('K20 distinguishes control messages, first new requirements, similar candidates, and reliable evidence', t => {
   const f = fixture(t)
   const known = '以后每次退款前核对支付流水并记录摘要'
   const similar = '以后每次退款前核对支付流水并保存摘要'
@@ -97,7 +98,7 @@ test('K20 区分控制消息、首次新要求、相似候选与可靠证据', t
   assert.ok(entry.id)
 })
 
-test('K20 区分执行器未遵循、范围错误、过期知识和历史不足未知', t => {
+test('K20 distinguishes executor non-compliance, wrong scope, expired knowledge, and unknown history', t => {
   const f = fixture(t)
   const deliveredText = '提交前核对退款操作日志'
   const delivered = f.addKnowledge(deliveredText)
@@ -127,8 +128,8 @@ test('K20 区分执行器未遵循、范围错误、过期知识和历史不足�
 
   const legacy = new Store(':memory:')
   t.after(() => legacy.close())
-  const project = legacy.saveConfig('projects', { name: '历史项目', directory: process.cwd(), description: '', testCommand: null })
-  const iteration = legacy.saveIteration({ projectId: project.id, name: '历史迭代', description: '' })
+  const project = legacy.saveConfig('projects', { name: 'History project', directory: process.cwd(), description: '', testCommand: null })
+  const iteration = legacy.saveIteration({ projectId: project.id, name: 'History iteration', description: '' })
   const futureTime = new Date(Date.now() + 5000).toISOString()
   const run = {
     id: 'legacy-run', title: 'legacy', brief: '', goal: '核对历史退款', templateName: '', project, iteration,
@@ -149,7 +150,7 @@ test('K20 区分执行器未遵循、范围错误、过期知识和历史不足�
   void report
 })
 
-test('K20 同链续改和重复运行按独立任务链计数，排除外部协作且范围限定在查询迭代内', t => {
+test('K20 continuations and repeated runs in one chain count by independent task chain; external collaboration is excluded and scope is limited to the queried iteration', t => {
   const f = fixture(t)
   const text = '退款前核对支付流水'
   f.addKnowledge(text)
@@ -178,7 +179,7 @@ test('K20 同链续改和重复运行按独立任务链计数，排除外部协�
   void other
 })
 
-test('K20 待开始任务在知识保存后启动：按实际执行时间判断，而非任务创建时间', t => {
+test('K20 a saved task starting after knowledge was saved is judged by actual execution time, not task creation time', t => {
   const f = fixture(t)
   const text = '退款以支付成功时间起算'
   const entry = f.addKnowledge(text)
@@ -197,7 +198,7 @@ test('K20 待开始任务在知识保存后启动：按实际执行时间判断�
   assert.equal(metric.reliableEvidence, 1)
 })
 
-test('K20 启动早于知识保存：知识在启动时不存在，后续保存不改写过去', t => {
+test('K20 start before knowledge was saved: knowledge did not exist at start, and later saves do not rewrite the past', t => {
   const f = fixture(t)
   const text = '退款前核对支付流水'
   const startedAt = '2020-01-02T00:00:00.000Z'
@@ -216,7 +217,7 @@ test('K20 启动早于知识保存：知识在启动时不存在，后续保存�
   assert.equal(metric.categories.known_omission, 0)
 })
 
-test('K20 重试或续改才送达不能证明首次执行已送达，也不改写历史结论', t => {
+test('K20 delivery only on retry or continuation does not prove first-execution delivery and does not rewrite historical outcomes', t => {
   const f = fixture(t)
   const retryText = '退款前核对退款流水'
   const retryEntry = f.addKnowledge(retryText)
@@ -268,7 +269,7 @@ test('K20 重试或续改才送达不能证明首次执行已送达，也不改�
   assert.equal(metric.unknown, 0)
 })
 
-test('K20 知识版本按实际执行时点判断，后续修订不改写过去', t => {
+test('K20 knowledge revisions are judged at actual execution time, and later edits do not rewrite the past', t => {
   const f = fixture(t)
   const v1 = '退款以支付成功时间起算'
   const v2 = '退款以签收时间起算'
@@ -298,7 +299,7 @@ test('K20 知识版本按实际执行时点判断，后续修订不改写过去'
   assert.equal(metric.reliableEvidence, 2)
 })
 
-test('K20 仅送达与补充不直接归因执行器未遵循，显式验收失败才归因', t => {
+test('K20 delivery or supplement alone is not attributed to executor non-compliance; only explicit acceptance failure is', t => {
   const f = fixture(t)
   const text = '退款前核对退款申请'
   const entry = f.addKnowledge(text)
@@ -325,7 +326,7 @@ test('K20 仅送达与补充不直接归因执行器未遵循，显式验收失�
   assert.equal(metric.reliableEvidence, 2)
 })
 
-test('K20 旧记录缺少实际启动时间保持未知，不按创建时间推断', t => {
+test('K20 legacy records without actual start time stay unknown rather than inferred from creation time', t => {
   const f = fixture(t)
   const text = '退款前核对支付状态'
   f.addKnowledge(text)

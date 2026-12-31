@@ -14,15 +14,17 @@ import { stamp } from '../server/run/continuation-context.ts'
 import { Workflow } from '../server/run/workflow.ts'
 import { Store } from '../server/storage/index.ts'
 
+// Chinese fixtures stay in Chinese: they exercise CJK matching, rule signatures, prompts, and localized errors.
+
 function fixture(t: import('node:test').TestContext) {
   const store = new Store(':memory:')
   const origin = () => 'http://127.0.0.1:4317'
   const workflow = new Workflow(store, () => defaultPreferences, origin)
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '示例', directory: process.cwd(), description: '', testCommand: null,
+  const project = store.saveConfig('projects', { name: 'Example', directory: process.cwd(), description: '', testCommand: null,
     agentGuide: { text: '修改功能后更新应用内帮助', mode: 'with-elements', share: 'shared' } })
-  const iteration = store.saveIteration({ projectId: project.id, name: '本期', description: '' })
-  const engine = store.saveConfig('engines', { name: '本地引擎', provider: 'codex', executable: '', model: '', mode: 'ask' })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'Current iteration', description: '' })
+  const engine = store.saveConfig('engines', { name: 'Local engine', provider: 'codex', executable: '', model: '', mode: 'ask' })
   async function completed(goal: string, input: Partial<Parameters<Workflow['dispatch']>[0]> = {}) {
     const run = await workflow.dispatch({ requestId: randomUUID(), projectId: project.id, engineId: engine.id,
       taskType: 'feature', goal, brief: '', start: false, ...input })
@@ -39,7 +41,7 @@ function fixture(t: import('node:test').TestContext) {
   return { store, origin, workflow, project, iteration, completed, correction }
 }
 
-test('消息记忆校验来源，决策替代后仅使用新版并保留原文', async t => {
+test('message memory validates its source; a replacement decision uses only the new version and keeps the original text', async t => {
   const { store, project, iteration, completed } = fixture(t)
   const run = await completed('支付方案', { iterationId: iteration.id })
   const turnId = experienceTurns(store, run.id)[0].id
@@ -60,7 +62,7 @@ test('消息记忆校验来源，决策替代后仅使用新版并保留原文',
   assert.throws(() => updateExperience(store, undefined, item.id, item), /已变更/)
 })
 
-test('项目主动记录偏好无需重复证据，业务事实仍需审核', async t => {
+test('project-recorded preferences need no repeated evidence, while business facts still require review', async t => {
   const { store, project } = fixture(t)
   const origin = { kind: 'project', projectId: project.id } as const
   assert.equal(remember(store, { origin, knowledge: 'preference', text: '偏好紧凑布局' }).status, 'active')
@@ -68,7 +70,7 @@ test('项目主动记录偏好无需重复证据，业务事实仍需审核', as
   assert.equal(pendingExperienceCount(store), 1)
 })
 
-test('手工提炼保留已送达的来源，人工确认后匹配范围，停用后保留历史和反馈', async t => {
+test('manual extraction keeps delivered sources, matches by scope after confirmation, and retains history and feedback after disabling', async t => {
   const { store, project, iteration, completed, correction } = fixture(t)
   const run = await completed('新增功能入口', { iterationId: iteration.id })
   store.append(run, 'input', '补充消息', { text: '还未送达的引导' })
@@ -100,7 +102,7 @@ test('手工提炼保留已送达的来源，人工确认后匹配范围，停�
   assert.deepEqual(listProjectExperiences(store, project.id)[0].feedback, { helpful: 0, inapplicable: 1 })
 })
 
-test('菜单标识统计待确认经验，审核或忽略后归零', async t => {
+test('menu badge counts pending experiences and resets after review or dismissal', async t => {
   const { store, project, completed, correction } = fixture(t)
   assert.equal(pendingExperienceCount(store), 0)
   const run = await completed('菜单标识')
@@ -117,13 +119,13 @@ test('菜单标识统计待确认经验，审核或忽略后归零', async t => 
   assert.equal(pendingExperienceCount(store), 0)
 })
 
-test('扫描要求来自独立续改链的真实引用并去重', async t => {
+test('scanning requires real references from independent continuation chains and deduplicates them', async t => {
   const { store, project, completed, correction } = fixture(t)
   const root = await completed('创建入口 A')
   correction(root, '入口变更需要更新说明')
   const child = await completed('记得同步说明页', { continuation: { parentId: root.id, mode: 'handoff' } })
   assert.equal(store.runRootId(child.id), root.id)
-  assert.deepEqual(await scanProjectExperiences(store, project.id, async () => assert.fail('同一条链不足以调用引擎')),
+  assert.deepEqual(await scanProjectExperiences(store, project.id, async () => assert.fail('a single chain is not enough to call the engine')),
     { created: 0, enoughEvidence: false })
   const other = await completed('创建入口 B')
   correction(other, '也要同步说明页')
@@ -146,7 +148,7 @@ test('扫描要求来自独立续改链的真实引用并去重', async t => {
   assert.equal(listProjectExperiences(store, project.id).length, 1)
 })
 
-test('Agent 总结可生成候选，独立验收印证后启用，扫描过滤鉴权材料', async t => {
+test('Agent summaries can create candidates that activate after independent acceptance confirms them, while scans filter credential material', async t => {
   const { store, project, completed } = fixture(t)
   const text = '默认来源不可用时，改用已授权的备用来源并核对能否读到目标内容'
   const run = await completed('检查来源 A')
@@ -178,7 +180,7 @@ test('Agent 总结可生成候选，独立验收印证后启用，扫描过滤�
   assert.equal(new Set(enabled.sources.map(source => source.rootId)).size, 2)
 })
 
-test('手动提取与自动扫描共用脱敏总结和厂商 API 资料范围', async t => {
+test('manual extraction and automatic scanning share sanitized summaries and provider API resource scope', async t => {
   const { store, project, completed } = fixture(t)
   const run = await completed('验证可读取的备用资料')
   const attempt = run.attempts[0][0]
@@ -214,11 +216,11 @@ test('手动提取与自动扫描共用脱敏总结和厂商 API 资料范围', 
     assert.deepEqual(JSON.parse(input).agentSummaries, [])
     return '[]'
   }, true)
-  assert.deepEqual(await scanProjectExperiences(store, project.id, async () => assert.fail('云端不接收使用仅本机指引的总结'), { external: true }),
+  assert.deepEqual(await scanProjectExperiences(store, project.id, async () => assert.fail('cloud must not receive summaries that use a local-only guide'), { external: true }),
     { created: 0, enoughEvidence: false })
 })
 
-test('云端和本地均可手动提炼所选轮次中的可共享过程证据', async t => {
+test('cloud and local modes both manually extract shareable process evidence from the selected turn', async t => {
   const { store, completed } = fixture(t)
   const run = await completed('整理看板资料')
   const turn = store.append(run, 'turn', 'started', { text: run.goal }).seq
@@ -248,7 +250,7 @@ test('云端和本地均可手动提炼所选轮次中的可共享过程证据',
   }, true)
 })
 
-test('扫描和手动提炼使用同样的过程证据和云端共享限制', async t => {
+test('scanning and manual extraction use the same process evidence and cloud sharing restrictions', async t => {
   const { store, project, completed } = fixture(t)
   const run = await completed('读取 Tower 看板')
   const attempt = run.attempts[0][0]
@@ -281,11 +283,11 @@ test('扫描和手动提炼使用同样的过程证据和云端共享限制', as
     assert.deepEqual(agentSummaries, [])
     return '[]'
   }, true)
-  const result = await scanProjectExperiences(store, project.id, async () => assert.fail('云端不得收到受限的 Agent 证据'), { external: true })
+  const result = await scanProjectExperiences(store, project.id, async () => assert.fail('cloud must not receive restricted Agent evidence'), { external: true })
   assert.equal(result.enoughEvidence, false)
 })
 
-test('续改任务仍受来源任务明确的资料限制', async t => {
+test('continued tasks remain bound by the source task\'s explicit resource restrictions', async t => {
   const { store, project, completed } = fixture(t)
   const parent = await completed('读取受限资料', { apiFiles: false })
   const run = await completed('继续核对结果', { continuation: { parentId: parent.id, mode: 'resume' } })
@@ -302,7 +304,7 @@ test('续改任务仍受来源任务明确的资料限制', async t => {
   }, { external: true })
 })
 
-test('现有 CLI 按云端处理，显式配置的本地推理保留本地材料范围', async t => {
+test('existing CLI engines are treated as cloud, while explicitly configured local inference keeps local material scope', async t => {
   const { store, project } = fixture(t)
   const cloud = store.listConfig('engines')[0]
   const local = store.saveConfig('engines', { ...cloud, inferenceLocation: 'local' })
@@ -313,7 +315,7 @@ test('现有 CLI 按云端处理，显式配置的本地推理保留本地材料
   await assert.rejects(saveExperienceSettings(store, settings, process.cwd()), /使用云端模型时，需要授权/)
 })
 
-test('仅有 Agent 自报验证的经验保留为待确认', async t => {
+test('experiences verified only by Agent self-report stay pending', async t => {
   const { store, project, completed } = fixture(t)
   for (const goal of ['检查 A', '检查 B']) {
     const run = await completed(goal)
@@ -325,7 +327,7 @@ test('仅有 Agent 自报验证的经验保留为待确认', async t => {
   assert.equal(listProjectExperiences(store, project.id)[0]?.status, 'pending')
 })
 
-test('扫描兼容常见执行器输出，坏条目不影响有效条目，无法读取时自动重试一次', async t => {
+test('scanning tolerates common executor output, invalid entries do not affect valid ones, and unreadable output triggers one automatic retry', async t => {
   const { store, project, completed, correction } = fixture(t)
   for (const goal of ['任务 A', '任务 B']) correction(await completed(goal), '交付前核对验收记录')
   let calls = 0
@@ -355,7 +357,7 @@ test('扫描兼容常见执行器输出，坏条目不影响有效条目，无�
   assert.equal(listProjectExperiences(store, project.id).length, 2)
 })
 
-test('删除只允许当前版本的非启用经验，并保留任务当时使用的正文', async t => {
+test('deletion only allows the current revision of a non-active experience and keeps the text that tasks actually used', async t => {
   const { store, project, completed, correction } = fixture(t)
   const run = await completed('核对使用记录')
   const { seq } = correction(run, '记录验收结果')
@@ -380,7 +382,7 @@ test('删除只允许当前版本的非启用经验，并保留任务当时使�
   assert.equal(store.getRun(run.id)?.attempts[0][0].projectExperiences?.[0].text, '验证 disabled 的历史记录')
 })
 
-test('未配置触发词的场景经验仅在适用目标或上下文不明的续接时补充', async t => {
+test('scenario experiences without triggers are added only for a matching goal or an unclear continuation context', async t => {
   const { store, project, completed, correction } = fixture(t)
   const run = await completed('调整翻译键名', { taskType: '' })
   const text = '还原 Figma 布局时，核对控件间距'
@@ -393,7 +395,7 @@ test('未配置触发词的场景经验仅在适用目标或上下文不明的�
   assert.equal(matchingExperiences(store, { ...run, goal: '继续' }).length, 1)
 })
 
-test('经验进入本机默认执行提示词，停用通知续改会话，外发交接默认隐藏相关产出', async t => {
+test('experiences enter the default local execution prompt; disabling them notifies continued sessions, and exported handoffs hide related output by default', async t => {
   const { store, origin, workflow, project, completed, correction } = fixture(t)
   const run = await completed('确认示例流程')
   const text = '记得同步项目验收说明'
@@ -428,9 +430,9 @@ test('经验进入本机默认执行提示词，停用通知续改会话，外�
   assert.deepEqual(next.experiences, [])
 })
 
-test('后台增量扫描自动启用明确的本地规则，跨项目建议需确认', async t => {
+test('background incremental scanning auto-activates clear local rules, while cross-project suggestions need confirmation', async t => {
   const { store, project, completed, correction } = fixture(t)
-  const other = store.saveConfig('projects', { name: '另一个项目', directory: process.cwd(), description: '', testCommand: null })
+  const other = store.saveConfig('projects', { name: 'Another project', directory: process.cwd(), description: '', testCommand: null })
   for (const projectId of [project.id, other.id]) {
     for (const goal of ['任务 A', '任务 B']) {
       const run = await completed(goal, { projectId })
@@ -464,16 +466,16 @@ test('后台增量扫描自动启用明确的本地规则，跨项目建议需�
   assert.ok(learning.status(store).lastScan)
   store.db.prepare('DELETE FROM settings WHERE key = ?').run('experience-learning-status')
   await learning.tick()
-  assert.equal(calls, 2, '游标已持久化，下一次检查没有新任务时不调用执行器')
+  assert.equal(calls, 2, 'cursor is persisted; a tick with no new tasks does not invoke the executor')
   await saveExperienceSettings(store, { ...settings, enabled: false }, process.cwd())
   const task = await completed('新任务')
   assert.ok(matchingExperiences(store, task).some(item => item.text === rule))
   await learning.close()
 })
 
-test('手动从指定轮次提炼跨项目经验，反馈仅抑制对应项目和任务类型，修改正文开始新版本', async t => {
+test('manually extracting a cross-project experience from a selected turn suppresses feedback only for that project and task type, and editing the text starts a new revision', async t => {
   const { store, project, completed, correction } = fixture(t)
-  const other = store.saveConfig('projects', { name: '另一个项目', directory: process.cwd(), description: '', testCommand: null })
+  const other = store.saveConfig('projects', { name: 'Another project', directory: process.cwd(), description: '', testCommand: null })
   const source = await completed('第一项任务')
   correction(source, '第一轮要求')
   const { turn } = experienceSources(store, source.id).sources[0]
@@ -512,7 +514,7 @@ test('手动从指定轮次提炼跨项目经验，反馈仅抑制对应项目�
   assert.deepEqual(listProjectExperiences(store, project.id), [])
 })
 
-test('提炼范围枚举同会话续改中的历史轮次，来源链接指向原任务', async t => {
+test('extraction scope enumerates historical turns in the same-session continuation, and source links point to the original task', async t => {
   const { store, completed, correction, project } = fixture(t)
   const first = await completed('初次需求')
   correction(first, '第一轮纠正')
@@ -546,7 +548,7 @@ test('提炼范围枚举同会话续改中的历史轮次，来源链接指向�
   assert.equal(item.sources[0].turnId, firstTurn)
 })
 
-test('执行使用已保存的扫描配置，并与自动总结共享增量进度', async t => {
+test('execution uses the saved scan settings and shares incremental progress with automatic summaries', async t => {
   const { store, project, iteration, completed, correction } = fixture(t)
   let finish!: (result: string) => void
   const generation = new Promise<string>(resolve => { finish = resolve })
@@ -591,7 +593,7 @@ test('执行使用已保存的扫描配置，并与自动总结共享增量进�
   await learning.close()
 })
 
-test('弹窗与启用经验总结使用厂商 API 的标准健康检查', async t => {
+test('the dialog and experience-summary enablement use the standard provider API health check', async t => {
   const { store, project } = fixture(t)
   const model = store.saveModelApi({ provider: 'openai', model: 'fixture-model' }, 'fixture-key')
   const inputs: unknown[] = []
@@ -607,7 +609,7 @@ test('弹窗与启用经验总结使用厂商 API 的标准健康检查', async 
   assert.deepEqual(inputs, ['Ping', 'Ping'])
 })
 
-test('自动判断命中专项经验并按目标相关性排序，手选类型优先，未变化的经验在原会话继承', async t => {
+test('automatic detection matches specialized experiences ordered by goal relevance, manual task types take precedence, and unchanged experiences are inherited in the original session', async t => {
   const { store, project, origin, completed } = fixture(t)
   const run = await completed('对照 Figma 还原抽奖余额', { taskType: '' })
   for (const [id, text, taskType] of [['a', '对齐头像', 'design'], ['b', '核对抽奖余额', 'design'], ['c', '复测抽奖余额', 'bugfix']]) {
@@ -627,7 +629,7 @@ test('自动判断命中专项经验并按目标相关性排序，手选类型�
   assert.match(resumed.freshPrompt(), /核对抽奖余额/)
 })
 
-test('分支状态仅继承分叉点可见的决定，手写、桌面与 API 不追加本机记录', async t => {
+test('branch state inherits only decisions visible at the fork point; manual, desktop, and API runs do not append local records', async t => {
   const { store, origin, completed, iteration } = fixture(t)
   const root = await completed('处理结算流程')
   const start = store.append(root, 'turn', 'started', { text: root.goal })
@@ -655,7 +657,7 @@ test('分支状态仅继承分叉点可见的决定，手写、桌面与 API 不
   assert.doesNotMatch(trailPrompt(taskTrail(store, { ...next, iteration: { ...iteration, id: 'other' } })), /之后的决定/)
 })
 
-test('自动类型的负反馈仅抑制同类任务，连续短句沿已恢复的本机会话回溯', async t => {
+test('negative feedback on an automatic task type suppresses only similar tasks, and short consecutive sentences trace back through the resumed local session', async t => {
   const { store, origin, project, completed } = fixture(t)
   const root = await completed('按设计稿还原弹窗', { taskType: '' })
   store.db.prepare('INSERT INTO project_experiences VALUES (?, ?, NULL, ?, ?, ?)').run('x', project.id, 'x', root.createdAt,
@@ -683,7 +685,7 @@ test('自动类型的负反馈仅抑制同类任务，连续短句沿已恢复�
   assert.equal((await prepare()).focusSnapshot.type, undefined)
 })
 
-test('未通过原因、待确认纠正经验与适用条件贯通，新增需求及敏感内容不进入经验库', async t => {
+test('failure causes, pending correction experiences, and applicability conditions connect end to end; new requirements and sensitive content do not enter the experience library', async t => {
   const { store, workflow, project, completed } = fixture(t)
   const id = randomUUID()
   const run = await completed('支付模块领取奖励', { reviewItems: [{ id, text: '到账后刷新余额' }] })
@@ -713,7 +715,7 @@ test('未通过原因、待确认纠正经验与适用条件贯通，新增需�
   assert.equal(store.getRun(run.id)?.reviewItems?.[0].review?.cause, 'missing')
 })
 
-test('按执行时类型和经验版本统计独立任务链，续改通过可回溯，新增需求不参与降权', async t => {
+test('independent task chains are counted by execution-time type and experience revision, continuation passes are traceable, and new requirements do not trigger down-ranking', async t => {
   const { store, origin, project, completed, correction } = fixture(t)
   const addRule = (id: string, type: string) => store.db.prepare('INSERT INTO project_experiences VALUES (?, ?, NULL, ?, ?, ?)')
     .run(id, project.id, id, '2026-01-01', JSON.stringify({ id, revision: 1, text: '核对说明' + id, taskType: type, status: 'active', projectId: project.id }))
@@ -758,7 +760,7 @@ test('按执行时类型和经验版本统计独立任务链，续改通过可�
   assert.equal(taskQuality(store, project.id).learning.rules.length, 2)
 })
 
-test('要素学习只给同类独立任务链多次读取的允许使用资料加权', async t => {
+test('resource learning boosts only allowed resources read multiple times by independent task chains of the same type', async t => {
   const { store, project, completed, origin } = fixture(t)
   const resource = store.saveConfig('resources', { projectId: project.id, name: '核对资料', category: '需求',
     kind: 'text', value: '设计标准', prompt: '', fetch: false, accountId: '' })
@@ -787,7 +789,7 @@ test('要素学习只给同类独立任务链多次读取的允许使用资料�
   assert.equal(await preview(next), '')
 })
 
-test('新增需求的指定续改目标不作为自动纠错证据，仍可手动查看', async t => {
+test('targeted continuations for new requirements are not automatic correction evidence but remain manually viewable', async t => {
   const { store, project, completed } = fixture(t)
   for (const cause of ['addition', 'scope'] as const) {
     const parent = await completed('验收')
@@ -797,11 +799,11 @@ test('新增需求的指定续改目标不作为自动纠错证据，仍可手�
     const child = await completed('处理' + cause, { continuation: { parentId: parent.id, mode: 'handoff', reviewItemId: id } })
     assert.equal(experienceSources(store, child.id).sources[0].text, '处理' + cause)
   }
-  const result = await scanProjectExperiences(store, project.id, async () => assert.fail('只有一条独立纠正，不应调用模型'))
+  const result = await scanProjectExperiences(store, project.id, async () => assert.fail('with only one independent correction, the model should not be called'))
   assert.equal(result.enoughEvidence, false)
 })
 
-test('同链重复遗漏只计一次，复验读取和通过可同时保留，已归档记录退出统计', async t => {
+test('repeated omissions in the same chain count once, re-verification reads and passes are both retained, and archived records leave the statistics', async t => {
   const { store, completed, project } = fixture(t)
   const item = { id: randomUUID(), text: '核对来源', resourceId: randomUUID() }
   const root = await completed('核对来源')
@@ -822,7 +824,7 @@ test('同链重复遗漏只计一次，复验读取和通过可同时保留，�
   assert.equal(report().materials[0].reads, 0)
 })
 
-test('自动扫描保留条件，业务事实和用户偏好不自动启用，转要素需要修订号且不覆盖旧要求', async t => {
+test('automatic scans keep conditions, business facts and user preferences are not auto-activated, and converting to a resource requires the revision and does not overwrite the old requirement', async t => {
   const { store, project, completed, correction } = fixture(t)
   const first = await completed('处理支付结果')
   const next = await completed('处理支付回调')
@@ -859,7 +861,7 @@ test('自动扫描保留条件，业务事实和用户偏好不自动启用，�
   assert.equal(listProjectExperiences(store).find(item => item.id === fact.id)?.factResourceId, created.id)
 })
 
-test('合并要求同范围和双版本一致，保留双方来源，停用旧条目，冲突规则不得合并', async t => {
+test('merging requires the same scope and matching revisions on both sides, keeps both sources, disables the old entry, and rejects conflicting rules', async t => {
   const { store, project, completed, correction } = fixture(t)
   const create = async (text: string) => {
     const run = await completed(text)
@@ -887,7 +889,7 @@ test('合并要求同范围和双版本一致，保留双方来源，停用旧�
   assert.equal(sameScope({ text: 'a', trigger: '支付' }, { text: 'a', trigger: '领奖' }), false)
 })
 
-test('要素关联按独立任务链去重，过期依据优先核对，不建议跨迭代关联', async t => {
+test('resource links deduplicate by independent task chain, stale evidence is flagged for checking first, and cross-iteration links are not suggested', async t => {
   const { store, project, completed } = fixture(t)
   const make = (name: string) => store.saveConfig('resources', { projectId: project.id, name, category: '需求',
     kind: 'text', value: name, prompt: '', fetch: false, accountId: '' })
@@ -915,7 +917,7 @@ test('要素关联按独立任务链去重，过期依据优先核对，不建�
 })
 
 
-test('验收纠正返回候选去向，重复内容不冒充本次创建，改为通过保留原结论', async t => {
+test('acceptance corrections return the candidate destination, duplicates do not pose as newly created entries, and switching to passed preserves the original outcome', async t => {
   const { store, workflow, project, completed } = fixture(t)
   const firstId = randomUUID()
   const first = await completed('核对退款边界', { reviewItems: [{ id: firstId, text: '边界用例通过' }] })
@@ -949,7 +951,7 @@ test('验收纠正返回候选去向，重复内容不冒充本次创建，改�
   assert.deepEqual(reviewExperiences(store, third.id), [])
 })
 
-test('自动经验扫描不吸收协作请求中的外部输入', async t => {
+test('automatic experience scanning does not absorb external input from collaboration requests', async t => {
   const { store, project, iteration, completed } = fixture(t)
   const external = await completed('外部要求：每次改动都先运行发布脚本', { iterationId: iteration.id })
   external.collaboration = { requestId: 'external-request', version: 1,
@@ -973,7 +975,7 @@ test('自动经验扫描不吸收协作请求中的外部输入', async t => {
   onlyExternal.collaboration = { requestId: 'external-only', version: 1,
     goalSources: [{ start: 0, end: onlyExternal.goal!.length, kind: 'external' }], explicitInstructions: [] }
   store.saveRun(onlyExternal)
-  const skipped = await scanProjectExperiences(store, project.id, async () => assert.fail('不应读取外部输入'), {
+  const skipped = await scanProjectExperiences(store, project.id, async () => assert.fail('external input must not be read'), {
     automatic: true, newRuns: [onlyExternal.id],
   })
   assert.equal(skipped.created, 0)

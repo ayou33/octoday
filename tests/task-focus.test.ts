@@ -5,7 +5,11 @@ import { taskTypeGroups, taskTypeLabel } from '../shared/context.ts'
 import { preferencesSchema } from '../server/preferences.ts'
 import { trailPrompt } from '../server/run/task-trail.ts'
 
-test('区分方案中的实现、已确认的范围和等待确认的执行条件', () => {
+// Goals, resource names, and expected hints remain Chinese because task-focus
+// inference, keyword matching, aliases, stage categories, and excerpt scoring
+// operate on Chinese text and assert localized product output.
+
+test('Distinguish implementation options, confirmed scope, and execution conditions awaiting confirmation', () => {
   const infer = (goal: string) => taskFocus({ title: '', brief: '', goal })
   assert.equal(infer('分析两个方向\n1 新增逻辑\n2 分支实现\n哪个方向更合理').type, 'feasibility')
   assert.doesNotMatch(infer('先处理范围内 已确认的问题').hint, /未经允许/)
@@ -15,7 +19,7 @@ test('区分方案中的实现、已确认的范围和等待确认的执行条�
   assert.equal(infer('在Z:\\Workspace\\git\\web 创建 worktree').historyHit('git show 验证 web'), false)
 })
 
-test('续接只重排可见证据，保留用户决定、问题来源与最近失败，完整交接仍有验证记录', () => {
+test('Follow-ups reorder only visible evidence, preserve user decisions, question sources, and recent failures, and keep verification records in full handoffs', () => {
   const render = (goal?: string) => trailPrompt({ truncated: false, items: [
     { runId: 'new', label: '任务目标', text: '继续' },
     { runId: 'new', label: 'Agent 自报验证', text: '登录读取失败' },
@@ -29,7 +33,7 @@ test('续接只重排可见证据，保留用户决定、问题来源与最近�
   assert.match(render(), /旧页面截图/)
 })
 
-test('一般续改限制重复背景，用户约束独立保留，重试可恢复失败详情', () => {
+test('General follow-ups limit repeated background, keep user constraints separate, and restore failure details on retry', () => {
   const items = [
     { runId: 'last', label: '任务目标' as const, text: '调整表单' },
     { runId: 'last', label: 'Agent 记录的约束' as const, text: '表单'.repeat(100) },
@@ -42,7 +46,7 @@ test('一般续改限制重复背景，用户约束独立保留，重试可恢�
   assert.match(render('重试'), /表单验证失败/)
 })
 
-test('排查和实现分析不自动要求修复，明确修复和任务类型仍优先', () => {
+test('Investigation and implementation analysis do not require fixes automatically; explicit fixes and task types still take precedence', () => {
   const focus = (goal: string) => taskFocus({ goal, brief: '', title: '' }, '修复上轮故障')
   assert.equal(focus('排查集卡活动的预载策略与实施逻辑').type, undefined)
   assert.match(focus('排查加载异常').hint, /排查原因/)
@@ -51,7 +55,7 @@ test('排查和实现分析不自动要求修复，明确修复和任务类型�
   assert.equal(focus('继续排查加载异常').type, undefined)
 })
 
-test('业务调整可选为默认类型，关联专用指引、需求和验收资料', () => {
+test('Business change is selectable as a default type and links dedicated guidance, requirements, and acceptance resources', () => {
   const type = 'business-change'
   assert.equal(taskTypeLabel(type), '业务调整')
   assert.equal(taskTypeGroups.flatMap(group => group.types).filter(item => item === type).length, 1)
@@ -65,7 +69,7 @@ test('业务调整可选为默认类型，关联专用指引、需求和验收�
   assert.equal(taskFocus({ ...task, goal: '继续落实' }, task.goal).type, type)
 })
 
-test('业务调整区分修复、验证、视觉和否定要求', () => {
+test('Business change distinguishes fixes, verification, visual changes, and negated requirements', () => {
   const infer = (goal: string) => taskFocus({ title: '', brief: '', goal }).type
   assert.equal(infer('业务调整'), 'business-change')
   assert.equal(infer('奖励结算方式改为按周结算'), 'business-change')
@@ -75,7 +79,7 @@ test('业务调整区分修复、验证、视觉和否定要求', () => {
   assert.equal(infer('不要调整领取条件'), undefined)
 })
 
-test('目标推断优先保留用户指定类型，短句可参考上轮，缺乏线索时不强行分类', () => {
+test('Goal inference prefers the user-specified type, short follow-ups can reference the previous turn, and missing clues are not forced into a classification', () => {
   const task = { title: '', brief: '', goal: '对照 Figma 还原奖励弹窗，先给方案' }
   const design = taskFocus(task)
   assert.equal(design.type, 'design')
@@ -91,7 +95,7 @@ test('目标推断优先保留用户指定类型，短句可参考上轮，缺�
   assert.equal(taskFocus({ title: '', brief: '' }).type, undefined)
 })
 
-test('优先级和预算兼顾手动选定、名称命中、短资料，引用不读取正文参与匹配', () => {
+test('Priority and budget balance manual selection, name matches, and short resources; references do not read bodies for matching', () => {
   const focus = taskFocus({ title: '', brief: '', goal: '修复抽奖余额刷新' })
   const base = { name: '其他', category: '参考', content: 'x'.repeat(4000), prompt: '', reference: false }
   const ranked = rankSources([
@@ -109,7 +113,7 @@ test('优先级和预算兼顾手动选定、名称命中、短资料，引用�
   assert.ok([...limits.values()].reduce((sum, size) => sum + size, 0) <= 8000)
 })
 
-test('长文定位末尾相关规则，保留开头并控制节选长度', () => {
+test('Long texts locate relevant rules at the end, keep the beginning, and bound excerpt length', () => {
   const focus = taskFocus({ title: '', brief: '', goal: '修复抽奖余额刷新' })
   const text = '业务规则\n' + '无关说明'.repeat(3000) + '\n# 奖励结算\n抽奖结束后必须刷新余额。'
   for (const limit of [240, 700, 1500, 3200]) {
@@ -120,7 +124,7 @@ test('长文定位末尾相关规则，保留开头并控制节选长度', () =>
   assert.equal(focusedExcerpt('abc'.repeat(500), 240, focus), 'abc'.repeat(80).slice(0, 239) + '…')
 })
 
-test('否定动作、组合目标和显式类型', () => {
+test('Negated actions, combined goals, and explicit types', () => {
   const check = taskFocus({ title: '', brief: '', goal: '只验证接口返回，不要修复' })
   assert.equal(check.type, 'verification')
   assert.deepEqual(check.secondary, ['integration'])
@@ -133,7 +137,7 @@ test('否定动作、组合目标和显式类型', () => {
   assert.deepEqual(taskFocus({ ...task, taskType: 'verification' }).secondary, [])
 })
 
-test('长目标尾部、业务别名和同分关键资料预算', () => {
+test('Long goal tails, business aliases, and tied critical-resource budgets', () => {
   const focus = taskFocus({ title: '', brief: '', goal: Array.from({ length: 80 }, (_, i) => 'word' + i).join(' ') + ' 领取奖励后金币没有更新' })
   const base = { name: '钱包余额刷新', category: '', content: 'x'.repeat(4000), prompt: '', reference: false }
   const rows = rankSources(Array.from({ length: 40 }, (_, i) => ({ ...base, id: String(i) })), focus, new Set(['0']))
@@ -144,7 +148,7 @@ test('长目标尾部、业务别名和同分关键资料预算', () => {
   assert.ok([...limits.values()].reduce((sum, size) => sum + size, 0) <= 8000)
 })
 
-test('阶段相关分类参与排序，短关键资料退回未用额度，受限资料只匹配名称', () => {
+test('Stage-related categories participate in ranking, short critical resources return unused budget, and restricted resources match by name only', () => {
   const focus = taskFocus({ title: '', brief: '', goal: '先分析现有实现' }, undefined, '测试阶段')
   assert.equal(focus.type, undefined)
   const base = { name: '文档', category: '', content: 'x'.repeat(4000), prompt: '', reference: false }

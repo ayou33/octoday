@@ -28,7 +28,7 @@ async function seedRequest(env: ReturnType<typeof setupCollaboration>, token: st
   })
 }
 
-test('局域网监听与工作台隔离：拒绝工作台 API/MCP/SSE/源码，本机入口保持原有限制', async t => {
+test('LAN listener and workbench isolation: reject workbench API/MCP/SSE/source, local entry keeps existing restrictions', async t => {
   const env = setupCollaboration()
   const ca = createLocalCa()
   const leaf = issueServiceCertificate(ca, { commonName: 'octoday.local', dnsNames: ['octoday.local'], ipAddresses: ['127.0.0.1'] })
@@ -78,7 +78,7 @@ test('局域网监听与工作台隔离：拒绝工作台 API/MCP/SSE/源码，�
   assert.match(hostStatus.body, /local_only/)
 })
 
-test('目录迁移：完整迁移业务数据、作废旧凭据、保护旧目录且私钥不复制', async t => {
+test('Directory migration: migrates business data completely, invalidates old credentials, protects the old directory, and does not copy private keys', async t => {
   const env = setupCollaboration()
   let migratedTarget: Store | undefined
   t.after(() => { try { migratedTarget?.close() } catch {} env.cleanup() })
@@ -98,13 +98,14 @@ test('目录迁移：完整迁移业务数据、作废旧凭据、保护旧目�
   migratedTarget = migrated.targetStore
   assert.equal(isDirectoryProtected(env.store.dataDirectory), true)
   assert.equal(isDirectoryProtected(targetDir), false)
-  assert.throws(() => assertCollaborationDirectoryUsable(env.store.dataDirectory), /受保护/)
+  assert.throws(() => assertCollaborationDirectoryUsable(env.store.dataDirectory), /protected/i)
   assert.equal(existsSync(join(targetDir, 'collaboration', 'tls')), false)
   assert.equal(existsSync(join(targetDir, 'collaboration', 'tls', 'ca.key')), false)
   assert.equal(existsSync(join(env.store.dataDirectory, 'collaboration', 'tls', 'ca.key')), true)
 
   const targetService = new CollaborationService(migrated.targetStore, { now: () => env.clock.value })
   assert.equal(targetService.authenticate(guest.sessionToken), undefined)
+  // Product collaboration errors use Chinese messages.
   assert.throws(() => targetService.previewInvitation(pendingInvite.token), /不可访问/)
   assert.throws(() => targetService.previewInvitation(pendingRecovery.token), /不可访问/)
   const guests = targetService.listGuests()
@@ -135,7 +136,7 @@ test('目录迁移：完整迁移业务数据、作废旧凭据、保护旧目�
   } finally { oldDb.close() }
 })
 
-test('目录迁移失败与恢复：校验失败保留旧工作台，旧库保护后偏好失败可幂等完成，状态不明两端禁止', async t => {
+test('Directory migration failure and recovery: validation failure keeps the old workbench; after old-db protection, preference failure can complete idempotently; ambiguous state blocks both ends', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
   const guest = createGuest(env.service, env.iterationId, { name: '迁移恢复' })
@@ -154,7 +155,7 @@ test('目录迁移失败与恢复：校验失败保留旧工作台，旧库保�
         try { db.prepare("UPDATE collab_attachments SET data = X'00' WHERE state = 'committed'").run() } finally { db.close() }
       },
     },
-  }), /目标目录校验失败/)
+  }), /Target directory validation failed/)
   assert.equal(isDirectoryProtected(env.store.dataDirectory), false)
   assert.equal(existsSync(join(failedTarget, 'workbench.sqlite')), false)
   assert.equal(existsSync(join(failedTarget, 'collaboration-migration.json')), false)
@@ -166,8 +167,8 @@ test('目录迁移失败与恢复：校验失败保留旧工作台，旧库保�
   mkdirSync(recoverTarget, { recursive: true })
   assert.throws(() => migrateDataDirectory({
     sourceStore: env.store, targetDirectory: recoverTarget, preferencesFile, preferences: env.preferences, now: env.clock.value,
-    hooks: { beforePreferences() { throw new Error('模拟偏好保存失败') } },
-  }), /模拟偏好保存失败/)
+    hooks: { beforePreferences() { throw new Error('simulated preferences save failure') } },
+  }), /simulated preferences save failure/)
   assert.equal(isDirectoryProtected(env.store.dataDirectory), true)
   assert.equal(existsSync(join(recoverTarget, 'workbench.sqlite')), true)
   const prefsBefore = JSON.parse(readFileText(preferencesFile)) as { dataDirectory: string }
@@ -189,15 +190,15 @@ test('目录迁移失败与恢复：校验失败保留旧工作台，旧库保�
   // 3. Failure when preferences were written but completion marker was not: recovery still validates and completes.
   const env2 = setupCollaboration()
   t.after(() => env2.cleanup())
-  const guest2 = createGuest(env2.service, env2.iterationId, { name: '中断' })
+  const guest2 = createGuest(env2.service, env2.iterationId, { name: 'Interrupted' })
   const prefsFile2 = join(env2.dir, 'preferences.json')
   savePreferences(prefsFile2, env2.preferences)
   const target2 = join(env2.dir, 'late-target')
   mkdirSync(target2, { recursive: true })
   assert.throws(() => migrateDataDirectory({
     sourceStore: env2.store, targetDirectory: target2, preferencesFile: prefsFile2, preferences: env2.preferences,
-    hooks: { afterPreferences() { throw new Error('模拟提交后中断') } },
-  }), /模拟提交后中断/)
+    hooks: { afterPreferences() { throw new Error('simulated interruption after commit') } },
+  }), /simulated interruption after commit/)
   const recovered2 = recoverDataDirectoryMigration({ preferencesFile: prefsFile2, defaultDataDirectory: env2.store.dataDirectory })
   assert.equal(recovered2.status, 'completed')
   assert.equal((JSON.parse(readFileText(prefsFile2)) as { dataDirectory: string }).dataDirectory, target2)
@@ -217,8 +218,8 @@ test('目录迁移失败与恢复：校验失败保留旧工作台，旧库保�
   mkdirSync(target3, { recursive: true })
   assert.throws(() => migrateDataDirectory({
     sourceStore: env3.store, targetDirectory: target3, preferencesFile: prefsFile3, preferences: env3.preferences,
-    hooks: { beforePreferences() { throw new Error('中断') } },
-  }), /中断/)
+    hooks: { beforePreferences() { throw new Error('interrupted') } },
+  }), /interrupted/)
   unlinkSync(join(target3, 'workbench.sqlite'))
   const blocked = recoverDataDirectoryMigration({ preferencesFile: prefsFile3, defaultDataDirectory: env3.store.dataDirectory })
   assert.equal(blocked.status, 'blocked')
@@ -226,7 +227,7 @@ test('目录迁移失败与恢复：校验失败保留旧工作台，旧库保�
   assert.equal(isDirectoryProtected(target3), true)
 })
 
-test('备份还原：源会话不被撤销、私钥不进入备份、还原保留业务数据并作废旧凭据且拒绝损坏数据', async t => {
+test('Backup restore: source sessions are not revoked, private keys are not in the backup, restore keeps business data and invalidates old credentials, and corrupted data is rejected', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
   const guest = createGuest(env.service, env.iterationId, { name: '备份协作者' })
@@ -272,6 +273,7 @@ test('备份还原：源会话不被撤销、私钥不进入备份、还原保�
   const badGuest = createGuest(envBad.service, envBad.iterationId, { name: '损坏备份' })
   await seedRequest(envBad, badGuest.sessionToken, envBad.iterationId)
   envBad.service.db.prepare("UPDATE collab_attachments SET data = X'00' WHERE state = 'committed'").run()
+  // Product backup validation reports this failure in Chinese.
   await assert.rejects(() => createBackup(envBad.store, backupParent, envBad.preferences), /校验值不一致/)
 })
 
@@ -279,7 +281,7 @@ function readFileText(path: string) {
   return readFileSync(path, 'utf8')
 }
 
-test('完成迁移后旧目录移走，重复恢复不撤销目标新会话', t => {
+test('After migration the old directory is moved away; repeated recovery does not revoke new target sessions', t => {
   const env = setupCollaboration()
   const source = env.store.dataDirectory
   const targetDirectory = join(env.dir,'after')

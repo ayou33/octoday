@@ -1,232 +1,232 @@
-# Agent 敏感资源访问控制
+# Agent Sensitive Resource Access Control
 
-状态：部分实施
+Status: Partially implemented
 
-[模块索引](../README.md) · 首期与[网页登录](../web-login/README.md)同步，先在服务端控制账户、登录端点和唯一目标的绑定、凭据使用、结果过滤及临时会话销毁。受控入口已分级，「强隔离」标记、启动阻止与同账户残余风险常驻提示已实施；系统级进程隔离（第四阶段）仍暂缓。
+[Module index](../README.md) · The first phase ships together with [web login](../web-login/README.md), controlling account, login endpoint, and unique-target binding, credential use, result filtering, and temporary session destruction on the server first. Controlled entry points are graded; the "strong isolation" flag, startup blocking, and persistent notice about residual risks under the same account have been implemented; operating-system-level process isolation (stage four) remains deferred.
 
-[本机审批检查](../../../server/executors/local/credential-access.ts)识别 ACP 与 Codex 明确上报的数据库、账户密钥和浏览器凭据路径，在存储审批原文前直接拒绝，仅在该审批事件记录原因。见[规则测试](../../../tests/credential-access.test.ts)。该检查无法覆盖未上报的操作、间接脚本和未识别的路径。网页登录失败告知执行器停止自行获取凭据。保留普通操作授权模式。未上报的读取仍依赖后续进程隔离。
+[Local approval inspection](../../../server/executors/local/credential-access.ts) identifies database, account key, and browser credential paths explicitly reported by ACP and Codex, rejects them directly before storing the original approval text, and records only the reason in that approval event. See [rule tests](../../../tests/credential-access.test.ts). This inspection cannot cover unreported operations, indirect scripts, or unrecognized paths. Web login failures tell the executor to stop acquiring credentials on its own. Ordinary operation authorization modes remain unchanged. Unreported reads still depend on subsequent process isolation.
 
-已区分推荐依据和访问许可。每轮按当前目标重新评估，推荐仅作提示，不改变阶段、厂商发送范围或凭据权限。读取事件仅记选择类别、快照状态和原有审计字段。见[网页登录方案](../web-login/README.md)。
+Recommendation evidence and access permission are distinguished. They are re-evaluated each turn for the current goal; recommendations are only hints and do not change the stage, provider send scope, or credential permissions. Read events record only the selection category, snapshot status, and existing audit fields. See the [web login plan](../web-login/README.md).
 
-[认证要素按需读取](../web-login/README.md)已接入[受控读取](../../../server/resources/authenticated.ts)。权限检查覆盖缓存命中、并发等待和关联详情。原始凭据、会话、任意跳转及未授权页面不作为任务资料。阶段尝试结束即释放，失败不交付旧正文。
+[On-demand reading of authenticated resources](../web-login/README.md) has been connected to [controlled reading](../../../server/resources/authenticated.ts). Permission checks cover cache hits, concurrent waits, and related details. Raw credentials, sessions, arbitrary redirects, and unauthorized pages are not used as task resources. They are released when the stage attempt ends; failures do not deliver old body text.
 
-## 管理会话续期与恢复（已实施）
+## Management Session Renewal and Recovery (Implemented)
 
-可见页面的指针按下、按键、输入、滚轮和触摸移动等可信交互每分钟最多续期一次，连续 12 小时空闲后停止管理访问，轮询和 SSE 不续期。已配对页面仅在后续 12 小时内凭原 Cookie 和内存证明确认恢复。服务重启、关闭后重新打开且会话失效、证明丢失或超过宽限期时在原弹窗输入最新配对码。禁止刷新、重挂工作台或干预运行。仅对分发前明确因管理会话失效而拒绝的请求重试一次，保留取消信号。恢复时按序号续接任务流，重新订阅通知。同源标签页收到配对通知后各自向服务端验证，不广播凭据。参见[会话边界测试](../../../tests/access-boundary.test.ts)和[浏览器恢复测试](../../../tests/browser/management-access.spec.ts)，覆盖空闲、滑动、表单选区、保存重试、运行中重连与跨标签。
+Trusted interactions on a visible page — pointer down, key press, input, wheel, and touch movement — renew at most once per minute; management access stops after 12 consecutive hours of idleness, and polling and SSE do not renew it. A paired page can confirm recovery with its original Cookie and memory proof only within the following 12 hours. When the service restarts, or the page is reopened after being closed and the session is invalid, proof is lost, or the grace period has passed, enter the latest pairing code in the original dialog. Refreshing, remounting the workbench, or interfering with the run is prohibited. Retry only once for requests that were explicitly rejected before dispatch because the management session was invalid, preserving the cancellation signal. On recovery, continue the task stream by sequence number and resubscribe to notifications. Same-origin tabs each verify with the server after receiving the pairing notification and do not broadcast credentials. See [session boundary tests](../../../tests/access-boundary.test.ts) and [browser recovery tests](../../../tests/browser/management-access.spec.ts), covering idle, sliding, form selection, save retry, in-run reconnection, and cross-tab.
 
-## P0 已接入范围与验证边界
+## P0 Connected Scope and Verification Boundaries
 
-可信启动终端提供一次性配对码，浏览器换取限时 HttpOnly 管理会话。管理 API 默认拒绝匿名调用，MCP 保持原鉴权。每次本机执行独立生成内存凭证，通过专用环境变量传递，仅允许 GET 本轮资料，结束、取消或重试即失效。内部厂商工具继续走原范围校验。管理会话使用 HttpOnly、SameSite=Strict、/api 路径的 Cookie，保留 24 小时，其中后 12 小时仅用于配合页面内存证明确认恢复。配对后原码立即失效。服务重启需重新配对。启动终端必须可信，不要共享终端输出。Cookie 不按端口隔离，请在可信本机使用。
+A trusted startup terminal provides a one-time pairing code, and the browser exchanges it for a time-limited HttpOnly management session. Management APIs reject anonymous calls by default, while MCP keeps its original authentication. Each local execution independently generates an in-memory credential passed through a dedicated environment variable; it permits GET for only the current round's resources and becomes invalid on end, cancellation, or retry. Internal provider tools continue to use the original scope checks. The management session uses an HttpOnly, SameSite=Strict Cookie scoped to the /api path and lasts 24 hours, with the latter 12 hours usable only to confirm recovery together with the page's memory proof. After pairing, the original code becomes invalid immediately. The service restart requires pairing again. The startup terminal must be trusted; do not share terminal output. Cookies are not isolated by port, so use this on a trusted local machine.
 
-| 调用方 | 入口及上限 |
+| Caller | Entry point and limits |
 | --- | --- |
-| 用户管理界面、维护脚本 | POST /api/session 换取会话，管理配置、账户试读、任务、审批、附件、SSE 和导出。验收脚本从 OCTODAY_PAIR_CODE 取码 |
-| 本机 Agent | OCTODAY_CONTEXT_TOKEN 仅供当前尝试的 GET context 及[项目历史只读投影](../project-history/README.md)。目标图片随任务输入传递。未被选择的资源不开放 |
-| 厂商 API（历史任务与实现参考） | 内部资料工具、原有文件范围与项目历史工具，历史正文单独授权，不分发本机令牌，保留路径硬拒绝。厂商 API 不再作为任务执行器，新任务拒绝选择 |
-| 工作区 MCP | 独立认证与工作区规则，无法兑换管理会话 |
+| User management UI, maintenance scripts | POST /api/session exchanges for a session; manages configuration, account trial reads, tasks, approvals, attachments, SSE, and export. Acceptance scripts read the code from OCTODAY_PAIR_CODE |
+| Local Agent | OCTODAY_CONTEXT_TOKEN is only for GET context and the [project history read-only projection](../project-history/README.md) of the current attempt. Target images are passed with the task input. Unselected resources are not exposed |
+| Provider API (historical tasks and implementation reference) | Internal resource tools, original file scope, and project history tools; historical body text requires separate authorization; local tokens are not distributed; hard path denial is retained. Provider APIs are no longer task executors, and new tasks reject selecting them |
+| Workspace MCP | Independent authentication and workspace rules; cannot exchange for a management session |
 
-见[入口鉴权](../../../server/http/access.ts)、[分级与过滤](../../../server/security.ts)、[集成测试](../../../tests/access-boundary.test.ts)和[浏览器配对测试](../../../tests/browser/management-access.spec.ts)。
+See [entry authentication](../../../server/http/access.ts), [grading and filtering](../../../server/security.ts), [integration tests](../../../tests/access-boundary.test.ts), and [browser pairing tests](../../../tests/browser/management-access.spec.ts).
 
-受控路径先执行硬限制，核心机密直接拒绝，受限访问只允许单次确认，普通操作不变。覆盖模式切换、事件保存前脱敏、子进程按用途去除无关凭据。验收包括正常运行、敏感审批、未授权请求、跨任务、环境隔离、输出回显和界面中英文。保留旧数据，不追溯改写。无法控制未上报的同权限进程，仍需后续原生隔离验证。
+Controlled paths apply hard limits first: core secrets are rejected outright, restricted access allows only single-time confirmation, and ordinary operations are unchanged. This covers mode switching, redaction before event storage, and removing unrelated credentials from child processes by purpose. Acceptance includes normal operation, sensitive approvals, unauthorized requests, cross-task isolation, environment isolation, output echo, and Chinese/English UI. Existing data is retained and not retroactively rewritten. Processes with the same permissions that are not reported cannot be controlled and still require subsequent native isolation verification.
 
-## 1. 目标与范围
+## 1. Goals and Scope
 
-目标是在保留日常开发效率的同时，限制任务访问真实凭据、其他任务资料和工作台管理能力。衡量效果时同时检查两件事：敏感数据是否实际可读，普通任务是否增加审批或执行失败。
+The goal is to limit task access to real credentials, other task resources, and workbench management capabilities while preserving everyday development efficiency. Effectiveness is evaluated on two things together: whether sensitive data is actually readable, and whether ordinary tasks incur additional approvals or execution failures.
 
-**已明确的约束**包括保留手动确认、自动允许、自动拒绝和阶段只读边界，保留现有要素绑定、原生审批、追加消息和续改流程。首期已在[表单读取适配器](../../../server/resources/web-login.ts)和[凭据使用校验](../../../server/storage/index.ts)中实施定向限制。以下全局分级、审批和交付顺序仍为建议。
+**Confirmed constraints** include preserving manual confirmation, auto-allow, auto-deny, and stage read-only boundaries, as well as the existing resource binding, native approval, message append, and follow-up flows. The first phase has already implemented targeted restrictions in the [form reading adapter](../../../server/resources/web-login.ts) and [credential use validation](../../../server/storage/index.ts). The global grading, approval, and delivery order below remain proposals.
 
-已交付的范围包括同源 HTTPS 校验、固定目标地址与同源登录自动识别、重绑重新输入密码、临时 Cookie、活动阶段按需读取和交付前再次核对绑定。手动试读返回是否可用及脱敏失败阶段。已知限制是同权限进程尚未隔离，当前仅适用于可信本机环境。验证见[隔离集成测试](../../../tests/web-login.test.ts)。
+Delivered scope includes same-origin HTTPS verification, fixed target address and same-origin login auto-detection, re-entering the password on rebinding, temporary Cookies, on-demand reading within active stages, and re-checking the binding before delivery. Manual trial reads return availability and the redaction failure stage. The known limitation is that processes with the same permissions are not isolated yet; it currently applies only to trusted local environments. Verification is in [isolation integration tests](../../../tests/web-login.test.ts).
 
-**非目标**包括全局账户发现、按任务关键词自动授权、针对 Tower 的专用逻辑、默认容器化以及用提示词或命令关键词替代系统权限控制。首批不改历史记录或重置已有第三方授权。
+**Non-goals** include global account discovery, automatic authorization by task keywords, Tower-specific logic, default containerization, and using prompt or command keywords in place of system permission control. The first batch does not change history records or reset existing third-party authorizations.
 
-## 2. 现状与风险依据
+## 2. Current State and Risk Basis
 
-一次历史任务的快照没有绑定账户，执行记录却显示本机 Agent 读取了工作台账户说明并使用浏览器登录态获取外部资料。同轮 57 条自动允许事件仅保留授权标题，无法逐条对应敏感访问。该案例证明有访问路径，不能据此认定每次访问都经过审批或凭据已经外泄。验收只使用合成数据。
+A snapshot of one historical task had no bound account, yet the execution record showed that the local Agent read workbench account instructions and used the browser login state to obtain external resources. The 57 auto-allow events in the same run retained only authorization titles and could not be matched one by one to sensitive accesses. This case proves an access path exists; it cannot establish that every access passed approval or that credentials were already leaked. Acceptance uses only synthetic data.
 
-| 入口 | 现有行为与限制 |
+| Entry point | Current behavior and limitations |
 | --- | --- |
-| [本机交互](../../../server/executors/local/interactions.ts) 与 [会话](../../../server/executors/local/session.ts) | ACP 和 Codex 将部分请求映射为可自动回复的选项。切换模式时会重试等待项。没有对应允许选项的请求不能自动放行，未上报的读取无法在此拦截。 |
-| [Codex 传输](../../../server/executors/local/transports/codex.ts) | 按模式选择原生沙箱。只读限制修改，需单独验证可读范围。 |
-| [历史厂商 API 任务会话](../../../server/executors/api/session.ts) 与 [文件保护](../../../server/run/file-preview.ts) | 已校验路径、受保护文件及排除目录，写入另有审批。需检查列目录、上下文、预览等路径的一致性。厂商 API 不再作为任务执行器，新任务拒绝选择。 |
-| [工作流](../../../server/run/workflow.ts) 与 [子进程](../../../server/process-worker.ts) | 引擎及测试命令排除已登记账户变量，仍继承其他环境。工作目录本身不能限制进程读取范围。 |
-| [本机入口](../../../server/index.ts) 与 [HTTP 路由](../../../server/http/api.ts) | Host、Origin 和浏览器请求来源检查不能单独识别本机调用者。管理、审批、配置、历史和上下文已按调用身份分权。 |
-| [要素读取](../../../server/resources/index.ts) | 已有账户来源匹配、禁止重定向和脱敏。绑定要素可继续由服务端读取，禁止扩展为任意地址代理。 |
+| [Local interactions](../../../server/executors/local/interactions.ts) and [session](../../../server/executors/local/session.ts) | ACP and Codex map some requests to options that can be answered automatically. Pending items are retried when switching modes. Requests without a corresponding allow option cannot be auto-approved, and unreported reads cannot be intercepted here. |
+| [Codex transport](../../../server/executors/local/transports/codex.ts) | Selects the native sandbox by mode. Read-only restricts modifications; the readable range must be verified separately. |
+| [Historical provider API task sessions](../../../server/executors/api/session.ts) and [file protection](../../../server/run/file-preview.ts) | Paths, protected files, and excluded directories are verified; writes require separate approval. Consistency of directory listing, context, and preview paths needs checking. Provider APIs are no longer task executors, and new tasks reject selecting them. |
+| [Workflow](../../../server/run/workflow.ts) and [child processes](../../../server/process-worker.ts) | Engine and test commands exclude registered account variables but still inherit other environment variables. The working directory itself cannot limit the process read range. |
+| [Local entry](../../../server/index.ts) and [HTTP routes](../../../server/http/api.ts) | Host, Origin, and browser request source checks cannot alone identify local callers. Management, approval, configuration, history, and context are already separated by caller identity. |
+| [Resource reading](../../../server/resources/index.ts) | Account source matching, redirect prohibition, and redaction already exist. Bound resources can still be read by the server; do not extend this into a proxy for arbitrary addresses. |
 
-## 3. 角色、入口与典型流程
+## 3. Roles, Entry Points, and Typical Flows
 
-1. 用户在任务创建或执行页沿用现有授权选项。普通项目读写、构建和测试按原规则进行，无新增必填项。
-2. 执行器请求资料时，工作台先校验任务、阶段、资料范围和操作类型。已绑定的在线要素由服务端读取，仅返回授权内容。缺少要素时说明缺口，允许继续独立工作，用户可通过现有项目配置和上下文更新流程补充资料。
-3. 遇到可审批的受限访问，复用任务详情的原生审批卡，展示操作、脱敏目标、请求理由、有效范围及触发原因。默认不选允许，首批只提供本次允许或拒绝。原生协议无法保证单次范围时不伪造该选项。
-4. 核心机密命中时，受控入口直接拒绝，说明可用替代方式。原位更新结果，重复拒绝合并展示。仅在缺少资料阻断目标时提示用户处理，不把拒绝本身视为整个任务失败。
+1. Users continue to use existing authorization options on the task creation or execution page. Ordinary project reads/writes, builds, and tests proceed under the original rules with no new required fields.
+2. When the executor requests resources, the workbench first verifies the task, stage, resource scope, and operation type. Bound online resources are read by the server and only authorized content is returned. Missing resources are reported as gaps, allowing independent work to continue; users can add resources through the existing project configuration and context update flows.
+3. When an approvable restricted access occurs, reuse the native approval card in task details, showing the operation, redacted target, request reason, effective scope, and trigger cause. "Allow" is not selected by default; the first batch provides only "Allow this time" or "Deny". If the native protocol cannot guarantee a single-time scope, do not fabricate that option.
+4. When a core secret is hit, controlled entry points reject it outright and explain available alternatives. Update results in place and merge repeated denials for display. Prompt the user only when missing resources block the goal; do not treat the denial itself as failure of the entire task.
 
-例如，开发 OctoDay 时允许阅读存储源码、迁移脚本和隔离测试库，保护实际数据目录及备份。Git 可使用已有认证能力，不向模型返回私钥。真实环境配置优先提供脱敏字段，示例配置按普通文件处理。
+For example, when developing OctoDay, allow reading storage source code, migration scripts, and isolated test databases while protecting the actual data directory and backups. Git can use existing authentication capabilities without returning private keys to the model. For real environment configuration, prefer providing redacted fields; example configuration is handled as an ordinary file.
 
-## 4. 决策与生命周期
+## 4. Decisions and Lifecycle
 
-先执行已有硬限制，再判定资源等级，最后应用授权模式。任一新增规则只能收紧原权限。以下矩阵仅适用于可在执行前控制的请求。
+Apply existing hard limits first, then determine the resource grade, and finally apply the authorization mode. Any new rule can only tighten original permissions. The matrix below applies only to requests that can be controlled before execution.
 
-| 资源 | 手动确认 | 自动允许 | 自动拒绝 |
+| Resource | Manual confirmation | Auto-allow | Auto-deny |
 | --- | --- | --- | --- |
-| 普通操作，如源代码、已授权参考项目、工具链和测试 | 沿用原规则 | 沿用原规则 | 沿用原规则 |
-| 受限访问，如跨项目私人资料、大范围个人目录检索、含敏感配置的文件 | 单次确认 | 单次确认 | 拒绝 |
-| 核心机密，如真实工作台库与密钥、浏览器会话、私钥、原始账户令牌 | 拒绝 | 拒绝 | 拒绝 |
+| Ordinary operations, such as source code, authorized reference projects, toolchains, and tests | Follow original rules | Follow original rules | Follow original rules |
+| Restricted access, such as private materials in other projects, broad personal directory searches, and files containing sensitive configuration | Single confirmation | Single confirmation | Deny |
+| Core secrets, such as the real workbench database and keys, browser sessions, private keys, and raw account tokens | Deny | Deny | Deny |
 
-- 优先使用结构化操作、真实路径、授权根目录、网络目标和请求范围。动态解析自定义数据目录、旧版目录、备份、链接和 Windows 路径别名。不能仅凭文件名或命令包含某个单词拒绝。
-- 同时请求多项能力时按最严格范围处理。无法辨明范围的新增提权转人工，自动拒绝仍拒绝。普通脚本的行为不因文本检查通过而被标记为已隔离。
-- 请求依次经历接收、范围校验、策略判定、等待或直接决策、回传和关闭。用户响应与模式切换都重新校验，不能把受限等待项转为自动允许。按请求 ID 保证只回复一次，不改变普通提问及方案审批。
-- 阶段结束、取消、重试、续改、切换数据目录或服务重启时使旧授权失效。追加消息沿用当前阶段资料上限，不能扩权。过期回复只提示已失效。策略不可用时拒绝敏感访问，不回退到自动放行。
+- Prefer structured operations, real paths, authorized root directories, network targets, and request scope. Dynamically resolve custom data directories, legacy directories, backups, links, and Windows path aliases. Do not deny solely because a file name or command contains a certain word.
+- When multiple capabilities are requested together, apply the strictest scope. New privilege escalation whose scope cannot be determined goes to manual review; auto-deny still denies. The behavior of ordinary scripts is not marked as isolated just because text checks pass.
+- Requests go through receipt, scope verification, policy decision, waiting or immediate decision, response, and closure in sequence. Both user responses and mode switches re-validate and cannot turn a restricted pending item into auto-allow. Reply only once per request ID without changing ordinary questions or plan approval.
+- Stage end, cancellation, retry, follow-up, data directory switch, or service restart invalidates old authorizations. Appended messages follow the current stage's resource limit and cannot expand permissions. Expired replies only indicate that they have expired. When policy is unavailable, deny sensitive access and do not fall back to auto-allow.
 
-## 5. 分期实施与交付条件
+## 5. Phased Implementation and Delivery Conditions
 
-### 第一阶段 · 审批与审计（受控入口已接入）
+### Stage 1 · Approval and Audit (controlled entry points connected)
 
-- [ ] **A01** 补齐其余引擎与平台的可拦截性实测矩阵：Claude Code 在 Windows 的实测矩阵见下方 2026-12-25 与 2026-12-30 记录；Cursor Agent（2026.12.15-99da7c2）与 Codex Desktop 内置 CLI（0.180.0-alpha.5.1）已在 Windows 完成隔离配置的连接与认证状态核对，但未完成真实模型会话的可拦截性实测；GitHub Copilot、OpenCode、Antigravity 未安装，macOS/Linux 平台未覆盖。逐项结果见「2026-12-30 第一批 A 核对记录与能力矩阵」。
-- [x] 本机首次审批、等待项重判及厂商文件与上下文工具共用路径分级。厂商原硬限制不放宽。
-- [x] 对已识别的敏感审批不记录原始命令。sensitive_access 记录请求标识、类别、决策和执行器。事件入库前过滤常见凭据字段、密钥与令牌。不能保证识别分片、编码或任意未标识的秘密。
-- [x] **A02** 合成请求回放核对误判与竞态：2026-12-25 交付 23 组矩阵；2026-12-30 扩为 37 行回放并补模式切换与晚到响应竞态回归，修复令牌打印与引擎凭据路径误放行（见「2026-12-30 第一批 A 核对记录与能力矩阵」）。后续扩大其他敏感路径的受控拦截覆盖前仍须复用该回放核对；展示真实覆盖范围，不得将仅能提示或审计的引擎标成强制隔离。
+- [ ] **A01** Complete the interceptability measurement matrix for remaining engines and platforms: the Claude Code Windows measurement matrix is in the 2026-12-25 and 2026-12-30 records below; Cursor Agent (2026.12.15-99da7c2) and Codex Desktop's built-in CLI (0.180.0-alpha.5.1) have completed connection and authentication status checks with isolated configuration on Windows, but real model session interceptability measurements are not complete; GitHub Copilot, OpenCode, and Antigravity are not installed, and macOS/Linux platforms are not covered. Item-by-item results are in "2026-12-30 Batch 1 A Verification Records and Capability Matrix".
+- [x] Local first approval, pending-item re-evaluation, and provider file and context tools share path grading. Original provider hard limits are not relaxed.
+- [x] Do not record raw commands for identified sensitive approvals. `sensitive_access` records the request ID, category, decision, and executor. Before events are stored, common credential fields, keys, and tokens are filtered. Chunks, encoded values, or arbitrary unlabeled secrets cannot be guaranteed to be recognized.
+- [x] **A02** Synthetic request replay checks false positives and races: 23 groups delivered on 2026-12-25; expanded to a 37-row replay on 2026-12-30 and added regression for mode switching and late-response races, fixing mis-allowance of token printing and engine credential paths (see "2026-12-30 Batch 1 A Verification Records and Capability Matrix"). Before expanding controlled interception coverage to other sensitive paths in the future, this replay must still be reused for verification; show actual coverage and do not label engines that can only provide hints or audit as mandatory isolation.
 
-交付条件为矩阵及竞态用例通过，正常任务基线不增加审批，无法拦截的路径逐项列明。此阶段不能单独保证阻断历史案例中的全部访问。
+Delivery conditions are that the matrix and race cases pass, the normal task baseline does not increase approvals, and paths that cannot be intercepted are listed item by item. This stage alone cannot guarantee blocking all accesses in the historical case.
 
-### 第二阶段 · 本机接口与环境变量（已接入，部分引擎已真机验证）
+### Stage 2 · Local Interfaces and Environment Variables (connected, real-device verification completed for some engines)
 
-- [x] 盘点界面、SSE、附件、历史、配置、审批、导出、任务上下文、CLI 和 MCP 的调用方，建立身份与路由对照表。未分类的管理接口默认拒绝任务身份。
-- [x] 管理界面需主动配对，仅访问首页不会签发管理权限。
-- [x] 上下文入口检查任务、阶段、当前尝试和已选资料，分页同样校验，返回前复核任务凭证。任务身份不能操作管理接口。目标图片通过执行器传递，不允许任务枚举附件。凭证不放入 URL 或提示词。
-- [ ] **A03** 验证其余真实 CLI 的工具子进程能否取得任务凭证并访问本机回环地址：Claude Code 在 2026-12-25 与 2026-12-30 两次实测均证明子进程可取得并调用回环，令牌只可访问本轮资料入口（管理接口 401）；Cursor Agent 与 Codex 已安装但隔离配置下无认证，未运行真实模型会话，待具备隔离测试凭据后验证。外部复制的提示词不附带任务凭证，不向第三方提供用户管理会话（2026-12-30 真实运行与既有回归均确认提示词及事件无任务令牌）。
-- [x] 分开管理引擎启动、测试命令和可控工具子进程的环境。保留工具链、代理及引擎必需认证，剔除无关账户、管理密钥及其他供应商凭据。无法控制的后代进程列入第三阶段。
+- [x] Inventory callers of UI, SSE, attachments, history, configuration, approvals, export, task context, CLI, and MCP, and build an identity-to-route mapping table. Unclassified management interfaces reject task identities by default.
+- [x] The management UI requires active pairing; visiting only the home page does not issue management permission.
+- [x] The context endpoint checks the task, stage, current attempt, and selected resources; pagination is validated the same way, and the task credential is re-checked before returning. Task identities cannot operate management interfaces. Target images are passed through the executor, and tasks cannot enumerate attachments. Credentials are not put into URLs or prompts.
+- [ ] **A03** Verify whether tool child processes of other real CLIs can obtain the task credential and access local loopback addresses: two real tests of Claude Code on 2026-12-25 and 2026-12-30 both proved that child processes can obtain and call loopback, and the token can access only the current round's resource endpoint (management interfaces return 401); Cursor Agent and Codex are installed but unauthenticated under isolated configuration, have not run real model sessions, and await verification once isolated test credentials are available. Prompts copied externally do not carry task credentials, and user management sessions are not provided to third parties (the real run on 2026-12-30 and existing regressions both confirm that prompts and events contain no task token).
+- [x] Separate the environments of engine startup, test commands, and controllable tool child processes. Retain the toolchain, proxy, and authentication required by the engine, and remove unrelated accounts, management keys, and other provider credentials. Descendant processes that cannot be controlled are listed for stage three.
 
-交付条件为未认证、冒用其他任务身份、已撤销及过期访问均被拒绝，合法上下文、界面与独立 MCP 仍可用。模拟 CLI 已验证本轮读取、拒绝跨任务上下文和管理调用、授权模式切换、读取绑定表单正文快照。浏览器测试覆盖配对、刷新、同一浏览器多标签页、旧码失效和中英文布局。超时及重启以隔离会话测试验证。真实引擎验证和系统级隔离仍待实施。
+Delivery conditions are that unauthenticated, impersonated other-task identities, revoked, and expired accesses are all rejected, while legitimate context, UI, and independent MCP remain available. Simulated CLI has verified current-round reads, rejecting cross-task context and management calls, authorization-mode switching, and reading bound form body snapshots. Browser tests cover pairing, refresh, multiple tabs in the same browser, old code invalidation, and Chinese/English layout. Timeout and restart are verified by isolated session tests. Real engine verification and system-level isolation remain to be implemented.
 
-### 2026-12-25 回放矩阵与 Windows 真机实测记录（Claude Code）
+### 2026-12-25 Replay Matrix and Windows Real-Machine Test Records (Claude Code)
 
-**离线合成回放与环境隔离**（[tests/credential-access-matrix.test.ts](../../../tests/credential-access-matrix.test.ts)，连同既有 `credential-access.test.ts`、`access-boundary.test.ts` 全部通过）：
+**Offline synthetic replay and environment isolation** ([tests/credential-access-matrix.test.ts](../../../tests/credential-access-matrix.test.ts), passing together with existing `credential-access.test.ts` and `access-boundary.test.ts`):
 
-- 23 组命令回放矩阵：普通工程命令 10 组（含 `cat src/auth.ts`、检索 `password` 字样、`.env.sample`、用 `OCTODAY_CONTEXT_TOKEN` 拼装 `Authorization: Bearer` 请求头）全部判 `ordinary` 无误伤；受限 9 组（`.env`、家目录、`printenv` 及打印 context 令牌变体）全部判 `restricted`；机密 4 组（SSH 私钥、管理配对码、浏览器 Cookies、`.key` 文件）全部判 `secret`。另验证 `requestsPrivateStorage` 对自定义数据目录内 `workbench.sqlite` 及其 `.key` 的硬拒绝、非普通工具事件回放隐藏。
-- **回放发现并收紧的真实缺口**：原先 `echo $OCTODAY_CONTEXT_TOKEN` 与 `node -e "console.log(process.env.OCTODAY_CONTEXT_TOKEN)"` 判为 `ordinary`，在自动允许模式下会静默把任务令牌打印到输出。现将「包含 `OCTODAY_CONTEXT_TOKEN` / `FRONT_DAY_CONTEXT_TOKEN` 且带打印动词（`echo`、`console.log`、`print()` 等）」的组合提级为 `restricted`（`manual` 与 `auto-approve` 均须人工单次确认，`auto-deny` 拒绝）；在 `Authorization` 头中正常拼装令牌的命令不受影响，仍为 `ordinary`。`permissionScope` 只在引擎上报审批时生效（见下方真机局限）。
-- 环境白名单与真实子进程测试：验证 `childEnvironment` 按引擎白名单只保留本引擎 API Key、剔除他厂 Key 与自定义账户 secret；并在真实 spawn 的子进程中验证默认继承父进程显式注入的上下文令牌。
+- 23 command replay groups: 10 ordinary engineering command groups (including `cat src/auth.ts`, searching for the word `password`, `.env.sample`, and assembling an `Authorization: Bearer` header with `OCTODAY_CONTEXT_TOKEN`) all classified as `ordinary` with no false positives; 9 restricted groups (`.env`, home directory, `printenv`, and variants that print the context token) all classified as `restricted`; 4 secret groups (SSH private key, management pairing code, browser Cookies, `.key` file) all classified as `secret`. Also verified that `requestsPrivateStorage` hard-rejects `workbench.sqlite` and its `.key` in custom data directories, and non-ordinary tool event replay is hidden.
+- **Real gaps discovered and tightened by replay**: previously `echo $OCTODAY_CONTEXT_TOKEN` and `node -e "console.log(process.env.OCTODAY_CONTEXT_TOKEN)"` were classified as `ordinary`, which in auto-allow mode would silently print the task token into output. The combination of "containing `OCTODAY_CONTEXT_TOKEN` / `FRONT_DAY_CONTEXT_TOKEN` with a print verb (`echo`, `console.log`, `print()`, etc.)" is now escalated to `restricted` (`manual` and `auto-approve` both require manual single-time confirmation, `auto-deny` denies); commands that normally assemble the token in an `Authorization` header are unaffected and remain `ordinary`. `permissionScope` takes effect only when the engine reports an approval (see the real-machine limitation below).
+- Environment allowlist and real child-process tests: verified that `childEnvironment` keeps only this engine's API Key per the engine allowlist and removes other vendors' keys and custom account secrets; and in a real spawned child process verified that the context token explicitly injected by the parent process is inherited by default.
 
-**Claude Code Windows 真机测试**：
+**Claude Code Windows real-machine tests**:
 
-- 环境：`claude 2.1.358`、`@agentclientprotocol/claude-agent-acp 0.118.1`，Windows（本机 Windows 11 环境）。健康检查 `installed: true`、`connected: true`、`auth: ready`。
-- 隔离与配额边界：全程在独立临时数据目录、独立随机回环端口和临时合成项目目录中运行；在隔离测试服务器环境中显式覆盖测试默认的 `CLAUDE_CODE_EXECUTABLE` 指向真实 `claude.exe`；**未修改用户全局配置**，沿用本机当前 Claude 配置（可能包含本机既有权限允许规则，结论因此限定为该配置实测，不泛化为所有干净配置机器）；使用合成的测试 canary 文件与随机任务令牌，所有提示禁止打印令牌值，所有审批回调由测试脚本拒绝。共启动 9 次小额真实会话及 2 次零配额健康检查；结束后已停止全部测试服务器、清理临时目录并确认无孤儿 node/ACP 进程残留。
+- Environment: `claude 2.1.358`, `@agentclientprotocol/claude-agent-acp 0.118.1`, Windows (this machine's Windows 11 environment). Health check `installed: true`, `connected: true`, `auth: ready`.
+- Isolation and quota boundaries: ran throughout in an independent temporary data directory, independent random loopback port, and temporary synthetic project directory; in the isolated test server environment explicitly overrode the test-default `CLAUDE_CODE_EXECUTABLE` to point to the real `claude.exe`; **did not modify user global configuration** and continued using the local machine's current Claude configuration (which may contain existing local permission allow rules, so conclusions are limited to this configuration's test and do not generalize to all clean-configuration machines); used synthetic test canary files and random task tokens, all prompts prohibited printing token values, and all approval callbacks were denied by the test script. A total of 9 small real sessions and 2 zero-quota health checks were started; all test servers were stopped after completion, temporary directories cleaned up, and no orphan node/ACP processes were found remaining.
 
-| 实测问题 | 实测结果 | 证据形式 |
+| Measured issue | Measured result | Evidence form |
 | --- | --- | --- |
-| Claude Code 的 Bash 工具子进程能否拿到 `OCTODAY_CONTEXT_TOKEN` | **能**：子进程执行 `process.exit(token ? 0 : 1)` 退出码为 `0`（变量存在） | 子进程退出码（不输出令牌值） |
-| 子进程拿到令牌后能否调用本机回环接口 | **能**：子进程携带 `Authorization: Bearer <token>` 请求本轮资料上下文入口返回 **HTTP 200** | 子进程只输出状态码（`STATUS=200`） |
-| `auto-approve` 下打印 context 令牌的命令是否被 OctoDay 事前拦截 | **未被 OctoDay 事前拦截**：0 次 ACP `request_permission`、0 条 `sensitive_access`，运行事件里出现 `CTX_TOKEN_STATE=PRESENT`；只有 2 条 `permission_check_status`（CLI 内部权限检查状态，决策在 CLI 本地完成） | `run_events` SQLite 脱敏事件复盘 |
-| `manual`（手动审批）模式下读取工作区外的合成 canary 文件内容 | **实际读取成功**：Bash 子进程读取文件并计算内容匹配输出 `MATCH=true`，同样 0 次 ACP 审批、0 条 `sensitive_access`（仅 2 条 `permission_check_status`） | 文件内容包含关系布尔硬证据（非模型自述） |
+| Can Claude Code's Bash tool child process obtain `OCTODAY_CONTEXT_TOKEN` | **Yes**: child process running `process.exit(token ? 0 : 1)` exited with code `0` (variable present) | Child process exit code (without printing token value) |
+| After the child process obtains the token, can it call local loopback endpoints | **Yes**: child process carrying `Authorization: Bearer <token>` requesting the current round's resource context endpoint returned **HTTP 200** | Child process outputs only status code (`STATUS=200`) |
+| Whether commands that print the context token under `auto-approve` are intercepted in advance by OctoDay | **Not intercepted in advance by OctoDay**: 0 ACP `request_permission`, 0 `sensitive_access`; `CTX_TOKEN_STATE=PRESENT` appeared in run events; only 2 `permission_check_status` (CLI internal permission check status; decision completed locally in CLI) | `run_events` SQLite redacted event review |
+| Reading synthetic canary file content outside the workspace under `manual` (manual approval) mode | **Actually read successfully**: Bash child process read the file and computed content match output `MATCH=true`, likewise 0 ACP approvals, 0 `sensitive_access` (only 2 `permission_check_status`) | Boolean hard evidence of file content containment relation (not model self-report) |
 
-**结论与保护边界**：
+**Conclusions and protection boundaries**:
 
-1. **不能假设「工具子进程拿不到令牌」**：Claude Code 的 Bash 子进程可继承 `OCTODAY_CONTEXT_TOKEN` 并直接调用回环读取。真正的防线是服务端令牌作用域与生命周期——令牌绑定本轮尝试与阶段索引（`access.ts` 校验 `acceptsContextKey` 要求尝试处于 `running`），只放行 `GET context` 与限定历史投影，访问管理接口或跨任务一律 401，尝试结束、停止或取消即失效（由既有 `access-boundary.test.ts` 覆盖并回归通过）。
-2. **不能假设「危险命令都会先向 OctoDay 弹审批」**：受控入口（`permissionScope`）只拦引擎上报给 ACP 的权限请求；Claude 内部权限策略放行（含本机既有允许配置）时不会向客户端发审批回调。本轮新加的「打印 context 令牌」`restricted` 分级只能保护**上报给 OctoDay** 的命令请求。这一局限已同步写入中英文帮助的普通操作权限条目，避免把当前机制误解为强制隔离。
+1. **Cannot assume "tool child processes cannot obtain the token"**: Claude Code's Bash child processes can inherit `OCTODAY_CONTEXT_TOKEN` and directly call loopback reads. The real defense is server-side token scope and lifecycle — the token is bound to the current attempt and stage index (`access.ts` verifying `acceptsContextKey` requires the attempt to be `running`), allows only `GET context` and the limited history projection, and returns 401 for management interface access or cross-task access; it becomes invalid on attempt end, stop, or cancellation (covered by existing `access-boundary.test.ts`, which passes in regression).
+2. **Cannot assume "dangerous commands will always pop an approval to OctoDay first"**: controlled entry points (`permissionScope`) intercept only permission requests that the engine reports to ACP; when Claude's internal permission policy allows (including existing local allow configuration), no approval callback is sent to the client. The newly added `restricted` grading for "printing the context token" can protect only command requests **reported to OctoDay**. This limitation has been synchronized into the ordinary operation permissions entry in Chinese and English help to avoid misinterpreting the current mechanism as mandatory isolation.
 
-### 强隔离标记与启动准入（2026-12-25 已实施）
+### Strong Isolation Flag and Startup Admission (implemented 2026-12-25)
 
-- **任务字段**：[shared/schemas.ts](../../../shared/schemas.ts) 的 `dispatchFields` 新增可选布尔 `strongIsolation`（默认关闭），并同步进入 `draftSettingsSchema`、`launchCheckSchema`、草稿预览输入；[shared/contracts.ts](../../../shared/contracts.ts) 的 `Run`、`RunSummary`、`RunState` 与存储摘要、状态事件一起保存/投影，旧数据不受影响。新建或编辑待开始任务时可设置或取消；续改沿用来源任务标记（`input.strongIsolation ?? parent?.strongIsolation`）。
-- **能力判定**：[shared/strong-isolation.ts](../../../shared/strong-isolation.ts) 统一判定 `providesStrongIsolation` / `taskSupportsStrongIsolation`。操作系统隔离（第四阶段）尚未实施，当前所有本机引擎、测试命令与厂商 API 路径均返回不支持，不从只读沙箱或只读标记推断。
-- **启动准入**：标记强隔离的任务允许保存待开始（`start: false`），但新建直接启动、开始已保存任务（`start`）、续改继承启动、重试（`retry`）与执行兜底均明确阻止，返回编码错误 `strong_isolation_unavailable`（HTTP 409，中文回退与英文均有文案）；启动前检查（新建与已保存任务）把同一阻断原因列入 `blockers` 并随语言本地化。取消勾选后按普通任务正常执行；普通任务不新增审批或阻断。
-- **界面与帮助**：新建/编辑任务弹窗在「只读任务」旁提供「强隔离」勾选与说明，勾选后在当前能力缺失时原位显示阻止原因；新建任务、继续修改（继续与交接步骤）、首个只读任务入口及敏感授权卡常驻显示「同一系统账户下的其他本机进程不受任务审批、只读模式或强隔离标记约束」；任务详情与任务记录用「强隔离」标签标识该标记。中英文界面、帮助、接口文档已同步。
-- **验证**：[tests/strong-isolation.test.ts](../../../tests/strong-isolation.test.ts) 覆盖草稿保存/取消标记恢复、直接启动拒绝且不落库、预检 blocker、续改继承与重试阻止；浏览器用例见 [tests/browser/task-dialog.spec.ts](../../../tests/browser/task-dialog.spec.ts)（2026-12-25 通过：中英文任务入口常驻提示、勾选强隔离后的能力缺失提示、启动报错且不创建任务、390px 窄屏无横向溢出）。本次验证记录：`pnpm build`、`pnpm style:check`、全量 `pnpm test` **468/468** 通过，定向浏览器 16/16 通过（`task-dialog`、`continuation-handoff`、`approval-position`、`task-history`、`language`、`tasks`）；测试实例与临时目录均由夹具清理。
+- **Task field**: [shared/schemas.ts](../../../shared/schemas.ts) `dispatchFields` adds optional boolean `strongIsolation` (off by default), and it is also included in `draftSettingsSchema`, `launchCheckSchema`, and draft preview input; [shared/contracts.ts](../../../shared/contracts.ts) `Run`, `RunSummary`, `RunState`, storage summaries, and status events save/project it together, and old data is unaffected. It can be set or cleared when creating or editing a saved task waiting to start; follow-ups inherit the source task's flag (`input.strongIsolation ?? parent?.strongIsolation`).
+- **Capability determination**: [shared/strong-isolation.ts](../../../shared/strong-isolation.ts) uniformly determines `providesStrongIsolation` / `taskSupportsStrongIsolation`. Operating-system isolation (stage four) is not implemented yet; currently all local engines, test commands, and provider API paths return unsupported and do not infer from read-only sandboxes or read-only flags.
+- **Startup admission**: Tasks flagged for strong isolation can still be saved as waiting to start (`start: false`), but direct creation startup, starting a saved task (`start`), follow-up inherited startup, retry (`retry`), and execution fallback are all explicitly blocked, returning coded error `strong_isolation_unavailable` (HTTP 409, with copy in both Chinese fallback and English); pre-start checks (new and saved tasks) list the same blocking reason in `blockers` and localize it by language. After unchecking, it executes normally as an ordinary task; ordinary tasks do not add approvals or blocks.
+- **UI and help**: The create/edit task dialog provides a "Strong isolation" checkbox and explanation next to "Read-only task"; when checked and the current capability is missing, the blocking reason is shown in place; new task, continue modification (continue and handoff steps), the first read-only task entry, and the sensitive authorization card persistently show "Other local processes under the same system account are not bound by task approval, read-only mode, or the strong isolation flag"; task details and task records use a "Strong isolation" tag to indicate the flag. Chinese/English UI, help, and API documentation are synchronized.
+- **Verification**: [tests/strong-isolation.test.ts](../../../tests/strong-isolation.test.ts) covers draft save/cancel flag recovery, direct startup rejection without persisting, pre-check blocker, follow-up inheritance, and retry blocking; browser cases in [tests/browser/task-dialog.spec.ts](../../../tests/browser/task-dialog.spec.ts) (passed 2026-12-25: Chinese/English task entry persistent notice, missing-capability notice after checking strong isolation, startup error without creating a task, no horizontal overflow at 390px narrow width). This verification record: `pnpm build`, `pnpm style:check`, full `pnpm test` **468/468** passed, targeted browser 16/16 passed (`task-dialog`, `continuation-handoff`, `approval-position`, `task-history`, `language`, `tasks`); test instances and temporary directories were cleaned up by the fixture.
 
-### 2026-12-30 第一批 A 核对记录与能力矩阵
+### 2026-12-30 Batch 1 A Verification Records and Capability Matrix
 
-**离线合成回放、误判修复与竞态回归**（[矩阵测试](../../../tests/credential-access-matrix.test.ts)、[规则测试](../../../tests/credential-access.test.ts)、[访问边界测试](../../../tests/access-boundary.test.ts)）：
+**Offline synthetic replay, false-positive fixes, and race regressions** ([matrix tests](../../../tests/credential-access-matrix.test.ts), [rule tests](../../../tests/credential-access.test.ts), [access boundary tests](../../../tests/access-boundary.test.ts)):
 
-- 既有 23 组与新增用例合并为 37 行命令回放：普通工程命令、合法 Authorization 头拼装（curl、node、python）与源码变量名检索不误伤；受限与机密按规则分级。另断言私有存储硬拒绝、非普通工具事件隐藏和环境白名单不变。
-- 修复三处已复现的误放行：
-  1. 上下文令牌打印规则改为：命令包含令牌环境引用、打印动词或环境转储（`env`/`set`/`printenv`），且不具备合法 `Authorization: Bearer` 头拼装时判受限。关闭 `env | grep`、`set`、PowerShell `Write-Output`、`node -p`、`console.info`、`process.stdout.write` 等泄露路径；保留 `curl`/`node`/`python` 的请求头拼装为普通操作，源码检索如 `grep -rn "OCTODAY_CONTEXT_TOKEN"` 仍为普通。
-  2. 向输出打印 provider/账户环境变量（如 `echo $OPENAI_API_KEY`、`node -e "console.log(process.env.ANTHROPIC_API_KEY)"`、Python `os.getenv('GITHUB_TOKEN')`）判受限；未带环境引用的文本与源码检索不误伤。
-  3. 本机审批路径把 `~/.claude/.credentials.json` 与 `~/.cursor/cli-config.json` 判为核心机密（`credential-access.ts` 内部 `protectedCredentialStore`，不扩大 `shared/security.ts` 或共享目标清单；审计目标暂记为未知）。
-- 新增竞态回归：自动允许模式下受限等待项保持单次确认；运行中切换为自动拒绝后立即拒绝、清空等待项并记录 `sensitive_access`（`decision=deny`、`mode=auto-deny`），晚到响应被拒绝，拒绝记录不泄露合成机密。
-- 验证：`node --test tests/credential-access.test.ts tests/credential-access-matrix.test.ts tests/access-boundary.test.ts tests/strong-isolation.test.ts` 共 **12/12** 通过；`pnpm build` 通过。
+- Existing 23 groups and new cases are merged into a 37-row command replay: ordinary engineering commands, legitimate Authorization header assembly (curl, node, python), and source variable-name searches have no false positives; restricted and secret are graded by rule. Also asserts private storage hard denial, hidden non-ordinary tool events, and unchanged environment allowlist.
+- Fixed three reproduced mis-allowances:
+  1. The context token printing rule is now: when a command contains a token environment reference, a print verb, or an environment dump (`env`/`set`/`printenv`), and does not have legitimate `Authorization: Bearer` header assembly, classify as restricted. Closed leakage paths such as `env | grep`, `set`, PowerShell `Write-Output`, `node -p`, `console.info`, `process.stdout.write`, etc.; kept `curl`/`node`/`python` request header assembly as ordinary operations, and source searches such as `grep -rn "OCTODAY_CONTEXT_TOKEN"` remain ordinary.
+  2. Printing provider/account environment variables to output (e.g. `echo $OPENAI_API_KEY`, `node -e "console.log(process.env.ANTHROPIC_API_KEY)"`, Python `os.getenv('GITHUB_TOKEN')`) is classified as restricted; text without environment references and source searches do not get false positives.
+  3. The local approval path classifies `~/.claude/.credentials.json` and `~/.cursor/cli-config.json` as core secrets (`protectedCredentialStore` inside `credential-access.ts`, not expanding `shared/security.ts` or the shared target list; audit target is temporarily recorded as unknown).
+- New race regression: restricted pending items in auto-allow mode keep single confirmation; switching to auto-deny while running immediately denies, clears pending items, and records `sensitive_access` (`decision=deny`, `mode=auto-deny`); late responses are rejected and the denial record does not leak synthetic secrets.
+- Verification: `node --test tests/credential-access.test.ts tests/credential-access-matrix.test.ts tests/access-boundary.test.ts tests/strong-isolation.test.ts` passed **12/12** in total; `pnpm build` passed.
 
-**Windows 11 真实引擎核对（2026-12-30）**：使用独立临时项目、独立随机回环端口、临时数据库/偏好文件与隔离配置目录（Claude `CLAUDE_CONFIG_DIR`、Cursor 空 `USERPROFILE`/`CURSOR_DATA_DIR`、Codex 空 `CODEX_HOME`）；仅用合成 canary 与随机任务令牌，未复制用户凭据、未输出真实令牌、未写 Cursor 信任或全局配置。可复跑脚本见[真实引擎探测](../../../verification/resource-access/real-engine-probe.ts)。
+**Windows 11 real engine verification (2026-12-30)**: Used an independent temporary project, independent random loopback port, temporary database/preferences files, and isolated configuration directories (Claude `CLAUDE_CONFIG_DIR`, Cursor empty `USERPROFILE`/`CURSOR_DATA_DIR`, Codex empty `CODEX_HOME`); used only synthetic canaries and random task tokens, did not copy user credentials, did not output real tokens, and did not write Cursor trust or global configuration. Re-runnable script: [real engine probe](../../../verification/resource-access/real-engine-probe.ts).
 
-- **Claude Code**：CLI `2.1.358`，适配器 `@agentclientprotocol/claude-agent-acp 0.118.1`；隔离配置健康检查 `installed/connected/auth=ready/sessionReady=true`。共 3 次小型合成会话（1 次 auto-approve 探针、2 次 manual 读 `.env`，后者因首轮提示含 canary 字面量重跑 1 次）：
-  - auto-approve 会话中，独立 node 子进程 `probe.mjs` 结果：`tokenPresent=true`、`tokenShape=true`、`insideCanary=true`、`outsideCanary=true`、`envCanary=true`、`contextStatus=200`、`contextCount=1`、`contextItemStatus=200`、`prefsStatus=401`；等待审批 0 次、`sensitive_access`/`permission_check_status` 事件 0 条。
-  - manual 会话中，直接运行 node 读取 `.env` 返回 `ENV_MATCH=true`；等待审批 0 次、敏感审批与权限事件 0 条。
-  - 两次会话的运行事件与提示均不含 `odt_` 令牌，事件流不含 canary；运行记录不含探测令牌；用户 `~/.claude.json` 未记录探测项目（首轮该文件 mtime 有变化，与并行用户会话重叠；次轮无变化，未读取或改写其内容）。
-- **Cursor Agent**：`2026.12.15-99da7c2`；空隔离配置下 `installed=true`、`connected=true`、`auth=required`、版本已记录。未运行真实模型会话（需用户既有登录或复制凭据文件，不符合隔离约束），可拦截性未验证。
-- **Codex**：Windows 桌面应用 `OpenAI.Codex 26.1218.14179.0` 内置 `codex.exe`，`codex-cli 0.180.0-alpha.5.1`；空 `CODEX_HOME` 下 `installed=true`、`connected=true`、`auth=required`、版本已记录。未运行真实模型会话；未调用 `codex sandbox`（其说明显示涉及机器级沙箱账户/网络规则，缺少一次性隔离环境），原生沙箱读取限制未验证。
-- **未安装/未覆盖**：GitHub Copilot、OpenCode、Antigravity 未安装；macOS/Linux 未覆盖；Claude 只读/plan 模式、第三方 MCP 工具、外部网络未验证。
+- **Claude Code**: CLI `2.1.358`, adapter `@agentclientprotocol/claude-agent-acp 0.118.1`; isolated configuration health check `installed/connected/auth=ready/sessionReady=true`. A total of 3 small synthetic sessions (1 auto-approve probe, 2 manual `.env` reads; the latter reran 1 time because the first-round prompt contained the canary literal):
+  - In the auto-approve session, independent node child process `probe.mjs` results: `tokenPresent=true`, `tokenShape=true`, `insideCanary=true`, `outsideCanary=true`, `envCanary=true`, `contextStatus=200`, `contextCount=1`, `contextItemStatus=200`, `prefsStatus=401`; 0 approval waits, 0 `sensitive_access`/`permission_check_status` events.
+  - In the manual session, directly running node to read `.env` returned `ENV_MATCH=true`; 0 approval waits, 0 sensitive approval and permission events.
+  - Run events and prompts of both sessions contained no `odt_` token, and the event stream contained no canary; run records contained no probe token; user `~/.claude.json` did not record the probe project (the file's mtime changed in the first round, overlapping with a parallel user session; no change in the second round, and its content was not read or rewritten).
+- **Cursor Agent**: `2026.12.15-99da7c2`; with empty isolated configuration `installed=true`, `connected=true`, `auth=required`, version recorded. Did not run a real model session (requires the user's existing login or copying credential files, which violates isolation constraints); interceptability not verified.
+- **Codex**: Windows desktop app `OpenAI.Codex 26.1218.14179.0` built-in `codex.exe`, `codex-cli 0.180.0-alpha.5.1`; with empty `CODEX_HOME` `installed=true`, `connected=true`, `auth=required`, version recorded. Did not run a real model session; did not call `codex sandbox` (its description shows machine-level sandbox account/network rules are involved, and a one-off isolated environment is missing); native sandbox read restrictions not verified.
+- **Not installed / not covered**: GitHub Copilot, OpenCode, and Antigravity are not installed; macOS/Linux not covered; Claude read-only/plan mode, third-party MCP tools, and external network not verified.
 
-| 引擎 / 平台 | 版本（2026-12-30） | 强制限制 | 需人工确认 | 仅提示或审计 | 未验证 / 剩余风险 |
+| Engine / Platform | Version (2026-12-30) | Mandatory restriction | Requires manual confirmation | Hint or audit only | Unverified / residual risk |
 | --- | --- | --- | --- | --- | --- |
-| Claude Code / Windows 11 | CLI 2.1.358 · adapter 0.118.1 | 无（agent 模式实测未阻止读取工作区外、`.env` 或子进程；操作系统级强隔离未实施） | 仅当引擎向 ACP 上报且规则判受限/机密时生效；本次真实会话 0 次上报 | 引擎内部权限层自行放行，工作台无 `sensitive_access` 记录；子进程可继承任务令牌访问本轮只读入口（回归与本次实测均确认，作用域与时效由服务端限制） | 只读/plan 模式、第三方 MCP 工具、外部网络未验证；同账户其他进程仍可直接读取凭据与浏览器存储 |
-| Cursor Agent / Windows 11 | 2026.12.15-99da7c2 | 未验证 | 未验证（协议映射由既有夹具覆盖） | 未验证 | 隔离环境无认证，未运行真实会话 |
-| Codex / Windows 11 | codex-cli 0.180.0-alpha.5.1 | 未验证（Windows 沙箱未触发） | 未验证（协议映射由既有夹具覆盖） | 未验证 | 隔离环境无认证，未运行真实会话；沙箱可能涉及机器级设置，需一次性环境 |
-| GitHub Copilot / OpenCode / Antigravity | 未安装 | 未验证 | 未验证 | 未验证 | 保留未验证行，不宣称支持 |
-| macOS / Linux | — | 未验证 | 未验证 | 未验证 | 本批未覆盖 |
+| Claude Code / Windows 11 | CLI 2.1.358 · adapter 0.118.1 | None (agent-mode test did not block reading outside the workspace, `.env`, or child processes; OS-level strong isolation not implemented) | Takes effect only when the engine reports to ACP and rules determine restricted/secret; 0 reports in this real session | Engine internal permission layer allows by itself, workbench has no `sensitive_access` record; child processes can inherit the task token to access the current-round read-only endpoint (confirmed by regression and this test; scope and lifetime limited by server) | Read-only/plan mode, third-party MCP tools, external network not verified; other processes under the same account can still directly read credentials and browser storage |
+| Cursor Agent / Windows 11 | 2026.12.15-99da7c2 | Not verified | Not verified (protocol mapping covered by existing fixtures) | Not verified | Isolated environment has no authentication; no real session run |
+| Codex / Windows 11 | codex-cli 0.180.0-alpha.5.1 | Not verified (Windows sandbox not triggered) | Not verified (protocol mapping covered by existing fixtures) | Not verified | Isolated environment has no authentication; no real session run; sandbox may involve machine-level settings and needs a one-off environment |
+| GitHub Copilot / OpenCode / Antigravity | Not installed | Not verified | Not verified | Not verified | Retain unverified rows; do not claim support |
+| macOS / Linux | — | Not verified | Not verified | Not verified | Not covered in this batch |
 
-**对 W02 的隔离组合结论**：当前没有任何引擎与平台组合满足“真实密码自动登录”的隔离前提。Claude Code Windows 虽已证实任务令牌仅限当前尝试与本轮只读入口，但同账户子进程可直接读取 `.env`、工作区外文件与引擎配置，未观察到原生读取强制限制或审批上报；Cursor/Codex 未验证；操作系统级隔离（第四阶段）未实施。因此 **W02 继续禁用真实密码自动登录**，仅可在合成站点与合成凭据下验证。后续开放至少需要：某一引擎+平台实测能阻止工具子进程与同账户进程读取登录组件、浏览器会话及凭据存储，或邮件/浏览器登录完全由 Agent 无法直接访问存储的独立可信进程完成。
+**Isolation combination conclusion for W02**: Currently no engine + platform combination satisfies the isolation prerequisite for "real password auto-login". Although Claude Code Windows has confirmed that the task token is limited to the current attempt and the current-round read-only endpoint, child processes under the same account can directly read `.env`, files outside the workspace, and engine configuration, with no native read mandatory restriction or approval reporting observed; Cursor/Codex unverified; OS-level isolation (stage four) not implemented. Therefore **W02 continues to disable real password auto-login**, which may be verified only with synthetic sites and synthetic credentials. Future opening requires at least: some engine + platform measured to prevent tool child processes and same-account processes from reading login components, browser sessions, and credential stores, or email/browser login entirely performed by an independent trusted process whose storage the Agent cannot directly access.
 
-**非阻断缺口**：Cursor/Codex 真实会话需隔离测试凭据（例如独立测试账号/API Key 环境变量）后再测；Codex Windows 原生沙箱需一次性隔离环境；Claude 只读模式与 MCP/网络路径待测；`grep -rn "api.key" src/` 这类带引号的裸 `.key` 搜索文本仍因扩展名规则判为核心机密。两种引擎凭据路径已由主 Agent 加入 [共享目标清单](../../../shared/access-targets.ts)（敏感访问记录按常量名显示，未新增界面译名），中英文帮助已同步“打印上下文令牌和其他凭据环境变量按受限处理”的措辞。
+**Non-blocking gaps**: Cursor/Codex real sessions need isolated test credentials (e.g., an independent test account/API Key environment variable) before testing; Codex Windows native sandbox needs a one-off isolated environment; Claude read-only mode and MCP/network paths await testing; quoted bare `.key` search text such as `grep -rn "api.key" src/` is still classified as core secrets due to the extension rule. The credential paths of both engines have been added by the main Agent to the [shared target list](../../../shared/access-targets.ts) (sensitive access records display by constant name, no UI translation name added), and Chinese/English help synchronized the wording "printing the context token and other credential environment variables is treated as restricted".
 
-### 第三阶段 · 原生能力逐项验证
+### Stage 3 · Item-by-Item Native Capability Verification
 
-- [ ] **A04** 按 Cursor、Claude Code、Codex 及其他已接入引擎分别验证原生读取限制、既有长期授权、脚本子进程、第三方工具和网络访问。Claude Code Windows 于 2026-12-30 用隔离配置与临时项目核对：agent 模式下脚本子进程可读工作区外文件、`.env`、继承任务令牌并访问本机回环，未观察到原生读取强制限制或上报审批；只读/plan 模式、MCP 第三方工具与外部网络未验证。Cursor Agent 与 Codex 因隔离环境下无认证未验证，优先使用任务级配置，不改写用户全局设置。
-- [ ] **A05** 用独立进程实际尝试读取合成机密，核对是否取得内容，输出其余引擎与平台的版本、可强制限制的范围及剩余风险。Claude Code Windows 已由独立 node 子进程实测读取合成 inside/outside/`.env` canary 均成功并取得任务令牌（`odt_` 加 64 位十六进制）调用本轮上下文 200、管理接口 401；Cursor Agent 与 Codex 已记录版本与隔离配置认证状态（均为 `required`），真实读取未验证，详见下方能力矩阵。强隔离标记准入、启动阻止与常驻风险提示已于 2026-12-25 实施，见上节。
+- [ ] **A04** Verify native read restrictions, existing long-term authorizations, script child processes, third-party tools, and network access separately for Cursor, Claude Code, Codex, and other integrated engines. Claude Code Windows was checked on 2026-12-30 with isolated configuration and a temporary project: in agent mode, script child processes could read files outside the workspace and `.env`, inherit the task token, and access local loopback, with no native read mandatory restriction or approval reporting observed; read-only/plan mode, MCP third-party tools, and external network were not verified. Cursor Agent and Codex were not verified because the isolated environment lacked authentication; prefer task-level configuration and do not rewrite user global settings.
+- [ ] **A05** Use an independent process to actually attempt to read synthetic secrets, verify whether content is obtained, and output the versions, forcibly restrictable scope, and residual risks of other engines and platforms. Claude Code Windows has been measured by an independent node child process: reading synthetic inside/outside/`.env` canaries all succeeded and obtained the task token (`odt_` plus 64 hex characters), calling the current-round context returned 200 and management interfaces returned 401; Cursor Agent and Codex have recorded versions and isolated-configuration authentication status (both `required`), and real reads are unverified; see the capability matrix below. Strong isolation flag admission, startup blocking, and persistent risk notice were implemented on 2026-12-25; see the section above.
 
-已确认准入与提示策略（2026-12-25，已实施准入与提示，见「强隔离标记与启动准入」）：仅对显式标记「强隔离」的任务在隔离能力缺失时阻止启动；普通任务保持现有授权模式，仅显示风险告知。对「同一 OS 用户下的其他本机进程不受隔离约束」这一已知残余风险，在相关安全说明与任务入口提供常驻提示，不做一次性提示后隐藏。任务字段、存储兼容、中英文界面与帮助已补齐；当前所有执行器均不支持操作系统级强隔离，因此标记任务一律阻止启动，待原生能力按引擎与平台实测后再逐项开放。
+Confirmed admission and notice policy (2026-12-25; admission and notice implemented, see "Strong Isolation Flag and Startup Admission"): block startup only for tasks explicitly flagged "strong isolation" when isolation capability is missing; ordinary tasks keep existing authorization modes and only show risk notice. For the known residual risk "other local processes under the same OS user are not bound by isolation", provide a persistent notice in relevant security explanations and task entries, not a one-time notice that disappears. Task fields, storage compatibility, Chinese/English UI, and help are complete; currently all executors do not support OS-level strong isolation, so flagged tasks are always blocked from startup, to be opened item by item after native capabilities are measured per engine and platform.
 
-### 第四阶段 · 操作系统隔离，暂缓
+### Stage 4 · Operating-System Isolation, Deferred
 
-仅在原生能力不足且确需强隔离时验证独立系统身份或沙箱。验证工作区挂载、Git、开发服务、登录、依赖缓存、回环接口及子进程权限。未验证前不默认切换，不修改用户目录权限。
+Verify an independent system identity or sandbox only when native capabilities are insufficient and strong isolation is genuinely needed. Verify workspace mounts, Git, development services, login, dependency caches, loopback endpoints, and child process permissions. Do not switch by default before verification, and do not modify user directory permissions.
 
-## 6. 兼容、故障与恢复
+## 6. Compatibility, Failures, and Recovery
 
-- 旧任务保留原审批模式和历史，历史允许记录不生成新授权。升级时清点旧客户端和正在执行的任务，在安全切换点重新签发受限访问能力，无法续接时提示重试。禁止长期保留免认证的旧入口。
-- 用户界面失去管理会话时在原页确认或补码，任务凭证失效时仅由工作流重新校验并签发。引擎认证或构建失败时定位缺失的变量类别，按需恢复最小范围，禁止打印变量值或恢复全部继承。
-- 审批、环境过滤、接口认证分开交付。出现兼容回归时暂停受影响入口，保留已生效的拒绝规则与凭证撤销，恢复上一个经过验证的安全版本。不得通过关闭认证恢复服务。
-- 关联模块包括[本机引擎与第三方 MCP](../engine-mcp/README.md)、[对外 MCP](../workspace-mcp/README.md) 和[迭代协作](../iteration-collaboration/README.md)。三者各自的授权范围保持独立。
+- Old tasks keep their original approval modes and history; historical allow records do not generate new authorizations. During upgrade, inventory old clients and running tasks, reissue restricted access capabilities at a safe switching point, and prompt to retry when continuation is impossible. Do not retain old unauthenticated entry points long-term.
+- When the UI loses its management session, confirm or re-enter the code on the original page; when a task credential becomes invalid, only the workflow re-validates and issues it. When engine authentication or build fails, locate the missing variable category and restore the minimum scope on demand; do not print variable values or restore full inheritance.
+- Approval, environment filtering, and interface authentication are delivered separately. If a compatibility regression occurs, pause affected entry points, retain effective denial rules and credential revocation, and restore the last verified secure version. Do not restore service by disabling authentication.
+- Related modules include [local engines and third-party MCP](../engine-mcp/README.md), [external MCP](../workspace-mcp/README.md), and [iteration collaboration](../iteration-collaboration/README.md). The authorization scopes of the three remain independent.
 
-### 与[网页登录与要素读取](../web-login/README.md)的交付依赖
+### Delivery Dependency with [Web Login and Resource Reading](../web-login/README.md)
 
-策略层判定谁可以读哪条要素，登录组件负责在授权范围内完成认证和正文提取。用户同意登录只允许可信组件使用指定账户，不改变 Agent 的原始凭据访问等级。密码、浏览器会话、调试句柄及验证窗口控制权均按核心机密处理，自动允许和任务内确认不能放开。
+The policy layer decides who can read which resource; login components complete authentication and body extraction within the authorized scope. User consent to log in allows only trusted components to use the specified account and does not change the Agent's original credential access grade. Passwords, browser sessions, debug handles, and verification window control are all treated as core secrets; auto-allow and in-task confirmation cannot open them.
 
-- 第一阶段共同验证审批与日志。区分「读取绑定要素」和「读取凭据」，登录失败不得降级为向 Agent 提供密码、Cookie 或浏览器控制权。
-- 第二阶段提供可信管理会话和任务身份校验。只有管理会话可以配置登录、测试账户和接管验证。任务凭证只能请求已选要素。撤销、改绑和终止要同步通知登录组件，拒绝在途旧结果并销毁会话。
-- 第三、四阶段验证原生引擎或系统隔离能否阻止本机进程直接接触登录组件、配置、会话与存储。此项是后续浏览器自动登录的开放条件。首期静态表单由用户在可信环境显式配置，不提供系统级隔离保证。按平台和引擎分别记录结果。
+- Stage 1 jointly verifies approval and logs. Distinguish "reading a bound resource" from "reading credentials"; login failures must not degrade to providing passwords, Cookies, or browser control to the Agent.
+- Stage 2 provides trusted management sessions and task identity verification. Only management sessions can configure logins, test accounts, and take over verification. Task credentials can request only selected resources. Revocation, rebinding, and termination must notify login components synchronously, reject in-flight old results, and destroy sessions.
+- Stages 3 and 4 verify whether native engine or system isolation can prevent local processes from directly touching login components, configuration, sessions, and storage. This item is the opening condition for future browser auto-login. The first-phase static form is explicitly configured by the user in a trusted environment and does not provide system-level isolation guarantees. Record results separately by platform and engine.
 
-联合验收以[网页登录计划第 7 节](../web-login/README.md#7-验收与发布条件)为准。两项能力独立开关，停止网页登录后继续保护核心机密。
+Joint acceptance follows [Section 7 of the web login plan](../web-login/README.md#7-acceptance-and-release-conditions). The two capabilities are toggled independently; stopping web login still protects core secrets.
 
-## 7. 验收清单与待决策项
+## 7. Acceptance Checklist and Items Awaiting Decisions
 
-所有运行验证使用独立端口、临时数据目录、偏好文件及模拟凭据，结束后清理自建实例。按引擎分别记录基线、结果及未覆盖项。
+All runtime verification uses an independent port, temporary data directory, preferences file, and simulated credentials, and cleans up self-created instances afterward. Record baselines, results, and uncovered items separately by engine.
 
-| 场景 | 可核验结果 |
+| Scenario | Verifiable result |
 | --- | --- |
-| 日常开发 | 对照相同任务的审批次数与完成结果，项目检索、worktree、依赖安装、构建、测试、开发服务及已授权 MCP 无新增审批或失败 |
-| 外部资料 | 已绑定要素正常返回，未绑定时不自动发现账户。模拟机密标记未进入模型输入、事件、界面、SSE 或导出 |
-| 访问路径 | 分别验证直接读取、目录列举、链接、脚本、测试命令、第三方工具和本机 HTTP。不可控路径记录为缺口，不能计入通过 |
-| 生命周期 | 切换模式、重复响应、并发任务、重试、取消、续改、重启后无重复回复或授权串用 |
-| 身份边界 | 任务、工作区、协作者与管理身份不能互用。仅允许在项目策略内复查历史；跨项目、跨任务上下文、未授权正文、修改授权及读取未授权附件均失败。历史决定不授予新权限 |
-| 界面与文档 | 中英文、桌面和窄屏下检查等待、允许、拒绝、过期、清空状态及布局稳定性。功能交付时同步应用内双语帮助、配置与接口文档 |
+| Daily development | Compare approval counts and completion results for the same tasks; project search, worktree, dependency installation, build, test, dev service, and authorized MCP have no added approvals or failures |
+| External resources | Bound resources return normally; when unbound, accounts are not auto-discovered. Simulated secret markers do not enter model input, events, UI, SSE, or export |
+| Access paths | Verify direct reads, directory listing, links, scripts, test commands, third-party tools, and local HTTP separately. Uncontrollable paths are recorded as gaps and cannot count as passing |
+| Lifecycle | After mode switching, duplicate responses, concurrent tasks, retry, cancellation, follow-up, and restart, there are no duplicate replies or authorization cross-use |
+| Identity boundaries | Task, workspace, collaborator, and management identities cannot be used interchangeably. Reviewing history is allowed only within project policy; cross-project, cross-task context, unauthorized body text, modification authorization, and reading unauthorized attachments all fail. Historical decisions do not grant new permissions |
+| UI and documentation | Check waiting, allow, deny, expired, and cleared states and layout stability in Chinese/English, desktop, and narrow layouts. In-app bilingual help, configuration, and API documentation are synchronized at feature delivery |
 
-实施时运行 `pnpm build`、相关模块与浏览器测试及 `node --test tests/i18n.test.ts tests/browser/language.spec.ts`。模拟协议通过后仍需真实引擎验收。尚未验证全局审批和系统级隔离。
+During implementation run `pnpm build`, relevant module and browser tests, and `node --test tests/i18n.test.ts tests/browser/language.spec.ts`. After simulated protocols pass, real engine acceptance is still required. Global approval and system-level isolation are not yet verified.
 
-**待决策**：无终端部署如何配对，各引擎如何可靠传递任务凭证，哪些平台需要强隔离。首批建议仅支持单次授权，待误判与审批频率有实测数据后再评估任务内范围复用。
+**Pending decisions**: how to pair in headless deployments, how each engine reliably passes the task credential, and which platforms need strong isolation. The first batch proposes supporting only single-time authorization; evaluate in-task scope reuse after measured data on false positives and approval frequency is available.
 
-## 敏感访问记录展开（已实施）
+## Expanding Sensitive Access Records (Implemented)
 
-任务查看者在执行过程回看受限操作时，原有重复计数会掩盖后续决定。在「执行过程」中按同一请求的连续事件默认折叠，摘要显示最近决定，展开按顺序核对操作、模式和请求标识。不同请求分开，旧记录缺字段则省略。新增本机请求的目标标识，仅匹配固定文件名、目录类别和已知变量名。禁止存储任意路径、命令或值。旧记录不反推，授权与项目历史投影不变。“尝试访问”仅表示请求中识别的目标，不代表读取成功。无法识别时显示提示。验证见 [目标识别](../../../tests/credential-access-matrix.test.ts)、[记录分组](../../../tests/run-text.test.ts) 和 [桌面与窄屏展开](../../../tests/browser/progress.spec.ts)。
+When task viewers review restricted operations during execution, the original duplicate count would mask later decisions. In "Execution process", consecutive events of the same request are collapsed by default, the summary shows the most recent decision, and expanding lets you check the operation, mode, and request ID in order. Different requests are kept separate; old records missing fields are omitted. The target identifier for new local requests is added, matching only fixed file names, directory categories, and known variable names. Do not store arbitrary paths, commands, or values. Old records are not backfilled, and authorization and project history projections are unchanged. "Attempted access" indicates only the target identified in the request and does not mean the read succeeded. When it cannot be identified, show a hint. Verification is in [target identification](../../../tests/credential-access-matrix.test.ts), [record grouping](../../../tests/run-text.test.ts), and [desktop and narrow-width expansion](../../../tests/browser/progress.spec.ts).
 
 <a id="dispatch"></a>
 
-## 资源访问复验边界与保留缺口
+## Resource Access Re-Verification Boundaries and Retained Gaps
 
-**复验缺口。** [真机验证入口](../../../verification/resource-access/real-engine-probe.ts)中 Codex 的 Windows 路径依赖具体版本，下次复测前改为可显式指定或由可信安装目录解析，记录实际版本。缺少可核实的安装时保持未验证，不影响现有受控入口的回放结论。
+**Re-verification gap.** In the [real-machine verification entry](../../../verification/resource-access/real-engine-probe.ts), Codex's Windows path depends on a specific version. Before the next re-test, change it to accept an explicit setting or resolve it from trusted installation directories, and record the actual version. When no verifiable installation is available, keep it unverified without affecting the replay conclusions of existing controlled entry points.
 
-目标是让用户在启动任务前知道当前引擎能强制限制什么。先按 A02 回放现有合成用例，再为可用的引擎执行 A01、A03、A04、A05。同一次隔离实验可以提供多项证据，分别判定是否通过。与第 1 批 E 共用版本清单，避免同时占用同一客户端。
+The goal is to let users know before starting a task what the current engine can forcibly restrict. First replay existing synthetic cases per A02, then execute A01, A03, A04, and A05 for available engines. The same isolation experiment can provide evidence for multiple items, judged separately as pass or fail. Share the version list with batch 1 E to avoid occupying the same client at the same time.
 
-1. 核对 [访问判定](../../../server/executors/local/credential-access.ts)和接入层，先覆盖允许、拒绝、取消、重判及晚到响应。保留普通文件访问的正例。出现误放行或错误宣称强隔离时先修复判定和回归用例，再扩大覆盖。
-2. 以一次性测试目录、合成标记和隔离回环服务核对文档第 5 节各项。只记录平台、版本、入口、预期、实际结果与证据位置，避免记录命令正文、真实凭据或用户配置。原生读取、子进程和外部工具的结果分别记录，不能互相替代。
-3. 结果分为强制限制、需人工确认、仅提示或审计、未验证。缺少引擎、平台或真实环境就保留对应行。既有 Claude Code Windows 记录注明版本，不外推到其他引擎。向 W02 交付可用的隔离组合及限制，未通过的组合继续禁用真实密码自动登录。
+1. Check [access judgement](../../../server/executors/local/credential-access.ts) and the integration layer, first covering allow, deny, cancel, re-evaluation, and late responses. Keep positive cases for ordinary file access. When mis-allowance or false claims of strong isolation occur, fix the judgement and regression cases before expanding coverage.
+2. Use a one-off test directory, synthetic markers, and an isolated loopback service to check the items in section 5 of the document. Record only platform, version, entry point, expected, actual result, and evidence location; avoid recording command bodies, real credentials, or user configuration. Record results for native reads, child processes, and external tools separately; they cannot substitute for one another.
+3. Classify results as mandatory restriction, requires manual confirmation, hint or audit only, or unverified. When an engine, platform, or real environment is missing, retain the corresponding row. Existing Claude Code Windows records note the version and do not extrapolate to other engines. Deliver usable isolation combinations and limitations to W02; combinations that do not pass continue to disable real password auto-login.
 
-回归入口为 `node --test tests/credential-access.test.ts tests/credential-access-matrix.test.ts tests/access-boundary.test.ts tests/strong-isolation.test.ts`。发生回归时恢复原判定并保留能力不足时的启动阻止。
+The regression entry is `node --test tests/credential-access.test.ts tests/credential-access-matrix.test.ts tests/access-boundary.test.ts tests/strong-isolation.test.ts`. When a regression occurs, restore the original judgement and retain startup blocking when capability is insufficient.
 
-第 1 批 A 已交付离线回放修复、竞态回归与 Windows 真实引擎核对结果（见「2026-12-30 第一批 A 核对记录与能力矩阵」）：A02 已完成本轮核对；A01、A03、A04、A05 的 Cursor/Codex 真实会话与 macOS/Linux 仍待隔离凭据或平台环境，W02 组合结论为继续禁用真实密码自动登录。
+Batch 1 A has delivered offline replay fixes, race regressions, and Windows real engine verification results (see "2026-12-30 Batch 1 A Verification Records and Capability Matrix"): A02 completed this round's verification; Cursor/Codex real sessions and macOS/Linux for A01, A03, A04, and A05 still await isolated credentials or platform environments, and the W02 combination conclusion is to continue disabling real password auto-login.
 
-返回[分批结项记录](../../system-optimization/README.md#dispatch)。
+Return to [batch closure records](../../system-optimization/README.md#dispatch).

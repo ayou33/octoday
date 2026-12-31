@@ -23,7 +23,9 @@ import type { TaskNotification } from '../shared/task-notifications.ts'
 import type { Iteration, Project, Run } from '../shared/contracts.ts'
 import { harness, serve, waitForRun } from './support.ts'
 
-test('任务通知持久化、审批独立显示、审批解决后移除并区分验收失败', async t => {
+// Chinese fixture text and expected labels cover localized notification copy,
+// result-blocker parsing, Unicode payload escaping, and preserved user content.
+test('Task notifications persist, approvals display independently, clear after resolution, and distinguish acceptance failures', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close() })
@@ -65,7 +67,7 @@ test('任务通知持久化、审批独立显示、审批解决后移除并区�
   assert.match(taskNotificationPath(failure), /execution=timeline$/)
 })
 
-test('任务通知在前台确认后只发站内提醒，后台和关页时走系统通知', t => {
+test('Task notifications send only an in-app notice after foreground acknowledgment, and use system notifications in the background or after the page closes', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const desktop: number[] = []
   const received: number[] = []
@@ -113,7 +115,7 @@ const desktopNotice: TaskNotification = { id: 1, at: '', runId: 'task-1', title:
 const desktopOrigin = 'http://127.0.0.1:4317'
 const desktopTaskUrl = `${desktopOrigin}/#/runs/task-1?interaction=approve%3A1`
 
-test('macOS 优先使用带 OctoDay 图标的专用通知包，未授权或缺失时逐级回退', async () => {
+test('macOS prefers the dedicated notification bundle with the OctoDay icon and falls back step by step when unauthorized or missing', async () => {
   const brandedBinary = '/cache/OctoDay.app/Contents/MacOS/terminal-notifier'
   const titleArgs = ['-title', 'OctoDay · 等待授权', '-message', '--草稿 <代码> & 引号', '-open', desktopTaskUrl]
 
@@ -123,7 +125,7 @@ test('macOS 优先使用带 OctoDay 图标的专用通知包，未授权或缺�
   await branded(desktopNotice, desktopOrigin)
   assert.deepEqual(brandedCalls, [[brandedBinary, titleArgs]])
 
-  // 专用通知包尚未获得通知权限时回退到 terminal-notifier 自身权限投递。
+  // When the dedicated bundle has not yet been granted notification permission, fall back to terminal-notifier's own permission.
   const fallbackCalls: string[] = []
   const fallback = createDesktopNotifier('darwin', async (file) => {
     fallbackCalls.push(file)
@@ -133,14 +135,14 @@ test('macOS 优先使用带 OctoDay 图标的专用通知包，未授权或缺�
   await fallback(desktopNotice, desktopOrigin)
   assert.deepEqual(fallbackCalls, [brandedBinary, 'terminal-notifier'])
 
-  // 准备图标包失败时仍可走普通 terminal-notifier。
+  // When preparing the icon bundle fails, plain terminal-notifier still works.
   const prepareFailed: string[] = []
   const preparedError = createDesktopNotifier('darwin', async (file, args) => { prepareFailed.push(file); return args.join() },
     undefined, async () => { throw new Error('codesign failed') })
   await preparedError(desktopNotice, desktopOrigin)
   assert.deepEqual(prepareFailed, ['terminal-notifier'])
 
-  // 本机没有 terminal-notifier 时使用系统自带 AppleScript。
+  // Without a local terminal-notifier, use the system AppleScript.
   const calls: Array<[string, string[]]> = []
   const builtIn = createDesktopNotifier('darwin', async (file, args) => {
     if (file === 'terminal-notifier') throw Object.assign(new Error(), { code: 'ENOENT' })
@@ -154,7 +156,7 @@ test('macOS 优先使用带 OctoDay 图标的专用通知包，未授权或缺�
   assert.deepEqual(args.slice(2), ['--', 'OctoDay · 等待授权', '--草稿 <代码> & 引号'])
 })
 
-test('Linux 在支持时附加打开任务操作与 OctoDay 图标，旧版 notify-send 仍可显示通知', async () => {
+test('Linux attaches an open-task action and OctoDay icon when supported, while older notify-send can still show notifications', async () => {
   const calls: string[][] = []
   const opened: string[] = []
   const modern = createDesktopNotifier('linux', async (file, args) => {
@@ -168,18 +170,18 @@ test('Linux 在支持时附加打开任务操作与 OctoDay 图标，旧版 noti
   ])])
   assert.deepEqual(opened, [desktopTaskUrl, desktopTaskUrl])
 
-  const legacy = createDesktopNotifier('linux', async (_file, args) => { calls.push(args); return '' }, () => assert.fail('旧版不支持通知操作'))
+  const legacy = createDesktopNotifier('linux', async (_file, args) => { calls.push(args); return '' }, () => assert.fail('Legacy version does not support notification actions'))
   await legacy(desktopNotice, desktopOrigin)
   assert.deepEqual(calls.at(-1), ['--expire-time=10000', '--', 'OctoDay · 等待授权', '--草稿 &lt;代码&gt; &amp; 引号'])
 })
 
-test('执行器正常返回但明确报告任务暂停时，通知、待办、摘要与详情一致', async t => {
+test('When an executor returns normally but explicitly reports a paused task, notifications, todos, summaries, and details agree', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '示例', directory: process.cwd(), description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Example', directory: process.cwd(), description: '', testCommand: null })
   const engine = store.saveConfig('engines', { name: 'Cursor', provider: 'cursor', executable: '', mode: 'agent', model: '' })
-  const run = await workflow.dispatch({ requestId: randomUUID(), projectId: project.id, engineId: engine.id, goal: '实现卡片', brief: '', start: false })
+  const run = await workflow.dispatch({ requestId: randomUUID(), projectId: project.id, engineId: engine.id, goal: 'Implement card', brief: '', start: false })
   const reason = '任务暂停：Figma MCP 未就绪'
   run.status = 'succeeded'
   run.attempts[0] = [{ number: 1, status: 'succeeded', startedAt: run.createdAt, output: '## **' + reason + '**\n\n未改任何代码。' }]
@@ -195,7 +197,7 @@ test('执行器正常返回但明确报告任务暂停时，通知、待办、�
   assert.deepEqual(taskAttention(store, {}), [])
 })
 
-test('普通说明、已恢复、引用和未结束的输出不触发受阻提醒', () => {
+test('Ordinary statements, recovered status, quotes, and unfinished output do not trigger blocked reminders', () => {
   for (const text of ['阻塞原因：无', '任务暂停功能已实现', '只读分析结束，未改任何代码', '任务暂停后已恢复', '任务受阻：权限问题已解决', '> 任务暂停', '已完成\n阻塞原因：无', '如果任务受阻，请联系我']) {
     assert.equal(resultBlocker('succeeded', text), undefined)
   }
@@ -203,7 +205,7 @@ test('普通说明、已恢复、引用和未结束的输出不触发受阻提�
   assert.equal(resultBlocker('succeeded', '执行结果：无法继续实施，缺少权限'), '无法继续实施，缺少权限')
 })
 
-test('测试通知模式只由显式实例变量选择，真实测试投递带显著标识，生产默认不变', async () => {
+test('Test notification mode is selected only by explicit instance variables, real test deliveries carry a prominent marker, and the production default stays unchanged', async () => {
   assert.equal(resolveNotificationMode({}), 'production')
   assert.equal(resolveNotificationMode({ OCTODAY_DISABLE_COLLAB_NOTICES: '1' }), 'production')
   assert.equal(resolveNotificationMode({ OCTODAY_TEST_NOTIFICATIONS: 'silent' }), 'silent')
@@ -230,13 +232,13 @@ test('测试通知模式只由显式实例变量选择，真实测试投递带�
   ])
 })
 
-test('静默投递保留通知数据与订阅事件，不发送前台弹出、不安排超时回退、不调用桌面', t => {
+test('Silent delivery keeps notification data and subscription events without foreground popups, timeout fallbacks, or desktop calls', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const desktop: number[] = []
   const events: Array<{ event: string; data: unknown }> = []
   const delivery = new TaskNotificationDelivery(notice => desktop.push(notice.id), { silent: true })
   const close = delivery.connect('tab', (event, data) => {
-    if (event === 'delivery') assert.fail('静默实例不应发送前台弹出事件')
+    if (event === 'delivery') assert.fail('Silent instance must not send foreground popup events')
     events.push({ event, data })
     return true
   })
@@ -259,7 +261,7 @@ test('静默投递保留通知数据与订阅事件，不发送前台弹出、�
   assert.equal(events.filter(event => event.event === 'delivery').length, 0)
 })
 
-test('静默实例与模拟投递实例并行互不影响，模拟实例覆盖确认、超时、后台、断开与取消', t => {
+test('Silent and simulated-delivery instances run in parallel without affecting each other; the simulated instance covers ack, timeout, background, disconnect, and cancel', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const silentDesktop: number[] = []
   const silentDeliveries: number[] = []
@@ -342,7 +344,7 @@ function readDesktopCalls(path: string) {
 }
 
 function readEnvProbe(path: string) {
-  assert.ok(existsSync(path), '通知探针未写入环境记录')
+  assert.ok(existsSync(path), 'Notification probe did not write env record')
   return JSON.parse(readFileSync(path, 'utf8').trim()) as {
     pid: number
     notificationMode: string | null
@@ -444,12 +446,12 @@ function storeCookies(response: { setCookies: string[] }, cookies: Record<string
 async function submitGuestRequest(app: ServeApp, projectDirectory: string, title: string) {
   const directory = join(projectDirectory, 'collab-project')
   mkdirSync(directory, { recursive: true })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '通知协作项目', directory })
-  const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '通知迭代' })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Notification collaboration project', directory })
+  const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: 'Notification iteration' })
   const port = await freePort()
   const action = (name: string, body: object = {}) => app.api<any>('/collaboration/' + name, 'POST', { iterationId: iteration.id, ...body })
   await action('start', { host: '127.0.0.1', port, dns: '' })
-  await action('open', { title: '公开迭代', description: '公开说明' })
+  await action('open', { title: 'Public iteration', description: 'Public description' })
   const { link } = await action('invite')
   const inviteToken = String(link).split('/invite/')[1]
   const cookies: Record<string, string> = {}
@@ -459,12 +461,12 @@ async function submitGuestRequest(app: ServeApp, projectDirectory: string, title
     'X-Collab-CSRF': cookies['__Host-octoday_collab_csrf'] ?? '',
   })
   const redeemed = await guestRequest(port, `/collab-api/invitation/${inviteToken}/redeem`, {
-    method: 'POST', headers: headers(), body: { action: 'new', name: '访客甲' },
+    method: 'POST', headers: headers(), body: { action: 'new', name: 'Guest A' },
   })
   assert.equal(redeemed.status, 200, JSON.stringify(redeemed.json))
   storeCookies(redeemed, cookies)
   const submitted = await guestRequest(port, `/collab-api/iterations/${iteration.id}/requests`, {
-    method: 'POST', headers: headers(), body: { type: 'requirement', title, description: '合成内容' },
+    method: 'POST', headers: headers(), body: { type: 'requirement', title, description: 'Synthetic content' },
   })
   assert.equal(submitted.status, 201, JSON.stringify(submitted.json))
   return submitted.json.id as string
@@ -496,7 +498,7 @@ async function runTo(app: ServeApp, projectId: string, goal: string, status: 'su
   return waitForRun(app.api, run.id, status)
 }
 
-test('静默测试实例与模拟投递实例并行运行：静默零弹出零桌面，模拟实例完整投递且不重复', { timeout: 120_000 }, async t => {
+test('Silent and simulated-delivery test instances run in parallel: silent has zero popups and desktop calls, simulated delivers completely without duplicates', { timeout: 120_000 }, async t => {
   const silentHarness = await harness()
   const recordHarness = await harness()
   const silentDesktopLog = join(silentHarness.dir, 'desktop-calls.jsonl')
@@ -523,50 +525,50 @@ test('静默测试实例与模拟投递实例并行运行：静默零弹出零�
   assert.equal(recordEnv.notificationMode, 'record')
   assert.equal(recordEnv.notificationLog, join(recordHarness.dir, 'test-notifications.jsonl'))
   assert.equal(recordEnv.collabNoticesDisabled, null)
-  const silentProject = await configureEngineAndProject(silent, silentHarness, '静默项目')
-  const silentApproval = await createProject(silent, join(silentHarness.dir, 'silent-approval'), '静默审批项目')
-  const silentFailed = await createProject(silent, join(silentHarness.dir, 'silent-failed'), '静默失败项目')
-  const recordProject = await configureEngineAndProject(record, recordHarness, '模拟项目')
-  const recordApproval = await createProject(record, join(recordHarness.dir, 'record-approval'), '模拟审批项目')
-  const recordFailed = await createProject(record, join(recordHarness.dir, 'record-failed'), '模拟失败项目')
+  const silentProject = await configureEngineAndProject(silent, silentHarness, 'Silent project')
+  const silentApproval = await createProject(silent, join(silentHarness.dir, 'silent-approval'), 'Silent approval project')
+  const silentFailed = await createProject(silent, join(silentHarness.dir, 'silent-failed'), 'Silent failure project')
+  const recordProject = await configureEngineAndProject(record, recordHarness, 'Record project')
+  const recordApproval = await createProject(record, join(recordHarness.dir, 'record-approval'), 'Record approval project')
+  const recordFailed = await createProject(record, join(recordHarness.dir, 'record-failed'), 'Record failure project')
 
   const silentStream = await openNoticeEvents(silent)
   const recordStream = await openNoticeEvents(record)
-  await waitUntil(() => silentStream.events.some(event => event.event === 'notices'), 5000, '静默实例未建立通知流')
-  await waitUntil(() => recordStream.events.some(event => event.event === 'notices'), 5000, '模拟实例未建立通知流')
+  await waitUntil(() => silentStream.events.some(event => event.event === 'notices'), 5000, 'Silent instance did not establish notification stream')
+  await waitUntil(() => recordStream.events.some(event => event.event === 'notices'), 5000, 'Record instance did not establish notification stream')
   // No foreground client yet: silent stays quiet while the simulated instance records one delivery.
-  await runTo(silent, silentProject.id, '静默无客户端完成', 'succeeded')
-  await runTo(record, recordProject.id, '模拟无客户端完成', 'succeeded')
-  await waitUntil(() => readNotificationLog(record).length === 1, 5000, '模拟实例无客户端通知未记录')
+  await runTo(silent, silentProject.id, 'Silent completion without client', 'succeeded')
+  await runTo(record, recordProject.id, 'Record completion without client', 'succeeded')
+  await waitUntil(() => readNotificationLog(record).length === 1, 5000, 'Record instance did not record notification without client')
   await delay(500)
-  assert.equal(readNotificationLog(record)[0].notice.title, '模拟无客户端完成')
+  assert.equal(readNotificationLog(record)[0].notice.title, 'Record completion without client')
   assert.equal(readNotificationLog(silent).length, 0)
   await silentStream.report(true)
-  await runTo(silent, silentProject.id, '静默完成', 'succeeded')
+  await runTo(silent, silentProject.id, 'Silent completion', 'succeeded')
   await silentStream.report(true)
-  await runTo(silent, silentApproval.id, '静默审批 REQUEST_INPUT', 'waiting_approval', { approvalMode: 'manual' })
+  await runTo(silent, silentApproval.id, 'Silent approval REQUEST_INPUT', 'waiting_approval', { approvalMode: 'manual' })
   await silentStream.report(true)
-  await runTo(silent, silentFailed.id, '静默失败 FIXTURE_FAIL_TURNS', 'failed')
+  await runTo(silent, silentFailed.id, 'Silent failure FIXTURE_FAIL_TURNS', 'failed')
   await recordStream.report(true)
-  await runTo(record, recordProject.id, '模拟完成', 'succeeded')
+  await runTo(record, recordProject.id, 'Record completion', 'succeeded')
   await recordStream.report(true)
-  await runTo(record, recordApproval.id, '模拟审批 REQUEST_INPUT', 'waiting_approval', { approvalMode: 'manual' })
+  await runTo(record, recordApproval.id, 'Record approval REQUEST_INPUT', 'waiting_approval', { approvalMode: 'manual' })
   await recordStream.report(true)
-  await runTo(record, recordFailed.id, '模拟失败 FIXTURE_FAIL_TURNS', 'failed')
+  await runTo(record, recordFailed.id, 'Record failure FIXTURE_FAIL_TURNS', 'failed')
 
-  await waitUntil(() => recordStream.events.filter(event => event.event === 'delivery').length >= 3, 5000, '模拟实例未发送前台投递事件')
-  await waitUntil(() => silentStream.events.filter(event => event.event === 'notices').some(event => (event.data as TaskNotification[]).length >= 4), 5000, '静默实例未接收完整通知列表')
+  await waitUntil(() => recordStream.events.filter(event => event.event === 'delivery').length >= 3, 5000, 'Record instance did not send foreground delivery events')
+  await waitUntil(() => silentStream.events.filter(event => event.event === 'notices').some(event => (event.data as TaskNotification[]).length >= 4), 5000, 'Silent instance did not receive the full notification list')
   const silentNotices = (silentStream.events.filter(event => event.event === 'notices').at(-1)!.data as TaskNotification[]).map(item => item.label).sort()
   assert.deepEqual(silentNotices, ['任务失败', '任务完成', '任务完成', '等待授权'].sort())
 
   await silentStream.report(true)
-  await submitGuestRequest(silent, silentHarness.project, '静默协作请求')
-  await submitGuestRequest(record, recordHarness.project, '模拟协作请求')
+  await submitGuestRequest(silent, silentHarness.project, 'Silent collaboration request')
+  await submitGuestRequest(record, recordHarness.project, 'Record collaboration request')
   const hasAttention = (stream: typeof silentStream) => stream.events.some(event => event.event === 'workspace'
     && Array.isArray(event.data) && (event.data as string[]).includes('attention'))
-  await waitUntil(() => hasAttention(silentStream), 5000, '静默实例未收到协作待处理刷新')
-  await waitUntil(() => hasAttention(recordStream), 5000, '模拟实例未收到协作待处理刷新')
-  await waitUntil(() => readNotificationLog(record).length >= 5, 6000, '模拟实例未记录预期桌面投递')
+  await waitUntil(() => hasAttention(silentStream), 5000, 'Silent instance did not receive collaboration pending refresh')
+  await waitUntil(() => hasAttention(recordStream), 5000, 'Record instance did not receive collaboration pending refresh')
+  await waitUntil(() => readNotificationLog(record).length >= 5, 6000, 'Record instance did not record expected desktop deliveries')
   await delay(600)
   const records = readNotificationLog(record)
   assert.equal(records.length, 5)
@@ -598,7 +600,7 @@ test('静默测试实例与模拟投递实例并行运行：静默零弹出零�
   assert.equal(noticeMetaKeys(join(recordHarness.dir, 'data')).length, 1)
 })
 
-test('默认测试辅助函数启动的实例静默：零前台弹出与零桌面调用，通知数据保持完整', { timeout: 45_000 }, async t => {
+test('Instances started by default test helpers are silent: zero foreground popups and zero desktop calls while notification data stays complete', { timeout: 45_000 }, async t => {
   const h = await harness()
   const desktopLog = join(h.dir, 'desktop-calls.jsonl')
   const probePath = join(h.dir, 'env-probe.json')
@@ -610,13 +612,13 @@ test('默认测试辅助函数启动的实例静默：零前台弹出与零桌�
   assert.equal(probe.notificationMode, 'silent')
   assert.equal(probe.notificationLog, join(h.dir, 'test-notifications.jsonl'))
   assert.equal(probe.collabNoticesDisabled, '1')
-  const project = await configureEngineAndProject(app, h, '默认助手项目')
+  const project = await configureEngineAndProject(app, h, 'Default helper project')
   const stream = await openNoticeEvents(app)
-  await waitUntil(() => stream.events.some(event => event.event === 'notices'), 5000, '默认实例未建立通知流')
+  await waitUntil(() => stream.events.some(event => event.event === 'notices'), 5000, 'Default instance did not establish notification stream')
   await stream.report(true)
-  await runTo(app, project.id, '默认静默完成', 'succeeded')
+  await runTo(app, project.id, 'Default silent completion', 'succeeded')
   await waitUntil(() => stream.events.some(event => event.event === 'notices'
-    && (event.data as TaskNotification[]).some(notice => notice.title === '默认静默完成')), 5000, '默认实例未收到通知数据')
+    && (event.data as TaskNotification[]).some(notice => notice.title === 'Default silent completion')), 5000, 'Default instance did not receive notification data')
   await delay(2500)
   assert.equal(stream.events.filter(event => event.event === 'delivery').length, 0)
   assert.equal(existsSync(app.notificationLogPath!), false)
@@ -625,36 +627,36 @@ test('默认测试辅助函数启动的实例静默：零前台弹出与零桌�
   stream.close()
 })
 
-test('模拟投递实例按无客户端、前台确认、后台、超时与断开路径投递且不重复，真实桌面调用为零', { timeout: 120_000 }, async t => {
+test('Record-mode instances deliver once across no-client, foreground ack, background, timeout, and disconnect paths, with zero real desktop calls', { timeout: 120_000 }, async t => {
   const h = await harness()
   const desktopLog = join(h.dir, 'desktop-calls.jsonl')
   const app = await serve(h.dir, {
     OCTODAY_TEST_NOTIFICATIONS: 'record', OCTODAY_TEST_DESKTOP_LOG: desktopLog,
   }, desktopProbePreload)
   t.after(async () => { await app.stop(); await h.cleanup() })
-  const project = await configureEngineAndProject(app, h, '模拟路径项目')
+  const project = await configureEngineAndProject(app, h, 'Record path project')
   const assertNoDesktop = () => {
-    assert.deepEqual(readDesktopCalls(desktopLog), [], '模拟投递触发了真实桌面调用')
+    assert.deepEqual(readDesktopCalls(desktopLog), [], 'Simulated delivery triggered a real desktop call')
     assert.equal(existsSync(desktopLog), false)
   }
 
   // No foreground client: notice falls back to the simulated desktop sink after the initial delay.
-  await runTo(app, project.id, '无客户端完成', 'succeeded')
-  await waitUntil(() => readNotificationLog(app).length === 1, 5000, '无客户端通知未记录')
+  await runTo(app, project.id, 'No-client completion', 'succeeded')
+  await waitUntil(() => readNotificationLog(app).length === 1, 5000, 'Notification without client was not recorded')
   const first = readNotificationLog(app)[0]
   assert.equal(first.source, 'task')
   assert.equal(first.notice.label, '任务完成')
   assert.equal(first.payload.title, 'OctoDay · 任务完成')
-  assert.match(first.payload.body, /无客户端完成/)
+  assert.match(first.payload.body, /No-client completion/)
   assert.match(first.payload.url, /\/#\/runs\//)
   assertNoDesktop()
 
   const stream = await openNoticeEvents(app)
-  await waitUntil(() => stream.events.some(event => event.event === 'notices'), 5000, '未建立通知流')
+  await waitUntil(() => stream.events.some(event => event.event === 'notices'), 5000, 'notification stream was not established')
   await stream.report(true)
-  await runTo(app, project.id, '前台确认完成', 'succeeded')
+  await runTo(app, project.id, 'Foreground ack completion', 'succeeded')
   const delivered = await waitUntil(() => stream.events.find(event => event.event === 'delivery'
-    && (event.data as TaskNotification).title === '前台确认完成'), 5000, '未收到前台投递事件')
+    && (event.data as TaskNotification).title === 'Foreground ack completion'), 5000, 'Foreground delivery event was not received')
   const acked = await stream.report(true, (delivered.data as TaskNotification).id)
   assert.equal(acked.accepted, true)
   await delay(2200)
@@ -662,38 +664,38 @@ test('模拟投递实例按无客户端、前台确认、后台、超时与断�
   assertNoDesktop()
 
   await stream.report(false)
-  await runTo(app, project.id, '后台完成', 'succeeded')
-  await waitUntil(() => readNotificationLog(app).some(item => item.notice.title === '后台完成'), 5000, '后台完成未回退桌面')
+  await runTo(app, project.id, 'Background completion', 'succeeded')
+  await waitUntil(() => readNotificationLog(app).some(item => item.notice.title === 'Background completion'), 5000, 'Background completion did not fall back to desktop')
   await delay(2000)
-  assert.equal(readNotificationLog(app).filter(item => item.notice.title === '后台完成').length, 1)
-  assert.equal(stream.events.filter(event => event.event === 'delivery' && (event.data as TaskNotification).title === '后台完成').length, 0)
+  assert.equal(readNotificationLog(app).filter(item => item.notice.title === 'Background completion').length, 1)
+  assert.equal(stream.events.filter(event => event.event === 'delivery' && (event.data as TaskNotification).title === 'Background completion').length, 0)
   assertNoDesktop()
 
   // Foreground page receives the popup event but never acknowledges: fall back once after the
   // 1800ms timeout window and do not repeat the simulated desktop record.
   await stream.report(true)
-  await runTo(app, project.id, '前台超时完成', 'succeeded')
+  await runTo(app, project.id, 'Foreground timeout completion', 'succeeded')
   await waitUntil(() => stream.events.some(event => event.event === 'delivery'
-    && (event.data as TaskNotification).title === '前台超时完成'), 5000, '前台超时场景未收到投递事件')
-  await waitUntil(() => readNotificationLog(app).some(item => item.notice.title === '前台超时完成'), 6000, '前台未确认未超时回退')
+    && (event.data as TaskNotification).title === 'Foreground timeout completion'), 5000, 'Foreground timeout scenario did not receive delivery event')
+  await waitUntil(() => readNotificationLog(app).some(item => item.notice.title === 'Foreground timeout completion'), 6000, 'Unacknowledged foreground notice did not fall back after timeout')
   await delay(1600)
-  assert.equal(readNotificationLog(app).filter(item => item.notice.title === '前台超时完成').length, 1)
+  assert.equal(readNotificationLog(app).filter(item => item.notice.title === 'Foreground timeout completion').length, 1)
   assertNoDesktop()
 
   stream.close()
   await delay(100)
-  await runTo(app, project.id, '断开完成', 'succeeded')
-  await waitUntil(() => readNotificationLog(app).some(item => item.notice.title === '断开完成'), 5000, '断开完成未回退桌面')
+  await runTo(app, project.id, 'Disconnect completion', 'succeeded')
+  await waitUntil(() => readNotificationLog(app).some(item => item.notice.title === 'Disconnect completion'), 5000, 'Disconnect completion did not fall back to desktop')
   await delay(2000)
   const records = readNotificationLog(app)
   assert.equal(records.length, 4)
-  assert.deepEqual(records.map(item => item.notice.title), ['无客户端完成', '后台完成', '前台超时完成', '断开完成'])
+  assert.deepEqual(records.map(item => item.notice.title), ['No-client completion', 'Background completion', 'Foreground timeout completion', 'Disconnect completion'])
   assert.deepEqual(records.map(item => item.seq), [1, 2, 3, 4])
   assert.equal(new Set(records.map(item => item.notice.id)).size, 4)
   assertNoDesktop()
 })
 
-test('保留协作禁用开关：显式禁用只跳过协作桌面提醒，任务模拟投递仍正常', { timeout: 60_000 }, async t => {
+test('Collaboration disable switch stays effective: explicit disable skips only collaboration desktop reminders, while task simulated delivery still works', { timeout: 60_000 }, async t => {
   const h = await harness()
   const desktopLog = join(h.dir, 'desktop-calls.jsonl')
   const probePath = join(h.dir, 'env-probe.json')
@@ -705,14 +707,14 @@ test('保留协作禁用开关：显式禁用只跳过协作桌面提醒，任�
   const probe = readEnvProbe(probePath)
   assert.equal(probe.notificationMode, 'record')
   assert.equal(probe.collabNoticesDisabled, '1')
-  const project = await configureEngineAndProject(app, h, '协作开关项目')
+  const project = await configureEngineAndProject(app, h, 'Collaboration switch project')
   const stream = await openNoticeEvents(app)
-  await waitUntil(() => stream.events.some(event => event.event === 'notices'), 5000, '未建立通知流')
-  await runTo(app, project.id, '禁用开关任务', 'succeeded')
-  await waitUntil(() => readNotificationLog(app).length === 1, 5000, '任务通知未记录')
-  await submitGuestRequest(app, h.project, '禁用开关协作')
+  await waitUntil(() => stream.events.some(event => event.event === 'notices'), 5000, 'notification stream was not established')
+  await runTo(app, project.id, 'Disable switch task', 'succeeded')
+  await waitUntil(() => readNotificationLog(app).length === 1, 5000, 'Task notification was not recorded')
+  await submitGuestRequest(app, h.project, 'Disable switch collaboration')
   await waitUntil(() => stream.events.some(event => event.event === 'workspace'
-    && Array.isArray(event.data) && (event.data as string[]).includes('attention')), 5000, '协作待处理刷新缺失')
+    && Array.isArray(event.data) && (event.data as string[]).includes('attention')), 5000, 'collaboration pending refresh is missing')
   await delay(2200)
   const records = readNotificationLog(app)
   assert.equal(records.length, 1)
@@ -723,24 +725,24 @@ test('保留协作禁用开关：显式禁用只跳过协作桌面提醒，任�
   assert.deepEqual(noticeMetaKeys(join(h.dir, 'data')), [])
 })
 
-test('服务重启与切换数据目录后不补发旧测试通知', { timeout: 90_000 }, async t => {
+test('Service restarts and data directory switches do not resend old test notifications', { timeout: 90_000 }, async t => {
   const h = await harness()
   const desktopLog = join(h.dir, 'desktop-calls.jsonl')
   let app = await serve(h.dir, { OCTODAY_TEST_NOTIFICATIONS: 'record', OCTODAY_TEST_DESKTOP_LOG: desktopLog }, desktopProbePreload)
   let stopped = false
   const stopApp = async () => { if (!stopped) { await app.stop(); stopped = true } }
   t.after(async () => { await stopApp(); await h.cleanup() })
-  const project = await configureEngineAndProject(app, h, '重启项目')
+  const project = await configureEngineAndProject(app, h, 'Restart project')
 
-  await runTo(app, project.id, '重启前已记录', 'succeeded')
-  await waitUntil(() => readNotificationLog(app).length === 1, 5000, '初始通知未记录')
+  await runTo(app, project.id, 'Recorded before restart', 'succeeded')
+  await waitUntil(() => readNotificationLog(app).length === 1, 5000, 'Initial notification was not recorded')
 
   const stream = await openNoticeEvents(app)
-  await waitUntil(() => stream.events.some(event => event.event === 'notices'), 5000, '未建立通知流')
+  await waitUntil(() => stream.events.some(event => event.event === 'notices'), 5000, 'notification stream was not established')
   await stream.report(true)
-  await runTo(app, project.id, '重启前待确认', 'succeeded')
+  await runTo(app, project.id, 'Pending before restart', 'succeeded')
   await waitUntil(() => stream.events.some(event => event.event === 'delivery'
-    && (event.data as TaskNotification).title === '重启前待确认'), 5000, '未收到待确认通知')
+    && (event.data as TaskNotification).title === 'Pending before restart'), 5000, 'Pending notification was not received')
   stream.close()
   await stopApp()
   assert.equal(readNotificationLog(app).length, 1)
@@ -748,16 +750,16 @@ test('服务重启与切换数据目录后不补发旧测试通知', { timeout: 
   app = await serve(h.dir, { OCTODAY_TEST_NOTIFICATIONS: 'record', OCTODAY_TEST_DESKTOP_LOG: desktopLog }, desktopProbePreload)
   stopped = false
   const restarted = await openNoticeEvents(app)
-  const restored = await waitUntil(() => restarted.events.find(event => event.event === 'notices'), 5000, '重启后未恢复通知列表')
-  assert.ok((restored.data as TaskNotification[]).some(notice => notice.title === '重启前待确认'))
+  const restored = await waitUntil(() => restarted.events.find(event => event.event === 'notices'), 5000, 'Notification list was not restored after restart')
+  assert.ok((restored.data as TaskNotification[]).some(notice => notice.title === 'Pending before restart'))
   await restarted.report(true)
   await delay(2300)
   assert.equal(readNotificationLog(app).length, 1)
   assert.equal(restarted.events.filter(event => event.event === 'delivery').length, 0)
 
-  await runTo(app, project.id, '切库前待确认', 'succeeded')
+  await runTo(app, project.id, 'Pending before database switch', 'succeeded')
   await waitUntil(() => restarted.events.some(event => event.event === 'delivery'
-    && (event.data as TaskNotification).title === '切库前待确认'), 5000, '未收到切库前待确认通知')
+    && (event.data as TaskNotification).title === 'Pending before database switch'), 5000, 'Pending notification before database switch was not received')
   const target = join(h.dir, 'after-switch')
   mkdirSync(target)
   const preferences = await app.api<Preferences>('/preferences')
@@ -767,8 +769,8 @@ test('服务重启与切换数据目录后不补发旧测试通知', { timeout: 
   await delay(2300)
   assert.equal(readNotificationLog(app).length, 1)
   const afterSwitch = await openNoticeEvents(app)
-  const switched = await waitUntil(() => afterSwitch.events.find(event => event.event === 'notices'), 5000, '切库后未恢复通知列表')
-  assert.ok((switched.data as TaskNotification[]).some(notice => notice.title === '切库前待确认'))
+  const switched = await waitUntil(() => afterSwitch.events.find(event => event.event === 'notices'), 5000, 'Notification list was not restored after database switch')
+  assert.ok((switched.data as TaskNotification[]).some(notice => notice.title === 'Pending before database switch'))
   await afterSwitch.report(true)
   await delay(2300)
   assert.equal(readNotificationLog(app).length, 1)
@@ -795,10 +797,10 @@ async function withParentNotificationEnv<T>(values: Record<string, string | unde
   }
 }
 
-test('测试助手省略或显式 undefined 通知字段时子进程静默：超过回退窗口无前台弹出与桌面调用', { timeout: 90_000 }, async t => {
+test('Child processes stay silent when test helpers omit or explicitly pass undefined notification fields: no foreground popup or desktop call beyond the fallback window', { timeout: 90_000 }, async t => {
   const cases: Array<[string, NodeJS.ProcessEnv]> = [
-    ['省略通知字段', {}],
-    ['显式 undefined', {
+    ['omitted notification fields', {}],
+    ['explicit undefined', {
       OCTODAY_TEST_NOTIFICATIONS: undefined,
       OCTODAY_TEST_NOTIFICATIONS_LOG: undefined,
       OCTODAY_DISABLE_COLLAB_NOTICES: undefined,
@@ -820,20 +822,20 @@ test('测试助手省略或显式 undefined 通知字段时子进程静默：超
       assert.equal(probe.notificationMode, 'silent', label)
       assert.equal(probe.notificationLog, join(h.dir, 'test-notifications.jsonl'), label)
       assert.equal(probe.collabNoticesDisabled, '1', label)
-      const project = await configureEngineAndProject(current, h, `${label}项目`)
+      const project = await configureEngineAndProject(current, h, `${label} project`)
       const stream = await openNoticeEvents(current)
-      await waitUntil(() => stream.events.some(event => event.event === 'notices'), 5000, `${label}未建立通知流`)
+      await waitUntil(() => stream.events.some(event => event.event === 'notices'), 5000, `${label} did not establish notification stream`)
       await stream.report(true)
-      const goal = `${label}静默完成`
+      const goal = `${label} silent completion`
       await runTo(current, project.id, goal, 'succeeded')
       await waitUntil(() => stream.events.some(event => event.event === 'notices'
-        && (event.data as TaskNotification[]).some(notice => notice.title === goal)), 5000, `${label}未收到通知数据`)
+        && (event.data as TaskNotification[]).some(notice => notice.title === goal)), 5000, `${label} did not receive notification data`)
       await delay(2600)
-      assert.equal(stream.events.filter(event => event.event === 'delivery').length, 0, `${label}出现前台弹出`)
-      assert.deepEqual(readDesktopCalls(desktopLog), [], `${label}触发桌面调用`)
-      assert.equal(existsSync(desktopLog), false, `${label}写入桌面调用记录`)
-      assert.equal(readNotificationLog(current).length, 0, `${label}写入模拟桌面日志`)
-      assert.equal(existsSync(join(h.dir, 'test-notifications.jsonl')), false, `${label}创建模拟日志文件`)
+      assert.equal(stream.events.filter(event => event.event === 'delivery').length, 0, `${label} sent a foreground popup`)
+      assert.deepEqual(readDesktopCalls(desktopLog), [], `${label} triggered a desktop call`)
+      assert.equal(existsSync(desktopLog), false, `${label} wrote a desktop call record`)
+      assert.equal(readNotificationLog(current).length, 0, `${label} wrote a simulated desktop log`)
+      assert.equal(existsSync(join(h.dir, 'test-notifications.jsonl')), false, `${label} created a simulated log file`)
       stream.close()
     } finally {
       await app?.stop()
@@ -842,7 +844,7 @@ test('测试助手省略或显式 undefined 通知字段时子进程静默：超
   }
 })
 
-test('父进程通知环境变量不污染普通测试服务：仍保持 silent、默认日志与协作开关', { timeout: 120_000 }, async t => {
+test('Parent process notification environment variables do not pollute normal test services: silent mode, default log, and collaboration switch stay intact', { timeout: 120_000 }, async t => {
   for (const parentMode of ['record', 'real', 'silent']) {
     const h = await harness()
     const desktopLog = join(h.dir, 'desktop-calls.jsonl')
@@ -860,26 +862,26 @@ test('父进程通知环境变量不污染普通测试服务：仍保持 silent�
         }, desktopProbePreload)
       })
       const current = app!
-      assert.equal(current.notificationMode, 'silent', `父环境 ${parentMode}`)
-      assert.equal(current.notificationLogPath, join(h.dir, 'test-notifications.jsonl'), `父环境 ${parentMode}`)
+      assert.equal(current.notificationMode, 'silent', `parent env ${parentMode}`)
+      assert.equal(current.notificationLogPath, join(h.dir, 'test-notifications.jsonl'), `parent env ${parentMode}`)
       const probe = readEnvProbe(probePath)
-      assert.equal(probe.notificationMode, 'silent', `父环境 ${parentMode}`)
-      assert.equal(probe.notificationLog, join(h.dir, 'test-notifications.jsonl'), `父环境 ${parentMode}`)
-      assert.equal(probe.collabNoticesDisabled, '1', `父环境 ${parentMode}`)
-      const project = await configureEngineAndProject(current, h, `父环境${parentMode}项目`)
+      assert.equal(probe.notificationMode, 'silent', `parent env ${parentMode}`)
+      assert.equal(probe.notificationLog, join(h.dir, 'test-notifications.jsonl'), `parent env ${parentMode}`)
+      assert.equal(probe.collabNoticesDisabled, '1', `parent env ${parentMode}`)
+      const project = await configureEngineAndProject(current, h, `parent env ${parentMode} project`)
       const stream = await openNoticeEvents(current)
-      await waitUntil(() => stream.events.some(event => event.event === 'notices'), 5000, `${parentMode}未建立通知流`)
+      await waitUntil(() => stream.events.some(event => event.event === 'notices'), 5000, `${parentMode} did not establish notification stream`)
       await stream.report(true)
-      const goal = `父环境${parentMode}静默完成`
+      const goal = `parent env ${parentMode} silent completion`
       await runTo(current, project.id, goal, 'succeeded')
       await waitUntil(() => stream.events.some(event => event.event === 'notices'
-        && (event.data as TaskNotification[]).some(notice => notice.title === goal)), 5000, `${parentMode}未收到通知数据`)
+        && (event.data as TaskNotification[]).some(notice => notice.title === goal)), 5000, `${parentMode} did not receive notification data`)
       await delay(2600)
-      assert.equal(stream.events.filter(event => event.event === 'delivery').length, 0, `父环境 ${parentMode}出现前台弹出`)
-      assert.deepEqual(readDesktopCalls(desktopLog), [], `父环境 ${parentMode}触发桌面调用`)
-      assert.equal(existsSync(desktopLog), false, `父环境 ${parentMode}写入桌面调用记录`)
-      assert.equal(existsSync(parentLog), false, `父环境 ${parentMode}使用了父进程日志路径`)
-      assert.equal(existsSync(join(h.dir, 'test-notifications.jsonl')), false, `父环境 ${parentMode}写入模拟日志`)
+      assert.equal(stream.events.filter(event => event.event === 'delivery').length, 0, `parent env ${parentMode} sent a foreground popup`)
+      assert.deepEqual(readDesktopCalls(desktopLog), [], `parent env ${parentMode} triggered a desktop call`)
+      assert.equal(existsSync(desktopLog), false, `parent env ${parentMode} wrote a desktop call record`)
+      assert.equal(existsSync(parentLog), false, `parent env ${parentMode} used the parent process log path`)
+      assert.equal(existsSync(join(h.dir, 'test-notifications.jsonl')), false, `parent env ${parentMode} wrote a simulated log`)
       stream.close()
     } finally {
       await app?.stop()
@@ -888,7 +890,7 @@ test('父进程通知环境变量不污染普通测试服务：仍保持 silent�
   }
 })
 
-test('非法通知测试配置在子进程启动前被拒绝', { timeout: 30_000 }, async t => {
+test('Invalid notification test configuration is rejected before the child process starts', { timeout: 30_000 }, async t => {
   const h = await harness()
   t.after(() => h.cleanup())
   const bootProbe = join(h.dir, 'boot-probe.json')
@@ -898,15 +900,15 @@ test('非法通知测试配置在子进程启动前被拒绝', { timeout: 30_000
       () => serve(h.dir, {
         OCTODAY_TEST_NOTIFICATIONS: invalid as any, OCTODAY_TEST_ENV_PROBE: bootProbe,
       }, desktopProbePreload),
-      /OCTODAY_TEST_NOTIFICATIONS 只接受 silent、record 或 real/,
-      `应拒绝 ${JSON.stringify(invalid)}`,
+      /OCTODAY_TEST_NOTIFICATIONS accepts only silent, record, or real/,
+      `should reject ${JSON.stringify(invalid)}`,
     )
-    assert.equal(existsSync(bootProbe), false, `${JSON.stringify(invalid)} 仍创建了子进程`)
-    assert.equal(existsSync(join(h.dir, 'data')), false, `${JSON.stringify(invalid)} 仍创建了数据目录`)
+    assert.equal(existsSync(bootProbe), false, `${JSON.stringify(invalid)} still created a child process`)
+    assert.equal(existsSync(join(h.dir, 'data')), false, `${JSON.stringify(invalid)} still created a data directory`)
   }
 })
 
-test('通知环境合并顺序：调用方覆盖默认，undefined 回退默认，父环境不覆盖', { timeout: 90_000 }, async t => {
+test('Notification environment merge order: caller overrides defaults, undefined falls back to defaults, and parent environment does not override', { timeout: 90_000 }, async t => {
   const scenarios: Array<{
     label: string
     parentMode: string
@@ -916,7 +918,7 @@ test('通知环境合并顺序：调用方覆盖默认，undefined 回退默认�
     task?: string
   }> = [
     {
-      label: '调用方显式覆盖日志与协作开关',
+      label: 'caller explicitly overrides log and collaboration switch',
       parentMode: 'real', parentCollab: '0',
       envFor: dir => ({
         OCTODAY_TEST_NOTIFICATIONS: 'record',
@@ -924,10 +926,10 @@ test('通知环境合并顺序：调用方覆盖默认，undefined 回退默认�
         OCTODAY_DISABLE_COLLAB_NOTICES: '1',
       }),
       expected: { mode: 'record', log: dir => join(dir, 'custom-notifications.jsonl'), collab: '1' },
-      task: '覆盖日志完成',
+      task: 'Override log completion',
     },
     {
-      label: 'record 下显式 undefined 回退默认日志并忽略父协作开关',
+      label: 'explicit undefined under record falls back to the default log and ignores parent collaboration switch',
       parentMode: 'real', parentCollab: '0',
       envFor: () => ({
         OCTODAY_TEST_NOTIFICATIONS: 'record',
@@ -937,7 +939,7 @@ test('通知环境合并顺序：调用方覆盖默认，undefined 回退默认�
       expected: { mode: 'record', log: dir => join(dir, 'test-notifications.jsonl'), collab: null },
     },
     {
-      label: 'silent 下保留显式协作开关 0',
+      label: 'silent keeps explicit collaboration switch 0',
       parentMode: 'record', parentCollab: '1',
       envFor: () => ({
         OCTODAY_TEST_NOTIFICATIONS: 'silent',
@@ -947,13 +949,13 @@ test('通知环境合并顺序：调用方覆盖默认，undefined 回退默认�
       expected: { mode: 'silent', log: dir => join(dir, 'test-notifications.jsonl'), collab: '0' },
     },
     {
-      label: 'real 不默认分配测试日志',
+      label: 'real does not assign a test log by default',
       parentMode: 'record', parentCollab: '0',
       envFor: () => ({ OCTODAY_TEST_NOTIFICATIONS: 'real', OCTODAY_TEST_NOTIFICATIONS_LOG: undefined }),
       expected: { mode: 'real', log: () => null, collab: null },
     },
     {
-      label: '父环境非法值不影响普通 serve',
+      label: 'invalid parent environment does not affect normal serve',
       parentMode: 'not-a-mode', parentCollab: '0',
       envFor: () => ({}),
       expected: { mode: 'silent', log: dir => join(dir, 'test-notifications.jsonl'), collab: '1' },
@@ -982,15 +984,15 @@ test('通知环境合并顺序：调用方覆盖默认，undefined 回退默认�
         assert.equal(probe.notificationLog, expectedLog, scenario.label)
         assert.equal(probe.collabNoticesDisabled, scenario.expected.collab, scenario.label)
         if (scenario.task) {
-          const project = await configureEngineAndProject(current, h, `${scenario.label}项目`)
+          const project = await configureEngineAndProject(current, h, `${scenario.label} project`)
           await runTo(current, project.id, scenario.task, 'succeeded')
           await waitUntil(() => readNotificationLog({ notificationLogPath: expectedLog ?? undefined }).length === 1,
-            5000, `${scenario.label}未写入模拟日志`)
+            5000, `${scenario.label} did not write a simulated log`)
           assert.equal(readNotificationLog({ notificationLogPath: expectedLog ?? undefined })[0].notice.title, scenario.task)
-          assert.equal(existsSync(join(h.dir, 'test-notifications.jsonl')), false, `${scenario.label}写入了默认日志`)
+          assert.equal(existsSync(join(h.dir, 'test-notifications.jsonl')), false, `${scenario.label} wrote the default log`)
         }
-        assert.equal(existsSync(parentLog), false, `${scenario.label}使用了父进程日志`)
-        assert.deepEqual(readDesktopCalls(desktopLog), [], `${scenario.label}触发桌面调用`)
+        assert.equal(existsSync(parentLog), false, `${scenario.label} used the parent process log`)
+        assert.deepEqual(readDesktopCalls(desktopLog), [], `${scenario.label} triggered a desktop call`)
       } finally {
         await app?.stop()
         await h.cleanup()
@@ -1004,7 +1006,7 @@ test('通知环境合并顺序：调用方覆盖默认，undefined 回退默认�
   }
 })
 
-test('显式 real 测试模式保持显著标识且由预加载拦截，不发送真实系统通知', { timeout: 60_000 }, async t => {
+test('Explicit real test mode keeps the prominent marker, is intercepted by preload, and sends no real system notifications', { timeout: 60_000 }, async t => {
   const h = await harness()
   const desktopLog = join(h.dir, 'desktop-calls.jsonl')
   const probePath = join(h.dir, 'env-probe.json')
@@ -1016,16 +1018,16 @@ test('显式 real 测试模式保持显著标识且由预加载拦截，不发�
   assert.equal(probe.notificationMode, 'real')
   assert.equal(probe.notificationLog, null)
   assert.equal(probe.collabNoticesDisabled, null)
-  const project = await configureEngineAndProject(app, h, '真机标识项目')
-  await runTo(app, project.id, '真机标识完成', 'succeeded')
-  await waitUntil(() => readDesktopCalls(desktopLog).length === 1, 6000, 'real 模式未尝试桌面投递')
+  const project = await configureEngineAndProject(app, h, 'Real-mode marker project')
+  await runTo(app, project.id, 'Real-mode marker completion', 'succeeded')
+  await waitUntil(() => readDesktopCalls(desktopLog).length === 1, 6000, 'real mode did not attempt desktop delivery')
   await delay(400)
   const calls = readDesktopCalls(desktopLog)
   assert.equal(calls.length, 1)
-  assert.ok(['windows-toast', 'notify-send', 'terminal-notifier', 'osascript'].includes(calls[0].kind), `未知桌面调用 ${calls[0].kind}`)
+  assert.ok(['windows-toast', 'notify-send', 'terminal-notifier', 'osascript'].includes(calls[0].kind), `Unknown desktop call ${calls[0].kind}`)
   assert.equal(calls[0].payload.title, `${TEST_NOTIFICATION_MARKER} OctoDay · 任务完成`)
   assert.ok(String(calls[0].payload.body).startsWith(`${TEST_NOTIFICATION_MARKER} `))
-  assert.match(String(calls[0].payload.body), /真机标识完成/)
+  assert.match(String(calls[0].payload.body), /Real-mode marker completion/)
   // notify-send/osascript carry title/body but not the click URL on the command line; Windows toast and
   // terminal-notifier include the task URL in the intercepted payload.
   if (['windows-toast', 'terminal-notifier'].includes(calls[0].kind)) {

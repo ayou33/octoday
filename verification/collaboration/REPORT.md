@@ -1,10 +1,12 @@
-# 迭代协作 · 技术验证记录
+# Iteration Collaboration · Technical Verification Record
 
-**日期**　2026-12-21  
-**范围**　[迭代协作计划](../../docs/features/iteration-collaboration/README.md) 第 7 节技术验证 1–4<br>
-**约束**　未修改正式业务代码、页面导航、API、生产数据库结构或现有服务；验证实现全部位于 `verification/collaboration/`，使用独立端口、临时数据目录与临时 SQLite 数据库；新增依赖 `sharp@0.35.6` 仅安装在本目录。
+> Translated from the original Chinese report. Commands, captured output, identifiers, and recorded test names are preserved verbatim.
 
-## 运行方式
+**Date** 2026-12-21<br>
+**Scope** [Iteration collaboration plan](../../docs/features/iteration-collaboration/README.md) Section 7 technical verification 1–4<br>
+**Constraints** Formal business code, page navigation, APIs, production database schema, and existing services were not modified; all verification implementation is under `verification/collaboration/`, using independent ports, temporary data directories, and a temporary SQLite database; the new dependency `sharp@0.35.6` is installed only in this directory.
+
+## How to run
 
 ```text
 cd verification/collaboration
@@ -12,7 +14,7 @@ npm install
 npm test
 ```
 
-类型检查（复用根目录 TypeScript）：
+Type check (reusing root TypeScript):
 
 ```text
 pnpm exec tsc --noEmit --target ES2024 --module ESNext --moduleResolution Bundler \
@@ -20,34 +22,34 @@ pnpm exec tsc --noEmit --target ES2024 --module ESNext --moduleResolution Bundle
   --verbatimModuleSyntax --lib ES2024,DOM,DOM.Iterable verification/collaboration/*.ts
 ```
 
-## 自动化结果
+## Automated results
 
-`node --test` 共 20 项，全部通过（约 3.7 秒）；上述类型检查通过。验证代码中未改动 `package.json`、`pnpm-lock.yaml`、`shared/`、`server/`、`src/` 或 `tests/`。
+`node --test` has 20 items, all passing (about 3.7 seconds); the type check above passes. The verification code did not modify `package.json`, `pnpm-lock.yaml`, `shared/`, `server/`, `src/`, or `tests/`.
 
-| 技术验证 | 覆盖用例 | 结果 |
+| Technical verification | Covered cases | Result |
 | --- | --- | --- |
-| 1 HTTPS、手机接入链路、地址/会话与身份恢复 | 本地 CA/服务证书（DNS SAN、IPv4/IPv6 SAN、指纹、重签、自定义证书覆盖与不匹配）；HTTPS 信任与主机名校验；邀请落地页不消耗邀请；CSRF/Origin/Host 校验；保持登录与临时访问 Cookie 属性；截图提交与附件下载；同 IP 另一浏览器 404 隔离；共享浏览器身份确认与主动退出；30/90 天与 2 小时会话时限；恢复邀请 24 小时、替换旧邀请、禁止合并身份、撤销旧会话、不恢复已撤销授权；全局停用 | 通过（自动化） |
-| 2 独立监听、权限隔离、备份还原、数据目录切换 | 局域网监听拒绝工作台 API/MCP/SSE/源码/环境文件；只提供独立协作者壳与协作接口；现有工作台仍监听回环并拒绝非回环 Host；迁移完整保留身份、授权、待处理请求、版本、来源关联与附件，目标库作废旧凭据，旧目录写入保护标记并阻止再次作为入口，私钥不复制；迁移中断恢复（校验失败回滚、旧库保护后偏好失败幂等完成、提交后中断恢复、状态不明两端禁止）；备份不撤销源会话、不含私钥；还原保留业务数据并作废旧凭据；损坏附件被协作完整性校验拒绝 | 通过（自动化） |
-| 3 组合处理、候选要素与单事务 | 候选要素未落库即参与预览；外部 `/verify-fix` 文本不展开、负责人显式指令展开；快照预览与保存后一致；任务保存为 `saved`/`started: false`、无排队执行；目标图片复制后独立于协作附件清理；幂等重试与通知仅在提交后触发；协作者更新/撤回、配置变化、只读冲突均拒绝且无部分成果；注入失败覆盖要素写入、任务写入和处理记录写入，事务完整回滚；仅收录、仅转任务状态映射与来源关联 | 通过（自动化） |
-| 4 外部内容隔离、截图存储 | 来源区间未知填充、越界/重叠拒绝、编辑映射与撤销重做、UTF-16/中文/表情偏移；普通任务继续自动展开斜杠指令，协作任务仅展开已确认显式指令；外部/未知来源、配置摘要变化、外部参数未确认均暂停展开并可重新确认；PNG/JPEG/WebP 规范化、EXIF 方向校正（6→旋转并交换宽高）、去 EXIF/方向元数据、格式/字节/尺寸限制、动画头检测；全局图片队列并发/队列上限/内存预算/超时释放；双配额并发预留与提交时复核、失败释放、版本复用计一次、临时/撤回/项目删除留存期清理、清理后保留请求文字、已通过原图保留至项目删除、任务图片独立 | 通过（自动化） |
+| 1 HTTPS, mobile access path, address/session and identity recovery | Local CA/server certificates (DNS SAN, IPv4/IPv6 SAN, fingerprint, re-issuance, custom certificate override and mismatch); HTTPS trust and hostname verification; invitation landing page does not consume the invitation; CSRF/Origin/Host checks; persistent-login and temporary-access Cookie attributes; screenshot submission and attachment download; 404 isolation for another browser on the same IP; shared-browser identity confirmation and explicit sign-out; 30/90-day and 2-hour session limits; 24-hour invitation recovery, replacing old invitations, preventing identity merging, revoking old sessions, not restoring revoked authorization; global disable | Passed (automated) |
+| 2 Independent listener, permission isolation, backup restore, data directory switching | LAN listener rejects workbench API/MCP/SSE/source/environment files; serves only the independent collaborator shell and collaboration APIs; existing workbench still listens on loopback and rejects non-loopback Host; migration fully preserves identities, authorizations, pending requests, versions, source associations, and attachments, invalidates old credentials in the target database, writes a protection marker to the old directory and prevents using it as an entry point again, private keys are not copied; migration interruption recovery (rollback on validation failure, idempotent completion of preference failure after old-database protection, recovery after interruption following commit, both sides blocked while state is unknown); backup does not revoke source sessions and contains no private keys; restore retains business data and invalidates old credentials; corrupted attachments are rejected by collaboration integrity checks | Passed (automated) |
+| 3 Combined processing, candidate elements, and single transaction | Candidate elements participate in preview before being persisted; external `/verify-fix` text is not expanded, explicit owner instructions are expanded; snapshot preview matches the saved result; tasks are saved as `saved`/`started: false` with no queued execution; target images are copied and then independent of collaboration attachment cleanup; idempotent retry and notifications fire only after commit; collaborator updates/withdrawals, configuration changes, and read-only conflicts are all rejected with no partial results; injected failures cover element writes, task writes, and processing-record writes, rolling back the transaction completely; collect-only, convert-only, status mapping, and source association | Passed (automated) |
+| 4 External content isolation, screenshot storage | Source-range unknown filling, rejection of out-of-range/overlap, edit mapping and undo/redo, UTF-16/Chinese/emoji offsets; ordinary tasks still automatically expand slash commands, collaboration tasks expand only confirmed explicit instructions; external/unknown sources, configuration digest changes, and unconfirmed external parameters all pause expansion and can be re-confirmed; PNG/JPEG/WebP normalization, EXIF orientation correction (6→rotate and swap width/height), removal of EXIF/orientation metadata, format/byte/dimension limits, animated header detection; global image queue concurrency/queue limit/memory budget/timeout release; dual-quota concurrent reservation and re-check at commit, release on failure, version reuse counted once, retention-period cleanup for temporary/withdrawn/project-deletion items, request text retained after cleanup, passed originals retained until project deletion, task images independent | Passed (automated) |
 
-## 关键实现位置
+## Key implementation locations
 
-- `tls.ts`：纯 Node.js 生成 RSA 本地 CA 与服务证书（含 SAN），无外部证书工具依赖。
-- `listener.ts`：独立 HTTPS 监听器、独立协作者入口与静态资源、Host/Origin/CSRF、Session Cookie、限流与协作路由；拒绝工作台路径。
-- `service.ts`：身份、多迭代授权、临时/保持登录、恢复、请求版本、附件配额/预留/清理、来源关联与审计。
-- `migration.ts`：迁移阶段记录、旧库保护、目标校验、凭据作废、恢复与备份还原校验（引用现有 `Store`、`createBackup`/`prepareRestore`）。
-- `review.ts`：候选要素预览与单事务提交（引用现有 `planRun`、`preparePrompts`、`Store.writeRun`、`Store.transaction`）。
-- `provenance.ts` / `provenance-types.ts` / `explicit-snapshot.ts`：来源区间与显式指令校验、参数来源确认、编辑映射。
-- `images.ts`：`sharp` 解码/方向校正/规范化、动画头检测、全局处理队列与预算。
-- `helpers.ts` 与 `*.test.ts`：测试夹具与四组自动化验证。
+- `tls.ts`: pure Node.js generation of RSA local CA and server certificates (including SAN), with no dependency on external certificate tools.
+- `listener.ts`: independent HTTPS listener, independent collaborator entry point and static resources, Host/Origin/CSRF, Session Cookie, rate limiting, and collaboration routes; rejects workbench paths.
+- `service.ts`: identity, multi-iteration authorization, temporary/persistent login, recovery, request versions, attachment quotas/reservations/cleanup, source association, and auditing.
+- `migration.ts`: migration phase records, old-database protection, target validation, credential invalidation, recovery, and backup/restore validation (reuses existing `Store`, `createBackup`/`prepareRestore`).
+- `review.ts`: candidate-element preview and single-transaction commit (reuses existing `planRun`, `preparePrompts`, `Store.writeRun`, `Store.transaction`).
+- `provenance.ts` / `provenance-types.ts` / `explicit-snapshot.ts`: source-range and explicit-instruction validation, parameter-source confirmation, edit mapping.
+- `images.ts`: `sharp` decoding/orientation correction/normalization, animated header detection, global processing queue and budget.
+- `helpers.ts` and `*.test.ts`: test fixtures and four groups of automated verification.
 
-## 未覆盖或需要在进入首版前处理的事项
+## Uncovered items or items requiring action before the first release
 
-1. **真实手机首次接入未执行**：自动化覆盖了证书、SAN、TLS 信任失败、主机名与 Cookie 属性以及手机同款 API 流程，但 iOS Safari / Android Chrome 的证书安装、完全信任、移除和 `.local`/mDNS 实际解析仍需双真实设备人工验证。建议步骤：运行独立监听 → 通过本机渠道取得并核对 CA 证书与指纹 → 手机安装并信任 → 打开邀请链接确认身份 → 提交带截图请求 → 切换网络/热点验证会话 → 移除证书后确认被拒绝。结果需与上述自动化记录分开保存。
-2. **真实双设备与跨设备 IP 变化未执行**：同 IP 多浏览器由自动化覆盖；真实局域网双设备、主机换 IP、自定义证书不匹配后的入口暂停需现场记录。
-3. **尚未接入正式工作台**：按验证约束，`server/index.ts` 的数据目录切换、`server/storage/backup.ts` 的还原校验与凭据作废、`server/storage/index.ts` 的单事务协作写入钩子均未修改；`migration.ts` / `review.ts` 已用现有模块验证了所需协议与可行性。进入首版时需把迁移保护/作废校验、备份协作完整性检查、组合提交钩子接入正式路径，并补对应回归测试。
-4. **协作者编辑器区间维护未接入正式富文本编辑器**：已验证服务端校验与纯函数编辑映射（含撤销重做、图片/中文输入法偏移用例）；首版需在现有 ProseMirror 编辑器接入来源区间与显式指令记录，并验证提示词优化器、草稿恢复、排队续改。
-5. **图片依赖评估**：`sharp@0.35.6` 安装在隔离目录，平台二进制拉取约 8.7 MB，`node_modules` 约 30 MB（含 wasm 回退）。本次验证了 EXIF 方向校正与元数据移除；首版需按目标平台核对打包体积、安装方式和各平台启动耗时。构造的动画 PNG 在进入头检测前即被 `sharp` 解码拒绝；已单独验证 APNG/WebP 动画头检测逻辑。
-6. **自动化测试辅助**：现有 `tests/support.ts` 仍只等待 `http://127.0.0.1:端口`。本次在隔离测试中自行启动 HTTPS 监听与证书；首版需给测试辅助增加局域网监听端口、HTTPS 测试证书和测试专用绑定入口参数。
-7. **其他待首版验证的边界**：迁移提示文案与旧目录手工清理 UI、备份敏感数据提示、存储管理的协作配额用量界面、证书到期提醒与轮换界面尚未实现；本次覆盖的是协议与后端约束。
+1. **Real phone first-time access not performed**: automation covers certificates, SAN, TLS trust failure, hostname and Cookie attributes, and the same API flow used by phones, but actual certificate installation, full trust, removal, and `.local`/mDNS resolution on iOS Safari / Android Chrome still require manual verification on two real devices. Suggested steps: run the independent listener → obtain and verify the CA certificate and fingerprint through local channels → install and trust on the phone → open the invitation link and confirm identity → submit a request with a screenshot → switch networks/hotspot to verify the session → remove the certificate and confirm rejection. Results must be stored separately from the automated records above.
+2. **Real two-device and cross-device IP changes not performed**: multiple browsers on the same IP are covered by automation; a real LAN two-device setup, host IP change, and entry-point pause after custom-certificate mismatch require on-site recording.
+3. **Not yet integrated into the formal workbench**: per verification constraints, the data-directory switch in `server/index.ts`, restore validation and credential invalidation in `server/storage/backup.ts`, and the single-transaction collaboration write hook in `server/storage/index.ts` were not modified; `migration.ts` / `review.ts` verified the required protocol and feasibility using existing modules. Before the first release, migration protection/invalidation checks, backup collaboration integrity checks, and the combined commit hook must be wired into the formal path, with corresponding regression tests added.
+4. **Collaborator editor range maintenance not integrated into the formal rich-text editor**: server-side validation and pure-function edit mapping (including undo/redo and image/Chinese input-method offset cases) have been verified; the first release needs to integrate source-range and explicit-instruction recording into the existing ProseMirror editor, and verify the prompt optimizer, draft recovery, and queued continuation.
+5. **Image dependency evaluation**: `sharp@0.35.6` is installed in an isolated directory; platform binary download is about 8.7 MB, and `node_modules` is about 30 MB (including the wasm fallback). This round verified EXIF orientation correction and metadata removal; the first release needs to check package size, installation method, and startup time on each target platform. Constructed animated PNGs are rejected by `sharp` decoding before reaching header detection; APNG/WebP animated header detection logic has been verified separately.
+6. **Automated test helpers**: existing `tests/support.ts` still waits only for `http://127.0.0.1:端口`. This round started the HTTPS listener and certificates itself in isolated tests; the first release needs to add LAN listener ports, HTTPS test certificates, and test-specific bind-entry parameters to the test helpers.
+7. **Other boundaries to verify for the first release**: migration notice copy and old-directory manual cleanup UI, backup sensitive-data notice, collaboration quota usage screen in storage management, and certificate expiry reminder and rotation screens are not yet implemented; this round covers protocol and backend constraints.

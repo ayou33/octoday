@@ -9,7 +9,7 @@ import type { Account, Resource } from '../shared/contracts.ts'
 const resource: Resource = { id: 'doc', projectId: 'p', name: '文档', category: '需求', kind: 'url',
   value: 'https://example.invalid/doc', accountId: 'account', fetch: true, prompt: '' }
 
-test('按原文行号归类，内容变更、项目和账户变化隔离缓存', () => {
+test('Classify by source line number; content, project, and account changes isolate cache', () => {
   const text = '# 奖励\r\n\r\n必须刷新余额\nGET /balance\n未开始状态\n验收条件\n待确认项'
   const items = resourceIndex(text)
   assert.deepEqual(items.map(row => row.kind), ['章节', '规则', '接口', '状态', '验收', '待确认'])
@@ -23,7 +23,7 @@ test('按原文行号归类，内容变更、项目和账户变化隔离缓存',
   assert.notEqual(indexedResource({}, resource, text), first)
 })
 
-test('网页缓存重新鉴权，304 复用已脱敏正文，换凭据、失效或禁止缓存时不复用', async t => {
+test('Web cache re-authenticates, 304 reuses redacted content, and does not reuse on credential change, expiry, or no-store', async t => {
   const account: Account = { id: 'account', name: '资料', type: 'header', header: 'X-Token', origin: 'https://example.invalid',
     credentialSource: 'saved', username: '', secretEnv: '', usage: '' }
   const owner = {}
@@ -56,7 +56,7 @@ test('网页缓存重新鉴权，304 复用已脱敏正文，换凭据、失效�
   assert.deepEqual(requests, [null, '"v1"', null, '"v1"', null, null])
 })
 
-test('验收草稿区分原文和建议，过滤已采纳内容，保留否定条件', () => {
+test('Acceptance drafts distinguish source text from suggestions, filter adopted content, and keep negations', () => {
   const items = reviewSuggestions('1. 支持抽奖\n2. 不得重复扣款。支持抽奖', { output: '余额及时刷新' }, [{ text: '支持抽奖' }])
   assert.deepEqual(items.filter(item => item.source === '原文').map(item => item.text), ['余额及时刷新', '不得重复扣款'])
   assert.ok(items.some(item => item.source === '建议' && item.text.includes('重复提交')))

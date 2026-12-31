@@ -57,7 +57,7 @@ function stop() {
 
 for (const watcher of watchers) {
   watcher.on('error', error => {
-    console.error(`开发服务监听失败 · ${error.message}`)
+    console.error(`Dev service watch failed · ${error.message}`)
     process.exitCode = 1
     stop()
   })

@@ -12,7 +12,7 @@ import { loadPreferences,savePreferences } from '../../server/preferences.ts'
 import { reviewedSnapshot } from './provenance.ts'
 import { taskNotificationPath } from '../../shared/task-notifications.ts'
 
-for(const committed of [false,true]) test('正式迁移中断恢复 '+(committed?'偏好已提交':'偏好未提交'),t=>{
+for(const committed of [false,true]) test('Formal migration interruption recovery '+(committed?'preferences committed':'preferences not committed'),t=>{
   const env=setupCollaboration()
   let opened:Store|undefined
   t.after(()=>{opened?.close();env.cleanup()})
@@ -54,7 +54,7 @@ for(const committed of [false,true]) test('正式迁移中断恢复 '+(committed
   }finally{other.close()}
 })
 
-test('清理预览必须重新核对，保留待处理附件和文字，限额重启后生效',async t=>{
+test('Cleanup preview must be revalidated; pending attachments and text are retained, and limits apply after restart',async t=>{
   const env=setupCollaboration()
   const owner=new CollaborationOwner(env.store)
   t.after(async()=>{await owner.dispose();env.cleanup()})
@@ -80,7 +80,7 @@ test('清理预览必须重新核对，保留待处理附件和文字，限额�
   assert.equal(new CollaborationService(env.store).defaults.guestQuotaBytes,5*1048576)
 })
 
-test('负责人显式技能按内容复核，协作者命令不展开，独立 URL 和多要素保存',async t=>{
+test('Owner explicit skills are revalidated by content; collaborator commands do not expand; independent URLs and multiple elements are saved',async t=>{
   const env=setupCollaboration()
   const owner=new CollaborationOwner(env.store)
   t.after(async()=>{await owner.dispose();env.cleanup()})
@@ -115,7 +115,7 @@ test('负责人显式技能按内容复核，协作者命令不展开，独立 U
   assert.deepEqual(owner.pending(),[])
 })
 
-test('模板阶段分开核对选中和追加，拒绝过期预览',async t=>{
+test('Template stages revalidate selection and append separately; stale previews are rejected',async t=>{
   const env=setupCollaboration()
   const owner=new CollaborationOwner(env.store)
   t.after(async()=>{await owner.dispose();env.cleanup()})

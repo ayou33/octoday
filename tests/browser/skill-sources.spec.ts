@@ -11,10 +11,11 @@ async function writeSkill(root: string, directory: string, name: string, content
   await writeFile(join(folder, 'SKILL.md'), content, 'utf8')
 }
 
-test('技能分组、目录管理与冲突提示', { timeout: 60_000 }, async t => {
+test('skill grouping, directory management, and conflict notices', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const manualRoot = join(h.dir, 'manual-skill-sources')
   const systemRoot = join(h.dir, 'system-skill-sources')
+  // Repeated Chinese description covers CJK truncation and the line-clamp limit.
   const longDescription = '很长的手动技能说明'.repeat(120)
   await writeSkill(manualRoot, '.', 'manual-check', `---\nname: manual-check\ntitle: 手动检查\ndescription: ${longDescription}\n---\nSECRET_MANUAL_BODY`)
   await writeSkill(manualRoot, '.', 'shared-name', '---\nname: shared-name\ntitle: 手动技能标题\ndescription: 与项目指令同名的技能\n---\n')
@@ -26,6 +27,7 @@ test('技能分组、目录管理与冲突提示', { timeout: 60_000 }, async t 
     scope: 'project', projectId: project.id, enabled: true,
   })
 
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
   const errors: string[] = []

@@ -41,7 +41,7 @@ function request(owner: CollaborationOwner, base: Omit<CollaborationHttpRequest,
   }
 }
 
-test('协作 HTTP 命名空间：重复注册被拒绝，释放幂等且释放后可重新注册', async () => {
+test('Collaboration HTTP namespace: duplicate registration is rejected, release is idempotent, and re-registration works after release', async () => {
   const namespace = registerCollaborationHttp()
   try {
     assert.throws(() => registerCollaborationHttp(), /重复注册/)
@@ -59,7 +59,7 @@ test('协作 HTTP 命名空间：重复注册被拒绝，释放幂等且释放�
   }
 })
 
-test('协作 GET 路由：快照/候选/存储/来源/待处理/状态/图片只读已提交附件，未知路径回落', async t => {
+test('Collaboration GET routes: snapshot/candidates/storage/sources/pending/status/image serve committed attachments read-only; unknown paths fall back', async t => {
   const env = setupCollaboration()
   const owner = new CollaborationOwner(env.store)
   const namespace = registerCollaborationHttp()
@@ -111,7 +111,7 @@ test('协作 GET 路由：快照/候选/存储/来源/待处理/状态/图片只
   assert.equal(unknown.body, undefined)
 })
 
-test('协作 POST 路由：按动作读取正文并限制进度正文上限，错误由调用方映射', async t => {
+test('Collaboration POST routes: read body by action and cap progress body size; callers map errors', async t => {
   const env = setupCollaboration()
   const owner = new CollaborationOwner(env.store)
   const namespace = registerCollaborationHttp()
@@ -153,7 +153,7 @@ test('协作 POST 路由：按动作读取正文并限制进度正文上限，�
   assert.equal(unknown.state().body, undefined)
 })
 
-test('服务入口保留协作路由矩阵、错误体型与正文上限，未知 GET 回落标准 API', { timeout: 60_000 }, async t => {
+test('The server entry keeps the collaboration route matrix, error shapes, and body limits; unknown GET falls back to standard API', { timeout: 60_000 }, async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })

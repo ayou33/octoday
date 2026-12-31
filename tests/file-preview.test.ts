@@ -13,7 +13,7 @@ import { Store } from '../server/storage/index.ts'
 import type { Attempt, Run } from '../shared/contracts.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
 
-test('文本预览保留独立改动与行号，省略远处未修改文本', () => {
+test('Text previews keep independent changes and line numbers and omit distant unchanged text', () => {
   const middle = Array.from({ length: 12 }, (_, index) => `context ${index}\n`).join('')
   const preview = fileChangePreview(`first\n${middle}last\n`, `first changed\n${middle}inserted\nlast\n`)
   assert.deepEqual(preview.lines.filter(line => line.kind !== 'context'), [
@@ -31,7 +31,7 @@ test('文本预览保留独立改动与行号，省略远处未修改文本', ()
   assert.equal(previewText('large.txt', Buffer.alloc(32 * 1024 + 1, 65)), undefined)
 })
 
-test('预览按任务阶段和尝试读取，旧记录和重新核对后的空预览返回 null', async t => {
+test('Previews read by task stage and attempt; stale records and empty previews after recheck return null', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const date = '2026-12-03T00:00:00.000Z'
@@ -78,7 +78,7 @@ test('预览按任务阶段和尝试读取，旧记录和重新核对后的空�
   assert.ok(store.history(run.id, 0).every(event => !JSON.stringify(event.data).includes('before')))
 })
 
-test('大工作区也保存新增、修改和删除的预览，后续磁盘写入不影响记录', async t => {
+test('Large workspaces also save previews for adds, edits, and deletes; later disk writes do not affect the record', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'front-day-preview-'))
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')

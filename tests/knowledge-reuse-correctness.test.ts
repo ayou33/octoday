@@ -10,15 +10,16 @@ import { createFactDraft, deleteExperience, listProjectExperiences, matchingExpe
 import { preparePrompts } from '../server/run/workflow-context.ts'
 import { harness } from './support.ts'
 
+// Chinese fixture text stays in Chinese to cover CJK prompts, matching, and localized errors.
 async function setup(t: test.TestContext) {
   const h = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://127.0.0.1:4317')
   t.after(async () => { await workflow.close(); store.close(); await h.cleanup() })
   const engine = store.saveConfig('engines', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
-  const project = store.saveConfig('projects', { name: '正确性项目', directory: h.project, description: '', testCommand: null })
-  const iteration = store.saveIteration({ projectId: project.id, name: '退款迭代', description: '' })
-  const otherIteration = store.saveIteration({ projectId: project.id, name: '登录迭代', description: '' })
+  const project = store.saveConfig('projects', { name: 'Correctness project', directory: h.project, description: '', testCommand: null })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'Refund iteration', description: '' })
+  const otherIteration = store.saveIteration({ projectId: project.id, name: 'Login iteration', description: '' })
   async function task(goal: string, options: { supplement?: string; supplements?: string[]; iterationId?: string; parentId?: string; collaboration?: boolean } = {}) {
     const run = await workflow.dispatch({ requestId: randomUUID(), projectId: project.id,
       iterationId: options.iterationId ?? iteration.id, engineId: engine.id, brief: '', goal, start: false,
@@ -42,7 +43,7 @@ function errorCode(code: string) {
   return (error: unknown) => (error as { errorCode?: string }).errorCode === code
 }
 
-test('K19.1 跨迭代限定规则不会静默适用于其他迭代，迁移需明确确认', async t => {
+test('K19.1 iteration-scoped rules do not silently apply to other iterations, and migration requires explicit confirmation', async t => {
   const f = await setup(t)
   const rule = '本迭代退款流程先走人工复核'
   const a1 = await f.task('核对退款流程', { supplement: rule, iterationId: f.iteration.id })
@@ -87,7 +88,7 @@ test('K19.1 跨迭代限定规则不会静默适用于其他迭代，迁移需�
     'after saving in original scope the cross-iteration suggestion is resolved')
 })
 
-test('K19.1 跨迭代明确复制和明确扩大范围分别生效，业务事实保持待确认', async t => {
+test('K19.1 explicit cross-iteration copy and explicit scope widening each take effect independently, while business facts stay pending', async t => {
   const f = await setup(t)
   const rule = '本迭代退款流程先走人工复核'
   await f.task('核对退款流程', { supplement: rule })
@@ -135,7 +136,7 @@ test('K19.1 跨迭代明确复制和明确扩大范围分别生效，业务事�
   assert.ok(matchingExperiences(f.store, otherIterationRun).some(item => item.id === wide.entry?.id))
 })
 
-test('K19.2 旧窗口建议不能覆盖已有知识更新，服务端返回结构化冲突并支持重新确认', async t => {
+test('K19.2 a stale-window suggestion cannot overwrite an existing knowledge update; the server returns a structured conflict and allows reconfirmation', async t => {
   const f = await setup(t)
   const base = '退款以支付成功时间起算'
   const remembered = remember(f.store, { origin: { kind: 'project', projectId: f.project.id }, knowledge: 'preference', text: base })
@@ -184,7 +185,7 @@ test('K19.2 旧窗口建议不能覆盖已有知识更新，服务端返回结�
   })), errorCode('knowledge_version_conflict'))
 })
 
-test('K19.2 目标被停用删除、迭代归档及恢复时不会静默覆盖或复活', async t => {
+test('K19.2 disabling or deleting the target, or archiving and restoring iterations, never silently overwrites or revives it', async t => {
   const f = await setup(t)
   const base = '退款以支付成功时间起算'
   const remembered = remember(f.store, { origin: { kind: 'project', projectId: f.project.id }, knowledge: 'preference', text: base })
@@ -238,7 +239,7 @@ test('K19.2 目标被停用删除、迭代归档及恢复时不会静默覆盖�
   assert.equal(restored.fingerprint, scoped.fingerprint)
 })
 
-test('K19.3 忽略与仅本次语义分开、真实证据变化前不重复提醒、来源索引准确且续改不重复计数', async t => {
+test('K19.3 ignore and only-once semantics are distinct, no repeat reminder before real evidence changes, source indexes are accurate, and continuations are not double-counted', async t => {
   const f = await setup(t)
   const text = '退款前先核对支付流水'
   const initialA = await f.task('核对退款流程', { supplement: text })
@@ -285,7 +286,7 @@ test('K19.3 忽略与仅本次语义分开、真实证据变化前不重复提�
   void initialA
 })
 
-test('K19.3 命中已有有效知识后不再给出保存建议，停用或内容变化有明确生命周期', async t => {
+test('K19.3 matching existing active knowledge suppresses save suggestions, and disabling or content changes have a clear lifecycle', async t => {
   const f = await setup(t)
   const text = '退款前先核对支付流水'
   const a = await f.task('核对退款流程', { supplement: text })
@@ -322,7 +323,7 @@ test('K19.3 命中已有有效知识后不再给出保存建议，停用或内�
   }), /已处理/)
 })
 
-test('K19.3 已归档迭代中的知识不继续作为有效建议，也不影响其他迭代新建议', async t => {
+test('K19.3 knowledge in an archived iteration is no longer suggested and does not affect new suggestions in other iterations', async t => {
   const f = await setup(t)
   const text = '本迭代退款对账先核对流水'
   const saved = applyKnowledgeSuggestion(f.store, { action: 'ignore',
@@ -341,7 +342,7 @@ test('K19.3 已归档迭代中的知识不继续作为有效建议，也不影�
   void run
 })
 
-test('K19 不兼容更新保留原项目偏好，迭代事实另存为待确认知识且仅确认后在正确范围生效', async t => {
+test('K19 incompatible updates keep the original project preference; iteration facts are saved separately as pending knowledge and only take effect in the right scope after confirmation', async t => {
   const f = await setup(t)
   const base = '退款以支付成功时间起算'
   const remembered = remember(f.store, { origin: { kind: 'project', projectId: f.project.id }, knowledge: 'preference', text: base })
@@ -418,7 +419,7 @@ test('K19 不兼容更新保留原项目偏好，迭代事实另存为待确认�
   assert.doesNotMatch(promptB, /14 天/, 'confirmed iteration fact is not reused in other iterations')
 })
 
-test('K19 迭代规则不能更新另一迭代的规则，项目偏好也不能吸收项目级业务事实', async t => {
+test('K19 an iteration rule cannot update another iteration\'s rule, and a project preference cannot absorb a project-level business fact', async t => {
   const f = await setup(t)
   const ruleB = '本迭代登录流程先走人工复核'
   const savedB = saveKnowledgeSuggestion(f.store, { projectId: f.project.id, scope: 'iteration',
@@ -501,7 +502,7 @@ test('K19 迭代规则不能更新另一迭代的规则，项目偏好也不能�
     'pending project fact is not automatically reused before confirmation')
 })
 
-test('K19 同范围同类型的迭代知识可直接更新', async t => {
+test('K19 iteration knowledge of the same scope and type can be updated directly', async t => {
   const f = await setup(t)
   const original = '本迭代退款流程先走人工复核'
   const saved = saveKnowledgeSuggestion(f.store, { projectId: f.project.id, scope: 'iteration',

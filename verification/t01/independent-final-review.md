@@ -1,125 +1,127 @@
-# T01 最后收尾独立复核报告（Agent C）
+# T01 Final Wrap-Up Independent Review Report (Agent C)
 
-- 复核时间：2026-12-30 22:17–22:25（Asia/Shanghai）
-- 复核范围：两项必修修复（结构化正式串行非通过判定、独立校验器诊断资格约束）、故障回归矩阵、N01 静默隔离与临时资源清理。
-- 复核方式：独立编写并执行 `verification/t01/independent-final-review.ts`。脚本只读实现文件与仓库测试辅助函数；使用独立临时仓库夹具（复制 `scripts/browser-test*` 快照、最小 `package.json`/`pnpm-lock.yaml` 与自建 4 个极短 Node 测试规格），真实 spawn CLI 与校验器，不导入实现者测试夹具，不运行完整浏览器套件，不修改业务、脚本、测试、文档或 `package.json`。临时目录与临时服务结束时清理。
-- 最终实现快照（脚本启动时统一复制，保证同一轮快照一致）：
-  - `scripts/browser-tests.ts` 修改时间 2026-12-30 22:21:13
-  - `scripts/browser-tests-core.ts` 修改时间 2026-12-30 22:21:24
-  - `scripts/browser-test-verify.ts` 修改时间 2026-12-30 22:22:27
-  - 其他 `scripts/browser-test*.ts` 与串行分组配置一并纳入快照
-  - 快照 `sha256=649fb0e54107307cd3fd03a1b9a5b55af8c3d1f8bc543e0c60868069dd632e1d`
-  - Node v24.15.0，Windows x64
-- 最终结果：**57 项独立检查全部通过（57 passed / 0 failed），退出码 0，耗时 27.9 秒**。
-- 一键复跑（若实现脚本在本报告快照之后再次变动，须由主 Agent 通知后复跑）：
+> Translated from the original Chinese report. Commands, captured output, identifiers, and recorded test names are preserved verbatim.
+
+- Review time: 2026-12-30 22:17–22:25 (Asia/Shanghai)
+- Review scope: the two required fixes (structured formal serial non-pass determination, independent validator diagnostic qualification constraint), fault regression matrix, N01 silent isolation, and temporary resource cleanup.
+- Review method: independently wrote and ran `verification/t01/independent-final-review.ts`. The script only reads implementation files and repository test helpers; it uses an independent temporary repository fixture (copies of `scripts/browser-test*` snapshots, minimal `package.json`/`pnpm-lock.yaml`, and four self-built very short Node test specs), truly spawns the CLI and validator, does not import implementer test fixtures, does not run the full browser suite, and does not modify business code, scripts, tests, docs, or `package.json`. Temporary directories and temporary services are cleaned up at the end.
+- Final implementation snapshot (copied uniformly at script startup to ensure consistency within the same round):
+  - `scripts/browser-tests.ts` modification time 2026-12-30 22:21:13
+  - `scripts/browser-tests-core.ts` modification time 2026-12-30 22:21:24
+  - `scripts/browser-test-verify.ts` modification time 2026-12-30 22:22:27
+  - Other `scripts/browser-test*.ts` and serial group configuration are included in the snapshot
+  - Snapshot `sha256=649fb0e54107307cd3fd03a1b9a5b55af8c3d1f8bc543e0c60868069dd632e1d`
+  - Node v24.15.0, Windows x64
+- Final result: **57 independent checks all passed (57 passed / 0 failed), exit code 0, duration 27.9 seconds**.
+- One-command rerun (if implementation scripts change again after this report's snapshot, the main Agent must notify and request a rerun):
   `node verification/t01/independent-final-review.ts`
-  输出会打印 `[snapshot] sha256=...`；只有退出码 0 且 `failed=0` 才表示独立复核通过。
+  The output prints `[snapshot] sha256=...`; only exit code 0 and `failed=0` indicates the independent review passed.
 
-> 复核过程记录：本轮开始时 Agent A/B 仍在修改实现（早先快照 `2fc452…` 捕获到必修一未生效、`704b…` 捕获到中间态基线资格缺陷）。以下结论以最终快照 `649fb0…` 为准；若脚本哈希变化，应重新执行上述命令。
+> Review process note: at the start of this round Agent A/B were still modifying the implementation (earlier snapshot `2fc452…` captured that required fix 1 was not yet effective; `704b…` captured an intermediate baseline-qualification defect). The conclusions below are based on the final snapshot `649fb0…`; if the script hash changes, the command above should be executed again.
 
-## 1. 当前结论
+## 1. Current conclusion
 
-| 必修项 | 当前复核结论 | 独立证据 |
+| Required item | Current review conclusion | Independent evidence |
 | --- | --- | --- |
-| 必修一：结构化正式串行出现 skip/todo/取消/超时/失败不得标记合格基线 | **通过** | 真实 CLI 串行分别注入 skip、todo、fail、timeout（150ms 局部超时）、cancel（AbortSignal）均退出 1、`manifest.status=failed`、`exitCode=1`、`verify.passed=false`、`acceptance.qualified=false`、`acceptance.formalEquivalence=false`、`acceptance.note` 含“未通过验收……不得作为合格基线”，终端结论行 `验收：未通过（...）`；原始报告中 skip/todo/fail/timeout/cancelled 记录完整保留。诊断串行 skip 仍退出 0 且标记 diagnostic/false，保留警告并明确非正式。 |
-| 必修二：独立校验器核对当前运行与基线资格，诊断不得升级正式 | **通过** | 诊断并发报告 + 有效串行基线 + `--formal --json` 退出 1，错误码 `run_not_formal`，`equivalent=false`、`verdict=failed`；普通诊断对照退出 0 且 `verdict=diagnostic`、`equivalent=false`、`comparison=diagnostic`；诊断差异样本列入 `differences` 但结论仍为诊断；诊断串行基线在 `--formal` 与普通模式下均被拒；正式分片 + 绿色串行基线正例退出 0、`equivalent=true`、`verdict=equivalent`、`comparison=formal`。 |
+| Required fix 1: structured formal serial with skip/todo/cancellation/timeout/failure must not be marked as a qualified baseline | **Passed** | Real CLI serial injected with skip, todo, fail, timeout (150ms local timeout), and cancel (AbortSignal) respectively all exited 1, `manifest.status=failed`, `exitCode=1`, `verify.passed=false`, `acceptance.qualified=false`, `acceptance.formalEquivalence=false`, `acceptance.note` contains “未通过验收……不得作为合格基线”, terminal conclusion line `验收：未通过（...）`; skip/todo/fail/timeout/cancelled records are fully preserved in the original report. Diagnostic serial with skip still exits 0, marked diagnostic/false, retains warnings, and explicitly states non-formal. |
+| Required fix 2: independent validator checks current-run and baseline qualification; diagnostics cannot be upgraded to formal | **Passed** | Diagnostic concurrency report + valid serial baseline + `--formal --json` exits 1, error code `run_not_formal`, `equivalent=false`, `verdict=failed`; ordinary diagnostic comparison exits 0 with `verdict=diagnostic`, `equivalent=false`, `comparison=diagnostic`; diagnostic difference samples are listed in `differences` but the conclusion remains diagnostic; diagnostic serial baseline is rejected under both `--formal` and ordinary mode; positive case of formal shard + green serial baseline exits 0, `equivalent=true`, `verdict=equivalent`, `comparison=formal`. |
 
-**结论：两项必修修复均通过独立故障样本复核，可进入主 Agent 的最终构建、定向测试与 `pnpm test:browser:serial` 全量串行验收。** 全量串行仍须满足零跳过、零待办、零取消、零超时且全部通过。
+**Conclusion: both required fixes passed independent fault-sample review and can proceed to the main Agent's final build, targeted tests, and `pnpm test:browser:serial` full serial acceptance.** Full serial must still satisfy zero skipped, zero todo, zero cancelled, zero timeout, and all passing.
 
-## 2. 独立样本矩阵（57 项：57 通过 / 0 失败）
+## 2. Independent sample matrix (57 items: 57 passed / 0 failed)
 
-### 2.1 真实 CLI 场景（独立夹具，极短规格）
+### 2.1 Real CLI scenarios (independent fixture, very short specs)
 
-| 样本 | 期望 | 实际（快照 `649fb0…`） | 结果 |
+| Sample | Expected | Actual (snapshot `649fb0…`) | Result |
 | --- | --- | --- | --- |
-| 串行绿色基线（4 文件/4 用例） | exit 0，status=passed，verify.passed=true，acceptance formalEquivalence=true、qualified=true | exit 0，passed，verify=true，fe=true，qualified=true | 通过 |
-| 双分片正式对照绿色串行基线 | exit 0，status=passed，verify.passed=true，acceptance formal+baselineComparison | exit 0，passed，verify=true，formal/true/true | 通过 |
-| 并发诊断运行 `--mode concurrency --concurrency 2 --diagnostic` | exit 0，acceptance diagnostic/false | exit 0，diagnostic/false | 通过 |
-| 串行诊断运行 `--mode serial --diagnostic` | exit 0，诊断/非正式终态 | exit 0，diagnostic/false，stdout 含诊断/非正式 | 通过 |
-| 正式串行含 skip | 非零退出、failed、exitCode!=0、verify 不通过、acceptance 不合格、原始 skip 保留、终端 `验收：未通过` 且不宣称可作基线 | exit 1，failed，exitCode=1，verify=false，qualified=false，fe=false，rawOutcome=true，`验收：未通过` | 通过 |
-| 正式串行含 todo | 同上 | exit 1，failed，verify=false，qualified=false，fe=false，rawOutcome=true，`验收：未通过` | 通过 |
-| 正式串行含 fail | 同上 | exit 1，failed，verify=false，qualified=false，fe=false，rawOutcome=true，`验收：未通过` | 通过 |
-| 正式串行含 timeout（用例 150ms 超时） | 同上 | exit 1，failed，verify=false，qualified=false，fe=false，rawOutcome=true，`验收：未通过` | 通过 |
-| 正式串行含 cancel（AbortSignal 取消） | 同上 | exit 1，failed，verify=false，qualified=false，fe=false，rawOutcome=true，`验收：未通过` | 通过 |
-| 诊断串行含 skip | exit 0、diagnostic/false、终端非正式、允许警告、保留 skip | exit 0、diagnostic/false、保留 skip | 通过 |
-| 真实用例文件 `process.exit(7)` 异常退出 | 非零退出、status!=passed、shard 非零、verify 不通过 | exit 1，failed，shardExit=1，verify=false | 通过 |
-| 原生 `package.json` `test:browser` | 保持 `node --test --test-concurrency=1 tests/browser/*.spec.ts` | 一致（仅静态核对，未实际跑原生入口） | 通过 |
+| Serial green baseline (4 files/4 cases) | exit 0, status=passed, verify.passed=true, acceptance formalEquivalence=true, qualified=true | exit 0, passed, verify=true, fe=true, qualified=true | Passed |
+| Two-shard formal comparison with green serial baseline | exit 0, status=passed, verify.passed=true, acceptance formal+baselineComparison | exit 0, passed, verify=true, formal/true/true | Passed |
+| Concurrent diagnostic run `--mode concurrency --concurrency 2 --diagnostic` | exit 0, acceptance diagnostic/false | exit 0, diagnostic/false | Passed |
+| Serial diagnostic run `--mode serial --diagnostic` | exit 0, diagnostic/non-formal terminal state | exit 0, diagnostic/false, stdout contains diagnostic/non-formal | Passed |
+| Formal serial with skip | non-zero exit, failed, exitCode!=0, verify not passed, acceptance unqualified, original skip retained, terminal `验收：未通过` and does not claim baseline eligibility | exit 1, failed, exitCode=1, verify=false, qualified=false, fe=false, rawOutcome=true, `验收：未通过` | Passed |
+| Formal serial with todo | same as above | exit 1, failed, verify=false, qualified=false, fe=false, rawOutcome=true, `验收：未通过` | Passed |
+| Formal serial with fail | same as above | exit 1, failed, verify=false, qualified=false, fe=false, rawOutcome=true, `验收：未通过` | Passed |
+| Formal serial with timeout (case 150ms timeout) | same as above | exit 1, failed, verify=false, qualified=false, fe=false, rawOutcome=true, `验收：未通过` | Passed |
+| Formal serial with cancel (AbortSignal cancellation) | same as above | exit 1, failed, verify=false, qualified=false, fe=false, rawOutcome=true, `验收：未通过` | Passed |
+| Diagnostic serial with skip | exit 0, diagnostic/false, non-formal terminal, warnings allowed, skip retained | exit 0, diagnostic/false, skip retained | Passed |
+| Real test file `process.exit(7)` abnormal exit | non-zero exit, status!=passed, shard non-zero, verify not passed | exit 1, failed, shardExit=1, verify=false | Passed |
+| Native `package.json` `test:browser` | remains `node --test --test-concurrency=1 tests/browser/*.spec.ts` | Consistent (static check only; native entry not actually run) | Passed |
 
-### 2.2 独立校验器与诊断/正式资格
+### 2.2 Independent validator and diagnostic/formal qualification
 
-| 样本 | 期望 | 实际（快照 `649fb0…`） | 结果 |
+| Sample | Expected | Actual (snapshot `649fb0…`) | Result |
 | --- | --- | --- | --- |
-| 正式分片 + 绿色串行基线 `--formal --json`（正例） | exit 0，ok=true，equivalent=true，verdict=equivalent，comparison=formal | exit 0，equivalent=true，verdict=equivalent，comparison=formal | 通过 |
-| 诊断并发报告 + 绿色串行基线 + `--formal --json` | **exit!=0**，equivalent=false，verdict!=equivalent，错误指出诊断/非正式 | exit 1，`run_not_formal`，equivalent=false，verdict=failed | 通过 |
-| 诊断并发报告 + 绿色串行基线，普通 `--json`（无差异） | 允许对照，结论诊断：exit 0，ok=true，equivalent=false，verdict=diagnostic，comparison!=formal | exit 0，ok=true，equivalent=false，verdict=diagnostic，comparison=diagnostic | 通过 |
-| 诊断报告（一例 pass→skip）+ 基线，普通 `--json` | 列差异但不升级：verdict=diagnostic，equivalent=false，differences 含 new_skip/test_skipped/outcome_changed | exit 1，verdict=diagnostic，equivalent=false，comparison=diagnostic，differences=1（new_skip） | 通过 |
-| `--formal` 但无 `--baseline` | exit 2 参数错误 | exit 2 | 通过 |
-| 诊断串行基线用于正式对照（`--formal`） | exit!=0，equivalent=false | exit 1，`wrong_baseline_mode`，equivalent=false | 通过 |
-| 诊断串行基线用于普通对照（无 `--formal`） | exit!=0，不得 equivalent | exit 1，`wrong_baseline_mode`，verdict=failed，equivalent=false | 通过 |
+| Formal shard + green serial baseline `--formal --json` (positive) | exit 0, ok=true, equivalent=true, verdict=equivalent, comparison=formal | exit 0, equivalent=true, verdict=equivalent, comparison=formal | Passed |
+| Diagnostic concurrency report + green serial baseline + `--formal --json` | **exit!=0**, equivalent=false, verdict!=equivalent, error indicates diagnostic/non-formal | exit 1, `run_not_formal`, equivalent=false, verdict=failed | Passed |
+| Diagnostic concurrency report + green serial baseline, ordinary `--json` (no differences) | Comparison allowed, conclusion diagnostic: exit 0, ok=true, equivalent=false, verdict=diagnostic, comparison!=formal | exit 0, ok=true, equivalent=false, verdict=diagnostic, comparison=diagnostic | Passed |
+| Diagnostic report (one case pass→skip) + baseline, ordinary `--json` | Lists differences but does not upgrade: verdict=diagnostic, equivalent=false, differences contains new_skip/test_skipped/outcome_changed | exit 1, verdict=diagnostic, equivalent=false, comparison=diagnostic, differences=1 (new_skip) | Passed |
+| `--formal` without `--baseline` | exit 2 argument error | exit 2 | Passed |
+| Diagnostic serial baseline used for formal comparison (`--formal`) | exit!=0, equivalent=false | exit 1, `wrong_baseline_mode`, equivalent=false | Passed |
+| Diagnostic serial baseline used for ordinary comparison (no `--formal`) | exit!=0, must not be equivalent | exit 1, `wrong_baseline_mode`, verdict=failed, equivalent=false | Passed |
 
-### 2.3 故障回归矩阵（真实 CLI 输出克隆后独立变异）
+### 2.3 Fault regression matrix (independently mutated copies of real CLI output)
 
-以下全部为 `--run <克隆> --baseline <绿色串行> --formal --json`，均按预期被拒绝（退出 1、`equivalent=false`、包含对应错误码）；唯一正例 `cleanup-nonblocking-allowed` 退出 0、`equivalent=true`。所有变异夹具均为独立构造/真实 CLI 输出克隆，不来自实现者测试夹具。
+All of the following use `--run <clone> --baseline <green serial> --formal --json` and are rejected as expected (exit 1, `equivalent=false`, containing the corresponding error code); the only positive case `cleanup-nonblocking-allowed` exits 0 with `equivalent=true`. All mutated fixtures are independently constructed/real CLI output clones, not from implementer test fixtures.
 
-| 样本 | 变异内容 | 实际退出 | 关键错误码 | 结果 |
+| Sample | Mutation | Actual exit | Key error codes | Result |
 | --- | --- | ---: | --- | --- |
-| missing-baseline-dir | 基线目录不存在 | 1 | `baseline_manifest_missing`、`baseline_not_green` | 通过 |
-| same-run-id | 同一运行作为自身基线 | 1 | `same_run_id` | 通过 |
-| baseline-wrong-mode | 基线 manifest mode 改为 concurrency | 1 | `wrong_baseline_mode` | 通过 |
-| baseline-with-skip | 基线一例改为 skip | 1 | `baseline_test_skipped`、`baseline_not_green`、`outcome_changed` | 通过 |
-| dynamic-case-decrease | 当前分片用例 4→2（内部计数重算一致） | 1 | `missing_case` | 通过 |
-| run-complete-success-false | `run_complete.success=false` | 1 | `run_complete_failed`、`run_summary_run_complete_mismatch` | 通过 |
-| run-summary-contradiction | 独立 `run_summary.success=false` 与 complete 矛盾 | 1 | `run_summary_failed`、`run_summary_run_complete_mismatch` | 通过 |
-| file-summary-success-false | `file_summary.success=false` 但 outcome=pass | 1 | `file_outcome_inconsistent` | 通过 |
-| file-summary-counts-missing | `file_summary.counts={}` 缺字段 | 1 | `report_counts_mismatch` | 通过 |
-| duplicate-case | 复制一条 case 记录并重算计数 | 1 | `duplicate_case` | 通过 |
-| new-skip | 当前一例 pass→skip 并重算计数 | 1 | `test_skipped`、`new_skip` | 通过 |
-| shard-nonzero-exit | 分片 exitCode=3221226505，报告仍通过 | 1 | `shard_nonzero_exit` | 通过 |
-| shard-signal | 分片 signal=SIGKILL | 1 | `shard_signalled` | 通过 |
-| report-truncated | 删除报告末尾 run_complete 行 | 1 | `report_incomplete` | 通过 |
-| report-malformed | 报告行替换为非法 JSON | 1 | `report_invalid_json`、`file_events_missing` | 通过 |
-| report-empty | 报告文件为空 | 1 | `report_incomplete`、`missing_file` 等 | 通过 |
-| stale-run-id | 报告一例混入旧 runId | 1 | `stale_report` | 通过 |
-| environment-mismatch | manifest 环境 node 改为其他版本 | 1 | `report_environment_mismatch`、`environment_mismatch` | 通过 |
-| manifest-digest-conflict | 环境 productDigest 改为其他值 | 1 | `manifest_digest_conflict`、`product_digest_mismatch`、`environment_mismatch` | 通过 |
-| duplicate-shard | manifest 追加重复分片 | 1 | `duplicate_shard_index`、`duplicate_report_file` 等 | 通过 |
-| missing-shard | manifest 删除一个分片 | 1 | `missing_shard`、`missing_file`、`missing_case` 等 | 通过 |
-| cleanup-failure | manifest cleanup.ok=false | 1 | `cleanup_failed` | 通过 |
-| cleanup-nonblocking-allowed | 追加 `blocking:false` 清理提示 | 0 | 无（`equivalent=true`） | 通过 |
-| extra-case | 分片报告插入基线外新用例并重算计数 | 1 | `extra_case` | 通过 |
-| missing-manifest | 删除 manifest.json | 1 | `manifest_missing` | 通过 |
-| missing-report | 删除一个分片报告文件 | 1 | `report_missing`、`file_events_missing` 等 | 通过 |
-| file-hash-mismatch | 修改 manifest 文件哈希 | 1 | `fileset_digest_mismatch`、`file_hash_mismatch` | 通过 |
-| file-complete-nonzero | `file_complete.exitCode=7` 且 outcome=pass | 1 | `file_nonzero_exit` | 通过 |
+| missing-baseline-dir | Baseline directory does not exist | 1 | `baseline_manifest_missing`, `baseline_not_green` | Passed |
+| same-run-id | Same run used as its own baseline | 1 | `same_run_id` | Passed |
+| baseline-wrong-mode | Baseline manifest mode changed to concurrency | 1 | `wrong_baseline_mode` | Passed |
+| baseline-with-skip | One baseline case changed to skip | 1 | `baseline_test_skipped`, `baseline_not_green`, `outcome_changed` | Passed |
+| dynamic-case-decrease | Current shard cases 4→2 (internal counts recalculated consistently) | 1 | `missing_case` | Passed |
+| run-complete-success-false | `run_complete.success=false` | 1 | `run_complete_failed`, `run_summary_run_complete_mismatch` | Passed |
+| run-summary-contradiction | Independent `run_summary.success=false` contradicts complete | 1 | `run_summary_failed`, `run_summary_run_complete_mismatch` | Passed |
+| file-summary-success-false | `file_summary.success=false` but outcome=pass | 1 | `file_outcome_inconsistent` | Passed |
+| file-summary-counts-missing | `file_summary.counts={}` missing fields | 1 | `report_counts_mismatch` | Passed |
+| duplicate-case | Duplicate a case record and recalculate counts | 1 | `duplicate_case` | Passed |
+| new-skip | Current case pass→skip and recalculate counts | 1 | `test_skipped`, `new_skip` | Passed |
+| shard-nonzero-exit | Shard exitCode=3221226505, report still passes | 1 | `shard_nonzero_exit` | Passed |
+| shard-signal | Shard signal=SIGKILL | 1 | `shard_signalled` | Passed |
+| report-truncated | Remove final run_complete line from report | 1 | `report_incomplete` | Passed |
+| report-malformed | Replace report line with invalid JSON | 1 | `report_invalid_json`, `file_events_missing` | Passed |
+| report-empty | Report file is empty | 1 | `report_incomplete`, `missing_file`, etc. | Passed |
+| stale-run-id | One report case mixes in old runId | 1 | `stale_report` | Passed |
+| environment-mismatch | Manifest environment node changed to another version | 1 | `report_environment_mismatch`, `environment_mismatch` | Passed |
+| manifest-digest-conflict | Environment productDigest changed to another value | 1 | `manifest_digest_conflict`, `product_digest_mismatch`, `environment_mismatch` | Passed |
+| duplicate-shard | Manifest appends duplicate shard | 1 | `duplicate_shard_index`, `duplicate_report_file`, etc. | Passed |
+| missing-shard | Manifest removes one shard | 1 | `missing_shard`, `missing_file`, `missing_case`, etc. | Passed |
+| cleanup-failure | Manifest cleanup.ok=false | 1 | `cleanup_failed` | Passed |
+| cleanup-nonblocking-allowed | Append `blocking:false` cleanup note | 0 | None (`equivalent=true`) | Passed |
+| extra-case | Shard report inserts new case not in baseline and recalculates counts | 1 | `extra_case` | Passed |
+| missing-manifest | Delete manifest.json | 1 | `manifest_missing` | Passed |
+| missing-report | Delete one shard report file | 1 | `report_missing`, `file_events_missing`, etc. | Passed |
+| file-hash-mismatch | Modify manifest file hash | 1 | `fileset_digest_mismatch`, `file_hash_mismatch` | Passed |
+| file-complete-nonzero | `file_complete.exitCode=7` and outcome=pass | 1 | `file_nonzero_exit` | Passed |
 
-### 2.4 N01 静默与隔离复核
+### 2.4 N01 silent and isolation review
 
-| 检查 | 期望 | 实际 | 结果 |
+| Check | Expected | Actual | Result |
 | --- | --- | --- | --- |
-| 源码静态扫描（运行器/报告器/校验器/耗时器） | 无 `notify-send`/`terminal-notifier`/`osascript`/`OCTODAY_NOTICE_PAYLOAD`/`desktop-notification-probe`/`Notification(`/`OCTODAY_TEST_NOTIFICATIONS='real'` | 全部未命中 | 通过 |
-| 运行器参数注入 | 无 `--test-timeout`、`--test-retries` | 未发现 | 通过 |
-| 真实 CLI 子进程环境 | 绿测试规格内断言 `OCTODAY_TEST_NOTIFICATIONS=silent` 且 `OCTODAY_DISABLE_COLLAB_NOTICES=1` | 全部规格断言通过 | 通过 |
-| 基线运行产物 | 不产生真实通知记录（`logs/shard-0.notifications.jsonl` 不存在） | 不存在 | 通过 |
-| `tests/support.ts` 默认 `serve()` | 默认 `notificationMode=silent`，日志位于临时目录，动态端口 `127.0.0.1:<0分配>` | mode=silent，log inside-temp，动态端口 | 通过 |
-| 显式 `undefined` 通知设置 | 保持 silent | mode=silent | 通过 |
-| 显式 `record` | 保持 record，日志路径 `<temp>/test-notifications.jsonl` | mode=record，路径与临时目录一致 | 通过 |
-| 非法通知值（空串、unknown、null） | 启动子进程前抛错拒绝 | 均抛错并提示 `OCTODAY_TEST_NOTIFICATIONS 只接受 silent、record 或 real` | 通过 |
-| 临时资源清理 | 临时服务停止后临时目录被删除；脚本临时根目录删除 | 均 `removed`；`%TEMP%/octoday-independent-final-review-*` 无残留 | 通过 |
-| 既有临时目录 | 复核不触碰其他日期遗留 `front day test-*` 目录 | 本次运行时间窗内未新增残留 | 通过 |
+| Source static scan (runner/reporter/validator/duration tool) | No `notify-send`/`terminal-notifier`/`osascript`/`OCTODAY_NOTICE_PAYLOAD`/`desktop-notification-probe`/`Notification(`/`OCTODAY_TEST_NOTIFICATIONS='real'` | All not found | Passed |
+| Runner argument injection | No `--test-timeout`, `--test-retries` | Not found | Passed |
+| Real CLI child process environment | Green test specs assert `OCTODAY_TEST_NOTIFICATIONS=silent` and `OCTODAY_DISABLE_COLLAB_NOTICES=1` | All spec assertions passed | Passed |
+| Baseline run artifacts | No real notification records produced (`logs/shard-0.notifications.jsonl` does not exist) | Does not exist | Passed |
+| `tests/support.ts` default `serve()` | Default `notificationMode=silent`, log in temporary directory, dynamic port `127.0.0.1:<0 assigned>` | mode=silent, log inside-temp, dynamic port | Passed |
+| Explicit `undefined` notification setting | Remains silent | mode=silent | Passed |
+| Explicit `record` | Remains record, log path `<temp>/test-notifications.jsonl` | mode=record, path matches temporary directory | Passed |
+| Invalid notification values (empty string, unknown, null) | Throws and rejects before spawning child process | All throw with message `OCTODAY_TEST_NOTIFICATIONS 只接受 silent、record 或 real` | Passed |
+| Temporary resource cleanup | Temporary directory deleted after temporary service stops; script temporary root deleted | All `removed`; no residue in `%TEMP%/octoday-independent-final-review-*` | Passed |
+| Existing temporary directories | Review does not touch leftover `front day test-*` directories from other dates | No new residue within this run's time window | Passed |
 
-N01 结论：运行器/校验器/报告器链路不触发真实系统通知；普通测试默认 silent；专项 `record` 保持本地记录模式；本次复核期间未启动浏览器、未触碰生产实例与用户数据。
+N01 conclusion: the runner/validator/reporter chain does not trigger real system notifications; ordinary tests default to silent; dedicated `record` remains in local-recording mode; no browser was started and no production instance or user data was touched during this review.
 
-## 3. 非阻断观察
+## 3. Non-blocking observations
 
-1. 诊断差异语义：非正式/诊断运行与基线存在差异时，当前校验器将差异放入 `differences` 并以退出码 1 结束（`verdict=diagnostic`、`equivalent=false`、`comparison=diagnostic`），结论始终不会升级为正式。若主 Agent 期望“诊断对照有差异仍退出 0”，需另行约定，但不影响正式性判定。
-2. 校验器将无 `acceptance` 字段的历史 manifest 在 `mode=serial/shard` 时视为正式资格（兼容旧报告），对显式 `mode=concurrency`、`acceptance.mode=diagnostic`、`formalEquivalence=false`、`qualified=false` 均拒绝；已在样本中覆盖负例。
-3. 运行器对正式带基线的分片/并发入口现在会向独立校验器传递 `--formal`；串行内部校验不带基线，但运行器自身基于结构化报告检查 skip/todo/cancel/timeout/fail 并写回 `acceptance.qualified/formality`，两者结论一致。
-4. 本次复核未运行 `pnpm build`、实现者单测、`pnpm test:browser:serial` 全量串行套件；这些由主 Agent 在最终阶段执行。全量串行要求零跳过、零待办、零取消、零超时。
-5. 复核脚本自身仅新增于 `verification/t01/`，未修改实现、测试、业务、文档或 `package.json`；脚本对临时目录与临时服务做清理，未发现本次运行残留。
+1. Diagnostic difference semantics: when a non-formal/diagnostic run differs from the baseline, the current validator puts the differences in `differences` and exits with code 1 (`verdict=diagnostic`, `equivalent=false`, `comparison=diagnostic`); the conclusion is never upgraded to formal. If the main Agent expects "diagnostic comparison with differences still exits 0," that needs a separate agreement, but it does not affect the formality determination.
+2. The validator treats historical manifests without an `acceptance` field as formal-qualified when `mode=serial/shard` (compatibility with old reports), and rejects explicit `mode=concurrency`, `acceptance.mode=diagnostic`, `formalEquivalence=false`, and `qualified=false`; negative cases are covered in the samples.
+3. The runner now passes `--formal` to the independent validator for formal sharded/concurrent entries with a baseline; serial internal validation has no baseline, but the runner itself checks skip/todo/cancel/timeout/fail against the structured report and writes back `acceptance.qualified/formality`, with consistent conclusions.
+4. This review did not run `pnpm build`, implementer unit tests, or the full `pnpm test:browser:serial` serial suite; these are executed by the main Agent in the final stage. Full serial requires zero skipped, zero todo, zero cancelled, zero timeout.
+5. The review script itself was only added under `verification/t01/`, without modifying implementation, tests, business code, docs, or `package.json`; the script cleans temporary directories and temporary services, and no residue from this run was found.
 
-## 4. 复跑与验收建议
+## 4. Rerun and acceptance recommendations
 
-- 若实现脚本在快照 `649fb0…` 之后发生变化，先执行：
+- If implementation scripts change after snapshot `649fb0…`, first run:
   `node verification/t01/independent-final-review.ts`
-  要求退出码 0、`failed=0`，并核对 `[snapshot] sha256` 对应最终实现。
-- 建议主 Agent 随后执行 `pnpm build`、定向测试（`tests/browser-test-*.test.ts` 等）、`pnpm test:browser:serial` 完整串行回归与 `git diff --check`；正式串行全部通过且零跳过/待办/取消/超时后，方可将 T01 阶段性研究与验收正式结项。
+  Require exit code 0, `failed=0`, and check `[snapshot] sha256` matches the final implementation.
+- The main Agent is recommended to then run `pnpm build`, targeted tests (`tests/browser-test-*.test.ts`, etc.), the full `pnpm test:browser:serial` serial regression, and `git diff --check`; only after formal serial passes completely with zero skipped/todo/cancelled/timeout can the T01 stage research and acceptance be formally closed.

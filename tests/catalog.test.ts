@@ -15,13 +15,14 @@ import { optimizePrompt } from '../server/executors/api/model.ts'
 import { defaultPromptOptimizer, optimizerProviderOptions, promptOptimizerProviders } from '../shared/prompt-optimizer.ts'
 import { harness, serve, stage, waitForRun } from './support.ts'
 
-test('统一使用项目和迭代要素，旧迭代信息迁移一次且保留原内容', async t => {
+// Built-in template names, product errors, categories, and legacy stored fixture values stay Chinese to cover localized output and migration fidelity.
+test('project and iteration resources are unified, legacy iteration information migrates once, and original content is preserved', async t => {
   const h = await harness()
   const database = join(h.dir, 'data', 'workbench.sqlite')
   const store = new Store(database)
-  const project = store.saveConfig('projects', { name: '项目 A', directory: h.project, description: '项目通用背景', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Project A', directory: h.project, description: 'General project background', testCommand: null })
   const legacy = store.saveConfig('resources', { name: '旧项目资料', projectId: project.id, kind: 'text', value: '旧背景', category: '说明', prompt: '', fetch: false, accountId: '' })
-  const previous = store.saveConfig('iterations', { name: '当前迭代', projectId: project.id, description: '迭代说明' })
+  const previous = store.saveConfig('iterations', { name: 'Current iteration', projectId: project.id, description: 'Iteration description' })
   store.close()
   const legacyDb = new DatabaseSync(database)
   try {
@@ -43,29 +44,29 @@ test('统一使用项目和迭代要素，旧迭代信息迁移一次且保留�
     { name: '迭代需求', category: '需求', value: '保留原有报名需求' },
     { name: '迭代验收', category: '验收', value: '校验订单号' },
   ])
-  const otherProject = await api<Project>('/config/projects', 'POST', { name: '项目 B', directory: h.project })
-  const sibling = await api<Iteration>('/config/iterations', 'POST', { name: '其他迭代', projectId: project.id })
+  const otherProject = await api<Project>('/config/projects', 'POST', { name: 'Project B', directory: h.project })
+  const sibling = await api<Iteration>('/config/iterations', 'POST', { name: 'Other iteration', projectId: project.id })
   const addResource = (name: string, iterationId?: string, projectId = project.id) => api<Resource>('/config/resources', 'POST', {
     projectId, iterationId, name, kind: 'text', value: name, category: '说明', prompt: '', fetch: false, accountId: '',
   })
-  await assert.rejects(() => addResource('错误资料', previous.id, otherProject.id), /400/)
-  await addResource('项目级新要素')
-  await addResource('当前迭代资料', previous.id)
-  await addResource('其他迭代资料', sibling.id)
+  await assert.rejects(() => addResource('Invalid resource', previous.id, otherProject.id), /400/)
+  await addResource('Project-level new resource')
+  await addResource('Current iteration resource', previous.id)
+  await addResource('Other iteration resource', sibling.id)
   const dispatch = (projectId: string, iterationId?: string) => api<Run>('/runs', 'POST', {
-    requestId: randomUUID(), projectId, iterationId, goal: '完成目标',
+    requestId: randomUUID(), projectId, iterationId, goal: 'Complete the goal',
   })
   await assert.rejects(() => dispatch(otherProject.id, previous.id), /400/)
   const run = await dispatch(project.id, previous.id)
   const completed = await waitForRun(api, run.id, 'succeeded')
-  assert.equal(completed.iteration?.description, '迭代说明')
-  assert.equal(completed.project.description, '项目通用背景')
-  assert.deepEqual(completed.resources.map(resource => resource.name), ['旧项目资料', '迭代范围', '迭代需求', '迭代验收', '项目级新要素', '当前迭代资料'])
+  assert.equal(completed.iteration?.description, 'Iteration description')
+  assert.equal(completed.project.description, 'General project background')
+  assert.deepEqual(completed.resources.map(resource => resource.name), ['旧项目资料', '迭代范围', '迭代需求', '迭代验收', 'Project-level new resource', 'Current iteration resource'])
   const direct = await dispatch(project.id)
-  assert.deepEqual(direct.resources.map(resource => resource.name), ['旧项目资料', '项目级新要素'])
+  assert.deepEqual(direct.resources.map(resource => resource.name), ['旧项目资料', 'Project-level new resource'])
   await waitForRun(api, direct.id, 'succeeded')
-  await api(`/config/iterations/${previous.id}`, 'PUT', { ...previous, description: '新版说明' })
-  assert.equal((await api<Run>(`/runs/${run.id}`)).iteration?.description, '迭代说明')
+  await api(`/config/iterations/${previous.id}`, 'PUT', { ...previous, description: 'Updated description' })
+  assert.equal((await api<Run>(`/runs/${run.id}`)).iteration?.description, 'Iteration description')
   await app.stop()
   const reopened = new Store(database)
   try {
@@ -75,22 +76,22 @@ test('统一使用项目和迭代要素，旧迭代信息迁移一次且保留�
   finally { reopened.close() }
 })
 
-test('迭代按项目独占激活，归档保留资料和任务，空缺时新建迭代自动激活', async t => {
+test('iterations activate exclusively per project, archiving preserves resources and tasks, and a new iteration auto-activates when none is active', async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
   const { api } = app
   await api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
-  const project = await api<Project>('/config/projects', 'POST', { name: '项目 A', directory: h.project })
-  const otherProject = await api<Project>('/config/projects', 'POST', { name: '项目 B', directory: h.project })
+  const project = await api<Project>('/config/projects', 'POST', { name: 'Project A', directory: h.project })
+  const otherProject = await api<Project>('/config/projects', 'POST', { name: 'Project B', directory: h.project })
   const add = (name: string, projectId = project.id) => api<Iteration>('/config/iterations', 'POST', { name, projectId })
   const change = (id: string, action: string) => api<Iteration>(`/config/iterations/${id}`, 'PATCH', { action })
   const active = async (projectId = project.id) => (await api<Catalog>('/catalog')).iterations
     .filter(item => item.projectId === projectId && item.active).map(item => item.id)
 
-  const [first, second] = await Promise.all([add('第一轮'), add('第二轮')])
+  const [first, second] = await Promise.all([add('First round'), add('Second round')])
   assert.equal([first, second].filter(item => item.active).length, 1)
-  const other = await add('独立迭代', otherProject.id)
+  const other = await add('Independent iteration', otherProject.id)
   assert.equal(other.active, true)
   await change(second.id, 'activate')
   assert.deepEqual(await active(), [second.id])
@@ -98,9 +99,9 @@ test('迭代按项目独占激活，归档保留资料和任务，空缺时新�
   const selected = () => api<{ iterationId?: string }>(`/workspaces/${project.id}/default`)
   assert.equal((await selected()).iterationId, second.id)
   const resource = await api<Resource>('/config/resources', 'POST', { projectId: project.id, iterationId: second.id,
-    name: '保留的资料', category: '接口', kind: 'text', value: '资料正文', prompt: '', fetch: false, accountId: '' })
+    name: 'Retained resource', category: '接口', kind: 'text', value: 'Resource body', prompt: '', fetch: false, accountId: '' })
   const dispatch = () => api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, iterationId: second.id,
-    goal: '归档前保存的任务', engineId: 'cursor-default', start: false })
+    goal: 'Task saved before archiving', engineId: 'cursor-default', start: false })
   const saved = await dispatch()
   const archived = await change(second.id, 'archive')
   assert.ok(archived.archivedAt)
@@ -113,7 +114,7 @@ test('迭代按项目独占激活，归档保留资料和任务，空缺时新�
   await assert.rejects(() => api(`/runs/${saved.id}/start`, 'POST', {}), /请先恢复归档迭代/)
   await assert.rejects(() => change(second.id, 'activate'), /请先恢复归档迭代/)
 
-  const third = await add('第三轮')
+  const third = await add('Third round')
   assert.equal(third.active, true)
   assert.equal((await selected()).iterationId, third.id)
   const restored = await change(second.id, 'restore')
@@ -124,18 +125,18 @@ test('迭代按项目独占激活，归档保留资料和任务，空缺时新�
   assert.equal((await waitForRun(api, saved.id, 'succeeded')).iteration?.id, second.id)
 })
 
-test('项目归档冻结写入并保留资料，进行中的执行阻止归档，恢复后完整还原', { timeout: 30_000 }, async t => {
+test('project archiving freezes writes and preserves resources, an in-progress execution blocks archiving, and restore fully recovers the project', { timeout: 30_000 }, async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
   const { api } = app
   await api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
-  const project = await api<Project>('/config/projects', 'POST', { name: '待归档项目', directory: h.project })
-  const iteration = await api<Iteration>('/config/iterations', 'POST', { name: '保留迭代', projectId: project.id })
-  const resource = await api<Resource>('/config/resources', 'POST', { projectId: project.id, name: '保留要素',
-    category: '接口', kind: 'text', value: '资料正文', prompt: '', fetch: false, accountId: '' })
+  const project = await api<Project>('/config/projects', 'POST', { name: 'Project to archive', directory: h.project })
+  const iteration = await api<Iteration>('/config/iterations', 'POST', { name: 'Retained iteration', projectId: project.id })
+  const resource = await api<Resource>('/config/resources', 'POST', { projectId: project.id, name: 'Retained resource',
+    category: '接口', kind: 'text', value: 'Resource body', prompt: '', fetch: false, accountId: '' })
   const saved = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, iterationId: iteration.id,
-    goal: '待开始任务', engineId: 'cursor-default', start: false })
+    goal: 'Task waiting to start', engineId: 'cursor-default', start: false })
   const change = (action: string) => api<Project>(`/config/projects/${project.id}`, 'PATCH', { action })
 
   const active = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, goal: 'HOLD_FOR_CANCEL', engineId: 'cursor-default' })
@@ -153,15 +154,15 @@ test('项目归档冻结写入并保留资料，进行中的执行阻止归档�
   assert.ok((await api<{ directory: string }>(`/workspaces/${project.id}`)).directory)
 
   const locked = /请先恢复归档项目/
-  await assert.rejects(() => api('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, goal: '归档后新任务' }), locked)
+  await assert.rejects(() => api('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, goal: 'New task after archiving' }), locked)
   await assert.rejects(() => api(`/runs/${saved.id}/start`, 'POST', {}), locked)
   await assert.rejects(() => api(`/runs/${active.id}/retry`, 'POST', {}), locked)
-  await assert.rejects(() => api(`/config/projects/${project.id}`, 'PUT', { name: '归档后改名', directory: h.project }), locked)
-  await assert.rejects(() => api('/config/iterations', 'POST', { name: '归档后迭代', projectId: project.id }), locked)
+  await assert.rejects(() => api(`/config/projects/${project.id}`, 'PUT', { name: 'Renamed after archiving', directory: h.project }), locked)
+  await assert.rejects(() => api('/config/iterations', 'POST', { name: 'Iteration after archiving', projectId: project.id }), locked)
   await assert.rejects(() => api(`/config/iterations/${iteration.id}`, 'PATCH', { action: 'archive' }), locked)
   await assert.rejects(() => api(`/config/iterations/${iteration.id}`, 'DELETE'), locked)
-  await assert.rejects(() => api('/config/resources', 'POST', { projectId: project.id, name: '归档后要素',
-    category: '接口', kind: 'text', value: '新正文', prompt: '', fetch: false, accountId: '' }), locked)
+  await assert.rejects(() => api('/config/resources', 'POST', { projectId: project.id, name: 'Resource after archiving',
+    category: '接口', kind: 'text', value: 'New body', prompt: '', fetch: false, accountId: '' }), locked)
   await assert.rejects(() => api(`/config/resources/${resource.id}`, 'DELETE'), locked)
   await assert.rejects(() => api(`/workspaces/${project.id}`, 'PUT', { directory: h.project }), locked)
   await assert.rejects(() => api(`/workspaces/${project.id}/connection`, 'POST', { directory: h.project }), locked)
@@ -169,14 +170,14 @@ test('项目归档冻结写入并保留资料，进行中的执行阻止归档�
   const restored = await change('restore')
   assert.equal(restored.archivedAt, undefined)
   assert.equal((await api<Catalog>('/catalog')).iterations.find(item => item.id === iteration.id)?.active, true)
-  const bypass = await api<Project>(`/config/projects/${project.id}`, 'PUT', { name: '待归档项目', directory: h.project, archivedAt: new Date().toISOString() })
+  const bypass = await api<Project>(`/config/projects/${project.id}`, 'PUT', { name: 'Project to archive', directory: h.project, archivedAt: new Date().toISOString() })
   assert.equal(bypass.archivedAt, undefined)
   await api(`/runs/${saved.id}/start`, 'POST', {})
   assert.equal((await waitForRun(api, saved.id, 'succeeded')).iteration?.id, iteration.id)
 })
 
 
-test('切换数据目录保护已有数据和运行中的任务，并应用任务默认值', { timeout: 30_000 }, async t => {
+test('switching the data directory protects existing data and running tasks, and applies task defaults', { timeout: 30_000 }, async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -190,7 +191,7 @@ test('切换数据目录保护已有数据和运行中的任务，并应用任�
   const engine = await api<Engine>('/config/engines/codex-default', 'PUT', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
   const prefs = { ...defaults, defaultEngineId: engine.id, defaultTaskType: 'requirements', recentTaskLimit: 8, followOutput: false, language: 'en', theme: 'dark' }
   await api('/preferences', 'PUT', prefs)
-  const project = await api<Project>('/config/projects', 'POST', { name: '数据目录项目', directory: h.project })
+  const project = await api<Project>('/config/projects', 'POST', { name: 'Data directory project', directory: h.project })
   const run = await api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, goal: 'HOLD_FOR_CANCEL' })
   assert.equal(run.taskType, 'requirements')
   assert.equal(run.stages[0].engine?.id, engine.id)
@@ -216,7 +217,7 @@ test('切换数据目录保护已有数据和运行中的任务，并应用任�
   finally { db.close() }
 })
 
-test('旧偏好文件缺少主题字段时按跟随系统处理', async t => {
+test('legacy preference files missing the theme field follow the system theme', async t => {
   const h = await harness()
   await writeFile(join(h.dir, '.front-day.preferences.json'), JSON.stringify({
     dataDirectory: join(h.dir, 'data'), defaultEngineId: '', defaultTaskType: '', followOutput: true, recentTaskLimit: 5,
@@ -227,12 +228,13 @@ test('旧偏好文件缺少主题字段时按跟随系统处理', async t => {
   assert.equal((await app.api<Preferences>('/preferences')).theme, 'auto')
 })
 
-test('内置流水线模板覆盖需求、Issue 与排查场景，重启不会重复写入', async t => {
+test('built-in pipeline templates cover requirements, issue, and triage scenarios, and restarting does not duplicate them', async t => {
   const h = await harness()
   let app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
   const templates = (await app.api<Catalog>('/catalog')).templates
   const names = templates.map(template => template.name)
+  // Built-in template names are Chinese product labels.
   for (const name of ['前端交付', '需求整理', 'Issue 概览', 'Issue 修复', '问题分析', '实施计划']) assert.ok(names.includes(name), name)
   assert.equal(new Set(templates.map(template => template.id)).size, templates.length)
   const brief = templates.find(template => template.name === '需求整理')!

@@ -8,7 +8,7 @@ import type { CursorMcpSnapshot } from '../shared/cursor-mcp.ts'
 import { checkInPairs, hasMcpIssue } from '../src/config/engine-mcp-overview.ts'
 import { harness, serve } from './support.ts'
 
-test('批量刷新最多同时检查两个目录，取消后不再派发', async () => {
+test('Batch refresh checks at most two directories at once and dispatches no more after cancellation', async () => {
   let running = 0
   let peak = 0
   const controller = new AbortController()
@@ -25,7 +25,7 @@ test('批量刷新最多同时检查两个目录，取消后不再派发', async
   assert.equal(running, 0)
 })
 
-test('仅异常区分未检查、未配置、需信任和指定服务异常', () => {
+test('Only exceptions distinguish unchecked, unconfigured, trust-required, and specific service errors', () => {
   const row: CursorMcpSnapshot = { projectId: '1', directory: '/path', checkedAt: 0, servers: [] }
   assert.ok(!hasMcpIssue(undefined, ''))
   assert.ok(!hasMcpIssue(row, ''))
@@ -40,7 +40,7 @@ test('仅异常区分未检查、未配置、需信任和指定服务异常', ()
   assert.ok(!hasMcpIssue(row, 'design'))
 })
 
-test('MCP 概览按引擎和目录缓存，目录信任与服务授权独立，异常不推断为未信任', async t => {
+test('MCP overview caches by engine and directory; directory trust and service authorization are independent; errors are not inferred as untrusted', async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -102,7 +102,7 @@ test('MCP 概览按引擎和目录缓存，目录信任与服务授权独立，�
   assert.equal(movedLogin.servers[0].status, 'ready')
 })
 
-test('链接目录与大小写差异按实际目录检查授权，登记路径被服务端拒绝', async t => {
+test('Linked directories and case variants check authorization by actual directory; the server rejects registered paths', async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })

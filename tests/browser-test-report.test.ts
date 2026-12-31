@@ -460,7 +460,7 @@ function replaceCase(cases: CaseDef[], predicate: (entry: CaseDef, index: number
   return cases.map((entry, index) => predicate(entry, index) ? { ...entry, outcome } : entry)
 }
 
-test('报告器将 Node 测试事件转换为可解析 JSONL，保留动态、嵌套、同名序号与失败明细', t => {
+test('Reporter converts Node test events into parseable JSONL, preserving dynamic names, nesting, duplicate-name occurrence indices, and failure details', t => {
   const dir = tempDir(t, 'reporter')
   const spec = `
 import { test, describe } from 'node:test'
@@ -602,7 +602,7 @@ describe('suite B', () => {
   assert.ok(logs.every(record => record.file === 'full.spec.ts'))
 })
 
-test('报告器在并发多文件下规范化相对路径并输出成功结束标记', t => {
+test('Reporter normalizes relative paths across concurrent files and writes the success completion marker', t => {
   const dir = tempDir(t, 'reporter-multi')
   mkdirSync(join(dir, 'tests', 'browser'), { recursive: true })
   writeFileSync(join(dir, 'tests', 'browser', 'one.spec.ts'), `
@@ -648,7 +648,7 @@ test('two top', () => {})
   assert.deepEqual(twoInner?.path, ['two suite', 'inner'])
 })
 
-test('合法多分片运行并集与基线等价时通过（支持 0/1 起始编号与串行 1 分片）', t => {
+test('A valid multi-shard run passes when its union matches the baseline (supports 0/1-based indices and a serial run with one shard)', t => {
   const root = tempDir(t, 'valid')
   const baseline = writeBaseline(join(root, 'baseline'), root)
   const current = writeCurrent(join(root, 'current'), root)
@@ -675,7 +675,7 @@ test('合法多分片运行并集与基线等价时通过（支持 0/1 起始编
   expectFailure(verify(skipped.dir, baseline.dir), 'new_skip')
 })
 
-test('报告器在事件源异常时写出 reporter_error 与未完成结束标记', async () => {
+test('Reporter writes reporter_error and an incomplete completion marker when the event source fails', async () => {
   async function* source() {
     yield { type: 'test:enqueue', data: { nesting: 0, name: 'a.spec.ts', type: 'test', line: 1, column: 1, file: 'a.spec.ts' } }
     throw new Error('source exploded')
@@ -691,7 +691,7 @@ test('报告器在事件源异常时写出 reporter_error 与未完成结束标�
   assert.match(String(complete.error?.message), /source exploded/)
 })
 
-test('漏执行一个文件被拒绝（分片并集少于基线）', t => {
+test('Skipping a file is rejected (shard union is smaller than the baseline)', t => {
   const root = tempDir(t, 'missing-file')
   const baseline = writeBaseline(join(root, 'baseline'), root)
   const current = writeCurrent(join(root, 'current'), root, {
@@ -704,7 +704,7 @@ test('漏执行一个文件被拒绝（分片并集少于基线）', t => {
   expectFailure(verify(current.dir, baseline.dir), 'missing_file')
 })
 
-test('重复执行一个文件被拒绝（同一文件出现在两个分片）', t => {
+test('Executing a file twice is rejected (the same file appears in two shards)', t => {
   const root = tempDir(t, 'duplicate-file')
   const baseline = writeBaseline(join(root, 'baseline'), root)
   const cases = baseCases()
@@ -723,7 +723,7 @@ test('重复执行一个文件被拒绝（同一文件出现在两个分片）',
   expectFailure(verify(current.dir, baseline.dir), 'duplicate_file_assignment')
 })
 
-test('总数相同但漏一个用例并重复另一个时被拒绝', t => {
+test('Rejected when totals match but one case is missing and another is duplicated', t => {
   const root = tempDir(t, 'replace-case')
   const baseline = writeBaseline(join(root, 'baseline'), root)
   const cases = baseCases()
@@ -753,7 +753,7 @@ function baselineCount(result: ReturnType<typeof verify>): number {
   return result.json?.baseline?.counts?.cases ?? -1
 }
 
-test('同一文件内完全重复的用例记录被拒绝', t => {
+test('Exact duplicate case records within the same file are rejected', t => {
   const root = tempDir(t, 'duplicate-case')
   const current = writeCurrent(join(root, 'current'), root, {
     shards: [
@@ -773,7 +773,7 @@ test('同一文件内完全重复的用例记录被拒绝', t => {
   expectFailure(verify(current.dir), 'duplicate_case', 'report_counts_mismatch')
 })
 
-test('重试成功的记录不能替代首次失败记录', t => {
+test('A successful retry record cannot replace the original failed record', t => {
   const root = tempDir(t, 'retry')
   const current = writeCurrent(join(root, 'current'), root, {
     shards: [
@@ -794,7 +794,7 @@ test('重试成功的记录不能替代首次失败记录', t => {
   expectFailure(verify(current.dir), 'retry_detected')
 })
 
-test('缺少整个分片或报告文件时被拒绝', t => {
+test('Rejected when an entire shard or its report file is missing', t => {
   const root = tempDir(t, 'missing-shard')
   const baseline = writeBaseline(join(root, 'baseline'), root)
   const current = writeCurrent(join(root, 'current'), root)
@@ -814,7 +814,7 @@ test('缺少整个分片或报告文件时被拒绝', t => {
   expectFailure(verify(current2.dir, baseline2.dir), 'report_missing', 'file_events_missing')
 })
 
-test('分片子进程退出码非零或异常信号时即使报告通过也失败', t => {
+test('A shard child process with a non-zero exit code or abnormal signal fails even if its report passes', t => {
   const root = tempDir(t, 'shard-crash')
   const baseline = writeBaseline(join(root, 'baseline'), root)
   const current = writeCurrent(join(root, 'current'), root)
@@ -839,7 +839,7 @@ test('分片子进程退出码非零或异常信号时即使报告通过也失�
   expectFailure(verify(current2.dir, baseline2.dir), 'shard_signalled', 'shard_exit_code_missing', 'shard_status_failed')
 })
 
-test('报告缺失 run_complete、JSON 截断、损坏或为空时被拒绝', t => {
+test('Rejected when the report lacks run_complete, or its JSON is truncated, corrupt, or empty', t => {
   const root = tempDir(t, 'report-corrupt')
   const baseline = writeBaseline(join(root, 'baseline'), root)
 
@@ -875,7 +875,7 @@ test('报告缺失 run_complete、JSON 截断、损坏或为空时被拒绝', t 
   expectFailure(verify(emptyDir, baseline.dir), 'manifest_invalid')
 })
 
-test('子进程报告成功但缺少文件事件、文件汇总计数或 run_complete 成功标记矛盾时被拒绝', t => {
+test('Rejected when the child process reports success but file events are missing, file summary counts disagree, or the run_complete success flag conflicts', t => {
   const root = tempDir(t, 'incomplete-success')
   const baseline = writeBaseline(join(root, 'baseline'), root)
 
@@ -920,7 +920,7 @@ test('子进程报告成功但缺少文件事件、文件汇总计数或 run_com
   expectFailure(verify(inconsistentSuccess.dir, baseline.dir), 'run_success_inconsistent', 'test_failed')
 })
 
-test('超时、取消、跳过和待办结局变化均被拒绝，且不掩盖首次失败', t => {
+test('Changes in timeout, cancellation, skip, and todo outcomes are all rejected without masking the original failure', t => {
   const root = tempDir(t, 'outcome-change')
   const baseline = writeBaseline(join(root, 'baseline'), root)
   for (const [outcome, code] of [
@@ -949,7 +949,7 @@ test('超时、取消、跳过和待办结局变化均被拒绝，且不掩盖�
   }
 })
 
-test('同名、动态循环与嵌套用例按文件、完整路径、源码位置和同名序号区分', t => {
+test('Same-name, dynamic-loop, and nested cases are distinguished by file, full path, source location, and duplicate-name occurrence index', t => {
   const root = tempDir(t, 'same-names')
   const baseline = writeBaseline(join(root, 'baseline'), root)
   const suites = baseSuites()
@@ -1008,7 +1008,7 @@ test('同名、动态循环与嵌套用例按文件、完整路径、源码位�
   assert.equal(repeatErrors[0].line, 40)
 })
 
-test('旧运行编号、混入报告与基线环境或文件哈希不一致时被拒绝', t => {
+test('Rejected for stale run IDs, mixed reports, and mismatched baseline environment or file hashes', t => {
   const root = tempDir(t, 'stale')
   const baseline = writeBaseline(join(root, 'baseline'), root)
 
@@ -1046,7 +1046,7 @@ function editManifest(dir: string, mutate: (manifest: Record<string, any>) => vo
   writeManifest(dir, manifest)
 }
 
-test('清理失败标记与非阻塞清理区分，清理失败时拒绝', t => {
+test('Distinguishes cleanup failure markers from non-blocking cleanup, and rejects by default on cleanup failure', t => {
   const root = tempDir(t, 'cleanup')
   const baseline = writeBaseline(join(root, 'baseline'), root)
   const current = writeCurrent(join(root, 'current'), root)
@@ -1073,7 +1073,7 @@ test('清理失败标记与非阻塞清理区分，清理失败时拒绝', t => 
   expectPass(verify(current2.dir, baseline2.dir))
 })
 
-test('基线不完整或基线本身失败时拒绝作为可信基准', t => {
+test('An incomplete baseline or a failed baseline is rejected as a trusted baseline', t => {
   const root = tempDir(t, 'baseline-bad')
   const baseline = writeBaseline(join(root, 'baseline'), root, {
     shards: [{
@@ -1087,7 +1087,7 @@ test('基线不完整或基线本身失败时拒绝作为可信基准', t => {
   expectFailure(verify(current.dir, baseline.dir), 'baseline_not_green', 'baseline_test_failed')
 })
 
-test('脱敏覆盖 JSON 引号凭据、API key、api_key 与 24 位 hex 配对码且保留堆栈', () => {
+test('Redaction covers JSON-quoted credentials, API keys, api_key, and 24-character hex pairing codes while preserving stack traces', () => {
   const raw = 'Error: {"token": "quoted-secret", \'password\': \'single-secret\', "apiKey": "camel-secret", "api-key": "dash-secret"} API key phrase-secret123 api_key=under-secret pairing code abcdef0123456789abcdef01 code=0123456789abcdefabcdef12\n    at Object.<anonymous> (Z:/repo/file.ts:1:2)\n    at Module._compile (node:internal/modules/cjs/loader:100:20)'
   const redacted = redactSensitiveText(raw)
   for (const secret of ['quoted-secret', 'single-secret', 'camel-secret', 'dash-secret', 'phrase-secret123', 'under-secret', 'abcdef0123456789abcdef01', '0123456789abcdefabcdef12']) {
@@ -1104,7 +1104,7 @@ test('脱敏覆盖 JSON 引号凭据、API key、api_key 与 24 位 hex 配对�
   assert.match(redacted, /at Module\._compile/)
 })
 
-test('严格校验 file_summary counts、success 与 file_complete passed 一致性', t => {
+test('Strictly validates file_summary counts, success, and file_complete passed consistency', t => {
   const root = tempDir(t, 'strict-summary')
 
   const missingField = writeCurrent(join(root, 'missing-field'), root)
@@ -1150,7 +1150,7 @@ test('严格校验 file_summary counts、success 与 file_complete passed 一致
   expectFailure(verify(successContradiction.dir), 'file_outcome_inconsistent')
 })
 
-test('run_complete 校验 files、完整 counts、尾部无额外事件、productDigest 与重复 file_start', t => {
+test('run_complete validates files, complete counts, no trailing events, productDigest, and duplicate file_start', t => {
   const root = tempDir(t, 'strict-run')
   const baseline = writeBaseline(join(root, 'baseline'), root)
 
@@ -1232,7 +1232,7 @@ test('run_complete 校验 files、完整 counts、尾部无额外事件、produc
   expectFailure(verify(changedDigest.dir, baseline.dir), 'environment_mismatch')
 })
 
-test('manifest 文件集合摘要、文件哈希与环境身份逐项校验', t => {
+test('Validates manifest file-set digest, file hashes, and environment identity item by item', t => {
   const root = tempDir(t, 'hashes')
   const baseline = writeBaseline(join(root, 'baseline'), root)
 
@@ -1286,10 +1286,10 @@ test('manifest 文件集合摘要、文件哈希与环境身份逐项校验', t 
   expectFailure(verify(writeCurrent(join(root, 'current-hash-diff'), root).dir, differentHashesBaseline), 'file_hash_mismatch')
 })
 
-test('命令行缺少参数返回非零退出码并给出用法', () => {
+test('Missing CLI arguments return a non-zero exit code and show usage', () => {
   const result = spawnSync(process.execPath, [verifyScript], { cwd: repoRoot, encoding: 'utf8', windowsHide: true })
   assert.equal(result.status, 2)
-  assert.match(result.stderr, /缺少 --run/)
+  assert.match(result.stderr, /missing --run/)
 })
 
 function currentShardRunSummary(file: string, overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -1324,7 +1324,7 @@ function insertBeforeRunComplete(dir: string, shardIndex: number, record: Record
   })
 }
 
-test('run_complete.success=false、缺失或非布尔 success 与 run_summary 失败/矛盾均被拒绝', t => {
+test('Rejected for run_complete.success=false, missing or non-boolean success, and failed or conflicting run_summary', t => {
   const root = tempDir(t, 'run-complete-flags')
   const baseline = writeBaseline(join(root, 'baseline'), root)
 
@@ -1424,7 +1424,7 @@ test('run_complete.success=false、缺失或非布尔 success 与 run_summary �
   expectPass(verify(validSummary.dir))
 })
 
-test('manifest 完成标记、状态、退出码、verify、errors、cleanup 与报告矛盾时被拒绝', t => {
+test('Rejected when manifest completion flag, status, exit code, verify, errors, cleanup, or cleanup conflicts with the report', t => {
   const root = tempDir(t, 'manifest-state')
   const baseline = writeBaseline(join(root, 'baseline'), root)
 
@@ -1469,7 +1469,7 @@ test('manifest 完成标记、状态、退出码、verify、errors、cleanup 与
   expectFailure(verify(conflict.dir, baseline.dir), 'run_complete_failed')
 })
 
-test('报告 root/环境不一致、重复结束事件、缺失 file_summary 与重复 run_complete.files 被拒绝', t => {
+test('Rejected for report root/environment mismatch, duplicate end events, missing file_summary, and duplicate run_complete.files', t => {
   const root = tempDir(t, 'report-cross')
   const baseline = writeBaseline(join(root, 'baseline'), root)
 
@@ -1554,7 +1554,7 @@ test('报告 root/环境不一致、重复结束事件、缺失 file_summary 与
   expectFailure(verify(fileContradiction.dir), 'file_outcome_inconsistent', 'run_success_inconsistent', 'test_failed')
 })
 
-test('动态用例减少、同总数嵌套替换、正式运行跳过/待办与基线不完整均被拒绝', t => {
+test('Rejected for fewer dynamic cases, nested replacement with the same total, skip/todo in a formal run, and an incomplete baseline', t => {
   const root = tempDir(t, 'dynamic-shrink')
 
   // Dynamic loop shrinks from 4 runtime cases to 2 with the same file identity.
@@ -1636,7 +1636,7 @@ test('动态用例减少、同总数嵌套替换、正式运行跳过/待办与�
   expectFailure(skippedResult, 'new_skip', 'test_skipped')
 })
 
-test('诊断检查与正式等价语义明确区分，--formal 必须提供基线', t => {
+test('Diagnostic checks are clearly separated from formal equivalence; --formal requires a baseline', t => {
   const root = tempDir(t, 'semantics')
   const baseline = writeBaseline(join(root, 'baseline'), root)
   const current = writeCurrent(join(root, 'current'), root)
@@ -1693,7 +1693,7 @@ test('诊断检查与正式等价语义明确区分，--formal 必须提供基�
   assert.match(formalWithoutBaseline.stderr, /--formal/)
 })
 
-test('诊断运行与基线对照始终为诊断结论，显式 --formal 拒绝非正式运行与基线', t => {
+test('Diagnostic runs and baseline comparisons always yield diagnostic verdicts; explicit --formal rejects non-formal runs and baselines', t => {
   const root = tempDir(t, 'verify-eligibility')
   const baseline = writeBaseline(join(root, 'baseline'), root)
   const diagnosticAcceptance = {
@@ -1737,8 +1737,8 @@ test('诊断运行与基线对照始终为诊断结论，显式 --formal 拒绝�
     cwd: repoRoot, encoding: 'utf8', timeout: 30_000, windowsHide: true,
   })
   assert.equal(humanFormal.status, 1)
-  assert.match(humanFormal.stdout, /浏览器测试报告校验：失败/)
-  assert.doesNotMatch(humanFormal.stdout, /等价通过/)
+  assert.match(humanFormal.stdout, /Browser test report verification: failed/)
+  assert.doesNotMatch(humanFormal.stdout, /equivalent passed/)
   assert.match(humanFormal.stdout, /run_not_formal/)
 
   // Diagnostic comparison with differences: details are listed, verdict stays diagnostic, exit 1.
@@ -1894,7 +1894,7 @@ test('诊断运行与基线对照始终为诊断结论，显式 --formal 拒绝�
   assert.deepEqual(formalJson.differences, [])
 })
 
-test('实际报告器输出与校验器字段兼容（含 run_summary、root 与环境）', t => {
+test('Actual reporter output is field-compatible with the verifier (including run_summary, root, and environment)', t => {
   const rootDir = tempDir(t, 'real-reporter')
   const runDir = join(rootDir, 'run')
   mkdirSync(join(rootDir, 'tests', 'browser'), { recursive: true })

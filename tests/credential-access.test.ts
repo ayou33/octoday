@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { requestsPrivateStorage } from '../server/executors/local/credential-access.ts'
 
-test('本机审批识别工作台数据目录和浏览器凭据，不匹配普通工程文件或提问', () => {
+test('Local approval recognizes workbench data directories and browser credentials and does not match ordinary project files or questions', () => {
   const cwd = resolve('fixture'), data = resolve(cwd, 'custom-data')
   const blocked = (command: string) => requestsPrivateStorage('session/request_permission',
     { toolCall: { rawInput: { command } } }, cwd, data)

@@ -15,7 +15,9 @@ import { workspaceDiagnostics } from '../server/workspace/diagnostics.ts'
 import { Store } from '../server/storage/index.ts'
 import { harness, serve } from './support.ts'
 
-test('工作区调用记录区分来源和返回情况，支持筛选、统计、停用、清空与本地诊断', { timeout: 45_000 }, async t => {
+// Chinese fixture text stays where it exercises Chinese search and non-leak checks,
+// CJK task-focus context selection, localized fact labels, and prompt output.
+test('Workspace call records distinguish sources and outcomes and support filtering, stats, disabling, clearing, and local diagnostics', { timeout: 45_000 }, async t => {
   const h = await harness()
   const home = join(h.dir, 'user')
   await mkdir(join(home, '.cursor'), { recursive: true })
@@ -23,8 +25,8 @@ test('工作区调用记录区分来源和返回情况，支持筛选、统计�
   const app = await serve(h.dir, { USERPROFILE: home, HOME: home, CLAUDE_CONFIG_DIR: join(home, '.claude') })
   t.after(async () => { await app.stop(); await h.cleanup() })
   const main = await realpath(h.project)
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '共享统计项目', directory: main })
-  const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '统计迭代' })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Shared usage project', directory: main })
+  const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: 'Usage iteration' })
   const resource = (fields: Partial<Resource>) => app.api<Resource>('/config/resources', 'POST', {
     projectId: project.id, iterationId: iteration.id, kind: 'text', category: '接口', prompt: '', fetch: false, accountId: '', ...fields,
   })
@@ -160,11 +162,11 @@ test('工作区调用记录区分来源和返回情况，支持筛选、统计�
   assert.ok((await app.api<WorkspaceCallsPage>('/workspace-calls')).items.every(item => item.authFailure === true))
 })
 
-test('工作区使用统计在多项目、worktree、已删除项目和筛选下保持各维度一致', async t => {
+test('Workspace usage stats stay consistent across projects, worktrees, deleted projects, and filters', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const first = store.saveConfig('projects', { name: '项目一', directory: process.cwd(), description: '', testCommand: null })
-  const second = store.saveConfig('projects', { name: '项目二', directory: process.cwd(), description: '', testCommand: null })
+  const first = store.saveConfig('projects', { name: 'Project one', directory: process.cwd(), description: '', testCommand: null })
+  const second = store.saveConfig('projects', { name: 'Project two', directory: process.cwd(), description: '', testCommand: null })
   const now = new Date()
   const at = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString()
   const add = (fields: Parameters<typeof recordWorkspaceCall>[1]) => recordWorkspaceCall(store, fields)
@@ -213,7 +215,7 @@ test('工作区使用统计在多项目、worktree、已删除项目和筛选下
   assert.equal(seven.projects.find(item => item.projectId === first.id)?.calls, 5)
 })
 
-test('工作区调用留存期与停用设置直接生效且清空独立', async t => {
+test('Workspace call retention and disable settings take effect immediately, and clearing is independent', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   assert.deepEqual(workspaceUsageSettings(store), { enabled: true, retentionDays: 30 })
@@ -237,7 +239,7 @@ test('工作区调用留存期与停用设置直接生效且清空独立', async
   assert.equal(workspaceCalls(store).items.length, 0)
 })
 
-test('共享范围覆盖主目录、worktree、跟随与固定迭代、归档恢复、撤权与目录迁移', { timeout: 45_000 }, async t => {
+test('Sharing scope covers primary directories, worktrees, follow and fixed iterations, archive restore, revocation, and directory migration', { timeout: 45_000 }, async t => {
   const h = await harness()
   const worktreePath = join(h.dir, 'feature worktree')
   const { execFile } = await import('node:child_process')
@@ -346,10 +348,10 @@ test('共享范围覆盖主目录、worktree、跟随与固定迭代、归档恢
   assert.equal(revoked.status, 401)
 })
 
-test('本机诊断区分服务证据、工具注册、令牌存在与真实调用及失效绑定', async t => {
+test('Local diagnostics distinguish service evidence, tool registration, token presence, real calls, and invalid bindings', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = store.saveConfig('projects', { name: '诊断项目', directory: process.cwd(), description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Diagnostic project', directory: process.cwd(), description: '', testCommand: null })
   store.saveWorkspaceSettings(project.id, { directory: process.cwd(), iterations: {}, tokenHashes: ['ab'.repeat(32)], autoMcp: false })
   const automatic = { enabled: false, results: [] }
   const down = await workspaceDiagnostics(store, project.id, automatic, { origin: 'http://127.0.0.1:1' })

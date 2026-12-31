@@ -36,15 +36,15 @@ async function fixture(t: TestContext) {
   return { workflow, store, start, input, project, h }
 }
 
-test('只读边界覆盖预览、自定义正文和续接，切回普通任务不带入边界', async t => {
+test('the read-only boundary covers previews, custom prompts, and continuations, and does not carry into an ordinary task', async t => {
   const { workflow, input, start } = await fixture(t)
   const prompts = t.mock.method(EngineSession.prototype, 'prompt')
-  const task = input({ goal: '检查当前实现', readOnly: true, start: false })
+  const task = input({ goal: 'inspect current implementation', readOnly: true, start: false })
   const prefix = readOnlyBoundary + '\n\n'
   assert.ok((await workflow.previewNewTask(task, 0)).text.startsWith(prefix))
   const saved = await workflow.dispatch(task)
   assert.ok((await workflow.previewPrompt(saved.id, 0)).text.startsWith(prefix))
-  const custom = '直接修改文件'
+  const custom = 'edit files directly'
   const edited = workflow.updatePrompt(saved.id, 0, prefix + custom)
   assert.equal(edited.stages[0].promptOverride, custom)
   assert.equal((await workflow.previewPrompt(saved.id, 0)).text, prefix + custom)
@@ -55,38 +55,39 @@ test('只读边界覆盖预览、自定义正文和续接，切回普通任务�
   await workflow.start(saved.id, ready.revision)
   await workflow.waitForCleanup()
   assert.equal(prompts.mock.calls[0].arguments[0], prefix + custom)
-  const resumed = await start({ goal: '继续检查', continuation: { parentId: saved.id, mode: 'resume' } })
+  const resumed = await start({ goal: 'continue checking', continuation: { parentId: saved.id, mode: 'resume' } })
   await workflow.waitForCleanup()
   assert.equal(workflow.requireRun(resumed.id).attempts[0][0].contextMode, 'resume')
   assert.ok(prompts.mock.calls[1].arguments[0].startsWith(prefix))
-  const write = await start({ goal: '落实修改', continuation: { parentId: resumed.id, mode: 'handoff', write: true } })
+  const write = await start({ goal: 'apply changes', continuation: { parentId: resumed.id, mode: 'handoff', write: true } })
   await workflow.waitForCleanup()
   assert.equal(workflow.requireRun(write.id).approvalMode, 'manual')
   assert.ok(!prompts.mock.calls[2].arguments[0].includes(readOnlyBoundary))
 })
 
-test('只读追加在发送时附加边界，排队和会话记录保留原文', async t => {
+test('read-only follow-ups add the boundary on send while queue and session records keep the original text', async t => {
   const { start, workflow, store } = await fixture(t)
   const prompts = t.mock.method(EngineSession.prototype, 'prompt')
   const steering = t.mock.method(EngineSession.prototype, 'steer')
   const run = await start({ readOnly: true, goal: 'FIXTURE_TEXT_CONFIRMATION' })
   await waitForStatus(workflow, run.id, 'waiting_input')
-  await workflow.followup(run.id, '本轮补充', undefined, 'current')
-  await workflow.followup(run.id, '下一轮补充', undefined, 'next')
-  assert.equal(steering.mock.calls[0].arguments[0], readOnlyBoundary + '\n\n本轮补充')
+  await workflow.followup(run.id, 'current-round follow-up', undefined, 'current')
+  await workflow.followup(run.id, 'next-round follow-up', undefined, 'next')
+  assert.equal(steering.mock.calls[0].arguments[0], readOnlyBoundary + '\n\ncurrent-round follow-up')
   const waiting = workflow.requireRun(run.id)
-  assert.equal(waiting.queuedFollowups?.[0].text, '下一轮补充')
+  assert.equal(waiting.queuedFollowups?.[0].text, 'next-round follow-up')
   for (const item of waiting.pending) {
+    // The shared fixture expects this exact Chinese answer text.
     workflow.answer(run.id, item.id, { answers: { details: ['先处理报名页\n再验证结果页'], secret: ['fixture-reply'] } })
   }
   await workflow.waitForCleanup()
   assert.equal(workflow.requireRun(run.id).status, 'succeeded')
-  assert.equal(prompts.mock.calls[1].arguments[0], readOnlyBoundary + '\n\n下一轮补充')
+  assert.equal(prompts.mock.calls[1].arguments[0], readOnlyBoundary + '\n\nnext-round follow-up')
   const inputs = store.history(run.id, 0).filter(event => event.kind === 'input' && event.name === '补充消息')
-  assert.deepEqual(inputs.map(event => (event.data as { text: string }).text), ['本轮补充', '下一轮补充'])
+  assert.deepEqual(inputs.map(event => (event.data as { text: string }).text), ['current-round follow-up', 'next-round follow-up'])
 })
 
-test('只读任务不占目录锁，普通任务在父子目录互斥，其他目录独立执行', async t => {
+test('read-only tasks do not hold directory locks, ordinary tasks conflict across parent and child directories, and other directories run independently', async t => {
   const { start, project, h, workflow } = await fixture(t)
   const child = join(h.project, 'child')
   const other = join(h.dir, 'other')
@@ -105,7 +106,7 @@ test('只读任务不占目录锁，普通任务在父子目录互斥，其他�
   await waitForStatus(workflow, waiting.id, 'running')
 })
 
-test('手动放行只对本次和已确认的冲突有效，所有写任务结束后才恢复自动调度', async t => {
+test('manual release applies only to the current and confirmed conflicts, and automatic scheduling resumes only after all writing tasks finish', async t => {
   const { start, workflow, store } = await fixture(t)
   const a = await start()
   const b = await start()
@@ -149,14 +150,14 @@ test('手动放行只对本次和已确认的冲突有效，所有写任务结�
   await waitForStatus(workflow, d.id, 'running')
 })
 
-test('只读标记贯穿草稿、保存、编辑、执行与续改，禁止测试、提权和绕过会话互斥', async t => {
+test('the read-only flag persists across drafts, saves, edits, execution, and follow-ups, and forbids tests, privilege escalation, and bypassing session exclusion', async t => {
   const { start, input, workflow, store, h } = await fixture(t)
-  const task = input({ readOnly: true, start: false, approvalMode: 'auto-approve', goal: '分析结构' })
+  const task = input({ readOnly: true, start: false, approvalMode: 'auto-approve', goal: 'analyze structure' })
   assert.equal(draftSettingsSchema.parse(task).readOnly, true)
   assert.equal(launchCheckSchema.parse(task).readOnly, true)
   await assert.rejects(start({ readOnly: true, acceptance: 'test' }), /自动验收/)
   const cursor = store.saveConfig('engines', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
-  const warned = input({ readOnly: true, engineId: cursor.id, start: false, goal: '只读检查' })
+  const warned = input({ readOnly: true, engineId: cursor.id, start: false, goal: 'read-only check' })
   const preview = await workflow.checkNewLaunch(warned)
   assert.match(preview.warnings.join(' '), /只读沙箱/)
   assert.deepEqual(preview.blockers, [])
@@ -203,21 +204,21 @@ async function finishApproval(workflow: Workflow, id: string) {
   workflow.answer(id, question.id, { answers: { scope: [question.questions![0].choices[0].id] } })
 }
 
-for (const scenario of ['手动并行', '无法保证只读', '严格只读'] as const) {
-  test(scenario + '时按双方实际写入能力判断文件归属，不污染下一次验收', async t => {
+for (const scenario of ['forced parallel', 'read-only not guaranteed', 'strict read-only'] as const) {
+  test(scenario + ': file ownership follows each side\'s actual write capability without polluting the next verification', async t => {
     const { start, workflow, store, h } = await fixture(t)
     const cursor = store.saveConfig('engines', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
-    const strict = scenario === '严格只读'
-    const pipeline = scenario === '无法保证只读'
-    const template = pipeline ? store.saveConfig('templates', { name: '自动放行', description: '',
-      stages: [stage('执行', { acceptance: 'changes' }), stage('下一阶段')] }) : undefined
+    const strict = scenario === 'strict read-only'
+    const pipeline = scenario === 'read-only not guaranteed'
+    const template = pipeline ? store.saveConfig('templates', { name: 'auto advance', description: '',
+      stages: [stage('Execute', { acceptance: 'changes' }), stage('Next stage')] }) : undefined
     await writeFile(join(h.project, 'removed.ts'), 'old')
     const a = await start({ engineId: cursor.id, goal: strict ? 'REQUEST_INPUT FIXTURE_FILE_CHANGES' : 'REQUEST_INPUT',
       approvalMode: 'manual', acceptance: 'changes', templateId: template?.id })
     await waitForStatus(workflow, a.id, 'waiting_approval')
-    const b = await start(strict ? { readOnly: true, goal: '分析项目' }
+    const b = await start(strict ? { readOnly: true, goal: 'analyze project' }
       : { readOnly: pipeline, engineId: cursor.id, goal: 'FIXTURE_FILE_CHANGES' })
-    if (scenario === '手动并行') {
+    if (scenario === 'forced parallel') {
       assert.equal(b.status, 'queued')
       workflow.runNow(b.id, workflow.runNow(b.id).confirmation)
     } else assert.equal(b.status, 'running')
@@ -251,16 +252,16 @@ for (const scenario of ['手动并行', '无法保证只读', '严格只读'] as
   })
 }
 
-test('旧快捷只读记录升级后详情和摘要一致，写入续改不会继承执行器的自动允许', async t => {
+test('legacy quick read-only records keep details and summaries consistent after upgrade, and writing follow-ups do not inherit the executor auto-allow', async t => {
   const h = await harness()
   const db = join(h.dir, 'legacy.sqlite')
   let store = new Store(db)
   let workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close(); await h.cleanup() })
-  const project = store.saveConfig('projects', { name: '迁移', directory: h.project, description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'migration', directory: h.project, description: '', testCommand: null })
   const engine = store.saveConfig('engines', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex,
     mode: 'agent', model: '', approvalMode: 'auto-approve' })
-  const base = { projectId: project.id, engineId: engine.id, brief: '', goal: '检查' }
+  const base = { projectId: project.id, engineId: engine.id, brief: '', goal: 'inspect' }
   const parent = await workflow.dispatch({ ...base, requestId: randomUUID(), firstReadOnly: true })
   await workflow.waitForCleanup()
   const previous = workflow.requireRun(parent.id)

@@ -4,13 +4,14 @@ import { test } from 'node:test'
 import type { Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('受限资源审批卡把说明、同账户风险和单次操作整理在同一卡片内', { timeout: 45_000 }, async t => {
+test('restricted resource approval card groups the description, same-account risk, and single action in one card', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
   })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '受限审批', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Restricted approval', directory: h.project })
   await app.api('/config/resources', 'POST', { name: 'Scoped resource', projectId: project.id, kind: 'text',
+  // '参考' is the persisted resource category enum value.
     fetch: false, accountId: '', prompt: '', value: 'authorized fixture', category: '参考' })
   const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id,
     goal: 'CHECK_CONTEXT_SCOPE', start: true, approvalMode: 'auto-approve' })

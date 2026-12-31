@@ -1,26 +1,26 @@
-# 指令与技能
+# Instructions and Skills
 
-状态：已实施
+Status: Implemented
 
-[模块索引](../README.md)
+[Module index](../README.md)
 
-在「执行配置 → 指令与技能」维护 `/` 指令、查看本机技能，并管理 OctoDay 对外 MCP 使用指引。指令只展开为发送给 Agent 的提示词，不改变执行器、只读边界、授权模式或流水线阶段。
+Maintain `/` instructions, view local skills, and manage usage guidance for OctoDay's external MCP in "Execution configuration → Instructions and skills". Instructions only expand into prompts sent to the Agent and do not change the executor, read-only boundaries, authorization mode, or pipeline stages.
 
-## 当前能力
+## Current Capabilities
 
-- [项目历史复查](../project-history/README.md)允许任务按项目策略检索全局与本项目指令（含停用项）。摘要只列元数据，开发记录可读说明和正文，厂商正文须单独授权。`effective` 仅比较可见指令定义，不扫描本机技能。历史快照不随当前定义更新，不作为执行许可。
+- [Project history review](../project-history/README.md) allows tasks to search global and current-project instructions (including disabled items) according to project policy. Summaries list only metadata; development records can read descriptions and body text, and provider body text requires separate authorization. `effective` compares only visible instruction definitions and does not scan local skills. Historical snapshots do not update with current definitions and do not serve as execution permission.
 
-- 自定义指令可设为全局或某个项目。同名时项目级优先于全局，全局优先于扫描技能，扫描技能优先于内置预置。同一范围内不能重名。停用后不参与解析。
-- 首次初始化按版本预置全局内置指令。已有同名全局指令时保留现有条目，删除后不会自动恢复。内置指令可修改、停用或删除。
-- 当前预置 `/fix`、`/assess` 和 `/is-ready`。旧数据中未修改的内置 `/deploy` 会在初始化迁移时移除，已自定义的部署指令会保留为普通指令。`/is-ready` 综合分支同步与工作区干净检查，作为编辑或修改前的前置门槛：非 `main` 分支核对是否与 `main` 同步，`main` 核对是否与 `origin/main` 同步，并检查工作区是否干净。任一检查未通过或无法确认时停止改动并报告原因；两项都通过后再继续本轮其余已授权工作。检查为只读，不拉取、不合并、不提交，也不清理已有改动。
-- 任务和追加消息保存当时的展开快照。编辑尚未开始的任务时，开始执行会按当时定义重新生成快照。
+- Custom instructions can be set to global or to a specific project. When names match, project-level takes precedence over global, global over scanned skills, and scanned skills over built-in presets. Names cannot repeat within the same scope. Disabled instructions do not participate in resolution.
+- Initial setup presets global built-in instructions by version. When a global instruction with the same name already exists, the existing entry is kept and is not automatically restored after deletion. Built-in instructions can be modified, disabled, or deleted.
+- Current presets are `/fix`, `/assess`, and `/is-ready`. The unmodified built-in `/deploy` in old data is removed during initialization migration, while customized deployment instructions are kept as ordinary instructions. `/is-ready` combines branch synchronization and clean working tree checks as a prerequisite gate before editing or modifying: for non-`main` branches, check whether synchronized with `main`; for `main`, check whether synchronized with `origin/main`; and check whether the working tree is clean. If any check fails or cannot be confirmed, stop changes and report the reason; after both pass, continue the remaining authorized work for this round. Checks are read-only: no pull, merge, commit, or cleaning of existing changes.
+- Tasks and appended messages save the expansion snapshot at the time. When editing a task that has not started, starting execution regenerates the snapshot from the definitions at that time.
 
-入口、操作步骤和解析规则见应用内帮助「指令与技能」，实现见 [shared/instructions.ts](../../../shared/instructions.ts) 与 [指令种子](../../../server/storage/migrations.ts)。
+For entry points, steps, and resolution rules, see the in-app "Instructions and skills" help. Implementation is in [shared/instructions.ts](../../../shared/instructions.ts) and the [instruction seed](../../../server/storage/migrations.ts).
 
-## 验证
+## Verification
 
-- [指令逻辑与接口测试](../../../tests/instructions.test.ts)覆盖预置、同范围重名、内置标记和删除后不恢复。
-- [说明文案测试](../../../tests/i18n.test.ts)覆盖内置说明的中英文显示。
-- [输入菜单测试](../../../tests/browser/instruction-input.spec.ts)覆盖 `/` 菜单中的内置指令。
+- [Instruction logic and API tests](../../../tests/instructions.test.ts) cover presets, same-scope duplicate names, built-in markers, and non-restoration after deletion.
+- [Copy text tests](../../../tests/i18n.test.ts) cover Chinese/English display of built-in descriptions.
+- [Input menu tests](../../../tests/browser/instruction-input.spec.ts) cover built-in instructions in the `/` menu.
 
-未覆盖真实仓库上的同步与干净检查结果；该检查由执行器按指令正文自行完成。
+Synchronization and clean check results on real repositories are not covered; the check is performed by the executor according to the instruction body.

@@ -8,7 +8,7 @@ import { test } from 'node:test'
 import type { Catalog, Conversation, Engine, EngineHealth, Iteration, Project, Run, Template } from '../../shared/contracts.ts'
 import { browserHarness, root, stage, waitForRun } from '../support.ts'
 
-test('在项目和迭代中配置资料、启动任务并使用流水线', { timeout: 150_000 }, async t => {
+test('configure resources in projects and iterations, start tasks, and use pipelines', { timeout: 150_000 }, async t => {
   // Chrome can cancel downloads under the sandbox's long Windows temp path.
   const downloadsPath = await mkdtemp(join(root, 'node_modules', '.handoff-downloads-'))
   const { h, app, browser } = await browserHarness(t, {
@@ -27,6 +27,7 @@ test('在项目和迭代中配置资料、启动任务并使用流水线', { tim
   const resourceAddress = protectedSource.address()
   assert.ok(resourceAddress && typeof resourceAddress !== 'string')
   const resourceOrigin = `http://127.0.0.1:${resourceAddress.port}`
+  // Chinese fixture file names and contents keep Unicode path and CJK resource/prompt coverage.
   const innerFile = join(h.project, '活动需求.md')
   const externalFile = join(h.dir, '外部参考.md')
   await writeFile(innerFile, '项目里的活动需求')
@@ -39,6 +40,7 @@ test('在项目和迭代中配置资料、启动任务并使用流水线', { tim
     stage('需求确认', { engineId: engine.id, prompt: 'REQUEST_INPUT', advance: 'manual' }),
     stage('执行测试', { kind: 'test' }),
   ] })
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(10_000)
   const errors: string[] = []
@@ -366,7 +368,7 @@ test('在项目和迭代中配置资料、启动任务并使用流水线', { tim
   const input = page.locator('details[open] pre').first()
   assert.match(await input.innerText(), /保持现有接口契约/)
   assert.match(await input.innerText(), /任务类型 · 接口联调/)
-  // 普通本机任务按当前资料策略 deferred 非相关 resources to the on-demand index.
+  // For a normal local task, the current resource policy defers unrelated resources to the on-demand index.
   const runId = new URL(page.url()).hash.split('/')[2].split('?')[0]
   const run = await app.api<Run>(`/runs/${runId}`)
   const catalog = await app.api<Catalog>('/catalog')
@@ -635,6 +637,7 @@ test('在项目和迭代中配置资料、启动任务并使用流水线', { tim
   await show('还没有未归档任务')
   await click('已归档')
   await page.getByRole('heading', { name: '样例前端项目 报名表单迭代' }).waitFor()
+  // Chinese task title and search query cover CJK search matching in task history.
   await page.getByLabel('搜索任务').fill('表单开发任务')
   await page.getByLabel('筛选最近执行状态').selectOption('succeeded')
   await page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name: '项目与迭代', exact: true }).click()

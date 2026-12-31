@@ -14,7 +14,7 @@ import { harness } from './support.ts'
 
 const cursorError = 'Error: RetriableError: [resource_exhausted] Error'
 
-test('Cursor 以普通回复返回执行错误时，任务失败并可重试', async t => {
+test('When Cursor returns an execution error as a normal reply, the task fails and can be retried', async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
@@ -67,7 +67,7 @@ test('Cursor 以普通回复返回执行错误时，任务失败并可重试', a
   assert.doesNotMatch(lastPrompt(), /RETRY_ONCE/)
 })
 
-test('流水线重试附加消息仅用于本次尝试，下一阶段仍按原目标执行', async t => {
+test('Pipeline retry extra messages apply only to this attempt; the next stage still follows the original goal', async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
@@ -99,7 +99,7 @@ test('流水线重试附加消息仅用于本次尝试，下一阶段仍按原�
   assert.ok(prompts[2].includes(goal))
 })
 
-test('可重试的执行错误可在原会话中继续重试', async t => {
+test('Retryable execution errors can be retried in the original session', async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
@@ -145,7 +145,7 @@ test('可重试的执行错误可在原会话中继续重试', async t => {
   assert.equal(connected?.method, 'session/load')
 })
 
-test('历史 Cursor 错误任务在打开数据库时修正状态并恢复重试', async t => {
+test('Opening the database repairs legacy Cursor error tasks and restores retry', async t => {
   const h = await harness()
   const database = join(h.dir, 'workbench.sqlite')
   let store = new Store(database)

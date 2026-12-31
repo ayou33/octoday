@@ -6,7 +6,7 @@ import { Store } from '../server/storage/index.ts'
 import { initializePlanState } from '../server/storage/plan-state.ts'
 import { harness, serve, stage, waitForRun } from './support.ts'
 
-test('旧排期一次性固化，保留手动值，缺失完成时间不补记', t => {
+test('Legacy schedules are finalized once, manual values kept, and missing completion times are not backfilled', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const project = store.saveConfig('projects', { name: '迁移', directory: process.cwd(), description: '', testCommand: null })
@@ -28,7 +28,7 @@ test('旧排期一次性固化，保留手动值，缺失完成时间不补记',
   assert.equal(store.db.prepare('SELECT COUNT(*) AS n FROM plan_status_history').get()?.n, 3)
 })
 
-test('开始执行、补充轮次、重试和续改重开计划，排队及执行结果不修改计划', { timeout: 60000 }, async t => {
+test('Starting, follow-up turns, retries, and continuations reopen the plan; queued and execution results do not modify it', { timeout: 60000 }, async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })

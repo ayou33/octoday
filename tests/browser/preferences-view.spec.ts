@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { browserHarness } from '../support.ts'
 
-test('偏好设置页对齐默认字段与语言列、复选框独立分隔并使用浅色主题选中态', { timeout: 45_000 }, async t => {
+test('preferences page aligns default fields with the language column, separates the checkbox block, and uses the light-theme selected state', { timeout: 45_000 }, async t => {
   const { app, browser } = await browserHarness(t)
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)

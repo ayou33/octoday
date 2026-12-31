@@ -12,7 +12,11 @@ import { initializeStorage } from '../server/storage/migrations.ts'
 import { Workflow } from '../server/run/workflow.ts'
 import { harness, serve, stage } from './support.ts'
 
-test('指令校验名称、长度和单个 {{input}} 占位符', () => {
+// Chinese text, full-width spaces, Chinese punctuation and quote pairs, and
+// localized product errors remain in this suite because they exercise
+// instruction parsing, prompt snapshots, and Chinese validation output.
+
+test('Validate instruction name, length, and the single {{input}} placeholder', () => {
   assert.equal(instructionError(presetFixInstruction), undefined)
   assert.equal(instructionError(presetAssessInstruction), undefined)
   assert.equal(instructionError(presetReadyInstruction), undefined)
@@ -28,7 +32,7 @@ test('指令校验名称、长度和单个 {{input}} 占位符', () => {
   assert.equal(instructionError({ ...presetFixInstruction, body: '处理 {{ input }} 即可' }), undefined)
 })
 
-test('占位符内允许空白，参数中的替换符和占位符不再二次解释', () => {
+test('Whitespace is allowed inside the placeholder, and replacement tokens and placeholders in arguments are not reinterpreted', () => {
   const input = "$& $$ $' $` $1 {{input}}"
   for (const token of ['{{input}}', '{{ input }}', '{{\tinput　}}']) {
     const body = '前缀 ' + token + ' 后缀'
@@ -41,7 +45,7 @@ test('占位符内允许空白，参数中的替换符和占位符不再二次�
 
 const commands = [presetFixInstruction, presetAssessInstruction, presetReadyInstruction]
 
-test('保护引号内的指令，保留原始引号和偏移，关闭后继续解析', () => {
+test('Protect commands inside quotes, preserve original quotes and offsets, and resume parsing after closing', () => {
   for (const pair of ['""', "''", '“”', '‘’', '「」', '『』']) {
     const args = pair[0] + '比较 /deploy 和 /unknown 内容' + pair[1]
     const text = '😃　/assess　' + args + '　/fix\t下一项'
@@ -54,7 +58,7 @@ test('保护引号内的指令，保留原始引号和偏移，关闭后继续�
   assert.equal(resolveInstructionCommands('/fix "a \\" /deploy b" /assess c', commands).length, 2)
 })
 
-test('转义只影响独立的指令标记，快照原文、图片位置与实际消息分开保存', () => {
+test('Escaping affects only standalone command markers; original text, image positions, and the actual message are stored separately', () => {
   const text = '解释 \\/deploy 和 /assess　对比 \\/fix 与 https://example.com/fix'
   const snapshot = snapshotInstructions(text, commands)
   assert.equal(snapshot.original, text)
@@ -68,7 +72,7 @@ test('转义只影响独立的指令标记，快照原文、图片位置与实�
   assert.deepEqual(split.instructions.map(x => x.name), ['assess'])
 })
 
-test('行内代码、围栏和未闭合代码块内不解析指令或未知标记', () => {
+test('Do not parse commands or unknown markers inside inline code, fences, or unclosed code blocks', () => {
   assert.deepEqual(parseInstructionCommands('``` /deploy 示例 ```\n/fix').map(item => item.name), ['fix'])
   for (const fence of ['```', '~~~', '````']) {
     const code = ['`示例 /deploy 和 /unknown `', fence + 'sh', '/fix /unknown \\/deploy', fence].join('\r\n')
@@ -80,7 +84,7 @@ test('行内代码、围栏和未闭合代码块内不解析指令或未知标�
   }
 })
 
-test('只识别行首或空白后的已注册 / 指令，避免路径和 URL 误判', () => {
+test('Recognize only registered / commands at line start or after whitespace to avoid path and URL false positives', () => {
   const text = '查看 https://example.com/fix 和 src/plan\n/fix 登录页重复提交\n请先 /plan，再继续\n/fix登录'
   assert.deepEqual(parseInstructionCommands(text).map(item => ({ name: item.name, args: item.args })), [
     { name: 'fix', args: '登录页重复提交' },
@@ -99,7 +103,7 @@ test('只识别行首或空白后的已注册 / 指令，避免路径和 URL 误
   assert.equal(expandInstructions('处理 /nope 即可', [{ ...presetFixInstruction, id: 'fix' }]).instructions.length, 0)
 })
 
-test('作用域冲突按项目、全局、内置优先级解析，停用条目不生效', () => {
+test('Scope conflicts resolve by project, global, and built-in priority; disabled entries have no effect', () => {
   const items = [
     { ...presetFixInstruction, id: 'builtin' },
     { ...presetFixInstruction, id: 'global', builtin: false },
@@ -115,7 +119,7 @@ test('作用域冲突按项目、全局、内置优先级解析，停用条目�
   assert.deepEqual(effectiveInstructions(items).map(item => item.id), ['global'])
 })
 
-test('参数替换占位符或追加在正文后，仅取同一行剩余内容', () => {
+test('Arguments replace the placeholder or append after the body, taking only the rest of the same line', () => {
   assert.equal(expandInstructionBody('请修复：{{input}}', ' 登录页重复提交 '), '请修复：登录页重复提交')
   assert.equal(expandInstructionBody('请修复：{{input}}', ''), '请修复：')
   assert.equal(expandInstructionBody('保持工作区整洁。', '登录页重复提交'), '保持工作区整洁。\n\n登录页重复提交')
@@ -129,7 +133,7 @@ test('参数替换占位符或追加在正文后，仅取同一行剩余内容',
   )
 })
 
-test('同行多个已解析指令互不重叠，未注册指令保留在参数中', () => {
+test('Multiple resolved commands on one line do not overlap, and unregistered commands remain in arguments', () => {
   const definitions = [
     { id: 'fix', name: 'fix', description: '', body: '修复：{{input}}', scope: 'global' as const, enabled: true },
     { id: 'review', name: 'review', description: '', body: '审查：{{input}}', scope: 'global' as const, enabled: true },
@@ -149,7 +153,7 @@ test('同行多个已解析指令互不重叠，未注册指令保留在参数�
   assert.deepEqual(unknownInstructionCommands('/fix 甲\n/nope 乙', definitions).map(item => item.name), ['nope'])
 })
 
-test('技能只占用名称标记并终止前一个指令的参数', () => {
+test('A skill occupies only its name marker and ends the previous command argument', () => {
   const skill = {
     id: 'skill', kind: 'skill' as const, name: 'check', title: '检查', description: '检查页面',
     path: '/p/check/SKILL.md', level: 'user' as const, enabled: true, pathReadable: true,
@@ -168,7 +172,7 @@ test('技能只占用名称标记并终止前一个指令的参数', () => {
   assert.ok(snapshot.injected.endsWith('## 用户消息\n说明内容'))
 })
 
-test('内联图片终止参数解析并作为指令边界', () => {
+test('Inline images terminate argument parsing and act as command boundaries', () => {
   const definitions = [
     { id: 'fix', name: 'fix', description: '', body: '修复：{{input}}', scope: 'global' as const, enabled: true },
     { id: 'review', name: 'review', description: '', body: '审查：{{input}}', scope: 'global' as const, enabled: true },
@@ -189,11 +193,11 @@ test('内联图片终止参数解析并作为指令边界', () => {
   assert.deepEqual(plain.instructions.map(item => [item.name, item.args]), [['fix', 'abc/review x']])
 })
 
-test('存储预置 /fix、/assess 和 /is-ready，并校验同范围重名、内置标记、迁移和归档项目', t => {
+test('Store preset /fix, /assess, and /is-ready instructions and validate same-scope duplicates, builtin flags, migrations, and archived projects', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = store.saveConfig('projects', { name: '项目', directory: process.cwd(), description: '', testCommand: null })
-  const archived = store.saveConfig('projects', { name: '归档', directory: process.cwd(), description: '', testCommand: null, archivedAt: new Date().toISOString() })
+  const project = store.saveConfig('projects', { name: 'Project', directory: process.cwd(), description: '', testCommand: null })
+  const archived = store.saveConfig('projects', { name: 'Archived', directory: process.cwd(), description: '', testCommand: null, archivedAt: new Date().toISOString() })
   const seeded = store.listConfig('instructions')
   assert.equal(seeded.length, 3)
   const fix = seeded.find(item => item.name === 'fix')
@@ -231,7 +235,7 @@ test('存储预置 /fix、/assess 和 /is-ready，并校验同范围重名、内
   const raw = store.db.prepare(`SELECT json FROM configs WHERE kind = 'instructions' AND id = ?`).get(fix.id)
   assert.ok(raw && !String(raw.json).includes('"title"'))
 
-  store.db.prepare(`UPDATE configs SET json = json_set(json, '$.title', '旧标题') WHERE kind = 'instructions'`)
+  store.db.prepare(`UPDATE configs SET json = json_set(json, '$.title', 'Old title') WHERE kind = 'instructions'`)
   store.db.prepare('DELETE FROM settings WHERE key = ?').run('instruction-title-removed-v1')
   initializeStorage(store)
   assert.ok(!store.listConfig('instructions').some(item => 'title' in item))
@@ -260,11 +264,11 @@ test('存储预置 /fix、/assess 和 /is-ready，并校验同范围重名、内
   assert.equal(store.getConfig('instructions', projectFix.id), undefined)
 })
 
-test('HTTP 接口创建、编辑、停用、删除全局和项目指令并汇总到 catalog', { timeout: 30000 }, async t => {
+test('HTTP API creates, edits, disables, and deletes global and project instructions and aggregates them into the catalog', { timeout: 30000 }, async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '指令项目', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Instruction project', directory: h.project })
   const initial = await app.api<Instruction[]>('/config/instructions')
   assert.equal(initial.length, 3)
   assert.deepEqual(initial.map(item => item.name), ['fix', 'assess', 'is-ready'])
@@ -297,7 +301,7 @@ test('HTTP 接口创建、编辑、停用、删除全局和项目指令并汇总
 })
 
 
-test('展开快照记录原始文本、命中条目和最终注入章节', () => {
+test('Expansion snapshots record original text, matched entries, and the final injected section', () => {
   const definitions = [
     { ...presetFixInstruction, id: 'fix' },
     { id: 'review', name: 'review', description: '', body: '检查 {{input}} 风险', scope: 'global' as const, enabled: true },
@@ -314,12 +318,12 @@ test('展开快照记录原始文本、命中条目和最终注入章节', () =>
   assert.equal(snapshot.injected, `${snapshot.section}\n\n${text}`)
 })
 
-test('预览、保存任务和任务提示词按图片偏移截断指令参数', { timeout: 30000 }, async t => {
+test('Previews, saved tasks, and task prompts truncate instruction arguments at image offsets', { timeout: 30000 }, async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close(); await h.cleanup() })
-  const project = store.saveConfig('projects', { name: '图片指令项目', directory: h.project, description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Image instruction project', directory: h.project, description: '', testCommand: null })
   const engine = store.saveConfig('engines', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
   store.saveInstruction({
     ...presetFixInstruction, name: 'review', description: '', body: '检查 {{input}} 风险',
@@ -339,12 +343,12 @@ test('预览、保存任务和任务提示词按图片偏移截断指令参数',
   assert.match(savedPreview.text, /检查 abc 风险/)
 })
 
-test('任务提示词在目标前注入本次指令并保存快照，已保存任务开始和重试沿用规则', { timeout: 30000 }, async t => {
+test('Task prompts inject instructions for this turn before the goal and save a snapshot; starting saved tasks and retries follow the same rules', { timeout: 30000 }, async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close(); await h.cleanup() })
-  const project = store.saveConfig('projects', { name: '指令项目', directory: h.project, description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Instruction project', directory: h.project, description: '', testCommand: null })
   const engine = store.saveConfig('engines', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
   const instruction = store.saveInstruction({
     ...presetFixInstruction, name: 'review', description: '', body: '检查 {{input}} 风险',
@@ -409,14 +413,14 @@ test('任务提示词在目标前注入本次指令并保存快照，已保存�
   assert.equal(workflow.requireRun(finished.id).instructionSnapshot?.section, '## 本次指令（强调与补充）\n- /review：检查 登录页 风险')
 })
 
-test('追加消息按共享规则展开并保存快照，排队消息沿用提交时定义', { timeout: 30000 }, async t => {
+test('Follow-up messages expand by shared rules and save a snapshot; queued messages keep the definition from submission time', { timeout: 30000 }, async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close(); await h.cleanup() })
-  const project = store.saveConfig('projects', { name: '追加项目', directory: h.project, description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Follow-up project', directory: h.project, description: '', testCommand: null })
   const engine = store.saveConfig('engines', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
-  const template = store.saveConfig('templates', { name: '等待补充', description: '', stages: [stage('等待', { prompt: 'REQUEST_INPUT', advance: 'manual' })] })
+  const template = store.saveConfig('templates', { name: 'Wait for supplement', description: '', stages: [stage('Waiting', { prompt: 'REQUEST_INPUT', advance: 'manual' })] })
   const instruction = store.saveInstruction({
     ...presetFixInstruction, name: 'review', description: '', body: '检查 {{input}} 风险',
     scope: 'global', builtin: undefined, enabled: true,

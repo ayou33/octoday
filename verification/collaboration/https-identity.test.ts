@@ -17,7 +17,7 @@ import { collaborationDefaults } from './collaboration.ts'
 const csrfName = '__Host-octoday_collab_csrf'
 const sessionName = '__Host-octoday_collab_session'
 
-test('本地 CA 与服务证书支持主机名/IP、指纹、重签和自定义证书覆盖检查', t => {
+test('Local CA and service certificate support hostname/IP, fingerprint, reissuance, and custom certificate coverage checks', t => {
   const dir = mkdtempSync(join(tmpdir(), 'octoday-tls-verify-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const ca = createLocalCa()
@@ -57,10 +57,11 @@ test('本地 CA 与服务证书支持主机名/IP、指纹、重签和自定义�
   assert.equal(mismatch.coverage.ok, false)
   assert.deepEqual(mismatch.coverage.missing, ['missing.example'])
   const otherKey = issueServiceCertificate(customCa, { commonName: 'collab.example', dnsNames: ['collab.example'] })
+  // Product TLS validation reports this mismatch message in Chinese.
   assert.throws(() => validateCertificateKeyPair(custom.certPem, otherKey.keyPem), /证书与私钥不匹配/)
 })
 
-test('HTTPS 局域网入口：证书信任、邀请兑换、临时/保持登录、截图提交与跨浏览器隔离', async t => {
+test('HTTPS LAN entry: certificate trust, invitation redemption, temporary/persistent login, screenshot submission, and cross-browser isolation', async t => {
   const env = setupCollaboration({ additionalIteration: { name: '第二迭代' } })
   const ca = createLocalCa()
   const leaf = issueServiceCertificate(ca, { commonName: 'octoday.local', dnsNames: ['octoday.local'], ipAddresses: ['127.0.0.1'] })
@@ -233,7 +234,7 @@ test('HTTPS 局域网入口：证书信任、邀请兑换、临时/保持登录�
   assert.ok(env.service.listGuests().some(guest => guest.name === '临时访客' && guest.iterations.includes(env.iterationId)))
 })
 
-test('共享浏览器身份确认、主动退出、临时会话与持久会话时限', () => {
+test('Shared-browser identity confirmation, explicit logout, temporary sessions, and persistent session time limits', () => {
   const env = setupCollaboration({ additionalIteration: { name: '第二迭代' } })
   try {
     const initial = createGuest(env.service, env.iterationId, { name: '设计师' })
@@ -310,7 +311,7 @@ test('共享浏览器身份确认、主动退出、临时会话与持久会话�
   } finally { env.cleanup() }
 })
 
-test('负责人核实后的恢复邀请：24 小时、替换旧邀请、禁止合并身份、撤销旧会话且不恢复已撤销授权', () => {
+test('Owner-verified recovery invitation: 24 hours, replaces old invites, forbids identity merging, revokes old sessions, and does not restore revoked authorization', () => {
   const env = setupCollaboration({ additionalIteration: { name: '第二迭代' } })
   try {
     const first = createGuest(env.service, env.iterationId, { name: '设计师' })
@@ -366,7 +367,7 @@ test('负责人核实后的恢复邀请：24 小时、替换旧邀请、禁止�
   } finally { env.cleanup() }
 })
 
-test('全局停用协作者：立即拒绝会话和未兑换恢复邀请，且不恢复原权限', () => {
+test('Disabling a guest globally: immediately rejects sessions and unredeemed recovery invites, without restoring prior permissions', () => {
   const env = setupCollaboration({ additionalIteration: { name: '第二迭代' } })
   try {
     const guest = createGuest(env.service, env.iterationId, { name: '待停用' })
@@ -385,7 +386,7 @@ test('全局停用协作者：立即拒绝会话和未兑换恢复邀请，且�
   } finally { env.cleanup() }
 })
 
-test('旧库协作者表启动时补充删除时间列，原协作者照常列出', () => {
+test('Legacy collaborator table gets a deletion timestamp column at startup, and existing collaborators list normally', () => {
   const dir = mkdtempSync(join(tmpdir(), 'octoday-collab-schema-'))
   const store = new Store(join(dir, 'data', 'workbench.sqlite'))
   try {
@@ -401,7 +402,7 @@ test('旧库协作者表启动时补充删除时间列，原协作者照常列�
   }
 })
 
-test('删除协作者：无提交时彻底删除，有提交时须先停用并匿名化，请求保留', () => {
+test('Deleting a collaborator: removed completely with no submissions; with submissions, must disable and anonymize first while requests remain', () => {
   const env = setupCollaboration()
   try {
     const empty = createGuest(env.service, env.iterationId, { name: '未提交' })

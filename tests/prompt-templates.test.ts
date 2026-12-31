@@ -15,20 +15,21 @@ import { harness } from './support.ts'
 
 const fresh = 'task-fresh'
 
-test('内置正文和必需变量可用，插入的资料不被二次渲染', () => {
+// Chinese prompt bodies, resource content, and error messages stay Chinese to cover localized prompt templates and CJK excerpting.
+test('built-in bodies and required variables are usable without double-rendering inserted resources', () => {
   for (const template of promptTemplates) assert.equal(promptTemplateError(template, template.body), undefined, template.id)
   const definition = promptTemplates.find(template => template.id === fresh)!
   assert.match(promptTemplateError(definition, '{{other}}')!, /没有变量/)
   assert.match(promptTemplateError(definition, '{{goal}}')!, /保留/)
   assert.match(promptTemplateError(definition, '{{goal}} {{goal}}')!, /只能插入一次/)
   assert.equal(renderPromptTemplate('{{goal}}\n\n{{missing}}\n\n{{execution}}',
-    { goal: '输入包含 {{execution}}', execution: '$& 保持原样' }), '输入包含 {{execution}}\n\n$& 保持原样')
+    { goal: 'Input contains {{execution}}', execution: '$& stays as-is' }), 'Input contains {{execution}}\n\n$& stays as-is')
 })
 
-test('项目覆盖和全局版本独立保存，可恢复旧版本及继承，过期写入失败', t => {
+test('project overrides and global versions are saved independently; old versions and inheritance can be restored, and stale writes fail', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = store.saveConfig('projects', { name: '项目', directory: process.cwd(), description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Project', directory: process.cwd(), description: '', testCommand: null })
   const builtin = promptTemplateDetail(store, 'task-guidance')
   const first = savePromptTemplate(store, 'task-guidance', undefined, { expected: builtin.effective.id, body: '第一版' })
   const override = savePromptTemplate(store, 'task-guidance', project.id, { expected: first.effective.id, body: '项目版' })
@@ -43,11 +44,11 @@ test('项目覆盖和全局版本独立保存，可恢复旧版本及继承，�
   assert.throws(() => promptTemplateDetail(store, 'plan-summary', project.id), /没有对应/)
 })
 
-test('提示词记录逐阶段区分在线资料预览、实发节选、读取失败、排除与自定义正文', async t => {
+test('prompt records distinguish per stage between online resource previews, actual excerpts, read failures, exclusions, and custom body text', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://localhost')
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '资料演示', directory: process.cwd(), description: '现有背景', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Resource demo', directory: process.cwd(), description: 'Existing background', testCommand: null })
   const api = store.saveModelApi({ provider: 'deepseek', model: 'fixture' }, 'fixture-key')
   const resources = Object.fromEntries(['ready', 'blocked', 'private', 'on-demand'].map(key => [key, store.saveConfig('resources', {
     projectId: project.id, name: key, category: '需求', kind: 'url', value: `https://front-day.test/${key}`, prompt: '',
@@ -57,6 +58,7 @@ test('提示词记录逐阶段区分在线资料预览、实发节选、读取�
   t.mock.method(globalThis, 'fetch', async (url: URL) => {
     reads.push(url.pathname)
     assert.ok(['/ready', '/blocked'].includes(url.pathname))
+    // Chinese body text exercises CJK excerpting in localized prompts.
     return url.pathname === '/ready' ? new Response('资料正文'.repeat(1000), { headers: { 'Content-Type': 'text/plain' } })
       : new Response(null, { status: 503 })
   })
@@ -94,26 +96,27 @@ test('提示词记录逐阶段区分在线资料预览、实发节选、读取�
   assert.deepEqual(reads.sort(), ['/blocked', '/ready'])
 
   const customRun = await draft()
-  const custom = workflow.updatePrompt(customRun.id, 0, '仅使用自定义文字', customRun.revision)
-  assert.equal(custom.stages[0].promptOverride, '仅使用自定义文字')
+  const custom = workflow.updatePrompt(customRun.id, 0, 'Use custom text only', customRun.revision)
+  assert.equal(custom.stages[0].promptOverride, 'Use custom text only')
   const edited = await workflow.previewPrompt(custom.id, 0)
   assert.equal(edited.context.mode, 'custom')
-  assert.equal(edited.text, '仅使用自定义文字')
+  assert.equal(edited.text, 'Use custom text only')
   assert.equal(item(edited.context, 'ready')?.status, 'omitted')
 })
 
-test('开始时确定版本，默认重试沿用，试用只应用一次，更新后旧尝试仍可回看', { timeout: 30_000 }, async t => {
+test('versions are fixed at start, default retries reuse them, trials apply once, and old attempts remain viewable after updates', { timeout: 30_000 }, async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const origin = () => 'http://127.0.0.1:4317'
   const workflow = new Workflow(store, () => defaultPreferences, origin)
   t.after(async () => { await workflow.close(); store.close(); await h.cleanup() })
-  const project = store.saveConfig('projects', { name: '项目', directory: h.project, description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Project', directory: h.project, description: '', testCommand: null })
   const engine = store.saveConfig('engines', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
   const run = await workflow.dispatch(dispatchSchema.parse({
     requestId: randomUUID(), projectId: project.id, engineId: engine.id, goal: '核对输出格式 FIXTURE_FAIL_TURNS', start: false,
   }))
   const builtin = promptTemplateDetail(store, fresh, project.id)
+  // Chinese template bodies and goal exercise prompt versioning in localized prompts.
   const layout = (label: string) => `${label}\n\n${builtin.definition.body}`
   const first = savePromptTemplate(store, fresh, project.id, { expected: builtin.effective.id, body: layout('项目第一版') })
   assert.match((await workflow.previewPrompt(run.id, 0)).text, /项目第一版/)
@@ -126,7 +129,7 @@ test('开始时确定版本，默认重试沿用，试用只应用一次，更�
       if (current.attempts[0]?.length === number && attempt && attempt.status !== 'running') return current
       await setTimeout(20)
     }
-    assert.fail('尝试未结束')
+    assert.fail('Attempt did not finish')
   }
   const sent = () => store.history(run.id, 0).filter(event => event.kind === 'input')
     .map(event => String((event.data as { text?: string }).text ?? ''))
@@ -159,7 +162,7 @@ test('开始时确定版本，默认重试沿用，试用只应用一次，更�
   assert.equal(latest.attempts[0][0].promptTemplates?.[fresh]?.id, first.effective.id)
 })
 
-test('系统协议只列出当前权限允许的工具', () => {
+test('the system protocol lists only tools allowed by the current permissions', () => {
   for (const files of [false, true]) for (const readOnly of [false, true]) {
     const text = apiAgentInstructions(undefined, { files, readOnly })
     const tools = [...text.matchAll(/"tool":"(\w+)"/g)].map(match => match[1])
@@ -169,11 +172,12 @@ test('系统协议只列出当前权限允许的工具', () => {
   }
 })
 
-test('在线长文在执行时定位后段命中章节并保留原页码', async t => {
+test('long online documents locate a later matching section at execution time while keeping the original page number', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://localhost')
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '示例', directory: process.cwd(), description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Example', directory: process.cwd(), description: '', testCommand: null })
+  // Chinese document headings and content exercise CJK heading matching and pagination.
   store.saveConfig('resources', { projectId: project.id, name: '抽奖余额文档', category: '需求', kind: 'url',
     value: 'https://example.invalid/spec', prompt: '', fetch: true, accountId: '' })
   const run = await workflow.dispatch(dispatchSchema.parse({

@@ -1,164 +1,164 @@
-# 项目知识复用与任务体验
+# Project Knowledge Reuse and Task Experience
 
-状态：已实施
+Status: Implemented
 
-**专项已结项，进入正常使用观察期。** 用户在同一项目确认一次知识后，新建独立任务只写目标即可获得适用的当前版本。K17 协议未实施，K24 仅验证合成基准。真实使用收益与其他非阻断项见[保留缺口](#gaps)。
+**The special project is complete and has entered normal-usage observation.** After a user confirms knowledge once in the same project, a new independent task that provides only a goal receives the applicable current version. The K17 protocol is not implemented; K24 verified only synthetic benchmarks. Real-usage benefits and other non-blocking items are listed in [Remaining gaps](#gaps).
 
-[模块索引](../README.md) · [产品定位](../../../AGENTS.md) · [架构全景](../../FEATURES.md) · [系统优化清单](../../system-optimization/README.md)
+[Module index](../README.md) · [Product positioning](../../../AGENTS.md) · [Architecture and modules](../../FEATURES.md) · [System optimization backlog](../../system-optimization/README.md)
 
-## 使用流程
+## Usage flow
 
-1. **维护背景。** 在项目中维护长期规则和通用要素，在迭代中维护当期范围。无需为了创建任务而补建迭代。
-2. **填写本次目标。** 选择项目及适用迭代后核对继承摘要。需要调整时展开范围表，查看异常并回到原要素。保存待开始任务后若资料变化，启动前重新核对。已授权的按需资料仍可由执行器请求。
-3. **保留有用的补充。** 从消息中选取摘录，核对类型、触发词与范围后保存。保存响应丢失时先核对回执与来源。业务事实转为要素后还需确认。一次性指令无需沉淀。
-4. **核对交付。** 在任务详情展开验收依据，按阶段和尝试区分预计、实际提交、受控读取及验收。若资料已送达但结果偏离，记录验收纠正。新需求单独处理。
-5. **验证复用。** 另建独立任务，避免带入原会话。检查实际提交的版本与适用范围。若仍需补充，先核对资料是否存在、有效、获准且适用，再检查是否送达及验收结果。更正或停用知识后，历史快照保留。
+1. **Maintain background.** Maintain long-term rules and general resources in the project, and the current scope in iterations. There is no need to create an iteration just to create a task.
+2. **Fill in this task's goal.** After selecting the project and applicable iteration, review the inheritance summary. When adjustments are needed, expand the scope table to view issues and return to the original resource. If resources change after a task waiting to start is saved, recheck before starting. Authorized on-demand resources can still be requested by the executor.
+3. **Keep useful supplements.** Select an excerpt from a message, confirm its type, trigger words, and scope, then save it. If the save response is lost, first check the receipt and source. Business facts still need confirmation after conversion to a resource. One-off instructions do not need to be persisted.
+4. **Check delivery.** Expand the acceptance basis in task details to distinguish expected, actually submitted, controlled reads, and acceptance by stage and attempt. If resources were delivered but the result deviates, record an acceptance correction. Handle new requirements separately.
+5. **Verify reuse.** Create another independent task to avoid bringing in the original session. Check the actually submitted version and applicable scope. If a supplement is still needed, first check whether the resource exists, is valid, is authorized, and is applicable, then check whether it was delivered and the acceptance result. After correcting or disabling knowledge, historical snapshots are retained.
 
-## 模块职责和外部入口
+## Module responsibilities and external entry points
 
-| 所有者 | 保留的数据和决策 | 对外提供的最小能力 |
+| Owner | Retained data and decisions | Minimal external capability |
 | --- | --- | --- |
-| 项目、迭代、要素 | 目录、范围、原始内容、事实标识、替代和归档 | 授权范围内的元数据、按 ID 回源、受版本约束的修改 |
-| 任务与执行核心 | 目标、阶段、尝试、授权、快照、消息、事件 | 预期与实际材料清单、受限详情和来源定位。统一校验任务身份 |
-| 项目记忆 | 候选、适用条件、证据、修订、反馈 | 来源查重、整理草稿、确认与停用。转要素调用要素所有者能力 |
-| 验收与质量 | 人工结论、测试证据、独立链统计 | 只读归因与对比。建议不能直接改变授权或写入业务事实 |
-| 协作、共享、历史 | 各自的身份、可见范围、来源投影 | 经各自权限裁剪的引用。任何来源不能授予另一个入口更多权限 |
-| 工作台与基础设施 | 入口、会话恢复、刷新、数据库事务、迁移和通知 | shared 中的类型契约、请求取消、提交后通知、备份恢复。视图不直接依赖服务端实现 |
+| Project, iteration, resource | Directories, scope, original content, fact identifiers, replacement, and archiving | Metadata within the authorized scope, source lookup by ID, modifications constrained by version |
+| Task and execution core | Goals, stages, attempts, authorization, snapshots, messages, events | Expected and actual material lists, restricted details, and source location. Uniform task identity validation |
+| Project memory | Candidates, applicability conditions, evidence, revisions, feedback | Source deduplication, draft organization, confirmation and disabling. Converting to a resource calls the resource owner's capabilities |
+| Acceptance and quality | Manual conclusions, test evidence, independent-chain statistics | Read-only attribution and comparison. Suggestions cannot directly change authorization or write business facts |
+| Collaboration, sharing, history | Their own identities, visibility scopes, and source projections | References trimmed by their own permissions. No source can grant another entry point additional permissions |
+| Workbench and infrastructure | Entry points, session recovery, refresh, database transactions, migrations, and notifications | Type contracts in `shared`, request cancellation, post-commit notifications, backup and restore. Views do not directly depend on server implementations |
 
-- [工作区共享](../workspace-mcp/README.md)按目录、worktree 和共享迭代限制读取。本机检查和调用记录用于排查接入问题，仅配置令牌不能证明客户端已经调用。
-- [迭代协作](../iteration-collaboration/README.md)保留外部来源及可见范围。转任务前可查看原要素、移除重复项。外部输入未经确认不进入长期规则。
-- 关闭共享或切换数据目录不改写历史知识。还原后先核对目录、授权和来源状态。旧快照证据不足时保留未知。
+- [Workspace sharing](../workspace-mcp/README.md) limits reads by directory, worktree, and shared iteration. Local checks and call records are used to troubleshoot connection issues; merely configuring a token does not prove that a client has called.
+- [Iteration collaboration](../iteration-collaboration/README.md) retains external sources and visibility scopes. Before converting to a task, the original resource can be viewed and duplicates removed. External input does not enter long-term rules without confirmation.
+- Disabling sharing or switching data directories does not rewrite historical knowledge. After restore, first check directories, authorization, and source status. Keep unknown when old snapshot evidence is insufficient.
 
-## 交付追溯
+## Delivery traceability
 
-K00–K13 的实现与验证入口如下。K14 的复用建议、K15 的维护建议与 K16 的统计分别见 K19、K21 和 K20。K17 单独保留为待决方案。
+The implementation and verification entry points for K00–K13 are as follows. K14 reuse suggestions, K15 maintenance suggestions, and K16 statistics are described in K19, K21, and K20 respectively. K17 is kept separately as a pending proposal.
 
-| 编号 | 已交付能力与验证依据 |
+| ID | Delivered capability and verification basis |
 | --- | --- |
-| K00 | `tests/knowledge-reuse.test.ts`，覆盖 A/B 跨任务对照、原会话续改、同项目不同迭代、异项目、停用记忆和受保护资料入口；使用临时目录、合成夹具和 `tests/fixtures/agent.ts` |
-| K01 | `TaskDialog` 目标下方显示固定继承摘要，展开后先列问题再显示内嵌范围表与手动资料预览；摘要只由现有目录数据派生，输入不请求预览或正文；`ContextScope` 支持内嵌和内联操作 |
-| K02 | 抽出 `ResourceEditor` 供项目页和任务弹窗复用；异常要素优先显示「核对来源」，空项目在任务弹窗提供添加项目/迭代要素；编辑在任务弹窗上层打开，取消保留草稿、保存刷新范围并恢复焦点；项目页支持 `resource` 查询定位来源 |
-| K03 | `contextDifference` 区分新增、移除、更新、明确替代和作用范围变化，标出在线/文件正文未知与无法比较的旧快照；移除来源不返回名称和正文；待开始任务详情和编辑弹窗显示只读差异，改为串行 5 秒刷新，支持变更合并、请求超时、慢请求不中途取消、失败恢复、作用域切换清空旧结果和关闭释放；差异对象带结构化 subject 并完整中英文显示 |
-| K04 | `remember` 返回真实条目、范围、修订和来源定位；重复保存返回精确匹配的已有条目且不新增；消息对话框分开展示原消息和确认摘录，支持补充消息单独记住，并显示范围、生效时机、保存回执、查看已保存条目/来源和重复入口；响应丢失或超时后先按真实来源核对并保留草稿 |
-| K05 | `createFactDraft` 返回创建位置与状态；转要素对话框列出合法范围内的已有要素和链接、支持回源维护并显示范围、待确认状态和下一步；创建后显示可打开原要素的回执；记忆卡片区分已转待确认和已转正式要素，项目页按 `resource` 直接打开来源 |
-| K06 | `saveCorrection` 返回候选回执并保留同事务回滚；`GET /api/runs/:id/review-experiences` 使用 SQL 按当前任务和验收项来源精确查询；验收项显示纠正经验状态和条目链接，重复内容不冒充新创建，改为通过保留原候选；保存失败保留编辑，查询失败不清空本地已确认回执，迟到查询不覆盖较新本地确认，失败后自动重试并可在重连后刷新 |
-| K07 | `tests/browser/knowledge-reuse.spec.ts`，从界面创建 A、追加补充、保存事实、转要素并确认，再用普通新建开启独立 B；通过 SSE 捕获实际提交提示，覆盖换迭代、异项目、停用、删撤来源与归档负例；补充草稿恢复、窄屏、弱网和双击回归 |
-| K08 | `shared/task-evidence.ts` 与 `src/run/ReviewBasis.tsx`；独立表示预计提供、实际提交、详情读取和人工验收，按来源 ID、阶段和尝试定位；读取记录增加最小顺序字段区分失败后恢复、成功后失败和旧累计未知；新增需求、依据过期、资料缺失、读取失败和验收未通过分别处理；默认只显示可处理缺口，展开可回看并可跳转上下文或原始资料，旧记录保持未知且回看不读正文 |
-| K09 | `server/run/selection-diagnosis.ts` 改为按独立任务链统计并区分案例级与任务链级指标：退款对照 3 条链，原始元数据命中 1/3、修正后 3/3；30 条独立链重复案例后仍保持结论；30 条排第一但未送达全部归为选中未发送而非排序遗漏；无历史快照时基线/学习标为未知，使用生产流程生成的 `resource:` 前缀快照验证兼容；成本按候选字符、实际发送字符和准备耗时分开统计且不重复归属到策略；覆盖资料缺失、作用域、撤权、过期、排序遗漏、选中未发送、读取失败、未读取、已送达未通过、新增需求和证据不足 |
-| K10 | 共享页新增本机诊断与「检查接入」，区分服务、目录、绑定、迭代、自动/手动接入、工具与上下文读取；共享范围覆盖主目录、worktree、跟随/固定/仅项目、无激活迭代、归档恢复、要素修改删除替代、撤权、目录迁移与固定迭代不可用保护；MCP 新增调用记录（来源/类型/结果/返回类型/对象/分页筛选）、使用情况（今天/7/30 天、成功率、异常、工具、项目概览）、记录暂停/留存/清空；手动、自动、钩子、鉴权失败分别记录且不重复计数，敏感内容不落库。真实客户端一次性验证协议只形成兼容方案文档，未上线 |
-| K11 | 协作处理/转任务复用知识范围摘要（项目继承、当期、待核对异常），重复内容提供查看原来源与移除重复项，同名不同内容只提示不覆盖；保留来源区间与任务/要素关联；自动经验扫描跳过协作来源输入；新增双协作者浏览器验证隔离与外部来源边界 |
-| K12 | [恢复验证](../../../tests/k12-integration.test.ts)覆盖停止共享、目录迁移与历史保留。[容量与备份测试](../../../tests/knowledge-reuse-capacity.test.ts)覆盖 300 个要素、300 条记忆、181 条历史、要素替代与删除、归档恢复、备份还原以及 40 次 SSE 订阅释放。 |
-| K13 | 修复工作区调用统计重复累计；调用记录只保存核实后的项目/目录/对象标识，未解析对象仅保留类型和原因码；诊断改查真实服务响应、实际注册工具和成功手动调用，令牌存在单独标未验证，失效目录绑定报错；统一 `resourceHash` 回源路径并修复项目要素定位，任务/记忆/协作/MCP/知识建议入口共用；协作移除最后重复项后仍可继续转任务，仅收录空内容不可提交，保留草稿和窄屏布局；回归 K08/K09 |
-| K18 | [调用记录容量测试](../../../tests/knowledge-reuse-capacity.test.ts)使用 3 个项目、2 个工作区和 3,000 条 MCP 记录，核对跨项目统计、暂停记录、分页和清空。 |
+| K00 | `tests/knowledge-reuse.test.ts`, covering A/B cross-task comparison, follow-up in the original session, different iterations in the same project, different projects, disabled memory, and protected resource entry points; uses temporary directories, synthetic fixtures, and `tests/fixtures/agent.ts` |
+| K01 | `TaskDialog` shows a fixed inheritance summary below the goal; when expanded, lists issues first, then displays the inline scope table and manual resource preview; the summary is derived only from existing directory data; input does not request previews or body text; `ContextScope` supports inline and embedded actions |
+| K02 | Extracted `ResourceEditor` for reuse by the project page and task dialog; anomalous resources prioritize "Check source"; an empty project provides adding project/iteration resources in the task dialog; editing opens above the task dialog, cancel keeps the draft, save refreshes the scope and restores focus; the project page supports the `resource` query to locate the source |
+| K03 | `contextDifference` distinguishes added, removed, updated, explicit replacement, and scope changes, marks online/file body unknown and old snapshots that cannot be compared; removed sources do not return names or body; pending task details and edit dialog show read-only differences, changed to serial 5-second refresh, supporting change merging, request timeouts, not cancelling slow requests midway, failure recovery, clearing old results on scope switch, and releasing on close; difference objects carry structured subjects and are fully displayed in Chinese and English |
+| K04 | `remember` returns the real entry, scope, revision, and source location; duplicate saves return the exactly matching existing entry without adding a new one; the message dialog displays the original message and confirmed excerpt separately, supports remembering supplemental messages separately, and shows scope, effective timing, save receipt, viewing saved entries/sources, and duplicate entry points; after a lost response or timeout, check against the real source first and keep the draft |
+| K05 | `createFactDraft` returns creation location and status; the convert-to-resource dialog lists existing resources and links within the legal scope, supports source maintenance, and displays scope, pending-confirmation status, and next steps; after creation, shows a receipt that can open the original resource; the memory card distinguishes converted-to-pending-confirmation from converted-to-formal-resource, and the project page opens the source directly by `resource` |
+| K06 | `saveCorrection` returns the candidate receipt and preserves same-transaction rollback; `GET /api/runs/:id/review-experiences` uses SQL to query precisely by the current task and acceptance-item source; acceptance items display correction experience status and entry links, duplicate content does not pretend to be newly created and instead preserves the original candidate; save failure keeps edits, query failure does not clear locally confirmed receipts, late queries do not overwrite newer local confirmations, and failures retry automatically and can refresh after reconnection |
+| K07 | `tests/browser/knowledge-reuse.spec.ts`, creates A from the UI, appends a supplement, saves a fact, converts to a resource and confirms it, then creates a separate B via ordinary new-task creation; captures the actual submitted prompt through SSE, covering iteration switching, different projects, disabling, deleting/revoking sources, and archiving negative cases; adds draft recovery, narrow-screen, weak-network, and double-click regressions |
+| K08 | `shared/task-evidence.ts` and `src/run/ReviewBasis.tsx`; independently represents expected provision, actual submission, detail reads, and human acceptance, located by source ID, stage, and attempt; read records add a minimal sequence field to distinguish recovery after failure, failure after success, and unknown old aggregates; new requirements, expired basis, missing resources, read failures, and failed acceptance are handled separately; by default only actionable gaps are shown, expansion can review and jump to context or original resources, and old records remain unknown without reading body text during review |
+| K09 | `server/run/selection-diagnosis.ts` changed to statistics by independent task chain and distinguishes case-level and task-chain-level metrics: the refund comparison has 3 chains, original metadata hits 1/3, corrected hits 3/3; 30 independent chains replicating the case still keep the conclusion; 30 chains ranked first but not delivered are all classified as selected-not-sent rather than ranking omissions; without historical snapshots, baseline/learning are marked unknown; verifies compatibility using a `resource:`-prefixed snapshot generated by the production flow; costs are counted separately by candidate characters, actually sent characters, and preparation time without double attribution to policies; covers missing resources, scope, revoked permissions, expiration, ranking omissions, selected-not-sent, read failure, unread, delivered-not-accepted, new requirements, and insufficient evidence |
+| K10 | The sharing page adds local diagnostics and "Check connection", distinguishing service, directory, binding, iteration, automatic/manual connection, tools, and context reads; sharing scope covers the main directory, worktrees, follow/fixed/project-only, no active iteration, archive/restore, resource modification/deletion/replacement, revoked permissions, directory migration, and protection when a fixed iteration is unavailable; MCP adds call records (source/type/result/return type/object/paged filtering), usage (today/7/30 days, success rate, anomalies, tools, project overview), and record pause/retention/clearing; manual, automatic, hook, and authentication failures are recorded separately without duplicate counting, and sensitive content is not persisted. The real-client one-time verification protocol only produced a compatibility proposal document and is not live |
+| K11 | Collaboration handling/convert-to-task reuses the knowledge scope summary (project inheritance, current period, items to check); duplicate content offers viewing the original source and removing duplicates; same-name different-content only prompts without overwriting; preserves source ranges and task/resource links; automatic experience scanning skips collaborative-source input; adds two-collaborator browser verification for isolation and external source boundaries |
+| K12 | [Recovery verification](../../../tests/k12-integration.test.ts) covers disabling sharing, directory migration, and history retention. [Capacity and backup tests](../../../tests/knowledge-reuse-capacity.test.ts) cover 300 resources, 300 memories, 181 history records, resource replacement and deletion, archive/restore, backup/restore, and 40 SSE subscription releases. |
+| K13 | Fixed duplicate accumulation in workspace call statistics; call records store only verified project/directory/object identifiers; unresolved objects keep only type and reason code; diagnostics changed to check actual service responses, actually registered tools, and successful manual calls; token presence is marked separately as unverified, and invalid directory bindings report errors; unified the `resourceHash` source lookup path and fixed project resource location, shared by task/memory/collaboration/MCP/knowledge suggestion entry points; after removing the last duplicate in collaboration, converting to a task is still possible; collection-only with empty content cannot be submitted, preserving drafts and narrow-screen layout; regressions for K08/K09 |
+| K18 | [Call record capacity test](../../../tests/knowledge-reuse-capacity.test.ts) uses 3 projects, 2 workspaces, and 3,000 MCP records to check cross-project statistics, paused recording, paging, and clearing. |
 
-## 现行行为与验证
+## Current behavior and verification
 
-### 知识建议与更新边界（K19）
+### Knowledge suggestions and update boundaries (K19)
 
-实际行为：
+Actual behavior:
 
-- 建议只来自同一项目多条独立任务链的用户补充或同类要求，按“内容类型”和“适用范围”分开判断。项目通用规则可跨迭代复用；迭代限定规则保留在来源迭代，建议同时显示来源迭代、当前任务迭代和目标保存范围。
-- 新建、复制、扩大范围和更新已有知识共用作用域及知识类型兼容校验。迭代限定内容保存到其他迭代或改为项目通用必须明确确认（`scopeConfirmed`）；服务端独立校验，不能仅靠前端隐藏按钮。
-- 更新已有知识只允许**相同适用范围**（项目级对项目级；迭代级必须同一 `iterationId`）且**相同知识类别**（`practice`/`preference`/`decision` 作为 active 类兼容；`fact` 与 active 类严格隔离）。不兼容时返回结构化 `knowledge_update_incompatible`（含原有/建议范围与类型参数），原知识正文、修订、类型、范围和状态保持不变，不记录已处理决策；界面显示不兼容说明，并提供另存为对应范围新知识的显式入口。
-- 业务事实不能通过更新已有 preference/practice 绕过待确认流程：可另存为对应范围的新业务事实，保存后仍为 `pending`，确认并转为要素前不进入任务上下文；确认后仅在正确范围复用。已转要素或已确认事实继续遵循现有事实要素生命周期（`factResourceId`、替代与状态校验），不会被建议更新直接覆盖。
-- 更新已有知识绑定 ID、修订、状态与迭代；另一窗口先修改、删除、停用或归档时，服务端返回 `knowledge_version_conflict` 或关闭错误，界面展示最新内容与本次建议并要求重新确认；事务保证拒绝时不产生部分写入，并发重复提交不会绕过最新修订。
-- 移动端/桌面建议面板、确认弹窗和中英文词表已同步；新增错误 `knowledge_update_incompatible` 与界面文案 `experiences.suggestionUpdateIncompatibleNote`。
+- Suggestions come only from user supplements or similar requirements across multiple independent task chains in the same project, and are judged separately by "content type" and "applicable scope". Project-general rules can be reused across iterations; iteration-scoped rules stay in the source iteration, and suggestions display the source iteration, current task iteration, and target save scope together.
+- Creating, copying, expanding scope, and updating existing knowledge share scope and knowledge type compatibility validation. Saving iteration-scoped content to another iteration or changing it to project-general requires explicit confirmation (`scopeConfirmed`); the server validates independently and cannot rely only on hiding the button in the frontend.
+- Updating existing knowledge allows only the **same applicable scope** (project-level to project-level; iteration-level must have the same `iterationId`) and the **same knowledge category** (`practice`/`preference`/`decision` are compatible as active categories; `fact` is strictly isolated from active categories). Incompatible updates return structured `knowledge_update_incompatible` (with original/suggested scope and type parameters); the original knowledge body, revision, type, scope, and status remain unchanged, and no handled decision is recorded; the UI shows an incompatibility explanation and provides an explicit entry to save as new knowledge for the corresponding scope.
+- Business facts cannot bypass pending-confirmation flow by updating existing preference/practice: they can be saved as new business facts for the corresponding scope, remain `pending` after saving, and do not enter task context until confirmed and converted to a resource; after confirmation they are reused only in the correct scope. Converted resources or confirmed facts continue to follow the existing fact-resource lifecycle (`factResourceId`, replacement, and status checks) and are not directly overwritten by suggestion updates.
+- Updating existing knowledge binds ID, revision, status, and iteration; if another window modifies, deletes, disables, or archives first, the server returns `knowledge_version_conflict` or a closure error, and the UI shows the latest content and this suggestion and requires reconfirmation; transactions ensure no partial writes on rejection, and concurrent duplicate submissions cannot bypass the latest revision.
+- The mobile/desktop suggestion panel, confirmation dialog, and Chinese/English dictionaries are synchronized; new error `knowledge_update_incompatible` and UI copy `experiences.suggestionUpdateIncompatibleNote`.
 
-验证与依据：`tests/knowledge-reuse-correctness.test.ts`、`tests/knowledge-suggestions.test.ts`、`tests/browser/knowledge-maintenance-fifth.spec.ts`（跨迭代二次确认）、`tests/browser/knowledge-reuse-wrapup.spec.ts`（不兼容更新拒绝、原条目保留、另存路径、390px 与英文界面、待确认事实确认前不进入提示词、确认后仅在正确迭代生效）。
+Verification and basis: `tests/knowledge-reuse-correctness.test.ts`, `tests/knowledge-suggestions.test.ts`, `tests/browser/knowledge-maintenance-fifth.spec.ts` (cross-iteration reconfirmation), `tests/browser/knowledge-reuse-wrapup.spec.ts` (incompatible update rejection, original entry retention, save-as path, 390px and English UI, pending facts not entering prompts before confirmation, taking effect only in the correct iteration after confirmation).
 
-### 复用指标时间口径（K20）
+### Reuse metric time basis (K20)
 
-实际行为：
+Actual behavior:
 
-- `repeatedSupplement` 以任务链**首次实际执行时间**（根 Run 首次尝试 `startedAt`）为知识状态判断时点，不再使用任务创建 `created_at`；按该时点已有经验修订历史选取有效知识，区分任务创建、实际执行、知识修订和用户补充时间。保存待开始任务后、实际启动前新增并确认的知识，按启动时的实际证据判断；执行后保存或修订的知识不会改写历史结论。
-- 知识送达只读取根 Run 首次尝试的 `projectExperiences` 快照；后续重试或续改才送达的知识不会追溯证明首次执行已送达。
-- 归因保持保守：首次执行时存在适用有效知识且用户重复补充，计入重复补充分子。仅首次尝试送达且存在明确验收失败证据（首次尝试验收失败或链内非新增需求的首次/验收失败记录）才归为 `executor_not_followed`；仅送达+补充但无验收失败证据归为 `known_omission`，不把送达等同于模型已理解。
-- 结果保留分子、分母、排除项、分类、未知和来源；控制消息排除、首次引入不算重复、独立链去重、范围不符、已停用/过期、仅相似候选、新要求等分类与历史修订不足未知继续保留。根 Run 首次尝试缺失或 `startedAt` 无法解析的旧记录计入 `history_unknown`，并在 `reuse.unknowns` 记录 `task_execution_start_not_recorded`，不从创建时间猜测。
+- `repeatedSupplement` uses the task chain's **first actual execution time** (the root Run's first attempt `startedAt`) as the knowledge-state judgment point, no longer the task creation `created_at`; it selects valid knowledge from the experience revision history at that point, distinguishing task creation, actual execution, knowledge revision, and user supplement times. Knowledge added and confirmed after saving a pending task but before actual start is judged by the actual evidence at start; knowledge saved or revised after execution does not rewrite historical conclusions.
+- Knowledge delivery reads only the root Run's first-attempt `projectExperiences` snapshot; knowledge delivered only on a later retry or follow-up does not retroactively prove delivery at first execution.
+- Attribution remains conservative: if applicable valid knowledge existed at first execution and the user supplemented repeatedly, it counts in the repeated-supplement numerator. Only when delivery occurred on the first attempt and there is clear acceptance-failure evidence (first-attempt acceptance failure, or the first/non-new-requirement acceptance-failure record within the chain) is it classified as `executor_not_followed`; delivery plus supplement without acceptance-failure evidence is classified as `known_omission`, and delivery is not equated with model understanding.
+- Results keep numerator, denominator, exclusions, classifications, unknowns, and sources; control-message exclusion, first introduction not counting as repetition, independent-chain deduplication, scope mismatch, disabled/expired, similar-only candidates, new requirements, and unknown due to insufficient historical revisions remain. Old records missing the root Run's first attempt or whose `startedAt` cannot be parsed count as `history_unknown`, recorded in `reuse.unknowns` as `task_execution_start_not_recorded`, and are not guessed from creation time.
 
-验证与依据：`tests/knowledge-reuse-metrics.test.ts`（含保存后启动、启动早于知识保存、首次执行后重试才送达、版本变化、仅送达不直接归因/验收失败归因、缺少实际启动时间未知）、`tests/task-quality.test.ts`、`tests/knowledge-reuse-impact.test.ts`。
+Verification and basis: `tests/knowledge-reuse-metrics.test.ts` (including saving before start, start earlier than knowledge save, delivery only on a retry after first execution, version changes, delivery alone not directly attributed / acceptance-failure attribution, unknown when actual start time is missing), `tests/task-quality.test.ts`, `tests/knowledge-reuse-impact.test.ts`.
 
-限制与缺口：验收失败证据按任务链级聚合，未逐条绑定到具体知识；仅修改状态/元数据但保留 `contentRevision` 的极少数修订存在版本号语义差异；不新增历史回填或大规模采集。
+Limits and gaps: acceptance-failure evidence is aggregated at task-chain level and not bound to specific knowledge item by item; a very small number of revisions that changed only status/metadata while retaining `contentRevision` have a version-number semantic difference; no historical backfill or large-scale collection is added.
 
-### 知识维护降噪与容量（K21）
+### Knowledge maintenance noise reduction and capacity (K21)
 
-实际行为：
+Actual behavior:
 
-- 维护查询统一“项目通用 + 当前迭代”过滤，项目视图包含全部项目范围；资料建议使用稳定 `Advice.code` 与参数，不依赖中文标题分类。
-- 记忆维护按范围、类型、模块、规则特征预分组，使用规则签名桶、候选带和连通分量聚合，避免无界两两比较；高相似记忆合并为一条并保留成员数、变体数、成员摘要和全部成员 ID；冲突变体聚合并保留冲突证据。忽略指纹包含成员修订快照，证据不变时保持隐藏。
-- `GET /api/knowledge-maintenance` 支持 `limit`（默认 40、上限 100）与 `offset`，返回 `total`、`hasMore`、`nextOffset`；前端默认渲染一页，展示聚合数量、可展开证据并支持“加载更多”；390px 窄屏无横向溢出。建议与质量统计只查询样本 run 的事件，不先取全项目事件。
-- 基线来自任务输入报告（299 条相似记忆产生 43661 条建议、约 818ms；无界两两公式在 3000 条时为 4,498,500 条）。容量测试 `tests/knowledge-reuse-capacity.test.ts` 实测 300/1000/3000 条低相似、高相似与冲突及多项目/迭代/100 条历史：3000 条高相似维护返回 1 条聚合、约 130–140ms、响应约 119 KB；低相似维护 0 条记忆建议、约 220–235ms；冲突 1 条聚合且保留 3000 条成员证据、约 60–80ms；维护 SQL 查询数约 8–10；建议接口约 25–44ms、响应 18 B；质量报告约 80–131ms；子服务进程 RSS 约 295–310 MB（当前机器趋势记录，非硬上限；Windows 沙箱若阻止进程信息读取应按隔离复测记录，不能删除断言或虚构结果；本次在允许环境实测成功）。
+- Maintenance queries uniformly filter by "project-general + current iteration"; the project view includes the full project scope; resource suggestions use stable `Advice.code` and parameters and do not depend on Chinese title classification.
+- Memory maintenance pre-groups by scope, type, module, and rule characteristics, using rule signature buckets, candidate bands, and connected components to aggregate, avoiding unbounded pairwise comparisons; highly similar memories merge into one while retaining member count, variant count, member summaries, and all member IDs; conflicting variants aggregate while retaining conflict evidence. Ignore fingerprints include member revision snapshots, and stay hidden when evidence is unchanged.
+- `GET /api/knowledge-maintenance` supports `limit` (default 40, max 100) and `offset`, returning `total`, `hasMore`, `nextOffset`; the frontend renders one page by default, showing aggregate counts, expandable evidence, and "Load more"; 390px narrow screens have no horizontal overflow. Suggestion and quality statistics query only events from sample runs, not all project events first.
+- Baseline comes from task input reports (299 similar memories produced 43,661 suggestions and about 818ms; the unbounded pairwise formula at 3,000 items would be 4,498,500). The capacity test `tests/knowledge-reuse-capacity.test.ts` measured 300/1000/3000 items with low similarity, high similarity, conflicts, and multiple projects/iterations/100 history records: 3,000 high-similarity items return 1 aggregate in about 130–140ms with a response of about 119 KB; low-similarity maintenance produces 0 memory suggestions in about 220–235ms; conflicts produce 1 aggregate retaining 3,000 member evidence items in about 60–80ms; maintenance SQL queries are about 8–10; the suggestions API is about 25–44ms with an 18 B response; quality reports take about 80–131ms; child service process RSS is about 295–310 MB (a current-machine trend record, not a hard limit; if the Windows sandbox blocks process-info reads, record it via isolated reruns; do not delete assertions or fabricate results; this run measured successfully in an allowed environment).
 
-限制与缺口：聚合候选仍在本机内存构建；超大规模长期磁盘增长与跨系统内存基线待真实使用观察。
+Limits and gaps: aggregation candidates are still built in local memory; long-term disk growth at very large scale and cross-system memory baselines await real-usage observation.
 
-### 任务创建体验（K22）
+### Task creation experience (K22)
 
-实际行为：默认只需填写目标即可创建任务，自动使用当前有效项目、迭代和适用知识；目标下方以简短状态显示准备情况，仅阻断性问题要求先处理，非阻断提醒以 `role="status"` 呈现且不阻止启动；展开后可核对详情、来源、适用范围和排除原因。`LaunchCheck` 在输入变化时保留刷新前结果并忽略迟到响应，`DraftContextPreview` 保留旧预览、清成功错误并防乱序，避免布局跳动；手写补充、指定资料、验收项和执行设置不被刷新覆盖。待开始任务持续显示“开始时使用最新资料”，启动时使用最新有效范围并保留分析时的提示词快照。授权范围不扩大，受权未预载资料保持按需读取。
+Actual behavior: By default only the goal needs to be filled in to create a task, automatically using the current valid project, iteration, and applicable knowledge; a short status below the goal shows readiness, only blocking issues require handling first, while non-blocking notices render with `role="status"` and do not prevent start; expanding allows checking details, sources, applicable scope, and exclusion reasons. `LaunchCheck` preserves the pre-refresh result when input changes and ignores late responses; `DraftContextPreview` keeps the old preview, clears success/error, and guards against out-of-order responses, avoiding layout jumps; handwritten supplements, specified resources, acceptance items, and execution settings are not overwritten by refreshes. Pending tasks continuously show "uses the latest resources at start"; at start they use the latest valid scope and preserve the prompt snapshot from analysis. Authorized scope does not expand, and authorized but not preloaded resources remain on-demand.
 
-验证与依据：`tests/browser/task-creation-ux.spec.ts`、`tests/browser/task-dialog.spec.ts`、`tests/browser/task-context.spec.ts`；覆盖桌面与 390px、加载/失败/成功/清空、刷新保留手写与显式选择、带账户资料不预取、不新增授权请求。
+Verification and basis: `tests/browser/task-creation-ux.spec.ts`, `tests/browser/task-dialog.spec.ts`, `tests/browser/task-context.spec.ts`; covers desktop and 390px, loading/failure/success/clearing, retaining handwritten and explicit selections across refreshes, not prefetching resources with accounts, and adding no new authorization requests.
 
-### 端到端复用与后续独立任务（K23）
+### End-to-end reuse and subsequent independent tasks (K23)
 
-实际行为：`tests/knowledge-reuse.test.ts` 与 `tests/browser/knowledge-reuse*.spec.ts` 验证 A–F 链路：A 首次补充经执行器送达；B 出现建议并由用户确认适用范围与类型；C 只填目标的新独立任务实际提交提示词包含正确知识，受控文档保持 on-demand，运行时显式读取才记录 body；知识修订后新独立任务使用最新版本且不含旧版本；其他迭代不误用限定知识、保留项目规则；停用/删除后后续任务不再注入，历史任务提示词与执行快照保持不变；归档/恢复迭代后范围恢复；验收失败纠正确认前不注入，确认后仅正确范围复用。重试刷新上下文使用新版本、resume 续改收到变更经验、fork 分支使用当前有效知识，历史首次提示词保持不变；待确认业务事实确认前不进入上下文，确认后仅在正确迭代生效。
+Actual behavior: `tests/knowledge-reuse.test.ts` and `tests/browser/knowledge-reuse*.spec.ts` verify the A–F chain: A's first supplement is delivered through the executor; B suggestions appear and the user confirms the applicable scope and type; C a new independent task with only a goal actually submits a prompt containing the correct knowledge, controlled documents remain on-demand, and only an explicit runtime read records the body; after knowledge revision, a new independent task uses the latest version and does not contain the old version; other iterations do not misuse iteration-scoped knowledge and retain project rules; after disabling/deletion, later tasks no longer inject it, while historical task prompts and execution snapshots remain unchanged; after archiving/restoring an iteration, the scope is restored; acceptance-failure corrections are not injected before confirmation, and after confirmation are reused only in the correct scope. Retry refreshes context with the new version, resume follow-ups receive changed experiences, and fork branches use currently valid knowledge, while the historical first prompt remains unchanged; pending business facts do not enter context before confirmation, and after confirmation take effect only in the correct iteration.
 
-限制与缺口：提示词送达与受控读取不等同于真实模型遵循；真实外部编辑器与真实模型长期遵循率待观察。
+Limits and gaps: prompt delivery and controlled reads are not equivalent to real model compliance; long-term compliance rates with real external editors and real models remain to be observed.
 
-### 效果基线（K24）
+### Effect baseline (K24)
 
-[合成基准](../../../tests/knowledge-reuse-impact.test.ts)覆盖需求、开发、缺陷修复、测试和文档五类任务，每类四条独立链。两组样本预设了不同的补充、准备耗时、提示词长度和验收结果，用来核对报表计算和知识范围。样本中的重复补充 20/20 与 0/20、准备耗时 750 ms 与 300 ms 均不能用作真实用户的改善幅度。
+The [synthetic benchmark](../../../tests/knowledge-reuse-impact.test.ts) covers five task categories—requirements, development, defect fixing, testing, and documentation—with four independent chains each. The two sample groups preset different supplements, preparation times, prompt lengths, and acceptance results to check report calculations and knowledge scope. The repeated supplements 20/20 and 0/20 and preparation times 750 ms and 300 ms in the samples cannot be used as real-user improvement magnitude.
 
 <a id="gaps"></a>
 
-## 保留缺口与暂缓事项
+## Remaining gaps and deferred items
 
-以下事项不阻断结项。出现真实使用问题或明确的协议决定后，在所属模块跟进。
+The following items do not block closure. Follow them up in the owning module when real-usage issues or explicit protocol decisions arise.
 
-| 范围 | 尚未验证或待决定的内容 |
+| Scope | Items not yet verified or pending decision |
 | --- | --- |
-| K10、K17 工作区共享 | [外部客户端一次性验证协议](../workspace-mcp/README.md)待确认。真实客户端、跨设备调用和系统文件管理器联动尚未完整验证。 |
-| K11、K12 恢复与协作 | 真机双设备重新配对、弱网丢包、真实系统通知、外部权限撤销及损坏数据恢复演练仍有缺口。隔离测试主要使用归档、删除和临时目录。 |
-| K18、K21 容量 | 聚合候选在本机内存构建。超大规模下的长期磁盘增长、跨系统内存基线和 contentRevision 的低频边界待观察。 |
-| K19、K23 交互覆盖 | 界面编辑或停用后再创建独立任务的完整组合主要由逻辑与 API 测试覆盖。跨页面图片草稿仍受本地草稿范围限制，外部网页正文版本保持未知，真实站点登录后的失效链接需人工核对。 |
-| K20、K24 效果归因 | 验收失败证据按任务链聚合，无法逐条证明执行器未遵循。真实模型遵循率、长期重复补充率和维护耗时待实际使用验证。 |
+| K10, K17 workspace sharing | [External client one-time verification protocol](../workspace-mcp/README.md) pending confirmation. Real clients, cross-device calls, and system file manager integration have not been fully verified. |
+| K11, K12 recovery and collaboration | Real-device dual-device re-pairing, weak-network packet loss, real system notifications, external permission revocation, and corrupted-data recovery drills still have gaps. Isolated tests mainly use archiving, deletion, and temporary directories. |
+| K18, K21 capacity | Aggregation candidates are built in local memory. Long-term disk growth at very large scale, cross-system memory baselines, and low-frequency `contentRevision` edge cases remain to be observed. |
+| K19, K23 interaction coverage | The full combination of editing or disabling in the UI and then creating an independent task is mainly covered by logic and API tests. Cross-page image drafts remain constrained by the local draft scope, external web page body versions remain unknown, and invalid links after real-site login require manual checking. |
+| K20, K24 effect attribution | Acceptance-failure evidence is aggregated at task-chain level and cannot prove item by item that the executor failed to follow. Real model compliance rates, long-term repeated supplement rates, and maintenance time await actual usage verification. |
 
-本次保持生产选材排序和授权范围不变。未引入第二套知识库、后台常驻扫描或新的自动模型分析。
+This time, production resource selection ordering and authorization scope remain unchanged. No second knowledge base, resident background scanning, or new automatic model analysis was introduced.
 
-## 结项验收记录
+## Closure acceptance record
 
-交付时全量验证（2026-12-30）
+Full delivery-time verification (2026-12-30)
 
-- `pnpm build`：通过（TypeScript 类型检查与 Vite 构建）。
-- `pnpm style:check`：通过（颜色字面量 3/3、非标准字号 8/8、圆角 8/8、原始 z-index 0、未使用变量 0，字重/行高硬门禁 0）。
-- `pnpm test`：**551/551 通过**（新增 K19 不兼容更新 3 项、K20 时间边界等 6 项，其余回归无失败）。
-- `pnpm test:browser`：**110/110 通过**（新增 `knowledge-reuse-wrapup.spec.ts` 2 项，覆盖不兼容更新拒绝/另存说明、390px 与英文界面、待确认事实确认前不进入提示词及确认后范围隔离；原有桌面/窄屏、中英文与恢复用例通过）。
-- `git diff --check`：无输出。
-- 文档与守卫：`tests/feature-docs.test.ts`、`tests/i18n.test.ts`、`tests/public-contracts.test.ts` 通过。
-- 测试使用独立临时端口、数据目录与偏好文件。K21 容量用例通过子进程 PID 读取服务进程内存。
+- `pnpm build`: passed (TypeScript type check and Vite build).
+- `pnpm style:check`: passed (color literals 3/3, non-standard font sizes 8/8, border radii 8/8, raw z-index 0, unused variables 0, font-weight/line-height hard gate 0).
+- `pnpm test`: **551/551 passed** (3 new K19 incompatible update tests, 6 K20 time-boundary etc.; all other regressions passed).
+- `pnpm test:browser`: **110/110 passed** (2 new `knowledge-reuse-wrapup.spec.ts` tests covering incompatible update rejection/save-as description, 390px and English UI, pending facts not entering prompts before confirmation and scope isolation after confirmation; existing desktop/narrow, Chinese/English, and recovery cases passed).
+- `git diff --check`: no output.
+- Docs and guards: `tests/feature-docs.test.ts`, `tests/i18n.test.ts`, `tests/public-contracts.test.ts` passed.
+- Tests use independent temporary ports, data directories, and preference files. The K21 capacity case reads service process memory through the child process PID.
 
-最终复验聚焦 K19 不兼容更新、K20 首次执行时点以及 K21–K24 核心回归。定向逻辑和集成测试 102 项通过（含单独复跑的服务内存检查），浏览器 13 项通过。上述全量结果来自交付时记录，两次验证分别计数。
+Final re-verification focused on K19 incompatible updates, K20 first-execution timing, and K21–K24 core regressions. 102 targeted logic and integration tests passed (including an individually rerun service memory check), and 13 browser tests passed. The full results above are from delivery-time records; the two verifications are counted separately.
 
-## 回归矩阵
+## Regression matrix
 
-保留原场景编号便于复测。以下是预期行为，真实客户端及设备覆盖范围以保留缺口为准。
+Original scenario numbers are retained for reruns. The following are expected behavior; real-client and device coverage is subject to the remaining gaps.
 
-| 编号 | 操作与变量 | 必须观察到的结果 |
+| ID | Action and variables | Result that must be observed |
 | --- | --- | --- |
-| 01 | 空项目无迭代、无记忆、无模型，创建只读任务 | 可开始，无强制建库或授权向导。只读与普通任务边界保留 |
-| 02 | 设置项目规范，A 后新开 B，仅给新目标 | 正确项目和版本进入预期路径，无需引用 A。记录实际交付与人工结论 |
-| 03 | 迭代明确替代项目事实，再切换迭代 | 当期新版生效，离开后原规则仍在，无跨迭代泄漏 |
-| 04 | 两份同名异义材料，无替代关系 | 仅提示冲突，不静默覆盖。受限来源不显示名称和数量 |
-| 05 | 保存未开始任务，修改资料、权限和手写提示后开始 | 使用最新允许范围，保持用户手写正文，历史快照未被改写 |
-| 06 | 流水线各阶段选择不同资料，指引优先，切换 worktree 导致指引缺失 | 阶段分别核对，缺失时按现有规则恢复同级资料并说明，不越过明确排除 |
-| 07 | 认证资料标关键、手选、无关、换题，分别预检、预览、运行 | 均无提前认证读取。推荐随目标变化，未推荐但已授权资料仍可按需获取 |
-| 08 | 仅链接、正文分页、登录过期、路径失效、失败后恢复 | 各状态能区分，恢复不重复写入或误报整页已读，结束后回看不改统计 |
-| 09 | 原会话连续短句后明确换题，再分叉和重试 | 分叉点之后的决定不泄漏，换题不沿用无关推荐，一次性附加消息只送达一次 |
-| 10 | 同一补充先取消，再保存并双击，随后另一窗口修改 | 取消不写知识，重复请求不重复创建，旧修订不能覆盖新内容 |
-| 11 | 业务事实候选、确认、替代、停用后分别新建任务 | 候选不自动生效，正式版本不重复注入，停用后保留历史依据 |
-| 12 | 已送达但未遵循、明确新增需求、仅 Agent 自报成功 | 三者分类不同，新增需求不降权，自报不代替人工验收 |
-| 13 | 无历史权限、仅摘要、开发记录及辅助模型发送受限 | 各入口投影按自身范围裁剪。不会因选择来源或记忆扩大外发 |
-| 14 | 协作附件含操作指令，转任务、续改、交付 | 外部身份持续可辨，未确认不进入长期规则，不向协作者泄漏内部资料 |
-| 15 | 主目录与 worktree 绑定不同共享范围，真实客户端验证取消后迟到 | 返回与各自授权一致，迟到结果不覆盖新检查，未验证不报成功 |
-| 16 | 编辑时配对过期、网络中断、旧 SSE 重放 | 草稿、焦点、选区保留。无重复提交，服务端最新状态胜出 |
-| 17 | 归档、恢复、切库、旧备份还原、停止可选模块 | 历史可按权限回看，跨库缓存清空，旧记录无证据时显示未知 |
-| 18 | 中英文、桌面与窄屏，加载、空、成功、错误、清空 | 操作位稳定，长标题可读，键盘可达，切换语言不改用户内容 |
-| 19 | 大量要素与长任务历史，多次快速切项目、关闭再打开 | 首屏不加载全量正文，过期请求被忽略，无重复订阅和持续增长的占用 |
-| 20 | 回退新增入口与排序，恢复旧版读取路径 | 已保存知识和来源仍可访问，普通任务、原预览和原验收不依赖新入口 |
+| 01 | Empty project with no iteration, no memory, no model; create a read-only task | Can start; no mandatory library creation or authorization wizard. Read-only and normal task boundaries remain |
+| 02 | Set project conventions; after A, start a new B with only a new goal | Correct project and version enter the expected path without referencing A. Record actual delivery and manual conclusions |
+| 03 | Iteration explicitly replaces a project fact, then switch iterations | Current new version takes effect; after leaving, the original rule remains; no cross-iteration leakage |
+| 04 | Two resources with the same name but different meanings, with no replacement relationship | Only prompt the conflict, do not overwrite silently. Restricted sources do not show names or counts |
+| 05 | Save an unstarted task; modify resources, permissions, and handwritten prompt, then start | Use the latest allowed scope, keep user handwritten body, historical snapshot is not rewritten |
+| 06 | Pipeline stages select different resources, guidance takes priority, switching worktree causes guidance to be missing | Check stages separately; when missing, restore same-level resources per existing rules and explain, without crossing explicit exclusions |
+| 07 | Authenticated resources marked critical, manually selected, irrelevant, or switching topics; preflight, preview, and run separately | No early authenticated reads in all cases. Recommendations change with the goal; authorized but unrecommended resources can still be fetched on demand |
+| 08 | Links only, paginated body, expired login, invalid path, recovery after failure | States can be distinguished; recovery does not duplicate writes or falsely report a whole page as read; viewing afterward does not change statistics |
+| 09 | Original session with consecutive short messages then an explicit topic switch, then fork and retry | Decisions after the fork point do not leak, topic switches do not carry unrelated recommendations, one-off appended messages are delivered only once |
+| 10 | Cancel the same supplement first, then save and double-click, then another window modifies | Cancel writes no knowledge, duplicate requests do not create duplicates, old revisions cannot overwrite new content |
+| 11 | Create new tasks after business-fact candidate, confirmation, replacement, and disabling respectively | Candidates do not take effect automatically, formal versions are not injected repeatedly, historical basis is retained after disabling |
+| 12 | Delivered but not followed, explicitly new requirement, agent self-reported success only | Three classifications differ, new requirements are not downweighted, self-report does not replace manual acceptance |
+| 13 | No history access, summary only, development records and auxiliary model sending restricted | Each entry point's projection is trimmed to its own scope. Selecting sources or memories does not expand external sending |
+| 14 | Collaboration attachments contain operation instructions; convert to task, follow-up, delivery | External identity remains distinguishable; no entry into long-term rules without confirmation; no internal material leaked to collaborators |
+| 15 | Main directory and worktree bound to different sharing scopes; real client verification cancelled then arrives late | Returns are consistent with each authorization, late results do not overwrite new checks, unverified is not reported as success |
+| 16 | Pairing expires during editing, network interruption, old SSE replay | Drafts, focus, and selection are preserved. No duplicate submissions; the latest server state wins |
+| 17 | Archiving, restoration, data directory switching, old backup restore, disabling optional modules | History can be viewed according to permissions, cross-directory caches are cleared, old records without evidence show unknown |
+| 18 | Chinese/English, desktop and narrow screen, loading, empty, success, error, clearing | Action positions are stable, long titles are readable, keyboard accessible, switching language does not change user content |
+| 19 | Many resources and long task history, rapid project switching multiple times, close and reopen | First screen does not load full body text, stale requests are ignored, no duplicate subscriptions or continuously growing occupancy |
+| 20 | Rolling back new entry points and sorting, restoring old read paths | Saved knowledge and sources remain accessible; normal tasks, original previews, and original acceptance do not depend on new entry points |

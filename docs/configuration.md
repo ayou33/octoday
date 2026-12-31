@@ -1,134 +1,134 @@
-中文 | [English](configuration.en.md)
+[简体中文](configuration.zh-CN.md) | English
 
-# 运行与配置
+# Configuration & Runtime
 
-从安装到执行首个任务见[快速上手](../README.md)。
+For installation and running your first task, see [Quick Start](../README.md#quick-start).
 
-## 配对与任务权限
+## Pairing and task permissions
 
-在项目编辑中设置「任务可查阅的项目历史」：新项目默认开发记录，旧项目未设置时仅摘要。摘要包括同项目各目录、迭代和归档任务的标题、状态及执行事实，也包括指令名称；不要在标题中存放秘密。开发记录还提供经过筛选的正文。厂商 API 读取正文须单独勾选，默认关闭，独立于文件权限。收紧设置不删除历史，也无法撤回已发送内容。见[复查接口](development.md)。
+Edit the project to set task history access. New projects default to Development records; existing projects without a setting use Summaries only. Summaries include titles, status and execution facts across directories, iterations and archived tasks in the project, plus instruction names. Keep secrets out of titles. Development records also provides filtered text. Provider access to this text requires separate opt-in, disabled by default and independent of file access. Restricting access keeps history and cannot recall delivered content. See the [review endpoints](development.md).
 
-启动后，从服务终端复制最新的一次性配对码，在浏览器连接工作台。同一浏览器同一地址可刷新或新开标签页。前台操作会自动续期，后台更新不续期。连续 12 小时未操作后，管理访问暂停，正在执行的任务不受影响。接下来的 12 小时内，在保留原 Cookie 的已配对页面点击“确认并继续”，即可恢复任务进度和被拦截的操作。服务重启、凭证丢失或超过该时限时，在弹窗中输入新配对码。无需刷新，未提交的编辑会保留。不要把配对码、会话或任务凭证发给 Agent。
+After startup, enter the latest one-time pairing code from the service terminal in the browser to connect the workbench. You can refresh or open another tab at the same address in the same browser. Foreground interaction renews access automatically. Background updates do not. After 12 idle hours, management access pauses while tasks keep running. For the next 12 hours, click **Confirm and continue** in the original paired tab with its cookie intact to resume task progress and blocked actions. After a service restart, lost credentials, or a longer absence, enter the latest code in the dialog. No reload is needed, and unsubmitted edits are preserved. Do not send pairing codes, sessions, or task credentials to agents.
 
-普通操作沿用原授权模式。可识别的核心机密访问直接拒绝，受限操作即使自动允许也需单次确认，自动拒绝仍生效。检查任务时间线中的敏感访问记录。已授权的资料仍可按需读取。此保护依赖引擎上报，不能隔离同权限进程。
+Ordinary actions keep the existing permission mode. Recognized access to core secrets is denied directly. Restricted operations require one-time confirmation even in auto-approve mode, and auto-deny still applies. Check sensitive access events on the timeline. Authorized materials remain available on demand. This protection depends on engine reporting and cannot isolate processes with the same privileges.
 
-## 启动方式
+## Startup Modes
 
-在 OctoDay 仓库根目录运行。两种方式都需要 Node.js 24+、pnpm 和已安装的依赖（`pnpm install`）。
+Run these commands from the root of the OctoDay repository. Both modes require Node.js 24+, pnpm, and installed dependencies (`pnpm install`).
 
-| 用途 | 命令 |
+| Purpose | Command |
 | --- | --- |
-| 构建并启动（默认） | `pnpm octoday` 或 `yarn octoday` |
-| 开发 | `pnpm octoday dev` |
-| 仅启动已有构建结果 | `pnpm octoday start`（需先运行 `pnpm build`） |
+| Build and start (default) | `pnpm octoday` or `yarn octoday` |
+| Development | `pnpm octoday dev` |
+| Start an existing build only | `pnpm octoday start` (run `pnpm build` first) |
 
-服务只监听 `127.0.0.1`，默认端口是 `4317`。工作台采用本机单用户模式，请在本机访问。使用构建结果时，更新代码后需重新构建并重启服务。
+The server listens only on `127.0.0.1`, defaulting to port `4317`. The workbench runs in local single-user mode and should be accessed from the local machine. When using a production build, rebuild and restart the server after code changes.
 
-使用 `pnpm octoday --help` 可查看命令。如果已把项目的可执行命令链接到 PATH，也可直接运行 `octoday`。已有的 `pnpm dev`、`pnpm start` 和 `pnpm storage:compact` 仍可使用。
+Run `pnpm octoday --help` to see available commands, or use `octoday` directly if the project's executables are linked into your PATH. The existing `pnpm dev`, `pnpm start`, and `pnpm storage:compact` scripts still work.
 
-### 环境变量
+### Environment Variables
 
-在启动 OctoDay 的终端中设置。
+Set these in the terminal where you launch OctoDay.
 
-| 变量 | 默认值 | 用途 |
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| `OCTODAY_PORT` | `4317` | 本机 HTTP 端口 |
-| `OCTODAY_DATA_DIR` | 仓库的 `.octoday/` | 默认数据目录。偏好文件已有数据目录时，优先使用保存的值 |
-| `OCTODAY_PREFERENCES_FILE` | 仓库的 `.octoday.preferences.json` | 本机偏好文件路径 |
-| `OCTODAY_BROWSER` | 查找常见安装路径 | 浏览器测试使用的 Chrome、Chromium 或 Edge 可执行文件 |
+| `OCTODAY_PORT` | `4317` | Local HTTP port |
+| `OCTODAY_DATA_DIR` | `.octoday/` in repo | Default data directory. If a data directory is already saved in the preferences file, that saved value takes precedence |
+| `OCTODAY_PREFERENCES_FILE` | `.octoday.preferences.json` in repo | Local preferences file path |
+| `OCTODAY_BROWSER` | Searches common install paths | Chrome, Chromium, or Edge executable used for browser tests |
 
-从旧版原地升级时，会继续读取已有的 `.front-day/` 数据库、密钥和 `.front-day.preferences.json` 偏好。新文件和旧文件同时存在时，默认优先使用新路径，保存的 `dataDirectory` 仍优先于默认数据目录。旧版的 `FRONT_DAY_*` 环境变量继续兼容，同一选项使用新旧变量时以 `OCTODAY_*` 为准。已配置的 MCP 连接与浏览器偏好可以继续使用。
+For in-place upgrades from older versions, OctoDay continues to read an existing `.front-day/` database and encryption key, and the `.front-day.preferences.json` preferences file. When both new and old files exist, the new paths take precedence by default, and a saved `dataDirectory` still takes precedence over the default data directory. Existing `FRONT_DAY_*` environment variables remain compatible as fallbacks for `OCTODAY_*`; when both new and old variables are set for the same option, `OCTODAY_*` wins. Previously configured MCP connections and browser preferences continue to work.
 
-## 本机 Agent
+## Local Agents
 
-在「引擎与 API」管理本机 CLI。OctoDay 从 `PATH` 和常见安装目录发现 CLI，也可填写可执行文件的绝对路径。使用启动工作台的同一系统账户登录 CLI，再点「检查连接」。需要检查项目内的模型和模式配置时，在「连接检查目录」选择已登记的项目。
+Manage local CLIs in **Engines & APIs**. OctoDay discovers CLIs from `PATH` and common installation directories, or you can enter an absolute executable path. Sign in to the CLI using the same OS user account that runs the workbench, then click **Check Connection**. To inspect model and mode configuration within a project, select a registered project in **Connection Check Directory**.
 
-| 引擎 | OctoDay 使用的入口 | 登录命令 |
+| Engine | Entry Point Used by OctoDay | Sign-in Command |
 | --- | --- | --- |
 | Cursor | `agent acp` | `agent login` |
 | Codex | `codex app-server --listen stdio://` | `codex login` |
-| Claude Code | Claude Agent ACP 适配器 `claude-agent-acp`，需另外执行 `npm install -g @agentclientprotocol/claude-agent-acp` 安装；仅安装 Claude Code CLI 不会被检测到 | `claude auth login` |
-| GitHub Copilot | 支持 ACP 的 CLI，使用 `copilot --acp --stdio` | `copilot login` |
-| OpenCode | `opencode acp` | `opencode auth login`，并在 OpenCode 中配置可用模型 |
-| Antigravity | 单独安装 [Antigravity CLI](https://antigravity.google/docs/cli/acp/) 1.5.0 或更新版本，使用 `agy acp` | `agy acp --login` |
+| Claude Code | Claude Agent ACP adapter `claude-agent-acp`, installed separately with `npm install -g @agentclientprotocol/claude-agent-acp`; the Claude Code CLI alone is not detected | `claude auth login` |
+| GitHub Copilot | ACP-capable CLI via `copilot --acp --stdio` | `copilot login` |
+| OpenCode | `opencode acp` | `opencode auth login`, and configure available models in OpenCode |
+| Antigravity | Install [Antigravity CLI](https://antigravity.google/docs/cli/acp/) 1.5.0 or later separately, then use `agy acp` | `agy acp --login` |
 
-入口、安装指引和状态检查命令由引擎配置定义。Codex 使用原生 App Server，其余引擎通过 ACP SDK 连接。[引擎指引配置](../shared/engines.ts) · [连接实现](../server/executors/local/connections.ts)
+Entry points, installation guides, and status check commands are defined by the engine configuration. Codex uses the native App Server, while the other engines connect via the ACP SDK. [Engine Guide Configuration](../shared/engines.ts) · [Connection Implementation](../server/executors/local/connections.ts)
 
-- 终端已登录但检查失败时，核对系统账户、CLI 路径和启动终端的环境。Codex 使用启动环境中配置的 `CODEX_HOME`，Windows 上未设置时会尝试使用当前用户已有的 `~/.codex`。
-- 模型留空时沿用 CLI 的选择。Cursor 还支持 Auto 和自定义模型 ID。连接检查可验证会话建立和配置应用，实际生成能力可以用小任务确认。
-- 自动选择优先使用已连接且认证就绪的引擎，其次尝试已建立会话但认证待确认的引擎。在任务或「偏好设置」中指定执行器可固定选择。
+- If you are signed in via terminal but the health check fails, verify the OS user account, CLI path, and terminal launch environment. Codex uses `CODEX_HOME` from the launch environment; on Windows, when unset, it attempts to use the current user's existing `~/.codex` if present.
+- Leaving the model blank uses the CLI's default selection. Cursor also supports `Auto` and custom model IDs. Connection checks verify session startup and configuration handling; you can verify actual generation with a small task.
+- Automatic selection prefers connected and authenticated engines first, and falls back to engines with an established session whose authentication is pending confirmation. Specify an executor on a task or in **Settings** to pin your choice.
 
-## 厂商 API
+## Provider APIs
 
-在「引擎与 API → 配置厂商 API」选择厂商、模型，填写 API Key 后保存。可选预设模型或填写自定义模型 ID，同一厂商可以分别保存多组命名配置。「检查 API 连接」会发送一条简短测试消息，用于检查认证、模型、配额与网络，可能产生少量用量。[厂商与模型预设](../shared/prompt-optimizer.ts)
+In **Engines & APIs → Configure Provider API**, choose a provider and model, enter your API key, and save. You can pick a preset model or enter a custom model ID, and save multiple named profiles under the same provider. **Check API Connection** sends a short test message to verify authentication, model availability, quota, and network connectivity, which may incur minor usage. [Provider & Model Presets](../shared/prompt-optimizer.ts)
 
-厂商 API 仅用于提示词优化、经验总结和计划报告等辅助生成，不能作为任务执行器；新建任务、流水线阶段、只读任务、续改交接和默认执行器只能选择本机 Agent 引擎。删除优化功能正在使用的 API 配置会自动关闭优化。[提示词优化](task-workflows.md#厂商-api-与提示词优化)
+Provider APIs are only for helper generation such as prompt optimization, experience summaries and plan reports. They cannot execute tasks: new tasks, pipeline stages, read-only tasks, continuation handoffs and the default executor accept only local agent engines. Deleting an API profile currently used for optimization automatically disables optimization. [Prompt Optimization](task-workflows.md#provider-apis-and-prompt-optimization)
 
-[执行观察](features/execution-efficiency/README.md#21-当前操作方式)随新执行自动开启。在当前任务的「工具与日志」中打开「执行观察」后可关闭，清空本次统计。开关不写入偏好文件，下一次执行重新开启。无需配置模型或指令。
+[Execution observation](features/execution-efficiency/README.md#21-current-operation) turns on automatically with each new run. You can turn it off in **Tools & Logs** of the current task and clear the current statistics. The switch is not written to the preferences file and turns on again on the next run. No model or instructions need to be configured.
 
-## 资源账户
+## Resource Accounts
 
-「资源账户」用于读取受保护的 HTTP 或 HTTPS 要素。选择 Basic、Bearer、自定义请求头或网页登录。Basic 可加密保存密码或从环境变量读取密码，Bearer 和自定义请求头使用环境变量。账户与要素 URL 的协议、主机和端口须一致。账户「说明」作为 `accountUsage` 随绑定资料提供给 Agent。
+**Resource Accounts** are used to read protected HTTP or HTTPS resources. Choose Basic, Bearer, Custom Header or Web login. Basic can store an encrypted password or read it from an environment variable; Bearer and Custom Header read from environment variables. The account's protocol, host, and port must match the resource URL. The account **Description** is passed to the Agent as `accountUsage` alongside the bound resource.
 
-使用「网页登录（表单）」时，在可信本机环境填写唯一公网 HTTPS 目标 URL。登录页、表单 POST 地址和成功标记默认留空，遇到入口或表单歧义再手动指定。保存账号密码，在 URL 要素开启正文读取并绑定该账户，使用「试读在线正文」验证。修改绑定需重新输入密码。绑定资源账户并开启正文读取后，所有认证方式都按需读取。即使标为关键或手动选入，预检和初始上下文也不会读取正文。Agent 通过资料入口请求后，正文可能进入模型输入和任务历史。历史厂商 API 任务的排除设置仍优先。同一阶段的同一次尝试合并并发读取，最多保留 12 个页面条目，正文快照有效期为 5 分钟。no-store 响应不保留正文。读取记录显示来源、是否尝试提交表单和结果。新请求独立登录，不复用 Cookie。可选填同源只读详情路径（如 /items/），仅允许页面实际链接的直属数字或 UUID 详情，不含查询或片段。更改授权需重新输入密码。支持同源登录跳转、CSRF 和 JSON 登录结果，不执行脚本或接管验证码。单次响应上限 8 MB，正文上限 1 MB。服务端使用临时 Cookie，不提供同权限本机进程隔离。
+For **Web login (form)**, use a trusted local environment and enter a single public HTTPS target URL. The sign-in page, form POST URL and success marker are blank by default; specify them manually when the entry point or form is ambiguous. Save the username and password, enable content reading on the URL resource and bind the account, then verify with **Test online content**. Changing the binding requires re-entering the password. Once a resource account is bound and content reading is enabled, all authentication methods read on demand. Even when marked critical or manually selected, preflight and initial context do not read the body. After the Agent requests it through the resource entry, the body may enter model input and task history. Historical provider API task exclusions still take precedence. Concurrent reads are merged within the same stage attempt, retaining up to 12 page entries, and body snapshots are valid for 5 minutes. Responses marked no-store retain no body. Read records show the source, whether form submission was attempted, and the outcome. New requests sign in independently without reusing cookies. An optional same-origin read-only detail path (such as `/items/`) allows only directly linked pages with numeric or UUID identifiers, with no query or fragment. Changing the authorization requires re-entering the password. Same-origin login redirects, CSRF and JSON sign-in results are supported; scripts are not executed and CAPTCHAs are not handled. Each response is capped at 8 MB and extracted content at 1 MB. The server uses temporary cookies and does not provide isolation from equally privileged local processes.
 
-「网页登录（本机浏览器）」为本机浏览器路径使用独立临时浏览器上下文和受控临时 profile，不读取日常浏览器资料或登录态，不捆绑浏览器二进制。默认生产实例禁用真实密码自动登录：仅当隔离测试实例显式设置 `OCTODAY_BROWSER_LOGIN=synthetic` 并在测试预加载中注册测试策略时开放，且仅允许 `.test` 主机与合成凭据；默认拒绝保存或测试该认证类型并返回 `web_login_disabled`。界面显示 Windows 本机 Chrome/Edge 的发现路径与缺失提示。默认识别同源单页登录表单；表单不唯一、动态替换或提交前来源、目标、授权变化即停止。可配置受限声明式规则（登录入口、账号/密码输入框 name、提交按钮文字、成功标记、受限正文区域选择器），只保存常量，不支持脚本或任意选择器。测试登录（`POST /api/accounts/:id/test-login`）使用独立临时会话，结束后销毁且不授权任务。遇到验证码或 MFA 时暂停自动操作，在任务时间线显示等待用户验证并提供继续/取消入口；默认等待 300 秒，可用 `OCTODAY_WEB_LOGIN_VERIFY_TIMEOUT_MS` 配置，硬上限 600 秒，等待期间不向 Agent 转发画面或输入。超时、取消、关窗、改绑、密码更新、撤权、重试、阶段结束或服务退出会销毁会话并丢弃迟到结果。只提取配置区域的清理后单页正文，不返回原始 DOM、表单值、隐藏字段、脚本或带认证参数的链接。测试夹具的证书例外与禁用代理参数只存在于测试预加载，不进入生产实现。跨域 SSO、长期会话与真实站点自动登录待隔离准入后另行验证。
+**Web login (local browser)** uses an isolated temporary browser context and a controlled temporary profile for the local browser path. It does not read everyday browser data or sign-in state, and does not bundle a browser binary. Real-password auto sign-in is disabled in the default production instance: it is enabled only when an isolated test instance explicitly sets `OCTODAY_BROWSER_LOGIN=synthetic` and registers a test strategy in test preload, and then allows only `.test` hosts with synthetic credentials; by default saving or testing this authentication type is refused with `web_login_disabled`. The UI shows the discovery path and missing-browser hint for local Chrome/Edge on Windows. By default it recognizes same-origin single-page sign-in forms; it stops if the form is ambiguous, is replaced dynamically, or if the origin, target, or authorization changes before submission. Limited declarative rules can be configured (sign-in entry, username/password input name, submit button text, success marker, restricted content region selector); only constants are stored, with no scripts or arbitrary selectors. Test login (`POST /api/accounts/:id/test-login`) uses an isolated temporary session that is destroyed at the end and does not authorize tasks. On CAPTCHA or MFA, automated actions pause; the task timeline shows that user verification is pending and provides continue/cancel entries. The default wait is 300 seconds, configurable via `OCTODAY_WEB_LOGIN_VERIFY_TIMEOUT_MS`, with a hard cap of 600 seconds. No screen or input is forwarded to the Agent while waiting. Timeout, cancellation, window close, re-binding, password update, revocation, retry, stage end, or service exit destroys the session and discards late results. Only sanitized single-page text from the configured region is extracted; raw DOM, form values, hidden fields, scripts, and links carrying authentication parameters are never returned. Test-fixture certificate exceptions and disabled-proxy arguments exist only in test preload and never enter production code. Cross-origin SSO, long-lived sessions, and automatic sign-in on real sites remain to be verified separately after isolation admission.
 
-其他 URL 要素开启「任务开始时读取内容」后，可读取 `text/*`、XHTML 和 JSON 响应。单个响应上限为 1 MB（1,000,000 字节），超时 15 秒，重定向会终止读取。HTML 会提取静态正文，长内容在任务开始时提供节选，并可通过资料索引按页读取。超限或没有静态正文时会保留原链接并说明原因。抓取到的已配置凭据会替换成 `[REDACTED]`，声明为资源凭据的环境变量会从 Agent 和测试子进程的环境中剔除。[资源读取实现](../server/resources/index.ts)
+When **Read content at task start** is enabled on other URL resources, OctoDay can fetch `text/*`, XHTML, and JSON responses. Each response is capped at 1 MB (1,000,000 bytes) with a 15-second timeout. Redirects abort the fetch. OctoDay extracts static text from HTML, provides an excerpt for long content at task start, and allows paged reading through the resource index. If the response exceeds the cap or has no static text, OctoDay gives the reason and retains the original link. Configured credentials in fetched content are replaced with `[REDACTED]`, and environment variables declared as resource credentials are stripped from Agent and test child processes. [Resource Fetch Implementation](../server/resources/index.ts)
 
-## 数据与偏好
+## Data & Preferences
 
-| 文件 | 默认位置与用途 |
+| File | Default Location & Purpose |
 | --- | --- |
-| `workbench.sqlite` | `.octoday/`，保存配置、任务和事件，使用 SQLite WAL 模式 |
-| `workbench.sqlite.key` | `.octoday/`，保存用于 AES-256-GCM 的密钥，首次保存加密凭据时生成 |
-| `workbench.sqlite.lock` | `.octoday/`，限制同一数据目录由一个服务进程使用 |
-| `.octoday.preferences.json` | 仓库根目录，保存数据目录、默认执行器、默认任务类型、跟随输出、最近任务数量和主题等偏好 |
+| `workbench.sqlite` | `.octoday/`, stores configuration, tasks, and events using SQLite WAL mode |
+| `workbench.sqlite.key` | `.octoday/`, stores the AES-256-GCM encryption key, generated when saving encrypted credentials for the first time |
+| `workbench.sqlite.lock` | `.octoday/`, ensures only one server process uses a given data directory |
+| `.octoday.preferences.json` | Repo root, stores preferences such as data directory, default executor, default task type, follow output, recent task limit, and theme |
 
-「偏好设置 → 默认偏好」中的「会话响应等待时间（秒）」默认为 60 秒。它用于本机任务创建、恢复或分支会话，保存后从下一次连接生效。任务详情的「执行过程」记录请求结果、耗时和 ACP 历史回放进度。
+The session response timeout in **Settings → Default Preferences** defaults to 60 seconds. It applies when a local engine opens, restores, or forks a session for a task, and changes apply on the next connection after saving. The **Execution Process** section of task details records request outcomes, elapsed time, and ACP history replay progress.
 
-切换数据目录前，等任务和写入操作结束。在「存储」选择一个尚无 OctoDay 数据的目录并保存，OctoDay 会复制数据库和密钥并启用新目录，旧目录可作为备份。手动备份时先停止服务，一起保留数据库与已有密钥文件。需要恢复界面偏好时，一并备份偏好文件。
+Before switching data directories, wait for running tasks and write operations to complete. Select an empty directory without existing OctoDay data in **Storage** and save; OctoDay copies the database and key and activates the new directory, leaving the old directory as a backup. For manual backups, stop the server first and back up both the database and any existing key file together. Include the preferences file if you also want to restore UI preferences.
 
-在「存储 → 存储管理」选择「创建备份」，可把运行中的一致性快照写入指定位置下的新目录。备份包含数据库、已有的凭据密钥、偏好和校验清单。保存备份时请保留整个目录，存放位置只应对有权使用这些凭据的人开放。
+In **Storage → Storage Management**, choose **Create backup** to write a consistent snapshot of the running instance to a new directory under the chosen location. The backup contains the database, any credential key, preferences, and a checksum manifest. Keep the entire directory when storing the backup, and make the location accessible only to people allowed to use these credentials.
 
-恢复前使用「准备恢复副本」，选择备份目录和副本的存放位置。OctoDay 校验文件摘要、SQLite 完整性及本机保存的凭据，在新目录准备数据和偏好。可用结果里给出的 `preferences.json` 作为 `OCTODAY_PREFERENCES_FILE`，由你启动并打开副本。项目的工作区文件、本机引擎原生会话和环境变量在各自位置管理。
+Before restoring, use **Prepare restore copy** and choose the backup directory and where to place the copy. OctoDay verifies file digests, SQLite integrity, and locally stored credentials, and prepares the data and preferences in the new directory. Use the `preferences.json` path shown in the result as `OCTODAY_PREFERENCES_FILE`; you start and open the copy yourself. Workspace files, native engine sessions, and environment variables remain managed in their own locations.
 
-## 桌面任务通知
+## Desktop task notifications
 
-OctoDay 标签页在前台时显示站内提醒。切到其他窗口或关闭所有标签页后，运行在已登录桌面会话中的 OctoDay 服务可发送系统通知。系统通知的显示受桌面通知设置影响。
+OctoDay shows an in-app alert when one of its tabs is in the foreground. When you switch windows or close all tabs, the server can send desktop notifications while it is running in your signed-in desktop session. The operating system's notification settings control whether those alerts appear.
 
-- Windows 使用系统通知，以 OctoDay 名称和图标显示，点击通知打开对应任务。首次发送时会注册 OctoDay 的开始菜单快捷方式与应用标识；依赖系统通知 API，无法使用时回退到以 PowerShell 身份显示的托盘气泡。
-- macOS 优先使用服务的 `PATH` 中的 `terminal-notifier`：首次使用时会在 `~/Library/Caches/OctoDay/OctoDay.app` 生成带 OctoDay 图标的专用通知包（用系统自带 `codesign` 重签名，不需要 Xcode），通知左上角显示 OctoDay 图标，点击可打开任务。专用包的 bundle id 独立，需在系统设置 → 通知 → OctoDay 单独授权；尚未授权或专用包投递失败时会回退到普通 `terminal-notifier`（使用其已有通知权限）。`terminal-notifier` 不在 `PATH` 中时回退到系统自带的 `osascript`，图标和点击打开任务能力由系统默认行为决定。
-- Linux 需要服务的 `PATH` 中有 `notify-send`（例如 Debian 和 Ubuntu 的 `libnotify-bin`），并能连接桌面通知服务。支持的版本会附带 OctoDay 图标。支持通知操作的 `notify-send` 和桌面可显示「打开任务」，点击时使用 `PATH` 中的 `xdg-open`。
+- Windows shows system notifications with the OctoDay name and icon; click the notification to open its task. On first use, OctoDay registers a Start menu shortcut and app identity. If the system notification API is unavailable, it falls back to a tray balloon shown under the PowerShell identity.
+- macOS prefers `terminal-notifier` on the server's `PATH`. On first use, OctoDay builds a dedicated notification bundle with the OctoDay icon in `~/Library/Caches/OctoDay/OctoDay.app` (ad-hoc signed with the built-in `codesign`; Xcode is not needed). The banner shows the OctoDay icon and clicking opens the task. This bundle has its own bundle ID and asks for notification permission separately under System Settings → Notifications → OctoDay. Before permission is granted, or if delivery through the dedicated bundle fails, OctoDay falls back to plain `terminal-notifier` using its existing permission. When `terminal-notifier` is not on `PATH`, OctoDay falls back to the built-in `osascript`, which uses the system default icon and cannot open tasks on click.
+- Linux needs `notify-send` on the server's `PATH` (for example, `libnotify-bin` on Debian or Ubuntu) and access to a desktop notification service. Supported versions include the OctoDay icon. With action support in both `notify-send` and the desktop, **Open task** uses `xdg-open` from the server's `PATH`.
 
-## 迭代协作
+## Iteration collaboration
 
-「待处理」包括新请求和待跟进反馈。「进行中」包括待补充、已受理、处理中和待验证。「已结束」包括已完成、已关闭、已拒绝、已收录和已撤回。仅转为任务的请求或同时转任务和保存要素的请求可交付。关联任务首次启动时同步为处理中，执行成功不会自动交付。
+Pending includes new requests and follow-up feedback. Active includes requests for information, accepted work, work in progress and deliveries awaiting verification. Finished includes completed, closed, rejected, collected and withdrawn requests. Only requests converted to tasks, including those also saved as resources, can be delivered. Starting a linked task marks work in progress. A successful run does not send a delivery.
 
-负责人在请求详情选择「开始处理」「更新进度」或「提交验证」。交付说明必填，可附验证说明、HTTP 或 HTTPS 链接和最多三张截图。选取任务最终回复时只带入选中文字。核对公开内容并确认发送，内部备注及执行日志不会自动公开。
+In request details, choose Start work, Update progress or Send for verification. A delivery summary is required. Add optional verification steps, HTTP or HTTPS links and up to three screenshots. Only selected text from a final reply is inserted. Check the public content and confirm. Internal notes and execution logs are never shared automatically.
 
-协作者在「待我处理」查看交付，点击「验证通过」确认完成，或选「仍有问题」填写问题描述并按需附截图。待跟进请求回到负责人待办，可多轮提交验证。负责人可填写原因关闭请求，关闭与验证通过分别记录。无超时自动完成。结束后截图按留存设置清理，文字保留。
+Under Needs my attention, choose Confirm resolved to mark a delivery completed or Still an issue to describe the problem and optionally attach screenshots. Follow-up returns to the owner's Inbox. Repeat verification as needed. Owners can close a request with a reason. Closure is distinct from verification. Requests never complete on timeout. Screenshots follow retention settings after completion or closure. Text is kept.
 
-请求详情按标题或 ID 搜索同迭代任务，或新建并同时关联。保存失败时任务和关联一起回滚。任务页可回查来源，删除任务后保留请求历史。待跟进时，可对成功、中断或已停止且未归档的关联任务及其续改选择「带入反馈续改」。按需附截图，核对目标后启动。提交验证时可选任务及执行轮次，来源仅负责人可见。交付截图只计入全局配额。
+Search same-iteration tasks by title or ID or create and link one in a single transaction. A failed save rolls back both changes. Task details show the source. Deletion preserves request history. For follow-up, choose Continue with feedback on any successful, interrupted or stopped linked task or continuation that is not archived. Optionally include screenshots and check the goal before starting. Select a task and attempt when delivering. Only the owner sees this source. Delivery screenshots count only toward global storage.
 
-协作者页面可筛选请求，待补充和待验证优先。可见时每 30 秒、返回页面或手动刷新时检查更新。填写反馈时手动刷新只检查状态，取消前请复制需要保留的文字。负责人详情提示变化后按需刷新。双方可见下一步操作方。协作者时间线在当前标签页看到最新记录后标为已读，负责人打开详情不清除待办。结束后用「基于此请求新建」复制文字和链接，截图需重选。
+Filter requests on the collaborator page. Information and verification requests appear first. The visible page checks every 30 seconds, on return and on refresh. During feedback, manual refresh only checks status. Copy text before discarding. Owner details prompt for refresh when changes arrive. Both sides see who acts next. Viewing the latest timeline entry marks it read in this tab. Opening owner details keeps the inbox item. After completion, choose Create from this request to copy text and links. Select screenshots again.
 
-开启服务后展开「首次接入与连接检查」。先独立核对本机 CA 指纹，再按设备说明配置信任。用协作者设备访问 /check，无需邀请，出现证书警告时停止。127.0.0.1 仅供本机访问。连接失败请检查服务状态、局域网、端口、防火墙和域名解析。
+After starting the service, expand First connection and troubleshooting. Verify the local CA fingerprint independently before configuring device trust. Open /check on the collaborator's device without an invitation. Stop on certificate warnings. Use 127.0.0.1 only on the host. Check service availability, LAN, port, firewall and DNS if the connection fails.
 
-同页切换迭代或编辑其他请求时，文字按身份、迭代、请求和版本暂存，截图需重新选择。刷新、关闭页面或退出会清除草稿。提交失败请保留页面，恢复连接后重试。
+When switching iterations or requests on the same page, text drafts are kept separately by identity, iteration, request and version. Select screenshots again. Reloading, closing the page or signing out clears drafts. If submission fails, keep the page open and retry after reconnecting.
 
-在「系统设置 → 协作」页的「服务」标签中选择内网地址和端口，打开标题右侧的「协作服务」开关开启服务，再次点击停止。协作附件用量与留存期在同页的「存储」标签调整，协作者的停用、删除、授权迭代和恢复邀请在「协作者」标签跨迭代管理。地址 `#/collaboration?tab=storage` 或 `?tab=guests` 可直接打开对应标签。服务默认关闭，重启后默认保持关闭；勾选「重启后自动开启」后，工作台重启会按保存的监听地址、端口和专用主机名自动恢复服务及已开放的迭代（手动停止不会清除勾选，切换、迁移或还原数据目录后仍需手动开启；自动开启失败不影响工作台主服务，会在面板中显示原因）。建议填写解析到该地址的专用主机名。从本机下载 CA 公共证书，通过独立渠道核对指纹后再在协作者设备上信任。不要跳过证书警告。
+Open **Settings → Collaboration**, choose a private address and port in the **Service** tab, and turn on the **Collaboration service** switch beside the heading; click it again to stop the service. Adjust attachment usage and retention in the **Storage** tab on the same page, and manage collaborator status, deletion, iteration access and recovery invitations across iterations in the **Collaborators** tab. Open `#/collaboration?tab=storage` or `?tab=guests` to go to a tab directly. The service is off by default and stays off after a restart unless "Start automatically on restart" is checked, which restores the saved listener address, port and dedicated hostname together with already shared iterations on boot (stopping manually does not clear the checkbox, and switching, migrating or restoring data directories still requires manual start; an auto-start failure never affects the main workbench service and its reason is shown in the panel). Use a dedicated hostname resolving to that address. Download the public CA certificate locally, verify its fingerprint independently, and then trust it on collaborator devices. Never skip certificate warnings.
 
-进入迭代，迭代标题行依次显示任务状态、激活状态和协作状态，协作状态为带用户图标的标签：未开放且服务不可用时显示中性色「协作 · 不可用」；服务可用但未开放时显示信息蓝色「协作 · 可开启」；协作开放但服务不可用时显示警告橙色「协作 · 无服务」；服务和迭代协作同时开放时显示绿色「协作 · 已开启」。标题右侧次要按钮最左侧为「协作设置」用户图标按钮，与编辑、归档、删除同为无边框图标按钮，悬停提示和读屏名称显示「协作设置 · 状态」；未归档迭代始终显示（服务未开启时弹窗内提示先开启服务，不能开放新的迭代协作，已开放的迭代仍可关闭）。填写对外名称与说明后开放，发送一次性邀请（7 天）。处理在迭代页「最近任务」面板的「协作请求」页签进行（本迭代已有请求时显示），点击请求打开其详情弹窗。在详情中点击「查看任务」。关联任务删除后保留处理记录并提示任务已删除。待处理中每个待处理请求单独一条，点击直接打开该请求。协作者可修改或撤回自己的待处理请求。负责人可退回补充、拒绝，或预览后转为任务、保存为迭代要素或同时保存。任务保持未开始。核实身份后才能发恢复邀请（24 小时），兑换后旧会话失效。
+When entering an iteration, the iteration title row shows task status, active status and collaboration status in that order; collaboration status is a chip with a user icon: Collaboration · Unavailable in neutral colors when sharing is off and the service is unavailable; Collaboration · Can open in info blue when the service is available but sharing is off; Collaboration · No service in warning orange when collaboration is on but the service is unavailable; Collaboration · Enabled in green when both the service and iteration collaboration are on. The leftmost secondary button beside the title is the **Collaboration settings** user icon button; like Edit, Archive and Delete it is an icon-only button with a hover tooltip and accessible name of Collaboration settings · status. It is always shown for unarchived iterations (while the service is off the dialog asks you to turn it on; new iteration collaboration cannot be shared, but an already shared iteration can still be closed). Enter the public name and description, then open it and send a single-use invitation (7 days). Requests are handled in the **Collaboration requests** tab of the iteration's **Recent tasks** panel (shown when the iteration has requests); click a request to open its detail dialog. Click **View task** in the details. After a linked task is deleted, handling records are preserved and the task is shown as deleted. Each pending request is its own Inbox item that opens that request directly. Collaborators can edit or withdraw their own pending requests. Owners can send a request back for more information, reject it, or preview and convert it to a task, save it as an iteration resource, or both. Saved tasks remain unstarted. Identity must be verified before sending a recovery invitation (24 hours); redeeming it invalidates old sessions.
 
-自定义证书需同时设置 OCTODAY_COLLAB_CERT 和 OCTODAY_COLLAB_KEY，分别指向本机 PEM 证书和私钥文件。未勾选「重启后自动开启」时，重启工作台后需手动开启，主机名或 IP 必须匹配证书。默认端口 4318。本机 CA 私钥存放在数据目录下的 collaboration/tls，请限制为运行工作台的账户可读。
+A custom certificate requires setting both `OCTODAY_COLLAB_CERT` and `OCTODAY_COLLAB_KEY` to the local PEM certificate and private key files. Unless "Start automatically on restart" is checked, start collaboration manually after restarting the workbench; the hostname or IP must match the certificate. The default port is 4318. The local CA private key is stored in `collaboration/tls` under the data directory; restrict it to the account running the workbench.
 
-新请求与修改进入待办中心，点击对应迭代审核。桌面提醒只展示迭代名称。选择执行模板可逐阶段核对提示词、选中、追加和发送范围。追加不会绕过 API 排除，本机执行器不受 API 发送设置限制。
+New requests and revisions enter the Inbox center; click the corresponding iteration to review. Desktop alerts show only the iteration name. Choosing an execution template lets you review the prompt, selection, appending and send scope per stage. Appending does not bypass API exclusions; local executors are not restricted by API sharing settings.
 
-审核目标使用富文本编辑器。同一标签页内可恢复对应请求版本的草稿。粘贴或优化后请核对来源不明的段落。仅明确选中并确认的指令或技能会展开。文本和网址要素可以分别新增、修改或移除，预览后确认保存。
+Review goals in the rich text editor. A draft for the corresponding request version can be restored within the same tab. Check paragraphs of unknown origin after pasting or optimizing. Only explicitly selected and confirmed instructions or skills are expanded. Text and URL resources can be added, edited or removed separately; preview and confirm before saving.
 
-在存储管理中查看数据库文件大小、附件占用、各协作者用量和可回收额度。默认全局 2 GiB、每位协作者 200 MiB、已结束请求保留 30 天。调整天数同步影响现有已结束请求。提前清理须核对受影响的请求并确认，文字和独立任务图片保留，数据库文件可能不会立即缩小。
+Storage management shows the database file size, attachment usage, per-collaborator usage and reclaimable quota. Defaults are 2 GiB global, 200 MiB per collaborator, and 30 days retention for finished requests. Changing retention days also affects existing finished requests. Early cleanup requires checking the affected requests and confirming; text and independent task images are kept, and the database file may not shrink immediately.
 
-在偏好设置中查看证书到期前 30 天的提醒。可重新签发本机服务证书，自定义证书需替换 PEM 文件后重新开启。切换数据目录中断时，使用原偏好文件重启。若仍锁定，请保留两端数据和迁移记录，从已验证备份恢复。
+Preferences show a reminder 30 days before certificate expiry. You can reissue the local service certificate there; for a custom certificate, replace the PEM files and start collaboration again. If switching the data directory is interrupted, restart with the original preferences file. If it is still locked, keep the data from both sides and the transfer record, and restore from a verified backup.
 
-设置 OCTODAY_DISABLE_COLLAB_NOTICES=1 可关闭协作桌面提醒。迁移记录位于偏好文件旁，文件名追加 .transfer 和唯一标识。恢复前请保留记录及两端数据库。
+Setting `OCTODAY_DISABLE_COLLAB_NOTICES=1` turns off desktop collaboration alerts. Transfer records are stored next to the preferences file with `.transfer` and a unique identifier appended to the file name. Keep the record and the databases from both sides until recovery completes.

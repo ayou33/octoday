@@ -1,15 +1,15 @@
 /**
- * T01 最后一轮独立复核脚本（Agent C）。
+ * T01 final independent review script (Agent C).
  *
- * 设计目标：
- * - 不导入实现者测试夹具，使用独立的临时仓库夹具和真实 CLI spawn。
- * - 覆盖两项必修修复（正式串行非通过判定、独立校验器诊断资格约束）。
- * - 覆盖故障回归矩阵与 N01/隔离检查。
- * - 默认 silent，不触发任何真实系统通知；不运行完整浏览器套件。
- * - 退出码 0 表示全部独立复核断言通过；非 0 表示存在阻断问题。
+ * Design goals:
+ * - Do not import implementer test fixtures; use an independent temporary repository fixture and real CLI spawn.
+ * - Cover two must-fix fixes (formal serial non-pass determination and independent verifier diagnostic eligibility constraints).
+ * - Cover the fault regression matrix and N01/isolation checks.
+ * - Default to silent, never trigger any real system notification, and do not run the full browser suite.
+ * - Exit code 0 means all independent review assertions passed; non-zero means blocking issues exist.
  *
- * 运行：node verification/t01/independent-final-review.ts
- * 可选参数：仅运行名称包含指定子串的分组（如 cli / verify / n01）。
+ * Run: node verification/t01/independent-final-review.ts
+ * Optional argument: run only groups whose names contain the given substring (e.g. cli / verify / n01).
  */
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -250,7 +250,7 @@ try {
   for (const file of SCRIPT_FILES) {
     const source = join(repoRoot, 'scripts', file)
     if (!existsSync(source)) {
-      console.error(`缺少脚本：${source}`)
+      console.error(`Missing script: ${source}`)
       process.exit(2)
     }
     cpSync(source, join(snapshotDir, file))
@@ -345,8 +345,8 @@ try {
   record(
     'n01',
     'native-script-compat',
-    'package.json 原生 test:browser 保持 node --test 串行入口',
-    '包含 node --test 且保持 --test-concurrency=1 tests/browser/*.spec.ts',
+    'package.json native test:browser keeps the serial node --test entry',
+    'includes node --test and keeps --test-concurrency=1 tests/browser/*.spec.ts',
     nativeBrowserScript,
     nativeBrowserScript.includes('node --test')
       && nativeBrowserScript.includes('--test-concurrency=1')
@@ -367,16 +367,16 @@ try {
   record(
     'n01',
     'scripts-no-real-notification',
-    '运行器/校验器/报告器源码不含真实系统通知触发',
-    '无 notify-send/terminal-notifier/osascript/notice payload/real 模式',
+    'runner/verifier/reporter sources contain no real system notification triggers',
+    'no notify-send/terminal-notifier/osascript/notice payload/real mode',
     forbiddenHits.length === 0 ? 'none' : forbiddenHits.map(hit => hit.pattern).join(','),
     forbiddenHits.length === 0,
   )
   record(
     'n01',
     'runner-no-timeout-injection',
-    '运行器未注入测试超时或重试参数掩盖失败',
-    '无 --test-timeout / --test-retries',
+    'runner does not inject test timeout or retry flags to mask failures',
+    'no --test-timeout / --test-retries',
     /--test-timeout/.test(scriptCorpus) || /--test-retries/.test(scriptCorpus)
       ? 'found injected timeout/retry option'
       : 'none',
@@ -394,7 +394,7 @@ try {
   record(
     'cli',
     'serial-green-baseline',
-    '真实 CLI 串行绿色基线通过并生成可信 manifest',
+    'real CLI serial green baseline passes and generates a trusted manifest',
     'exit=0 status=passed verify.passed=true acceptance.formalEquivalence=true qualified=true',
     `exit=${baselineRun.status} status=${baselineManifest?.status} verify=${baselineManifest?.verify?.passed} fe=${baselineManifest?.acceptance?.formalEquivalence} qualified=${baselineManifest?.acceptance?.qualified}`,
     baselineRun.status === 0
@@ -408,8 +408,8 @@ try {
   record(
     'n01',
     'baseline-no-notification-log',
-    '基线运行未生成真实通知记录，日志目录无 notifications 文件',
-    '不存在 logs/shard-0.notifications.jsonl',
+    'baseline run generates no real notification records; log directory has no notifications file',
+    'logs/shard-0.notifications.jsonl does not exist',
     baselineNotifications ? 'exists' : 'absent',
     !baselineNotifications,
   )
@@ -424,7 +424,7 @@ try {
   record(
     'cli',
     'shard-formal-green',
-    '真实 CLI 正式双分片对照绿色串行基线通过',
+    'real CLI formal two-shard run passes against the green serial baseline',
     'exit=0 status=passed verify.passed=true acceptance formal+baselineComparison',
     `exit=${shardRun.status} status=${shardManifest?.status} verify=${shardManifest?.verify?.passed} acceptance=${shardManifest?.acceptance?.mode}/${shardManifest?.acceptance?.formalEquivalence}/${shardManifest?.acceptance?.baselineComparison}`,
     shardRun.status === 0
@@ -441,7 +441,7 @@ try {
   record(
     'verify',
     'formal-positive',
-    '独立校验 --formal：正式分片对合法串行基线等价通过',
+    'independent verify --formal: formal shards are formally equivalent to a valid serial baseline and pass',
     'exit=0 equivalent=true verdict=equivalent comparison=formal',
     `exit=${positiveVerify.status} ${errorSummary(positiveJson)} equivalent=${positiveJson?.equivalent} verdict=${positiveJson?.verdict} comparison=${positiveJson?.comparison}`,
     positiveVerify.status === 0
@@ -463,7 +463,7 @@ try {
   record(
     'cli',
     'concurrency-diagnostic-run',
-    '真实 CLI 并发诊断运行成功且 manifest 明确非正式',
+    'real CLI concurrent diagnostic run succeeds and the manifest explicitly marks it non-formal',
     'exit=0 acceptance.mode=diagnostic formalEquivalence=false',
     `exit=${diagConcurrencyRun.status} acceptance=${diagConcurrencyManifest?.acceptance?.mode}/${diagConcurrencyManifest?.acceptance?.formalEquivalence}`,
     diagConcurrencyRun.status === 0
@@ -476,17 +476,18 @@ try {
     '--run', diagConcurrencyDir, '--baseline', baselineDir, '--formal', '--json',
   ])
   const diagFormalRejectJson = parseJsonOutput(diagFormalReject.stdout)
+  // Verifier diagnostics identify diagnostic/non-formal ineligibility in English.
   record(
     'verify',
     'diagnostic-run-formal-rejected',
-    '独立校验 --formal 拒绝诊断并发运行（不得升级正式等价）',
-    'exit!=0 equivalent=false verdict!=equivalent 且错误指出诊断/非正式资格',
+    'independent verify --formal rejects a diagnostic concurrent run (must not be upgraded to formal equivalence)',
+    'exit!=0 equivalent=false verdict!=equivalent and the error identifies diagnostic/non-formal ineligibility',
     `exit=${diagFormalReject.status} ${errorSummary(diagFormalRejectJson)} equivalent=${diagFormalRejectJson?.equivalent} verdict=${diagFormalRejectJson?.verdict}`,
     diagFormalReject.status !== 0
       && diagFormalRejectJson?.equivalent !== true
       && diagFormalRejectJson?.verdict !== 'equivalent'
       && Array.isArray(diagFormalRejectJson?.errors)
-      && diagFormalRejectJson.errors.some((entry: any) => /diagnostic|诊断|非正式|formal/i.test(`${entry?.code ?? ''} ${entry?.message ?? ''}`)),
+      && diagFormalRejectJson.errors.some((entry: any) => /diagnostic|non-formal|not formal|formal/i.test(`${entry?.code ?? ''} ${entry?.message ?? ''}`)),
     `stdout=${diagFormalReject.stdout?.slice(0, 1400)}\nstderr=${diagFormalReject.stderr?.slice(0, 800)}`,
   )
 
@@ -495,7 +496,7 @@ try {
   record(
     'verify',
     'diagnostic-run-comparison-stays-diagnostic',
-    '诊断报告与串行基线差异比较允许执行但结论保持诊断',
+    'diagnostic report comparison against the serial baseline may run, but the verdict stays diagnostic',
     'exit=0 ok=true equivalent=false verdict=diagnostic comparison!=formal',
     `exit=${diagCompare.status} ${errorSummary(diagCompareJson)} equivalent=${diagCompareJson?.equivalent} verdict=${diagCompareJson?.verdict} comparison=${diagCompareJson?.comparison}`,
     diagCompare.status === 0
@@ -526,8 +527,8 @@ try {
     record(
       'verify',
       'diagnostic-differences-stay-diagnostic',
-      '诊断运行与基线存在差异时列出差异但结论仍为诊断',
-      'exit!=2 verdict=diagnostic equivalent=false differences 含 new_skip/test_skipped/outcome_changed',
+      'diagnostic run with differences lists them, but the verdict remains diagnostic',
+      'exit!=2 verdict=diagnostic equivalent=false differences include new_skip/test_skipped/outcome_changed',
       `exit=${run.status} verdict=${json?.verdict} equivalent=${json?.equivalent} comparison=${json?.comparison} differences=${differences.length} ${differences.map((entry: any) => entry?.code).filter(Boolean).slice(0, 5).join(',')}`,
       run.status !== 2
         && json?.verdict === 'diagnostic'
@@ -542,7 +543,7 @@ try {
   record(
     'verify',
     'formal-without-baseline-usage',
-    '--formal 缺少 --baseline 时以参数错误拒绝',
+    '--formal without --baseline is rejected as a usage error',
     'exit=2',
     `exit=${diagFormalNoBaseline.status}`,
     diagFormalNoBaseline.status === 2,
@@ -550,6 +551,7 @@ try {
   )
 
   const diagSerialDir = join(runsRoot, 'diag-serial')
+  // Diagnostic CLI stdout uses English diagnostic/non-formal markers.
   const diagSerialRun = runCli(greenFixture, ['--mode', 'serial', '--diagnostic', '--out', diagSerialDir])
   const diagSerialManifest = existsSync(join(diagSerialDir, 'manifest.json'))
     ? readJson(join(diagSerialDir, 'manifest.json'))
@@ -557,14 +559,14 @@ try {
   record(
     'cli',
     'serial-diagnostic-run',
-    '真实 CLI 串行诊断运行标记非正式',
-    'exit=0 acceptance diagnostic/formalEquivalence=false stdout 明确非正式',
-    `exit=${diagSerialRun.status} acceptance=${diagSerialManifest?.acceptance?.mode}/${diagSerialManifest?.acceptance?.formalEquivalence} stdoutHasDiag=${/诊断/.test(diagSerialRun.stdout ?? '')}`,
+    'real CLI serial diagnostic run is marked non-formal',
+    'exit=0 acceptance diagnostic/formalEquivalence=false and stdout explicitly states diagnostic/non-formal',
+    `exit=${diagSerialRun.status} acceptance=${diagSerialManifest?.acceptance?.mode}/${diagSerialManifest?.acceptance?.formalEquivalence} stdoutHasDiag=${/diagnostic/i.test(diagSerialRun.stdout ?? '')}`,
     diagSerialRun.status === 0
       && diagSerialManifest?.acceptance?.mode === 'diagnostic'
       && diagSerialManifest?.acceptance?.formalEquivalence === false
-      && /诊断/.test(diagSerialRun.stdout ?? '')
-      && /非正式/.test(diagSerialRun.stdout ?? ''),
+      && /diagnostic/i.test(diagSerialRun.stdout ?? '')
+      && /non-formal/i.test(diagSerialRun.stdout ?? ''),
     `stdout=${diagSerialRun.stdout?.slice(-1200)}\nstderr=${diagSerialRun.stderr?.slice(-800)}`,
   )
 
@@ -575,7 +577,7 @@ try {
   record(
     'verify',
     'diagnostic-baseline-rejected',
-    '诊断串行基线不能被用作正式对照基线',
+    'diagnostic serial baseline cannot be used as a formal comparison baseline',
     'exit!=0 equivalent=false',
     `exit=${diagAsBaseline.status} ${errorSummary(diagAsBaselineJson)} equivalent=${diagAsBaselineJson?.equivalent}`,
     diagAsBaseline.status !== 0 && diagAsBaselineJson?.equivalent !== true,
@@ -587,7 +589,7 @@ try {
     record(
       'verify',
       'diagnostic-baseline-plain-rejected',
-      '未加 --formal 时诊断基线同样不得产出正式等价结论',
+      'even without --formal, a diagnostic baseline must not produce a formal-equivalence conclusion',
       'exit!=0 equivalent=false verdict!=equivalent',
       `exit=${plainDiagBaseline.status} ${errorSummary(plainJson)} verdict=${plainJson?.verdict} equivalent=${plainJson?.equivalent}`,
       plainDiagBaseline.status !== 0 && plainJson?.equivalent !== true && plainJson?.verdict !== 'equivalent',
@@ -682,15 +684,16 @@ try {
     const records = existsSync(reportPath) ? readReport(reportPath) : []
     const rawOutcomePresent = records.some(record => record.type === 'case' && record.outcome === scenario.outcome)
     const outputLines = `${run.stdout ?? ''}\n${run.stderr ?? ''}`.split(/\r?\n/)
-    const conclusionLine = outputLines.find(line => line.startsWith('验收：')) ?? ''
-    const completionLine = outputLines.find(line => line.includes('[browser-tests] 完成：')) ?? ''
+    // browser-tests CLI output and manifest notes use English labels.
+    const conclusionLine = outputLines.find(line => line.startsWith('Acceptance: ')) ?? ''
+    const completionLine = outputLines.find(line => line.includes('[browser-tests] done:')) ?? ''
     const acceptance = manifest?.acceptance ?? {}
-    const noteClaimsBaseline = /可后续作为等价验收基线|可作为.*等价验收基线|全部用例通过且无跳过/.test(String(acceptance.note ?? ''))
+    const noteClaimsBaseline = /can serve as an equivalence acceptance baseline|all cases passed with no skips/.test(String(acceptance.note ?? ''))
     const acceptanceClaimsBaseline = acceptance.qualified === true || acceptance.formalEquivalence === true || noteClaimsBaseline
     const stdoutClaimsPassed = /status=passed/.test(completionLine)
-      || /^验收：(?:正式|等价)/.test(conclusionLine)
-      || /可作为.*等价验收基线|等价通过/.test(conclusionLine)
-    const stdoutClaimsFormalPass = /^验收：正式/.test(conclusionLine) && !/诊断/.test(conclusionLine)
+      || /^Acceptance: formal/i.test(conclusionLine)
+      || /can serve as an equivalence acceptance baseline|^Acceptance: .*passed/i.test(conclusionLine)
+    const stdoutClaimsFormalPass = /^Acceptance: formal/i.test(conclusionLine) && !/diagnostic/i.test(conclusionLine)
     const consistentGreen = run.status === 0
       && manifest?.status === 'passed'
       && manifest?.exitCode === 0
@@ -699,8 +702,8 @@ try {
     record(
       'cli',
       `formal-serial-${scenario.kind}-not-passed`,
-      `结构化正式串行出现 ${scenario.kind} 时不得通过或声称可作基线`,
-      'exit!=0 manifest.status!=passed manifest.exitCode!=0 原始报告保留 acceptance 不合格 终端不宣称通过/可作基线',
+      `structured formal serial run with ${scenario.kind} must not pass or claim baseline eligibility`,
+      'exit!=0 manifest.status!=passed manifest.exitCode!=0 raw report keeps failing acceptance; terminal does not claim pass/baseline eligibility',
       `exit=${run.status} status=${manifest?.status} exitCode=${manifest?.exitCode} verify=${manifest?.verify?.passed} qualified=${String(acceptance.qualified)} fe=${String(acceptance.formalEquivalence)} rawOutcome=${rawOutcomePresent} claimsPass=${stdoutClaimsPassed} claimsBaseline=${acceptanceClaimsBaseline}`,
       run.status !== 0
         && manifest !== null
@@ -713,7 +716,7 @@ try {
         && !noteClaimsBaseline
         && !acceptanceClaimsBaseline
         && !stdoutClaimsPassed
-        && /^验收：未通过/.test(conclusionLine),
+        && /^Acceptance: failed/i.test(conclusionLine),
       `conclusion=${conclusionLine} completion=${completionLine} consistentGreen=${consistentGreen} claimsFormalPass=${stdoutClaimsFormalPass}\nstdout=${run.stdout?.slice(-1600)}\nstderr=${run.stderr?.slice(-1200)}\nacceptance=${JSON.stringify(manifest?.acceptance)}`,
     )
   }
@@ -725,6 +728,7 @@ try {
     'utf8',
   )
   const diagSerialSkipDir = join(runsRoot, 'serial-diag-skip')
+  // Diagnostic CLI stdout uses English diagnostic/non-formal markers.
   const diagSerialSkip = runCli(serialFailFixture, ['--mode', 'serial', '--diagnostic', '--out', diagSerialSkipDir])
   const diagSerialSkipManifest = existsSync(join(diagSerialSkipDir, 'manifest.json'))
     ? readJson(join(diagSerialSkipDir, 'manifest.json'))
@@ -735,15 +739,15 @@ try {
   record(
     'cli',
     'diagnostic-serial-skip-allowed-warning',
-    '诊断模式串行出现跳过允许保留警告，但不得宣称正式通过',
-    'exit=0 acceptance.mode=diagnostic formalEquivalence=false 终端明确诊断/非正式 报告保留 skip',
+    'diagnostic serial run with skips may keep warnings but must not claim a formal pass',
+    'exit=0 acceptance.mode=diagnostic formalEquivalence=false terminal explicitly states diagnostic/non-formal; report keeps skip',
     `exit=${diagSerialSkip.status} acceptance=${diagSerialSkipManifest?.acceptance?.mode}/${diagSerialSkipManifest?.acceptance?.formalEquivalence} hasSkip=${diagSkipRecords.some(record => record.type === 'case' && record.outcome === 'skip')}`,
     diagSerialSkip.status === 0
       && diagSerialSkipManifest?.acceptance?.mode === 'diagnostic'
       && diagSerialSkipManifest?.acceptance?.formalEquivalence === false
-      && /诊断/.test(diagSerialSkip.stdout ?? '')
-      && /非正式/.test(diagSerialSkip.stdout ?? '')
-      && !/可后续作为等价验收基线/.test(diagSerialSkip.stdout ?? '')
+      && /diagnostic/i.test(diagSerialSkip.stdout ?? '')
+      && /non-formal/i.test(diagSerialSkip.stdout ?? '')
+      && !/can serve as an equivalence acceptance baseline/i.test(diagSerialSkip.stdout ?? '')
       && diagSkipRecords.some(record => record.type === 'case' && record.outcome === 'skip'),
     `stdout=${diagSerialSkip.stdout?.slice(-1400)}\nstderr=${diagSerialSkip.stderr?.slice(-800)}`,
   )
@@ -763,8 +767,8 @@ try {
   record(
     'cli',
     'real-process-abnormal-exit',
-    '真实用例文件非零退出时串行运行失败且 manifest 不标 passed',
-    'exit!=0 manifest.status!=passed shard/exitCode 非零 不宣称通过',
+    'real test file nonzero exit fails the serial run and manifest is not marked passed',
+    'exit!=0 manifest.status!=passed shard/exitCode nonzero; does not claim pass',
     `exit=${crashRun.status} status=${crashManifest?.status} exitCode=${crashManifest?.exitCode} shardExit=${crashManifest?.shards?.[0]?.exitCode} verify=${crashManifest?.verify?.passed}`,
     crashRun.status !== 0
       && crashManifest !== null
@@ -819,7 +823,7 @@ try {
   // 1. missing baseline directory
   verifyExpectation(
     'missing-baseline-dir',
-    '基线目录不存在时拒绝正式校验',
+    'formal verification is rejected when the baseline directory is missing',
     shardDir,
     join(runsRoot, 'does-not-exist'),
     { codePattern: /baseline|manifest_missing/ },
@@ -828,7 +832,7 @@ try {
   // 2. same run as baseline
   verifyExpectation(
     'same-run-id',
-    '同一运行不能作为自身基线',
+    'the same run cannot be its own baseline',
     baselineDir,
     baselineDir,
     { codePattern: /same_run_id/ },
@@ -840,7 +844,7 @@ try {
     const manifest = cloneRun(baselineDir, dir)
     manifest.mode = 'concurrency'
     writeJson(join(dir, 'manifest.json'), manifest)
-    verifyExpectation('baseline-wrong-mode', '非串行 mode 基线不得用于正式校验', shardDir, dir, {
+    verifyExpectation('baseline-wrong-mode', 'a non-serial mode baseline cannot be used for formal verification', shardDir, dir, {
       codePattern: /wrong_baseline_mode/,
     })
   }
@@ -858,7 +862,7 @@ try {
       }
       renormalizeReport(records, manifest)
     })
-    verifyExpectation('baseline-with-skip', '基线含跳过用例时不得作为绿色基线', shardDir, dir, {
+    verifyExpectation('baseline-with-skip', 'a baseline with skipped tests cannot be used as a green baseline', shardDir, dir, {
       codePattern: /baseline_not_green|baseline_test_skipped/,
     })
   }
@@ -875,7 +879,7 @@ try {
       }
       renormalizeReport(records, manifest)
     })
-    verifyExpectation('dynamic-case-decrease', '动态用例数量减少（4→2）时拒绝', dir, baselineDir, {
+    verifyExpectation('dynamic-case-decrease', 'dynamic case count decrease (4 to 2) is rejected', dir, baselineDir, {
       codePattern: /missing_case/,
     })
   }
@@ -888,7 +892,7 @@ try {
       const complete = records.find(record => record.type === 'run_complete')
       if (complete) complete.success = false
     })
-    verifyExpectation('run-complete-success-false', 'run_complete.success=false 即使其余通过也必须拒绝', dir, baselineDir, {
+    verifyExpectation('run-complete-success-false', 'run_complete.success=false must be rejected even if everything else passes', dir, baselineDir, {
       codePattern: /run_complete_failed|run_summary_run_complete_mismatch/,
     })
   }
@@ -901,7 +905,7 @@ try {
       const summary = records.find(record => record.type === 'run_summary')
       if (summary) summary.success = false
     })
-    verifyExpectation('run-summary-contradiction', 'run_summary.success 与 run_complete 矛盾时拒绝', dir, baselineDir, {
+    verifyExpectation('run-summary-contradiction', 'contradiction between run_summary.success and run_complete is rejected', dir, baselineDir, {
       codePattern: /run_summary_failed|run_summary_run_complete_mismatch/,
     })
   }
@@ -914,7 +918,7 @@ try {
       const summary = records.find(record => record.type === 'file_summary')
       if (summary) summary.success = false
     })
-    verifyExpectation('file-summary-success-false', 'file_summary.success=false 与文件通过矛盾时拒绝', dir, baselineDir, {
+    verifyExpectation('file-summary-success-false', 'file_summary.success=false contradicting a passing file is rejected', dir, baselineDir, {
       codePattern: /file_outcome_inconsistent/,
     })
   }
@@ -927,7 +931,7 @@ try {
       const summary = records.find(record => record.type === 'file_summary')
       if (summary) summary.counts = {}
     })
-    verifyExpectation('file-summary-counts-missing', 'file_summary.counts 缺失计数字段时拒绝', dir, baselineDir, {
+    verifyExpectation('file-summary-counts-missing', 'missing file_summary.counts fields are rejected', dir, baselineDir, {
       codePattern: /report_counts_mismatch/,
     })
   }
@@ -941,7 +945,7 @@ try {
       if (index >= 0) records.splice(index + 1, 0, { ...records[index] })
       renormalizeReport(records, manifest)
     })
-    verifyExpectation('duplicate-case', '同一文件内完全重复的用例记录被拒绝', dir, baselineDir, {
+    verifyExpectation('duplicate-case', 'fully duplicate case records within the same file are rejected', dir, baselineDir, {
       codePattern: /duplicate_case/,
     })
   }
@@ -959,7 +963,7 @@ try {
       }
       renormalizeReport(records, manifest)
     })
-    verifyExpectation('new-skip', '相对基线新增跳过用例时拒绝', dir, baselineDir, {
+    verifyExpectation('new-skip', 'new skipped tests relative to the baseline are rejected', dir, baselineDir, {
       codePattern: /new_skip|test_skipped/,
     })
   }
@@ -970,7 +974,7 @@ try {
     const manifest = cloneRun(shardDir, dir)
     manifest.shards[0].exitCode = 3221226505
     writeJson(join(dir, 'manifest.json'), manifest)
-    verifyExpectation('shard-nonzero-exit', '分片进程非零退出即使报告通过也拒绝', dir, baselineDir, {
+    verifyExpectation('shard-nonzero-exit', 'nonzero shard process exit is rejected even if the report passes', dir, baselineDir, {
       codePattern: /shard_nonzero_exit|manifest_nonzero_exit/,
     })
   }
@@ -981,7 +985,7 @@ try {
     const manifest = cloneRun(shardDir, dir)
     manifest.shards[0].signal = 'SIGKILL'
     writeJson(join(dir, 'manifest.json'), manifest)
-    verifyExpectation('shard-signal', '分片被信号终止时拒绝', dir, baselineDir, {
+    verifyExpectation('shard-signal', 'a shard terminated by a signal is rejected', dir, baselineDir, {
       codePattern: /shard_signalled/,
     })
   }
@@ -994,7 +998,7 @@ try {
     const lines = readFileSync(path, 'utf8').split(/\r?\n/).filter(line => line.trim().length > 0)
     lines.pop()
     writeFileSync(path, `${lines.join('\n')}\n`, 'utf8')
-    verifyExpectation('report-truncated', '报告截断缺少 run_complete 时拒绝', dir, baselineDir, {
+    verifyExpectation('report-truncated', 'a truncated report missing run_complete is rejected', dir, baselineDir, {
       codePattern: /report_incomplete|report_extra_after_complete/,
     })
   }
@@ -1007,7 +1011,7 @@ try {
     const lines = readFileSync(path, 'utf8').split(/\r?\n/).filter(line => line.trim().length > 0)
     lines[Math.min(2, lines.length - 1)] = '{not valid json'
     writeFileSync(path, `${lines.join('\n')}\n`, 'utf8')
-    verifyExpectation('report-malformed', '报告损坏 JSON 行时拒绝', dir, baselineDir, {
+    verifyExpectation('report-malformed', 'a report with a corrupted JSON line is rejected', dir, baselineDir, {
       codePattern: /report_invalid_json/,
     })
   }
@@ -1017,7 +1021,7 @@ try {
     const dir = join(clonesRoot, 'report-empty')
     const manifest = cloneRun(shardDir, dir)
     writeFileSync(manifest.shards[0].reportFile, '', 'utf8')
-    verifyExpectation('report-empty', '报告文件为空时拒绝', dir, baselineDir, {
+    verifyExpectation('report-empty', 'an empty report file is rejected', dir, baselineDir, {
       codePattern: /report_incomplete/,
     })
   }
@@ -1030,7 +1034,7 @@ try {
       const first = records.find(record => record.type === 'case')
       if (first) first.runId = 'stale-old-run-id'
     })
-    verifyExpectation('stale-run-id', '报告混入旧 runId 记录时拒绝', dir, baselineDir, {
+    verifyExpectation('stale-run-id', 'a report mixed with stale runId records is rejected', dir, baselineDir, {
       codePattern: /stale_report/,
     })
   }
@@ -1041,7 +1045,7 @@ try {
     const manifest = cloneRun(shardDir, dir)
     manifest.environment.node = 'v0.0.0-synthetic'
     writeJson(join(dir, 'manifest.json'), manifest)
-    verifyExpectation('environment-mismatch', '运行环境与基线不一致时拒绝', dir, baselineDir, {
+    verifyExpectation('environment-mismatch', 'runtime environment mismatch with the baseline is rejected', dir, baselineDir, {
       codePattern: /environment_mismatch|report_environment_mismatch/,
     })
   }
@@ -1052,7 +1056,7 @@ try {
     const manifest = cloneRun(shardDir, dir)
     manifest.environment.productDigest = 'other-product-digest'
     writeJson(join(dir, 'manifest.json'), manifest)
-    verifyExpectation('manifest-digest-conflict', 'manifest/productDigest 与报告及基线冲突时拒绝', dir, baselineDir, {
+    verifyExpectation('manifest-digest-conflict', 'manifest/productDigest conflict with the report and baseline is rejected', dir, baselineDir, {
       codePattern: /manifest_digest_conflict|product_digest_mismatch|environment_mismatch/,
     })
   }
@@ -1063,7 +1067,7 @@ try {
     const manifest = cloneRun(shardDir, dir)
     manifest.shards.push(JSON.parse(JSON.stringify(manifest.shards[1])))
     writeJson(join(dir, 'manifest.json'), manifest)
-    verifyExpectation('duplicate-shard', 'manifest 重复分片编号时拒绝', dir, baselineDir, {
+    verifyExpectation('duplicate-shard', 'a manifest with duplicate shard indexes is rejected', dir, baselineDir, {
       codePattern: /duplicate_shard_index|duplicate_report_file/,
     })
   }
@@ -1074,7 +1078,7 @@ try {
     const manifest = cloneRun(shardDir, dir)
     manifest.shards = manifest.shards.filter((shard: any) => shard.index === 0)
     writeJson(join(dir, 'manifest.json'), manifest)
-    verifyExpectation('missing-shard', 'manifest 缺少分片时拒绝', dir, baselineDir, {
+    verifyExpectation('missing-shard', 'a manifest missing shards is rejected', dir, baselineDir, {
       codePattern: /missing_shard|missing_file/,
     })
   }
@@ -1085,7 +1089,7 @@ try {
     const manifest = cloneRun(shardDir, dir)
     manifest.cleanup = { ok: false, errors: ['synthetic cleanup failure'], checkedAt: new Date().toISOString() }
     writeJson(join(dir, 'manifest.json'), manifest)
-    verifyExpectation('cleanup-failure', '阻断性清理失败时拒绝', dir, baselineDir, {
+    verifyExpectation('cleanup-failure', 'a blocking cleanup failure is rejected', dir, baselineDir, {
       codePattern: /cleanup_failed/,
     })
   }
@@ -1097,7 +1101,7 @@ try {
     manifest.cleanups = Array.isArray(manifest.cleanups) ? manifest.cleanups : []
     manifest.cleanups.push({ name: 'observer-note', ok: false, blocking: false, detail: 'synthetic non-blocking note' })
     writeJson(join(dir, 'manifest.json'), manifest)
-    verifyExpectation('cleanup-nonblocking-allowed', '非阻断清理提示不单独拒绝正式通过', dir, baselineDir, {
+    verifyExpectation('cleanup-nonblocking-allowed', 'a non-blocking cleanup warning does not by itself reject a formal pass', dir, baselineDir, {
       expectPass: true,
     })
   }
@@ -1132,7 +1136,7 @@ try {
       records.splice(completeIndex >= 0 ? completeIndex : records.length - 1, 0, extra)
       renormalizeReport(records, manifest)
     })
-    verifyExpectation('extra-case', '出现基线不存在的用例时拒绝', dir, baselineDir, {
+    verifyExpectation('extra-case', 'a case not present in the baseline is rejected', dir, baselineDir, {
       codePattern: /extra_case/,
     })
   }
@@ -1142,7 +1146,7 @@ try {
     const dir = join(clonesRoot, 'missing-manifest')
     cloneRun(shardDir, dir)
     rmSync(join(dir, 'manifest.json'), { force: true })
-    verifyExpectation('missing-manifest', '运行目录缺少 manifest 时拒绝', dir, baselineDir, {
+    verifyExpectation('missing-manifest', 'a run directory missing manifest is rejected', dir, baselineDir, {
       codePattern: /manifest_missing/,
     })
   }
@@ -1152,7 +1156,7 @@ try {
     const dir = join(clonesRoot, 'missing-report')
     const manifest = cloneRun(shardDir, dir)
     rmSync(manifest.shards[0].reportFile, { force: true })
-    verifyExpectation('missing-report', '分片报告文件缺失时拒绝', dir, baselineDir, {
+    verifyExpectation('missing-report', 'a missing shard report file is rejected', dir, baselineDir, {
       codePattern: /report_missing/,
     })
   }
@@ -1164,7 +1168,7 @@ try {
     const firstFile = manifest.files[0]
     manifest.fileHashes[firstFile] = '0'.repeat(64)
     writeJson(join(dir, 'manifest.json'), manifest)
-    verifyExpectation('file-hash-mismatch', '文件哈希与文件集合摘要不一致时拒绝', dir, baselineDir, {
+    verifyExpectation('file-hash-mismatch', 'a file hash inconsistent with the file set digest is rejected', dir, baselineDir, {
       codePattern: /fileset_digest_mismatch|file_hash_mismatch|manifest_hash_conflict/,
     })
   }
@@ -1177,7 +1181,7 @@ try {
       const complete = records.find(record => record.type === 'file_complete')
       if (complete) complete.exitCode = 7
     })
-    verifyExpectation('file-complete-nonzero', 'file_complete 退出码非零即使 outcome=pass 也拒绝', dir, baselineDir, {
+    verifyExpectation('file-complete-nonzero', 'a file_complete nonzero exit is rejected even when outcome=pass', dir, baselineDir, {
       codePattern: /file_nonzero_exit/,
     })
   }
@@ -1198,7 +1202,7 @@ try {
       record(
         'n01',
         'support-default-silent',
-        'tests/support.ts serve 默认通知模式为 silent 且日志位于临时目录',
+        'tests/support.ts serve defaults to silent notification mode with logs inside a temp directory',
         `notificationMode=silent log inside temp dir`,
         `mode=${app.notificationMode} log=${String(app.notificationLogPath).includes(h.dir) ? 'inside-temp' : 'outside-temp'}`,
         app.notificationMode === 'silent'
@@ -1211,8 +1215,8 @@ try {
       record(
         'n01',
         'support-temp-cleanup',
-        '临时服务停止后临时目录被清理',
-        '临时目录不存在',
+        'the temporary directory is cleaned up after the temporary service stops',
+        'the temporary directory does not exist',
         existsSync(h.dir) ? 'still-exists' : 'removed',
         !existsSync(h.dir),
       )
@@ -1226,7 +1230,7 @@ try {
       record(
         'n01',
         'support-explicit-undefined-silent',
-        '显式 undefined 通知设置仍保持 silent',
+        'an explicit undefined notification setting remains silent',
         'notificationMode=silent',
         `mode=${app.notificationMode}`,
         app.notificationMode === 'silent',
@@ -1244,7 +1248,7 @@ try {
       record(
         'n01',
         'support-record-local-log',
-        '显式 record 模式保持 record 且日志位于临时目录',
+        'explicit record mode stays record with logs in a temp directory',
         'notificationMode=record logPath=<temp>/test-notifications.jsonl',
         `mode=${app.notificationMode} log=${basename(String(app.notificationLogPath))} inside=${String(app.notificationLogPath).startsWith(h.dir)}`,
         app.notificationMode === 'record'
@@ -1270,7 +1274,7 @@ try {
       record(
         'n01',
         `support-invalid-${invalid === '' ? 'empty' : invalid === null ? 'null' : 'unknown'}`,
-        '非法通知模式在启动子进程前被拒绝',
+        'an invalid notification mode is rejected before spawning the child process',
         'throws with mode error',
         `threw=${threw} message=${message.slice(0, 120)}`,
         threw && /OCTODAY_TEST_NOTIFICATIONS/.test(message),
@@ -1286,8 +1290,8 @@ try {
     record(
       'n01',
       'support-dynamic-checks',
-      'tests/support.ts 隔离检查执行',
-      '全部通过',
+      'tests/support.ts isolation checks run',
+      'all pass',
       `error: ${error instanceof Error ? error.message : String(error)}`,
       false,
     )

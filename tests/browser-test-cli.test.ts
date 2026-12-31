@@ -152,7 +152,7 @@ function overlapMax(events: Array<{ time: number; delta: number }>): number {
   return max
 }
 
-test('正式模式缺少基线明确失败并给出指引，诊断模式无基线成功且标记非正式', async t => {
+test('Formal mode fails clearly with guidance when the baseline is missing; diagnostic mode succeeds without a baseline and marks itself non-formal', async t => {
   const fixture = await createFixture(t)
   const formalOut = join(fixture, 'formal-missing-baseline')
   const formal = runCli(fixture, [
@@ -167,7 +167,7 @@ test('正式模式缺少基线明确失败并给出指引，诊断模式无基�
   const formalConcurrency = runCli(fixture, ['--mode', 'concurrency', '--concurrency', '2', '--out', concurrencyOut])
   assert.equal(formalConcurrency.status, 2)
   assert.match(formalConcurrency.stderr, /concurrency/)
-  assert.match(formalConcurrency.stderr, /串行组/)
+  assert.match(formalConcurrency.stderr, /serial groups/)
   assert.equal(existsSync(concurrencyOut), false)
   // Even with a baseline, concurrency cannot be formal because it cannot honor serial groups.
   const concurrencyBaselineDir = join(fixture, 'baseline-for-concurrency')
@@ -178,7 +178,7 @@ test('正式模式缺少基线明确失败并给出指引，诊断模式无基�
     '--mode', 'concurrency', '--concurrency', '2', '--baseline', concurrencyBaselineDir, '--out', concurrencyWithBaselineOut,
   ])
   assert.equal(formalConcurrencyWithBaseline.status, 2)
-  assert.match(formalConcurrencyWithBaseline.stderr, /串行组/)
+  assert.match(formalConcurrencyWithBaseline.stderr, /serial groups/)
   assert.equal(existsSync(concurrencyWithBaselineOut), false)
   // Diagnostic concurrency remains available for controlled concurrency sampling.
   const concurrencyDiagnosticOut = join(fixture, 'concurrency-diagnostic')
@@ -189,7 +189,7 @@ test('正式模式缺少基线明确失败并给出指引，诊断模式无基�
   const concurrencyManifest = readJson(join(concurrencyDiagnosticOut, 'manifest.json'))
   assert.equal(concurrencyManifest.acceptance.mode, 'diagnostic')
   assert.equal(concurrencyManifest.acceptance.formalEquivalence, false)
-  assert.match(concurrencyDiagnostic.stdout, /非正式等价验收/)
+  assert.match(concurrencyDiagnostic.stdout, /non-formal equivalence acceptance/)
 
   const diagnosticOut = join(fixture, 'diagnostic')
   const diagnostic = runCli(fixture, [
@@ -197,18 +197,18 @@ test('正式模式缺少基线明确失败并给出指引，诊断模式无基�
     '--diagnostic', '--out', diagnosticOut,
   ])
   assert.equal(diagnostic.status, 0, `${diagnostic.stdout}\n${diagnostic.stderr}`)
-  assert.match(diagnostic.stdout, /诊断模式/)
-  assert.match(diagnostic.stdout, /非正式等价验收/)
-  assert.match(diagnostic.stdout, /未做基线对照/)
-  assert.match(diagnostic.stdout, /耗时权重来源=none/)
+  assert.match(diagnostic.stdout, /Diagnostic mode/)
+  assert.match(diagnostic.stdout, /non-formal equivalence acceptance/)
+  assert.match(diagnostic.stdout, /no baseline comparison/)
+  assert.match(diagnostic.stdout, /duration weight source=none/)
   const manifest = readJson(join(diagnosticOut, 'manifest.json'))
   assert.equal(manifest.status, 'passed')
   assert.equal(manifest.acceptance.mode, 'diagnostic')
   assert.equal(manifest.acceptance.formalEquivalence, false)
   assert.equal(manifest.acceptance.baselineComparison, false)
   assert.equal(manifest.acceptance.baseline, null)
-  assert.match(manifest.acceptance.note, /非正式等价验收/)
-  assert.match(manifest.acceptance.note, /未做基线对照/)
+  assert.match(manifest.acceptance.note, /non-formal equivalence acceptance/)
+  assert.match(manifest.acceptance.note, /no baseline comparison/)
   assert.equal(manifest.verify.baseline, null)
   assert.equal(manifest.verify.passed, true)
   assert.equal(manifest.durations.kind, 'none')
@@ -226,12 +226,12 @@ test('正式模式缺少基线明确失败并给出指引，诊断模式无基�
   assert.deepEqual(manifest.shards.map((shard: any) => shard.index), [0, 1])
 })
 
-test('串行基线通过校验后可做正式分片等价验收、自动派生调度耗时并支持诊断对照', async t => {
+test('A validated serial baseline enables formal shard equivalence acceptance, automatically derives scheduling durations, and supports diagnostic comparison', async t => {
   const fixture = await createFixture(t)
   const baselineDir = join(fixture, 'baseline-serial')
   const serial = runCli(fixture, ['--mode', 'serial', '--out', baselineDir])
   assert.equal(serial.status, 0, `${serial.stdout}\n${serial.stderr}`)
-  assert.match(serial.stdout, /正式串行运行/)
+  assert.match(serial.stdout, /Formal serial run/)
   const baseline = readJson(join(baselineDir, 'manifest.json'))
   assert.equal(baseline.mode, 'serial')
   assert.equal(baseline.status, 'passed')
@@ -247,10 +247,10 @@ test('串行基线通过校验后可做正式分片等价验收、自动派生�
     '--baseline', baselineDir, '--out', runDir,
   ])
   assert.equal(formal.status, 0, `${formal.stdout}\n${formal.stderr}`)
-  assert.match(formal.stdout, /基线校验通过/)
-  assert.match(formal.stdout, /正式等价验收/)
-  assert.match(formal.stdout, /耗时权重来源=baseline/)
-  assert.match(formal.stdout, new RegExp(`基线 ${baselineDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
+  assert.match(formal.stdout, /Baseline validation passed/)
+  assert.match(formal.stdout, /Formal equivalence acceptance/)
+  assert.match(formal.stdout, /duration weight source=baseline/)
+  assert.match(formal.stdout, new RegExp(`baseline ${baselineDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
   const manifest = readJson(join(runDir, 'manifest.json'))
   assert.equal(manifest.status, 'passed')
   assert.equal(manifest.acceptance.mode, 'formal')
@@ -282,9 +282,9 @@ test('串行基线通过校验后可做正式分片等价验收、自动派生�
     '--diagnostic', '--baseline', baselineDir, '--out', diagnosticDir,
   ])
   assert.equal(diagnostic.status, 0, `${diagnostic.stdout}\n${diagnostic.stderr}`)
-  assert.match(diagnostic.stdout, /诊断模式/)
-  assert.match(diagnostic.stdout, /非正式等价验收/)
-  assert.match(diagnostic.stdout, /不得作为正式验收依据/)
+  assert.match(diagnostic.stdout, /Diagnostic mode/)
+  assert.match(diagnostic.stdout, /non-formal equivalence acceptance/)
+  assert.match(diagnostic.stdout, /must not be used as formal acceptance evidence/)
   const diagnosticManifest = readJson(join(diagnosticDir, 'manifest.json'))
   assert.equal(diagnosticManifest.acceptance.mode, 'diagnostic')
   assert.equal(diagnosticManifest.acceptance.formalEquivalence, false)
@@ -294,7 +294,7 @@ test('串行基线通过校验后可做正式分片等价验收、自动派生�
   assert.equal(diagnosticManifest.verify.passed, true)
 })
 
-test('正式模式拒绝缺失、失败、跳过、非串行、同 runId、环境不一致和目录重叠的基线', async t => {
+test('Formal mode rejects missing, failed, skipped, non-serial, same-runId, environment-mismatched, and overlapping-directory baselines', async t => {
   const fixture = await createFixture(t)
   const baselineDir = join(fixture, 'baseline')
   const serial = runCli(fixture, ['--mode', 'serial', '--out', baselineDir])
@@ -400,7 +400,7 @@ test('正式模式拒绝缺失、失败、跳过、非串行、同 runId、环�
   assert.equal(existsSync(overlapOut), false)
 })
 
-test('历史耗时仅用于调度：错误或缺失的来源不改变等价校验结论并明确记录来源', async t => {
+test('Historical durations are for scheduling only: a broken or missing source does not change the equivalence verdict and its source is recorded explicitly', async t => {
   const fixture = await createFixture(t)
   const baselineDir = join(fixture, 'baseline')
   const serial = runCli(fixture, ['--mode', 'serial', '--out', baselineDir])
@@ -413,8 +413,8 @@ test('历史耗时仅用于调度：错误或缺失的来源不改变等价校�
     '--baseline', baselineDir, '--durations', missingDurations, '--out', missingOut,
   ])
   assert.equal(missing.status, 0, `${missing.stdout}\n${missing.stderr}`)
-  assert.match(missing.stderr, /仅影响分片调度，不影响等价校验/)
-  assert.match(missing.stdout, /耗时权重来源=explicit/)
+  assert.match(missing.stderr, /affects shard scheduling only, not equivalence verification/)
+  assert.match(missing.stdout, /duration weight source=explicit/)
   const missingManifest = readJson(join(missingOut, 'manifest.json'))
   assert.equal(missingManifest.verify.passed, true)
   assert.equal(missingManifest.acceptance.formalEquivalence, true)
@@ -452,7 +452,7 @@ test('历史耗时仅用于调度：错误或缺失的来源不改变等价校�
   assert.equal(partialManifest.durations.unknownFiles.length, SPEC_NAMES.length - 1)
 })
 
-test('独立校验失败时非零退出并记录基线调用', async t => {
+test('Independent verification failure exits non-zero and records the baseline invocation', async t => {
   const fixture = await createFixture(t)
   const baselineDir = join(fixture, 'baseline')
   const serial = runCli(fixture, ['--mode', 'serial', '--out', baselineDir])
@@ -493,7 +493,7 @@ test('独立校验失败时非零退出并记录基线调用', async t => {
   assert.equal(manifest.verify.logFile, join(runDir, 'logs', 'verify.log'))
 })
 
-test('串行组固定同片、文件并集完整无重复且片内并发大于 1 被拒绝', async t => {
+test('Serial groups stay in one shard, the file union is complete without duplicates, and in-shard concurrency above 1 is rejected', async t => {
   const fixture = await createFixture(t)
   const groupsPath = join(fixture, 'groups.json')
   await writeFile(groupsPath, JSON.stringify([['alpha.spec.ts', 'beta.spec.ts']]), 'utf8')
@@ -527,11 +527,11 @@ test('串行组固定同片、文件并集完整无重复且片内并发大于 1
     '--concurrency-in-shard', '2', '--diagnostic', '--serial-groups', groupsPath, '--out', rejectedOut,
   ])
   assert.equal(rejected.status, 2)
-  assert.match(rejected.stderr, /串行组冲突/)
+  assert.match(rejected.stderr, /conflicts with shared-resource serial groups/)
   assert.equal(existsSync(rejectedOut), false)
 })
 
-test('全局并发上限限制同时运行的测试子进程数不超过 max-parallel', async t => {
+test('The global concurrency cap keeps simultaneously running test child processes at or below max-parallel', async t => {
   const fixture = await createFixture(t)
   const logPath = join(fixture, 'timing.log')
   // Rewrite specs with timing markers into the same fixture's tests/browser dir.
@@ -555,12 +555,12 @@ test('全局并发上限限制同时运行的测试子进程数不超过 max-par
   })
   assert.ok(events.length >= SPEC_NAMES.length * 2)
   const maxActive = overlapMax(events)
-  assert.ok(maxActive <= 2, `同时运行的分片数超过上限：${maxActive}`)
+  assert.ok(maxActive <= 2, `Concurrently running shards exceed the limit: ${maxActive}`)
   const shardIds = new Set(lines.map(line => line.split(' ')[2]))
   assert.ok(shardIds.size >= 2)
 })
 
-test('正式串行动态用例全部通过时退出 0 并标记合格基线', async t => {
+test('A formal serial run with all dynamic cases passing exits 0 and is marked as a qualified baseline', async t => {
   const fixture = await createFixture(t, {
     specs: {
       'dynamic.spec.ts': [
@@ -589,12 +589,12 @@ test('正式串行动态用例全部通过时退出 0 并标记合格基线', as
   })
   assert.equal(manifest.verify.ran, true)
   assert.equal(manifest.verify.passed, true)
-  assert.match(result.stdout, /验收：正式串行运行全部通过/)
-  assert.match(result.stdout, /可作为等价验收基线/)
-  assert.doesNotMatch(result.stderr, /验收：未通过/)
+  assert.match(result.stdout, /Acceptance: formal serial run passed/)
+  assert.match(result.stdout, /can serve as an equivalence acceptance baseline/)
+  assert.doesNotMatch(result.stderr, /Acceptance: failed/)
 })
 
-test('正式串行含跳过或待办用例时非零退出、拒绝基线并保留原始报告', async t => {
+test('A formal serial run containing skipped or todo cases exits non-zero, rejects the baseline, and keeps the original report', async t => {
   const cases = [
     {
       fileName: 'skip.spec.ts',
@@ -605,7 +605,7 @@ test('正式串行含跳过或待办用例时非零退出、拒绝基线并保�
       ].join('\n'),
       outcome: 'skip',
       countKey: 'skipped',
-      label: '跳过',
+      label: 'skipped',
       name: 'skipped one',
     },
     {
@@ -617,7 +617,7 @@ test('正式串行含跳过或待办用例时非零退出、拒绝基线并保�
       ].join('\n'),
       outcome: 'todo',
       countKey: 'todo',
-      label: '待办',
+      label: 'todo',
       name: 'todo one',
     },
   ] as const
@@ -643,7 +643,7 @@ test('正式串行含跳过或待办用例时非零退出、拒绝基线并保�
     assert.equal(manifest.acceptance.mode, 'formal')
     assert.equal(manifest.acceptance.formalEquivalence, false)
     assert.equal(manifest.acceptance.qualified, false)
-    assert.match(manifest.acceptance.note, /不得作为合格基线/)
+    assert.match(manifest.acceptance.note, /cannot serve as a qualified baseline/)
     assert.ok(manifest.acceptance.warnings.some((warning: string) => warning.includes(entry.label)))
     assert.ok(manifest.acceptance.warnings.some((warning: string) => warning.includes(entry.name)))
     assert.equal(manifest.acceptance.outcomes.cases, 2)
@@ -654,8 +654,8 @@ test('正式串行含跳过或待办用例时非零退出、拒绝基线并保�
     assert.equal(manifest.shards[0].exitCode, 0)
     assert.equal(manifest.verify.ran, true)
     assert.equal(manifest.verify.passed, false)
-    assert.equal(result.stdout.includes('验收：正式串行运行全部通过'), false)
-    assert.match(result.stderr, /验收：未通过/)
+    assert.equal(result.stdout.includes('Acceptance: formal serial run passed'), false)
+    assert.match(result.stderr, /Acceptance: failed/)
     assert.match(readFileSync(manifest.verify.logFile, 'utf8'), /manifest_status_failed|manifest_nonzero_exit/)
     const records = readFileSync(manifest.shards[0].reportFile, 'utf8')
       .split(/\r?\n/)
@@ -679,7 +679,7 @@ test('正式串行含跳过或待办用例时非零退出、拒绝基线并保�
   }
 })
 
-test('正式串行含失败、取消或超时用例时非零退出并保留逐例结局', async t => {
+test('A formal serial run containing failed, cancelled, or timed-out cases exits non-zero and preserves per-case outcomes', async t => {
   const fixture = await createFixture(t, {
     specs: {
       'fail.spec.ts': [
@@ -714,9 +714,9 @@ test('正式串行含失败、取消或超时用例时非零退出并保留逐�
   assert.equal(manifest.exitCode, 1)
   assert.equal(manifest.acceptance.formalEquivalence, false)
   assert.equal(manifest.acceptance.qualified, false)
-  assert.ok(manifest.acceptance.warnings.some((warning: string) => /失败/.test(warning)))
-  assert.ok(manifest.acceptance.warnings.some((warning: string) => /取消/.test(warning)))
-  assert.ok(manifest.acceptance.warnings.some((warning: string) => /超时/.test(warning)))
+  assert.ok(manifest.acceptance.warnings.some((warning: string) => /failed/.test(warning)))
+  assert.ok(manifest.acceptance.warnings.some((warning: string) => /cancelled/.test(warning)))
+  assert.ok(manifest.acceptance.warnings.some((warning: string) => /timed out/.test(warning)))
   assert.equal(manifest.acceptance.outcomes.failed, 1)
   assert.equal(manifest.acceptance.outcomes.cancelled, 1)
   assert.equal(manifest.acceptance.outcomes.timedOut, 1)
@@ -740,7 +740,7 @@ test('正式串行含失败、取消或超时用例时非零退出并保留逐�
   assert.equal(diagnosticManifest.status, 'failed')
 })
 
-test('诊断模式串行包含跳过用例时保留警告但明确非正式、不得作正式基线', async t => {
+test('A diagnostic serial run containing skipped cases keeps warnings but is explicitly non-formal and cannot serve as a formal baseline', async t => {
   const fixture = await createFixture(t, {
     specs: {
       'pass.spec.ts': [
@@ -765,23 +765,23 @@ test('诊断模式串行包含跳过用例时保留警告但明确非正式、�
   assert.equal(manifest.acceptance.mode, 'diagnostic')
   assert.equal(manifest.acceptance.formalEquivalence, false)
   assert.equal(manifest.acceptance.qualified, false)
-  assert.match(manifest.acceptance.note, /非正式等价验收/)
-  assert.match(manifest.acceptance.note, /未做基线对照/)
-  assert.match(manifest.acceptance.note, /警告/)
-  assert.ok(manifest.acceptance.warnings.some((warning: string) => /跳过/.test(warning)))
+  assert.match(manifest.acceptance.note, /non-formal equivalence acceptance/)
+  assert.match(manifest.acceptance.note, /no baseline comparison/)
+  assert.match(manifest.acceptance.note, /warning: includes/)
+  assert.ok(manifest.acceptance.warnings.some((warning: string) => /skipped/.test(warning)))
   assert.equal(manifest.acceptance.outcomes.skipped, 1)
   assert.equal(manifest.verify.ran, true)
   assert.equal(manifest.verify.passed, true)
-  assert.match(result.stdout, /诊断模式/)
-  assert.match(result.stdout, /诊断警告/)
-  assert.match(result.stdout, /不得作为正式验收依据或合格基线/)
-  assert.match(result.stdout, /verify: passed（仅诊断结构校验，非正式等价结论）/)
-  assert.doesNotMatch(result.stdout, /验收：正式/)
+  assert.match(result.stdout, /Diagnostic mode/)
+  assert.match(result.stdout, /diagnostic warnings/)
+  assert.match(result.stdout, /must not be used as formal acceptance evidence or a qualified baseline/)
+  assert.match(result.stdout, /verify: passed \(structural diagnostic check only; not a formal equivalence conclusion\)/)
+  assert.doesNotMatch(result.stdout, /Acceptance: formal/)
   const report = readFileSync(manifest.shards[0].reportFile, 'utf8')
   assert.match(report, /"outcome":"skip"/)
 })
 
-test('正式分片运行遇到用例跳过时拒绝等价结论并保留跳过记录', async t => {
+test('A formal shard run that encounters a skipped case rejects the equivalence verdict and preserves the skip record', async t => {
   const fixture = await createFixture(t, {
     specs: {
       'conditional.spec.ts': [
@@ -815,15 +815,15 @@ test('正式分片运行遇到用例跳过时拒绝等价结论并保留跳过�
   assert.equal(manifest.acceptance.baselineComparison, true)
   assert.equal(manifest.acceptance.formalEquivalence, false)
   assert.equal(manifest.acceptance.qualified, false)
-  assert.match(manifest.acceptance.note, /未通过验收/)
-  assert.ok(manifest.acceptance.warnings.some((warning: string) => /跳过/.test(warning) && /conditional case/.test(warning)))
+  assert.match(manifest.acceptance.note, /failed acceptance/)
+  assert.ok(manifest.acceptance.warnings.some((warning: string) => /skipped/.test(warning) && /conditional case/.test(warning)))
   assert.equal(manifest.verify.ran, true)
   assert.equal(manifest.verify.passed, false)
-  assert.match(formal.stderr, /验收：未通过/)
+  assert.match(formal.stderr, /Acceptance: failed/)
   const skipShard = manifest.shards.find((shard: any) => shard.files.includes('tests/browser/conditional.spec.ts'))
   assert.ok(skipShard)
   assert.equal(skipShard.status, 'failed')
-  assert.match(skipShard.error, /跳过/)
+  assert.match(skipShard.error, /skipped/)
   const report = readFileSync(skipShard.reportFile, 'utf8')
   assert.match(report, /"outcome":"skip"/)
 })

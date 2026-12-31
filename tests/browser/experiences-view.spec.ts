@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { Iteration, Project, Resource } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('记忆卡片弱化操作与零值反馈、区分类型并分隔知识建议', { timeout: 45_000 }, async t => {
+test('memory cards de-emphasize actions and zero-count feedback, distinguish types, and separate knowledge suggestions', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const project = await app.api<Project>('/config/projects', 'POST', { name: '记忆项目', directory: h.project })
   await app.api('/experiences/remember', 'POST', {
@@ -12,6 +12,7 @@ test('记忆卡片弱化操作与零值反馈、区分类型并分隔知识建�
   await app.api('/experiences/remember', 'POST', {
     origin: { kind: 'project', projectId: project.id }, knowledge: 'decision', text: '支付流程沿用旧版接口并记录原因',
   })
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
   const errors: string[] = []
@@ -71,7 +72,7 @@ test('记忆卡片弱化操作与零值反馈、区分类型并分隔知识建�
   assert.deepEqual(errors, [])
 })
 
-test('待确认事实从回执定位并转为待确认要素，展示原来源与下一步', { timeout: 45_000 }, async t => {
+test('a pending fact is located from its receipt and converted to a pending-confirmation resource, showing the original source and next step', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const project = await app.api<Project>('/config/projects', 'POST', { name: '事实转化项目', directory: h.project })
   const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '退款迭代' })
@@ -81,6 +82,7 @@ test('待确认事实从回执定位并转为待确认要素，展示原来源�
     origin: { kind: 'project', projectId: project.id }, knowledge: 'fact', text: '退款以支付成功时间起算',
   })
   assert.equal(remembered.status, 'pending')
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
   await page.goto(`${app.baseUrl}/#/experiences/${project.id}?status=pending&item=${remembered.entry.id}`)
@@ -113,7 +115,7 @@ test('待确认事实从回执定位并转为待确认要素，展示原来源�
   assert.equal(await page.getByText('退款期限为 7 天').count() > 0, true)
 })
 
-test('已转要素的记忆随来源状态同步，失效或删除后不展示有效操作入口', { timeout: 45_000 }, async t => {
+test('a memory converted to a resource syncs with the source status and hides active action links after invalidation or deletion', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const project = await app.api<Project>('/config/projects', 'POST', { name: '来源状态项目', directory: h.project })
   const remembered = await app.api<{ entry: { id: string } }>('/experiences/remember', 'POST', {
@@ -123,6 +125,7 @@ test('已转要素的记忆随来源状态同步，失效或删除后不展示�
   const created = await app.api<{ id: string }>(`/experiences/${memory.id}/fact`, 'POST', {
     revision: memory.revision, name: '退款起算规则', factKey: 'refund.start', text: '退款以支付成功时间起算',
   })
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
   const url = `${app.baseUrl}/#/experiences/${project.id}?status=dismissed&item=${memory.id}`

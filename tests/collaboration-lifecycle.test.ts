@@ -22,7 +22,7 @@ async function freePort(): Promise<number> {
   return port
 }
 
-test('协作初始化失败时普通项目和任务仍可用，协作接口明确降级', { timeout: 30_000 }, async t => {
+test('When collaboration init fails, normal projects and tasks still work and collaboration APIs explicitly degrade', { timeout: 30_000 }, async t => {
   const h = await harness()
   mkdirSync(join(h.dir, 'data'), { recursive: true })
   const database = new DatabaseSync(join(h.dir, 'data', 'workbench.sqlite'))
@@ -47,7 +47,7 @@ test('协作初始化失败时普通项目和任务仍可用，协作接口明�
   assert.equal(action.status, 503)
 })
 
-test('服务监听端口被占用时释放协作资源与数据库锁后退出', { timeout: 30_000 }, async t => {
+test('When the listen port is taken, release collaboration resources and the database lock before exiting', { timeout: 30_000 }, async t => {
   const h = await harness()
   const blocker = createNetServer()
   await new Promise<void>((resolve, reject) => {
@@ -60,12 +60,12 @@ test('服务监听端口被占用时释放协作资源与数据库锁后退出',
     await new Promise<void>(resolve => blocker.close(() => resolve()))
     await h.cleanup()
   })
-  await assert.rejects(serve(h.dir, { FRONT_DAY_PORT: String(address.port) }), /服务退出 1/)
+  await assert.rejects(serve(h.dir, { FRONT_DAY_PORT: String(address.port) }), /Test service exited with code 1/)
   const store = new Store(join(h.dir, 'data', 'workbench.sqlite'))
   store.close()
 })
 
-test('数据目录切换失败时保留旧数据并恢复原协作监听', { timeout: 30_000 }, async t => {
+test('When a data-directory switch fails, keep old data and restore the original collaboration listener', { timeout: 30_000 }, async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })

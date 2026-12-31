@@ -7,7 +7,7 @@ const icoFile = fileURLToPath(new URL('../server/assets/octoday.ico', import.met
 const pngFile = fileURLToPath(new URL('../server/assets/octoday.png', import.meta.url))
 const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
-test('Windows 通知 ICO 包含 16 至 256 像素的 32 位 PNG 图标条目', async () => {
+test('Windows notification ICO contains 32-bit PNG icon entries from 16 to 256 pixels', async () => {
   const data = await readFile(icoFile)
   assert.equal(data.readUInt16LE(0), 0)
   assert.equal(data.readUInt16LE(2), 1)
@@ -33,7 +33,7 @@ test('Windows 通知 ICO 包含 16 至 256 像素的 32 位 PNG 图标条目', a
   assert.deepEqual(sizes, [16, 24, 32, 48, 64, 128, 256])
 })
 
-test('Linux 通知 PNG 为 256 像素带透明通道的 OctoDay 图标', async () => {
+test('Linux notification PNG is a 256-pixel OctoDay icon with alpha channel', async () => {
   const data = await readFile(pngFile)
   assert.deepEqual(data.subarray(0, 8), pngSignature)
   assert.equal(data.readUInt32BE(16), 256)

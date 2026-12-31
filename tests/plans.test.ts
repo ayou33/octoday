@@ -6,7 +6,7 @@ import type { PlanItem, Project } from '../shared/contracts.ts'
 import { isPlanOverdue, localPlanDate, planCompleteBlockedReason, planStartBlockedReason } from '../shared/plans.ts'
 import { harness, serve } from './support.ts'
 
-test('计划项独立保存，验证日期并在服务重启后保留', async t => {
+test('Plan items are saved independently, validate dates, and persist across service restarts', async t => {
   const h = await harness()
   let app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -46,7 +46,7 @@ test('计划项独立保存，验证日期并在服务重启后保留', async t 
   assert.deepEqual(await app.api(path), [])
 })
 
-test('允许新增和修改历史排期，并校验起止日期顺序', async t => {
+test('Historical schedules can be added and edited, with start/end date order validated', async t => {
   const h = await harness()
   let app: Awaited<ReturnType<typeof serve>> | undefined
   t.after(async () => { await app?.stop(); await h.cleanup() })
@@ -72,7 +72,7 @@ test('允许新增和修改历史排期，并校验起止日期顺序', async t 
   assert.deepEqual(await app.api(path), [renamed, added])
 })
 
-test('标记按日期独立保存顺序和样式，清空后移除该日期记录', async t => {
+test('Marks save order and style per date independently and remove the date record when cleared', async t => {
   const h = await harness()
   let app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -96,7 +96,7 @@ test('标记按日期独立保存顺序和样式，清空后移除该日期记�
   assert.deepEqual(await app.api(path), [])
 })
 
-test('同日计划项可调整顺序并在重启后保留', async t => {
+test('Plan items on the same day can be reordered and persist across restarts', async t => {
   const h = await harness()
   let app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -113,7 +113,7 @@ test('同日计划项可调整顺序并在重启后保留', async t => {
   assert.deepEqual((await app.api<PlanItem[]>(path)).map(item => [item.name, item.order]).sort(), [['第一项', 1], ['第二项', 0]])
 })
 
-test('计划开始与完成遵守状态互斥，只有进行中会标记逾期', () => {
+test('Plan start and completion obey mutual exclusion; only in-progress items are marked overdue', () => {
   const today = '2026-11-27'
   const planned = { startDate: today, endDate: today, status: 'planned' as const }
   assert.equal(isPlanOverdue({ ...planned, status: 'in-progress', endDate: '2026-11-26' }, today), true)

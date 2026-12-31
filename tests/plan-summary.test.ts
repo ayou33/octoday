@@ -6,7 +6,7 @@ import { planBriefing } from '../src/plans/plan-summary.ts'
 const item = (id: string, status: PlanItem['status'], startDate: string, endDate: string): PlanItem =>
   ({ id, name: id, status, startDate, endDate, notes: '', order: 0 })
 
-test('计划概览按今天、明天、本周和五个工作日统计待交付与进行中', () => {
+test('Plan overview counts due and in-progress by today, tomorrow, this week, and five working days', () => {
   const briefing = planBriefing([
     item('today', 'planned', '2026-11-27', '2026-11-27'),
     item('tomorrow', 'in-progress', '2026-11-27', '2026-11-28'),
@@ -21,7 +21,7 @@ test('计划概览按今天、明天、本周和五个工作日统计待交付�
   assert.equal(briefing.active, 2)
 })
 
-test('计划概览合并迭代排期，并随结束日期、状态和移除变化', () => {
+test('Plan overview merges iteration schedules and updates with end dates, status, and removal', () => {
   const today = '2026-11-27'
   const manual = [item('manual', 'planned', today, today)]
   const schedule = { status: 'in-progress' as const, startDate: today, endDate: today }
@@ -36,7 +36,7 @@ test('计划概览合并迭代排期，并随结束日期、状态和移除变�
   }
 })
 
-test('逾期计数包含三类进行中计划，排除未开始、已完成和归档迭代', () => {
+test('Overdue counts include three kinds of in-progress plans and exclude not-started, completed, and archived iterations', () => {
   const past = '2026-11-26'
   const briefing = planBriefing([item('manual', 'in-progress', past, past), item('planned', 'planned', past, past)],
     '2026-11-27', [

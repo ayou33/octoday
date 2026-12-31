@@ -25,7 +25,7 @@ const skillCandidate: ProvenanceCandidate = {
 
 function ownerRanges(text: string): GoalSourceRange[] { return [{ start: 0, end: text.length, kind: 'owner' }] }
 
-test('来源区间工具：未知填充、边界校验、编辑映射、中文/表情与撤销重做', () => {
+test('Source range utilities: unknown filling, boundary validation, edit mapping, Chinese/emoji, and undo/redo', () => {
   const filled = normalizeGoalSources(6, [{ start: 1, end: 3, kind: 'external' }])
   assert.equal(filled.ok, true)
   if (filled.ok) {
@@ -86,7 +86,7 @@ test('来源区间工具：未知填充、边界校验、编辑映射、中文/�
   assert.deepEqual([beforeEdit.record.start, beforeEdit.record.end, beforeEdit.record.argsStart, beforeEdit.record.argsEnd], [3, 7, 8, 12])
 })
 
-test('协作任务外部内容隔离：普通任务保持展开，协作任务只展开已确认显式指令', () => {
+test('Collaboration task external content isolation: ordinary tasks expand, collaboration tasks expand only confirmed explicit instructions', () => {
   const ordinaryText = '请 /fix 处理问题'
   assert.equal(snapshotInstructions(ordinaryText, [fixCandidate], 'proj').instructions.length, 1)
 
@@ -145,7 +145,7 @@ test('协作任务外部内容隔离：普通任务保持展开，协作任务�
   }
 })
 
-test('显式指令参数来源与配置变化：外部参数需重新确认，配置正文变化暂停展开', () => {
+test('Explicit instruction argument source and config changes: external arguments require reconfirmation, body changes pause expansion', () => {
   const text = '执行 /fix 外部参数'
   const ranges: GoalSourceRange[] = [
     { start: 0, end: text.indexOf('外部参数'), kind: 'owner' },
@@ -157,6 +157,7 @@ test('显式指令参数来源与配置变化：外部参数需重新确认，�
   assert.equal(record.argsConfirmed, false)
   const needsConfirm = validateCollaborationGoal({ text, goalSources: ranges, explicitInstructions: [record], candidates: [fixCandidate], projectId: 'proj' })
   assert.equal(needsConfirm.ok, false)
+  // Product provenance diagnostics are Chinese messages.
   assert.match(needsConfirm.issues.join(' '), /需要重新确认/)
   const confirmed = validateCollaborationGoal({
     text, goalSources: ranges, explicitInstructions: [{ ...record, argsConfirmed: true }], candidates: [fixCandidate], projectId: 'proj',
@@ -208,7 +209,7 @@ function crc32Of(buffer: Buffer) {
   return (crc ^ 0xffffffff) >>> 0
 }
 
-test('图片解码与规范化：EXIF 方向校正、去元数据、格式/尺寸限制与动画拒绝', async () => {
+test('Image decoding and normalization: EXIF orientation correction, metadata stripping, format/size limits, and animation rejection', async () => {
   assert.equal(collaborationDefaults.imageMaxBytes, 3 * 1024 * 1024)
   assert.equal(collaborationDefaults.imageMaxSide, 8192)
   assert.equal(collaborationDefaults.imageMaxPixels, 40_000_000)
@@ -267,7 +268,7 @@ test('图片解码与规范化：EXIF 方向校正、去元数据、格式/尺�
     error instanceof CollaborationImageError && error.code === 'image_limit')
 })
 
-test('图片处理队列：全局并发、队列上限、内存预算、超时与超时释放', async () => {
+test('Image processing queue: global concurrency, queue limit, memory budget, timeout, and timeout release', async () => {
   const png = await fakePng()
   const makeResult = (inspected: { format: 'image/png' | 'image/jpeg' | 'image/webp'; width: number; height: number }) => ({
     mimeType: inspected.format, data: Buffer.from('ok'), bytes: 2, width: inspected.width, height: inspected.height, sha256: 'x',
@@ -302,6 +303,7 @@ test('图片处理队列：全局并发、队列上限、内存预算、超时�
   const second = timeoutQueue.process(png)
   await new Promise(resolve => setTimeout(resolve, 8))
   assert.equal(timeoutQueue.stats().queued, 1)
+  // Server image processing timeout error is Chinese.
   await assert.rejects(second, /超时/)
   await new Promise(resolve => setTimeout(resolve, 100))
   assert.equal(timeoutQueue.stats().active, 0)
@@ -312,7 +314,7 @@ test('图片处理队列：全局并发、队列上限、内存预算、超时�
     error instanceof CollaborationImageError && error.code === 'image_memory')
 })
 
-test('附件配额、版本复用、保留期清理、项目删除与任务图片独立保存', async t => {
+test('Attachment quota, version reuse, retention cleanup, project deletion, and independent task image storage', async t => {
   const png = await solidPng(8, 4)
   const rawLen = png.length
   const normalizedSize = rawLen + 10
@@ -393,7 +395,7 @@ test('附件配额、版本复用、保留期清理、项目删除与任务图�
   // Reservation is released when image processing fails.
   const badEnv = setupCollaboration({
     imageOptions: {
-      runner: async () => { throw new CollaborationImageError('image_format', '解码失败') },
+      runner: async () => { throw new CollaborationImageError('image_format', 'decode failed') },
     },
     defaults: { guestQuotaBytes: rawLen * 2, globalQuotaBytes: 10 * 1024 * 1024 },
   })

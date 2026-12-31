@@ -57,7 +57,7 @@ function counts(env: TestEnvironment) {
   }
 }
 
-test('项目归档与恢复：关闭协作范围、保留请求交付与任务关联，重复操作幂等', async t => {
+test('Project archive and restore: closes collaboration scope, keeps requests, deliveries, and task links; repeated operations are idempotent', async t => {
   const { env, owner } = withOwner(t)
   const guest = createGuest(env.service, env.iterationId, { name: '项目归档协作者' })
   const pending = await seedRequest(env, guest.sessionToken, '待处理请求')
@@ -74,6 +74,7 @@ test('项目归档与恢复：关闭协作范围、保留请求交付与任务�
   assert.equal(env.store.getConfig('iterations', env.iterationId)?.archivedAt, undefined)
   assert.equal(env.service.isIterationOpen(env.iterationId), false)
   assert.equal(Number((env.service.db.prepare('SELECT revoked_at FROM collab_invites WHERE id = ?').get(invite.id) as { revoked_at: number | null }).revoked_at) > 0, true)
+  // Product collaboration errors use Chinese messages.
   assert.throws(() => env.service.previewInvitation(invite.token), /不可访问/)
   assert.deepEqual(owner.pending(), [])
   assert.deepEqual(env.service.authorizedIterations(guest.sessionToken), [])
@@ -106,7 +107,7 @@ test('项目归档与恢复：关闭协作范围、保留请求交付与任务�
   assert.ok(attachment.data.length > 0)
 })
 
-test('迭代归档与恢复：冻结访问与写入、保留历史，重复操作幂等且恢复不自动开放', async t => {
+test('Iteration archive and restore: freezes access and writes, preserves history; repeated operations are idempotent and restore does not reopen automatically', async t => {
   const { env, owner } = withOwner(t)
   const guest = createGuest(env.service, env.iterationId, { name: '迭代归档协作者' })
   const pending = await seedRequest(env, guest.sessionToken, '迭代内请求')
@@ -142,7 +143,7 @@ test('迭代归档与恢复：冻结访问与写入、保留历史，重复操�
   assert.equal(env.service.listOwnRequests(guest.sessionToken, env.iterationId)[0]?.id, pending.request.id)
 })
 
-test('删除迭代：进入留存期并保留请求文字与关联，重复删除和不存在对象保持幂等', async t => {
+test('Delete iteration: enters retention and keeps request text and links; repeated deletion and missing objects remain idempotent', async t => {
   const { env, owner } = withOwner(t)
   const guest = createGuest(env.service, env.iterationId, { name: '删除迭代协作者' })
   const pending = await seedRequest(env, guest.sessionToken, '待删除请求')
@@ -186,14 +187,14 @@ test('删除迭代：进入留存期并保留请求文字与关联，重复删�
   assert.equal(Number((env.service.db.prepare('SELECT COUNT(*) AS count FROM collab_links WHERE request_id = ?').get(committedRequest.request.id) as { count: number }).count), 2)
 })
 
-test('删除项目：校验确认语义、覆盖全部请求留存、保留历史与关联，普通项目不受影响', async t => {
+test('Delete project: validates confirmation semantics, covers retention for all requests, preserves history and links, and leaves other projects untouched', async t => {
   const { env } = withOwner(t)
   const guest = createGuest(env.service, env.iterationId, { name: '删除项目协作者' })
   const pending = await seedRequest(env, guest.sessionToken, '项目内请求')
   const committedRequest = await seedRequest(env, guest.sessionToken, '已受理请求')
   const committed = await commitRequestToTask(env, committedRequest.request.id, committedRequest.request.currentVersion)
   const invite = env.service.createInvitation({ iterationId: env.iterationId })
-  // 旧数据中可能存在迭代配置已删除但请求仍归属项目的记录。
+  // Legacy data may contain requests that still belong to a project after their iteration config was deleted.
   env.service.db.prepare("UPDATE collab_requests SET iteration_id = 'legacy-iteration', retention_started_at = NULL WHERE id = ?").run(pending.request.id)
   env.service.db.prepare('UPDATE collab_attachments SET expires_at = NULL WHERE id = ?').run(pending.attachmentId)
 
@@ -204,6 +205,7 @@ test('删除项目：校验确认语义、覆盖全部请求留存、保留历�
   const otherRequest = env.service.submitRequest(otherGuest.sessionToken, otherIteration.id, { type: 'defect', title: '其他请求', description: '保持可访问' })
 
   const confirmation = { name: env.project.name, archivedAt: '2000-01-01T00:00:00.000Z' }
+  // Product storage errors include Chinese messages alongside their English error codes.
   assert.throws(() => env.store.deleteProject(randomUUID(), confirmation), /找不到项目|project_missing/)
   assert.throws(() => env.store.deleteProject(env.project.id, confirmation), /仅可删除已归档的项目|delete_archived/)
   const archived = env.store.changeProject(env.project.id, 'archive')
@@ -228,7 +230,7 @@ test('删除项目：校验确认语义、覆盖全部请求留存、保留历�
   assert.equal(Number((env.service.db.prepare("SELECT COUNT(*) AS count FROM collab_links WHERE request_id = ? AND kind = 'task'").get(committedRequest.request.id) as { count: number }).count), 1)
 
   assert.throws(() => env.store.deleteProject(env.project.id, { name: archived.name, archivedAt: archived.archivedAt! }), /找不到项目|project_missing/)
-  // 其他项目及其协作者数据不受影响。
+  // Other projects and their collaborator data are unaffected.
   assert.ok(env.store.getConfig('projects', otherProject.id))
   assert.equal(env.service.requestStatus(otherRequest.id), 'pending')
   assert.equal(env.service.listOwnRequests(otherGuest.sessionToken, otherIteration.id).length, 1)
@@ -238,7 +240,7 @@ test('删除项目：校验确认语义、覆盖全部请求留存、保留历�
   assert.equal((env.service.db.prepare('SELECT title FROM collab_request_versions WHERE request_id = ? AND version = 1').get(pending.request.id) as { title: string }).title, '项目内请求')
 })
 
-test('事务中途失败与回滚：协作约束或后续写入失败不留下部分数据且不发送通知', async t => {
+test('Mid-transaction failure and rollback: collaboration constraint or subsequent write failures leave no partial data and send no notifications', async t => {
   const { env, owner } = withOwner(t)
   const guest = createGuest(env.service, env.iterationId, { name: '回滚协作者' })
   const pending = await seedRequest(env, guest.sessionToken, '回滚请求')
@@ -251,10 +253,10 @@ test('事务中途失败与回滚：协作约束或后续写入失败不留下�
   owner.onPending = () => { pendingNotices++ }
   const unsubscribeNotices = env.store.subscribeTaskNotices(() => { taskNotices++ })
 
-  // 协作约束（写入审计）失败：归档事务整体回滚。
+  // Collaboration constraint (audit write) failure rolls back the entire archive transaction.
   env.service.db.exec(`CREATE TRIGGER fail_collab_audit BEFORE INSERT ON collab_audit
-    WHEN NEW.action = 'iteration_close' BEGIN SELECT RAISE(ABORT, '模拟协作约束失败'); END`)
-  assert.throws(() => env.store.changeIteration(env.iterationId, 'archive'), /模拟协作约束失败/)
+    WHEN NEW.action = 'iteration_close' BEGIN SELECT RAISE(ABORT, 'simulated collaboration constraint failure'); END`)
+  assert.throws(() => env.store.changeIteration(env.iterationId, 'archive'), /simulated collaboration constraint failure/)
   env.service.db.exec('DROP TRIGGER fail_collab_audit')
   assert.equal(env.store.getConfig('iterations', env.iterationId)?.archivedAt, undefined)
   assert.equal(env.store.getConfig('iterations', env.iterationId)?.active, true)
@@ -262,7 +264,7 @@ test('事务中途失败与回滚：协作约束或后续写入失败不留下�
   assert.equal((env.service.db.prepare('SELECT revoked_at FROM collab_invites WHERE id = ?').get(invite.id) as { revoked_at: number | null }).revoked_at, null)
   assert.deepEqual(counts(env), before)
 
-  // 协作写入完成后，后续配置保存失败：协作写入随事务一起回滚。
+  // Subsequent config save failure after collaboration writes: collaboration writes roll back with the transaction.
   env.service.db.exec(`CREATE TRIGGER fail_iteration_archive BEFORE UPDATE ON configs
     WHEN NEW.kind = 'iterations' AND json_extract(NEW.json, '$.archivedAt') IS NOT NULL
     BEGIN SELECT RAISE(ABORT, '模拟归档保存失败'); END`)
@@ -273,7 +275,7 @@ test('事务中途失败与回滚：协作约束或后续写入失败不留下�
   assert.equal((env.service.db.prepare('SELECT revoked_at FROM collab_invites WHERE id = ?').get(invite.id) as { revoked_at: number | null }).revoked_at, null)
   assert.deepEqual(counts(env), before)
 
-  // 项目归档在协作写入后失败：迭代关闭标记、邀请撤销与审计一起回滚。
+  // Project archive failure after collaboration writes: iteration close markers, invite revocations, and audit entries roll back together.
   env.service.db.exec(`CREATE TRIGGER fail_project_archive BEFORE UPDATE ON configs
     WHEN NEW.kind = 'projects' AND json_extract(NEW.json, '$.archivedAt') IS NOT NULL
     BEGIN SELECT RAISE(ABORT, '模拟项目归档失败'); END`)
@@ -284,7 +286,7 @@ test('事务中途失败与回滚：协作约束或后续写入失败不留下�
   assert.equal((env.service.db.prepare('SELECT revoked_at FROM collab_invites WHERE id = ?').get(invite.id) as { revoked_at: number | null }).revoked_at, null)
   assert.deepEqual(counts(env), before)
 
-  // 项目删除在协作写入后失败：不留下留存标记、不删除项目数据、不发任务通知。
+  // Project deletion failure after collaboration writes: leaves no retention markers, does not delete project data, and sends no task notifications.
   const closeAuditBefore = Number(auditRows(env, 'iteration_close').count)
   const archived = env.store.changeProject(env.project.id, 'archive')
   assert.equal(env.service.isIterationOpen(env.iterationId), false)
@@ -310,7 +312,7 @@ test('事务中途失败与回滚：协作约束或后续写入失败不留下�
   assert.equal(taskNotices, 0)
 })
 
-test('备份还原后归档状态、协作历史与任务关联仍可读，源库会话不受影响', async t => {
+test('After backup restore, archive state, collaboration history, and task links remain readable; source-database sessions are unaffected', async t => {
   const { env, owner } = withOwner(t)
   const guest = createGuest(env.service, env.iterationId, { name: '备份协作者' })
   const pending = await seedRequest(env, guest.sessionToken, '备份请求')
@@ -336,12 +338,12 @@ test('备份还原后归档状态、协作历史与任务关联仍可读，源�
     assert.equal(service.authenticate(guest.sessionToken), undefined)
     const currentCounts = counts({ ...env, service })
     assert.deepEqual(currentCounts, before)
-    // 任务历史快照在归档与还原后仍可读取，关联保持原样。
+    // Task history snapshots stay readable after archive and restore, and links remain unchanged.
     assert.ok(target.getRun(committed.taskId!))
     assert.equal(target.historyRuns(env.project.id, { limit: 10 }).items.some(item => item.id === committed.taskId), true)
     assert.equal(service.db.prepare("SELECT COUNT(*) AS count FROM collab_links WHERE request_id = ? AND kind = 'task'").get(committedRequest.request.id)?.count, 1)
     assert.equal(service.db.prepare('SELECT COUNT(*) AS count FROM collab_progress_events WHERE request_id = ?').get(committedRequest.request.id)?.count, 0)
-    // 还原后恢复项目并重新开放迭代，协作者可经恢复邀请继续读取原请求与附件。
+    // Restore the project and reopen the iteration after restore; the collaborator can continue reading the original request and attachments through a recovery invite.
     target.changeProject(env.project.id, 'restore')
     service.openIteration(env.iterationId, '集卡活动', '对外说明：奖励展示调整')
     const recovered = createGuest(service, env.iterationId, { name: '备份协作者', kind: 'recovery', guestId: guest.guest.id })
@@ -351,7 +353,7 @@ test('备份还原后归档状态、协作历史与任务关联仍可读，源�
   } finally { target.close() }
 })
 
-test('旧数据库结构可读，生命周期归档与删除在兼容升级后生效', async t => {
+test('Legacy database schema is readable; lifecycle archive and delete work after compatible upgrade', async t => {
   const env = setupCollaboration()
   env.store.close()
   const legacy = new Store(join(env.dir, 'legacy', 'workbench.sqlite'))
@@ -377,7 +379,7 @@ test('旧数据库结构可读，生命周期归档与删除在兼容升级后�
 })
 
 
-test('最小同步生命周期接口：事件类型、失败回滚、释放与嵌套事务', async t => {
+test('Minimal synchronous lifecycle API: event types, failure rollback, disposal, and nested transactions', async t => {
   const env = setupCollaboration()
   const owner = new CollaborationOwner(env.store)
   t.after(async () => { await owner.dispose(); env.cleanup() })
@@ -399,19 +401,19 @@ test('最小同步生命周期接口：事件类型、失败回滚、释放与�
   env.store.deleteConfig('iterations', randomUUID())
   assert.equal(events.length, eventCountBeforeMissing)
 
-  // 后续约束失败时，已执行的协作所有者写入与配置更新一并回滚。
+  // When a later constraint fails, already-executed collaboration owner writes and config updates roll back together.
   env.service.openIteration(env.iterationId, '集卡活动', '对外说明：奖励展示调整')
   const closeAuditBefore = Number(auditRows(env, 'iteration_close').count)
-  const fail = env.store.registerScopeLifecycle(() => { throw new Error('约束失败') })
-  assert.throws(() => env.store.changeIteration(env.iterationId, 'archive'), /约束失败/)
+  const fail = env.store.registerScopeLifecycle(() => { throw new Error('constraint failure') })
+  assert.throws(() => env.store.changeIteration(env.iterationId, 'archive'), /constraint failure/)
   fail()
   assert.equal(env.service.isIterationOpen(env.iterationId), true)
   assert.equal(env.store.getConfig('iterations', env.iterationId)?.archivedAt, undefined)
   assert.equal(Number(auditRows(env, 'iteration_close').count), closeAuditBefore)
-  // 同步约束在事务内被调用；失败后只能以提交状态核对回滚，不存在提交后通知。
+  // Synchronous constraints run inside the transaction; after failure, rollback is verified through committed state and no post-commit notifications exist.
   assert.equal(events.length, 3)
 
-  // 释放所有者后不再参与后续生命周期操作。
+  // After disposing the owner, it no longer participates in subsequent lifecycle operations.
   await owner.dispose()
   const eventsBeforeDispose = events.length
   env.store.changeIteration(env.iterationId, 'archive')
@@ -420,19 +422,19 @@ test('最小同步生命周期接口：事件类型、失败回滚、释放与�
   assert.equal(env.service.isIterationOpen(env.iterationId), true)
   assert.deepEqual(events.slice(eventsBeforeDispose), [`iteration:archive:${env.iterationId}`, `iteration:delete:${env.iterationId}`])
 
-  // 嵌套事务使用保存点：内层失败只回滚内层，外层失败回滚全部。
+  // Nested transactions use savepoints: an inner failure rolls back only the inner work, while an outer failure rolls back everything.
   const nested = env.store.saveConfig('projects', { name: '嵌套项目', directory: env.projectDirectory, description: '', testCommand: null })
   env.store.transaction(() => {
     env.store.saveConfig('projects', { ...nested, name: '外层修改' }, nested.id)
     assert.throws(() => env.store.transaction(() => {
       env.store.saveConfig('projects', { ...nested, name: '内层修改' }, nested.id)
-      throw new Error('内层失败')
-    }), /内层失败/)
+      throw new Error('inner failure')
+    }), /inner failure/)
   })
   assert.equal(env.store.getConfig('projects', nested.id)?.name, '外层修改')
   assert.throws(() => env.store.transaction(() => {
-    env.store.saveConfig('projects', { ...nested, name: '外层失败' }, nested.id)
-    throw new Error('外层失败')
-  }), /外层失败/)
+    env.store.saveConfig('projects', { ...nested, name: 'outer failure' }, nested.id)
+    throw new Error('outer failure')
+  }), /outer failure/)
   assert.equal(env.store.getConfig('projects', nested.id)?.name, '外层修改')
 })

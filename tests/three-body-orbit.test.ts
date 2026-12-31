@@ -10,7 +10,7 @@ function randomStream(seed: number) {
   }
 }
 
-test('三体轨迹随随机种子变化，同一随机种子能复现', () => {
+test('Three-body trajectory changes with the random seed and is reproducible for the same seed', () => {
   const sample = (seed: number) => {
     const orbit = createOrbit(randomStream(seed))
     for (let i = 0; i < 900; i++) advanceOrbit(orbit)
@@ -20,7 +20,7 @@ test('三体轨迹随随机种子变化，同一随机种子能复现', () => {
   assert.notDeepEqual(sample(24).bodies, sample(97).bodies)
 })
 
-test('轨迹开场保持在可视范围内，初速度扰动有界且整体动量为零', () => {
+test('Trajectory opening stays within view, initial velocity perturbation is bounded, and total momentum is zero', () => {
   for (let seed = 0; seed < 32; seed++) {
     const orbit = createOrbit(randomStream(seed))
     assert.ok(orbit.gravity >= .9 && orbit.gravity <= 1.1)
@@ -38,13 +38,13 @@ test('轨迹开场保持在可视范围内，初速度扰动有界且整体动�
   }
 })
 
-test('只有一对星体明显靠近且远离第三颗时才识别为独立双体', () => {
+test('Only a pair that is clearly close and far from the third body is recognized as an isolated binary', () => {
   assert.equal(isolatedPair(initialBodies), undefined)
   const bodies = initialBodies.map((body, index) => ({ ...body, x: [0, .5, 2][index], y: 0 }))
   assert.equal(isolatedPair(bodies), 0)
 })
 
-test('原始位置一帧互换时，显示位置按时间绕行并保持间距', () => {
+test('When raw positions swap in one frame, displayed positions orbit over time and keep their spacing', () => {
   for (const frameMs of [10, 20, 50]) {
     const project = createDotDisplay()
     const stepMs = Math.min(frameMs, 20)
@@ -58,7 +58,7 @@ test('原始位置一帧互换时，显示位置按时间绕行并保持间距',
   }
 })
 
-test('三球近距离交会和掉帧时，最终显示位置逐帧限速且球体不穿插', () => {
+test('During a close three-body encounter and dropped frames, final displayed positions are rate-limited per frame and spheres do not intersect', () => {
   const orbit = createOrbit(randomStream(166))
   const display = createDotDisplay()
   let previous = display(orbit.bodies.map(({ x, y }) => ({ x: 12 + 7.5 * x, y: 9 + 7.5 * y })), 0)

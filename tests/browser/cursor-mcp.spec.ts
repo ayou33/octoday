@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import type { Project } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('Cursor MCP 管理按项目切换，授权自动复查，失败可刷新，窄屏与桌面布局稳定', { timeout: 75_000 }, async t => {
+test('Cursor MCP management switches by project, rechecks after authorization, refreshes after failure, and keeps narrow and desktop layouts stable', { timeout: 75_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor Demo', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',

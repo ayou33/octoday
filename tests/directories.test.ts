@@ -5,7 +5,7 @@ import { basename, join } from 'node:path'
 import { test } from 'node:test'
 import { findDroppedPath } from '../server/directories.ts'
 
-test('拖入的文件可以在子目录定位，同名同大小的文件都保留为候选', async t => {
+test('Dropped files can be located in subdirectories, and same-name same-size files are all kept as candidates', async t => {
   const projectRoot = await mkdtemp(join(tmpdir(), 'front-day-dropped-file-'))
   t.after(() => rm(projectRoot, { recursive: true, force: true }))
   const currentDirectory = join(projectRoot, 'public')

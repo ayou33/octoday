@@ -5,7 +5,8 @@ import type { Conversation, Engine, Project, Run } from '../../shared/contracts.
 import { deliveryDates } from '../../shared/plans.ts'
 import { browserHarness, stage, waitForRun } from '../support.ts'
 
-test('任务文字回复保留草稿并支持重试，执行中可以发送引导指令', { timeout: 30_000 }, async t => {
+// Runs under zh-CN: localized selectors, expected Chinese product copy, and Chinese fixture/prompt values stay unchanged to cover Chinese UI behavior.
+test('Task text replies preserve drafts and support retry while guidance can be sent during execution', { timeout: 30_000 }, async t => {
   const firstResponse = Promise.withResolvers<void>()
   const { h, app, browser } = await browserHarness(t, {
     env: dir => ({ CODEX_HOME: dir }),
@@ -92,7 +93,7 @@ test('任务文字回复保留草稿并支持重试，执行中可以发送引�
 })
 
 
-test('保存和编辑任务提示词后启动', { timeout: 60_000 }, async t => {
+test('Save and edit a task prompt before starting', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, { preload: new URL('../fixtures/model-fetch.ts', import.meta.url) })
   await app.api<Engine>('/config/engines/cursor-default', 'PUT', { name: 'Cursor 保存测试', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '保存任务项目', directory: h.project })
@@ -205,6 +206,7 @@ test('保存和编辑任务提示词后启动', { timeout: 60_000 }, async t => 
   await page.getByRole('heading', { name: '帮助', exact: true }).waitFor()
   const helpInput = page.getByRole('searchbox', { name: '搜索帮助' })
   const helpCount = page.getByRole('search', { name: '帮助文档' }).getByRole('status')
+  // Chinese help queries verify CJK search and highlighting in localized help content.
   await helpInput.fill('仓库根目录运行 pnpm install')
   assert.equal(await helpCount.textContent(), '1 / 1')
   await helpInput.fill('api')
@@ -232,7 +234,7 @@ test('保存和编辑任务提示词后启动', { timeout: 60_000 }, async t => 
   assert.deepEqual(errors, [])
 })
 
-test('已停止任务保留继续修改并可用新的输入续接会话', { timeout: 60_000 }, async t => {
+test('Stopped tasks keep Continue editing and can resume the session with new input', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const engine = await app.api<Engine>('/config/engines/cursor-default', 'PUT',
     { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
@@ -266,7 +268,7 @@ test('已停止任务保留继续修改并可用新的输入续接会话', { tim
   assert.deepEqual(errors, [])
 })
 
-test('新建项目任务的交付快捷选项与迭代排期一致地填入开始日期', { timeout: 30_000 }, async t => {
+test('Delivery shortcuts for a new project task fill start dates consistently with iteration scheduling', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const today = '2026-12-16'
   const dates = deliveryDates(today)
@@ -301,7 +303,7 @@ test('新建项目任务的交付快捷选项与迭代排期一致地填入开�
   assert.equal(await due.inputValue(), dates.today)
 })
 
-test('验收纠正失败保留编辑，保存后显示候选去向，改为通过不改写原记录', { timeout: 45_000 }, async t => {
+test('Failed review corrections keep edits, show the candidate destination after saving, and changing to passed leaves the original record unchanged', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '验收纠正项目', directory: h.project })
@@ -351,7 +353,7 @@ test('验收纠正失败保留编辑，保存后显示候选去向，改为通�
   assert.equal(await page.locator('.experience-card.is-focused .experience-kind').innerText(), '执行经验')
 })
 
-test('验收纠正回执在关联查询失败时不丢失，并在失败后恢复查询', { timeout: 40_000 }, async t => {
+test('Review correction receipts survive related-query failures and querying recovers afterward', { timeout: 40_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '回执保留项目', directory: h.project })
@@ -378,17 +380,17 @@ test('验收纠正回执在关联查询失败时不丢失，并在失败后恢�
   const link = page.locator('.review-correction-link')
   await link.getByText(/纠正经验 · 待确认/).waitFor()
   await page.waitForTimeout(700)
-  assert.equal(await link.count(), 1, '查询失败不得清空已确认的保存回执')
+  assert.equal(await link.count(), 1, 'A failed query must not clear a confirmed save receipt')
   await page.waitForFunction(() => document.querySelectorAll('.review-correction-link').length === 1)
   await page.waitForTimeout(4800)
-  assert.ok(queries >= 2, '查询失败后应自动重试')
+  assert.ok(queries >= 2, 'Failed queries should retry automatically')
   assert.equal(await link.count(), 1)
   await page.reload()
   await page.locator('.review-correction-link').getByText(/纠正经验 · 待确认/).waitFor()
   assert.equal(await page.locator('.review-correction-link').count(), 1)
 })
 
-test('旧关联查询不覆盖较新的本地回执，多个验收项与切换任务互不串扰', { timeout: 45_000 }, async t => {
+test('Stale related queries do not overwrite newer local receipts, and multiple review items and task switches do not cross-contaminate', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '晚到查询项目', directory: h.project })

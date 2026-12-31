@@ -5,7 +5,7 @@ import { once } from 'node:events'
 import { browserHarness, waitForRun } from '../support.ts'
 import type { Project, Iteration } from '../../shared/contracts.ts'
 
-test('独立 HTTPS 协作者提交、修改与本机处理', async t => {
+test('Independent HTTPS collaborator submits and edits requests while the owner processes locally', async t => {
   const { h, app, browser } = await browserHarness(t)
   const project = await app.api<Project>('/config/projects','POST',{ name:'内部项目',directory:h.project })
   const it = await app.api<Iteration>('/config/iterations','POST',{projectId:project.id,name:'内部迭代'})
@@ -19,12 +19,14 @@ test('独立 HTTPS 协作者提交、修改与本机处理', async t => {
   await action('renew')
   await action('open',{title:'公开名称',description:'公开说明'})
   const {link}=await action('invite')
+  // The guest portal and owner UI run under zh-CN. The localized selectors and expected Chinese strings below verify Chinese UI coverage, while Chinese fixture values remain persisted user content.
   const page=await browser.newPage({locale:'zh-CN',ignoreHTTPSErrors:true,viewport:{width:360,height:800}})
   page.setDefaultTimeout(5000)
   page.on('pageerror',e=>console.error(e))
   await page.emulateMedia({colorScheme:'light'})
   await page.goto(link)
   const fontCheck=await page.evaluate(async()=>{
+    // Chinese sample text verifies that the bundled font loads CJK glyphs.
     await document.fonts.load('15px "HarmonyOS Sans"','协作请求 Abc123')
     await document.fonts.ready
     const faces=[...document.fonts].filter(face=>face.family.replace(/['"]/g,'')==='HarmonyOS Sans')
@@ -463,7 +465,7 @@ test('独立 HTTPS 协作者提交、修改与本机处理', async t => {
   assert.ok(tipBox&&tipBox.x>=0&&tipBox.x+tipBox.width<=375)
 })
 
-test('协作状态标签与协作设置图标按服务与迭代开放状态显示，服务未开启时禁止新开放',async t=>{
+test('Collaboration status chip and settings icon follow service and iteration open state, and opening is disabled when the service is off',async t=>{
   const {h,app,browser}=await browserHarness(t)
   const project=await app.api<Project>('/config/projects','POST',{name:'状态项目',directory:h.project})
   const it=await app.api<Iteration>('/config/iterations','POST',{projectId:project.id,name:'状态迭代'})
@@ -572,7 +574,7 @@ test('协作状态标签与协作设置图标按服务与迭代开放状态显�
   await chip.waitFor()
 })
 
-test('关联任务首次启动、反馈续改和新建关联任务入口',async t=>{
+test('Linked task first start, follow-up modification from feedback, and new linked task entry',async t=>{
   const {h,app,browser}=await browserHarness(t)
   const project=await app.api<Project>('/config/projects','POST',{name:'测试项目',directory:h.project})
   const it=await app.api<Iteration>('/config/iterations','POST',{name:'测试迭代',projectId:project.id})

@@ -5,7 +5,7 @@ import { setImmediate } from 'node:timers/promises'
 import { test } from 'node:test'
 import { CommandProcess } from '../server/processes.ts'
 
-test('子进程已确认退出时不再等待进程管理器关闭', async t => {
+test('Once the child process has exited, do not wait for the process manager to close', async t => {
   const childProcess = createRequire(import.meta.url)('node:child_process') as typeof import('node:child_process')
   const worker = Object.assign(new EventEmitter(), { connected: true, send: () => true })
   const fork = t.mock.method(childProcess, 'fork', () => worker as unknown as ReturnType<typeof childProcess.fork>)

@@ -14,12 +14,13 @@ import { Store } from '../server/storage/index.ts'
 import { Workflow } from '../server/run/workflow.ts'
 import { readWorkspaceElement, workspaceContext, workspaceOverview } from '../server/workspace/context.ts'
 
+// Chinese fixture content, generated prompts, localized errors, and CJK focus matching stay Chinese; metadata names are English.
 function fixture(directory = process.cwd()) {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://127.0.0.1:4317')
-  const project = store.saveConfig('projects', { name: '报名项目', directory, description: '持续维护报名流程', testCommand: null,
+  const project = store.saveConfig('projects', { name: 'Registration project', directory, description: '持续维护报名流程', testCommand: null,
     agentGuide: { text: '项目长期约定', mode: 'with-elements', share: 'shared' } })
-  const iteration = store.saveIteration({ projectId: project.id, name: '报名迭代', description: '本期仅更新审核流程',
+  const iteration = store.saveIteration({ projectId: project.id, name: 'Registration iteration', description: '本期仅更新审核流程',
     agentGuide: { text: '迭代验收规则', mode: 'guide-first', share: 'shared' } })
   const saveElement = (name: string, value: string, iterationId?: string) => store.saveConfig('resources', {
     projectId: project.id, iterationId, name, value, category: '需求', kind: 'text', fetch: false, accountId: '', prompt: '原始资料解析说明',
@@ -35,7 +36,7 @@ function fixture(directory = process.cwd()) {
     close: async () => { await workflow.close(); store.close() } }
 }
 
-test('任务按层级加载 Agent 指引，原稿按需读取或由任务和阶段明确追加', async t => {
+test('tasks load agent guides by level, while raw sources are read on demand or explicitly added by the task or stage', async t => {
   const f = fixture()
   t.after(f.close)
   const run = await f.dispatch()
@@ -51,7 +52,7 @@ test('任务按层级加载 Agent 指引，原稿按需读取或由任务和阶�
   const added = await f.dispatch({ extraResourceIds: [f.iterationElement.id] })
   assert.match((await f.workflow.previewPrompt(added.id, 0)).text, /审核流程原稿全文/)
   const stage = f.store.getConfig('templates', 'requirements-brief')!.stages[0]
-  const template = f.store.saveConfig('templates', { name: '核对原稿', description: '',
+  const template = f.store.saveConfig('templates', { name: 'Check source', description: '',
     stages: [{ ...stage, allResources: false, resourceIds: [f.iterationElement.id] }] })
   const staged = await f.dispatch({ templateId: template.id })
   const stagePrompt = (await f.workflow.previewPrompt(staged.id, 0)).text
@@ -60,7 +61,7 @@ test('任务按层级加载 Agent 指引，原稿按需读取或由任务和阶�
 
   const newGuide = agentGuideWriteSchema.parse({ text: ' 更新后的迭代验收规则 ', mode: 'guide-first' })
   f.store.saveAgentGuide('iterations', f.iteration.id, newGuide)
-  f.store.saveIteration({ projectId: f.project.id, name: '更新迭代名', description: '' }, f.iteration.id)
+  f.store.saveIteration({ projectId: f.project.id, name: 'Updated iteration name', description: '' }, f.iteration.id)
   assert.match((await f.workflow.previewPrompt(run.id, 0)).text, /更新后的迭代验收规则/)
   assert.equal(f.workflow.contextDifference(run.id).changes.some(change => change.after?.includes('更新后的迭代验收规则')), true)
   f.store.saveAgentGuide('iterations', f.iteration.id, null)
@@ -68,7 +69,7 @@ test('任务按层级加载 Agent 指引，原稿按需读取或由任务和阶�
   assert.match((await f.workflow.previewPrompt(run.id, 0)).text, /审核流程原稿全文/)
 })
 
-test('任务可以显式只归属项目，保留工作区并跳过默认迭代的资料', async t => {
+test('a task can be explicitly project-only, keeping the workspace and skipping default iteration resources', async t => {
   const f = fixture()
   t.after(f.close)
   const input = {
@@ -91,7 +92,7 @@ test('任务可以显式只归属项目，保留工作区并跳过默认迭代�
   assert.deepEqual(edited.resources.map(resource => resource.id), [f.projectElement.id])
 })
 
-test('厂商 API 的优先指引遵循同级资料权限，受限时回退到普通资料', async t => {
+test('provider API priority guides follow peer resource permissions and fall back to ordinary resources when restricted', async t => {
   const f = fixture()
   t.after(f.close)
   const api = f.store.saveModelApi({ provider: 'openai', model: 'test' }, 'test-key')
@@ -113,7 +114,7 @@ test('厂商 API 的优先指引遵循同级资料权限，受限时回退到普
   assert.ok('content' in shared && shared.content === another.value)
 })
 
-test('共享工作区暴露可分享指引及按需索引，并撤销敏感指引正文的读取', async t => {
+test('the shared workspace exposes shareable guides and an on-demand index, and revokes reading of restricted guide bodies', async t => {
   const f = fixture()
   t.after(f.close)
   const initial = await workspaceContext(f.store, f.project.id)
@@ -129,7 +130,7 @@ test('共享工作区暴露可分享指引及按需索引，并撤销敏感指�
   await assert.rejects(readWorkspaceElement(latest, 'iteration:agent-guide', new AbortController().signal), /没有该要素/)
 })
 
-test('文件指引传递工作区相对路径，API 按需读新版，文件缺失时恢复使用同级资料', async t => {
+test('file guides pass workspace-relative paths, APIs read the latest version on demand, and a missing file falls back to peer resources', async t => {
   const root = await mkdtemp(join(tmpdir(), 'front-day-guide-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const directory = join(root, 'project')
@@ -172,7 +173,7 @@ test('文件指引传递工作区相对路径，API 按需读新版，文件缺�
   assert.match(fallback, /审核流程原稿全文/)
 })
 
-test('按需正文、解析要求、网址及本地文件变化更新摘要，续改始终附本轮索引', async t => {
+test('changes to on-demand bodies, parsing instructions, URLs, and local files update summaries, while continuation always includes this round\'s index', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'octoday-focus-'))
   const f = fixture(directory)
   t.after(async () => { await f.close(); await rm(directory, { recursive: true, force: true }) })
@@ -181,7 +182,7 @@ test('按需正文、解析要求、网址及本地文件变化更新摘要，�
   const { id, ...base } = f.iterationElement
   const local = f.store.saveConfig('resources', { ...base, name: '本地规则', kind: 'file', value: 'rules.txt' })
   const web = f.store.saveConfig('resources', { ...base, name: '在线资料', kind: 'url', fetch: true, value: 'https://example.invalid/first' })
-  const network = t.mock.method(globalThis, 'fetch', () => { throw new Error('不得访问网络') })
+  const network = t.mock.method(globalThis, 'fetch', () => { throw new Error('Network access is not allowed') })
   const run = await f.dispatch()
   const prepare = (task: typeof run) => preparePrompts(f.store, () => 'http://localhost', task, task.stages[0], AbortSignal.timeout(3000))
   const first = await prepare(run)
@@ -212,7 +213,7 @@ test('按需正文、解析要求、网址及本地文件变化更新摘要，�
   assert.equal(network.mock.callCount(), 0)
 })
 
-test('执行前索引只解析允许直接使用的文本，长文保留规则出处', async t => {
+test('the pre-execution index resolves only text allowed for direct use, and long text keeps the rule source', async t => {
   const f = fixture()
   t.after(f.close)
   const { id, ...base } = f.projectElement

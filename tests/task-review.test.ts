@@ -11,22 +11,25 @@ import { readRoute } from '../src/routes.ts'
 import { taskNotificationPath } from '../shared/task-notifications.ts'
 import { harness } from './support.ts'
 
+// Fixtures are English, while expected delivery summaries and error regexes
+// remain Chinese because they assert localized product output.
+
 const screenshot = { mimeType: 'image/png',
   data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jq2kAAAAASUVORK5CYII=' } as const
 
-test('交付摘要跳过未配置人工验收的默认文案', () => {
+test('Delivery summary omits default copy when manual review is not configured', () => {
   assert.equal(deliveryLabel({ rootId: 'r', items: [], blockers: [] }), '')
   assert.equal(deliveryLabel({
-    rootId: 'r', items: [], blockers: [{ runId: 'r', stage: 0, attempt: 1, name: '检查', message: '文件未能核对', kind: 'files' }],
+    rootId: 'r', items: [], blockers: [{ runId: 'r', stage: 0, attempt: 1, name: 'Check', message: 'File could not be verified', kind: 'files' }],
   }), '1 个阶段需核对')
   assert.equal(deliveryLabel({
-    rootId: 'r', items: [{ id: 'i', text: '核对', runId: 'r', runStatus: 'succeeded' }], blockers: [],
+    rootId: 'r', items: [{ id: 'i', text: 'Verify', runId: 'r', runStatus: 'succeeded' }], blockers: [],
   }), '人工验收 · 1 项待处理')
 })
 
-test('只有跨任务续改链路且有验收项或受阻阶段时才单独展示任务链交付', () => {
-  const item = { id: 'i', text: '核对', runId: 'r', runStatus: 'succeeded' as const }
-  const blocker = { runId: 'r', stage: 0, attempt: 1, name: '检查', message: '文件未能核对', kind: 'files' as const }
+test('Task-chain delivery is shown separately only when follow-ups span runs and there are review items or blocked stages', () => {
+  const item = { id: 'i', text: 'Verify', runId: 'r', runStatus: 'succeeded' as const }
+  const blocker = { runId: 'r', stage: 0, attempt: 1, name: 'Check', message: 'File could not be verified', kind: 'files' as const }
   assert.equal(deliverySpansRuns({ rootId: 'r', items: [item], blockers: [] }, 'r'), false)
   assert.equal(deliverySpansRuns({ rootId: 'r', items: [], blockers: [] }, 'r'), false)
   assert.equal(deliverySpansRuns({ rootId: 'r', items: [item], blockers: [blocker] }, 'r'), false)
@@ -40,17 +43,17 @@ test('只有跨任务续改链路且有验收项或受阻阶段时才单独展�
   assert.equal(showsChainDelivery({ rootId: 'r', items: [item], blockers: [] }, 'r'), false)
 })
 
-test('用户验收贯穿草稿、提示词、证据和指定项续改，待办跟随当前处理任务', async t => {
+test('User acceptance spans drafts, prompts, evidence, and item-specific follow-ups, and todos follow the current handling task', async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close(); await h.cleanup() })
-  const project = store.saveConfig('projects', { name: '验收', directory: h.project, description: '',
+  const project = store.saveConfig('projects', { name: 'Acceptance', directory: h.project, description: '',
     testCommand: { program: process.execPath, args: ['-e', 'process.exit(0)'] } })
   const engine = store.saveConfig('engines', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
-  const layout = { id: randomUUID(), text: '核对窄屏按钮位置' }
-  const toolbar = { id: randomUUID(), text: '工具栏保持高度' }
-  const input: Dispatch = { requestId: randomUUID(), projectId: project.id, engineId: engine.id, brief: '', goal: '优化卡片', start: false, acceptance: 'test' }
+  const layout = { id: randomUUID(), text: 'Verify narrow-screen button position' }
+  const toolbar = { id: randomUUID(), text: 'Toolbar keeps its height' }
+  const input: Dispatch = { requestId: randomUUID(), projectId: project.id, engineId: engine.id, brief: '', goal: 'Polish the cards', start: false, acceptance: 'test' }
   const saved = await workflow.dispatch({ ...input, reviewItems: [layout] })
   const updated = await workflow.update(saved.id, { ...input, reviewItems: [layout, toolbar] })
   assert.deepEqual(updated.reviewItems, [layout, toolbar])
@@ -59,13 +62,13 @@ test('用户验收贯穿草稿、提示词、证据和指定项续改，待办�
   await workflow.waitForCleanup()
   const completed = workflow.requireRun(updated.id)
   assert.equal(completed.status, 'succeeded', completed.error)
-  assert.match(JSON.stringify(store.history(completed.id, 0).filter(event => event.kind === 'input')), /核对窄屏按钮位置/)
+  assert.match(JSON.stringify(store.history(completed.id, 0).filter(event => event.kind === 'input')), /Verify narrow-screen button position/)
   assert.deepEqual(taskAttention(store, { projectId: project.id }).map(item => item.reviewItemId), [layout.id, toolbar.id])
   const notice = store.listTaskNotices().find(notice => notice.runId === completed.id)!
   assert.equal(taskNotificationPath(notice), `/#/runs/${completed.id}?review=1`)
 
   const rejected = () => workflow.review(completed.id, layout.id, {
-    revision: completed.revision!, status: 'failed', note: '操作按钮右移',
+    revision: completed.revision!, status: 'failed', note: 'Move the action button right',
     evidence: { kind: 'test', stage: 0, attempt: 1 }, screenshot,
   })
   assert.throws(() => workflow.review(completed.id, layout.id, { revision: completed.revision!, status: 'failed',
@@ -73,7 +76,7 @@ test('用户验收贯穿草稿、提示词、证据和指定项续改，待办�
   rejected()
   assert.throws(rejected, /任务已变更/)
   const reviewed = workflow.requireRun(completed.id)
-  assert.deepEqual(reviewed.reviewItems?.[0]?.review, { first: 'failed', status: 'failed', note: '操作按钮右移',
+  assert.deepEqual(reviewed.reviewItems?.[0]?.review, { first: 'failed', status: 'failed', note: 'Move the action button right',
     evidence: { kind: 'test', stage: 0, attempt: 1 }, screenshot: true })
   assert.equal(store.goalImage(completed.id, reviewImageId(layout.id)).mimeType, 'image/png')
   const state = store.history(completed.id, 0).findLast(event => event.kind === 'state')?.data as RunState
@@ -111,17 +114,17 @@ test('用户验收贯穿草稿、提示词、证据和指定项续改，待办�
   assert.equal(store.runPage({ archived: false, limit: 10 }).records[0]?.delivery, '人工验收全部通过')
 })
 
-test('任务链只采用同项的有效续改，阶段验证受阻与人工通过独立保留', t => {
+test('Task chains adopt only valid follow-ups for the same item; stage verification blockers and manual passes are kept independently', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const date = '2026-12-10T00:00:00.000Z'
-  const item = { id: randomUUID(), text: '核对结果' }
-  const stage = { name: '检查', kind: 'agent', engineId: '', engine: null, prompt: '', mode: '', allResources: true,
+  const item = { id: randomUUID(), text: 'Verify results' }
+  const stage = { name: 'Check', kind: 'agent', engineId: '', engine: null, prompt: '', mode: '', allResources: true,
     resourceIds: [], advance: 'auto', testCommand: null, analyzeTest: false, acceptance: 'changes' } as const
-  const root: Run = { id: 'root', title: '交付任务', brief: '', templateName: '',
-    project: { id: 'p', name: '项目', directory: process.cwd(), description: '', testCommand: null },
+  const root: Run = { id: 'root', title: 'Delivery task', brief: '', templateName: '',
+    project: { id: 'p', name: 'Project', directory: process.cwd(), description: '', testCommand: null },
     stages: [{ ...stage, resourceIds: [] }], stageIndex: 0, resources: [], accounts: [], pending: [], status: 'succeeded',
-    attempts: [[{ number: 1, status: 'succeeded', startedAt: date, acceptance: { status: 'blocked', message: '文件未能核对' } }]],
+    attempts: [[{ number: 1, status: 'succeeded', startedAt: date, acceptance: { status: 'blocked', message: 'File could not be verified' } }]],
     reviewItems: [{ ...item, review: { status: 'failed' } }], createdAt: date, updatedAt: date }
   store.saveRun(root)
   const first: Run = { ...root, id: 'first', stages: [], attempts: [], status: 'failed', reviewItems: [item],
@@ -141,17 +144,17 @@ test('任务链只采用同项的有效续改，阶段验证受阻与人工通�
   store.saveRun(followup)
   assert.equal(store.taskDelivery(root.id)?.items[0].runId, followup.id)
   assert.equal(store.taskDelivery(followup.id)?.rootId, root.id)
-  assert.equal(store.taskDelivery(root.id)?.blockers[0].message, '文件未能核对')
+  assert.equal(store.taskDelivery(root.id)?.blockers[0].message, 'File could not be verified')
   assert.equal(store.runPage({ archived: false, limit: 10 }).records[0]?.delivery, '人工验收全部通过 · 1 个阶段需核对')
 })
 
-test('待办依据当前阻塞状态，审批和中断链接定向，归档后移出', t => {
+test('Todos follow current blocking state, approval and interruption links are targeted, and archived runs are removed', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = { id: 'p', name: '项目', directory: process.cwd(), description: '', testCommand: null }
+  const project = { id: 'p', name: 'Project', directory: process.cwd(), description: '', testCommand: null }
   const date = '2026-12-10T00:00:00.000Z'
-  const run: Run = { id: 'blocked', title: '待审批任务', brief: '', templateName: '', project, stages: [], resources: [], accounts: [],
-    stageIndex: 0, attempts: [], pending: [{ id: 'approval-id', type: 'approval', title: '写入确认', detail: '' }],
+  const run: Run = { id: 'blocked', title: 'Task awaiting approval', brief: '', templateName: '', project, stages: [], resources: [], accounts: [],
+    stageIndex: 0, attempts: [], pending: [{ id: 'approval-id', type: 'approval', title: 'Confirm write', detail: '' }],
     status: 'waiting_approval', createdAt: date, updatedAt: date }
   store.saveRun(run)
   const first = taskAttention(store, {})[0]
@@ -170,12 +173,12 @@ test('待办依据当前阻塞状态，审批和中断链接定向，归档后�
   assert.deepEqual(taskAttention(store, {}), [])
 })
 
-test('手动处理异常待办可撤销，重试产生的新异常重新入列', t => {
+test('Manual handling of an attention todo can be undone, and new exceptions from retries re-enter the list', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const date = '2026-12-11T00:00:00.000Z'
-  const project = { id: 'p', name: '项目', directory: process.cwd(), description: '', testCommand: null }
-  const run: Run = { id: 'resolved', title: '失败任务', brief: '', templateName: '', project, stages: [], resources: [], accounts: [],
+  const project = { id: 'p', name: 'Project', directory: process.cwd(), description: '', testCommand: null }
+  const run: Run = { id: 'resolved', title: 'Failed task', brief: '', templateName: '', project, stages: [], resources: [], accounts: [],
     stageIndex: 0, attempts: [], pending: [], status: 'failed', started: true, createdAt: date, updatedAt: date }
   store.saveRun(run)
   const [first] = taskAttention(store, {})
@@ -186,11 +189,11 @@ test('手动处理异常待办可撤销，重试产生的新异常重新入列',
   assert.equal(store.getRun(run.id)?.status, 'failed')
   assert.equal(store.getRun(run.id)?.revision, handledRevision)
 
-  store.saveRunTitle(run, '重命名异常任务')
+  store.saveRunTitle(run, 'Renamed exception task')
   assert.deepEqual(taskAttention(store, { projectId: project.id }), [])
   assert.equal(setTaskAttentionResolved(store, run.id, first.id, run.revision!, true), handledRevision)
   setTaskAttentionResolved(store, run.id, first.id, handledRevision, false)
-  assert.equal(taskAttention(store, {})[0]?.title, '重命名异常任务')
+  assert.equal(taskAttention(store, {})[0]?.title, 'Renamed exception task')
   setTaskAttentionResolved(store, run.id, first.id, run.revision!, true)
 
   run.status = 'queued'
@@ -203,18 +206,18 @@ test('手动处理异常待办可撤销，重试产生的新异常重新入列',
   assert.throws(() => setTaskAttentionResolved(store, run.id, again.id, handledRevision, true), /异常事项已变化/)
 })
 
-test('测试结果和人工验收各自处理并恢复，新尝试的异常单独入列', t => {
+test('Test results and manual acceptance are handled and restored separately, and exceptions from new attempts are listed independently', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const date = '2026-12-11T00:00:00.000Z'
-  const stage = { name: '回归测试', kind: 'agent', engineId: '', engine: null, prompt: '', mode: '', allResources: true,
+  const stage = { name: 'Regression test', kind: 'agent', engineId: '', engine: null, prompt: '', mode: '', allResources: true,
     resourceIds: [], advance: 'auto', testCommand: null, analyzeTest: false, acceptance: 'test' } as const
-  const firstCheck = { id: randomUUID(), text: '检查布局', review: { status: 'failed' as const } }
-  const secondCheck = { id: randomUUID(), text: '检查标题' }
+  const firstCheck = { id: randomUUID(), text: 'Check layout', review: { status: 'failed' as const } }
+  const secondCheck = { id: randomUUID(), text: 'Check heading' }
   const attempt = { number: 1, status: 'succeeded' as const, startedAt: date, test: { code: 1, signal: null, ms: 12 },
-    acceptance: { status: 'failed' as const, message: '测试退出码为 1' } }
-  const run: Run = { id: 'manual', title: '已结束的任务', brief: '', templateName: '',
-    project: { id: 'p', name: '项目', directory: process.cwd(), description: '', testCommand: null },
+    acceptance: { status: 'failed' as const, message: 'Test exit code is 1' } }
+  const run: Run = { id: 'manual', title: 'Finished task', brief: '', templateName: '',
+    project: { id: 'p', name: 'Project', directory: process.cwd(), description: '', testCommand: null },
     stages: [{ ...stage, resourceIds: [] }], stageIndex: 0, resources: [], accounts: [], pending: [], status: 'succeeded',
     attempts: [[attempt]], reviewItems: [firstCheck, secondCheck], createdAt: date, updatedAt: date }
   store.saveRun(run)
@@ -244,13 +247,13 @@ test('测试结果和人工验收各自处理并恢复，新尝试的异常单�
   assert.throws(() => setTaskAttentionResolved(store, run.id, testFailure.id, testFailure.resolutionRevision!, true), /异常事项已变化/)
 })
 
-test('只有仍在等待的当前执行可从待办结束', t => {
+test('Only a currently waiting execution can be ended from the todo list', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   const date = '2026-12-11T00:00:00.000Z'
-  const base: Omit<Run, 'status' | 'id'> = { title: '等待的任务', brief: '', templateName: '',
-    project: { id: 'p', name: '项目', directory: process.cwd(), description: '', testCommand: null },
+  const base: Omit<Run, 'status' | 'id'> = { title: 'Waiting task', brief: '', templateName: '',
+    project: { id: 'p', name: 'Project', directory: process.cwd(), description: '', testCommand: null },
     stages: [], stageIndex: 0, resources: [], accounts: [], pending: [], attempts: [], createdAt: date, updatedAt: date }
   for (const status of ['waiting_approval', 'waiting_input', 'waiting_stage'] as const) {
     const run = { ...base, status, id: status }

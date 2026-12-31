@@ -8,7 +8,8 @@ import { test } from 'node:test'
 import type { Project, Resource, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('任务上下文弱化资料入口、压缩读取记录并区分记录折叠层级', { timeout: 45_000 }, async t => {
+// Runs under zh-CN: localized selectors and expected Chinese product copy stay unchanged to cover Chinese UI behavior; Chinese fixture values remain persisted user content.
+test('Task context de-emphasizes resource entries, compacts read records, and distinguishes record fold levels', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const missingSource = createServer((_, res) => {
     res.writeHead(500)
@@ -138,7 +139,7 @@ test('任务上下文弱化资料入口、压缩读取记录并区分记录折�
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 })
 
-test('资料读取失败时突出失败次数，无关键资料缺口时不显示告警', { timeout: 35_000 }, async t => {
+test('Resource read failures emphasize failure counts, and no warning appears when no critical resource gap exists', { timeout: 35_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT',
     { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
@@ -169,7 +170,7 @@ test('资料读取失败时突出失败次数，无关键资料缺口时不显�
   assert.match(await item.innerText(), /路径或目录 0/)
 })
 
-test('验收依据按来源定位阶段尝试，回看证据不读取正文也不改写记录', { timeout: 45_000 }, async t => {
+test('Review evidence locates the stage and attempt by source, and viewing evidence neither reads content nor rewrites records', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const missingSource = createServer((_, res) => { res.writeHead(500); res.end() })
   missingSource.listen(0, '127.0.0.1')

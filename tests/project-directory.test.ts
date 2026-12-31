@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { Project } from '../shared/contracts.ts'
 import { harness, serve } from './support.ts'
 
-test('打开项目目录接口拒绝不存在的项目或已失效的本地目录', async t => {
+test('Open-project-directory API rejects missing projects and stale local directories', async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })

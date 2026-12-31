@@ -39,7 +39,7 @@ export async function serve(dir: string, env: NodeJS.ProcessEnv = {}, preload?: 
   const requestedMode = env.OCTODAY_TEST_NOTIFICATIONS
   const notificationMode = requestedMode === undefined ? 'silent' : requestedMode
   if (notificationMode !== 'silent' && notificationMode !== 'record' && notificationMode !== 'real') {
-    throw new Error(`OCTODAY_TEST_NOTIFICATIONS 只接受 silent、record 或 real，收到 ${JSON.stringify(requestedMode)}`)
+    throw new Error(`OCTODAY_TEST_NOTIFICATIONS accepts only silent, record, or real; received ${JSON.stringify(requestedMode)}`)
   }
   const requestedLog = env.OCTODAY_TEST_NOTIFICATIONS_LOG
   const notificationLogPath = requestedLog !== undefined
@@ -71,7 +71,7 @@ export async function serve(dir: string, env: NodeJS.ProcessEnv = {}, preload?: 
   const baseUrl = await new Promise<string>((resolve, reject) => {
     const timeout = setTimeout(() => {
       child.kill()
-      reject(new Error(`服务启动超时\n${stderr}${stdout}`))
+      reject(new Error(`Test service startup timed out\n${stderr}${stdout}`))
     }, 30_000)
     child.stdout.setEncoding('utf8').on('data', text => {
       stdout += text
@@ -79,7 +79,7 @@ export async function serve(dir: string, env: NodeJS.ProcessEnv = {}, preload?: 
       if (address) { clearTimeout(timeout); resolve(address[0]) }
     })
     child.once('error', error => { clearTimeout(timeout); reject(error) })
-    child.once('exit', code => { clearTimeout(timeout); reject(new Error(`服务退出 ${code}\n${stderr}`)) })
+    child.once('exit', code => { clearTimeout(timeout); reject(new Error(`Test service exited with code ${code}\n${stderr}`)) })
   })
   const code = stdout.match(/OctoDay pairing .*?([a-f0-9]{24})/)?.[1]
   const pair = await fetch(baseUrl + '/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -166,5 +166,5 @@ export async function waitForRun(api: Awaited<ReturnType<typeof serve>>['api'], 
     if (value.status !== status && ['failed', 'succeeded', 'stopped'].includes(value.status)) break
     await new Promise(resolve => setTimeout(resolve, 80))
   }
-  throw new Error(`期望 ${status}，实际 ${value?.status} · ${value?.error ?? ''}`)
+  throw new Error(`Expected ${status}, got ${value?.status} · ${value?.error ?? ''}`)
 }

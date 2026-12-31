@@ -11,7 +11,7 @@ const click = {
   'sec-fetch-user': '?1',
 }
 
-test('任务资料链接允许本机终端、地址栏和主动打开的浏览器标签页', () => {
+test('Task resource links allow local terminal, address bar, and actively opened browser tabs', () => {
   for (const pathname of [index, detail]) {
     for (const headers of [{}, { 'sec-fetch-site': 'none' }, { 'sec-fetch-site': 'same-origin' }, click,
       { ...click, 'sec-fetch-site': 'same-site' }]) {
@@ -20,7 +20,7 @@ test('任务资料链接允许本机终端、地址栏和主动打开的浏览�
   }
 })
 
-test('跨站请求仍然需要主动打开资料页面', () => {
+test('Cross-site requests still require actively opening the resource page', () => {
   for (const headers of [{ ...click, 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty' },
     { ...click, 'sec-fetch-dest': 'iframe' }, { ...click, 'sec-fetch-user': undefined }]) {
     assert.equal(allowsFetchMetadata({ method: 'GET', headers }, detail), false)

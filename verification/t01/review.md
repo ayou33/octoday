@@ -1,163 +1,165 @@
-# T01-D 独立复核报告（执行器 / 报告器 / 校验器）
+# T01-D Independent Review Report (Runner / Reporter / Validator)
 
-> 本文保留当时的验证依据。当前结论见[最终验收](formal-acceptance.md)与[分批结项记录](../../docs/system-optimization/README.md#dispatch)，历史派工和临时建议已不再执行。
+> Translated from the original Chinese report. Commands, captured output, identifiers, and recorded test names are preserved verbatim.
 
-- 复核时间：2026-12-30
-- 复核对象：`scripts/browser-tests.ts`、`scripts/browser-tests-core.ts`、`scripts/browser-tests-durations.ts`、`scripts/browser-test-reporter.ts`、`scripts/browser-test-verify.ts`、`scripts/browser-test-report-shared.ts`、`tests/browser-test-runner.test.ts`、`tests/browser-test-report.test.ts`
-- 方法：代码审查 + 只读 `verification/t01/inventory.json/md` + 额外异常夹具（系统临时目录）+ 最小仓库副本实跑 2 个短 spec；未修改实现文件、业务代码、package.json 或文档。
-- 工作区保留原状；未提交、未推送。
+> This document retains the verification evidence from the time it was written. For current conclusions see [Final acceptance](formal-acceptance.md) and [batch closure records](../../docs/system-optimization/README.md#dispatch); historical assignments and temporary recommendations are no longer being executed.
 
-## 1. 复核结论
+- Review time: 2026-12-30
+- Review targets: `scripts/browser-tests.ts`, `scripts/browser-tests-core.ts`, `scripts/browser-tests-durations.ts`, `scripts/browser-test-reporter.ts`, `scripts/browser-test-verify.ts`, `scripts/browser-test-report-shared.ts`, `tests/browser-test-runner.test.ts`, `tests/browser-test-report.test.ts`
+- Method: code review + read-only `verification/t01/inventory.json/md` + additional fault fixtures (system temporary directory) + live run of 2 short specs in a minimal repository copy; implementation files, business code, package.json, and docs were not modified.
+- Workspace left as-is; not committed, not pushed.
 
-**总体：执行器/报告器的隔离与基本正确性成立，可在主 Agent 排他调度下进入全量性能对照；但在把并行方案作为正式推荐或默认切换前，有以下必须修复项。T01 全量对照本身可以开始，但建议同时规避下列串行组风险。**
+## 1. Review conclusion
 
-### 阻断进入全量性能对照的问题
+**Overall: runner/reporter isolation and basic correctness hold, and full performance comparison can proceed under exclusive scheduling by the main Agent; however, before the parallel plan is formally recommended or switched to as default, the following must-fix items remain. T01 full comparison itself can start, but the serial group risks below should be avoided at the same time.**
 
-- 无。现有实现可执行 serial / concurrency / shard 三种模式，`verify` 对覆盖缺失、重复文件、用例级缺失/替换、分片缺失、子进程非零/信号、报告截断、旧 runId、环境/文件哈希不一致、清理失败均能非零退出。
+### Issues blocking full performance comparison
 
-### 必须修复（T01 正式采纳并行默认前）
+- None. The current implementation can execute serial / concurrency / shard modes, and `verify` exits non-zero for coverage gaps, duplicate files, case-level missing/replacement, missing shards, non-zero child processes/signals, truncated reports, stale runId, environment/file hash mismatch, and cleanup failure.
 
-1. **共享资源串行组未被方案实现（SR-01 / SR-02）**：`planShards` 无串行组约束，`--strategy round-robin` 2 分片会把 `collaboration.spec.ts`（shard 0）与 `collaboration-knowledge.spec.ts`（shard 1）分开、3 分片会把 `pipeline.spec.ts`（shard 1）与 `run-exec-meta.spec.ts`（shard 2）分开。默认 `--max-parallel 2` 下这些文件会同时运行，分别触发“端口探测后重绑 TOCTOU”和“OS 全局剪贴板互相读写”的竞争风险。需在分片策略中支持“同组必须同片且片内串行”（或由主 Agent 在对照中显式给出分组后的固定清单），并写入文档与验收。
-2. **校验器 3 处可误通过的结构化缺口**（详见 §5）：
-   - `file_summary.counts` 缺少键时被跳过（`counts: {}` 通过）；
-   - `run_complete.files` 缺失（非数组）时整项检查被跳过；
-   - 报告 `run_start.productDigest`/`root` 未与 manifest 交叉校验，“不同版本报告混入”只靠 runId 与 manifest 环境间接保证。
-   - 另有重复 `file_start`、`fileSetSha256` 未校验、`file_complete.passed=false` 与 `outcome=pass` 矛盾、`file_summary.success` 未校验等次要缺口。
-3. **基准完整性覆盖不足（T01-A 要求“核对实际代码与构建产物一致性”）**：`captureEnvironment` 的 `productDigest` 只含 Node、package.json、pnpm-lock、playwright-core 版本与 `dist/`；manifest 文件哈希只含 50 个 `tests/browser/*.spec.ts`。`server/`、`src/`（非 dist 部分）、`tests/support.ts`、`tests/fixtures/*`、`scripts/*` 的临时修改不会被基线对照识别（git HEAD 对未提交修改不变，dirty 仅记录数量/摘要）。正式全量对照必须人工冻结工作区；建议把 support/fixtures/server 纳入摘要或显式校验。
-4. **脱敏规则存在凭据漏网**：`redactSensitiveText` 对 `Bearer`/`Cookie`/`Authorization:`/`token=…`/`?code=` 有效，但实测以下形式**不被脱敏**：JSON 形态 `{"token":"supersecretvalue"}`、`password: "hunter2secret"`、`API key: abcd1234secret`、以及服务端实际配对日志格式 `OctoDay pairing / 配对码 · <24位hex>`（`server/http/access.ts:17`）。堆栈本身不截断（仅对深层/超长嵌套对象做 depth 4 / 60 键 / 100 数组截断并标记），满足“不截断堆栈”。
+### Must fix (before T01 formally adopts parallel as default)
 
-### 建议观察项（非阻断）
+1. **Shared-resource serial groups not implemented (SR-01 / SR-02)**: `planShards` has no serial group constraint; `--strategy round-robin` with 2 shards separates `collaboration.spec.ts` (shard 0) from `collaboration-knowledge.spec.ts` (shard 1), and 3 shards separate `pipeline.spec.ts` (shard 1) from `run-exec-meta.spec.ts` (shard 2). With default `--max-parallel 2`, these files run concurrently, triggering “port probe then rebind TOCTOU” and “OS-global clipboard mutually reading/writing” race risks. Sharding strategy needs to support “group must be in the same shard and serial within the shard” (or the main Agent explicitly provides a fixed grouped list during comparison), documented and accepted.
+2. **Three structured false-pass gaps in the validator** (details in §5):
+   - Missing keys in `file_summary.counts` are skipped (`counts: {}` passes);
+   - When `run_complete.files` is missing (not an array), the entire check is skipped;
+   - Report `run_start.productDigest`/`root` are not cross-checked with manifest; “mixing reports from different versions” is only indirectly guaranteed by runId and manifest environment.
+   - Other minor gaps: duplicate `file_start`, `fileSetSha256` not validated, `file_complete.passed=false` contradicting `outcome=pass`, `file_summary.success` not validated, etc.
+3. **Insufficient baseline integrity coverage (T01-A requires “checking consistency between actual code and build artifacts”)**: `captureEnvironment`'s `productDigest` includes only Node, package.json, pnpm-lock, playwright-core version, and `dist/`; manifest file hashes cover only the 50 `tests/browser/*.spec.ts`. Temporary modifications to `server/`, `src/` (non-dist parts), `tests/support.ts`, `tests/fixtures/*`, `scripts/*` are not detected by baseline comparison (git HEAD does not change for uncommitted modifications; dirty only records count/digest). Formal full comparison must manually freeze the workspace; recommend including support/fixtures/server in the digest or explicitly validating them.
+4. **Credential gaps in redaction rules**: `redactSensitiveText` works for `Bearer`/`Cookie`/`Authorization:`/`token=…`/`?code=`, but in testing the following forms were **not redacted**: JSON form `{"token":"supersecretvalue"}`, `password: "hunter2secret"`, `API key: abcd1234secret`, and the server's actual pairing log format `OctoDay pairing / 配对码 · <24-char hex>` (`server/http/access.ts:17`). Stacks themselves are not truncated (only deeply/long nested objects are truncated with depth 4 / 60 keys / 100 array entries and marked), satisfying “do not truncate stacks.”
 
-- Runner 的 `notifications-silent` 清理项检查 `runDir/logs/shard-N.notifications.jsonl`，但 `tests/support.ts` 总是删除继承的 `OCTODAY_TEST_NOTIFICATIONS_LOG` 并改用每个测试临时目录内日志，因此该检查实际不会触发；真实 N01 保护依赖 `tests/support.ts` 默认 `silent` 与专项 `record` 的 preload 探针（实测有效）。建议改成对测试临时目录/系统通知的独立证据，或在文档说明其仅为占位检查。
-- 无残留服务/浏览器/订阅的核验：runner 仅检查自身子进程 `state.active`；不扫描孤立 Node/Chromium 进程、`front day test-*` 临时目录、`node_modules/.handoff-downloads-*`。`tests/support.ts` 在 `serve()` 抛错时不会注册 `t.after`，会泄漏临时目录（本次失败启动实测泄漏 4 个 `front day test-*`，已清理）；`browserHarness` 的 `finally` 顺序执行 `browser.close→app.stop→h.cleanup→options.cleanup`，若 `browser.close()` reject 则后续清理全部跳过（既有代码风险）。
-- Runner 默认把运行目录放在系统临时目录 `octoday-browser-tests/<runId>` 且运行结束不删除（保留报告/日志属合理设计，但需定期清理；全量对照前建议记录并事后清理）。
-- 机器上限 `HARD_MAX_CONCURRENCY=4`，本机（8 逻辑处理器/32GiB）`maxConcurrencyForMachine` 返回 4。默认并发 2、默认 `maxParallel=2` 合理；4 并发 = 4 服务 + 4 Chromium 同时运行，未验证稳定性前不建议作为首跑档位。
-- `package.json` 尚未暴露 `test:browser:serial/parallel/shard/report` 命令入口（主 Agent 负责，复核时未修改）。
+### Suggested observations (non-blocking)
 
-## 2. 运行命令与结果
+- Runner's `notifications-silent` cleanup check inspects `runDir/logs/shard-N.notifications.jsonl`, but `tests/support.ts` always deletes inherited `OCTODAY_TEST_NOTIFICATIONS_LOG` and uses a log inside each test's temporary directory, so the check never actually triggers; real N01 protection relies on `tests/support.ts` defaulting to `silent` and the preload probe for dedicated `record` (verified effective). Recommend changing it to independent evidence over test temporary directories/system notifications, or documenting that it is only a placeholder check.
+- No residual service/browser/subscription verification: runner only checks its own child processes' `state.active`; it does not scan for orphan Node/Chromium processes, `front day test-*` temporary directories, or `node_modules/.handoff-downloads-*`. `tests/support.ts` does not register `t.after` when `serve()` throws, leaking temporary directories (this review's failed-start test leaked 4 `front day test-*`, cleaned up); `browserHarness`'s `finally` executes `browser.close→app.stop→h.cleanup→options.cleanup` in order, so if `browser.close()` rejects, all subsequent cleanup is skipped (existing code risk).
+- Runner places run directories under the system temporary directory `octoday-browser-tests/<runId>` by default and does not delete them at the end (keeping reports/logs is reasonable design, but requires periodic cleanup; record before full comparison and clean afterwards).
+- Machine cap `HARD_MAX_CONCURRENCY=4`; on this machine (8 logical processors/32GiB), `maxConcurrencyForMachine` returns 4. Default concurrency 2 and default `maxParallel=2` are reasonable; 4-way concurrency = 4 services + 4 Chromium running simultaneously, not recommended as the first-run setting before stability is verified.
+- `package.json` does not yet expose `test:browser:serial/parallel/shard/report` command entries (main Agent's responsibility; not modified during review).
 
-### 2.1 单元测试与构建
+## 2. Run commands and results
 
-| 命令 | 结果 |
+### 2.1 Unit tests and build
+
+| Command | Result |
 | --- | --- |
-| `node --test tests/browser-test-runner.test.ts tests/browser-test-report.test.ts` | **38/38 通过**，失败 0、取消 0、跳过 0、耗时约 8.3s |
-| `npx tsc --noEmit` | 退出码 0 |
-| `pnpm build` | 退出码 0（vite 4.24s） |
-| `dist/` 内容哈希（构建前后） | 均为 `sha256=d166d2f91b7b5931153398042e2479fa00c5d72804628de4238dc806f48929b8`、122 文件、7,276,046 字节（构建确定性，未改变构建产物） |
+| `node --test tests/browser-test-runner.test.ts tests/browser-test-report.test.ts` | **38/38 passed**, 0 failed, 0 cancelled, 0 skipped, about 8.3s |
+| `npx tsc --noEmit` | Exit code 0 |
+| `pnpm build` | Exit code 0 (vite 4.24s) |
+| `dist/` content hash (before/after build) | Both `sha256=d166d2f91b7b5931153398042e2479fa00c5d72804628de4238dc806f48929b8`, 122 files, 7,276,046 bytes (deterministic build, build artifacts unchanged) |
 
-### 2.2 现有单测覆盖核对
+### 2.2 Existing unit test coverage check
 
-实现者测试已覆盖：漏执行文件、重复文件、总数相同漏一补一、单文件重复用例、重试标记、缺分片、缺报告文件、子进程非零退出/信号、报告缺少 run_complete/截断/损坏/为空、缺 file_complete/file_start/file_summary、摘要计数错误、run_complete.success 矛盾、超时/取消/跳过/待办变化、同名/动态循环/嵌套用例、旧 runId 混入、基线与当前环境/文件哈希不一致、同 runId、清理失败/非阻塞清理、基线不绿。参考 `tests/browser-test-report.test.ts`、`tests/browser-test-runner.test.ts`。
+Implementer tests already cover: missed files, duplicate files, same total leaked-and-padded, duplicate cases in one file, retry markers, missing shards, missing report files, non-zero child process exit/signal, report missing run_complete/truncated/corrupted/empty, missing file_complete/file_start/file_summary, summary count errors, run_complete.success contradiction, timeout/cancel/skip/todo changes, duplicate-name/dynamic loop/nested cases, stale runId mixing in, baseline vs current environment/file hash mismatch, same runId, cleanup failure/non-blocking cleanup, non-green baseline. See `tests/browser-test-report.test.ts`, `tests/browser-test-runner.test.ts`.
 
-### 2.3 额外异常夹具矩阵（实现者未覆盖；系统临时目录构造，已清理）
+### 2.3 Additional fault fixture matrix (not covered by implementer; constructed in system temporary directory, cleaned up)
 
-基线（3 文件、4 用例）与当前（2 分片）均为合法夹具；`verify --run <dir> --baseline <base> --json` 实测：
+Baseline (3 files, 4 cases) and current (2 shards) are both valid fixtures; `verify --run <dir> --baseline <base> --json` actual results:
 
-| 场景 | 期望 | 实际退出码 | 错误码 | 结论 |
+| Scenario | Expected | Actual exit code | Error code | Conclusion |
 | --- | --- | ---: | --- | --- |
-| sanity | 通过 | 0 | — | 夹具有效 |
-| `file_complete.exitCode=1`（文件结局仍 pass） | 失败 | 1 | `file_nonzero_exit` | 正确拒绝 |
-| 报告插入未分配文件用例 | 失败 | 1 | `report_extra_file,duplicate_case,extra_case,report_counts_mismatch` | 正确拒绝 |
-| 删除 `file_summary` 记录 | 失败 | 1 | `file_events_missing` | 正确拒绝 |
-| `run_complete` 缺 `counts.timedOut` | 失败 | 1 | `report_counts_mismatch` | 正确拒绝 |
-| `run_complete` 之后追加 `log` | 失败 | 1 | `report_extra_after_complete` | 正确拒绝 |
-| `run_complete.files=[]` | 失败 | 1 | `file_events_missing` | 正确拒绝 |
-| **`file_summary.counts={}`（键缺失）** | 应失败 | **0** | 无 | **误通过（缺陷）** |
-| **删除 `run_complete.files` 字段** | 应失败 | **0** | 无 | **误通过（缺陷）** |
-| **`run_start.productDigest=other-digest`** | 应失败 | **0** | 无 | **误通过（缺陷）** |
-| **重复 `file_start`** | 应失败 | **0** | 无 | **误通过（次要）** |
-| **manifest `fileSetSha256=bogus`** | 应失败 | **0** | 无 | **误通过（次要）** |
-| **`file_complete.passed=false,outcome=pass`** | 应失败 | **0** | 无 | **误通过（次要）** |
-| **`file_summary.success=false`** | 应失败 | **0** | 无 | **误通过（次要）** |
-| `file_summary.counts={tests:2}`（部分键） | 失败 | 1 | `report_counts_mismatch` | 正确拒绝（说明是“缺失键被跳过”） |
+| sanity | Pass | 0 | — | Fixture valid |
+| `file_complete.exitCode=1` (file outcome still pass) | Fail | 1 | `file_nonzero_exit` | Correctly rejected |
+| Report inserts unassigned file case | Fail | 1 | `report_extra_file,duplicate_case,extra_case,report_counts_mismatch` | Correctly rejected |
+| Delete `file_summary` record | Fail | 1 | `file_events_missing` | Correctly rejected |
+| `run_complete` missing `counts.timedOut` | Fail | 1 | `report_counts_mismatch` | Correctly rejected |
+| Append `log` after `run_complete` | Fail | 1 | `report_extra_after_complete` | Correctly rejected |
+| `run_complete.files=[]` | Fail | 1 | `file_events_missing` | Correctly rejected |
+| **`file_summary.counts={}` (missing keys)** | Should fail | **0** | None | **False pass (defect)** |
+| **Delete `run_complete.files` field** | Should fail | **0** | None | **False pass (defect)** |
+| **`run_start.productDigest=other-digest`** | Should fail | **0** | None | **False pass (defect)** |
+| **Duplicate `file_start`** | Should fail | **0** | None | **False pass (minor)** |
+| **manifest `fileSetSha256=bogus`** | Should fail | **0** | None | **False pass (minor)** |
+| **`file_complete.passed=false,outcome=pass`** | Should fail | **0** | None | **False pass (minor)** |
+| **`file_summary.success=false`** | Should fail | **0** | None | **False pass (minor)** |
+| `file_summary.counts={tests:2}` (partial keys) | Fail | 1 | `report_counts_mismatch` | Correctly rejected (shows missing keys are skipped) |
 
-注：上述“误通过”在**带完整基线对照**时，真实覆盖缺失仍会被 `missing_case/extra_case` 拦截（除 productDigest 交叉校验外）；但对“报告损坏/字段缺失必须失败”与“不同版本报告禁止混合”的 T01-C 要求是明确缺口。
+Note: the “false passes” above, **with full baseline comparison**, would still be caught by `missing_case/extra_case` for real coverage gaps (except productDigest cross-check); but they are clear gaps against T01-C's requirements that “report corruption/missing fields must fail” and “reports from different versions must not be mixed.”
 
-### 2.4 校验器定位逻辑复核（静态）
+### 2.4 Validator localization logic review (static)
 
-- 用例身份键为 `[file, path, line, column, occurrence]`（`browser-test-verify.ts` `caseIdentityKey`），动态同名同位置循环用 occurrence 区分；嵌套用完整 path；跨文件同名用 file 区分；未发现仅比总数或仅比名称的漏洞。
-- 分片编号：接受 0 起始或 1 起始，但要求与 `shardCount` 连续且不重复；缺失/额外/重复编号均报错。报告每条结构记录校验 `runId`、`shardId`、`shardCount` 与 manifest 一致；缺字段计数报错。
-- `run_complete` 之后的散落记录、`run_summary`/未知记录、重复 `run_complete` 均被检查。
-- 清理：manifest 顶层 `cleanup` 与 `cleanups[]`（忽略 `blocking:false`）和分片 `cleanupOk` 均检查。
-- 基线-当前：文件集合双向比较、逐文件哈希、node/platform/arch/productDigest 必填比较，browser/browserVersion/depsHash/commit 语义比较；基线自身失败/有失败用例拒绝作为可信基准。
+- Case identity key is `[file, path, line, column, occurrence]` (`browser-test-verify.ts` `caseIdentityKey`); dynamic same-name same-location loops are distinguished by occurrence; nesting uses full path; cross-file same names distinguished by file; no vulnerability found that compares only totals or only names.
+- Shard numbering: accepts 0-based or 1-based, but requires continuous with `shardCount` and no duplicates; missing/extra/duplicate numbers all report errors. Each structural report record validates `runId`, `shardId`, `shardCount` match manifest; missing field counts report errors.
+- Stray records after `run_complete`, `run_summary`/unknown records, and duplicate `run_complete` are all checked.
+- Cleanup: manifest top-level `cleanup` and `cleanups[]` (ignoring `blocking:false`), and shard `cleanupOk` are checked.
+- Baseline-current: bidirectional file set comparison, per-file hashes, required node/platform/arch/productDigest comparison, semantic comparison of browser/browserVersion/depsHash/commit; baseline itself failing or containing failed cases is rejected as a trustworthy baseline.
 
-### 2.5 最小仓库副本实跑（2 个短 spec：`todos.spec.ts`、`navigation.spec.ts`）
+### 2.5 Minimal repository copy live run (2 short specs: `todos.spec.ts`, `navigation.spec.ts`)
 
-在系统临时目录复制最小仓库（含 `tests/support.ts`、fixtures、2 个 spec、server/shared/src/dist/docs/scripts/package.json，`node_modules` 目录联接），使用现有 runner 实跑并自动/显式校验：
+Copied minimal repository in system temporary directory (including `tests/support.ts`, fixtures, 2 specs, server/shared/src/dist/docs/scripts/package.json, `node_modules` directory junction), used existing runner for live run and automatic/explicit validation:
 
-| 运行 | 命令模式 | 墙钟 | 校验结果 |
+| Run | Command mode | Wall clock | Validation result |
 | --- | --- | ---: | --- |
-| serial | `--mode serial` | 6.9s（`[运行] passed 6.9s`，总 7.1s） | 通过；2 文件、2 用例 |
-| concurrency | `--mode concurrency --concurrency 2 --baseline run-serial` | 4.8s（总 5.0s） | 通过；与串行基线逐例等价 |
-| shard | `--mode shard --shards 2 --strategy duration --baseline run-serial` | 分片 4.3s / 5.0s，总 5.1s | 通过；0 起始分片、各 1 文件、2 用例等价 |
+| serial | `--mode serial` | 6.9s (`[运行] passed 6.9s`, total 7.1s) | Passed; 2 files, 2 cases |
+| concurrency | `--mode concurrency --concurrency 2 --baseline run-serial` | 4.8s (total 5.0s) | Passed; per-case equivalent to serial baseline |
+| shard | `--mode shard --shards 2 --strategy duration --baseline run-serial` | shards 4.3s / 5.0s, total 5.1s | Passed; 0-based shards, 1 file each, 2 cases equivalent |
 
-实跑产物核对：manifest `complete=true`、`verify.passed=true`、各 cleanups 全 ok、报告每条含相同 `runId`/`shardId`/`shardCount`/`productDigest`；`run_complete` 计数正确；动态报告文件独立；测试临时目录在成功运行后全部清理（无 17:22 残留）；无 `*.notifications.jsonl` / `desktop-calls.jsonl` 生成；无残留服务/浏览器进程。该结果仅验证链路与等价校验可用，不作为性能结论（副本规模与正式代码根路径不同）。
+Live run artifact check: manifest `complete=true`, `verify.passed=true`, all cleanups ok, every report record has same `runId`/`shardId`/`shardCount`/`productDigest`; `run_complete` counts correct; dynamic report files independent; test temporary directories all cleaned after successful run (no 17:22 residue); no `*.notifications.jsonl` / `desktop-calls.jsonl` generated; no residual service/browser processes. This result only verifies the chain and equivalence check work, not a performance conclusion (copy scale and formal code root path differ).
 
-### 2.6 `--dry-run` 50 文件分配核对
+### 2.6 `--dry-run` 50-file allocation check
 
-- 2 分片（duration 无历史耗时）：50 文件、分配 50、唯一 50、无缺失；25/25。
-- 3 分片（duration 无历史耗时）：50/50/17+17+16、无重复无缺失。
-- 2 分片 round-robin：50 文件全部覆盖、无重复。
-- 风险组落点（round-robin，2 分片）：`collaboration.spec.ts`→分片 0，`collaboration-knowledge.spec.ts`→分片 1（**分开**）；`pipeline.spec.ts` 与 `run-exec-meta.spec.ts` 同→分片 1（安全）。
-- 3 分片：`collaboration.spec.ts`→0、`collaboration-knowledge.spec.ts`→2（**分开**）；`pipeline.spec.ts`→1、`run-exec-meta.spec.ts`→2（**分开**）；`task-notifications.spec.ts`→2。
+- 2 shards (duration without historical durations): 50 files, 50 assigned, 50 unique, none missing; 25/25.
+- 3 shards (duration without historical durations): 50/50/17+17+16, no duplicates, none missing.
+- 2 shards round-robin: all 50 files covered, no duplicates.
+- Risk group placement (round-robin, 2 shards): `collaboration.spec.ts`→shard 0, `collaboration-knowledge.spec.ts`→shard 1 (**separated**); `pipeline.spec.ts` and `run-exec-meta.spec.ts` both→shard 1 (safe).
+- 3 shards: `collaboration.spec.ts`→0, `collaboration-knowledge.spec.ts`→2 (**separated**); `pipeline.spec.ts`→1, `run-exec-meta.spec.ts`→2 (**separated**); `task-notifications.spec.ts`→2.
 
-## 3. 隔离与清理核查
+## 3. Isolation and cleanup verification
 
-| 核查项 | 结论 | 证据/说明 |
+| Check item | Conclusion | Evidence/notes |
 | --- | --- | --- |
-| 动态端口 | 符合 | `tests/support.ts:57` `FRONT_DAY_PORT=0`；每个测试独立 server 进程，监听地址从 stdout 解析；未发现硬编码服务端口 |
-| 临时工作区/数据/偏好 | 符合（有泄漏边角） | `harness()` 用 `mkdtemp(realpath(tmpdir())+'/front day test-')`；`FRONT_DAY_DATA_DIR`、`FRONT_DAY_PREFERENCES_FILE`、`OCTODAY_SKILLS_HOME` 均在唯一目录；`t.after` 递归清理（maxRetries 5）；但 `serve()` 启动失败发生在 `t.after` 注册前会泄漏目录（实测，已清理） |
-| 下载目录 | 符合（需观察残留） | `pipeline.spec.ts` 使用唯一 `node_modules/.handoff-downloads-*` 并在 cleanup 删除；`run-exec-meta`/`progress` 用默认浏览器临时目录；硬杀进程可能留下 `.handoff-downloads-*`，runner 不扫描 |
-| 浏览器上下文 | 符合 | `launchBrowser()` 每用例新起 headless Chromium（`headless:true`、无 `userDataDir`）；cookie 以 `storageState` 注入当前测试服务；未复用用户浏览器登录态/缓存 |
-| 浏览器进程复用 | 未采用 | 符合“未证明隔离前不得采用”要求 |
-| 测试服务/账户/任务数据 | 符合 | 每用例独立 server + 临时 DB；仅通过自身配对 cookie 访问；不读取用户日常资料或用户服务 |
-| N01 普通测试静默 | 符合 | `tests/support.ts:39-66`：未显式指定即 `silent`，先删除继承/调用方全部通知键再写入；非法值在 spawn 前抛错；`silent` 同时设 `OCTODAY_DISABLE_COLLAB_NOTICES=1`；runner `buildChildEnv` 也删除 `NOTIFICATION_ENV_KEYS` 并强制 `silent`（`OCTODAY_TEST_NOTIFICATIONS`/`LOG`/`DESKTOP_LOG`/`ENV_PROBE`/`DISABLE_COLLAB_NOTICES`） |
-| N01 专项 record 不真实发送 | 符合 | `task-notifications.spec.ts` 显式 `record` + `desktop-notification-probe` 预加载；探针拦截 `child_process.spawn/execFile` 的 powershell `-EncodedCommand`（含 `OCTODAY_NOTICE_PAYLOAD`）、notify-send、terminal-notifier、osascript、xdg-open/open，并以 `fakeChild`/promise 模拟；相关用例断言 `desktop-calls.jsonl` 不存在。服务端 `resolveNotificationMode` 对未知值 fail-fast，`real` 才带测试标记且仅显式选择。 |
-| 剪贴板与焦点 | 存在并发风险，需串行组/观察 | `pipeline.spec.ts:671-676` 与 `run-exec-meta.spec.ts:231/250/308/321` 使用 OS 全局剪贴板且断言文本不同（跨文件并发可互相污染导致假失败/假通过）；`task-notifications` record 依赖 `foreground() = visibilityState==='visible' && document.hasFocus()`（`src/tasks/TaskNotifications.tsx:23`），headless 多浏览器并发下需在并发轮次观察 `active: true` 是否稳定；其余剪贴板用例为页面内合成事件或 stub |
-| 固定等待 | 保持原样（未删改） | Runner 仅追加 reporter 参数，不改测试断言、超时、等待；`inventory.md` 记录的 20 处 `waitForTimeout` 与轮询保持；未发现 runner 引入额外全局 `--test-timeout`（不掩盖资源竞争） |
-| 并行资源上限 | 符合 | `HARD_MAX_CONCURRENCY=4`，`maxConcurrencyForMachine` 按可用并行度与总内存降到 1/2/4；`--concurrency`、`--concurrency-in-shard`、`--max-parallel` 均受上限校验；shard 模式同时运行分片数 `floor(maxParallel/concurrencyInShard)`；全局限流需主 Agent 保证不同时启动多个 runner |
-| 子进程失败/超时/中断清理 | 基本符合（无残留扫描） | Windows `taskkill /pid /T /F`；POSIX `process.kill(-pid)`（子进程 detached 成组）；SIGINT/SIGTERM/timeout 会取消未启动分片、终止活动子进程、15s 安全退出并落盘 manifest；分片报告/日志保留用于追溯；但不清理测试自身 mkdtemp 目录/下载目录（依赖 t.after，被硬杀时不执行），无运行后孤立进程扫描 |
-| 分片间输出/临时数据隔离 | 符合 | 每个分片独立 `reports/shard-N.jsonl`、`.durations.jsonl`、`logs/shard-N.stdout/stderr.log`、`notifications.jsonl`；`OCTODAY_TEST_RUN_ID/SHARD_ID/SHARD_COUNT/MODE/ROOT/PRODUCT_DIGEST` 注入；运行目录必须为空（拒绝旧报告混入）；未在不同分片间共享临时数据目录 |
-| 清理失败检测 | 部分有效 | 校验分片报告/日志/durations 存在与分片清理失败；`subprocesses` 仅检查 runner 自身子进程；`notifications-silent` 检查路径实际不会被 support 写入（见建议） |
-| 报告器脱敏 | 部分有效 | 见 §1/§5：不截断堆栈，但若干凭据格式漏网 |
-| 不触碰用户环境与服务 | 符合 | 未发现读取用户 `.octoday`、用户浏览器 profile 或停止既有服务；运行目录默认为系统临时目录；本次复核未调用任何真实系统通知 |
+| Dynamic ports | Compliant | `tests/support.ts:57` `FRONT_DAY_PORT=0`; each test has an independent server process, listen address parsed from stdout; no hard-coded service ports found |
+| Temporary workspace/data/preferences | Compliant (leak edge cases) | `harness()` uses `mkdtemp(realpath(tmpdir())+'/front day test-')`; `FRONT_DAY_DATA_DIR`, `FRONT_DAY_PREFERENCES_FILE`, `OCTODAY_SKILLS_HOME` all in unique directories; `t.after` recursively cleans (maxRetries 5); but `serve()` startup failure occurs before `t.after` registration and leaks directories (observed in testing, cleaned up) |
+| Downloads directory | Compliant (residue needs observation) | `pipeline.spec.ts` uses unique `node_modules/.handoff-downloads-*` and deletes in cleanup; `run-exec-meta`/`progress` use default browser temporary directory; hard-killed processes may leave `.handoff-downloads-*`, runner does not scan |
+| Browser context | Compliant | `launchBrowser()` starts a fresh headless Chromium per case (`headless:true`, no `userDataDir`); cookie injected into current test service via `storageState`; no reuse of user browser login state/cache |
+| Browser process reuse | Not adopted | Complies with “must not adopt before isolation is proven” |
+| Test service/account/task data | Compliant | Independent server + temporary DB per case; accessed only through its own pairing cookie; does not read daily user data or user services |
+| N01 ordinary test silent | Compliant | `tests/support.ts:39-66`: defaults to `silent` when unspecified, deletes all inherited/caller notification keys before writing; invalid values throw before spawn; `silent` also sets `OCTODAY_DISABLE_COLLAB_NOTICES=1`; runner `buildChildEnv` also deletes `NOTIFICATION_ENV_KEYS` and forces `silent` (`OCTODAY_TEST_NOTIFICATIONS`/`LOG`/`DESKTOP_LOG`/`ENV_PROBE`/`DISABLE_COLLAB_NOTICES`) |
+| N01 dedicated record does not really send | Compliant | `task-notifications.spec.ts` explicitly uses `record` + `desktop-notification-probe` preload; probe intercepts `child_process.spawn/execFile` powershell `-EncodedCommand` (including `OCTODAY_NOTICE_PAYLOAD`), notify-send, terminal-notifier, osascript, xdg-open/open and simulates with `fakeChild`/promise; related cases assert `desktop-calls.jsonl` does not exist. Server `resolveNotificationMode` fails fast on unknown values; `real` carries test marker and is only explicitly selected. |
+| Clipboard and focus | Concurrency risk exists, needs serial group/observation | `pipeline.spec.ts:671-676` and `run-exec-meta.spec.ts:231/250/308/321` use OS-global clipboard and assert different text (cross-file concurrency can pollute each other causing false failures/false passes); `task-notifications` record depends on `foreground() = visibilityState==='visible' && document.hasFocus()` (`src/tasks/TaskNotifications.tsx:23`); under headless multi-browser concurrency, observe whether `active: true` is stable across concurrent rounds; other clipboard cases use in-page synthetic events or stubs |
+| Fixed waits | Left unchanged (not deleted/modified) | Runner only appends reporter arguments, does not change test assertions, timeouts, waits; the 20 `waitForTimeout` and polling recorded in `inventory.md` remain; no extra global `--test-timeout` introduced by runner (does not mask resource contention) |
+| Parallel resource cap | Compliant | `HARD_MAX_CONCURRENCY=4`, `maxConcurrencyForMachine` lowers to 1/2/4 based on available parallelism and total memory; `--concurrency`, `--concurrency-in-shard`, `--max-parallel` all validated against cap; shard mode runs `floor(maxParallel/concurrencyInShard)` shards simultaneously; global rate limiting relies on the main Agent ensuring multiple runners do not start simultaneously |
+| Child process failure/timeout/interrupt cleanup | Basically compliant (no residue scan) | Windows `taskkill /pid /T /F`; POSIX `process.kill(-pid)` (child process detached into group); SIGINT/SIGTERM/timeout cancels unstarted shards, terminates active child processes, exits safely after 15s and writes manifest; shard reports/logs retained for tracing; however, does not clean test's own mkdtemp directories/download directories (depends on t.after, not executed if hard-killed), and no post-run orphan process scan |
+| Cross-shard output/temp data isolation | Compliant | Each shard has independent `reports/shard-N.jsonl`, `.durations.jsonl`, `logs/shard-N.stdout/stderr.log`, `notifications.jsonl`; injects `OCTODAY_TEST_RUN_ID/SHARD_ID/SHARD_COUNT/MODE/ROOT/PRODUCT_DIGEST`; run directory must be empty (rejects old report mixing); no temporary data directory shared across shards |
+| Cleanup failure detection | Partially effective | Validates shard report/log/durations existence and shard cleanup failure; `subprocesses` only checks runner's own child processes; `notifications-silent` checks a path support never actually writes (see suggestion) |
+| Reporter redaction | Partially effective | See §1/§5: stacks not truncated, but several credential formats leak |
+| No touching user environment/services | Compliant | No reading user `.octoday`, user browser profile, or stopping existing services found; run directory defaults to system temporary directory; this review called no real system notifications |
 
-## 4. 高风险文件识别的复核（仅建议，未改方案）
+## 4. Review of high-risk file identification (suggestions only, plan unchanged)
 
-| 风险项 | inventory 识别 | 复核判断 | 建议 |
+| Risk item | Inventory identification | Review judgment | Recommendation |
 | --- | --- | --- | --- |
-| SR-01 协作双文件端口 TOCTOU（`collaboration.spec.ts`、`collaboration-knowledge.spec.ts`） | 已识别，建议同片/串行组 | 确认为 `listen(0)→close→HTTPS 绑定同端口`（两文件多处）。并发下可能端口被其他测试/进程抢占，表现为启动失败（假失败），不会造成错误通过，但会污染并行对照稳定性与首跑失败数 | 方案层强制两文件同片且片内串行（或纳入串行组）；全量对照统计这两文件的失败率 |
-| SR-02 OS 剪贴板（`pipeline.spec.ts`、`run-exec-meta.spec.ts`） | 已识别，建议彼此串行 | 确认三处 `grantPermissions(['clipboard-read','clipboard-write'])` + `readText()`；断言内容不同，并发时可能读到另一文件写入内容造成假失败；理论上若断言宽松也可能掩盖错误内容（当前断言较具体，主要为假失败） | 两文件同片串行（同一分片 + 片内并发 1 即安全；3 分片 round-robin 会被拆开）；若必须并发需改为页面内独立剪贴板而非 OS 剪贴板（不建议改业务/测试期临时做） |
-| `execution-observation.spec.ts` 动态循环用例 | 已识别为动态注册，运行时 3 用例 | 确认第 75-76 行 `for (const provider of ['cursor','codex'])` 生成两个同名位置不同名的用例；报告器按 `[file,path,line,column,occurrence]` 区分，单测与实跑链路支持；分片以文件为粒度，不会拆散文件内动态用例 | 维持文件级分片；基线对照必须包含该文件运行时 3 个用例（现有报告器单测已覆盖动态展开） |
-| `task-notifications.spec.ts` record active 断言 | 已识别需并发观察 | 确认 record 用例第 230-231 行断言 POST `active:true`，依赖 `document.visibilityState==='visible' && document.hasFocus()`；headless 下通常成立，但多浏览器并发时焦点语义需实测 | 不强制全局串行；在并发 2/3 的全量轮次中单独统计该断言失败；若出现抖动，将其文件放入串行组或改为显式前台/焦点准备 |
-| 高风险文件在分片中的实际落点 | inventory 仅建议 | round-robin 2 分片拆开协作文件；3 分片同时拆开协作与剪贴板组。当前 runner 无分组实现 | 在 runner 文档/命令中增加分组约束或固定分组清单；不能仅依赖 round-robin/duration 自然落位 |
+| SR-01 collaboration pair port TOCTOU (`collaboration.spec.ts`, `collaboration-knowledge.spec.ts`) | Identified, recommend same shard/serial group | Confirmed `listen(0)→close→HTTPS bind same port` (multiple places in both files). Under concurrency the port may be taken by other tests/processes, manifesting as startup failure (false failure), not false pass, but pollutes parallel comparison stability and first-run failure count | Plan-level force both files in same shard and serial within shard (or put in serial group); full comparison statistics on these two files' failure rate |
+| SR-02 OS clipboard (`pipeline.spec.ts`, `run-exec-meta.spec.ts`) | Identified, recommend serializing relative to each other | Confirmed three `grantPermissions(['clipboard-read','clipboard-write'])` + `readText()`; asserted text differs, concurrency may read content written by the other file causing false failure; theoretically if assertions are loose it could also mask wrong content (current assertions are fairly specific, mainly false failures) | Both files same shard serial (same shard + in-shard concurrency 1 is safe; 3-shard round-robin splits them); if concurrency is required, switch to in-page independent clipboard rather than OS clipboard (not recommended to change business/tests temporarily) |
+| `execution-observation.spec.ts` dynamic loop case | Identified as dynamic registration, 3 runtime cases | Confirmed lines 75-76 `for (const provider of ['cursor','codex'])` generates two cases with different provider-prefixed names; reporter distinguishes by `[file,path,line,column,occurrence]`, supported by unit tests and live run; sharding is file-granular and will not split dynamic cases within a file | Maintain file-level sharding; baseline comparison must include all 3 runtime cases of that file (existing reporter unit tests cover dynamic expansion) |
+| `task-notifications.spec.ts` record active assertion | Identified as needing concurrency observation | Confirmed record case lines 230-231 assert POST `active:true`, depending on `document.visibilityState==='visible' && document.hasFocus()`; usually holds under headless, but focus semantics under multi-browser concurrency need measurement | Do not force global serial; separately count assertion failures in concurrency 2/3 full rounds; if jitter appears, put its file in a serial group or add explicit foreground/focus preparation |
+| Actual placement of high-risk files in shards | Inventory only suggests | round-robin 2 shards splits collaboration files; 3 shards splits both collaboration and clipboard groups. Current runner has no grouping implementation | Add grouping constraints or fixed group list in runner docs/commands; cannot rely only on round-robin/duration natural placement |
 
-## 5. 独立复核发现的问题（位置、复现、性质）
+## 5. Issues found by independent review (locations, reproduction, nature)
 
-> 未修改任何实现者文件；以下均为复核证据与建议。
+> No implementer files were modified; the following are review evidence and recommendations.
 
-1. **`file_summary` 缺失计数键不会失败** — `scripts/browser-test-verify.ts:981-1003`：`if (summary.counts[key] === undefined) continue`。复现：合法运行夹具中将任一 `file_summary.counts` 改为 `{}`，`verify` 退出码 0。建议：对 `tests/passed/failed/skipped/todo/cancelled/suites` 要求存在（或至少 `tests/passed/failed/skipped/todo/cancelled` 必填）。
-2. **`run_complete.files` 缺失时跳过文件完整性检查** — `scripts/browser-test-verify.ts:1063-1075`：仅 `if (Array.isArray(complete.files))` 分支检查。复现：删除 `run_complete.files` 字段，`verify` 退出码 0。建议：缺失/非数组即报 `file_events_missing`/`report_invalid`。
-3. **报告版本标识未与 manifest 交叉校验** — `scripts/browser-test-reporter.ts:454-467` 写出 `run_start.productDigest`/`root`/`node`；`scripts/browser-test-verify.ts:621-630` 只校验 schema/重复，未与 `manifest.environment.productDigest`、`manifest.root` 比较。复现：同 runId 报告 `run_start.productDigest` 改为 `other-digest`，`verify` 退出码 0。建议：不一致时报 `environment_mismatch`/`report_root_mismatch`。
-4. **基准完整性范围不足** — `scripts/browser-tests.ts:125-133` 与 `scripts/browser-tests-core.ts:288-297`：`productDigest` 只覆盖 node/package/lock/playwright/dist，文件哈希只覆盖 50 个 spec；`tests/support.ts`、`tests/fixtures/*`、`server/`、`src/` 源码不在任何被比较摘要内。正式对照期间若这些文件被改动，基线对照不会发现（仅 `git.dirty`/`statusSha256` 记录在 environment，但 `compareManifests` 不比较两者，且未提交修改不改变 HEAD）。建议：将 support/fixtures/server/关键源码纳入摘要，或要求全量对照期间锁定工作区。
-5. **脱敏正则漏掉常见凭据形式** — `scripts/browser-test-report-shared.ts:64-70`。实测漏网：`{"token":"supersecretvalue"}`、`password: "hunter2secret"`、`API key: abcd1234secret`（带空格）、裸 24 位 hex 配对码 `OctoDay pairing / 配对码 · <hex>`（服务端格式见 `server/http/access.ts:17`）。堆栈不截断（符合要求）。建议：覆盖 JSON 引号键值、`api[ _-]?key`、以及本服务的配对码/会话 cookie 格式。
-6. **串行组未实现** — `scripts/browser-tests-core.ts:522-572`（`planShards`）、`scripts/browser-tests.ts:592-594`（并行调度）。`round-robin` 2/3 分片会拆开 SR-01/SR-02 组（见 §2.6 实测落点）。建议：增加文件依赖/串行组配置，分片时按组分配，同组文件在片内保序/串行；或在方案文档强制使用固定分组清单并在全量对照中验证。
-7. **次要 verifier 缺口**：重复 `file_start` 不报错（`browser-test-verify.ts:688-694`）；`manifest.fileSetSha256` 未重算校验（`loadManifest:384-410`）；`file_complete.passed=false&outcome=pass` 不报错（`1011-1013` 仅反向检查）；`file_summary.success` 未校验（`718-737`）。均已有对应测试夹具在 §2.3 复现为 exit=0。
-8. **Runner 通知静默检查无效** — `scripts/browser-tests.ts:389-399` 检查 `logs/shard-N.notifications.jsonl` 不存在；而 `tests/support.ts:44-47` 忽略继承的该路径，改用每个测试临时目录内 `test-notifications.jsonl`。实际静默仍由 support.ts 保证（测试通过），建议调整检查口径或文档说明。
-9. **临时目录/进程残留无运行级核验** — `tests/support.ts:123-140`：`serve()` 在任何 `t.after` 注册前抛错会泄漏 `harness()` 目录（本次复核的失败启动实测泄漏 4 个 `front day test-*`，已清理）；`tests/support.ts:141-150`：`browser.close()` 若抛错会跳过后续 `app.stop/h.cleanup/options.cleanup`。`browser-tests.ts:364-407` 仅检查 runner 子进程。建议全量对照前后由主 Agent 扫描残留进程、`front day test-*`、`node_modules/.handoff-downloads-*` 与运行目录。
-10. **命令入口未在 package.json 暴露** — 当前 `package.json` 仅有 `test`、`test:browser` 等，未见 `test:browser:serial/parallel/shard/report`（主 Agent 负责共享文件，属待办而非缺陷）。
+1. **`file_summary` missing count keys do not fail** — `scripts/browser-test-verify.ts:981-1003`: `if (summary.counts[key] === undefined) continue`. Reproduce: change any `file_summary.counts` to `{}` in a valid run fixture, `verify` exits 0. Recommend: require presence of `tests/passed/failed/skipped/todo/cancelled/suites` (or at least require `tests/passed/failed/skipped/todo/cancelled`).
+2. **`run_complete.files` missing skips file integrity check** — `scripts/browser-test-verify.ts:1063-1075`: only checks in the `if (Array.isArray(complete.files))` branch. Reproduce: delete `run_complete.files` field, `verify` exits 0. Recommend: missing/non-array reports `file_events_missing`/`report_invalid`.
+3. **Report version identifiers not cross-checked with manifest** — `scripts/browser-test-reporter.ts:454-467` writes `run_start.productDigest`/`root`/`node`; `scripts/browser-test-verify.ts:621-630` only validates schema/duplicates, not compared with `manifest.environment.productDigest` or `manifest.root`. Reproduce: change `run_start.productDigest` in a same-runId report to `other-digest`, `verify` exits 0. Recommend: report `environment_mismatch`/`report_root_mismatch` on mismatch.
+4. **Insufficient baseline integrity scope** — `scripts/browser-tests.ts:125-133` and `scripts/browser-tests-core.ts:288-297`: `productDigest` covers only node/package/lock/playwright/dist, file hashes cover only 50 specs; `tests/support.ts`, `tests/fixtures/*`, `server/`, `src/` sources are in no compared digest. If these files change during formal comparison, baseline comparison will not detect it (only `git.dirty`/`statusSha256` recorded in environment, but `compareManifests` does not compare either, and uncommitted modifications do not change HEAD). Recommend: include support/fixtures/server/key source in digest, or require workspace lock during full comparison.
+5. **Redaction regex misses common credential forms** — `scripts/browser-test-report-shared.ts:64-70`. Observed leaks: `{"token":"supersecretvalue"}`, `password: "hunter2secret"`, `API key: abcd1234secret` (with spaces), bare 24-character hex pairing code `OctoDay pairing / 配对码 · <hex>` (server format at `server/http/access.ts:17`). Stacks not truncated (meets requirement). Recommend: cover JSON quoted key-values, `api[ _-]?key`, and this service's pairing code/session cookie formats.
+6. **Serial groups not implemented** — `scripts/browser-tests-core.ts:522-572` (`planShards`), `scripts/browser-tests.ts:592-594` (parallel scheduling). `round-robin` 2/3 shards splits SR-01/SR-02 groups (see actual placement in §2.6). Recommend: add file dependency/serial group config, assign by group when sharding, preserve group order/serialization within shard; or enforce a fixed group list in the plan doc and validate in full comparison.
+7. **Minor verifier gaps**: duplicate `file_start` does not error (`browser-test-verify.ts:688-694`); `manifest.fileSetSha256` not recomputed/validated (`loadManifest:384-410`); `file_complete.passed=false&outcome=pass` does not error (`1011-1013` only checks the reverse); `file_summary.success` not validated (`718-737`). All reproduced as exit=0 in §2.3 with corresponding test fixtures.
+8. **Runner notification silent check ineffective** — `scripts/browser-tests.ts:389-399` checks `logs/shard-N.notifications.jsonl` does not exist; but `tests/support.ts:44-47` ignores the inherited path and uses `test-notifications.jsonl` in each test's temporary directory. Actual silence is still guaranteed by support.ts (tests pass); recommend adjusting check scope or documenting it.
+9. **No run-level verification of temp directory/process residue** — `tests/support.ts:123-140`: `serve()` throwing before any `t.after` registration leaks the `harness()` directory (this review's failed-start test leaked 4 `front day test-*`, cleaned up); `tests/support.ts:141-150`: if `browser.close()` throws, subsequent `app.stop/h.cleanup/options.cleanup` are skipped. `browser-tests.ts:364-407` only checks runner child processes. Recommend the main Agent scan for residual processes, `front day test-*`, `node_modules/.handoff-downloads-*`, and run directories before/after full comparison.
+10. **Command entries not exposed in package.json** — current `package.json` has only `test`, `test:browser`, etc., no `test:browser:serial/parallel/shard/report` (main Agent owns shared files; this is a TODO, not a defect).
 
-## 6. 未覆盖范围与需主 Agent 正式全量对照验证的事项
+## 6. Uncovered scope and items requiring main Agent formal full-comparison verification
 
-- **全量性能与稳定性**：50 文件 × 116 运行用例的串行基准与候选方案（Node 并发 2/3、双分片、duration 均衡）三组交替全量对照；墙钟、中位数/最长、各分片耗时与负载差、首跑失败数、跳过/取消/超时、CPU/内存峰值、进程数、清理和校验开销。复核仅做了 2 文件小样本链路验证。
-- **全量等价性**：必须用 `--baseline <串行 runDir>` 对每次并行全量运行执行逐例基线对照；单独 `verify`（无基线）只做结构校验。需核对 116 用例（含 `execution-observation.spec.ts` 动态展开的 3 个用例）完整出现。
-- **串行组稳定性**：`collaboration*.spec.ts`、`pipeline/run-exec-meta` 在并发 2/3、多轮下的端口/剪贴板失败率；`task-notifications.spec.ts` record 的 `active:true` 断言并发稳定性。
-- **资源与残留**：全量并发 2/3/4 的内存/CPU 峰值、进程树（Node 服务、Chromium、fixture 子进程）退出、`front day test-*` 与 `.handoff-downloads-*` 残留、运行目录清理策略。
-- **中断/超时场景实跑**：本次未实跑 SIGINT/SIGTERM/`--timeout-ms` 中途终止（仅静态审查与单测覆盖 manifest 状态；`killProcessTree` 的 Windows taskkill 与退出码路径建议在全量前用独立小样本演练一次）。
-- **N01 真实系统通知拦截**：静态确认探针拦截 `-EncodedCommand` 与桌面命令、`silent`/`record` 默认值正确；正式全量对照前后建议记录系统通知/桌面日志证据，确认无真实通知发送。
-- **browser 版本/构建一致性**：正式计时应固定 `--baseline` 的 manifest 环境（Node/Chrome/playwright/dist）并留存哈希；本次构建前后 dist 哈希一致（`d166d2f9…`）。
+- **Full performance and stability**: three alternating full comparison groups of 50 files × 116 runtime cases serial baseline and candidate plans (Node concurrency 2/3, two-shard, duration-balanced); wall clock, median/longest, per-shard duration and load difference, first-run failure count, skipped/cancelled/timeout, CPU/memory peaks, process count, cleanup and validation overhead. Review only performed small-sample chain verification with 2 files.
+- **Full equivalence**: must run per-case baseline comparison with `--baseline <serial runDir>` for each parallel full run; standalone `verify` (no baseline) only does structural validation. Must check that all 116 cases (including 3 dynamically expanded cases in `execution-observation.spec.ts`) appear completely.
+- **Serial group stability**: port/clipboard failure rates of `collaboration*.spec.ts`, `pipeline/run-exec-meta` under concurrency 2/3 over multiple rounds; concurrency stability of `task-notifications.spec.ts` record `active:true` assertion.
+- **Resources and residue**: memory/CPU peaks for full concurrency 2/3/4, process tree (Node service, Chromium, fixture child process) exit, `front day test-*` and `.handoff-downloads-*` residue, run directory cleanup strategy.
+- **Interrupt/timeout live runs**: this round did not live-run SIGINT/SIGTERM/`--timeout-ms` mid-run termination (only static review and unit tests covering manifest state; recommend rehearsing `killProcessTree`'s Windows taskkill and exit code paths once in an independent small sample before full comparison).
+- **N01 real system notification interception**: statically confirmed probe intercepts `-EncodedCommand` and desktop commands, `silent`/`record` defaults correct; recommend recording system notification/desktop log evidence before/after formal full comparison to confirm no real notifications sent.
+- **Browser version/build consistency**: formal timing should freeze `--baseline` manifest environment (Node/Chrome/playwright/dist) and retain hashes; this build's dist hash was identical before/after (`d166d2f9…`).
 
-## 7. 复核自建临时产物与清理
+## 7. Self-created temporary artifacts and cleanup
 
-- 已清理：最小仓库副本（含 `node_modules` 目录联接，确认仓库 `node_modules` 完好：30 个顶层项、`.pnpm` 446 项、238MB）、`/tmp/t01d` 临时计划/日志、本次失败启动泄漏的 4 个 `front day test-*`（17:21 时间戳，均已删除）；未删除非本次创建的历史目录/进程。
-- 未运行 `pnpm test:browser` 全量套件，未修改除本文件外的仓库内容；未提交/推送。
+- Cleaned up: minimal repository copy (including `node_modules` directory junction; confirmed repository `node_modules` intact: 30 top-level items, `.pnpm` 446 items, 238MB), `/tmp/t01d` temporary plan/log, 4 `front day test-*` leaked from this failed-start run (17:21 timestamps, all deleted); did not delete pre-existing directories/processes not created by this review.
+- Did not run full `pnpm test:browser` suite, did not modify repository contents other than this file; not committed/pushed.

@@ -51,7 +51,7 @@ function tableCounts(service: CollaborationService) {
   }
 }
 
-test('单实例生命周期：重复初始化拒绝，释放后可重建，disposed 后拒绝操作且重复释放幂等', async t => {
+test('Single-instance lifecycle: repeated initialization is rejected, rebuild works after disposal, operations fail after disposal, and repeated disposal is idempotent', async t => {
   const env = setupCollaboration()
   const port = await freePort()
   let owner = new CollaborationOwner(env.store)
@@ -86,7 +86,7 @@ test('单实例生命周期：重复初始化拒绝，释放后可重建，dispo
   assert.ok(env.store.getConfig('projects', env.project.id))
 })
 
-test('初始化失败返回错误且不占用单实例，后续尝试仍可诊断并释放', async t => {
+test('Initialization failure returns an error without occupying the singleton; later attempts can still diagnose and dispose', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'octoday-collab-broken-'))
   const store = new Store(join(dir, 'workbench.sqlite'))
   t.after(() => { try { store.close() } catch {} rmSync(dir, { recursive: true, force: true, maxRetries: 5 }) })
@@ -96,10 +96,11 @@ test('初始化失败返回错误且不占用单实例，后续尝试仍可诊�
   if (!first.ok) assert.ok(first.error.length > 0)
   const second = tryCreateCollaborationOwner(store)
   assert.equal(second.ok, false)
+  // Product initialization error includes the Chinese text for "already initialized".
   if (!second.ok) assert.equal(second.error.includes('已初始化'), false)
 })
 
-test('端口占用导致启动失败不残留监听状态，释放后可重试', async t => {
+test('Port occupation makes startup fail without leaving listener state, and retry works after release', async t => {
   const env = setupCollaboration()
   const port = await freePort()
   const blocker = await occupy(port)
@@ -116,7 +117,7 @@ test('端口占用导致启动失败不残留监听状态，释放后可重试',
   assert.ok(owner.status().url?.endsWith(`:${port}`))
 })
 
-test('在途启动遇到停止或释放不泄漏监听，释放后可重建并重新启动', async t => {
+test('An in-flight start interrupted by stop or disposal leaks no listener, and restart works after rebuild', async t => {
   for (const mode of ['stop', 'dispose'] as const) {
     const env = setupCollaboration()
     const port = await freePort()
@@ -139,7 +140,7 @@ test('在途启动遇到停止或释放不泄漏监听，释放后可重建并�
   }
 })
 
-test('监听启动后替换待处理处理函数仍通过稳定委托生效', async t => {
+test('Replacing the pending handler after listener start still works through a stable delegate', async t => {
   const env = setupCollaboration()
   const port = await freePort()
   const owner = new CollaborationOwner(env.store)
@@ -182,7 +183,7 @@ test('监听启动后替换待处理处理函数仍通过稳定委托生效', as
   assert.deepEqual(oldCalls, [second.json<{ id: string }>().id])
 })
 
-test('释放后取消工作区订阅与清理定时器，旧处理函数不再被调用', async t => {
+test('Disposal cancels workspace subscription and clears the timer, and old handlers are no longer called', async t => {
   const env = setupCollaboration()
   const originalSetInterval = globalThis.setInterval
   const originalClearInterval = globalThis.clearInterval
@@ -204,7 +205,7 @@ test('释放后取消工作区订阅与清理定时器，旧处理函数不再�
     owner = new CollaborationOwner(env.store)
     assert.equal(intervals.size, 1)
     assert.equal(listeners.size, baseline + 1)
-    owner.onPending = () => { throw new Error('释放后的处理函数不应被调用') }
+    owner.onPending = () => { throw new Error('Pending handler must not be called after disposal') }
     await owner.dispose()
     assert.equal(cleared.size, 1)
     assert.equal(listeners.size, baseline)
@@ -217,7 +218,7 @@ test('释放后取消工作区订阅与清理定时器，旧处理函数不再�
   }
 })
 
-test('停用再启用保留请求、附件、任务关联与通知记录，临时会话失效而持久身份保留', async t => {
+test('Disable and re-enable keeps requests, attachments, task links, and notice records; temporary sessions expire while persistent identities remain', async t => {
   const env = setupCollaboration()
   let owner = new CollaborationOwner(env.store)
   t.after(async () => { await owner.dispose(); env.cleanup() })
@@ -255,7 +256,7 @@ test('停用再启用保留请求、附件、任务关联与通知记录，临�
   assert.equal(tableCounts(owner.service).requests, before.requests + 1)
 })
 
-test('数据目录切换释放旧监听与旧库引用，新库历史可读且记录不重复', async t => {
+test('Data directory switching releases the old listener and database reference; new database history is readable without duplicate records', async t => {
   const env = setupCollaboration()
   const port = await freePort()
   let owner = new CollaborationOwner(env.store)

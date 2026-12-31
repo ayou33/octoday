@@ -30,7 +30,7 @@ async function occupy(port: number): Promise<Server> {
 
 const closeNet = (server: Server) => new Promise<void>(resolve => server.close(() => resolve()))
 
-test('协作重启后自动开启：默认关闭，勾选后重启恢复监听和已开放迭代', async t => {
+test('Auto-start after collaboration restart: disabled by default; checking it restores listener and opened iterations after restart', async t => {
   const env = setupCollaboration()
   const port = await freePort()
   const prefs = env.preferences
@@ -44,7 +44,7 @@ test('协作重启后自动开启：默认关闭，勾选后重启恢复监听�
   assert.equal(owner.status().url, undefined)
 
   const guest = createGuest(owner.service, env.iterationId)
-  // 未手动启动也可先勾选自动开启，保存当前表单配置
+  // Auto-start can be checked before manually starting; it saves the current form configuration.
   await owner.action('autoStart', { enabled: true, host: '127.0.0.1', port, dns: '' }, prefs)
   assert.equal(owner.status().autoStart, true)
   assert.equal(owner.status().url, undefined)
@@ -65,7 +65,7 @@ test('协作重启后自动开启：默认关闭，勾选后重启恢复监听�
   assert.equal(page.status, 200)
 })
 
-test('协作重启后自动开启：手动停止不清除勾选，取消勾选或手动启动配置持久化正确', async t => {
+test('Auto-start after collaboration restart: manual stop keeps the checkbox; unchecking and manual-start configuration persist correctly', async t => {
   const env = setupCollaboration()
   const port = await freePort()
   const prefs = env.preferences
@@ -73,7 +73,7 @@ test('协作重启后自动开启：手动停止不清除勾选，取消勾选�
   t.after(() => owner.dispose())
   t.after(() => env.cleanup())
 
-  // 手动启动会记录 lastConfig，但未勾选自动开启时重启不自动监听
+  // Manual start records lastConfig, but restart does not auto-listen unless auto-start is checked.
   await owner.action('start', { host: '127.0.0.1', port, dns: '' }, prefs)
   assert.deepEqual(owner.status().lastConfig, { host: '127.0.0.1', port, dns: '' })
   assert.equal(owner.status().autoStart, false)
@@ -83,7 +83,7 @@ test('协作重启后自动开启：手动停止不清除勾选，取消勾选�
   await owner.restoreAutoStart()
   assert.equal(owner.status().url, undefined)
 
-  // 开启自动开启后，手动停止当前监听不影响下次重启自动恢复
+  // After enabling auto-start, manually stopping the current listener does not prevent automatic recovery on the next restart.
   await owner.action('autoStart', { enabled: true, host: '127.0.0.1', port, dns: '' }, prefs)
   await owner.action('stop', {}, prefs)
   assert.equal(owner.status().url, undefined)
@@ -94,7 +94,7 @@ test('协作重启后自动开启：手动停止不清除勾选，取消勾选�
   await owner.restoreAutoStart()
   assert.ok(owner.status().url?.endsWith(`:${port}`))
 
-  // 取消勾选后重启保持关闭
+  // Restart stays stopped after unchecking auto-start.
   await owner.action('autoStart', { enabled: false }, prefs)
   await owner.dispose()
   owner = new CollaborationOwner(env.store)
@@ -102,12 +102,12 @@ test('协作重启后自动开启：手动停止不清除勾选，取消勾选�
   assert.equal(owner.status().url, undefined)
   assert.equal(owner.status().autoStart, false)
 
-  // 非本机地址不能用于自动开启配置
+  // Non-loopback hosts are rejected for auto-start configuration.
   await assert.rejects(owner.action('autoStart', { enabled: true, host: '10.255.255.1', port, dns: '' }, prefs))
   assert.equal(owner.status().autoStart, false)
 })
 
-test('协作重启后自动开启：端口占用不阻塞工作台，释放后手动开启并清除错误', async t => {
+test('Auto-start after collaboration restart: a busy port does not block the workbench; after release, manual start succeeds and clears the error', async t => {
   const env = setupCollaboration()
   const port = await freePort()
   const blocker = await occupy(port)
@@ -132,7 +132,7 @@ test('协作重启后自动开启：端口占用不阻塞工作台，释放后�
   assert.equal(owner.status().autoStartError, '')
 })
 
-test('协作重启后自动开启：迁移锁定和凭据清理阻止自动监听', async t => {
+test('Auto-start after collaboration restart: migration lock and credential cleanup block auto-listening', async t => {
   const env = setupCollaboration()
   const port = await freePort()
   const prefs = env.preferences

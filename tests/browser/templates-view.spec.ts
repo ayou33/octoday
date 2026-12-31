@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { browserHarness } from '../support.ts'
 
-test('流水线模板卡片双列展示、阶段图标区分模式并突出人工放行', { timeout: 45_000 }, async t => {
+test('pipeline template cards display in two columns, stage icons distinguish modes, and manual gates stand out', { timeout: 45_000 }, async t => {
   const { app, browser } = await browserHarness(t)
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
@@ -41,19 +41,19 @@ test('流水线模板卡片双列展示、阶段图标区分模式并突出人�
   assert.deepEqual(errors, [])
 })
 
-test('点击阶段节点卡片直接定位并编辑对应节点', { timeout: 45_000 }, async t => {
+test('clicking a stage node card scrolls to and edits the corresponding node', { timeout: 45_000 }, async t => {
   const { app, browser } = await browserHarness(t)
   await app.api('/config/templates', 'POST', {
-    name: '可点击节点流水线', description: '', stages: Array.from({ length: 6 }, (_, i) => ({
-      name: `节点${i + 1}`, kind: 'agent', prompt: '', engineId: '', mode: '', resourceIds: [],
+    name: 'Clickable node pipeline', description: '', stages: Array.from({ length: 6 }, (_, i) => ({
+      name: `Node ${i + 1}`, kind: 'agent', prompt: '', engineId: '', mode: '', resourceIds: [],
       allResources: true, advance: 'auto', testCommand: null, analyzeTest: false,
     })),
   })
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 800 } })
   page.setDefaultTimeout(8_000)
   await page.goto(`${app.baseUrl}/#/templates`)
-  await page.getByRole('heading', { name: '可点击节点流水线', exact: true }).waitFor()
-  const card = page.locator('.template-card').filter({ hasText: '可点击节点流水线' })
+  await page.getByRole('heading', { name: 'Clickable node pipeline', exact: true }).waitFor()
+  const card = page.locator('.template-card').filter({ hasText: 'Clickable node pipeline' })
   const steps = card.locator('button.template-step')
   assert.equal(await steps.count(), 6)
 
@@ -71,10 +71,10 @@ test('点击阶段节点卡片直接定位并编辑对应节点', { timeout: 45_
   })
   assert.ok(geometry.top >= 60 && geometry.bottom <= geometry.height, JSON.stringify(geometry))
 
-  await targetInput.fill('节点六已改')
+  await targetInput.fill('Node 6 changed')
   await dialog.locator('.dialog-footer .button.primary').click()
   await dialog.waitFor({ state: 'detached' })
-  assert.equal(await steps.nth(5).locator('strong').textContent(), '节点六已改')
+  assert.equal(await steps.nth(5).locator('strong').textContent(), 'Node 6 changed')
 
   await card.hover()
   await card.locator('.panel-header .item-actions .icon-button').first().click()

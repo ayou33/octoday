@@ -11,7 +11,7 @@ const { values: options } = parseArgs({ options: {
   codex: { type: 'string', default: 'codex-default' }, cursor: { type: 'string', default: 'cursor-default' },
 } })
 const port = Number(options.port)
-if (!/^\d+$/.test(options.port) || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error('请指定有效的本机服务端口')
+if (!/^\d+$/.test(options.port) || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Provide a valid local service port')
 import { managementSession } from './management-session.ts'
 const origin = `http://127.0.0.1:${port}`
 const managerCookie = managementSession(origin)
@@ -25,7 +25,7 @@ async function json<T>(path: string, method = 'GET', body?: object): Promise<T> 
   const response = await request(path, method, body)
   if (!response.ok) {
     await response.body?.cancel()
-    throw new Error(`${method} ${path} 返回 HTTP ${response.status}`)
+    throw new Error(`${method} ${path} returned HTTP ${response.status}`)
   }
   return await response.json() as T
 }
@@ -36,11 +36,11 @@ async function waitForRun(id: string, expected: string, matches: (run: Run) => b
     const run = await json<Run>(`/runs/${id}`)
     if (matches(run)) return run
     if (terminalStatuses.has(run.status) || run.status === 'waiting_approval' || run.status === 'waiting_input') {
-      throw new Error(`${expected}，实际状态 ${run.status} · 任务 ${id}`)
+      throw new Error(`${expected}, actual status ${run.status} · task ${id}`)
     }
     await delay(500)
   }
-  throw new Error(`等待${expected}超时 · 任务 ${id}`)
+  throw new Error(`Timed out waiting for ${expected} · task ${id}`)
 }
 
 async function readEvent(id: string, accept: (event: RunEvent) => boolean, after = 0) {
@@ -50,7 +50,7 @@ async function readEvent(id: string, accept: (event: RunEvent) => boolean, after
   const reader = response.body?.getReader()
   if (!response.ok || !reader) {
     await reader?.cancel()
-    throw new Error(`无法读取任务事件 · HTTP ${response.status}`)
+    throw new Error(`Unable to read task events · HTTP ${response.status}`)
   }
   const decoder = new TextDecoder()
   let buffer = ''
@@ -65,14 +65,14 @@ async function readEvent(id: string, accept: (event: RunEvent) => boolean, after
         buffer = buffer.slice(end + 2)
         if (data) {
           const event = JSON.parse(data.slice(6)) as RunEvent
-          if (event.seq <= after) throw new Error('重连返回了断点之前的事件')
+          if (event.seq <= after) throw new Error('Reconnect returned events before the checkpoint')
           if (accept(event)) return event
         }
         end = buffer.indexOf('\n\n')
       }
     }
   } finally { await reader.cancel().catch(() => {}) }
-  throw new Error('任务事件流结束，未收到预期状态')
+  throw new Error('Task event stream ended before the expected state')
 }
 
 type CheckTarget = { id: string; label: string }
@@ -81,60 +81,61 @@ async function exercise(target: CheckTarget, template: Template) {
   const directory = await mkdtemp(join(await realpath(tmpdir()), 'octoday-release-'))
   const marker = randomUUID()
   const followupMarker = randomUUID()
-  await writeFile(join(directory, 'fixture.md'), '# 发布回归\n只使用此任务的合成资料。\n')
+  await writeFile(join(directory, 'fixture.md'), '# Release regression\nUse only the synthetic resource for this task.\n')
   const project = await json<Project>('/config/projects', 'POST', {
-    name: `发布回归 · ${target.label} · ${marker.slice(0, 8)}`, directory, testCommand: null, apiFiles: false,
+    name: `Release regression · ${target.label} · ${marker.slice(0, 8)}`, directory, testCommand: null, apiFiles: false,
     agentGuide: { path: 'fixture.md', share: 'shared', mode: 'with-elements' },
   })
   const runIds: string[] = []
   try {
     await json('/config/resources', 'POST', {
-      projectId: project.id, name: '合成验收码', category: '发布回归', kind: 'text',
+      projectId: project.id, name: 'Synthetic acceptance token', category: 'Release regression', kind: 'text',
       value: marker, prompt: '', fetch: false, accountId: '',
     })
     const id = randomUUID()
     const dispatch = { projectId: project.id, engineId: target.id, requestId: id, templateId: template.id,
       approvalMode: 'auto-deny', taskType: '', apiFiles: false, brief: '', start: false,
-      goal: '只回复要素「合成验收码」里的原始字符串。不要调用工具，不要修改文件。' }
+      goal: 'Reply only with the raw string from the "Synthetic acceptance token" resource. Do not call tools or modify files.' }
     const preflight = await json<LaunchCheckResult>('/runs/launch-check', 'POST', dispatch)
-    if (preflight.warnings.length || !preflight.checked.includes('项目 Agent 指引')) throw new Error('启动前检查未通过')
+    // zh-CN server label for the built-in project Agent guide check.
+    if (preflight.warnings.length || !preflight.checked.includes('项目 Agent 指引')) throw new Error('Launch check failed')
     runIds.push(id)
     const draft = await json<Run>('/runs', 'POST', dispatch)
     const savedCheck = await json<LaunchCheckResult>(`/runs/${id}/launch-check`, 'POST', {})
-    if (savedCheck.warnings.length || savedCheck.directory !== preflight.directory) throw new Error('待开始任务的检查结果不一致')
+    if (savedCheck.warnings.length || savedCheck.directory !== preflight.directory) throw new Error('Saved task launch check result does not match')
     const checkpoint = await readEvent(id, event => event.kind === 'state')
     await json(`/runs/${id}/start`, 'POST', { revision: draft.revision })
-    const gate = await waitForRun(id, '首阶段等待放行', run => run.status === 'waiting_stage')
-    if (!gate.attempts[0]?.at(-1)?.output?.includes(marker)) throw new Error('首轮输出缺少合成验收码')
+    const gate = await waitForRun(id, 'first stage gate', run => run.status === 'waiting_stage')
+    if (!gate.attempts[0]?.at(-1)?.output?.includes(marker)) throw new Error('First attempt output is missing the synthetic acceptance token')
     await json(`/runs/${id}/followup`, 'POST', {
-      delivery: 'next', text: `只回复以下字符串，不要执行任何操作：${followupMarker}`,
+      delivery: 'next', text: `Reply only with the following string and do not perform any actions: ${followupMarker}`,
     })
-    await waitForRun(id, '补充消息执行完成', run => run.status === 'waiting_stage' && !!run.attempts[0]?.at(-1)?.output?.includes(followupMarker))
+    await waitForRun(id, 'follow-up message completion', run => run.status === 'waiting_stage' && !!run.attempts[0]?.at(-1)?.output?.includes(followupMarker))
     await json(`/runs/${id}/advance`, 'POST', {})
-    const completed = await waitForRun(id, '项目测试通过', run => run.status === 'succeeded')
+    const completed = await waitForRun(id, 'project test pass', run => run.status === 'succeeded')
     const test = completed.attempts[1]?.at(-1)
-    if (test?.test?.code !== 0 || test.acceptance?.status !== 'passed') throw new Error('测试阶段缺少通过的验收证据')
+    if (test?.test?.code !== 0 || test.acceptance?.status !== 'passed') throw new Error('Test stage is missing passing acceptance evidence')
     const event = await readEvent(id, event => event.kind === 'state' && (event.data as Pick<Run, 'status'>).status === 'succeeded', checkpoint.seq)
-    if (event.seq <= checkpoint.seq) throw new Error('事件流重连未从断点继续')
+    if (event.seq <= checkpoint.seq) throw new Error('Event stream reconnect did not resume from the checkpoint')
 
     const nextId = randomUUID()
     runIds.push(nextId)
     const mode = 'resume' as const
     await json('/runs', 'POST', { requestId: nextId, projectId: project.id, brief: '',
-      goal: '只回复 RELEASE_CHECK_OK。不要调用工具，不要修改文件。', taskType: '',
+      goal: 'Reply only with RELEASE_CHECK_OK. Do not call tools or modify files.', taskType: '',
       approvalMode: 'auto-deny', apiFiles: false, continuation: { parentId: id, mode } })
-    const next = await waitForRun(nextId, '续改完成', run => run.status === 'succeeded')
+    const next = await waitForRun(nextId, 'follow-up completion', run => run.status === 'succeeded')
     const attempt = next.attempts[0]?.at(-1)
     if (attempt?.contextMode !== mode || !attempt.output?.includes('RELEASE_CHECK_OK')
-      || attempt.sessionId !== completed.attempts[0]?.at(-1)?.sessionId) throw new Error('续改结果或会话模式不符')
-    console.log(`${target.label} 通过 · 启动检查、资料、补充、测试证据、事件重连、原会话续接 · ${id}`)
+      || attempt.sessionId !== completed.attempts[0]?.at(-1)?.sessionId) throw new Error('Follow-up result or session mode mismatch')
+    console.log(`${target.label} passed · launch check, resources, follow-up, test evidence, event reconnect, same-session continuation · ${id}`)
     await json(`/config/projects/${project.id}`, 'PATCH', { action: 'archive' })
   } catch (error) {
     for (const id of runIds) {
       const run = await json<Run>(`/runs/${id}`).catch(() => undefined)
       if (run && run.status !== 'saved' && !terminalStatuses.has(run.status)) await json(`/runs/${id}/stop`, 'POST', {}).catch(() => {})
     }
-    throw new Error(`${target.label} · ${error instanceof Error ? error.message : String(error)} · 项目 ${project.id}`)
+    throw new Error(`${target.label} · ${error instanceof Error ? error.message : String(error)} · project ${project.id}`)
   }
 }
 
@@ -142,19 +143,19 @@ const catalog = await json<Catalog>('/catalog')
 const targets: CheckTarget[] = [{ id: options.codex, label: 'Codex' }, { id: options.cursor, label: 'Cursor' }]
 for (const target of targets) {
   if (!catalog.engines.some(engine => engine.id === target.id && engine.provider === target.label.toLowerCase())) {
-    throw new Error(`找不到 ${target.label} 配置 ${target.id}`)
+    throw new Error(`${target.label} configuration not found: ${target.id}`)
   }
 }
 const version = await request('/runs/launch-check', 'POST', {})
 await version.body?.cancel()
-console.log(version.status === 400 ? '启动检查接口已加载' : `启动检查接口不可用 · HTTP ${version.status}`)
+console.log(version.status === 400 ? 'Launch check endpoint loaded' : `Launch check endpoint unavailable · HTTP ${version.status}`)
 if (options.execute) {
-  if (version.status !== 400) throw new Error('请在已加载待验收代码的 OctoDay 服务上运行完整回归')
+  if (version.status !== 400) throw new Error('Run the full regression against an OctoDay service that has loaded the code under acceptance')
   const stage = { mode: 'ask', engineId: '', prompt: '', allResources: true, resourceIds: [], analyzeTest: false }
   const template = await json<Template>('/config/templates', 'POST', {
-    name: `发布回归 · ${randomUUID().slice(0, 8)}`, description: 'OctoDay 发布检查生成的临时模板',
-    stages: [{ ...stage, name: '读取合成资料', kind: 'agent', advance: 'manual', testCommand: null },
-      { ...stage, name: '验证退出码', kind: 'test', advance: 'auto', testCommand: { program: process.execPath, args: ['-e', 'process.exit(0)'] } }],
+    name: `Release regression · ${randomUUID().slice(0, 8)}`, description: 'Temporary template generated by the OctoDay release check',
+    stages: [{ ...stage, name: 'Read synthetic resource', kind: 'agent', advance: 'manual', testCommand: null },
+      { ...stage, name: 'Verify exit code', kind: 'test', advance: 'auto', testCommand: { program: process.execPath, args: ['-e', 'process.exit(0)'] } }],
   })
   try {
     const results = await Promise.allSettled(targets.map(target => exercise(target, template)))

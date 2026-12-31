@@ -52,7 +52,7 @@ async function seedTask(env: TestEnvironment, guestToken: string, t: TestContext
   return { request, upload, committed, run, workflow }
 }
 
-test('协作来源策略：显式指令按来源展开，停用后暂停，编辑目标更新区间并清除显式确认，同名资料不覆盖', async t => {
+test('Collaboration source policy: explicit instructions expand by source, pause when disabled, editing the goal updates ranges and clears explicit confirmations, and same-name resources do not overwrite each other', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
   const existing = env.store.saveConfig('resources', {
@@ -120,7 +120,7 @@ test('协作来源策略：显式指令按来源展开，停用后暂停，编�
   assert.match(editedPreview.text, /负责人补充要求/)
 })
 
-test('协作来源附件按请求版本裁剪，任务图片独立保存并保留来源与偏移', async t => {
+test('Collaboration source attachments are clipped by request version; task images are stored independently and retain source and offsets', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
   const guestA = createGuest(env.service, env.iterationId, { name: '附件协作者甲' })
@@ -162,7 +162,7 @@ test('协作来源附件按请求版本裁剪，任务图片独立保存并保�
   assert.deepEqual(env.store.goalImage(run.id, run.goalImages![0]!.id).bytes, image.bytes)
 })
 
-test('协作来源策略：续改继承来源身份并清除旧区间，失效来源拒绝新关联，重试按当前配置暂停展开', async t => {
+test('Collaboration source policy: continuations inherit source identity and clear old ranges; invalid sources reject new links; retries pause expansion per current config', async t => {
   const env = setupCollaboration()
   t.after(() => env.cleanup())
   const guest = createGuest(env.service, env.iterationId, { name: '续改协作者' })

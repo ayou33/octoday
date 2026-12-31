@@ -6,11 +6,11 @@ import { test } from 'node:test'
 import type { Engine, Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('可重试的执行错误可在重试弹窗选择继续重试', { timeout: 45_000 }, async t => {
+test('retriable execution errors can choose to resume in the retry dialog', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const cursor = await app.api<Engine>('/config/engines/cursor-default', 'PUT',
     { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '继续重试项目', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Resume retry project', directory: h.project })
   const created = await app.api<Run>('/runs', 'POST', {
     requestId: randomUUID(), projectId: project.id, engineId: cursor.id, goal: 'FIXTURE_CURSOR_RETRIABLE_ERROR',
   })
@@ -35,12 +35,12 @@ test('可重试的执行错误可在重试弹窗选择继续重试', { timeout: 
   }
   await page.setViewportSize({ width: 1280, height: 900 })
   const message = dialog.getByRole('textbox', { name: '附加消息（可选）' })
-  await message.fill('本轮先核对输入')
+  await message.fill('Check input first this round')
   assert.ok(await resume.isEnabled())
   assert.ok(await retry.isEnabled())
   const request = page.waitForRequest(r => r.url().endsWith('/' + failed.id + '/retry') && r.method() === 'POST')
   await retry.click()
-  assert.equal((await request).postDataJSON().guidance.message, '本轮先核对输入')
+  assert.equal((await request).postDataJSON().guidance.message, 'Check input first this round')
   await dialog.waitFor({ state: 'hidden' })
   const again = await waitForRun(app.api, failed.id, 'failed', value => value.attempts[0].length === 2)
   assert.equal(again.goal, failed.goal)

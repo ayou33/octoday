@@ -10,7 +10,7 @@ import type { Preferences } from '../shared/preferences.ts'
 import type { WorkspaceCallsPage, WorkspaceSharing } from '../shared/workspaces.ts'
 import { harness, serve } from './support.ts'
 
-test('K12 跨模块：共享停用与数据目录切换隔离缓存且保留知识和历史', { timeout: 45_000 }, async t => {
+test('K12 cross-module: shared disable and data-directory switches isolate cache while preserving knowledge and history', { timeout: 45_000 }, async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })

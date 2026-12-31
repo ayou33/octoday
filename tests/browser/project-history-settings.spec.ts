@@ -5,9 +5,9 @@ import { test } from 'node:test'
 import type { Project } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('项目历史：新旧默认值、厂商正文授权与降级后重新授权', { timeout: 60_000 }, async t => {
+test('project history: new and old defaults, provider content authorization, and reauthorization after downgrade', { timeout: 60_000 }, async t => {
   const { app, h, browser } = await browserHarness(t)
-  const input = { name: '复查项目', directory: h.project }
+  const input = { name: 'Review project', directory: h.project }
   const project = await app.api<Project>('/config/projects', 'POST', input)
   assert.equal(project.historyAccess, 'records')
   assert.equal(project.apiHistory, false)

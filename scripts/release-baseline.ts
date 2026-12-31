@@ -20,15 +20,15 @@ const { values } = parseArgs({ options: {
 } })
 const port = integer(values.port, 1, 65_535)
 const samples = integer(values.samples, 1, 10)
-if (values.browser && !values.run) throw new Error('浏览器首开基线需要 --run')
-if (values.run && !/^[a-z\d-]{1,100}$/i.test(values.run)) throw new Error('请指定有效的任务 ID')
+if (values.browser && !values.run) throw new Error('Browser first-open baseline requires --run')
+if (values.run && !/^[a-z\d-]{1,100}$/i.test(values.run)) throw new Error('Provide a valid task ID')
 import { managementSession } from './management-session.ts'
 const origin = `http://127.0.0.1:${port}`
 const managerCookie = managementSession(origin)
 
 function integer(value: string, min: number, max: number) {
   const number = Number(value)
-  if (!/^\d+$/.test(value) || !Number.isInteger(number) || number < min || number > max) throw new Error(`请输入 ${min} 到 ${max} 的整数`)
+  if (!/^\d+$/.test(value) || !Number.isInteger(number) || number < min || number > max) throw new Error(`Enter an integer from ${min} to ${max}`)
   return number
 }
 
@@ -41,7 +41,7 @@ function distribution(times: number[]) {
 
 async function configuredData() {
   const response = await fetch(`${origin}/api/preferences`, { headers: { Cookie: await managerCookie() }, redirect: 'error', signal: AbortSignal.timeout(3000) })
-  if (!response.ok) throw new Error(`无法读取运行中服务的偏好 · HTTP ${response.status}`)
+  if (!response.ok) throw new Error(`Unable to read preferences from the running service · HTTP ${response.status}`)
   const result = await response.json() as { dataDirectory: string }
   return realpath(result.dataDirectory)
 }
@@ -51,9 +51,9 @@ async function historyBaseline(runId: string) {
   try {
     db.exec('PRAGMA query_only = ON; BEGIN')
     const row = db.prepare('SELECT json FROM runs WHERE id = ?').get(runId)
-    if (!row) throw new Error('找不到用于基线对比的任务')
+    if (!row) throw new Error('Task not found for baseline comparison')
     const run = JSON.parse(String(row.json)) as Run
-    if (run.archivedAt || run.status !== 'succeeded') throw new Error('请选择已完成且任务记录可打开的任务')
+    if (run.archivedAt || run.status !== 'succeeded') throw new Error('Choose a completed task whose run record can be opened')
     const cursor = Number(db.prepare('SELECT max(seq) AS seq FROM run_events WHERE run_id = ?').get(runId)?.seq ?? 0)
     const snapshotBytes = Buffer.byteLength(JSON.stringify({ record: publicRun(run, true), cursor }))
     const overviewReplay = readEventPage(db, runId, cursor, 100, { kinds: ['state', 'turn'] })
@@ -93,7 +93,7 @@ async function browserBaseline(runId: string) {
   const probe = await fetch(`${origin}/api/runs/${runId}?view=1`, { headers: { Cookie: await managerCookie() }, redirect: 'error', signal: AbortSignal.timeout(5000) })
   if (!probe.ok || !('record' in (await probe.json() as RunRecord | { record: RunRecord }))) {
     await probe.body?.cancel().catch(() => {})
-    throw new Error('当前服务尚未加载按需读取接口，浏览器首开基线需要由你重启服务后复跑')
+    throw new Error('The running service has not loaded the on-demand view API; restart the service and rerun the browser first-open baseline')
   }
   const executablePath = process.env.OCTODAY_BROWSER || process.env.FRONT_DAY_BROWSER || [
     'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -109,6 +109,7 @@ async function browserBaseline(runId: string) {
       try {
         const started = performance.now()
         await page.goto(`${origin}/#/runs/${runId}`, { waitUntil: 'domcontentloaded', timeout: 20_000 })
+        // zh-CN UI label for the run view's changes-and-verification region.
         await page.getByRole('region', { name: '变更与验证' }).waitFor({ timeout: 20_000 })
         openMs.push(milliseconds(started))
       } finally { await page.close() }
@@ -128,10 +129,10 @@ async function workspaceBaseline(directory: string) {
     let started = performance.now()
     const before = await workspaceContents(directory, signal)
     cold.push(milliseconds(started))
-    if (!before.files) throw new Error(`工作区基线读取失败 · ${before.reason}`)
+    if (!before.files) throw new Error(`Workspace baseline read failed · ${before.reason}`)
     started = performance.now()
     const after = await workspaceContents(directory, signal, before)
-    if (!after.files) throw new Error(`工作区二次核对失败 · ${after.reason}`)
+    if (!after.files) throw new Error(`Workspace second check failed · ${after.reason}`)
     changes.push(changedWorkspaceFiles(before.files, after.files).length)
     comparison.push(milliseconds(started))
     scope = after.scope
@@ -150,10 +151,10 @@ async function recoveryBaseline() {
     const active = join(directory, 'source')
     const store = new Store(join(active, 'workbench.sqlite'))
     try {
-      const project = store.saveConfig('projects', { name: '恢复基线样本', directory: active, description: '', testCommand: null })
+      const project = store.saveConfig('projects', { name: 'Restore baseline sample', directory: active, description: '', testCommand: null })
       store.saveModelApi({ provider: 'openai', model: 'synthetic-baseline' }, 'synthetic-key')
       const date = '2026-01-01T00:00:00.000Z'
-      const run: Run = { id: 'restore-baseline', title: '合成任务', brief: '', project, templateName: '', stages: [], resources: [], accounts: [],
+      const run: Run = { id: 'restore-baseline', title: 'Synthetic task', brief: '', project, templateName: '', stages: [], resources: [], accounts: [],
         status: 'running', started: true, stageIndex: 0, pending: [], attempts: [], createdAt: date, updatedAt: date }
       store.saveRun(run)
       for (let index = 0; index < 4000; index++) store.appendOutput(run, 'agent_text', 'chunk', { text: randomBytes(512).toString('base64') })
@@ -166,7 +167,7 @@ async function recoveryBaseline() {
         const restoreStart = performance.now()
         const restored = await prepareRestore(backup.directory, directory)
         if (restored.counts.projects !== 1 || restored.counts.runs !== 1 || restored.counts.credentials !== 1 || !restored.counts.templates) {
-          throw new Error('恢复验证未找到样本项目、任务、模板或凭据')
+          throw new Error('Restore verification did not find the sample project, task, template, or credential')
         }
         restoreMs.push(milliseconds(restoreStart))
       }

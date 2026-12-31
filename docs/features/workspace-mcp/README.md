@@ -1,159 +1,159 @@
-# OctoDay 对外 MCP 服务
+# OctoDay External MCP Service
 
-状态：部分实施
+Status: Partially implemented
 
-用户级配置已实施。后台只发现目录，登记、切换分支、新增 worktree、重启和重新检查均不写项目文件。不改 Git 设置或数据库。
+User-level configuration is implemented. The background only discovers directories; registering, switching branches, adding worktrees, restarting, and rechecking never write project files. It does not change Git settings or the database.
 
-[模块索引](../README.md) · [本机引擎的第三方服务管理](../engine-mcp/README.md)
+[Module index](../README.md) · [Third-party service management for local engines](../engine-mcp/README.md)
 
-规划关联见 [Agent 敏感资源访问控制](../agent-resource-access/README.md)。工作区凭证继续限定共享范围，后续验证其与任务凭证、管理会话不能互用。
+Planning dependencies are in [Agent sensitive resource access control](../agent-resource-access/README.md). Workspace credentials continue to be limited to the shared scope; later verification will ensure they cannot be used interchangeably with task credentials or management sessions.
 
-工作区共享、五个只读工具和使用指引已接入当前工作区。P2.1 调用记录、P2.2 调用记录查询、P2.3 使用情况与本机诊断已实施：默认开启记录，留存期默认 30 天且可配置，支持暂停新增、独立确认清空和按数据目录隔离。P2.4 已完成本机检查与界面状态；外部客户端一次性验证协议尚未确认，因此不生成或修改用户客户端配置，真实客户端只显示未验证。P2.5 趋势图继续暂缓。
+Workspace sharing, five read-only tools, and usage guidance are connected to the current workspace. P2.1 call recording, P2.2 call record queries, P2.3 usage, and local diagnostics are implemented: recording is enabled by default, the retention period defaults to 30 days and is configurable, pausing new records, independent confirmation for clearing, and data directory isolation are supported. P2.4 completed local checks and UI status; the external-client one-time verification protocol is not yet confirmed, so user client configuration is not generated or modified, and real clients only show unverified. P2.5 trend charts remain deferred.
 
-## 现有功能与使用方法
+## Existing features and usage
 
-外部 Agent 在当前工作目录查询 OctoDay 资料。项目负责人控制哪些工作区接入、共享哪个迭代。服务不提供写入要素、创建任务、审批、放行或执行命令的工具。
+External agents query OctoDay resources in the current working directory. The project owner controls which workspaces connect and which iteration is shared. The service provides no tools to write resources, create tasks, approve, allow, or execute commands.
 
-| 要完成的操作 | 入口 | 结果 |
+| Operation | Entry point | Result |
 | --- | --- | --- |
-| 设定共享范围 | 项目 → 共享上下文 | 选择登记目录或关联 Git worktree，保存跟随激活迭代、指定迭代或仅项目资料 |
-| 配置客户端 | 同一面板中的自动接入或生成 MCP 配置 | Cursor、Claude Code 可自动接入，Codex 等客户端可手动配置 |
-| 维护调用规则 | 指令与技能 → MCP | 查看工具参数、返回说明和调用示例，复制使用示例、完整指引或打开接入指南 |
-| 停止访问 | 项目 → 共享上下文 | 分别停用自动接入、撤销手动连接。两类连接独立管理 |
+| Set sharing scope | Project → Shared context | Choose the registered directory or an associated Git worktree; save follow-active-iteration, fixed-iteration, or project-resources-only |
+| Configure client | Automatic setup or generate MCP configuration in the same panel | Cursor and Claude Code can be connected automatically; Codex and other clients can be configured manually |
+| Maintain usage guidance | Instructions and skills → MCP | View tool parameters, return descriptions, and call examples; copy usage examples, full guidance, or open the connection guide |
+| Stop access | Project → Shared context | Disable automatic setup or revoke manual connections separately. The two connection types are managed independently |
 
-### 接入与排查
+### Connection and troubleshooting
 
-1. 保持 OctoDay 运行。新登记项目在界面默认关闭自动接入。开启后在「共享上下文」点「安装用户级 MCP 和钩子」，一次合并当前用户的 Cursor（~/.cursor/mcp.json、~/.cursor/hooks.json）和 Claude Code（~/.claude.json、~/.claude/settings.json，支持 CLAUDE_CONFIG_DIR）。同名手动连接和异常文件不覆盖，逐文件报告问题。修复后重新检查并按需安装。停用仅阻断该项目，不移除共享配置。
-2. 手动接入时在目标工作区生成配置，把服务地址及授权头填入客户端用户级设置。不要把含令牌的配置提交到仓库。服务端只持久保存令牌摘要。泄露时撤销该项目的手动连接，再为仍需访问的客户端生成新配置。
-3. 在客户端打开相同目录，按客户端要求确认目录信任与服务启用。新建会话并调用 `get_workspace_context`，核对项目、目录和迭代。Cursor 使用工作区变量，CLI 原样传入占位符时与 Claude Code 一样使用进程启动目录。Cursor 钩子只接受单根，Claude 钩子读取 cwd。多根请分窗口打开。手动调用可指定允许的工作区，不能任意读取本机目录。
-4. 查不到任务时先核对工作区与共享迭代，再确认任务未归档。仅返回链接或路径时，需通过原有权限渠道取得正文。项目归档后已有连接仍可读取共享资料和历史，新建任务需先恢复项目。
+1. Keep OctoDay running. Newly registered projects have automatic setup disabled by default in the UI. After enabling it, click "Install user MCP and hooks" in "Shared context" to merge into the current user's Cursor (~/.cursor/mcp.json, ~/.cursor/hooks.json) and Claude Code (~/.claude.json, ~/.claude/settings.json, supporting CLAUDE_CONFIG_DIR) in one step. Manually connected entries with the same name and malformed files are not overwritten; issues are reported per file. Fix and recheck, then install as needed. Disabling blocks only that project and does not remove shared configuration.
+2. For manual setup, generate a configuration in the target workspace and fill the server URL and authorization header into the client's user-level settings. Do not commit configurations containing tokens to the repository. The server persists only a token digest. If leaked, revoke the project's manual connection, then generate a new configuration for clients that still need access.
+3. Open the same directory in the client and confirm directory trust and service enablement as required by the client. Start a new session and call `get_workspace_context` to verify the project, directory, and iteration. Cursor uses workspace variables; when the CLI passes placeholders as-is, it uses the process startup directory like Claude Code. The Cursor hook accepts only a single root; the Claude hook reads cwd. Open multiple roots in separate windows. Manual calls can specify an allowed workspace and cannot read arbitrary local directories.
+4. If tasks are not found, first check the workspace and shared iteration, then confirm the task is not archived. When only links or paths are returned, obtain the body through the original permission channels. After a project is archived, existing connections can still read shared resources and history; creating new tasks requires restoring the project first.
 
-### 工具与使用边界
+### Tools and usage boundaries
 
-| 工具 | 输入与典型用途 | 返回及后续操作 |
+| Tool | Input and typical use | Return and follow-up |
 | --- | --- | --- |
-| `get_workspace_context` | 每轮开始读取上下文 | 核对项目、工作区、迭代、背景、Agent 指引、要素索引与版本 |
-| `list_workspace_elements` | 可按名称、类别或类型筛选 | 返回要素索引，以 ID 区分同名条目 |
-| `read_workspace_element` | 指定索引 ID，可指定正整数页码 | 返回正文、引用或受限状态。长文档按 sections 或 nextPage 继续读取 |
-| `list_workspace_tasks` | 可按标题关键词搜索，默认 10 组，最多 20 组 | 按会话列出最新轮次 ID、状态、交付摘要及 hasMore。多个候选时让用户选择 |
-| `read_workspace_task` | 使用搜索结果中的任务 ID | 查看任务目标、验证记录、人工待验数量及工作台链接，回到工作台处理 |
+| `get_workspace_context` | Read context at the start of each round | Verify project, workspace, iteration, background, Agent guidance, resource index, and versions |
+| `list_workspace_elements` | Can filter by name, category, or type | Returns the resource index, distinguishing same-name entries by ID |
+| `read_workspace_element` | Specify index ID, optionally a positive integer page | Returns body, reference, or restricted status. Long documents continue by sections or nextPage |
+| `list_workspace_tasks` | Can search by title keywords; 10 groups by default, up to 20 | Lists latest round ID, status, delivery summary, and hasMore per conversation. Ask the user to choose among multiple candidates |
+| `read_workspace_task` | Use the task ID from search results | View task goal, verification records, pending manual verification count, and workbench link; return to the workbench to handle |
 
-### 指引维护与生效
+### Guidance maintenance and effect
 
-内置规则只读。在「编辑指引」补充最多 4,000 个字符，保存后追加到内置规则。点击「恢复默认」再保存会清空补充。若多人同时编辑，后提交的旧版本会被拒绝，先保留草稿再加载最新内容。
+Built-in rules are read-only. Add up to 4,000 characters in "Edit guidance"; after saving, they are appended to the built-in rules. Clicking "Restore defaults" and then saving clears the supplement. If multiple people edit at once, a later submission of an older version is rejected; keep the draft first, then load the latest content.
 
-当前数据目录内所有项目共用该补充。不要写入密钥或项目专属资料。HTTP 与 stdio 服务初始化、自动会话钩子和新生成的手动接入说明使用同一份有效指引。更新后重新连接或新建会话，手动粘贴的副本需重新复制。修改指引不会扩大授权范围。
+All projects in the current data directory share this supplement. Do not write secrets or project-specific material. HTTP and stdio service initialization, automatic session hooks, and newly generated manual connection instructions use the same effective guidance. After updating, reconnect or start a new session; manually pasted copies must be copied again. Modifying guidance does not expand the authorization scope.
 
-### 实现与验证依据
+### Implementation and verification basis
 
-- [使用说明与调用记录页面](../../../src/config/WorkspaceMcpGuide.tsx)、[使用情况与记录组件](../../../src/config/WorkspaceUsage.tsx)、[共享配置](../../../src/projects/WorkspaceSharing.tsx)、[工具定义](../../../shared/workspace-tools.ts)、[指引存取](../../../server/workspace/instructions.ts)、[调用记录与统计](../../../server/workspace/calls.ts)、[本机诊断](../../../server/workspace/diagnostics.ts)。`GET/PUT /api/workspace-guidance` 读写补充，写入时核对上次读取的值；`/api/workspace-usage`、`/api/workspace-calls` 与共享检查接口只供本机工作台读取。
-- [工作区解析](../../../server/workspace/sharing.ts)、[自动接入](../../../server/workspace/mcp-setup.ts)、[上下文](../../../server/workspace/context.ts)、[历史任务](../../../server/workspace/tasks.ts)。接口范围见[开发文档](../../development.md)。
-- [工作区集成测试](../../../tests/workspaces.test.ts)覆盖手动与自动连接、钩子及工作区隔离。[页面测试](../../../tests/browser/skill-sources.spec.ts)和[语言测试](../../../tests/browser/language.spec.ts)覆盖编辑、刷新、恢复及窄屏。真实第三方客户端的实际加载情况须单独核对。
+- [Usage guidance and call records page](../../../src/config/WorkspaceMcpGuide.tsx), [usage and records components](../../../src/config/WorkspaceUsage.tsx), [shared configuration](../../../src/projects/WorkspaceSharing.tsx), [tool definitions](../../../shared/workspace-tools.ts), [guidance storage](../../../server/workspace/instructions.ts), [call records and statistics](../../../server/workspace/calls.ts), [local diagnostics](../../../server/workspace/diagnostics.ts). `GET/PUT /api/workspace-guidance` reads and writes the supplement, checking the last-read value on write; `/api/workspace-usage`, `/api/workspace-calls`, and the shared check endpoint are only for the local workbench.
+- [Workspace resolution](../../../server/workspace/sharing.ts), [automatic setup](../../../server/workspace/mcp-setup.ts), [context](../../../server/workspace/context.ts), [history tasks](../../../server/workspace/tasks.ts). For API scope, see [Development documentation](../../development.md).
+- [Workspace integration tests](../../../tests/workspaces.test.ts) cover manual and automatic connections, hooks, and workspace isolation. [Page tests](../../../tests/browser/skill-sources.spec.ts) and [language tests](../../../tests/browser/language.spec.ts) cover editing, refreshing, restoring, and narrow screens. The actual loading in real third-party clients must be checked separately.
 
-## P2 使用情况与接入验证（部分实施）
+## P2 Usage and connection verification (partially implemented)
 
-目标是让用户能查清外部 Agent 调用了哪些工具、读到了什么形式的资料、在哪一步受阻。服务返回成功只能证明调用完成，不能证明模型理解或遵循了资料。
+The goal is to let users determine which tools an external Agent called, in what form it read resources, and where it was blocked. A successful service response only proves the call completed, not that the model understood or followed the resources.
 
-已在「指令与技能 → MCP」增加「使用情况」和「调用记录」，默认打开「使用说明」。项目授权、共享范围与连接撤销继续由「项目 → 共享上下文」管理，共享页新增本机诊断与「检查接入」。
+"Usage" and "Call records" have been added in "Instructions and skills → MCP", with "Usage guidance" open by default. Project authorization, sharing scope, and connection revocation continue to be managed in "Project → Shared context"; the sharing page adds local diagnostics and "Check connection".
 
-### P2.1 · 记录调用与区分来源
+### P2.1 · Record calls and distinguish sources
 
-- [x] 在[对外 MCP 服务](../../../server/workspace/mcp.ts)统一记录工具调用，每次调用只记一次。覆盖手动 HTTP 和自动 stdio 转发，排除握手、工具列举与代理重复计数。
-- [x] 分开记录接入方式（自动、手动）和调用类型（工具调用、会话钩子注入、接入验证）。核对 [stdio 代理](../../../server/workspace-stdio.ts) 与[会话钩子](../../../server/cursor-workspace-hook.ts)的来源标记。钩子调用经本机 /mcp 请求标记 `callType=hook` 后只记一次；stdio 代理只转发，不重复记录。缺少可靠证据时显示未知，不根据代理名称推断客户端。
-- [x] 分别标记执行结果和资料返回情况。执行结果区分正常、失败、超时、取消。正常返回再区分正文、索引、仅引用、无匹配、受限、部分异常。认证失败单独汇总，不关联未经核实的项目。
-- [x] 在当前数据目录的 SQLite 中保存时间、耗时、项目与工作区标识、迭代、工具、来源、结果、对象 ID、页码、数量和经过筛选的原因码。名称按 ID 查询，原对象删除后显示「原对象已删除」。
-- [x] 不保存密钥、授权头、搜索原文、完整请求或响应、资料正文、任务回复和原始错误。提供关闭记录与清空入口，按保留期限清理。记录失败不影响 MCP 返回，不补造历史数据。
+- [x] Record tool calls uniformly in the [external MCP service](../../../server/workspace/mcp.ts), recording each call once. Covers manual HTTP and automatic stdio forwarding, excluding handshakes, tool listing, and proxy duplicate counts.
+- [x] Record connection method (automatic, manual) and call type (tool call, session hook injection, connection verification) separately. Check source markers in the [stdio proxy](../../../server/workspace-stdio.ts) and [session hook](../../../server/cursor-workspace-hook.ts). Hook calls are recorded once after the local /mcp request is marked `callType=hook`; the stdio proxy only forwards and does not record duplicates. Show unknown when reliable evidence is missing; do not infer the client from the proxy name.
+- [x] Mark execution result and material return separately. Execution results distinguish success, failure, timeout, and cancellation. Successful returns further distinguish body, index, reference only, no match, restricted, and partial anomaly. Authentication failures are summarized separately and are not linked to unverified projects.
+- [x] Store in the current data directory's SQLite the time, duration, project and workspace identifiers, iteration, tool, source, result, object ID, page, count, and filtered reason code. Names are queried by ID; after the original object is deleted, show "Original object deleted".
+- [x] Do not store keys, authorization headers, original search terms, full requests or responses, resource bodies, task replies, or raw errors. Provide entry points to disable recording and clear records, and clean up according to the retention period. Recording failures do not affect MCP responses, and historical data is not fabricated.
 
-**验收（已通过）** 同一次代理调用只产生一条记录。钩子读取与普通工具调用可区分。`tests/workspaces-usage.test.ts` 验证关闭、清空、过期清理、数据目录隔离、鉴权失败和敏感内容没有落库；`tests/k12-integration.test.ts` 验证目录迁移保留记录且原目录不回写。
+**Acceptance (passed)** The same proxy call produces only one record. Hook reads can be distinguished from ordinary tool calls. `tests/workspaces-usage.test.ts` verifies disabling, clearing, expired cleanup, data directory isolation, authentication failures, and that sensitive content is not persisted; `tests/k12-integration.test.ts` verifies that directory migration retains records and does not write back to the original directory.
 
-### P2.2 · 调用记录
+### P2.2 · Call records
 
-- [x] 按时间倒序、按日分组并分页，支持按项目、工作区、工具、结果、来源和日期筛选。列表展示时间、项目、工具、结果和耗时。
-- [x] 展开查看实际工作区、共享迭代、接入方式、调用类型、返回情况及可处理原因。按权限跳转到对应项目、要素或任务。客户端信息在缺少可靠证据时保持未知，不从代理名推断。
+- [x] Reverse chronological order, grouped by day and paginated; supports filtering by project, workspace, tool, result, source, and date. The list shows time, project, tool, result, and duration.
+- [x] Expand to view the actual workspace, shared iteration, connection method, call type, return status, and actionable reasons. Jump to the corresponding project, resource, or task according to permissions. Client information remains unknown when reliable evidence is missing and is not inferred from the proxy name.
 
-| 工具 | 详情重点 |
+| Tool | Detail focus |
 | --- | --- |
-| get_workspace_context | 命中的项目和迭代，背景、指引、要素数量 |
-| list_workspace_elements | 是否筛选、匹配数量 |
-| read_workspace_element | 要素名称、类型、页码、正文或引用、访问限制 |
-| list_workspace_tasks | 匹配数量、是否还有候选 |
-| read_workspace_task | 任务标题、调用时的执行状态与待验数量 |
+| get_workspace_context | Matched project and iteration, background, guidance, resource count |
+| list_workspace_elements | Whether filtered, match count |
+| read_workspace_element | Resource name, type, page, body or reference, access restrictions |
+| list_workspace_tasks | Match count, whether more candidates exist |
+| read_workspace_task | Task title, execution status and pending verification count at call time |
 
-**验收（已通过）** 能沿时间线区分读取索引、取得正文、仅返回链接及访问受限。原对象删除后显示「原对象已删除」；归档或切换共享范围后，详情和跳转仍遵守访问限制。`tests/browser/workspace-usage.spec.ts` 覆盖桌面和窄屏展示、筛选与详情。
+**Acceptance (passed)** The timeline can distinguish reading the index, obtaining body text, returning only a link, and restricted access. After the original object is deleted, "Original object deleted" is shown; after archiving or switching sharing scope, details and jumps still follow access restrictions. `tests/browser/workspace-usage.spec.ts` covers desktop and narrow-screen display, filtering, and details.
 
-### P2.3 · 使用情况
+### P2.3 · Usage
 
-- [x] 支持今天、近 7 天、近 30 天及项目筛选。展示调用次数、活跃项目、调用成功率、异常调用和工具分布。点击工具或异常数进入带筛选条件的记录页。
-- [x] 默认统计普通工具调用。会话注入单列，验证、握手、工具列举和鉴权拒绝不计入。活跃项目按期间有普通调用的项目去重。成功率按正常返回数除以正常、失败和超时总数计算，取消单列，无样本显示「暂无数据」。
-- [x] 异常调用统计失败和超时。仅引用、受限、无匹配和部分异常单独显示，便于追查资料是否真正可读。
-- [x] 项目概览复用[共享配置](../../../src/projects/WorkspaceSharing.tsx)，展示接入方式、最近调用、调用量与异常数。展开区分主目录及各 worktree，提供查看记录入口；共享配置弹窗提供本机检查。
+- [x] Supports today, last 7 days, last 30 days, and project filtering. Shows call count, active projects, call success rate, failed calls, and tool distribution. Clicking a tool or failure count opens the record page with filters applied.
+- [x] Counts ordinary tool calls by default. Session injection is listed separately; verification, handshakes, tool listing, and authentication rejections are not counted. Active projects are deduplicated by projects with ordinary calls during the period. Success rate is calculated as normal returns divided by normal + failed + timeout total; cancellations are listed separately; with no samples, show "No data".
+- [x] Failed calls count failures and timeouts. Reference-only, restricted, no match, and partial anomaly are shown separately to help trace whether materials are actually readable.
+- [x] The project overview reuses the [shared configuration](../../../src/projects/WorkspaceSharing.tsx), showing connection method, last call, call count, and failure count. Expansion distinguishes the main directory and each worktree and provides an entry to view records; the shared configuration dialog provides local checks.
 
-**验收（已通过）** 相同筛选条件下，概览数字可与记录逐项核对。配置已启用但尚无调用的项目仍可见。`tests/workspaces-usage.test.ts` 核对统计与记录口径。
+**Acceptance (passed)** Under the same filters, overview numbers can be checked item by item against records. Projects with configuration enabled but no calls yet are still visible. `tests/workspaces-usage.test.ts` checks statistics and record criteria.
 
-### P2.4 · 两级接入验证
+### P2.4 · Two-level connection verification
 
-- [x] 本机检查目录、绑定、共享迭代、自动配置、服务响应、工具清单和上下文读取。分别显示通过、失败和未验证。手动连接仅保存令牌摘要，缺少凭据时不代用户重建连接或生成新密钥。检查结果通过 `GET/POST /api/workspaces/:id/check` 与 `GET /api/workspaces/:id` 的 `diagnostics` 提供；`tests/workspaces-usage.test.ts` 覆盖固定/跟随/缺失迭代、目录迁移、归档恢复与连接撤销。
-- [ ] **M01** 真实客户端验证提供可复制指令，请外部 Agent 调用 get_workspace_context。通过短时、一次性标识关联本次验证，核对实际项目、工作区与迭代。支持等待、取消、超时、重新验证。
-- [ ] **M02** 结果展示调用时间与匹配范围。无关调用、会话自动注入、已过期或重复标识不得触发验证成功。保留旧客户端不带验证标识的普通调用能力。
+- [x] Local checks of directory, binding, shared iteration, automatic configuration, service response, tool list, and context read. Show passed, failed, and unverified separately. Manual connections save only a token digest; when credentials are missing, do not rebuild connections or generate new keys on the user's behalf. Check results are provided through `GET/POST /api/workspaces/:id/check` and `diagnostics` in `GET /api/workspaces/:id`; `tests/workspaces-usage.test.ts` covers fixed/following/missing iterations, directory migration, archive/restore, and connection revocation.
+- [ ] **M01** Real-client verification provides copyable instructions asking the external Agent to call get_workspace_context. Associate this verification with a short-lived one-time identifier and verify the actual project, workspace, and iteration. Support waiting, cancellation, timeout, and re-verification.
+- [ ] **M02** The result shows call time and match scope. Unrelated calls, automatic session injection, expired or duplicate identifiers must not trigger verification success. Preserve ordinary calls from old clients without verification identifiers.
 
-**验收（部分通过）** 本机检查通过、外部未调用时显示「外部客户端未验证」，真实客户端验证未上线且未标记成功。真实客户端结果与模拟测试分开记录。
+**Acceptance (partially passed)** When the local check passes and no external call has occurred, show "External client not verified"; real-client verification is not live and is not marked successful. Real-client results and simulated tests are recorded separately.
 
-### 最小兼容协议方案（待确认，未上线）
+### Minimal compatibility protocol proposal (pending confirmation, not live)
 
-- 本机端点 `POST /api/workspaces/:id/verify` 生成一次性随机标识，返回复制指令；记录预期项目、工作区目录、共享迭代、签发时间与 120 秒有效期。并发验证保留最新待验证项，重新验证使旧标识失效，取消或超时立即使标识失效。
-- `get_workspace_context` 增加可选字符串参数 `verification`（不改现有必填参数，旧客户端不带该参数仍正常调用）。只有经现有连接鉴权、实际工作区与共享迭代匹配且 `callType=tool` 的调用可以消费标识；会话钩子、手工构造的无关调用、错误目录、过期、重复和迟到响应均不得成功。成功结果只保存验证记录（时间、项目、工作区、迭代），不保存资料正文、搜索词或凭据。
-- 记录关闭时仅在内存保留短时待验证标识，不写入调用记录；重启、切库、取消或超时即丢弃。未知来源和未验证项目保持「未验证」。客户端实现、真实调用和协议参数在确认前不得作为默认行为上线。
+- The local endpoint `POST /api/workspaces/:id/verify` generates a one-time random identifier and returns copyable instructions; it records the expected project, workspace directory, shared iteration, issue time, and a 120-second validity period. Concurrent verifications keep only the latest pending verification; re-verification invalidates old identifiers, and cancel or timeout immediately invalidates the identifier.
+- `get_workspace_context` adds an optional string parameter `verification` (without changing existing required parameters; old clients without this parameter still call normally). Only calls authenticated through existing connections, matching the actual workspace and shared iteration, and with `callType=tool` can consume the identifier; session hooks, manually crafted unrelated calls, wrong directories, expired, duplicate, and late responses must not succeed. A successful result saves only the verification record (time, project, workspace, iteration), not resource bodies, search terms, or credentials.
+- When recording is disabled, keep short-lived pending verification identifiers only in memory, not in call records; discard them on restart, directory switch, cancellation, or timeout. Unknown sources and unverified projects remain "unverified". Client implementation, real calls, and protocol parameters must not ship as default behavior before confirmation.
 
-### P2.5 · 暂缓
+### P2.5 · Deferred
 
-- [ ] **M03** 调用趋势图及更多统计维度。先确认核心记录和统计能满足排查需要。
+- [ ] **M03** Call trend charts and more statistical dimensions. First confirm that core records and statistics meet troubleshooting needs.
 
-### 接入与回退边界
+### Connection and rollback boundaries
 
-记录与统计接口仅供本机工作台读取，不增加外部 Agent 查询其他客户端记录的权限。写入失败时仍返回工具的原始结果，界面需说明统计可能不完整。清空和暂停记录分开操作：暂停/关闭只停止新增记录，显式「清空」需用户确认后执行。数据目录迁移会复制当前数据库及调用记录，原目录数据库保持原快照；切换到其他目录后不展示上一目录的记录或沿用未完成的验证。
+The record and statistics endpoints are only for the local workbench to read and do not grant external agents permission to query other clients' records. When writing fails, the tool's original result is still returned; the UI must explain that statistics may be incomplete. Clearing and pausing recording are separate operations: pausing/disabling only stops new records, while explicit "Clear" requires user confirmation. Data directory migration copies the current database and call records; the original directory database keeps its original snapshot; after switching to another directory, records from the previous directory are not shown and incomplete verification is not carried over.
 
-验证时至少覆盖一个目录绑定正确的成功样本，以及错误目录、过期标识、钩子自动读取和无权访问的失败样本。禁用记录或回退 P2 时，原有五个工具、接入配置和普通调用继续可用。
+When verifying, cover at least one successful sample with a correctly bound directory, as well as failure samples for wrong directory, expired identifier, automatic hook read, and unauthorized access. When recording is disabled or P2 is rolled back, the original five tools, connection configuration, and ordinary calls remain available.
 
-### 已确认决定与剩余待拍板项
+### Confirmed decisions and remaining items to decide
 
-已确认（2026-12-25）：
+Confirmed (2026-12-25):
 
-- **推进顺序**。按 P2.1 至 P2.4 顺序推进，优先让调用记录可查；P2.3 统计与 P2.4 接入验证在记录可查后依次接入。
-- **隐私与保留期**。默认开启本机调用记录，留存期可配置、默认 30 天。关闭/暂停记录只停止新增，不自动清空历史；「清空已有记录」作为独立操作并要求用户二次确认。严格遵守 P2.1 字段边界，不保存密钥、授权头、搜索原文、正文或原始错误。
-- **统计口径与来源展示**。按原文执行：默认统计普通工具调用，会话注入单列，验证、握手、工具列举和鉴权拒绝不计入，取消单列；缺少可靠证据时来源显示「未知」，不按代理名称推断客户端，不把无法确认的调用当作 Agent 主动查阅。
-- **暂缓项**。P2.5 调用趋势图继续暂缓，待 P2.3 核心统计证明满足排查需要后再评估。
+- **Rollout order.** Proceed in order from P2.1 to P2.4, prioritizing making call records queryable; P2.3 statistics and P2.4 connection verification are added in turn after records are queryable.
+- **Privacy and retention.** Enable local call recording by default; the retention period is configurable, default 30 days. Disabling/pausing recording only stops new records and does not automatically clear history; "Clear existing records" is a separate operation requiring secondary user confirmation. Strictly follow the P2.1 field boundaries and do not store keys, authorization headers, original search terms, bodies, or raw errors.
+- **Statistics criteria and source display.** Follow the original text: count ordinary tool calls by default, session injection listed separately, verification/handshake/tool listing/authentication rejection not counted, cancellation listed separately; when reliable evidence is missing, show "Unknown" for source, do not infer the client from the proxy name, and do not treat unconfirmable calls as active agent consultation.
+- **Deferred items.** P2.5 call trend charts remain deferred until P2.3 core statistics prove they meet troubleshooting needs.
 
-实施前仍需确认的小项（不影响 P2.1 记录入库先行）：
+Small items that still need confirmation before implementation (do not affect P2.1 record persistence first):
 
-1. **接入验证载体**。是否给 `get_workspace_context` 增加可选的一次性验证参数（不改动现有工具的必填参数），以及记录关闭时是否允许仅驻内存的短时验证。
+1. **Connection verification carrier.** Whether to add an optional one-time verification parameter to `get_workspace_context` (without changing required parameters of existing tools), and whether to allow memory-only short-lived verification when recording is disabled.
 
-## 交付检查
+## Delivery checks
 
-- [x] 同步中英文界面、帮助和相关接口文档。运行 pnpm build、node --test tests/i18n.test.ts tests/browser/language.spec.ts 及对应模块测试。
-- [x] 使用隔离服务与测试数据，验证桌面和窄屏的加载、成功、失败、空状态、筛选和取消。对外服务覆盖[工作区集成测试](../../../tests/workspaces.test.ts)、[调用记录测试](../../../tests/workspaces-usage.test.ts)和[页面测试](../../../tests/browser/workspace-usage.spec.ts)，分别记录自动与手动接入结果。
+- [x] Synchronize Chinese and English UI, help, and relevant API documentation. Run pnpm build, node --test tests/i18n.test.ts tests/browser/language.spec.ts, and corresponding module tests.
+- [x] Use isolated services and test data to verify desktop and narrow-screen loading, success, failure, empty states, filtering, and cancellation. External service coverage includes [workspace integration tests](../../../tests/workspaces.test.ts), [call record tests](../../../tests/workspaces-usage.test.ts), and [page tests](../../../tests/browser/workspace-usage.spec.ts), recording automatic and manual connection results separately.
 
-## 旧项目配置与验证
+## Legacy project configuration and verification
 
-保留旧项目绑定或使用手动配置作为兼容方式。先用无旧配置的 worktree 验证用户级连接，确认指向正确迭代。再从 OctoDay 根目录执行 `node server/workspace/clean-mcp.ts "工作区绝对路径"` 预览，确认后追加 `--apply`。仅清理未跟踪且与当前安装生成内容匹配的条目，完整生成的独占文件可删除。已跟踪、旧路径或自定义条目需手动核对，勿整体还原含本地修改的文件。各 worktree 分别处理。
+Retain legacy project binding or manual configuration as a compatibility method. First verify user-level connections in a worktree without legacy configuration, confirming it points to the correct iteration. Then run `node server/workspace/clean-mcp.ts "<absolute-workspace-path>"` from the OctoDay root to preview, and append `--apply` after confirmation. Clean only untracked entries matching the content generated by the current installation; fully generated standalone files can be deleted. Tracked, old-path, or custom entries need manual checking; do not restore entire files containing local modifications. Process each worktree separately.
 
-[工作区测试](../../../tests/workspaces.test.ts) 覆盖用户级接入、分支切换、清理和权限；[界面测试](../../../tests/browser/projects.spec.ts) 覆盖安装与启停。客户端真实 GUI、多根窗口与远程工作区仍需单独验证。
+[Workspace tests](../../../tests/workspaces.test.ts) cover user-level connection, branch switching, cleanup, and permissions; [UI tests](../../../tests/browser/projects.spec.ts) cover installation and enabling/disabling. Real client GUIs, multi-root windows, and remote workspaces still require separate verification.
 
-### K17 兼容性分析与隔离验证准备（2026-12-30）
+### K17 compatibility analysis and isolated verification preparation (2026-12-30)
 
-- 现有 `get_workspace_context` 的 `workspace` 参数保持可选；拟新增的一次性 `verification` 也保持可选，省略时行为不变，旧客户端与现有工具参数完全兼容。
-- 隔离验证准备覆盖：只消费一次、过期/取消/重复标识、错误目录、迭代不符、会话钩子调用不触发成功、记录关闭时仅内存状态、重启/切库清理；当前未上线该参数，也不修改真实客户端配置。
-- 在协议确认前，本机检查结果与外部调用记录分开显示，任何配置存在或历史普通调用都不会被标记为“外部客户端已验证”。
+- The existing `get_workspace_context` parameter `workspace` remains optional; the proposed one-time `verification` is also optional, and omitting it leaves behavior unchanged; fully compatible with old clients and existing tool parameters.
+- Isolated verification preparation covers: consume only once, expired/cancelled/duplicate identifiers, wrong directory, iteration mismatch, session hook calls not triggering success, memory-only state when recording is disabled, restart/directory-switch cleanup; currently this parameter is not live and real client configuration is not modified.
+- Before protocol confirmation, local check results and external call records are displayed separately; any configuration's existence or historical ordinary calls will not be marked as "external client verified".
 
 <a id="dispatch"></a>
 
-## 分批交接 · 条件满足后派发
+## Batched handoff · Dispatch after conditions are met
 
-**M01、M02 共用 K17 一次性验证决策。** 当前保持待确认。负责人确认可选参数和关闭调用记录时的内存验证策略后，才安排以下工作。若不批准则保留本机检查、真实调用与未验证的现有区分。
+**M01 and M02 share the K17 one-time verification decision.** It currently remains pending confirmation. Only after the owner confirms the optional parameter and the memory-verification policy when call recording is disabled will the following work be scheduled. If not approved, retain the existing distinction between local checks, real calls, and unverified status.
 
-1. M01 先在 [工作区工具](../../../server/workspace/mcp.ts)和[诊断入口](../../../server/workspace/diagnostics.ts)按上节协议验证兼容性。限定项目、目录和迭代，校验一次性消费、取消、超时、重新发起与目录切换。普通调用保持原样。
-2. M02 在 M01 服务端验证通过后接入界面。检查实际调用时间、匹配范围和失败恢复。旧客户端、无关调用、自动注入、重放与迟到响应均不能产生成功状态。没有真实客户端时只记录隔离结果。
-3. 运行 `node --test tests/workspaces.test.ts tests/workspaces-usage.test.ts tests/browser/workspace-usage.spec.ts`，同步中英文帮助。撤回时取消未完成验证并恢复原协议入口，不改用户配置。
+1. M01 first verifies compatibility in the [workspace tools](../../../server/workspace/mcp.ts) and [diagnostics entry](../../../server/workspace/diagnostics.ts) according to the protocol above. Restrict project, directory, and iteration; validate one-time consumption, cancellation, timeout, re-initiation, and directory switching. Ordinary calls remain unchanged.
+2. M02 connects the UI after M01 server-side verification passes. Check actual call time, match scope, and failure recovery. Old clients, unrelated calls, automatic injection, replay, and late responses must not produce a successful status. Without a real client, record only isolated results.
+3. Run `node --test tests/workspaces.test.ts tests/workspaces-usage.test.ts tests/browser/workspace-usage.spec.ts` and synchronize Chinese and English help. On rollback, cancel incomplete verification and restore the original protocol entry without changing user configuration.
 
-**M03 继续暂缓。** 只有现有调用记录和筛选无法回答具体排障问题时，先记录问题、现有数据缺口与预期决策，再评估聚合展示。不得为趋势图新增正文采集或延长默认留存。
+**M03 remains deferred.** Only when existing call records and filters cannot answer a specific troubleshooting question, first record the question, current data gaps, and expected decision, then evaluate aggregate display. Do not add body collection or extend default retention for trend charts.
 
-返回[批次安排与交付规则](../../system-optimization/README.md#dispatch)。
+Return to [batch scheduling and delivery rules](../../system-optimization/README.md#dispatch).

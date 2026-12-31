@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { browserHarness } from '../support.ts'
 
-test('管理会话一次配对，刷新和同一浏览器的新标签保持登录，旧码失效', async t => {
+test('pairing a management session once keeps sign-in across reloads and new tabs in the same browser, and invalidates the old code', async t => {
   const { browser, app } = await browserHarness(t)
   for (const [locale, width, name] of [['zh-CN', 360, '连接工作台'], ['en-US', 1280, 'Connect']] as const) {
     const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] }, locale, viewport: { width, height: 760 } })
@@ -41,19 +41,19 @@ test('管理会话一次配对，刷新和同一浏览器的新标签保持登�
   }
 })
 
-test('管理空闲后原位确认，保留草稿与选区，续接同一次执行', { timeout: 40_000 }, async t => {
+test('after management idles, in-place confirmation preserves draft and selection and resumes the same run', { timeout: 40_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, { preload: new URL('../fixtures/idle-clock.ts', import.meta.url) })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '恢复', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Recovery', directory: h.project })
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   await writeFile(join(h.project, 'hold-resource.flag'), '')
-  const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, goal: '执行中恢复' })
+  const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, goal: 'Recover during run' })
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 390, height: 800 } })
   page.setDefaultTimeout(8000)
   const requests: string[] = []
   page.on('request', request => requests.push(request.url()))
   await page.goto(app.baseUrl + '/#/runs/' + run.id)
   const field = page.getByRole('textbox', { name: '引导当前执行' })
-  await field.fill('保留这段尚未提交的指令')
+  await field.fill('Keep this unsubmitted instruction')
   const original = await field.elementHandle()
   await field.evaluate((el: HTMLInputElement) => el.setSelectionRange(2, 5))
   const initial = requests.length
@@ -69,7 +69,7 @@ test('管理空闲后原位确认，保留草稿与选区，续接同一次执�
   assert.equal(await page.locator('dialog input[type=password]').count(), 0)
   await button.click()
   await button.waitFor({ state: 'hidden' })
-  assert.equal(await field.inputValue(), '保留这段尚未提交的指令')
+  assert.equal(await field.inputValue(), 'Keep this unsubmitted instruction')
   assert.ok(await original!.evaluate(el => el.isConnected && document.activeElement === el))
   assert.deepEqual(await field.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]), [2, 5])
   const resumed = requests.slice(initial)
@@ -83,7 +83,7 @@ test('管理空闲后原位确认，保留草稿与选区，续接同一次执�
   assert.equal(state.status, 'succeeded')
 })
 
-test('凭证丢失在原页补码，保存只执行一次，其他标签页同步恢复', { timeout: 35_000 }, async t => {
+test('credentials lost in place are re-paired on the same page, saves run once, and other tabs recover together', { timeout: 35_000 }, async t => {
   const { app, browser } = await browserHarness(t)
   const ctx = await browser.newContext({ locale: 'zh-CN' })
   const page = await ctx.newPage()

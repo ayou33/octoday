@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fencedCodeFromNode, unbalancedBraces } from '../src/run/markdown-code.ts'
 
-test('补回 CommonMark 把开头花括号吃进 info string 的代码块', () => {
+test('Restore code blocks where CommonMark consumes a leading brace into the info string', () => {
   const restored = fencedCodeFromNode({
     type: 'element',
     tagName: 'code',
@@ -17,7 +17,7 @@ test('补回 CommonMark 把开头花括号吃进 info string 的代码块', () =
   assert.match(restored!.text, /\}\s*\}\s*$/)
 })
 
-test('保留常规语言代码块全文，含末尾花括号', () => {
+test('Keep full fenced language code blocks, including trailing braces', () => {
   const body = '{\n  "mcpServers": {\n    "figma": { "url": "x" }\n  }\n}\n'
   const fenced = fencedCodeFromNode({
     type: 'element',
@@ -30,7 +30,7 @@ test('保留常规语言代码块全文，含末尾花括号', () => {
   assert.equal(fenced?.incomplete, false)
 })
 
-test('拼接多个文本子节点，避免下载/复制截断', () => {
+test('Concatenate multiple text children to avoid truncation on download/copy', () => {
   const fenced = fencedCodeFromNode({
     type: 'element',
     tagName: 'code',
@@ -43,7 +43,7 @@ test('拼接多个文本子节点，避免下载/复制截断', () => {
   assert.equal(fenced?.text, '{\n  "a": 1\n}\n')
 })
 
-test('识别 Cursor 行号引用并标记未闭合 MCP 配置', () => {
+test('Recognize Cursor line references and flag unclosed MCP config', () => {
   const path = String.raw`C:\Users\ayooo\.cursor\plugins\cache\cursor-public\figma\hash\mcp.json`
   const truncated = '{\n  "mcpServers": {\n    "figma": {\n      "type": "http",\n      "url": "https://mcp.figma.com/mcp",\n'
   assert.equal(unbalancedBraces(truncated), true)

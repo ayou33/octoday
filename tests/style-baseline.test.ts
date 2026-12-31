@@ -16,7 +16,7 @@ import { guestJs } from '../server/collaboration/guest-client.ts'
 
 const root = resolve(import.meta.dirname, '..')
 
-test('样式债务不超过已冻结基线', () => {
+test('style debt does not exceed the frozen baseline', () => {
   const baselinePath = resolve(root, 'scripts/style-debt-baseline.json')
   assert.equal(existsSync(baselinePath), true)
   const baseline = JSON.parse(readFileSync(baselinePath, 'utf8')) as StyleDebtBaseline
@@ -24,9 +24,9 @@ test('样式债务不超过已冻结基线', () => {
   assert.deepEqual(compareStyleDebt(report, baseline), [])
 })
 
-test('样式基线与人工回归矩阵可查阅', () => {
+test('style baseline and manual regression matrix are available', () => {
   const doc = readFileSync(resolve(root, 'docs/style-baseline.md'), 'utf8')
-  for (const heading of ['## 最小标准基线', '## 样式债务检查', '## 固定人工回归矩阵']) {
+  for (const heading of ['## Minimum standard baseline', '## Style debt checks', '## Fixed manual regression matrix']) {
     assert.ok(doc.includes(heading), heading)
   }
   assert.match(doc, /pnpm style:check/)
@@ -34,7 +34,7 @@ test('样式基线与人工回归矩阵可查阅', () => {
   assert.match(doc, /#\/runs\/:id/)
 })
 
-test('字重、非几何行高与混合圆角硬门禁', () => {
+test('font weight, non-geometric line height, and mixed radius hard gates', () => {
   const report = collectStyleDebt(root)
   assert.deepEqual(report.hard, { nonStandardFontWeights: [], nonStandardLineHeights: [] })
   const baseline = JSON.parse(readFileSync(resolve(root, 'scripts/style-debt-baseline.json'), 'utf8')) as StyleDebtBaseline
@@ -73,7 +73,7 @@ test('字重、非几何行高与混合圆角硬门禁', () => {
   assert.equal(isStandardZIndex('-2'), false)
 })
 
-test('非 Token 字号与圆角仅限已登记例外清单', () => {
+test('non-token font sizes and radii are limited to the registered exceptions', () => {
   const report = collectStyleDebt(root)
   const signature = (item: { file: string; property: string; value: string }) => `${item.file} | ${item.property} | ${item.value}`
   const allowedFonts = [
@@ -86,7 +86,7 @@ test('非 Token 字号与圆角仅限已登记例外清单', () => {
     'src/styles/views.css | font-size | 19px',
     'src/styles/views.css | font-size | 22px',
   ].sort()
-  // run.css 的 16px 有两处（.markdown h2 与 520px 输入框防缩放），补充选择器区分见 docs/style-baseline.md。
+  // run.css has two 16px uses (.markdown h2 and the 520px input zoom guard); see docs/style-baseline.md for the distinguishing selectors.
   assert.deepEqual(report.details.nonStandardFontSizes.map(signature).sort(), allowedFonts)
   assert.deepEqual(report.details.nonStandardRadii.map(signature).sort(), [
     'src/styles/plans.css | border-radius | 1px',
@@ -100,22 +100,22 @@ test('非 Token 字号与圆角仅限已登记例外清单', () => {
   ].sort())
 })
 
-test('meta theme-color 与 tokens.css 的 --canvas 保持一致', () => {
+test('meta theme-color matches --canvas in tokens.css', () => {
   const tokens = readFileSync(resolve(root, 'src/styles/tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   const rootCanvas = tokens.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1].match(/--canvas:\s*(#[0-9a-f]{6})/i)?.[1]?.toLowerCase()
   const darkCanvas = tokens.match(/\[data-theme="dark"\]\s*\{([\s\S]*?)\n\}/)?.[1].match(/--canvas:\s*(#[0-9a-f]{6})/i)?.[1]?.toLowerCase()
-  assert.ok(rootCanvas && darkCanvas, 'tokens.css 须定义浅色与深色 --canvas')
+  assert.ok(rootCanvas && darkCanvas, 'tokens.css must define both light and dark --canvas')
 
   for (const relative of ['src/preferences/theme.ts', 'public/theme-init.js']) {
     const source = readFileSync(resolve(root, relative), 'utf8')
     const match = source.match(/'?dark'?\s*\?\s*'(#[0-9a-f]{6})'\s*:\s*'(#[0-9a-f]{6})'/i)
-    assert.ok(match, `${relative} 缺少 dark ? 深色 : 浅色 的 meta 颜色表达式`)
-    assert.equal(match[1].toLowerCase(), darkCanvas, `${relative} 深色 meta 色须等于 --canvas`)
-    assert.equal(match[2].toLowerCase(), rootCanvas, `${relative} 浅色 meta 色须等于 --canvas`)
+    assert.ok(match, `${relative} is missing the dark/light meta color expression`)
+    assert.equal(match[1].toLowerCase(), darkCanvas, `${relative} dark meta color must equal --canvas`)
+    assert.equal(match[2].toLowerCase(), rootCanvas, `${relative} light meta color must equal --canvas`)
   }
 })
 
-test('按钮字重统一与 Todo 刷新/主按钮样式不被覆盖', () => {
+test('button weight is unified and Todo refresh/primary button styles are not overridden', () => {
   const layout = readFileSync(resolve(root, 'src/styles/layout.css'), 'utf8')
   assert.match(layout, /\.history-switch \.button, \.mcp-switch \.button \{\s*font-size: var\(--text-sm\);\s*font-weight: var\(--weight-control\);\s*\}/)
   const todos = readFileSync(resolve(root, 'src/todos-page/todos.css'), 'utf8')
@@ -124,17 +124,17 @@ test('按钮字重统一与 Todo 刷新/主按钮样式不被覆盖', () => {
   assert.match(todos, /\.todos-button\.primary \{[^}]*linear-gradient\(180deg, var\(--primary-1\), var\(--primary-2\)\)/)
 })
 
-test('全站复选框统一为 input 自绘样式，无 check-soft 变体残留', () => {
+test('all checkboxes use the shared custom input style with no remaining check-soft variant', () => {
   const layout = readFileSync(resolve(root, 'src/styles/layout.css'), 'utf8')
-  assert.ok(!layout.includes('.check-soft'), 'layout.css 不应保留 .check-soft')
+  assert.ok(!layout.includes('.check-soft'), 'layout.css must not retain .check-soft')
   assert.match(layout, /input\[type=checkbox\] \{[^}]*appearance: none;[^}]*border-radius: var\(--radius-check\);/)
   assert.match(layout, /input\[type=checkbox\]:checked \{[^}]*background-image: var\(--checkbox-check\);/)
   assert.match(layout, /@media \(forced-colors: active\) \{\s*input\[type=checkbox\] \{ appearance: auto; background-image: none; \}/)
   const ui = readFileSync(resolve(root, 'src/components/ui.tsx'), 'utf8')
-  assert.ok(!ui.includes('check-soft'), 'Check 组件不应再渲染 check-soft SVG 变体')
+  assert.ok(!ui.includes('check-soft'), 'the Check component must not render the check-soft SVG variant')
 })
 
-test('Lucide 图标尺寸收敛到统一档位且线宽一致', () => {
+test('Lucide icon sizes stay on the shared scale and stroke width is consistent', () => {
   const allowed = new Set(['12', '14', '15', '17', '20'])
   const files: string[] = []
   const walk = (dir: string) => {
@@ -148,15 +148,15 @@ test('Lucide 图标尺寸收敛到统一档位且线宽一致', () => {
   for (const file of files) {
     const content = readFileSync(file, 'utf8')
     for (const match of content.matchAll(/<([A-Z][A-Za-z0-9]*)\b[^<>]*?\bsize=\{(\d+)\}/g)) {
-      assert.ok(allowed.has(match[2]), `${file}: 图标 ${match[1]} size={${match[2]}} 不在 12/14/15/17/20 档位`)
+      assert.ok(allowed.has(match[2]), `${file}: icon ${match[1]} size={${match[2]}} is not one of 12/14/15/17/20`)
     }
     for (const match of content.matchAll(/<([A-Z][A-Za-z0-9]*)\b[^<>]*?\bstrokeWidth=/g)) {
-      assert.fail(`${file}: 图标组件 ${match[1]} 不应单独覆盖 strokeWidth，统一默认线宽`)
+      assert.fail(`${file}: icon component ${match[1]} must not override strokeWidth; use the shared default`)
     }
   }
 })
 
-test('近似断点不回潮且纯 hover 规则受 hover 媒体或焦点配对约束', () => {
+test('retired breakpoints do not return and hover-only rules are guarded by hover media or focus pairing', () => {
   const retired = new Set(['980', '900', '700', '600', '520', '420'])
   const cssFiles: string[] = []
   const walk = (dir: string) => {
@@ -170,7 +170,7 @@ test('近似断点不回潮且纯 hover 规则受 hover 媒体或焦点配对约
   for (const file of cssFiles) {
     const content = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     for (const match of content.matchAll(/@media[^{]*\bmax-width\s*:\s*(\d+)px/g)) {
-      assert.ok(!retired.has(match[1]), `${file}: 断点 ${match[1]}px 已合并，不应回潮`)
+      assert.ok(!retired.has(match[1]), `${file}: breakpoint ${match[1]}px was merged and must not return`)
     }
     for (const match of content.matchAll(/@media\s*\(hover:/g)) {
       // ensure hover blocks exist but do not contain forced-colors / print overrides stripped below
@@ -200,7 +200,7 @@ test('近似断点不回潮且纯 hover 规则受 hover 媒体或焦点配对约
       const selectors = splitTop(m[1])
       for (const s of selectors) {
         if (!s.includes(':hover')) continue
-        assert.ok(s.includes(':focus') || s.includes('.quiet-actions'), `${file}: 未包裹于 hover 媒体且无 focus/quiet 配对的 hover：${s.trim()}`)
+        assert.ok(s.includes(':focus') || s.includes('.quiet-actions'), `${file}: hover selector is outside a hover media query and lacks focus/quiet pairing: ${s.trim()}`)
       }
     }
   }
@@ -211,7 +211,7 @@ test('近似断点不回潮且纯 hover 规则受 hover 媒体或焦点配对约
   assert.ok(todosCss.includes('@media (hover: none)') && todosCss.includes('.todos-item-actions { opacity: 1; }'))
 })
 
-test('三端确认框初始焦点、aria 关联与模态滚动锁一致', () => {
+test('initial focus, aria wiring, and modal scroll lock are consistent across all three confirmation dialogs', () => {
   const ui = readFileSync(resolve(root, 'src/components/ui.tsx'), 'utf8')
   assert.match(ui, /initialFocusRef=\{cancelRef\}/)
   assert.match(ui, /describedBy=\{description \? descriptionId : undefined\}/)
@@ -221,14 +221,14 @@ test('三端确认框初始焦点、aria 关联与模态滚动锁一致', () => 
   assert.ok(todosCss.includes('html:has(dialog:modal) { overflow: hidden;'))
   assert.ok(guestCss.includes('html:has(dialog:modal) { overflow: hidden;'))
   assert.ok(guestJs.includes("'aria-labelledby','guest-confirm-title-'") && guestJs.includes("'aria-describedby','guest-confirm-desc-'"))
-  assert.ok(!guestJs.includes("setAttribute('aria-label',t.confirmAction)"), '访客确认框不应保留与 h2 重复的 aria-label')
+  assert.ok(!guestJs.includes("setAttribute('aria-label',t.confirmAction)"), 'the guest confirmation dialog must not keep an aria-label that duplicates the h2')
 })
 
-test('访客页复用主 Token 色板且无原生弹窗', () => {
+test('the guest page reuses the main token palette and has no native dialogs', () => {
   for (const alias of ['--bg: var(--canvas);', '--brand: var(--brand-ink);', '--brand-soft: var(--brand-tint);', '--scrim: var(--overlay);']) {
     assert.ok(guestCss.includes(alias), alias)
   }
-  assert.ok(guestCss.includes('--surface: #ffffff;'), '访客浅色表面色直接来自 tokens.css')
+  assert.ok(guestCss.includes('--surface: #ffffff;'), 'the guest light surface color comes directly from tokens.css')
   assert.doesNotMatch(guestJs, /\b(?:window\.)?(?:alert|confirm)\s*\(/)
   assert.doesNotMatch(guestJs, /\.(?:onCancel|onClose)\b/)
 })

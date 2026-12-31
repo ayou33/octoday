@@ -7,7 +7,7 @@ import { readOnlyOutputs } from '../server/run/continuation-context.ts'
 import { Store } from '../server/storage/index.ts'
 import { Workflow } from '../server/run/workflow.ts'
 
-test('交接旧的只读流水线原稿，保留完整长稿并显式切换写入模式', async t => {
+test('Hand off legacy read-only pipeline drafts, keep the full long draft, and explicitly switch to write mode', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://127.0.0.1:4317')
   t.after(async () => { await workflow.close(); store.close() })

@@ -7,6 +7,7 @@ import { taskQuality } from '../server/run/quality.ts'
 import { knowledgeMaintenancePage } from '../server/knowledge-maintenance.ts'
 import { listProjectExperiences, matchingExperiences, saveKnowledgeSuggestion, updateExperience } from '../server/project-experiences.ts'
 
+// Chinese labels, keywords, and rules stay Chinese to exercise CJK trigger matching and task-type detection.
 const scenarios = [
   { key: 'development', label: '开发', type: 'development', keyword: '开发功能', rule: '开发功能前先核对接口变更说明' },
   { key: 'bugfix', label: '缺陷修复', type: 'bugfix', keyword: '修复缺陷', rule: '修复缺陷前先补充可复现步骤' },
@@ -18,9 +19,9 @@ const scenarios = [
 function makeStore(t: test.TestContext, name: string) {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const project = store.saveConfig('projects', { name, directory: process.cwd(), description: '合成效果基准', testCommand: null })
-  const iteration = store.saveIteration({ projectId: project.id, name: '本期', description: '' })
-  const otherIteration = store.saveIteration({ projectId: project.id, name: '其他期', description: '' })
+  const project = store.saveConfig('projects', { name, directory: process.cwd(), description: 'Synthetic impact benchmark', testCommand: null })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'Current iteration', description: '' })
+  const otherIteration = store.saveIteration({ projectId: project.id, name: 'Other iteration', description: '' })
   return { store, project, iteration, otherIteration }
 }
 
@@ -45,9 +46,9 @@ function makeRun(id: string, project: Project, iteration: Iteration, scenario: t
   } as Run
 }
 
-test('K24 五类任务合成效果基准：复用前后重复补充、仅目标任务、范围准确、维护收益、准备成本与维护页性能', t => {
-  const baseline = makeStore(t, '复用前基准项目')
-  const improved = makeStore(t, '复用后优化项目')
+test('K24 synthetic impact benchmark for five task types: repeated supplements before and after reuse, goal-only tasks, scope accuracy, maintenance benefit, preparation cost, and maintenance page performance', t => {
+  const baseline = makeStore(t, 'Baseline project before reuse')
+  const improved = makeStore(t, 'Improved project after reuse')
   const baselineCreatedAt = new Date(Date.now() + 5000).toISOString()
   const improvedCreatedAt = new Date(Date.now() + 6000).toISOString()
   const baselineRules: Record<string, string> = {}

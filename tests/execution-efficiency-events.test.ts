@@ -12,7 +12,7 @@ function replay(events: RunEvent[], source: EventScope['source'] = 'acp') {
   return [...events.flatMap(e => reader.read(e)), ...reader.finish()]
 }
 
-test('三种事件来源只统计已配对工具，不输出标题、标识、正文或错误详情', () => {
+test('Three event sources count only paired tools and emit no titles, IDs, bodies, or error details', () => {
   for (const [source, events, operation, result] of [
     ['acp', acp, 'read', 'completed'], ['api', api, 'read', 'failed'], ['codex', codex, 'execute', 'completed'],
   ] as const) {
@@ -25,7 +25,7 @@ test('三种事件来源只统计已配对工具，不输出标题、标识、�
   }
 })
 
-test('重复投递、回放、重复结束不增加次数，序号可跳跃', () => {
+test('Duplicate delivery, replay, and duplicate end do not increase counts; sequence numbers may skip', () => {
   const reader = createEventReader(scope, e => e.seq)
   assert.equal(reader.read(acp[0], 'replay')[0].kind, 'ignored')
   const facts = [...acp, ...acp, { ...acp[3], seq: 9 }].flatMap(e => reader.read(e))
@@ -34,7 +34,7 @@ test('重复投递、回放、重复结束不增加次数，序号可跳跃', ()
   assert.deepEqual(reader.finish(), [])
 })
 
-test('缺失、乱序、未知状态及敏感事件不能推断为完成', () => {
+test('Missing, out-of-order, unknown-state, and sensitive events cannot be inferred as completion', () => {
   const malformed = event(6, 'tool_call_update', { toolCallId: 'a', status: 'unknown' })
   for (const [events, reason] of [
     [[acp[0]], 'missing-end'], [[acp[3]], 'missing-start'], [[acp[0], malformed], 'unknown-status'],
@@ -54,7 +54,7 @@ test('缺失、乱序、未知状态及敏感事件不能推断为完成', () =>
   assert.equal(createEventReader({ ...scope, unitId: '' }).read(acp[0])[0].kind, 'gap')
 })
 
-test('不同阶段、尝试、回合和已送达补充消息隔离调用标识', () => {
+test('Stages, attempts, turns, and delivered follow-up messages isolate call identities', () => {
   for (const change of [{ stageIndex: 1 }, { attempt: 2 }]) {
     const facts = replay([acp[0], { ...acp[3], ...change }])
     assert.deepEqual(facts.map(f => f.kind === 'gap' && f.reason), ['missing-end', 'missing-start'])
@@ -67,7 +67,7 @@ test('不同阶段、尝试、回合和已送达补充消息隔离调用标识',
   }
 })
 
-test('区分排队、执行、等待、补充消息待发和终态', () => {
+test('Distinguish queued, running, waiting, pending follow-up delivery, and terminal states', () => {
   const statuses = ['queued', 'running', 'waiting_input', 'waiting_approval', 'waiting_stage', 'running', 'stopped']
   const facts = replay(statuses.map((status, i) => event(i + 1, 'state',
     { status, queuedFollowups: i === 1 ? [{ text: 'private' }] : i === 5 ? undefined : [] }, 'state')))
@@ -82,7 +82,7 @@ function exampleRun(): Run {
     accounts: [], status: 'running', stageIndex: 0, attempts: [], pending: [], createdAt: date, updatedAt: date, started: true }
 }
 
-test('外层事务回滚时不能将直接 append 的未提交订阅当成持久化证据', t => {
+test('When an outer transaction rolls back, uncommitted subscriptions appended directly are not treated as persisted evidence', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const run = exampleRun()
@@ -99,7 +99,7 @@ test('外层事务回滚时不能将直接 append 的未提交订阅当成持久
   assert.deepEqual(store.history(run.id, before), [])
 })
 
-test('内存库按任务订阅与批量落库、终态压缩、分页回放一致', t => {
+test('In-memory store matches task subscriptions and batched persistence, terminal compaction, and paged replay', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const run = exampleRun()

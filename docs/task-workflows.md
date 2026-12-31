@@ -1,56 +1,56 @@
-中文 | [English](task-workflows.en.md)
+[简体中文](task-workflows.zh-CN.md) | English
 
-# 任务与上下文
+# Tasks & Context
 
-首个任务的操作步骤见[快速上手](../README.md)。计划排期、归档恢复等界面操作见工作台左侧的「帮助」。
+For steps to run your first task, see [Quick Start](../README.md#quick-start). For UI workflows such as scheduling, archiving, and restoration, see **Help** in the left sidebar of the workbench.
 
-## 从项目资料到任务提示词
+## From Project Context to Task Prompts
 
-项目保存长期背景、通用要素和测试命令。迭代保存当期说明和要素，从迭代页新建任务时会同时使用两层资料。要素支持文本、URL、本地文件和文件夹，项目内路径按相对路径保存，项目外资料按本机绝对路径保存。可为要素填写解析说明。
+Projects store long-term background, shared resources, and test commands. Iterations store current-scope notes and resources; creating a task from an iteration page includes both layers of context. Resources support text, URLs, local files, and folders—paths inside the project are stored as relative paths, while external resources use local absolute paths. You can also add parsing notes for each resource.
 
-在项目页和迭代页可分别维护一份「Agent 指引」，可直接填写 Markdown，也可选择项目内的 Markdown 或文本文件。文件引用保存相对路径，本机 Agent 在当前任务工作区读取文件，MCP 返回可共享文件的路径。默认「指引 + 同级要素」会沿用现有选材规则。「优先使用指引」将该级其他要素设为按需读取，任务和流水线阶段可以明确追加原始要素。两级独立生效，项目背景、迭代说明和测试命令随任务保留。任务上下文可预览指引以及各阶段的资料范围。
+Projects and iterations can each maintain an Agent Guide as Markdown text or as a file reference to a Markdown or text file inside the project. A file reference stores a workspace-relative path. Local Agents read the file in the task workspace, and MCP returns the path of shareable files. By default, **Guide + resources** uses the existing resource selection rules. **Guide first** makes other resources at that level available on demand; tasks and pipeline stages can explicitly add originals. The two levels work independently, and project background, iteration notes, and test commands remain with the task. Task Context can preview the guide and the resource scope of each stage.
 
-指引可设为仅由 OctoDay 的本机执行器使用。优先指引在共享工作区受同级敏感要素限制约束，受限时使用该渠道可访问的普通要素。
+A guide can be restricted to OctoDay's local executors only. Guide first is constrained by same-level sensitive resource restrictions in shared workspaces; when restricted, it uses the ordinary resources accessible through that channel.
 
-新建任务时，任务类型可留空，由 Agent 根据目标判断。点击「保存」后可在「任务上下文」按阶段预览和编辑提示词。待开始任务会显示资料差异，启动时采用最新项目、迭代和要素，并保留初次保存的上下文和手动编辑的提示词。开始后，可在同一页面查看实际发送的内容。
+When creating a task, the task type can be left blank so the Agent infers it from the goal. Clicking **Save** lets you preview and edit per-stage prompts in **Task Context**. Pending tasks display context differences and, when started, use the latest project, iteration, and resources while preserving the initially saved context and manually edited prompts. Once started, you can inspect the exact content sent on the same page.
 
-新会话的提示词先给简短目标，再放项目背景和要素、迭代说明和要素、供按需读取的资料索引。结合阶段实际情况补充交接摘要、任务参考、上阶段结果、资料读取异常和测试日志，最后给出完整目标、任务类型、执行要求与验收条件。本机 Agent 可通过本机 HTTP 接口读取索引条目。`content`、`prompt`、`accountUsage` 分别表示资料正文、解析说明和资源账户说明。开启正文读取并绑定账户的在线要素仅在请求后返回这些字段，预检和初始提示词不预取正文。已进入历史的内容不会被追溯删除。[提示词组装](../server/run/prompt.ts)
+Prompts for new sessions start with a brief goal, followed by project background and resources, iteration notes and resources, and an index of resources available for on-demand reading. Depending on the stage, OctoDay also includes handoff summaries, task references, previous stage outputs, resource fetch warnings, and test logs, concluding with the full goal, task type, execution requirements, and acceptance criteria. Local Agents can fetch indexed entries via the local HTTP API. `content`, `prompt`, and `accountUsage` represent resource body content, parsing notes, and resource account instructions respectively. For online resources with content reading enabled and an account bound, these fields are returned only after a request; preflight and initial prompts do not pre-fetch the body. Content that has entered history is not retroactively deleted. [Prompt Assembly](../server/run/prompt.ts)
 
-## 流水线、授权和重试
+## Pipelines, Approvals, and Retries
 
-「流水线模板」按顺序组合 Agent 阶段和测试命令阶段，整条流水线共用任务工作目录。Agent 阶段可指定本机执行器、运行模式、阶段提示词和要素，也可勾选按需委派子 Agent。委派由支持此能力的本机引擎在阶段内完成。测试阶段按命令退出码判定结果，命令留空时使用项目的测试命令，也可让 Agent 以只读模式解读日志。
+**Pipeline Templates** chain Agent stages and test-command stages in sequence, sharing the task working directory across the entire pipeline. Each Agent stage can specify its local executor, run mode, stage prompt, and resources. It can also enable on-demand delegation to subagents, performed within the stage by a local engine that supports this capability. Test stages evaluate results by command exit code, fall back to the project's test command when left blank, and can also have an Agent interpret logs in read-only mode.
 
-| 内置模板 | 阶段 |
+| Built-in Template | Stages |
 | --- | --- |
-| 前端交付 | 交付范围与验收（只读）→ 人工放行 → 实现与自检（开发）→ 执行项目测试 |
-| 需求整理 | 梳理需求与证据（只读）→ 写入 Agent 开发文档（开发，保存 Markdown 到任务工作区） |
-| Issue 概览 | 收集与去重 → 分级与排队（均为只读） |
-| Issue 修复 | 定位与复现（只读）→ 修复与回归（开发） |
-| 问题分析 | 建立证据链 → 判定根因与方案（均为只读） |
-| 实施计划 | 核对现状与依赖（只读）→ 编排实施与验收（规划） |
+| Frontend Delivery | Scope and Acceptance (Ask) → Manual Release → Implement and Check (Agent) → Run Project Tests |
+| Requirements Organization | Requirements and Evidence (Ask) → Write Agent Development Doc (Agent, saves Markdown to the task workspace) |
+| Issue Overview | Collect and Deduplicate → Classify and Prioritize (both Ask) |
+| Issue Fix | Locate and Reproduce (Ask) → Fix and Verify (Agent) |
+| Problem Analysis | Build Evidence → Determine Root Cause and Remedies (both Ask) |
+| Implementation Plan | Inspect Dependencies (Ask) → Plan Implementation and Acceptance (Plan) |
 
-首次初始化会写入内置模板。旧数据目录通过一次性迁移升级仍与旧默认配置一致的模板，保留用户编辑过的配置和删除记录。[模板定义](../server/seed.ts) · [存储与迁移](../server/storage/index.ts)
+Built-in templates are seeded on initial setup. A one-time migration updates templates in old data directories that still match the original defaults and preserves user edits and deletions. [Template Definitions](../server/seed.ts) · [Storage & Migrations](../server/storage/index.ts)
 
-- 每阶段可设置成功后自动继续或等待人工放行。直接任务和流水线阶段也可配置目标验收，用文件变更或命令退出码核对，验收结果单独显示。
-- 授权模式可选「手动确认」「自动允许本次操作」或「自动拒绝」。自动模式只处理工具权限请求。提问、计划确认和阶段放行由用户处理。
-- 同一目录或父子目录的任务串行排队，其他目录可并行。停止任务会中断当前 Agent 和测试命令。服务重启后，未完成的任务标记为「已中断」，历史记录保留。
-- 重试会重新执行当前阶段。默认勾选「使用最新项目、迭代和要素」，取消勾选可沿用上次快照。失败尝试已有本机会话时，重试弹窗还提供「继续」，在原会话中完成剩余工作；「重试」在新会话中重新开始当前阶段。
+- Each stage can be configured to auto-advance on success or wait for manual release. Direct tasks and pipeline stages also support goal acceptance checks using file changes or command exit codes, with acceptance results displayed separately.
+- Approval modes include **Confirm Manually**, **Auto-Allow This Operation**, and **Auto-Deny**. Auto modes only apply to tool permission requests; questions, plan confirmations, and stage releases still require user action.
+- Tasks in the same directory or parent/child directories are queued serially, while tasks in unrelated directories can run in parallel. Stopping a task terminates the active Agent and test command. After a server restart, unfinished tasks are marked **Interrupted** with their history preserved.
+- Retrying re-runs the current stage. **Use latest project, iteration, and resources** is checked by default; uncheck it to reuse the previous snapshot. When the failed attempt has a local session, the retry dialog also offers **Continue** to finish remaining work in that session; **Retry** restarts the current stage in a new session.
 
-## 厂商 API 与提示词优化
+## Provider APIs and Prompt Optimization
 
-- 厂商 API 仅用于提示词优化、经验总结和计划报告等辅助生成，不能作为任务执行器。任务、流水线阶段、只读任务、续改交接和默认执行器只能选择本机 Agent 引擎；尝试使用厂商 API 创建或执行任务会被服务端拒绝，已有历史任务记录仍可查看。
-- 在「提示词 → 提示词优化」启用后，可以优化新建任务的目标和类型，或在任务开始前优化某阶段的提示词正文。单次正文最多 12,000 字符，确认后应用建议。优化阶段提示词可能发送其中包含的项目资料。本机引擎优化会在临时目录使用只读会话并自动拒绝工具授权请求。[API 辅助生成实现](../server/executors/api/model.ts)
+- Provider APIs are only for helper generation such as prompt optimization, experience summaries, and plan reports; they cannot execute tasks. Tasks, pipeline stages, read-only tasks, continuation handoffs, and the default executor accept only local agent engines. Server requests that try to create or execute a task with a provider API are rejected; existing historical task records remain readable.
+- Once enabled in **Settings → Prompt Optimization**, you can optimize the goal and type when creating a task, or optimize a stage's prompt body before a task starts. Each prompt body supports up to 12,000 characters, and suggestions are applied after confirmation. Optimizing a stage prompt may send any project resources included in it. Optimization via a local engine runs a read-only session in a temporary directory and auto-denies tool permission requests. [API Helper Implementation](../server/executors/api/model.ts)
 
-## 续改与交接
+## Follow-Ups and Handoff
 
-任务详情的「继续修改」提供「继续当前会话」和「用交接摘要开启新会话」。原会话可恢复时，续接会发送新目标与资料差异。使用交接摘要会建立新会话并链接来源轮。续改使用最新项目和迭代资料，并在「任务记录」按续改链归组。
+**Continue** on the task detail page offers **Continue current session** and **Start new session with handoff summary**. When the original session can be resumed, continuing sends the new goal and context differences. Using a handoff summary starts a new session linked to the source turn. Follow-ups use the latest project and iteration context and are grouped by follow-up chain in **Task History**.
 
-在「任务概览」可回看各轮目标、结果和已有分支。已结束的本机 Codex 会话可以在桌面端打开。其他引擎可复制任务目标及上下文，在对应客户端继续。
+In **Task Overview**, you can review goals, results, and existing branches across turns. Completed local Codex sessions can be opened in the desktop client. For other engines, you can copy the task goal and context to continue in the corresponding client.
 
-## 跨 GUI 共享工作区
+## Cross-GUI Workspace Sharing
 
-外部客户端可以通过 MCP 按工作区读取 OctoDay 中的项目背景、要素和相关任务。OctoDay 服务需保持运行。共享设置位于「项目 → 共享上下文」，每个工作区可跟随激活迭代、指定迭代或仅共享项目资料。
+External clients can use MCP to read OctoDay project background, resources, and related tasks per workspace while the OctoDay server is running. Sharing settings live under **Projects → Shared Context**, where each workspace can follow the active iteration, pin a specific iteration, or share project context only.
 
-- Cursor 与 Claude Code 默认自动接入。OctoDay 为登记目录和发现的 Git worktree 合并项目级 MCP 配置与会话钩子，保留其他配置条目。打开对应工作区后，按客户端提示启用连接。
-- Codex 等客户端可在「共享上下文」点「生成 MCP 配置」后手动接入。Codex 的配置示例和验证步骤见应用内「帮助 → 共享上下文」。
-- 文件要素以路径引用，已绑定账户的在线资料在共享要素索引中保留地址，敏感要素只显示索引。可在共享页停用自动接入，或撤销已生成的手动连接。[MCP 工具实现](../server/workspace/mcp.ts) · [自动接入实现](../server/workspace/mcp-setup.ts)
+- Cursor and Claude Code connect automatically by default. OctoDay merges project-level MCP configuration and session hooks into registered directories and detected Git worktrees while preserving other configuration entries. Open the corresponding workspace and follow the client prompt to enable the connection.
+- For Codex and other clients, click **Generate MCP Config** in **Shared Context** to set up manually. Configuration examples and verification steps for Codex are available in the in-app **Help → Shared Context**.
+- File resources are referenced by path, online resources with bound accounts retain their URLs in the shared resource index, and sensitive resources expose only an index entry. You can disable automatic setup or revoke generated manual connections on the sharing page. [MCP Tool Implementation](../server/workspace/mcp.ts) · [Auto-Setup Implementation](../server/workspace/mcp-setup.ts)

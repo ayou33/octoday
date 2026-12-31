@@ -29,7 +29,7 @@
   <a href="#quick-start">快速开始</a> ·
   <a href="#usage">常见用法</a> ·
   <a href="#configuration">配置</a> ·
-  <a href="docs/configuration.md">文档</a> ·
+  <a href="docs/configuration.zh-CN.md">文档</a> ·
   <a href="#contributing">参与贡献</a>
 </p>
 
@@ -175,7 +175,7 @@ pnpm octoday
 - **Cursor 和 Claude Code**：默认支持自动接入。OctoDay 会把项目级 MCP 配置与会话钩子合并进登记目录及其 Git worktree，保留已有配置。
 - **Codex 等其他客户端**：点「生成 MCP 配置」，粘贴到对应客户端的配置文件中。
 
-之后在编辑器里就能通过 5 个只读 MCP 工具按需查询项目背景、迭代信息、要素和允许读取的任务摘要，不用再手动复制一遍资料。范围限制与撤销方式见[任务、流水线与上下文](docs/task-workflows.md#跨-gui-共享工作区)。
+之后在编辑器里就能通过 5 个只读 MCP 工具按需查询项目背景、迭代信息、要素和允许读取的任务摘要，不用再手动复制一遍资料。范围限制与撤销方式见[任务、流水线与上下文](docs/task-workflows.zh-CN.md#跨-gui-共享工作区)。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/preview/shared-context-dark.png">
@@ -200,7 +200,7 @@ pnpm octoday
 
 <h2 id="roadmap">项目状态与 Roadmap</h2>
 
-当前版本为 **`0.1.0`**，处于活跃开发的早期开源阶段。本机核心闭环——项目/迭代资料、带审批的执行、只读启动与续改、流水线、任务历史和迭代协作——已经实现，并在 CI 中通过 Windows、macOS、Ubuntu 三平台的构建与后端回归测试。仓库自己的[模块索引](docs/features/README.md)中仍有若干模块明确标注为**「部分实施」**。
+当前版本为 **`0.1.0`**，处于活跃开发的早期开源阶段。本机核心闭环——项目/迭代资料、带审批的执行、只读启动与续改、流水线、任务历史和迭代协作——已经实现，并在 CI 中通过 Windows、macOS、Ubuntu 三平台的构建与后端回归测试。仓库自己的[模块索引](docs/features/README.zh-CN.md)中仍有若干模块明确标注为**「部分实施」**。
 
 早期版本之间可能会有迁移与调整，请先在非唯一副本的项目上试用。下一步计划取自模块索引的待办方向：
 
@@ -214,10 +214,10 @@ pnpm octoday
 
 ## 文档
 
-- [运行与配置](docs/configuration.md) — 配对、权限、本机 Agent、厂商 API、备份、协作服务
-- [任务、流水线与上下文](docs/task-workflows.md) — 使用流程、资料选取规则、MCP 共享
-- [开发与 HTTP 接口](docs/development.md) — 代码结构、开发命令、接口与 SSE 说明
-- [架构与模块全景](docs/FEATURES.md) 与 [模块索引](docs/features/README.md)
+- [运行与配置](docs/configuration.zh-CN.md)（[English](docs/configuration.md)） — 配对、权限、本机 Agent、厂商 API、备份、协作服务
+- [任务、流水线与上下文](docs/task-workflows.zh-CN.md)（[English](docs/task-workflows.md)） — 使用流程、资料选取规则、MCP 共享
+- [开发与 HTTP 接口](docs/development.zh-CN.md)（[English](docs/development.md)） — 代码结构、开发命令、接口与 SSE 说明
+- [架构与模块全景](docs/FEATURES.zh-CN.md)（[English](docs/FEATURES.md)）与[模块索引](docs/features/README.zh-CN.md)（[English](docs/features/README.md)）
 
 应用内「帮助」支持简体中文与英文，可按功能搜索操作步骤与常见问题。
 
@@ -238,7 +238,7 @@ pnpm test:browser    # Playwright 界面测试，需本机安装 Chrome/Edge/Chr
 
 集成测试和浏览器测试会在独立端口与临时数据目录启动临时 OctoDay 实例，不会碰你的 `.octoday/` 数据库。修改功能时，请同步更新 `docs/features/` 下对应模块文档，以及 `src/i18n/zh-CN/HelpContent.tsx` 和 `src/i18n/en/HelpContent.tsx` 中对应的帮助章节。
 
-提 PR 前先读 [AGENTS.md](AGENTS.md)，其中规定了产品定位、代码设计准则以及样式与国际化约定。代码入口与接口说明见[开发与 HTTP 接口](docs/development.md)。
+提 PR 前先读 [AGENTS.md](AGENTS.md)，其中规定了产品定位、代码设计准则以及样式与国际化约定。代码入口与接口说明见[开发与 HTTP 接口](docs/development.zh-CN.md)。
 
 <!-- TODO: 若后续新增 CONTRIBUTING.md、CODE_OF_CONDUCT.md 或开启 GitHub Discussions / 社区交流群，可在此补充社区入口链接。 -->
 

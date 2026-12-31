@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import type { Project } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('Claude MCP 授权、手动指引、ACP 二次确认、概览差异及窄屏待批准状态', { timeout: 60_000 }, async t => {
+test('Claude MCP authorization, manual instructions, ACP reconfirmation, overview differences, and narrow-screen pending approval', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, {
     env: dir => ({
       CLAUDE_CODE_EXECUTABLE: join(dir, process.platform === 'win32' ? 'claude-agent-acp.cmd' : 'claude-agent-acp'),

@@ -11,7 +11,7 @@ import { createClaudeAdapter, parseClaudeAcp, parseClaudeList } from '../server/
 import { acpTransport } from '../server/executors/local/transports/acp.ts'
 import { harness, serve } from './support.ts'
 
-test('Claude CLI 目录信任、项目加载批准与认证独立，未知输出不作空列表', () => {
+test('Claude CLI directory trust, project-load approval, and auth are independent; unknown output is not treated as an empty list', () => {
   const list = parseClaudeList([
     'Checking MCP server health…', 'a: node secret - √ Connected',
     'plugin:x:y: cmd - ⏸ Pending approval (run claude to approve)',
@@ -31,7 +31,7 @@ test('Claude CLI 目录信任、项目加载批准与认证独立，未知输出
     .map(s => s.status), ['loading', 'disabled'])
 })
 
-test('Claude CLI 缺失时项目检查保留协议诊断，跳过建会话', async t => {
+test('When Claude CLI is missing, project checks keep protocol diagnostics and skip session creation', async t => {
   const h = await harness()
   const app = await serve(h.dir, { FRONT_DAY_FIXTURE_CLAUDE_MCP: '1' })
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -44,7 +44,7 @@ test('Claude CLI 缺失时项目检查保留协议诊断，跳过建会话', asy
   assert.equal(existsSync(join(h.project, 'opened.flag')), false)
 })
 
-test('Claude 默认不启动 ACP，阻止待批准、未信任或旧版会话，显式核对保留两侧差异', async t => {
+test('Claude does not start ACP by default; pending, untrusted, or old sessions are blocked; explicit checks keep differences on both sides', async t => {
   const h = await harness()
   const app = await serve(h.dir, { CLAUDE_CODE_EXECUTABLE: h.wrappers.claude, FRONT_DAY_FIXTURE_CLAUDE_MCP: '1' })
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -85,7 +85,7 @@ test('Claude 默认不启动 ACP，阻止待批准、未信任或旧版会话，
   assert.doesNotMatch(JSON.stringify(await api(path)), /secret-fixture/)
 })
 
-test('Claude MCP 授权通过临时 ACP 会话打开引擎授权地址并复查结果', async t => {
+test('Claude MCP authorization opens the engine auth URL via a temporary ACP session and rechecks the result', async t => {
   const h = await harness()
   const opened = join(h.dir, 'opened-urls.txt')
   const app = await serve(h.dir, {
@@ -112,7 +112,7 @@ test('Claude MCP 授权通过临时 ACP 会话打开引擎授权地址并复查�
   assert.doesNotMatch(JSON.stringify(await api(path)), /secret-fixture/)
 })
 
-test('Claude MCP 授权拒绝不安全地址，版本不符时不建立授权', async t => {
+test('Claude MCP authorization rejects unsafe addresses and creates no authorization on version mismatch', async t => {
   const h = await harness()
   const opened = join(h.dir, 'opened-urls.txt')
   const app = await serve(h.dir, {
@@ -139,7 +139,7 @@ test('Claude MCP 授权拒绝不安全地址，版本不符时不建立授权', 
   assert.equal(existsSync(join(h.project, 'claude-mcp-authorized.flag')), false)
 })
 
-test('Claude MCP 授权超时、版本不符与取消', async t => {
+test('Claude MCP authorization timeout, version mismatch, and cancellation', async t => {
   const context = (signal: AbortSignal) => ({
     engine: { provider: 'claude', mode: 'agent' } as Engine,
     program: 'fixture', directory: process.cwd(), excludeEnv: [], signal,

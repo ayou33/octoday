@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import type { Iteration, Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('项目页支持迭代激活归档，最近任务按会话归并并打开最新一轮', { timeout: 45_000 }, async t => {
+test('project page supports iteration activation and archiving, groups recent tasks by conversation, and opens the latest turn', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const { api } = app
   const project = await api<Project>('/config/projects', 'POST', { name: '迭代和会话项目', directory: h.project })
@@ -25,6 +25,7 @@ test('项目页支持迭代激活归档，最近任务按会话归并并打开�
   const preferences = await api<object>('/preferences')
   await api('/preferences', 'PUT', { ...preferences, recentTaskLimit: 2 })
 
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 390, height: 844 } })
   page.setDefaultTimeout(8_000)
   await page.goto(`${app.baseUrl}/#/projects/${project.id}`)
@@ -116,11 +117,12 @@ test('项目页支持迭代激活归档，最近任务按会话归并并打开�
 })
 
 
-test('项目页配置上下文共享后，新建任务自动沿用当前迭代', { timeout: 30_000 }, async t => {
+test('after configuring context sharing on the project page, new tasks automatically inherit the current iteration', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, { env: dir => ({ HOME: dir, USERPROFILE: dir, CLAUDE_CONFIG_DIR: dir }) })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '共享项目', directory: h.project })
   await app.api('/config/iterations', 'POST', { projectId: project.id, name: '其他迭代' })
   const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '共享迭代样例' })
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 390, height: 844 } })
   page.setDefaultTimeout(8_000)
   await page.goto(`${app.baseUrl}/#/projects/${project.id}`)
@@ -153,9 +155,10 @@ test('项目页配置上下文共享后，新建任务自动沿用当前迭代',
   await page.getByRole('dialog', { name: '新建任务' }).getByText('共享项目 共享迭代样例', { exact: true }).waitFor()
 })
 
-test('项目详情目录路径带下划线并可点击在系统资源管理器中打开', { timeout: 30_000 }, async t => {
+test('project details directory path is underlined and clickable to open in the system file manager', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const project = await app.api<Project>('/config/projects', 'POST', { name: '目录打开项目', directory: h.project })
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
   let fail = false
@@ -199,7 +202,7 @@ test('项目详情目录路径带下划线并可点击在系统资源管理器�
   assert.equal(await button.isDisabled(), false)
 })
 
-test('消息保存区分原消息和确认摘录，回执定位真实条目，重复保存不改原任务', { timeout: 45_000 }, async t => {
+test('saving a memory distinguishes the original message from the confirmed excerpt, receipts link to the real entry, and duplicate saves do not modify the source task', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '记忆回执项目', directory: h.project })
@@ -207,6 +210,7 @@ test('消息保存区分原消息和确认摘录，回执定位真实条目，�
   const created = await app.api<Run>('/runs', 'POST', { requestId: crypto.randomUUID(), projectId: project.id, iterationId: iteration.id,
     engineId: 'cursor-default', goal: '核对退款截止日判断规则', start: true })
   await waitForRun(app.api, created.id, 'succeeded')
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)
   await page.goto(`${app.baseUrl}/#/runs/${created.id}`)
@@ -249,13 +253,14 @@ test('消息保存区分原消息和确认摘录，回执定位真实条目，�
   assert.equal(await page.getByRole('button', { name: '记住这条结果' }).count(), 1)
 })
 
-test('记忆保存响应丢失或超时时先核对真实条目，不重复写入', { timeout: 60_000 }, async t => {
+test('when the memory save response is lost or times out, verify the real entry first without writing duplicates', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '恢复项目', directory: h.project })
   const run = await app.api<Run>('/runs', 'POST', { requestId: crypto.randomUUID(), projectId: project.id, engineId: 'cursor-default',
     goal: '核对恢复规则', start: true })
   await waitForRun(app.api, run.id, 'succeeded')
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(12_000)
   let mode: 'lost' | 'timeout' = 'lost'
@@ -294,7 +299,7 @@ test('记忆保存响应丢失或超时时先核对真实条目，不重复写�
   assert.equal(posts, 2)
 })
 
-test('不同来源同内容不冒认，双击只保存一次，权限变化保留编辑草稿', { timeout: 45_000 }, async t => {
+test('identical content from different sources is not misattributed, double-clicking saves only once, and permission changes preserve the edited draft', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '异常恢复项目', directory: h.project })
@@ -302,6 +307,7 @@ test('不同来源同内容不冒认，双击只保存一次，权限变化保�
   const run = await app.api<Run>('/runs', 'POST', { requestId: crypto.randomUUID(), projectId: project.id, iterationId: iteration.id, engineId: 'cursor-default',
     goal: '核对接口契约', start: true })
   await waitForRun(app.api, run.id, 'succeeded')
+  // Runs in zh-CN: UI selectors and expected product copy below stay Chinese to cover localized behavior.
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(10_000)
   let posts = 0

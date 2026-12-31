@@ -17,7 +17,7 @@ async function setup(t: TestContext) {
   return { api, dispatch }
 }
 
-test('同一方案并发提交只产生一个写入任务，实施中给出的新方案独立确认', { timeout: 30000 }, async t => {
+test('Concurrent submissions of one plan produce only one write task; a new plan during implementation is confirmed separately', { timeout: 30000 }, async t => {
   const { api, dispatch } = await setup(t)
   const run = await dispatch('FIXTURE_PROPOSAL_BODY FIXTURE_REVISED_PLAN', { readOnly: true })
   const parent = await waitForRun(api, run.id, 'succeeded')
@@ -38,7 +38,7 @@ test('同一方案并发提交只产生一个写入任务，实施中给出的�
   assert.notEqual(attempt.proposal?.id, proposalId)
 })
 
-test('原生批准按执行证据衔接，排队消息优先于自动实施，复用协议编号不会重放审批', { timeout: 60000 }, async t => {
+test('Native approval links by execution evidence; queued messages take priority over automatic implementation; reusing protocol IDs does not replay approval', { timeout: 60000 }, async t => {
   const { api, dispatch } = await setup(t)
   for (const scenario of ['ONLY_READ', 'UPDATE_EDIT', 'UNKNOWN_EXEC', 'UNTRACKED_WRITE', 'QUEUE', 'QUEUE_WRITE', 'REUSE']) {
     const write = scenario === 'QUEUE_WRITE'

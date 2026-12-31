@@ -1,131 +1,133 @@
-# T01 第四批必修项独立复核（2026-12-30 20:09 快照，20:17 更新）
+# T01 Batch 4 Required-Item Independent Review (2026-12-30 20:09 snapshot, updated 20:17)
 
-> 本文保留当时的验证依据。当前结论见[最终验收](formal-acceptance.md)与[分批结项记录](../../docs/system-optimization/README.md#dispatch)，历史派工和临时建议已不再执行。
+> Translated from the original Chinese report. Commands, captured output, identifiers, and recorded test names are preserved verbatim.
 
-- 复核人：Agent D（独立复核，只读，不修改实现文件、package.json、文档或测试）
-- 复核时点：2026-12-30 20:10（本地时间）。A/B 在 20:04–20:09 仍在写入，本次以 20:09:52 后磁盘稳定版本为准（20:08 后仅 `browser-tests.ts` 有约 247 字节增量，已重新核对其关键约束与 B1–B4 结论未变）：
-  - `scripts/browser-tests.ts` 20:09:52 / 45,719 字节（此前 20:06:13 / 45,472 已核对）
-  - `scripts/browser-tests-core.ts` 20:06:13 / 68,374 字节
-  - `scripts/browser-test-verify.ts` 20:05:37 / 89,012 字节
-  - `tests/browser-test-cli.test.ts` 20:08:32（新增）
+> This document retains the verification evidence from the time it was written. For current conclusions see [Final acceptance](formal-acceptance.md) and [batch closure records](../../docs/system-optimization/README.md#dispatch); historical assignments and temporary recommendations are no longer being executed.
+
+- Reviewer: Agent D (independent review, read-only; did not modify implementation files, package.json, docs, or tests)
+- Review time: 2026-12-30 20:10 (local time). A/B were still writing during 20:04–20:09; this review uses the stable on-disk versions after 20:09:52 (after 20:08 only `browser-tests.ts` had about 247 bytes of additions; its key constraints were re-checked and the B1–B4 conclusions are unchanged):
+  - `scripts/browser-tests.ts` 20:09:52 / 45,719 bytes (previously 20:06:13 / 45,472 already checked)
+  - `scripts/browser-tests-core.ts` 20:06:13 / 68,374 bytes
+  - `scripts/browser-test-verify.ts` 20:05:37 / 89,012 bytes
+  - `tests/browser-test-cli.test.ts` 20:08:32 (new)
   - `tests/browser-test-report.test.ts` 20:08:39
   - `tests/browser-test-runner.test.ts` 20:05:43
-  - `package.json` 17:33:39（仍是旧命令）；`docs/development.md` 19:58:01；`docs/system-optimization/README.md` 19:58:01
-  - `tests/browser/knowledge-reuse.spec.ts` 与 HEAD 无差异（C 尚未落盘修复）
-- 方法：只读代码审查、`git diff`/行号核对、测试用例静态核对；**未运行任何测试或浏览器**，避免与主 Agent 排他性能测试冲突。A/B 新增测试未由我执行，需主 Agent 统一跑通；C 的弱网用例仍待其证据与修复。
-- 未提交/未推送；未改动除本文件及 `batch5-analysis.md` 外的内容。
+  - `package.json` 17:33:39 (still old commands); `docs/development.md` 19:58:01; `docs/system-optimization/README.md` 19:58:01
+  - `tests/browser/knowledge-reuse.spec.ts` has no diff from HEAD (C has not yet written the fix)
+- Method: read-only code review, `git diff`/line-number checks, static test-case check; **no tests or browsers were run**, to avoid conflicting with the main Agent's exclusive performance tests. New tests by A/B were not executed by me and need to be run by the main Agent; C's weak-network case still awaits its evidence and fix.
+- Not committed/pushed; nothing other than this file and `batch5-analysis.md` was modified.
 
-## 1. 结论
+## 1. Conclusion
 
-**当前快照仍不具备宣布 T01 完成的条件。** 主要执行器/校验器修复（正式与诊断语义、基线预检、报告与 manifest 一致性、串行组、并发上限、命令级回归测试）已基本到位；但共享命令入口、独立校验器的基线串行约束、`run_summary` 缺失校验以及弱网用例故障尚未关闭（见第 3 节）。完成这些后，仍需主 Agent 重新固定代码/构建并跑至少三组交替串行与双分片全量对照。
+**The current snapshot still cannot announce T01 completion.** The main runner/validator fixes (formal and diagnostic semantics, baseline precheck, report and manifest consistency, serial groups, concurrency cap, command-level regression tests) are largely in place; however, the shared command entry, the independent validator's serial-baseline constraint, `run_summary` missing validation, and the weak-network case failure are not yet closed (see Section 3). After these are closed, the main Agent still needs to re-freeze code/build and run at least three alternating full serial and two-shard comparison groups.
 
-### 已核对通过的修复（当前快照）
+### Fixes checked as passing (current snapshot)
 
-1. **正式 / 诊断入口与基线校验**
-   - `scripts/browser-tests-core.ts:201-209`：非 serial 模式默认属于正式等价验收，缺少 `--baseline` 直接 `UsageError`；`--diagnostic` 显式放行诊断。
-   - `scripts/browser-tests.ts:344-400` 附近：正式运行前 `validateBaseline` 预检；`scripts/browser-tests-core.ts:1139-1479` 校验基线 manifest：目录存在、不与本次运行目录重叠、runId 独立、非 diagnostic、mode=serial、shardCount=1、complete=true、status=passed、exitCode=0、无中断、errors 空、cleanup 通过、分片状态/退出码/清理、文件集合与哈希、fileSetSha256 重算、productDigest/node/platform/arch 及 browser 等环境、run_start.productDigest、报告用例全通过（拒绝 fail/skip/todo/cancelled/timeout）、file_complete/file_summary/run_complete/files/counts 一致。
-   - `scripts/browser-tests.ts`：运行前输出验收模式、调度权重来源；manifest 记录 `acceptance`（mode/formalEquivalence/baselineComparison/note/baseline）与 `durations`（kind/source/error/matched/unknown/strategy/fallback）；诊断模式即使通过也明确输出“诊断模式（非正式等价验收）”，正式模式输出“正式等价验收”；缺少校验脚本时正式/带基线诊断直接失败。
-   - 历史耗时仅作调度：`scripts/browser-tests.ts` `loadSchedulingDurations` 对缺失/损坏/无匹配来源仅告警并回退均衡分配，不改变基线等价校验结论；`--durations` 显式优先，未提供时从基线派生。
-2. **串行组、并发上限与命令级回归**
-   - `scripts/browser-tests-serial-groups.json` 存在两组（collaboration 双文件、pipeline/run-exec-meta）；`planShards` 按组整体分配；`scripts/browser-tests.ts` 拒绝“已加载非空串行组且 `--concurrency-in-shard > 1`”（退出码 2）。
-   - `parseCli` 保持硬上限 4、本机资源上限、`maxParallel` 与 `concurrencyInShard` 约束；分片并发调度 `floor(maxParallel/concurrencyInShard)`。
-   - **新增命令级测试** `tests/browser-test-cli.test.ts`（7 项，独立临时目录复制脚本与测试夹具，真实启动 runner/verify）：正式缺基线失败、诊断无基线成功且 manifest 标记非正式、正式分片等价通过且耗时来源=baseline、基线拒绝矩阵（缺失/诊断/跳过/失败/非串行/不完整/环境/哈希/同 runId/目录重叠）、耗时来源仅调度、校验失败退出 3、串行组固定同片与片内并发冲突、`max-parallel` 实际并发上限。
-3. **报告器 / 校验器一致性**
-   - `scripts/browser-test-verify.ts:830-843`：`run_complete.success` 缺失、非布尔、`false` 均报错（`run_complete_missing_success`/`run_complete_invalid_success`/`run_complete_failed`）；`truncated`、未匹配声明警告、`complete!==true` 拒绝。
-   - `run_summary`（若存在）校验布尔 success、拒绝 success=false、拒绝缺失 counts 及与逐例统计不一致的字段（`scripts/browser-test-verify.ts:913-944`）。
-   - `run_start` 的 productDigest、root、node/platform/arch 与 manifest 交叉校验（`~880-912`）；重复 file_start/file_complete/file_summary、缺失 file_summary（含失败文件）、file_complete.passed/outcome 矛盾、file_summary.success 矛盾、run_complete.files 缺失/为空/重复/与分片或 file_complete 不一致均拒绝。
-   - `inspectRun` 校验 manifest 缺失 complete、status 缺失/失败/未知、exitCode 缺失/非 0、verify 失败/退出码、errors 非空、interruptedBy、cleanup/cleanups 缺失、分片 total/status/cleanup、报告额外文件等。
-   - 正式运行（带基线或 `--formal`）跳过/待办拒绝；基线含失败、跳过、待办、取消、超时、不完整或结构错误均 `baseline_not_green`；`--formal` 无基线退出 2；诊断与正式输出 `verdict`/`equivalent`/`comparison` 区分。
-   - `validateBaseline` 的新增测试；`tests/browser-test-report.test.ts` 新增 run_complete.success=false（单测与带基线）、缺失/非布尔、run_summary 失败/矛盾、manifest 状态矩阵、报告 root/环境、动态用例 4→2 缺失 `missing_case`、嵌套替换、正式跳过/待办、基线不完整/不跳过、真实报告器兼容等；脱敏用例保留（JSON 引号键、API key、24 位配对码、堆栈不截断）。
-4. **N01 与隔离**
-   - `tests/support.ts` 仍默认 silent、先清理再写入校验后的通知变量；`buildChildEnv` 删除继承通知变量并强制 silent（`scripts/browser-tests-core.ts` `NOTIFICATION_ENV_KEYS`/`buildChildEnv`）；CLI 测试夹具的 spec 直接断言子进程收到 silent 与 `OCTODAY_DISABLE_COLLAB_NOTICES=1`；未见任何测试会设置 real。静态核对未发现真实系统通知触发路径。
+1. **Formal/diagnostic entry and baseline validation**
+   - `scripts/browser-tests-core.ts:201-209`: non-serial modes default to formal equivalence acceptance; missing `--baseline` directly raises `UsageError`; `--diagnostic` explicitly allows diagnostics.
+   - Around `scripts/browser-tests.ts:344-400`: `validateBaseline` precheck before formal runs; `scripts/browser-tests-core.ts:1139-1479` validates the baseline manifest: directory exists, does not overlap the current run directory, independent runId, non-diagnostic, mode=serial, shardCount=1, complete=true, status=passed, exitCode=0, not interrupted, errors empty, cleanup passed, shard status/exit code/cleanup, file set and hashes, fileSetSha256 recomputation, productDigest/node/platform/arch and browser etc. environment, run_start.productDigest, all report cases passed (rejects fail/skip/todo/cancelled/timeout), file_complete/file_summary/run_complete/files/counts consistent.
+   - `scripts/browser-tests.ts`: outputs acceptance mode and scheduling weight source before running; manifest records `acceptance` (mode/formalEquivalence/baselineComparison/note/baseline) and `durations` (kind/source/error/matched/unknown/strategy/fallback); diagnostic mode explicitly outputs “诊断模式（非正式等价验收）” even when passing, formal mode outputs “正式等价验收”; missing validation script makes formal/baseline-diagnostic fail directly.
+   - Historical durations are only for scheduling: `loadSchedulingDurations` in `scripts/browser-tests.ts` only warns and falls back to balanced allocation for missing/corrupted/no-match sources, without changing baseline equivalence conclusions; `--durations` takes explicit priority, otherwise derived from baseline.
+2. **Serial groups, concurrency caps, and command-level regression**
+   - `scripts/browser-tests-serial-groups.json` has two groups (collaboration pair, pipeline/run-exec-meta); `planShards` assigns groups as a whole; `scripts/browser-tests.ts` rejects “non-empty loaded serial groups and `--concurrency-in-shard > 1`” (exit code 2).
+   - `parseCli` keeps hard cap 4, local resource cap, `maxParallel` and `concurrencyInShard` constraints; shard concurrent scheduling uses `floor(maxParallel/concurrencyInShard)`.
+   - **New command-level tests** `tests/browser-test-cli.test.ts` (7 items, independent temporary directory copying scripts and test fixtures, actually launching runner/verify): formal missing baseline fails, diagnostic without baseline succeeds and manifest marks non-formal, formal shard equivalence passes with duration source=baseline, baseline rejection matrix (missing/diagnostic/skipped/failed/non-serial/incomplete/environment/hash/same runId/directory overlap), duration source scheduling-only, validation failure exits 3, serial groups fixed to same shard and conflict with in-shard concurrency, actual `max-parallel` concurrency cap.
+3. **Reporter/validator consistency**
+   - `scripts/browser-test-verify.ts:830-843`: `run_complete.success` missing, non-boolean, or `false` all report errors (`run_complete_missing_success`/`run_complete_invalid_success`/`run_complete_failed`); `truncated`, unmatched declaration warnings, and `complete!==true` are rejected.
+   - `run_summary` (if present) validates boolean success, rejects success=false, rejects missing counts and fields inconsistent with per-case statistics (`scripts/browser-test-verify.ts:913-944`).
+   - Cross-validation of `run_start`'s productDigest, root, node/platform/arch with manifest (`~880-912`); duplicate file_start/file_complete/file_summary, missing file_summary (including failed files), file_complete.passed/outcome contradiction, file_summary.success contradiction, and run_complete.files missing/empty/duplicate/inconsistent with shard or file_complete are all rejected.
+   - `inspectRun` validates manifest missing complete, status missing/failed/unknown, exitCode missing/non-0, verify failure/exit code, non-empty errors, interruptedBy, missing cleanup/cleanups, shard total/status/cleanup, extra report files, etc.
+   - Formal runs (with baseline or `--formal`) reject skip/todo; baseline containing failure, skip, todo, cancellation, timeout, incompleteness, or structural errors results in `baseline_not_green`; `--formal` without baseline exits 2; diagnostic and formal outputs distinguish `verdict`/`equivalent`/`comparison`.
+   - New `validateBaseline` tests; `tests/browser-test-report.test.ts` adds run_complete.success=false (unit and with baseline), missing/non-boolean, run_summary failure/contradiction, manifest status matrix, report root/environment, dynamic case 4→2 missing `missing_case`, nested replacement, formal skip/todo, baseline incomplete/not skipped, real reporter compatibility, etc.; redaction cases retained (JSON quoted keys, API key, 24-character pairing code, stack not truncated).
+4. **N01 and isolation**
+   - `tests/support.ts` still defaults to silent and cleans before writing validated notification variables; `buildChildEnv` removes inherited notification variables and forces silent (`scripts/browser-tests-core.ts` `NOTIFICATION_ENV_KEYS`/`buildChildEnv`); CLI test fixture specs directly assert child processes receive silent and `OCTODAY_DISABLE_COLLAB_NOTICES=1`; no test found that sets real. Static check found no real system notification trigger path.
 
-## 2. 仍存在的阻断 / 必须修复问题
+## 2. Remaining blocking/must-fix issues
 
-### B1（必须修复，主 Agent 共享文件）`package.json` 与开发文档命令已与 runner 新语义不兼容
+### B1 (must fix, main Agent shared files) `package.json` and development-doc commands are incompatible with new runner semantics
 
-- 位置：`package.json:24-26`；`docs/development.md:42-44`；`docs/system-optimization/README.md` 第 67-74 行仍为 T01 修复前状态。
-- 现在 `parseCli`（`scripts/browser-tests-core.ts:201-209`）对非 serial 模式无 `--baseline`/`--diagnostic` 直接抛 `UsageError`。因此：
-  - `pnpm test:browser:parallel`（`--mode shard --shards 2 --strategy duration --max-parallel 2`）退出码 2；
-  - `pnpm test:browser:shard` 同样退出码 2；
-  - `pnpm test:browser:concurrency`（`--mode concurrency --concurrency 2`）退出码 2。
-- `docs/development.md:43` 仍写“`test:browser:parallel` 两片运行…默认没有历史权重和外部基线，只做本轮内部校验”，未说明 `--diagnostic`，也没有正式等价入口用法；`test:browser:shard` 与 `test:browser:parallel` 完全相同且无定位说明。
-- 复现：`node scripts/browser-tests.ts --mode shard --shards 2 --strategy duration --max-parallel 2 --dry-run`（退出 2，提示缺 `--baseline`）或 `pnpm test:browser:parallel`（退出 2）。
-- 期望：主 Agent 更新共享命令并统一文档：
-  - 保留 `pnpm test:browser` 与 `pnpm test:browser:serial` 为正式串行基准；
-  - 诊断入口显式带 `--diagnostic`（如 `test:browser:diagnostic` / `test:browser:parallel:diagnostic`），或为正式分片入口要求调用者传入 `-- --baseline <runDir>`；
-  - 删除或重命名重复的 `test:browser:shard`，明确 `test:browser:concurrency` 仅诊断或仅显式基线；
-  - 同步 `docs/development.md` 与 README 第 4 批记录，并补一条对 `package.json` 脚本参数与车 runner 语义一致性的守卫/命令级断言，避免再次失配。
+- Locations: `package.json:24-26`; `docs/development.md:42-44`; `docs/system-optimization/README.md` lines 67-74 still in the pre-T01-fix state.
+- Now `parseCli` (`scripts/browser-tests-core.ts:201-209`) throws `UsageError` directly for non-serial modes without `--baseline`/`--diagnostic`. Therefore:
+  - `pnpm test:browser:parallel` (`--mode shard --shards 2 --strategy duration --max-parallel 2`) exits 2;
+  - `pnpm test:browser:shard` also exits 2;
+  - `pnpm test:browser:concurrency` (`--mode concurrency --concurrency 2`) exits 2.
+- `docs/development.md:43` still says “`test:browser:parallel` 两片运行…默认没有历史权重和外部基线，只做本轮内部校验”, does not mention `--diagnostic`, and has no formal equivalence entry usage; `test:browser:shard` and `test:browser:parallel` are identical with no explanation of their purpose.
+- Reproduce: `node scripts/browser-tests.ts --mode shard --shards 2 --strategy duration --max-parallel 2 --dry-run` (exit 2, reports missing `--baseline`) or `pnpm test:browser:parallel` (exit 2).
+- Expected: main Agent updates shared commands and unifies docs:
+  - keep `pnpm test:browser` and `pnpm test:browser:serial` as the formal serial baseline;
+  - diagnostic entries explicitly carry `--diagnostic` (e.g., `test:browser:diagnostic` / `test:browser:parallel:diagnostic`), or formal shard entries require callers to pass `-- --baseline <runDir>`;
+  - delete or rename duplicate `test:browser:shard`, and clarify that `test:browser:concurrency` is diagnostic-only or requires explicit baseline;
+  - sync `docs/development.md` and README batch 4 records, and add a guard/command-level assertion that `package.json` script arguments match runner semantics to prevent recurrence.
 
-### B2（必须修复）独立校验器 `--baseline` 未强制基线为串行且拒绝诊断基线
+### B2 (must fix) Independent validator `--baseline` does not enforce that the baseline is serial and does not reject diagnostic baselines
 
-- 位置：`scripts/browser-test-verify.ts:1676-1741`（`verifyRun`）、`:1475-1555`（`compareManifests`）。
-- `validateBaseline` 只在 runner 预检中执行；直接运行 `node scripts/browser-test-verify.ts --run <run> --baseline <baseline> --json`（或 `pnpm test:browser:verify --run ... --baseline ...`）时，校验器只检查基线报告结构/绿色/环境/哈希/逐例等价，**没有校验 `baseline.manifest.mode === 'serial'`、`shardCount === 1`，也没有拒绝 `acceptance.mode === 'diagnostic'` 的基线**，却输出 `comparison=formal`、`equivalent=true`、命令行“等价通过（正式验收）”。
-- 复现（无需浏览器，夹具即可）：用 `tests/browser-test-report.test.ts` 的 `buildRun` 构造 mode=`shard` 或 `acceptance.mode=diagnostic` 的绿色基线，与等价 shard 当前运行执行 `verifyRun`/CLI，退出码 0 且 `equivalent=true`；而 runner 预检会以 `baseline_not_serial`/`baseline_diagnostic` 拒绝。两个入口语义不一致，违背“正式验收必须使用可信、独立、同输入的成功串行基线”。
-- 期望：在 `verifyRun`（或 `compareManifests`）增加与 runner 预检等价的基线约束：baseline `mode === 'serial'`、`shardCount === 1`、`acceptance.mode !== 'diagnostic'`（旧 manifest 无 acceptance 时按非诊断处理）、baseline 目录不与 run 目录重叠；并补校验器单测。`tests/browser-test-cli.test.ts` 目前只测 runner，不测独立校验器直接调用。
+- Locations: `scripts/browser-test-verify.ts:1676-1741` (`verifyRun`), `:1475-1555` (`compareManifests`).
+- `validateBaseline` runs only in the runner precheck; when directly running `node scripts/browser-test-verify.ts --run <run> --baseline <baseline> --json` (or `pnpm test:browser:verify --run ... --baseline ...`), the validator only checks baseline report structure/green/environment/hash/per-case equivalence, **does not check `baseline.manifest.mode === 'serial'`, `shardCount === 1`, and does not reject baselines with `acceptance.mode === 'diagnostic'`**, yet outputs `comparison=formal`, `equivalent=true`, with CLI “等价通过（正式验收）”.
+- Reproduce (no browser needed, fixture is enough): use `buildRun` in `tests/browser-test-report.test.ts` to construct a green baseline with mode=`shard` or `acceptance.mode=diagnostic`, and run `verifyRun`/CLI against an equivalent shard current run: exit code 0 and `equivalent=true`; yet runner precheck rejects it with `baseline_not_serial`/`baseline_diagnostic`. The two entry points have inconsistent semantics, violating “formal acceptance must use a trustworthy, independent, same-input successful serial baseline.”
+- Expected: add baseline constraints equivalent to runner precheck in `verifyRun` (or `compareManifests`): baseline `mode === 'serial'`, `shardCount === 1`, `acceptance.mode !== 'diagnostic'` (old manifests without acceptance treated as non-diagnostic), baseline directory must not overlap run directory; add validator unit tests. `tests/browser-test-cli.test.ts` currently only tests the runner, not direct independent-validator invocation.
 
-### B3（必须修复）`run_summary` 缺失与 `run_complete.runSummary` 未核对
+### B3 (must fix) `run_summary` missing and `run_complete.runSummary` not checked
 
-- 位置：`scripts/browser-test-verify.ts:913-944`、`:828`、`:1260-1340`；`scripts/browser-test-reporter.ts:434-451,535-546`。
-- 当前校验器只在 `data.runSummaries` 存在时验证；**完全删除 shard 报告的 `run_summary`（或只保留 run_complete 且去掉其 `runSummary`）仍可能退出 0**，也不比对 `run_complete.runSummary` 与独立 `run_summary` 记录。实际报告器每个 shard 都输出 `run_summary`（顶层 `test:summary`），并把它复制进 `run_complete.runSummary`。
-- README 必修二要求“核对运行摘要、清单、退出码及逐例结果；报告器声明失败、关键字段缺失或相互矛盾均须非零退出”。`run_summary` 是运行摘要关键记录，缺失或嵌套副本矛盾应拒绝（或至少主 Agent 明确登记为非阻断并说明原因；从独立校验可信度看建议拒绝）。
-- 期望：要求每片至少一条 `run_summary`，拒绝多条相互矛盾/重复的摘要，校验 `run_complete.runSummary` 与独立记录一致；同步更新测试夹具（`buildRun` 需写入等价 run_summary）或明确仅对真实报告器格式强制。`tests/browser-test-report.test.ts` 目前只覆盖“存在但失败/缺字段/计数矛盾”，未覆盖“缺失 run_summary”和“run_complete.runSummary 矛盾”。
+- Locations: `scripts/browser-test-verify.ts:913-944`, `:828`, `:1260-1340`; `scripts/browser-test-reporter.ts:434-451,535-546`.
+- The current validator only validates when `data.runSummaries` exists; **completely deleting `run_summary` from shard reports (or keeping only run_complete and removing its `runSummary`) may still exit 0**, and it does not compare `run_complete.runSummary` with the independent `run_summary` record. The actual reporter outputs `run_summary` (top-level `test:summary`) per shard and copies it into `run_complete.runSummary`.
+- README required item 2 requires “check run summary, manifest, exit code, and per-case results; reporter-declared failure, missing key fields, or mutual contradictions must exit non-zero.” `run_summary` is a key run-summary record; missing or contradictory nested copies should be rejected (or at least the main Agent should explicitly log it as non-blocking with rationale; from the perspective of independent validation trustworthiness, rejection is recommended).
+- Expected: require at least one `run_summary` per shard, reject multiple contradictory/duplicate summaries, check `run_complete.runSummary` matches the independent record; update test fixtures accordingly (`buildRun` needs to write equivalent run_summary) or explicitly enforce only real reporter format. `tests/browser-test-report.test.ts` currently covers only “present but failed/missing fields/count contradiction,” not “missing run_summary” and “run_complete.runSummary contradiction.”
 
-### B4（必须修复）正式 `concurrency` 模式绕过串行组约束
+### B4 (must fix) Formal `concurrency` mode bypasses serial group constraints
 
-- 位置：`scripts/browser-tests-core.ts:201-209`（只要求 baseline，不区分模式）；`scripts/browser-tests.ts` 调度无 `--serial-groups`（parseCli 明确拒绝 serial-groups 用于 concurrency）；`helpText` 仅文案警告“存在竞争风险”。
-- 当前 `node scripts/browser-tests.ts --mode concurrency --concurrency 2 --baseline <serial基线>` 可运行并记录 `acceptance.mode=formal, formalEquivalence=true`，但共享 `collaboration*.spec.ts`（端口 TOCTOU）与 `pipeline.spec.ts`/`run-exec-meta.spec.ts`（OS 剪贴板）可能同进程并发，违反“保留共享资源串行组”。虽然包装命令当前因 B1 失败，直接 CLI 仍可进入正式结论。
-- 期望：正式等价验收只允许能执行串行组约束的 shard 模式（或至少 `--mode concurrency` 仅允许 `--diagnostic`；确需对照须显式诊断并在文档说明无串行组）。补 `parseCli`/CLI 回归。
+- Locations: `scripts/browser-tests-core.ts:201-209` (only requires baseline, does not distinguish modes); `scripts/browser-tests.ts` scheduling has no `--serial-groups` (parseCli explicitly rejects serial-groups for concurrency); `helpText` only warns “存在竞争风险” in copy.
+- Currently `node scripts/browser-tests.ts --mode concurrency --concurrency 2 --baseline <serial baseline>` can run and record `acceptance.mode=formal, formalEquivalence=true`, but shared `collaboration*.spec.ts` (port TOCTOU) and `pipeline.spec.ts`/`run-exec-meta.spec.ts` (OS clipboard) may run concurrently in the same process, violating “retain shared-resource serial groups.” Although wrapper commands currently fail due to B1, direct CLI can still enter formal conclusions.
+- Expected: formal equivalence acceptance allows only shard mode capable of enforcing serial group constraints (or at least `--mode concurrency` allows only `--diagnostic`; comparisons requiring it must explicitly use diagnostic and state no serial groups in docs). Add `parseCli`/CLI regression.
 
-### B5（C 未完成）弱网重试双击用例仍与 HEAD 相同
+### B5 (C not complete) Weak-network retry double-click case still identical to HEAD
 
-- `git diff --quiet -- tests/browser/knowledge-reuse.spec.ts` 退出 0（无改动）；`tests/browser/knowledge-reuse.spec.ts:186-232` 仍为原用例：`page.setDefaultTimeout(8_000)`，第一次 POST 503，`start.dblclick()` 后直接 `waitForURL(/#\/runs\/[0-9a-f-]+/)`，随后才断言 `posts===2`，无 POST/任务数/路由失败诊断。
-- 我的只读核对：`EditForm`（`src/components/ui.tsx:234-265`）有 `busy` 锁与禁用按钮，`TaskDialog.submit`（`src/tasks/TaskDialog.tsx:198-228`）POST 成功后 `draft.finish()` → `onStart(result)`；服务端 `workflow.dispatch`（`server/run/workflow.ts:375-465`）保存后 `pump()` 立即返回；静态上未发现必然死锁，但仍不能判断失败究竟来自双击两次提交/锁失效、请求失败（路由 350ms 延迟与 503/错误状态）、`onStart` 未触发还是等待条件；**必须由 C 用实际 POST 列表、Run 实际数量、请求体/响应、错误文本与 hash/路由时间线证据定位**。
-- 禁止以调大 8s 超时、删除 `posts===2`/断言、强制重试或跳过用例处理；保留首跑失败记录，修复后单列复跑，不得覆盖首次失败。当前快照若以此用例作为串行基线，串行基线不是全绿，不能作为正式基线（`validateBaseline` 会拒绝，符合要求）。
+- `git diff --quiet -- tests/browser/knowledge-reuse.spec.ts` exits 0 (no change); `tests/browser/knowledge-reuse.spec.ts:186-232` is still the original case: `page.setDefaultTimeout(8_000)`, first POST 503, after `start.dblclick()` directly `waitForURL(/#\/runs\/[0-9a-f-]+/)`, only then asserts `posts===2`, with no POST/task-count/route-failure diagnostics.
+- My read-only check: `EditForm` (`src/components/ui.tsx:234-265`) has a `busy` lock and disabled button; `TaskDialog.submit` (`src/tasks/TaskDialog.tsx:198-228`) calls `draft.finish()` → `onStart(result)` after successful POST; server `workflow.dispatch` (`server/run/workflow.ts:375-465`) returns immediately from `pump()` after saving; statically, no inevitable deadlock was found, but it still cannot be determined whether the failure is from double-click double submission/lock failure, request failure (350ms route delay and 503/error state), `onStart` not firing, or the wait condition; **C must localize it with actual POST list, actual Run count, request body/response, error text, and hash/route timeline evidence**.
+- Do not handle it by increasing the 8s timeout, removing `posts===2`/assertions, forced retries, or skipping the case; retain the first-run failure record, rerun separately after fixing, and do not override the initial failure. If the current snapshot uses this case as the serial baseline, the serial baseline is not all-green and cannot be used as a formal baseline (`validateBaseline` will reject it, as required).
 
-## 3. 非阻断观察项（记录，不扩大范围）
+## 3. Non-blocking observations (recorded, scope not expanded)
 
-1. **基线比较中的浏览器版本**：`detectBrowser()`（`scripts/browser-tests.ts:79-98`）在 Windows 标准安装路径下仍得到 `version: null`；基线与当前均缺该字段时 `validateBaseline`/`compareManifests` 跳过比较，无法自动防止浏览器升级。README 已列为非阻断“另查安装文件核实版本”；正式对照前后应由主 Agent 记录实际浏览器版本。
-2. **Windows 孤儿进程扫描**：`scanOrphanProcesses`（`scripts/browser-tests.ts:197-267`）在 Windows 仅按开始时间与 `node server/index.ts`/`playwright --headless` 命令行匹配，不按 `OCTODAY_TEST_RUN_ID` 过滤；若全量对照同时有其他 Agent 启动测试服务/浏览器，会产生误报并导致 `orphan-processes` 阻断。POSIX 按 `/proc/<pid>/environ` 过滤 runId，无此问题。必须保证主 Agent 排他运行（本轮要求本就如此）；建议在 Windows 也尽量按环境变量或命令行标识过滤，或文档明确排他。
-3. **通知静默检查项仍为占位**：`buildCleanups` 的 `notifications-silent` 检查 `logs/shard-N.notifications.jsonl` 不存在，但 `tests/support.ts:44-47` 总为每个测试设置自己的临时通知日志路径，runner 的路径实际不会写入。真实 N01 保护来自 support 默认 silent、`buildChildEnv` 强制 silent 与通知专项 preload 探针（静态核对仍在）；建议修正该清理项口径或在文档注明。
-4. **测试辅助清理边角**：`tests/support.ts:123-140` 的 `serve()` 启动失败仍发生在 `t.after` 注册前，会遗留 `front day test-*` 临时目录；`browserHarness` 的 `t.after` 在 `browser.close()` 抛错时会跳过 `app.stop/h.cleanup/options.cleanup`。本轮未改，前次独立复核已登记。
-5. **`--help` 与校验顺序**：`parseCli` 对 `--mode shard --help` 仍会因缺 `--shards`/`--baseline` 抛用法错误而非显示帮助；影响很小。
-6. **`run_start.mode` 未校验**：校验器已核对 runId/shardId/shardCount/productDigest/root/node/platform/arch，但未比对 `run_start.mode` 与 manifest `mode`；报告器已写入该字段，建议顺带校验。
-7. **基线预检不检查报告内 runId/shardId**：`validateBaseline` 只扫描基线报告内容就绪，未校验报告每条记录的 runId/shardId 与基线 manifest 一致；正式运行后的独立 `verify` 会检查并可能拒绝，代价是浪费一次完整运行。可把记录级 runId 校验前移到预检。
-8. **串行分组配置未纳入 `sourceInputs`**：`captureSourceInputs` 覆盖 `server/shared/src/tests/browser/tests/fixtures/tests/support.ts/scripts/browser-test*.ts/tests/browser-test*.ts`，但未包含 `scripts/browser-tests-serial-groups.json`；分组配置变化只影响调度分配，不改变等价对比结论；若需完全固定，可把分组文件与配置纳入摘要。
+1. **Browser version in baseline comparison**: `detectBrowser()` (`scripts/browser-tests.ts:79-98`) still gets `version: null` under standard Windows install paths; when both baseline and current lack the field, `validateBaseline`/`compareManifests` skip the comparison and cannot automatically prevent browser upgrades. The README already lists “另查安装文件核实版本” as non-blocking; the main Agent should record the actual browser version before and after formal comparison.
+2. **Windows orphan process scanning**: `scanOrphanProcesses` (`scripts/browser-tests.ts:197-267`) on Windows matches only start time and `node server/index.ts`/`playwright --headless` command lines, without filtering by `OCTODAY_TEST_RUN_ID`; if other Agents start test services/browsers during full comparison, it produces false positives and blocks with `orphan-processes`. POSIX filters by `/proc/<pid>/environ` runId, so no such issue. Must ensure the main Agent runs exclusively (already required this round); recommend also filtering by environment variable or command-line marker on Windows where possible, or documenting exclusive execution.
+3. **Notification silent check remains a placeholder**: `buildCleanups`'s `notifications-silent` checks that `logs/shard-N.notifications.jsonl` does not exist, but `tests/support.ts:44-47` always sets its own temporary notification log path for each test, so the runner path is never actually written. Real N01 protection comes from support defaulting to silent, `buildChildEnv` forcing silent, and the notification-specific preload probe (static check still present); recommend correcting the check's scope or noting it in docs.
+4. **Test helper cleanup edge cases**: `tests/support.ts:123-140` `serve()` start failure still occurs before `t.after` registration, leaking `front day test-*` temporary directories; `browserHarness`'s `t.after` skips `app.stop/h.cleanup/options.cleanup` if `browser.close()` throws. Not changed this round; logged in previous independent review.
+5. **`--help` and validation order**: `parseCli` for `--mode shard --help` still throws a usage error due to missing `--shards`/`--baseline` instead of showing help; very minor impact.
+6. **`run_start.mode` not validated**: validator checks runId/shardId/shardCount/productDigest/root/node/platform/arch, but does not compare `run_start.mode` with manifest `mode`; reporter already writes the field; recommend adding the check.
+7. **Baseline precheck does not check report runId/shardId**: `validateBaseline` only scans baseline report content readiness, without validating each report record's runId/shardId matches the baseline manifest; independent `verify` after formal run will check and may reject, at the cost of wasting a full run. Record-level runId validation can be moved earlier into precheck.
+8. **Serial group config not included in `sourceInputs`**: `captureSourceInputs` covers `server/shared/src/tests/browser/tests/fixtures/tests/support.ts/scripts/browser-test*.ts/tests/browser-test*.ts`, but not `scripts/browser-tests-serial-groups.json`; group config changes only affect scheduling allocation, not equivalence conclusions; if complete freezing is needed, include the group file and config in the digest.
 
-## 4. 隔离 / N01 核对摘要（当前快照）
+## 4. Isolation / N01 check summary (current snapshot)
 
-- 普通测试默认 silent；`buildChildEnv` 清除 `OCTODAY_TEST_NOTIFICATIONS*`、`OCTODAY_DISABLE_COLLAB_NOTICES`、`OCTODAY_TEST_DESKTOP_LOG`、`OCTODAY_TEST_ENV_PROBE`、`NODE_TEST_CONTEXT` 后强制 `silent` 与禁用协作通知；不设置 `real`。
-- 正式运行 manifest/输出不暴露凭据；报告器脱敏已覆盖 JSON 引号键值、api_key/API key/apiKey、Bearer、Cookie/Authorization、配对码/24 位 hex、query secret，堆栈保留。
-- 运行目录独立、每次 runId 唯一；基线预检禁止与 run 目录重叠、同 runId；开始前拒绝非空目录（`prepareRunDir`）；`--out` 默认在系统临时目录。
-- 本次复核未执行任何服务或浏览器、未触发真实通知；`verification/t01` 以外未产生新文件。确认没有运行完整浏览器套件或性能测试。
+- Ordinary tests default to silent; `buildChildEnv` clears `OCTODAY_TEST_NOTIFICATIONS*`, `OCTODAY_DISABLE_COLLAB_NOTICES`, `OCTODAY_TEST_DESKTOP_LOG`, `OCTODAY_TEST_ENV_PROBE`, `NODE_TEST_CONTEXT` and then forces `silent` and disables collaboration notifications; never sets `real`.
+- Formal run manifest/output does not expose credentials; reporter redaction covers JSON quoted key-values, api_key/API key/apiKey, Bearer, Cookie/Authorization, pairing codes/24-character hex, query secret, and retains stacks.
+- Run directories are independent, runId unique every time; baseline precheck forbids overlap with run directory and same runId; rejects non-empty directories before starting (`prepareRunDir`); `--out` defaults to system temporary directory.
+- This review did not execute any service or browser, did not trigger real notifications; no new files were produced outside `verification/t01`. Confirmed no full browser suite or performance tests were run.
 
-## 4.1 20:17 最新复核更新（A/B/C 修复后）
+## 4.1 20:17 latest review update (after A/B/C fixes)
 
-复核的当前最新快照（2026-12-30 20:17，本地时间，只读）：
+Current latest snapshot reviewed (2026-12-30 20:17 local time, read-only):
 
-- `scripts/browser-tests-core.ts` 20:11:31；`scripts/browser-tests.ts` 20:11:31；`scripts/browser-test-verify.ts` 20:12:37；`tests/browser-test-{cli,report,runner}.test.ts` 20:11–20:13；`tests/browser/knowledge-reuse.spec.ts` 20:13:13；`package.json` 20:14:43；`docs/development.md` 仍为 19:58:01。
-- 已运行 `node --test tests/browser-test-runner.test.ts tests/browser-test-report.test.ts tests/browser-test-cli.test.ts`：**59 项全部通过**（0 失败、0 跳过、0 取消，约 30.1s，均为隔离临时目录、无浏览器/真实通知）。未运行浏览器套件或性能测试。
+- `scripts/browser-tests-core.ts` 20:11:31; `scripts/browser-tests.ts` 20:11:31; `scripts/browser-test-verify.ts` 20:12:37; `tests/browser-test-{cli,report,runner}.test.ts` 20:11–20:13; `tests/browser/knowledge-reuse.spec.ts` 20:13:13; `package.json` 20:14:43; `docs/development.md` still 19:58:01.
+- Ran `node --test tests/browser-test-runner.test.ts tests/browser-test-report.test.ts tests/browser-test-cli.test.ts`: **59 items all passed** (0 failed, 0 skipped, 0 cancelled, about 30.1s, all in isolated temporary directories, no browser/real notifications). Did not run browser suite or performance tests.
 
-对上文问题的关闭状态：
+Closure status of the issues above:
 
-1. **B2 已关闭**：`verifyRun`（`scripts/browser-test-verify.ts:1781-1815`）现在拒绝非 serial 基线（`wrong_baseline_mode`）、非 1 分片基线及 `acceptance.mode=diagnostic`/`formalEquivalence=false` 基线；`--baseline` 正式结论不再能由 shard/并发/诊断基线误通过。若仅作为结构诊断而不提供 `--baseline`，输出 `comparison=diagnostic, equivalent=false, verdict=diagnostic`，不会再冒充正式等价。
-2. **B3 已关闭**：`inspectReport` 要求每片存在 `run_summary`（缺失 `report_missing_run_summary`），要求 `run_complete.runSummary`（缺失 `run_complete_missing_run_summary`），并校验两者的 success、counts 与 `run_complete.counts`、逐例统计、独立摘要之间的交叉一致（含多条独立摘要不一致）；新增测试覆盖。
-3. **B4 已关闭**：`parseCli` 对 `mode=concurrency` 且未传 `--diagnostic` 直接拒绝（即使提供 `--baseline`），`browser-tests.ts` 也二次拒绝；并发模式只能显式诊断。正式等价仅允许 shard（含串行组与片内串行约束）或串行基准。
-4. **B5（C）已按允许范围修复并提供更强断言**：`tests/browser/knowledge-reuse.spec.ts:186-235` 未改超时、未删除/放宽断言、未改业务；在测试前通过 `/preferences` 固定 `defaultEngineId: 'cursor-default'`，避免创建任务 POST 走 `defaultEngine` 对所有引擎做实时 CLI 探测（`server/run/workflow-plan.ts:45-65,110-114`）而与页面 8s 等待时限竞争；新增断言：首次 503 后 `GET /runs` 为空、URL 跳转后 `posts===2`、实际 `/runs` 恰有一条且 id/projectId 与地址一致。该改动消除了无关环境探测，同时加强了对“双击只创建一次、失败不建任务”的验证，未掩盖提交锁或重复提交缺陷。我未自行运行浏览器用例，C 的浏览器复跑证据需主 Agent 汇总。
-5. **A 仍保留的集成/文档不一致（非误通过，但需主 Agent 收口）**：
-   - `package.json` 新增 `test:browser:concurrency` 带 `--diagnostic`、新增 `test:browser:parallel:diagnostic`；但 `test:browser:parallel` 与 `test:browser:shard` 仍为完全相同且都不带 `--baseline`/`--diagnostic` 的命令，直接运行会按设计退出 2（必须 `pnpm test:browser:parallel -- --baseline <串行 runDir>` 才会正式运行）。两条重名命令建议保留一条正式说明或给 `test:browser:shard` 明确用途。
-   - `docs/development.md:42-44` 仍写“`test:browser:parallel` 默认没有历史权重和外部基线，只做本轮内部校验”，与现在“无 `--baseline` 或 `--diagnostic` 直接失败、诊断需显式 `--diagnostic`”不一致；`docs/system-optimization/README.md` 的 T01 必修项尚未回填关闭记录。主 Agent 在正式验收前后同步这些文档即可，不构成校验器误通过路径。
-6. **A 其余核对**：`parseCli` 对 shard 正式缺基线、concurrency 正式、串行组+片内并发>1 均退出 2；`validateBaseline` 校验 serial/green/complete/exitCode/cleanup/independent/same-input（files/hashes/fileSetSha256/productDigest/node/platform/arch/browser/depsHash/commit）与报告逐例全通过/无跳过待办取消超时；durations 缺失/损坏仅告警回退均衡分配，不影响 verify 结论；`max-parallel` 实测并发上限、串行组同片、全局上限与硬上限均保留；CLI 测试全通过。
-7. **B 其余核对**：除上述 `run_summary`/基线串行约束外，`run_complete.success=false`/缺失/非布尔、`manifest` 缺失/状态/退出码/verify/errors/cleanup、报告 root/环境/productDigest、重复结束事件/摘要/文件、file_summary 缺失（含失败文件）、逐例/套件失败或非通过、动态用例 4→2 缺失、同总数嵌套替换、正式运行跳过/待办、基线含跳过/不完整均非零拒绝；实际报告器输出兼容性测试通过。
-8. **仍保留的非阻断观察项**（上节 2-8 项）：Windows 浏览器版本为空、Windows 孤儿进程扫描可能误报其他并发测试、通知静默清理项为占位、`tests/support.ts` 启动失败/浏览器关闭异常清理边角、`run_start.mode` 未交叉校验、基线预检未校验报告 runId/串行组文件未纳入 sourceInputs、`--help` 与参数校验顺序。均不影响本轮正式等价结论。
+1. **B2 closed**: `verifyRun` (`scripts/browser-test-verify.ts:1781-1815`) now rejects non-serial baselines (`wrong_baseline_mode`), non-1-shard baselines, and `acceptance.mode=diagnostic`/`formalEquivalence=false` baselines; formal conclusions with `--baseline` can no longer falsely pass via shard/concurrent/diagnostic baselines. Without `--baseline`, structural diagnostics output `comparison=diagnostic, equivalent=false, verdict=diagnostic` and no longer impersonate formal equivalence.
+2. **B3 closed**: `inspectReport` requires `run_summary` per shard (missing `report_missing_run_summary`), requires `run_complete.runSummary` (missing `run_complete_missing_run_summary`), and cross-checks success, counts, `run_complete.counts`, per-case statistics, and independent summaries between them (including inconsistency across multiple independent summaries); new tests cover it.
+3. **B4 closed**: `parseCli` directly rejects `mode=concurrency` without `--diagnostic` (even when `--baseline` is provided), and `browser-tests.ts` rejects again; concurrent mode can only be explicitly diagnostic. Formal equivalence allows only shard (with serial groups and in-shard serialization constraints) or serial baseline.
+4. **B5 (C) fixed within allowed scope with stronger assertions**: `tests/browser/knowledge-reuse.spec.ts:186-235` did not change timeouts, did not delete/relax assertions, did not change business code; before the test, `/preferences` fixes `defaultEngineId: 'cursor-default'` to avoid task-creation POST probing all engines via real-time CLI through `defaultEngine` (`server/run/workflow-plan.ts:45-65,110-114`) and racing the page's 8s wait limit; new assertions: after first 503, `GET /runs` is empty, after URL navigation `posts===2`, and actual `/runs` has exactly one record whose id/projectId matches the address. This change removes unrelated environment probing while strengthening verification that “double-click creates only once and failure creates no task,” without masking submit-lock or duplicate-submission defects. I did not run browser cases myself; C's browser rerun evidence needs main Agent aggregation.
+5. **Integration/doc inconsistencies still retained by A (not false passes, but need main Agent closure)**:
+   - `package.json` adds `test:browser:concurrency` with `--diagnostic` and adds `test:browser:parallel:diagnostic`; but `test:browser:parallel` and `test:browser:shard` are still completely identical commands without `--baseline`/`--diagnostic`, so direct execution exits 2 by design (must use `pnpm test:browser:parallel -- --baseline <serial runDir>` to run formally). Recommend keeping one formal explanation for the two duplicate commands or clarifying the purpose of `test:browser:shard`.
+   - `docs/development.md:42-44` still says “`test:browser:parallel` 默认没有历史权重和外部基线，只做本轮内部校验”, inconsistent with the current “no `--baseline` or `--diagnostic` fails directly; diagnostics require explicit `--diagnostic`”; the T01 required items in `docs/system-optimization/README.md` have not yet been backfilled with closure records. The main Agent can sync these docs before/after formal acceptance; they do not constitute a validator false-pass path.
+6. **Other A checks**: `parseCli` exits 2 for formal shard missing baseline, formal concurrency, serial groups + in-shard concurrency>1; `validateBaseline` validates serial/green/complete/exitCode/cleanup/independent/same-input (files/hashes/fileSetSha256/productDigest/node/platform/arch/browser/depsHash/commit) and all report cases passed/no skip-todo-cancel-timeout; missing/corrupted durations only warn and fall back to balanced allocation, without affecting verify conclusions; `max-parallel` actual concurrency cap, serial groups same shard, global cap, and hard cap all retained; CLI tests all pass.
+7. **Other B checks**: besides the `run_summary`/baseline serial constraints above, `run_complete.success=false`/missing/non-boolean, `manifest` missing/status/exit code/verify/errors/cleanup, report root/environment/productDigest, duplicate end events/summaries/files, missing file_summary (including failed files), per-case/suite failure or non-pass, dynamic case 4→2 missing, same-total nested replacement, formal run skip/todo, and baseline skip/incomplete are all rejected non-zero; actual reporter output compatibility tests pass.
+8. **Retained non-blocking observations** (items 2–8 in the previous section): Windows browser version empty, Windows orphan process scanning may falsely report other concurrent tests, notification silent cleanup check is a placeholder, `tests/support.ts` startup failure/browser-close abnormal cleanup edges, `run_start.mode` not cross-checked, baseline precheck does not validate report runId/serial group file not in sourceInputs, `--help` and argument validation order. None affect this round's formal equivalence conclusion.
 
-**20:17 结论：未发现新的可误通过路径或阻断正式全量对照的问题。主 Agent 可进入正式三组交替串行与双分片全量对照**（固定当前代码/构建/浏览器，使用 `test:browser:serial` 生成或复用全绿串行基线，正式分片显式传 `--baseline <runDir>`，片内并发保持 1、串行组保持默认；同步更新 package/docs 后完成交付）。C 的弱网用例修复后浏览器定向复跑、以及全绿串行基线与 3 组交替对照数据，仍须由主 Agent 按验收规则取得并记录。
+**20:17 conclusion: no new false-pass path or issue blocking formal full comparison was found. The main Agent can proceed to the formal three alternating serial and two-shard full comparison groups** (freeze current code/build/browser, use `test:browser:serial` to generate or reuse an all-green serial baseline, pass `--baseline <runDir>` explicitly for formal sharding, keep in-shard concurrency 1 and serial groups at defaults; sync package/docs and complete delivery). C's targeted browser rerun after fixing the weak-network case, plus the all-green serial baseline and 3 alternating comparison group data, must still be obtained and recorded by the main Agent per acceptance rules.
 
-## 5. 建议主 Agent 后续顺序
+## 5. Recommended follow-up order for the main Agent
 
-1. 修复 B1（共享命令/文档）、B2（verify 基线串行约束）、B3（run_summary 缺失/嵌套一致性）、B4（concurrency 正式用途）并补对应测试；C 完成 B5 的证据定位与真实修复（不加超时、不删断言）。
-2. 主 Agent 统一运行 `node --test tests/browser-test-runner.test.ts tests/browser-test-report.test.ts tests/browser-test-cli.test.ts`（注意 CLI 测试会真实启动短 Node 子进程，避开性能对照窗口）、`pnpm build`、`node --test tests/i18n.test.ts tests/feature-docs.test.ts tests/public-contracts.test.ts`、`git diff --check`。
-3. 固定代码/依赖/构建/浏览器/权限后，先跑全绿串行基线（保留首跑失败单独记录），再做至少三组交替串行与双分片正式等价对照（`--baseline <runDir>`，默认片内串行、串行组、全局并发 2），核对文件集合、运行时用例身份多重集、逐例结局、清理与资源峰值，记录中位数/最长/墙钟及首跑失败。未满足准确性前保留串行正式入口，不宣布 T01 完成。
-4. 更新 `docs/development.md`、`verification/t01/results.md`、README T01 状态与记录；第五批按 `batch5-analysis.md` 结论：当前无真实业务触发，S02/S03/S10 保持 TODO，不新增空框架。
+1. Fix B1 (shared commands/docs), B2 (verify baseline serial constraint), B3 (run_summary missing/nested consistency), B4 (concurrency formal use) and add corresponding tests; C completes evidence localization and real fix for B5 (no timeout increase, no assertion deletion).
+2. Main Agent uniformly runs `node --test tests/browser-test-runner.test.ts tests/browser-test-report.test.ts tests/browser-test-cli.test.ts` (note CLI tests actually launch short Node child processes; avoid performance comparison windows), `pnpm build`, `node --test tests/i18n.test.ts tests/feature-docs.test.ts tests/public-contracts.test.ts`, `git diff --check`.
+3. After freezing code/dependencies/build/browser/permissions, first run an all-green serial baseline (retain first-run failures separately), then perform at least three alternating serial and two-shard formal equivalence comparison groups (`--baseline <runDir>`, default in-shard serial, serial groups, global concurrency 2), checking file set, runtime case identity multiset, per-case outcomes, cleanup, and resource peaks, recording median/longest/wall clock and first-run failures. Retain serial formal entry until accuracy is satisfied; do not announce T01 completion.
+4. Update `docs/development.md`, `verification/t01/results.md`, README T01 status and records; batch 5 follows `batch5-analysis.md` conclusion: currently no real business trigger, S02/S03/S10 remain TODOs, no empty frameworks added.

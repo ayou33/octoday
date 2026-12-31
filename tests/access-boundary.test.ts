@@ -9,7 +9,7 @@ import { childEnvironment, redact } from '../server/security.ts'
 import { permissionScope } from '../server/executors/local/credential-access.ts'
 import { harness, serve, waitForRun } from './support.ts'
 
-test('管理会话按时失效，重启不能沿用旧 Cookie', async t => {
+test('Admin sessions expire on schedule; restart does not reuse old cookies', async t => {
   const access = new LocalAccess()
   let code = ''
   t.mock.method(console, 'log', (line: string) => { code = line.split(' ').at(-1)! })
@@ -67,7 +67,7 @@ test('管理会话按时失效，重启不能沿用旧 Cookie', async t => {
   assert.equal((await post({ confirm: next.proof }, renewed)).status, 401)
 })
 
-test('受控环境和字段脱敏保留普通工具链', () => {
+test('Controlled environments and field redaction preserve ordinary toolchains', () => {
   const env = { PATH: 'tools', HTTPS_PROXY: 'proxy', CURSOR_API_KEY: 'cursor', OPENAI_API_KEY: 'other',
     BUSINESS: 'private', OCTODAY_CONTEXT_TOKEN: 'task' }
   assert.deepEqual(childEnvironment('cursor', ['business'], env), { PATH: 'tools', HTTPS_PROXY: 'proxy', CURSOR_API_KEY: 'cursor' })
@@ -85,7 +85,7 @@ test('受控环境和字段脱敏保留普通工具链', () => {
   assert.equal(scope('cat .octoday.preferences.json'), 'secret')
 })
 
-test('配对后管理，任务只读本轮资料和项目历史，受限操作在自动允许模式下仍须单次确认', async t => {
+test('After pairing, management works; tasks read only current-turn resources and project history; restricted actions still need one-time confirmation even in auto-allow mode', async t => {
   const h = await harness()
   const app = await serve(h.dir, { UNRELATED_API_KEY: 'fixture', OPENAI_API_KEY: 'fixture' })
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -125,7 +125,7 @@ test('配对后管理，任务只读本轮资料和项目历史，受限操作�
   assert.doesNotMatch(history + JSON.stringify([done, exported]), /fixture-never-visible|odt_[a-f0-9]{64}/)
 })
 
-test('受限等待项在模式切换为自动拒绝后失效，晚到响应被拒绝且保留拒绝审计', async t => {
+test('Restricted pending items become invalid when mode switches to auto-deny; late responses are rejected with denial audit kept', async t => {
   const h = await harness()
   const app = await serve(h.dir, { UNRELATED_API_KEY: 'fixture', OPENAI_API_KEY: 'fixture' })
   t.after(async () => { await app.stop(); await h.cleanup() })

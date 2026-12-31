@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import type { Project } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('Codex 单目录与项目概览区分授权、可用工具和跳过的配置', { timeout: 60_000 }, async t => {
+test('Codex single-directory and project overview distinguish authorization, available tools, and skipped configuration', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, { env: dir => ({ CODEX_HOME: dir }) })
   const project = await app.api<Project>('/config/projects', 'POST', { name: 'Demo', directory: h.project })
   await app.api('/config/engines/codex-default', 'PUT', {

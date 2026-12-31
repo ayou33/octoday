@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { browserHarness } from '../support.ts'
 
-test('存储页拆分备份卡片、移动分析按钮并突出清理项大小与禁用态', { timeout: 45_000 }, async t => {
+test('storage page separates the backup card, moves the analysis button, and highlights cleanup item size and disabled state', { timeout: 45_000 }, async t => {
   const { app, browser } = await browserHarness(t)
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8_000)

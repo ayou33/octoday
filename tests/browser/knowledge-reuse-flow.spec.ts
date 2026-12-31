@@ -4,7 +4,9 @@ import { test } from 'node:test'
 import type { Iteration, Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('K14 界面复用建议：A 补充、B 同类任务提示、确认后 C 只写目标自动获得且范围隔离', { timeout: 60_000 }, async t => {
+// Pages run under zh-CN; Chinese selectors, expected labels, and fixtures below exercise the localized Chinese UI and preserved user content.
+
+test('K14 UI reuse suggestion: A supplements, B gets a similar-task hint, and after confirmation C receives it automatically from its goal alone with scope isolation', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '复用流程项目', directory: h.project })
@@ -62,7 +64,7 @@ test('K14 界面复用建议：A 补充、B 同类任务提示、确认后 C 只
   assert.deepEqual(errors, [])
 })
 
-test('K15 知识维护建议按影响展示，查看原要素可打开且忽略后证据不变不重复', { timeout: 35_000 }, async t => {
+test('K15 Knowledge maintenance suggestions show impact, viewing the original resource opens it, and ignoring keeps evidence unchanged without duplicates', { timeout: 35_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const project = await app.api<Project>('/config/projects', 'POST', { name: '维护流程项目', directory: h.project })
   const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: '维护迭代' })

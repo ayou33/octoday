@@ -42,7 +42,7 @@ function mockCommand(calls: Array<[string, string[]]>, failDisplaySet = false) {
   }
 }
 
-test('ICNS 品牌图标资源头与分块完整', async () => {
+test('ICNS brand icon resource header and chunks are intact', async () => {
   const data = await readFile(realIcon)
   assert.equal(data.subarray(0, 4).toString('ascii'), 'icns')
   assert.equal(data.readUInt32BE(4), data.length)
@@ -57,7 +57,7 @@ test('ICNS 品牌图标资源头与分块完整', async () => {
   assert.ok(chunks >= 8)
 })
 
-test('解析 .app 内二进制与 Homebrew 包装脚本定位 terminal-notifier', async t => {
+test('Resolve the binary inside .app and Homebrew wrapper script to locate terminal-notifier', async t => {
   const root = await makeTempRoot(t)
   const { binary } = await makeFakeSourceApp(root)
   const realPathDir = join(root, 'path-bin')
@@ -65,23 +65,23 @@ test('解析 .app 内二进制与 Homebrew 包装脚本定位 terminal-notifier'
   await mkdir(realPathDir, { recursive: true })
   await mkdir(bareDir, { recursive: true })
 
-  // Homebrew write_exec_script 风格包装脚本 exec 指向 .app 内二进制。
+  // A Homebrew write_exec_script-style wrapper script execs the binary inside .app.
   await writeFile(join(realPathDir, 'terminal-notifier'), `#!/bin/bash\nexec "${binary}" "$@"\n`, { mode: 0o755 })
-  // macOS 临时目录经 /var 符号链接到 /private/var，实际解析结果使用真实路径。
+  // The macOS temp directory links /var to /private/var, so the resolved result uses the real path.
   assert.deepEqual(await findTerminalNotifierSource(realPathDir), {
     sourceApp: await realpath(join(root, 'terminal-notifier.app')),
     binaryName: 'terminal-notifier',
     binaryRealPath: await realpath(binary),
   })
 
-  // 独立文件不在 .app 内时跳过，不报错。
+  // Standalone files outside .app are skipped without error.
   await writeFile(join(bareDir, 'terminal-notifier'), 'standalone')
   await chmod(join(bareDir, 'terminal-notifier'), 0o755)
   assert.equal(await findTerminalNotifierSource(`${bareDir}${delimiter}${join(root, 'missing')}`), undefined)
   assert.equal(await findTerminalNotifierSource(join(root, 'empty')), undefined)
 })
 
-test('生成专用 OctoDay.app 时替换图标、名称与 bundle id、重签名并复用缓存', async t => {
+test('Building a dedicated OctoDay.app replaces icon, name, and bundle id, re-signs, and reuses cache', async t => {
   const root = await makeTempRoot(t)
   const { sourceApp, binary } = await makeFakeSourceApp(root)
   const binDir = join(root, 'bin')
@@ -111,14 +111,14 @@ test('生成专用 OctoDay.app 时替换图标、名称与 bundle id、重签名
   assert.equal(signs[0][1][1], '--sign')
   assert.equal(signs[0][1][2], '-')
 
-  // staging 目录已清理，第二次调用命中缓存不再重签名。
+  // The staging directory is cleaned up; a second call hits the cache and skips re-signing.
   const leftover = await readdir(cacheDirectory)
   assert.deepEqual(leftover.sort(), ['OctoDay.app', 'notifier-stamp.txt'].sort())
   const before = calls.length
   assert.equal(await prepare(), program)
   assert.equal(calls.slice(before).filter(([file]) => file === '/usr/bin/codesign').length, 0)
 
-  // 源程序更新后自动重建。
+  // Rebuilds automatically after the source program is updated.
   await writeFile(binary, 'binary-upgraded-content')
   const future = new Date(Date.now() + 60_000)
   await utimes(binary, future, future)

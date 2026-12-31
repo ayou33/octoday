@@ -5,7 +5,7 @@ import type { Project, Run } from '../../shared/contracts.ts'
 import type { ExecutionObservation } from '../../shared/execution-efficiency.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('无需指令，运行中自动发现跨时段重复读取，用户决定是否填写和发送，关闭清除记录', { timeout: 45000 }, async t => {
+test('discovers repeated reads across turns during a run without instructions, lets the user decide whether to fill and send, and clearing removes the record', { timeout: 45000 }, async t => {
   const { h, app, browser } = await browserHarness(t, {
     preload: new URL('../fixtures/execution-efficiency/observation-clock.ts', import.meta.url),
   })
@@ -45,7 +45,7 @@ test('无需指令，运行中自动发现跨时段重复读取，用户决定�
   await dialog.getByRole('button', { name: '填写纠偏草稿' }).click()
   const input = page.getByRole('textbox', { name: '引导当前执行' })
   assert.match(await input.inputValue(), /保留已有成果/)
-  await input.fill('已有草稿')
+  await input.fill('Existing draft')
   await page.setViewportSize({ width: 390, height: 844 })
   await openReview()
   assert.equal(await dialog.getByRole('button', { name: '填写纠偏草稿' }).isDisabled(), true)
@@ -53,7 +53,7 @@ test('无需指令，运行中自动发现跨时段重复读取，用户决定�
   await dialog.getByRole('button', { name: '忽略本轮' }).click()
   await dialog.waitFor({ state: 'hidden' })
   assert.equal((await snapshot())?.review, null)
-  assert.equal(await input.inputValue(), '已有草稿')
+  assert.equal(await input.inputValue(), 'Existing draft')
   await page.getByRole('tab', { name: '工具与日志' }).click()
   await page.getByRole('button', { name: '执行观察', exact: true }).click()
   await dialog.getByRole('button', { name: '关闭本次执行观察' }).click()
@@ -65,7 +65,7 @@ test('无需指令，运行中自动发现跨时段重复读取，用户决定�
   assert.equal((await snapshot())?.review, null)
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
-  assert.equal(await input.inputValue(), '已有草稿')
+  assert.equal(await input.inputValue(), 'Existing draft')
   assert.deepEqual(sends, [])
   await app.api(path + '/stop', 'POST', {})
   await waitForRun(app.api, run.id, 'stopped')
@@ -73,7 +73,7 @@ test('无需指令，运行中自动发现跨时段重复读取，用户决定�
 })
 
 for (const provider of ['cursor', 'codex'] as const) {
-  test(provider + ' 跨页主动提示与用户纠偏', { timeout: 45000 }, async t => {
+  test(provider + ' proactive cross-page notice and user correction', { timeout: 45000 }, async t => {
     const { h, app, browser } = await browserHarness(t, {
       preload: new URL('../fixtures/execution-efficiency/observation-clock.ts', import.meta.url),
       env: dir => ({ CODEX_HOME: dir }),
@@ -107,7 +107,7 @@ for (const provider of ['cursor', 'codex'] as const) {
       await dialog.getByRole('button', { name: '编辑本轮引导' }).click()
       const input = page.getByRole('textbox', { name: '引导当前执行' })
       assert.match(await input.inputValue(), /保留已有成果/)
-      await input.fill('换一种验证方法')
+      await input.fill('Try a different verification approach')
       await input.press('Enter')
       await page.getByPlaceholder('已追加到当前轮', { exact: true }).waitFor()
       await badge.waitFor({ state: 'hidden' })

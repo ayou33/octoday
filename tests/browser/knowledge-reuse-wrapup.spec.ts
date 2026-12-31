@@ -5,6 +5,8 @@ import type { Iteration, Project, Resource, Run } from '../../shared/contracts.t
 import type { ProjectExperience } from '../../shared/project-experiences.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
+// Pages run under zh-CN unless explicitly testing English. Chinese selectors, fixture facts, and expected Chinese UI output below verify localization coverage.
+
 type App = Awaited<ReturnType<typeof browserHarness>>['app']
 
 async function actualPrompt(baseUrl: string, managerFetch: (url: string, init?: RequestInit) => Promise<Response>, runId: string) {
@@ -47,7 +49,7 @@ function scopeOf(item: ProjectExperience) {
   return !item.projectId ? 'global' : item.iterationId ? 'iteration' : 'project'
 }
 
-test('K19 收尾：不兼容建议更新项目偏好被拒绝，原条目保持不变，界面提供另存或说明', { timeout: 75_000 }, async t => {
+test('K19 wrap-up: an incompatible suggestion update to a project preference is rejected, the original entry stays unchanged, and the UI offers an alternative save or explanation', { timeout: 75_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '不兼容更新项目', directory: h.project })
@@ -91,7 +93,7 @@ test('K19 收尾：不兼容建议更新项目偏好被拒绝，原条目保持�
   const updateButton = article.getByRole('button', { name: '更新已有知识', exact: true })
   const offeredUpdate = await updateButton.count() > 0 && await updateButton.isEnabled()
 
-  // 390px 窄屏：面板与操作不溢出，错误/拒绝路径之后仍保持可读。
+  // 390px narrow viewport: the panel and actions do not overflow and stay readable after the error/rejection path.
   await page.setViewportSize({ width: 390, height: 844 })
   await article.waitFor()
   const action = offeredUpdate ? updateButton : article.locator('.knowledge-suggestion-actions').getByRole('button').first()
@@ -99,7 +101,7 @@ test('K19 收尾：不兼容建议更新项目偏好被拒绝，原条目保持�
   assert.ok(actionBox && actionBox.x >= 0 && actionBox.x + actionBox.width <= 391, 'primary suggestion action stays inside 390px viewport')
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), '390px narrow screen has no horizontal overflow')
 
-  // 英文窄屏核对同一面板文案，不把新增动作漏翻成中文。
+  // The English narrow viewport checks the same panel copy so newly added actions are not left untranslated in Chinese.
   const enPage = await browser.newPage({ locale: 'en-US', viewport: { width: 390, height: 844 } })
   enPage.setDefaultTimeout(15_000)
   const enErrors: string[] = []
@@ -114,7 +116,7 @@ test('K19 收尾：不兼容建议更新项目偏好被拒绝，原条目保持�
   assert.deepEqual(enErrors, [])
   await enPage.close()
 
-  // 明确扩大范围必须先经过二次确认，取消后不写入项目通用知识。
+  // Explicitly widening the scope requires a second confirmation; canceling does not write project-wide knowledge.
   const widen = article.getByRole('button', { name: '保存为项目知识', exact: true })
   if (await widen.count() > 0) {
     await widen.click()
@@ -173,7 +175,7 @@ test('K19 收尾：不兼容建议更新项目偏好被拒绝，原条目保持�
   }
   await assertPreserved()
 
-  // 即使界面隐藏更新入口，服务端也必须独立拒绝不兼容更新。
+  // Even when the UI hides the update entry, the server must independently reject incompatible updates.
   if (!offeredUpdate) {
     try {
       await app.api('/knowledge-suggestions/action', 'POST', {
@@ -192,7 +194,7 @@ test('K19 收尾：不兼容建议更新项目偏好被拒绝，原条目保持�
   assert.deepEqual(errors, [])
 })
 
-test('K19 收尾：建议保存的待确认业务事实确认前不进入任务上下文，确认后仅在正确迭代生效', { timeout: 75_000 }, async t => {
+test('K19 wrap-up: a suggested pending business fact does not enter task context before confirmation and applies only in the correct iteration after confirmation', { timeout: 75_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', { name: '待确认事实项目', directory: h.project })
@@ -231,7 +233,7 @@ test('K19 收尾：建议保存的待确认业务事实确认前不进入任务�
   assert.equal(saved.iterationId, iteration.id)
   assert.equal(scopeOf(saved), 'iteration')
 
-  // 待确认期间的新独立任务只填目标，实际提交内容不含这条事实。
+  // While pending, a new independent task with only a goal does not include this fact in the submitted content.
   const before = await app.api<Run>('/runs', 'POST', {
     requestId: randomUUID(), projectId: project.id, iterationId: iteration.id,
     engineId: 'cursor-default', goal: '核对退款期限', start: true,
@@ -242,7 +244,7 @@ test('K19 收尾：建议保存的待确认业务事实确认前不进入任务�
   assert.doesNotMatch(await actualPrompt(app.baseUrl, app.managerFetch, before.id), new RegExp(supplement),
     'pending business fact does not enter the actual submitted prompt')
 
-  // 转为待确认要素并明确确认后，只在所属迭代复用。
+  // After converting to a pending resource and explicitly confirming, it is reused only in its iteration.
   const draft = await app.api<{ id: string; iterationId?: string; status: string }>(`/experiences/${saved.id}/fact`, 'POST', {
     revision: saved.revision, name: '退款起算规则', factKey: 'refund.start', text: supplement,
   })

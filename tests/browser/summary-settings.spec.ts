@@ -3,12 +3,12 @@ import { test } from 'node:test'
 import type { Engine } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('自动总结弹窗精简云端说明、三列项目网格并收拢执行器与数字输入宽度', { timeout: 45_000 }, async t => {
+test('auto-summary dialog simplifies the cloud explanation, uses a three-column project grid, and tightens executor and numeric input widths', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const engine = await app.api<Engine>('/config/engines/cursor-default', 'PUT', {
     name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent',
   })
-  for (const name of ['项目一', '项目二', '项目三', '项目四', '项目五', '项目六']) {
+  for (const name of ['Project 1', 'Project 2', 'Project 3', 'Project 4', 'Project 5', 'Project 6']) {
     await app.api('/config/projects', 'POST', { name, directory: h.project })
   }
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
@@ -61,7 +61,7 @@ test('自动总结弹窗精简云端说明、三列项目网格并收拢执行�
     return color
   })
   const first = cards.first()
-  await first.getByRole('button', { name: '项目一', exact: true }).click()
+  await first.getByRole('button', { name: 'Project 1', exact: true }).click()
   await first.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)))
   assert.equal(await first.getAttribute('data-selected'), 'true')
   assert.equal(await first.evaluate(el => getComputedStyle(el).borderTopColor), probe)

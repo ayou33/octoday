@@ -1,26 +1,28 @@
-# 引擎 MCP 只读探测
+# Engine MCP Read-Only Probe
 
-2026-12-30 于 Windows 11、Node 24.15.0 执行第 1 批 E01–E02 核对。
+> Translated from the original Chinese report. Commands, captured output, identifiers, and recorded test names are preserved verbatim.
+
+Batch 1 E01–E02 checks were executed on 2026-12-30 on Windows 11 with Node 24.15.0.
 
 ```text
 node verification/engine-mcp/probe.mjs
 ```
 
-脚本先记录本机 CLI 发现结果与版本，然后为本进程及子进程设置临时 `HOME`/`USERPROFILE`/`APPDATA`/`LOCALAPPDATA`/`XDG_*`、`CODEX_HOME`、`CLAUDE_CONFIG_DIR`、`CURSOR_CONFIG_DIR` 与临时项目目录，删除凭据类环境变量，再以合成的 stdio MCP 服务（`mcp-fixture.mjs`）和临时项目配置调用真实 CLI 与现有适配器：
+The script first records local CLI discovery results and versions, then sets temporary `HOME`/`USERPROFILE`/`APPDATA`/`LOCALAPPDATA`/`XDG_*`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `CURSOR_CONFIG_DIR`, and a temporary project directory for this process and its children, removes credential-related environment variables, and then calls the real CLIs and existing adapters with a synthetic stdio MCP server (`mcp-fixture.mjs`) and temporary project configuration:
 
-- Claude Code：`claude --version`、`mcp list --help`、`auth status`、`mcp list`（空项目、待批准项目、允许配置项目）以及经真实 `claude-agent-acp` 0.118.1 的 `/mcp` 本地查询。
-- Cursor：`cursor-agent --version`、`status`、`mcp * --help`、`mcp list`（空项目与项目配置）。
-- Codex：`codex --version`、`mcp * --help`、`login status`、`mcp list`，以及通过现有 `createCodexAdapter` 连接真实 app-server 的 `config/read`、只读临时线程与 `mcpServerStatus/list`。
-- 未安装的候选引擎只记录发现失败，不安装或下载软件。
+- Claude Code: `claude --version`, `mcp list --help`, `auth status`, `mcp list` (empty project, pending-approval project, allowed configuration project), and local `/mcp` query through real `claude-agent-acp` 0.118.1.
+- Cursor: `cursor-agent --version`, `status`, `mcp * --help`, `mcp list` (empty project and project configuration).
+- Codex: `codex --version`, `mcp * --help`, `login status`, `mcp list`, and `config/read`, a read-only temporary thread, and `mcpServerStatus/list` via the existing `createCodexAdapter` connected to the real app-server.
+- Candidate engines that are not installed record only discovery failure; no software is installed or downloaded.
 
-输出仅包含版本、计数、状态类别与布尔判断；不记录原始协议输出、用户配置、服务名或授权地址。脚本不登录、不发起模型轮次，也不修改用户目录、信任或授权。未覆盖真实 OAuth 授权与目录信任确认；结果见[模块说明](../../docs/features/engine-mcp/README.md)。
+Output contains only versions, counts, status categories, and boolean judgments; original protocol output, user configuration, service names, and authorization addresses are not recorded. The script does not log in, initiate model turns, or modify user directories, trust, or authorization. Real OAuth authorization and directory trust confirmation are not covered; see the [module documentation](../../docs/features/engine-mcp/README.md) for results.
 
-## 第 2 批候选引擎复核（2026-12-30）
+## Batch 2 candidate engine re-check (2026-12-30)
 
-在同一 Windows 11、Node 24.15.0 主机上仅调用现有 `findExecutable` 做只读发现（覆盖 `PATH`、`~/.local/bin`、`~/.opencode/bin`、`%APPDATA%\npm`、WinGet Links、`%LOCALAPPDATA%\cursor-agent` 与 `%LOCALAPPDATA%\agy\bin`），不安装或下载软件，不登录，不修改用户配置、信任或账户：
+On the same Windows 11, Node 24.15.0 host, only the existing `findExecutable` was called for read-only discovery (covering `PATH`, `~/.local/bin`, `~/.opencode/bin`, `%APPDATA%\npm`, WinGet Links, `%LOCALAPPDATA%\cursor-agent`, and `%LOCALAPPDATA%\agy\bin`), without installing or downloading software, logging in, or modifying user configuration, trust, or accounts:
 
-- OpenCode：未发现 `opencode` CLI。
-- GitHub Copilot：未发现 `copilot` CLI。
-- Antigravity：未发现 `agy` CLI（本机仍只有桌面应用）。
+- OpenCode: `opencode` CLI not found.
+- GitHub Copilot: `copilot` CLI not found.
+- Antigravity: `agy` CLI not found (this machine still has only the desktop application).
 
-没有可靠 CLI 输出和真实版本依据，三者保持未知，未新增适配器、一键授权入口或全局信任修改。复核未创建持久化文件。
+Without reliable CLI output and real version evidence, all three remain unknown; no adapters, one-click authorization entry points, or global trust changes were added. The re-check created no persistent files.

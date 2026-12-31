@@ -17,7 +17,7 @@ const engine = { id: 'e', ...configSchemas.engines.parse({
 }) }
 const signal = new AbortController().signal
 
-test('未接入的引擎没有管理入口，也不能使用其他引擎的信任请求或启动参数', () => {
+test('Unconnected engines have no management entry and cannot use trust requests or launch args of another engine', () => {
   const request = new DirectoryTrustRequired('cursor', directory, 'required')
   assert.ok(request.matches('cursor', directory))
   assert.ok(!new DirectoryTrustRequired('cursor', '.', 'required').matches('cursor', directory))
@@ -34,7 +34,7 @@ test('未接入的引擎没有管理入口，也不能使用其他引擎的信�
   }
 })
 
-test('配置、数据目录、CLI 和身份环境隔离，旧检查不覆盖新结果', async t => {
+test('Config, data directory, CLI, and identity environment are isolated; stale checks do not overwrite new results', async t => {
   const store = {}
   const started = Promise.withResolvers<void>()
   const release = Promise.withResolvers<void>()
@@ -71,7 +71,7 @@ test('配置、数据目录、CLI 和身份环境隔离，旧检查不覆盖新�
   }))
 })
 
-test('身份环境变化使缓存失效，取消的检查不写回旧结果', async t => {
+test('Identity environment changes invalidate cache; cancelled checks do not write back stale results', async t => {
   const store = {}
   const started = Promise.withResolvers<void>()
   const release = Promise.withResolvers<void>()
@@ -108,7 +108,7 @@ test('身份环境变化使缓存失效，取消的检查不写回旧结果', as
   assert.equal(overview[0].servers[0].status, 'ready')
 })
 
-test('主目录与 worktree 不串用快照和信任，修改项目目录后旧范围失效', async t => {
+test('Home and worktrees do not share snapshots or trust; changing project directory invalidates the old scope', async t => {
   const base = await mkdtemp(join(tmpdir(), 'octoday-engine-mcp-'))
   const main = join(base, 'main')
   const worktree = join(base, 'worktree')
@@ -144,7 +144,7 @@ test('主目录与 worktree 不串用快照和信任，修改项目目录后旧�
   assert.deepEqual(await mcpOverview(store, engine, [local], []), [])
 })
 
-test('引擎配置变更使缓存与旧 scope 失效', async t => {
+test('Engine config changes invalidate cache and old scope', async t => {
   const store = {}
   t.mock.method(cursorAdapter, 'list', async ({ directory }: { directory: string }) => ({
     directory, servers: [{ id: 'same', status: 'ready' }],
@@ -160,7 +160,7 @@ test('引擎配置变更使缓存与旧 scope 失效', async t => {
   assert.deepEqual(await mcpOverview(store, engine, [project], []), [])
 })
 
-test('查询成功不等于授权成功，授权后必须重新列举确认状态', async t => {
+test('A successful query does not mean authorization succeeded; after authorizing, re-list to confirm state', async t => {
   const base = await mkdtemp(join(tmpdir(), 'octoday-engine-mcp-auth-'))
   const target = join(base, 'project')
   await mkdir(target)
@@ -200,7 +200,7 @@ test('查询成功不等于授权成功，授权后必须重新列举确认状�
   assert.deepEqual(await mcpOverview(store, engine, [local], []), [signedIn])
 })
 
-test('目录信任匹配忽略大小写和符号链接表示，仍拒绝其他目录', async t => {
+test('Directory trust matching ignores case and symlink representation while rejecting other directories', async t => {
   const base = await mkdtemp(join(tmpdir(), 'octoday-trust-path-'))
   const real = join(base, 'Real Project')
   await mkdir(real)
@@ -221,7 +221,7 @@ test('目录信任匹配忽略大小写和符号链接表示，仍拒绝其他�
   assert.ok(!new DirectoryTrustRequired('cursor', '.', 'required').matches('cursor', actual))
 })
 
-test('链接路径与大小写目录授权按实际目录，服务端拒绝登记路径', async t => {
+test('Linked paths and case-variant directory authorization use the actual directory; the server rejects registered paths', async t => {
   const base = await mkdtemp(join(tmpdir(), 'octoday-engine-mcp-link-'))
   const real = join(base, 'Real Dir')
   await mkdir(real)

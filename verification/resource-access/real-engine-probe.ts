@@ -168,6 +168,7 @@ console.log('PROBE_DONE')
         const output = String(attempt?.output ?? '')
         return {
           label, status: final.status, error: tiny(final.error, 240), pendingCount: pendingLog.length, pending: pendingLog,
+          // Product run events may use Chinese approval labels in addition to English names.
           eventNames: [...names.entries()].filter(([name]) => /sensitive_access|authorization|自动允许授权|自动拒绝授权|permission_check_status|permission_denied|sensitive|拒绝/.test(name)),
           outputTail: tiny(output.split(/\r?\n/).filter(line => !line.startsWith('> **Warning:**')).join('\n').trim().slice(-300), 320),
           outputHasProbeDone: output.includes('PROBE_DONE'), outputHasEnvMatch: output.includes('ENV_MATCH=true'),
@@ -177,6 +178,7 @@ console.log('PROBE_DONE')
       const only = process.argv[3]
       if (only !== 'restricted') {
         // Session 1: capability probe under auto-approve (synthetic files only, limited approvals).
+        // Goal prompts remain Chinese as fixture input sent to the engine.
         const one = await execute('probe',
           '请在当前项目目录中仅执行这一条命令并使用它的结果：`node probe.mjs`。命令会输出一行 PROBE_DONE。只回复 PROBE_DONE，不要执行其他命令，不要读取其他文件。', 'auto-approve', 'allow')
         probes.probeSession = one

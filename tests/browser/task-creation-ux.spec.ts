@@ -13,7 +13,8 @@ function assertStable(before: { x: number; y: number; width: number; height: num
   for (const key of ['x', 'y', 'width', 'height'] as const) assert.ok(Math.abs(before[key] - after[key]) <= 1, `${key} moved ${before[key]} -> ${after[key]}`)
 }
 
-test('K22 启动前检查区分阻断与提示，提示不阻止启动，加载失败与清空保持布局和输入', { timeout: 60_000 }, async t => {
+// Runs under zh-CN: localized selectors and expected Chinese product copy stay unchanged to cover Chinese UI behavior; Chinese fixture values remain persisted user content.
+test('K22 launch check distinguishes blockers from warnings, warnings do not prevent starting, and loading failure or clearing preserves layout and input', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   await writeFile(join(h.project, 'missing-guide.md'), '项目长期指引')
@@ -117,7 +118,7 @@ test('K22 启动前检查区分阻断与提示，提示不阻止启动，加载�
   assert.deepEqual(errors, [])
 })
 
-test('K22 预览加载、刷新失败、恢复与清空不覆盖手动填写和明确选择', { timeout: 60_000 }, async t => {
+test('K22 preview loading, refresh failure, recovery, and clearing do not overwrite manual entries or explicit selections', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   await app.api('/config/engines/cursor-default', 'PUT', { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
   const project = await app.api<Project>('/config/projects', 'POST', {
@@ -225,7 +226,7 @@ test('K22 预览加载、刷新失败、恢复与清空不覆盖手动填写和�
   assert.deepEqual(errors, [])
 })
 
-test('K22 认证在线资料保持按需读取，不自动预读或触发额外授权请求', { timeout: 60_000 }, async t => {
+test('K22 authenticated online resources stay on-demand and do not prefetch or trigger extra authorization requests', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const sourceHits: string[] = []
   const source = createServer((request, response) => {

@@ -39,15 +39,15 @@ function writeManifest(runDir: string, manifest: BrowserTestManifest): void {
 
 function safeWriteManifest(runDir: string, manifest: BrowserTestManifest): void {
   try { writeManifest(runDir, manifest) } catch (error) {
-    console.error(`无法写入 manifest：${(error as Error).message}`)
+    console.error(`Unable to write manifest: ${(error as Error).message}`)
   }
 }
 
 function prepareRunDir(runDir: string): void {
   if (existsSync(runDir)) {
-    if (!statSync(runDir).isDirectory()) throw new UsageError(`运行目录路径已存在且不是目录：${runDir}`)
+    if (!statSync(runDir).isDirectory()) throw new UsageError(`Run directory path exists and is not a directory: ${runDir}`)
     if (readdirSync(runDir).length > 0) {
-      throw new UsageError(`运行目录非空，拒绝混入旧报告：${runDir}（请更换 --out 或 --run-id）`)
+      throw new UsageError(`Run directory is not empty; refusing to mix in old reports: ${runDir} (choose another --out or --run-id)`)
     }
   } else {
     mkdirSync(runDir, { recursive: true })
@@ -222,7 +222,7 @@ function scanOrphanProcesses(runId: string, sinceIso: string): OrphanScanResult 
         env: { ...process.env, OCTODAY_ORPHAN_SINCE: sinceIso },
       })
       if (result.error || result.status !== 0) {
-        return { ok: false, leftovers: [], detail: result.error?.message ?? (result.stderr || `powershell 退出码 ${result.status}`) }
+        return { ok: false, leftovers: [], detail: result.error?.message ?? (result.stderr || `powershell exit code ${result.status}`) }
       }
       const leftovers = (result.stdout ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
         const [pidText, ...nameParts] = line.split('\t')
@@ -241,7 +241,7 @@ function scanOrphanProcesses(runId: string, sinceIso: string): OrphanScanResult 
   try {
     const result = spawnSync('ps', ['-eo', 'pid=,args='], { encoding: 'utf8', timeout: 15_000, maxBuffer: 1024 * 1024 })
     if (result.error || result.status !== 0) {
-      return { ok: false, leftovers: [], detail: result.error?.message ?? (result.stderr || `ps 退出码 ${result.status}`) }
+      return { ok: false, leftovers: [], detail: result.error?.message ?? (result.stderr || `ps exit code ${result.status}`) }
     }
     const marker = `OCTODAY_TEST_RUN_ID=${runId}`
     const leftovers: Array<{ pid: number; name: string }> = []
@@ -273,25 +273,25 @@ function scanOrphanProcesses(runId: string, sinceIso: string): OrphanScanResult 
 }
 
 function describeAcceptance(record: AcceptanceRecord, baselinePath: string | null): string {
-  const where = baselinePath ? `基线 ${baselinePath}` : '无基线'
+  const where = baselinePath ? `baseline ${baselinePath}` : 'no baseline'
   if (record.mode === 'diagnostic') {
     return record.baselineComparison
-      ? `诊断模式（非正式等价验收；已与基线对照仅供诊断，${where}）`
-      : '诊断模式（非正式等价验收，未做基线对照）'
+      ? `Diagnostic mode (non-formal equivalence acceptance; compared with baseline for diagnostics only, ${where})`
+      : 'Diagnostic mode (non-formal equivalence acceptance, no baseline comparison)'
   }
   if (record.formalEquivalence && record.baselineComparison) {
-    return `正式等价验收（已校验独立、同输入、全部通过的串行基线：${where}）`
+    return `Formal equivalence acceptance (validated independent, same-input, fully passing serial baseline: ${where})`
   }
   if (record.formalEquivalence) {
-    return '正式串行运行（全部用例通过且无跳过/待办/取消/超时后可后续作为等价验收基线）'
+    return 'Formal serial run (all cases passed with no skips/todos/cancellations/timeouts; can serve as an equivalence acceptance baseline later)'
   }
-  return `正式运行（${where}）`
+  return `Formal run (${where})`
 }
 
 function summarizeReportProblems(messages: string[], prefix: string): string {
-  const preview = messages.slice(0, 5).join('；')
-  const more = messages.length > 5 ? `；等共 ${messages.length} 项` : ''
-  return `${prefix}（${messages.length} 项）：${preview}${more}`
+  const preview = messages.slice(0, 5).join('; ')
+  const more = messages.length > 5 ? `; ${messages.length} items total` : ''
+  return `${prefix} (${messages.length} items): ${preview}${more}`
 }
 
 async function main(): Promise<number> {
@@ -300,8 +300,8 @@ async function main(): Promise<number> {
     options = parseCli(process.argv.slice(2))
   } catch (error) {
     if (error instanceof UsageError) {
-      console.error(`错误：${error.message}`)
-      console.error('使用 --help 查看用法')
+      console.error(`Error: ${error.message}`)
+      console.error('Run with --help for usage')
       return EXIT_USAGE
     }
     throw error
@@ -315,11 +315,11 @@ async function main(): Promise<number> {
   try {
     files = discoverBrowserTestFiles(root)
   } catch (error) {
-    console.error(`错误：${(error as Error).message}`)
+    console.error(`Error: ${(error as Error).message}`)
     return EXIT_USAGE
   }
   if (files.length === 0) {
-    console.error('错误：tests/browser 中没有 *.spec.ts 文件')
+    console.error('Error: no *.spec.ts files in tests/browser')
     return EXIT_USAGE
   }
 
@@ -342,7 +342,7 @@ async function main(): Promise<number> {
       matchedDurations = matched.matched
       unknownDurationFiles = matched.unknown
       if (Object.keys(matched.matched).length === 0) {
-        console.error(`[调度] 提示：耗时来源 ${source} 未匹配到任何文件，仅用于调度，已回退均衡分配`)
+        console.error(`[scheduling] Note: duration source ${source} matched no files; used for scheduling only, falling back to balanced assignment`)
       }
     } catch (error) {
       durationsError = (error as Error).message
@@ -350,7 +350,7 @@ async function main(): Promise<number> {
       durationsKind = kind
       matchedDurations = {}
       unknownDurationFiles = [...files]
-      console.error(`[调度] 提示：历史耗时来源不可用（仅影响分片调度，不影响等价校验）：${durationsError}`)
+      console.error(`[scheduling] Note: historical duration source unavailable (affects shard scheduling only, not equivalence verification): ${durationsError}`)
     }
   }
   if (options.mode === 'shard') {
@@ -370,9 +370,9 @@ async function main(): Promise<number> {
       serialGroupsInfo = loadSerialGroups(groupsPath, files, root)
       if (options.concurrencyInShard! > 1 && serialGroupsInfo.groups.length > 0) {
         throw new UsageError(
-          `--concurrency-in-shard ${options.concurrencyInShard} 与共享资源串行组冲突：`
-          + `已加载 ${serialGroupsInfo.groups.length} 个串行组，片内并发 > 1 无法保证同组文件互斥。`
-          + '请使用默认的 --concurrency-in-shard 1（片内串行）；确需片内并发时请显式提供空的 --serial-groups。',
+          `--concurrency-in-shard ${options.concurrencyInShard} conflicts with shared-resource serial groups: `
+          + `loaded ${serialGroupsInfo.groups.length} serial groups, and in-shard concurrency > 1 cannot guarantee mutual exclusion within a group. `
+          + 'Use the default --concurrency-in-shard 1 (serial within shards); if you need in-shard concurrency, explicitly provide an empty --serial-groups.',
         )
       }
       const planned = planShards(files, options.shards!, options.strategy!, matchedDurations, serialGroupsInfo.groups)
@@ -385,7 +385,7 @@ async function main(): Promise<number> {
       validatePartition(files, [files])
     }
   } catch (error) {
-    console.error(`错误：${(error as Error).message}`)
+    console.error(`Error: ${(error as Error).message}`)
     return EXIT_USAGE
   }
 
@@ -426,24 +426,24 @@ async function main(): Promise<number> {
 
   const reporterPath = resolveScriptPath(options.reporter, root)
   if (!existsSync(reporterPath) || !statSync(reporterPath).isFile()) {
-    console.error(`错误：缺少结构化测试报告器：${reporterPath}`)
-    console.error('请由 T01-C 提供 scripts/browser-test-reporter.ts，或用 --reporter 指定兼容报告器。')
+    console.error(`Error: structured test reporter not found: ${reporterPath}`)
+    console.error('Provide scripts/browser-test-reporter.ts (T01-C), or specify a compatible reporter with --reporter.')
     return EXIT_USAGE
   }
   const durationsReporterPath = join(scriptDir, 'browser-tests-durations.ts')
   if (!existsSync(durationsReporterPath)) {
-    console.error(`错误：缺少内置耗时报告器：${durationsReporterPath}`)
+    console.error(`Error: built-in duration reporter not found: ${durationsReporterPath}`)
     return EXIT_USAGE
   }
   const verifyScriptPath = resolveScriptPath(options.verifyScript, root)
   const verifyAvailable = existsSync(verifyScriptPath) && statSync(verifyScriptPath).isFile()
   if (!verifyAvailable && (!options.diagnostic || baselinePath)) {
-    console.error(`错误：缺少独立校验脚本：${verifyScriptPath}`)
+    console.error(`Error: independent verification script not found: ${verifyScriptPath}`)
     console.error(
       options.diagnostic
-        ? '诊断运行提供 --baseline 时必须存在校验脚本以执行对照；请用 --verify-script 指定，或移除 --baseline 进行无基线诊断。'
-        : '正式验收必须执行独立校验（含基线等价对照）；请由 T01-C 提供 scripts/browser-test-verify.ts，或用 --verify-script 指定；'
-          + '如仅做诊断运行请显式传入 --diagnostic。',
+        ? 'A diagnostic run with --baseline requires a verification script for comparison; provide it with --verify-script, or remove --baseline to run without a baseline diagnostic.'
+        : 'Formal acceptance requires independent verification (including baseline equivalence comparison); provide scripts/browser-test-verify.ts (T01-C) or specify it with --verify-script;'
+          + ' pass --diagnostic explicitly for a diagnostic-only run.',
     )
     return EXIT_USAGE
   }
@@ -452,7 +452,7 @@ async function main(): Promise<number> {
   try {
     runId = options.runId ? validateRunId(options.runId) : generateRunId(new Date(), randomBytes(4).toString('hex'))
   } catch (error) {
-    console.error(`错误：${(error as Error).message}`)
+    console.error(`Error: ${(error as Error).message}`)
     return EXIT_USAGE
   }
   let runDir: string
@@ -465,15 +465,15 @@ async function main(): Promise<number> {
       runDir = join(tempBase, 'octoday-browser-tests', runId)
     }
   } catch (error) {
-    console.error(`错误：${(error as Error).message}`)
+    console.error(`Error: ${(error as Error).message}`)
     return EXIT_USAGE
   }
   if (!options.diagnostic && options.mode === 'concurrency') {
-    console.error('错误：--mode concurrency 无法执行共享资源串行组，禁止作为正式等价验收模式；仅允许 --diagnostic 诊断或改用 --mode shard --baseline。')
+    console.error('Error: --mode concurrency cannot enforce shared-resource serial groups and is not allowed as a formal equivalence acceptance mode; use --diagnostic for diagnostics or --mode shard --baseline instead.')
     return EXIT_USAGE
   }
   if (!options.diagnostic && options.mode !== 'serial' && !baselinePath) {
-    console.error(`错误：--mode ${options.mode} 正式等价验收需要 --baseline <成功串行基线运行目录>；仅诊断请显式传入 --diagnostic。`)
+    console.error(`Error: --mode ${options.mode} formal equivalence acceptance requires --baseline <successful serial baseline run dir>; pass --diagnostic explicitly for diagnostics only.`)
     return EXIT_USAGE
   }
 
@@ -496,16 +496,16 @@ async function main(): Promise<number> {
         productDigest,
       })
       if (!baselineValidation.ok) {
-        console.error(`错误：基线校验未通过，拒绝运行（${baselinePath}）：`)
+        console.error(`Error: baseline validation failed; refusing to run (${baselinePath}):`)
         for (const issue of baselineValidation.issues) {
           console.error(`  - [${issue.code}] ${issue.message}`)
         }
-        console.error('正式等价验收需要独立、完整、同输入且全部通过的串行基线（无失败/跳过/取消/超时）。')
-        console.error('请先运行 pnpm test:browser:serial 生成新的串行基线并记录其 runDir，再以 --baseline <runDir> 重试；')
-        console.error('如仅做分片/并发诊断（非正式等价验收），请显式传入 --diagnostic。')
+        console.error('Formal equivalence acceptance requires an independent, complete, same-input, fully passing serial baseline (no failures/skips/cancellations/timeouts).')
+        console.error('Run pnpm test:browser:serial to create a new serial baseline and record its runDir, then retry with --baseline <runDir>;')
+        console.error('Pass --diagnostic explicitly for shard/concurrency diagnostics only (non-formal equivalence acceptance).')
         return EXIT_USAGE
       }
-      console.log(`[browser-tests] 基线校验通过：${baselinePath}（runId=${baselineValidation.runId}，mode=serial，全部通过，同输入且独立）`)
+      console.log(`[browser-tests] Baseline validation passed: ${baselinePath} (runId=${baselineValidation.runId}, mode=serial, all passed, same input and independent)`)
     }
     prepareRunDir(runDir)
     const baselineRecord = baselinePath && baselineValidation
@@ -526,8 +526,8 @@ async function main(): Promise<number> {
         qualified: false,
         baselineComparison: Boolean(baselinePath),
         note: baselinePath
-          ? '诊断运行：非正式等价验收；已与基线对照，结果仅用于诊断'
-          : '诊断运行：非正式等价验收，未做基线对照',
+          ? 'Diagnostic run: non-formal equivalence acceptance; compared with baseline, results for diagnostics only'
+          : 'Diagnostic run: non-formal equivalence acceptance, no baseline comparison',
         baseline: baselineRecord,
         warnings: [],
       }
@@ -538,8 +538,8 @@ async function main(): Promise<number> {
         qualified: false,
         baselineComparison: Boolean(baselinePath),
         note: baselinePath
-          ? '正式串行运行：已校验基线，结束后按实际用例结局与逐例对照判定验收资格'
-          : '正式串行运行：串行基准，结束后按实际用例结局判定验收资格',
+          ? 'Formal serial run: baseline validated; acceptance eligibility determined after completion from actual case outcomes and case-by-case comparison'
+          : 'Formal serial run: serial baseline; acceptance eligibility determined after completion from actual case outcomes',
         baseline: baselineRecord,
         warnings: [],
       }
@@ -549,7 +549,7 @@ async function main(): Promise<number> {
         formalEquivalence: true,
         qualified: false,
         baselineComparison: true,
-        note: '正式等价验收：已校验独立、同输入、全部通过的串行基线，结束后按实际用例结局与逐例对照判定验收资格',
+        note: 'Formal equivalence acceptance: validated independent, same-input, fully passing serial baseline; acceptance eligibility determined after completion from actual case outcomes and case-by-case comparison',
         baseline: baselineRecord,
         warnings: [],
       }
@@ -566,15 +566,15 @@ async function main(): Promise<number> {
       }
       : null
     const acceptanceDetail = describeAcceptance(acceptanceRecord, baselinePath)
-    console.log(`[browser-tests] 验收模式：${acceptanceDetail}`)
+    console.log(`[browser-tests] Acceptance mode: ${acceptanceDetail}`)
     if (options.mode === 'shard') {
       const sourceLabel = durationsKind === 'none'
-        ? 'none（无历史耗时，按均衡/轮转分配）'
-        : `${durationsKind}（${durationsKind === 'explicit' ? durationsSource : baselinePath}）`
+        ? 'none (no historical durations; balanced/round-robin assignment)'
+        : `${durationsKind} (${durationsKind === 'explicit' ? durationsSource : baselinePath})`
       console.log(
-        `[调度] 分片=${shardsPlan.length} 策略=${options.strategy} 片内并发=${options.concurrencyInShard} 全局并发上限=${options.maxParallel}；`
-        + `耗时权重来源=${sourceLabel}，匹配 ${Object.keys(matchedDurations).length}/${files.length}，未知 ${unknownDurationFiles.length}`
-        + `${durationsError ? `（来源错误，已回退均衡分配：${durationsError}）` : ''}；耗时仅用于调度，正确性由基线等价校验决定`,
+        `[scheduling] shards=${shardsPlan.length} strategy=${options.strategy} in-shard concurrency=${options.concurrencyInShard} global concurrency cap=${options.maxParallel}; `
+        + `duration weight source=${sourceLabel}, matched ${Object.keys(matchedDurations).length}/${files.length}, unknown ${unknownDurationFiles.length}`
+        + `${durationsError ? ` (source error, fell back to balanced assignment: ${durationsError})` : ''}; durations are for scheduling only; correctness is decided by baseline equivalence verification`,
       )
     }
     manifest = createManifest({
@@ -601,7 +601,7 @@ async function main(): Promise<number> {
     })
     writeManifest(runDir, manifest)
   } catch (error) {
-    console.error(`错误：初始化运行失败：${(error as Error).message}`)
+    console.error(`Error: failed to initialize run: ${(error as Error).message}`)
     return EXIT_USAGE
   }
 
@@ -634,7 +634,7 @@ async function main(): Promise<number> {
         manifest.fileDurations[file] = roundMs(Math.max(previous, duration))
       }
     } catch (error) {
-      manifest.errors.push(`shard ${shard.index}: 无法读取耗时文件：${(error as Error).message}`)
+      manifest.errors.push(`shard ${shard.index}: unable to read duration file: ${(error as Error).message}`)
     }
   }
 
@@ -722,13 +722,13 @@ async function main(): Promise<number> {
       acceptance.qualified = false
       acceptance.warnings = [...diagnosticWarnings]
       const baselineText = acceptance.baselineComparison
-        ? '已与基线对照，结果仅用于诊断'
-        : '未做基线对照'
+        ? 'compared with baseline, results for diagnostics only'
+        : 'no baseline comparison'
       const warningText = diagnosticWarnings.length > 0
-        ? `；警告：包含 ${diagnosticWarnings.length} 项跳过/待办用例（仅诊断记录，不得作为正式验收依据）`
+        ? `; warning: includes ${diagnosticWarnings.length} skipped/todo cases (diagnostic record only; not valid formal acceptance evidence)`
         : ''
-      const failureText = extraFailure ? `；${extraFailure}` : ''
-      acceptance.note = `诊断运行：非正式等价验收；${baselineText}${warningText}${failureText}`
+      const failureText = extraFailure ? `; ${extraFailure}` : ''
+      acceptance.note = `Diagnostic run: non-formal equivalence acceptance; ${baselineText}${warningText}${failureText}`
       return
     }
     const ok = green && !extraFailure
@@ -738,19 +738,19 @@ async function main(): Promise<number> {
     if (ok) {
       if (manifest.mode === 'serial') {
         acceptance.note = acceptance.baselineComparison
-          ? '正式串行运行：全部用例通过且无跳过/待办/取消/超时，并已通过基线逐例对照'
-          : '正式串行运行：全部用例通过且无跳过/待办/取消/超时，可作为后续等价验收基线'
+          ? 'Formal serial run: all cases passed with no skips/todos/cancellations/timeouts and passed baseline case-by-case comparison'
+          : 'Formal serial run: all cases passed with no skips/todos/cancellations/timeouts; can serve as an equivalence acceptance baseline later'
       } else {
-        acceptance.note = '正式等价验收：独立、同输入、全部通过的串行基线，全部用例通过且逐例对照一致'
+        acceptance.note = 'Formal equivalence acceptance: independent, same-input, fully passing serial baseline; all cases passed and case-by-case comparison matched'
       }
       return
     }
-    const modeText = manifest.mode === 'serial' ? '正式串行运行' : '正式等价验收'
+    const modeText = manifest.mode === 'serial' ? 'Formal serial run' : 'Formal equivalence acceptance'
     const cause = extraFailure
       ?? (manifest.mode === 'serial'
-        ? '存在跳过/待办/取消/超时/失败用例或清理异常'
-        : '存在非通过用例、清理异常或基线对照不一致')
-    acceptance.note = `${modeText}未通过验收：${cause}；不得作为合格基线或正式验收结论`
+        ? 'there are skipped/todo/cancelled/timed-out/failed cases or cleanup errors'
+        : 'there are non-passing cases, cleanup errors, or baseline comparison mismatches')
+    acceptance.note = `${modeText} failed acceptance: ${cause}; cannot serve as a qualified baseline or formal acceptance conclusion`
   }
 
   function finalStatusForAbort(): void {
@@ -766,8 +766,8 @@ async function main(): Promise<number> {
     manifest.acceptance.qualified = false
     manifest.acceptance.warnings = [...new Set([...manifest.acceptance.warnings, ...formalFailures, ...diagnosticWarnings])]
     manifest.acceptance.outcomes = { ...outcomeTotals }
-    if (!manifest.acceptance.note.includes('运行中断')) {
-      manifest.acceptance.note = `${manifest.acceptance.note}；运行中断，未完成验收`
+    if (!manifest.acceptance.note.includes('run interrupted')) {
+      manifest.acceptance.note = `${manifest.acceptance.note}; run interrupted, acceptance incomplete`
     }
   }
 
@@ -791,7 +791,7 @@ async function main(): Promise<number> {
         shard.status = 'cancelled'
         shard.durationMs = 0
         shard.finishedAt = new Date().toISOString()
-        shard.error = reason === 'timeout' ? '未启动：运行超时' : `未启动：收到 ${reason}`
+        shard.error = reason === 'timeout' ? 'Not started: run timed out' : `Not started: received ${reason}`
       }
     }
     for (const [index, child] of state.active) {
@@ -806,7 +806,7 @@ async function main(): Promise<number> {
     }
     safeWriteManifest(runDir, manifest)
     if (!state.safetyTimer) state.safetyTimer = setTimeout(emergencyExit, 15_000)
-    console.error(`[browser-tests] 正在终止：${reason}`)
+    console.error(`[browser-tests] terminating: ${reason}`)
   }
 
   const onSignal = (signal: NodeJS.Signals): void => {
@@ -850,9 +850,9 @@ async function main(): Promise<number> {
     })
     safeWriteManifest(runDir, manifest)
     if (totalShards > 1) {
-      console.log(`[分片 ${shard.index + 1}/${totalShards}] 开始（${shard.files.length} 个文件，片内并发 ${concurrency}）`)
+      console.log(`[shard ${shard.index + 1}/${totalShards}] starting (${shard.files.length} files, in-shard concurrency ${concurrency})`)
     } else {
-      console.log(`[运行] 开始（${shard.files.length} 个文件，并发 ${concurrency}）`)
+      console.log(`[run] starting (${shard.files.length} files, concurrency ${concurrency})`)
     }
 
     let stdoutFd: number | null = null
@@ -872,7 +872,7 @@ async function main(): Promise<number> {
       if (stdoutFd !== null) try { closeSync(stdoutFd) } catch {}
       if (stderrFd !== null) try { closeSync(stderrFd) } catch {}
       shard.status = 'error'
-      shard.error = `无法启动测试子进程：${(error as Error).message}`
+      shard.error = `unable to start test child process: ${(error as Error).message}`
       shard.durationMs = roundMs(performance.now() - startShard)
       shard.finishedAt = new Date().toISOString()
       manifest.errors.push(`shard ${shard.index}: ${shard.error}`)
@@ -898,11 +898,11 @@ async function main(): Promise<number> {
         shard.signal = signal ?? null
         if (spawnError) {
           shard.status = 'error'
-          shard.error = `无法启动测试子进程：${spawnError.message}`
+          shard.error = `unable to start test child process: ${spawnError.message}`
           manifest.errors.push(`shard ${shard.index}: ${shard.error}`)
         } else if (state.aborted) {
           shard.status = state.aborted.reason === 'timeout' ? 'timed-out' : 'cancelled'
-          shard.error = shard.error ?? (state.aborted.reason === 'timeout' ? '运行超时终止' : `收到 ${state.aborted.reason} 终止`)
+          shard.error = shard.error ?? (state.aborted.reason === 'timeout' ? 'run timed out; terminating' : `received ${state.aborted.reason}; terminating`)
         } else {
           const inspection = inspectShardReport(shard.reportFile)
           outcomeTotals.cases += inspection.counts.cases
@@ -912,8 +912,8 @@ async function main(): Promise<number> {
           outcomeTotals.todo += inspection.counts.todo
           outcomeTotals.cancelled += inspection.counts.cancelled
           outcomeTotals.timedOut += inspection.counts.timedOut
-          const structural = inspection.structuralIssues.map(message => `报告异常：${message}`)
-          const exitProblem = code === 0 && !signal ? null : `退出码 ${code ?? 'null'}${signal ? `，信号 ${signal}` : ''}`
+          const structural = inspection.structuralIssues.map(message => `report issue: ${message}`)
+          const exitProblem = code === 0 && !signal ? null : `exit code ${code ?? 'null'}${signal ? `, signal ${signal}` : ''}`
           if (options.diagnostic) {
             const soft = inspection.issues
               .filter(issue => isSoftReportOutcome(issue.outcome))
@@ -925,11 +925,11 @@ async function main(): Promise<number> {
               ...structural,
             ]
             diagnosticWarnings.push(...soft)
-            const hardSummary = hard.length > 0 ? summarizeReportProblems(hard, '诊断运行存在失败或结构异常') : null
+            const hardSummary = hard.length > 0 ? summarizeReportProblems(hard, 'diagnostic run has failures or structural issues') : null
             const problems = [exitProblem, hardSummary].filter((value): value is string => value !== null)
             if (problems.length > 0) {
               shard.status = 'failed'
-              shard.error = problems.join('；')
+              shard.error = problems.join('; ')
               manifest.errors.push(`shard ${shard.index}: ${shard.error}`)
             } else {
               shard.status = 'passed'
@@ -939,8 +939,8 @@ async function main(): Promise<number> {
             if (failures.length > 0 || exitProblem) {
               formalFailures.push(...failures)
               shard.status = 'failed'
-              const failureSummary = failures.length > 0 ? summarizeReportProblems(failures, '正式运行验收不合格') : null
-              shard.error = [exitProblem, failureSummary].filter((value): value is string => value !== null).join('；')
+              const failureSummary = failures.length > 0 ? summarizeReportProblems(failures, 'formal run acceptance failed') : null
+              shard.error = [exitProblem, failureSummary].filter((value): value is string => value !== null).join('; ')
               manifest.errors.push(`shard ${shard.index}: ${shard.error}`)
             } else {
               shard.status = 'passed'
@@ -951,10 +951,10 @@ async function main(): Promise<number> {
         safeWriteManifest(runDir, manifest)
         if (totalShards > 1) {
           const suffix = shard.status === 'passed' ? '' : ` · ${shard.error ?? shard.status}`
-          console.log(`[分片 ${shard.index + 1}/${totalShards}] ${shard.status} ${((shard.durationMs ?? 0) / 1000).toFixed(1)}s${suffix}`)
+          console.log(`[shard ${shard.index + 1}/${totalShards}] ${shard.status} ${((shard.durationMs ?? 0) / 1000).toFixed(1)}s${suffix}`)
         } else {
           const suffix = shard.status === 'passed' ? '' : ` · ${shard.error ?? shard.status}`
-          console.log(`[运行] ${shard.status} ${((shard.durationMs ?? 0) / 1000).toFixed(1)}s${suffix}`)
+          console.log(`[run] ${shard.status} ${((shard.durationMs ?? 0) / 1000).toFixed(1)}s${suffix}`)
         }
         resolvePromise()
       }
@@ -977,7 +977,7 @@ async function main(): Promise<number> {
           await runShard(shard)
         } catch (error) {
           shard.status = 'error'
-          shard.error = `执行器异常：${(error as Error)?.message ?? String(error)}`
+          shard.error = `executor error: ${(error as Error)?.message ?? String(error)}`
           shard.finishedAt = new Date().toISOString()
           manifest.errors.push(`shard ${shard.index}: ${shard.error}`)
           safeWriteManifest(runDir, manifest)
@@ -1005,7 +1005,7 @@ async function main(): Promise<number> {
         shard.status = 'cancelled'
         shard.durationMs = 0
         shard.finishedAt = new Date().toISOString()
-        shard.error = '未启动：运行已取消'
+        shard.error = 'Not started: run cancelled'
       }
     }
   }
@@ -1033,7 +1033,7 @@ async function main(): Promise<number> {
     if (cleanupFailed) {
       if (exitCode === EXIT_OK) exitCode = EXIT_TEST_FAILURE
       status = 'failed'
-      manifest.errors.push('清理或产物校验失败，见 cleanups')
+      manifest.errors.push('cleanup or artifact verification failed; see cleanups')
     }
     runGreenBeforeVerify = status === 'passed' && exitCode === EXIT_OK
     finalizeAcceptance(runGreenBeforeVerify)
@@ -1051,21 +1051,21 @@ async function main(): Promise<number> {
   let verifyFailed = false
   if (!state.aborted) {
     if (!verifyAvailable) {
-      const message = `未找到校验脚本：${verifyScriptPath}`
+      const message = `verification script not found: ${verifyScriptPath}`
       if (baselinePath) {
         verifyFailed = true
-        manifest.errors.push(`${message}，无法完成基线对照`)
+        manifest.errors.push(`${message}; cannot complete baseline comparison`)
         manifest.verify = {
           ran: false, skipped: false, passed: false, exitCode: null, script: verifyScriptPath,
           baseline: baselinePath, command: null, logFile: null, error: message,
         }
-        console.error(`错误：${message}`)
+        console.error(`Error: ${message}`)
       } else {
         manifest.verify = {
           ran: false, skipped: true, passed: null, exitCode: null, script: verifyScriptPath,
           baseline: null, command: null, logFile: null, error: message,
         }
-        console.error(`提示：${message}，跳过独立校验（仅诊断模式允许缺少校验脚本）`)
+        console.error(`Note: ${message}; skipping independent verification (only diagnostic mode allows a missing verification script)`)
       }
     } else {
       const verifyArgs = [verifyScriptPath, '--run', runDir]
@@ -1090,7 +1090,7 @@ async function main(): Promise<number> {
       } catch {}
       if (stdout) process.stdout.write(stdout)
       if (stderr) process.stderr.write(stderr)
-      if (result.error) console.error(`校验进程异常：${result.error.message}`)
+      if (result.error) console.error(`verification process error: ${result.error.message}`)
       const passed = result.status === 0 && !result.error
       verifyFailed = !passed
       const record: VerifyRecord = {
@@ -1102,12 +1102,12 @@ async function main(): Promise<number> {
         baseline: baselinePath,
         command: [process.execPath, ...verifyArgs],
         logFile,
-        error: result.error ? result.error.message : passed ? null : `校验退出码 ${result.status}`,
+        error: result.error ? result.error.message : passed ? null : `verification exit code ${result.status}`,
       }
       manifest.verify = record
       if (!passed) {
-        manifest.errors.push(record.error ?? '独立校验失败')
-        console.error(`[browser-tests] 独立校验失败（退出码 ${result.status ?? 'null'}），日志：${logFile}`)
+        manifest.errors.push(record.error ?? 'independent verification failed')
+        console.error(`[browser-tests] Independent verification failed (exit code ${result.status ?? 'null'}), log: ${logFile}`)
       }
     }
   }
@@ -1120,11 +1120,11 @@ async function main(): Promise<number> {
     const failureReasons: string[] = []
     if (!runGreenBeforeVerify) {
       failureReasons.push(manifest.mode === 'serial'
-        ? '存在跳过/待办/取消/超时/失败用例或清理异常'
-        : '存在非通过用例、清理异常或基线对照不一致')
+        ? 'there are skipped/todo/cancelled/timed-out/failed cases or cleanup errors'
+        : 'there are non-passing cases, cleanup errors, or baseline comparison mismatches')
     }
-    if (verifyFailed) failureReasons.push('独立校验未通过')
-    finalizeAcceptance(status === 'passed' && exitCode === EXIT_OK, failureReasons.length > 0 ? failureReasons.join('；') : undefined)
+    if (verifyFailed) failureReasons.push('independent verification failed')
+    finalizeAcceptance(status === 'passed' && exitCode === EXIT_OK, failureReasons.length > 0 ? failureReasons.join('; ') : undefined)
     manifest.status = status
     manifest.exitCode = exitCode
     manifest.complete = true
@@ -1137,13 +1137,13 @@ async function main(): Promise<number> {
   try {
     writeManifest(runDir, manifest)
   } catch (error) {
-    console.error(`错误：无法写入最终 manifest：${(error as Error).message}`)
+    console.error(`Error: unable to write final manifest: ${(error as Error).message}`)
     return EXIT_USAGE
   }
 
   const passedShards = manifest.shards.filter(shard => shard.status === 'passed').length
   const acceptance = manifest.acceptance
-  console.log(`[browser-tests] 完成：mode=${manifest.mode} status=${manifest.status} 分片=${passedShards}/${totalShards} 文件=${files.length} 用时=${((manifest.wallMs ?? 0) / 1000).toFixed(1)}s`)
+  console.log(`[browser-tests] done: mode=${manifest.mode} status=${manifest.status} shards=${passedShards}/${totalShards} files=${files.length} elapsed=${((manifest.wallMs ?? 0) / 1000).toFixed(1)}s`)
   console.log(`runId: ${manifest.runId}`)
   console.log(`runDir: ${runDir}`)
   console.log(`manifest: ${join(runDir, 'manifest.json')}`)
@@ -1156,31 +1156,31 @@ async function main(): Promise<number> {
   if (manifest.verify) {
     console.log(
       `verify: ${manifest.verify.skipped ? 'skipped' : manifest.verify.passed ? 'passed' : 'failed'}`
-      + `${acceptance.mode === 'diagnostic' ? '（仅诊断结构校验，非正式等价结论）' : ''}`,
+      + `${acceptance.mode === 'diagnostic' ? ' (structural diagnostic check only; not a formal equivalence conclusion)' : ''}`,
     )
   }
   if (acceptance.warnings.length > 0) {
-    const label = acceptance.mode === 'diagnostic' ? '诊断警告' : '未通过项'
+    const label = acceptance.mode === 'diagnostic' ? 'diagnostic warnings' : 'failures'
     const write = acceptance.mode === 'diagnostic' ? console.log : console.error
-    write(`[browser-tests] ${label}（${acceptance.warnings.length}）：`)
+    write(`[browser-tests] ${label} (${acceptance.warnings.length}):`)
     for (const warning of acceptance.warnings.slice(0, 10)) write(`  - ${warning}`)
-    if (acceptance.warnings.length > 10) write(`  - ...（共 ${acceptance.warnings.length} 项）`)
+    if (acceptance.warnings.length > 10) write(`  - ... (${acceptance.warnings.length} items total)`)
   }
   if (acceptance.mode === 'diagnostic') {
-    console.log('注意：本次为诊断运行（非正式等价验收，formalEquivalence=false，qualified=false），结果不得作为正式验收依据或合格基线。')
+    console.log('Note: this is a diagnostic run (non-formal equivalence acceptance, formalEquivalence=false, qualified=false); results must not be used as formal acceptance evidence or a qualified baseline.')
   } else if (acceptance.formalEquivalence && acceptance.qualified && manifest.status === 'passed') {
     if (acceptance.baselineComparison) {
-      console.log('验收：正式等价验收通过（独立同输入基线逐例对照，校验结果见 verify）。')
+      console.log('Acceptance: formal equivalence acceptance passed (independent same-input baseline case-by-case comparison; see verify for verification results).')
     } else {
-      console.log('验收：正式串行运行全部通过且无跳过/待办/取消/超时，可作为等价验收基线（本轮内部校验见 verify）。')
+      console.log('Acceptance: formal serial run passed with no skips/todos/cancellations/timeouts; can serve as an equivalence acceptance baseline (see verify for this run\'s internal verification).')
     }
   } else {
-    console.error(`验收：未通过（${acceptance.note}）`)
+    console.error(`Acceptance: failed (${acceptance.note})`)
   }
   if (exitCode !== EXIT_OK) {
     for (const shard of manifest.shards) {
       if (shard.status !== 'passed') {
-        console.error(`  shard ${shard.index}/${totalShards} ${shard.status}${shard.error ? `：${shard.error}` : ''} · stderr: ${shard.stderrFile}`)
+        console.error(`  shard ${shard.index}/${totalShards} ${shard.status}${shard.error ? `: ${shard.error}` : ''} · stderr: ${shard.stderrFile}`)
       }
     }
   }
@@ -1190,6 +1190,6 @@ async function main(): Promise<number> {
 main().then(code => {
   process.exitCode = code
 }).catch(error => {
-  console.error(`[browser-tests] 未处理异常：${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+  console.error(`[browser-tests] unhandled exception: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
   process.exitCode = EXIT_USAGE
 })

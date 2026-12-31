@@ -7,7 +7,7 @@ import { codexTransport } from '../server/executors/local/transports/codex.ts'
 import { publicRun } from '../server/http/respond.ts'
 import type { Run } from '../shared/contracts.ts'
 
-test('原生方案审批沿用原始回复，权限请求不能伪装成方案', () => {
+test('Native plan approval reuses the original reply; permission requests cannot pose as plans', () => {
   const native = toInteraction('Cursor', 'cursor/create_plan', { plan: '# 实施', name: '优化' }, '1')!
   assert.ok(proposalApproval(native.interaction))
   assert.equal(native.auto, undefined)
@@ -21,7 +21,7 @@ test('原生方案审批沿用原始回复，权限请求不能伪装成方案',
   assert.ok(proposalApproval({ ...native.interaction, purpose: undefined }))
 })
 
-test('只有完整的独立方案会进入实施交互，允许正文后附交接摘要', () => {
+test('Only a complete standalone plan enters implementation interaction; a trailing handoff summary is allowed', () => {
   const plan = '<octoday-plan>\n## 步骤\n1. 核对\n</octoday-plan>'
   const handoff = '<octoday-handoff>{"changes":"分析","constraints":"","files":"","verification":""}</octoday-handoff>'
   assert.equal(proposalBody(splitHandoff(plan + '\n' + handoff).text), '## 步骤\n1. 核对')
@@ -31,7 +31,7 @@ test('只有完整的独立方案会进入实施交互，允许正文后附交�
   }
 })
 
-test('Codex 的步骤更新仅进入工具记录，完整方案正文进入回复', () => {
+test('Codex step updates go only to tool records; full plan body goes to the reply', () => {
   const events: string[] = []
   const turn = { key: '1', id: '1', output: '', partial: '', final: false, done: Promise.withResolvers<string>() }
   const emit = (kind: string) => { events.push(kind) }
@@ -42,7 +42,7 @@ test('Codex 的步骤更新仅进入工具记录，完整方案正文进入回�
   assert.equal(proposalBody(turn.output), '确认后实施')
 })
 
-test('长方案预览保留类型，不允许以截断内容实施', () => {
+test('Long plan previews keep their type and truncated content cannot be implemented', () => {
   const output = '<octoday-plan>' + '文'.repeat(12001) + '</octoday-plan>'
   const run = { attempts: [[{ output }]] } as Run
   const snapshot = publicRun(run, true)
@@ -52,7 +52,7 @@ test('长方案预览保留类型，不允许以截断内容实施', () => {
   assert.equal(run.attempts[0][0].output, output)
 })
 
-test('旧版实施续改不重复显示实施入口，普通任务引用同一段文字不受影响', () => {
+test('Legacy implementation continuations do not show the implementation entry again; normal tasks quoting the same text are unaffected', () => {
   const goal = '请按上一轮已确认的方案实施。先核对当前工作区，跳过已经完成的部分，如关键前提发生变化请先说明并等待确认。'
   const continuation = { parentId: 'prior', parentTitle: '方案', mode: 'resume' as const }
   assert.ok(isImplementation({ continuation, goal }))

@@ -26,7 +26,7 @@ function session() {
   return { run, emit, call, batch, at, ...monitor }
 }
 
-test('跨时段重复，编辑、等待、追加、计划变化、事务回滚和未配对均撤下提示', () => {
+test('Cross-period repeats, edits, waiting, appends, plan changes, transaction rollbacks, and unpaired calls all withdraw hints', () => {
   for (const boundary of ['edit', 'wait', 'supplement', 'plan', 'rollback', 'missing', 'pending', 'disable']) {
     const s = session()
     for (const t of [0, 4, 8]) s.batch(t)
@@ -52,7 +52,7 @@ test('跨时段重复，编辑、等待、追加、计划变化、事务回滚�
   }
 })
 
-test('正常长任务、单项采样、不同对象、少量复测和静默均不触发', () => {
+test('Normal long tasks, single sampling, different targets, a few retests, and silence do not trigger', () => {
   const s = session()
   for (let i = 0; i <= 60; i++) {
     s.batch(i, 'new-' + i + '-')
@@ -71,7 +71,7 @@ test('正常长任务、单项采样、不同对象、少量复测和静默均�
   assert.equal(repeated.snapshot()?.operations, 0)
 })
 
-test('同名失败需跨时段，成功复测与新轮清除失败依据', () => {
+test('Same-name failures must span periods; successful retests and new turns clear failure evidence', () => {
   const s = session()
   for (const t of [0, 5, 10]) {
     s.at(t)
@@ -84,7 +84,7 @@ test('同名失败需跨时段，成功复测与新轮清除失败依据', () =>
   assert.equal(s.snapshot()?.operations, 0)
 })
 
-test('缺失结束不会永久锁定观察，旧调用不计入新证据', () => {
+test('Missing ends do not lock observation forever; old calls are not new evidence', () => {
   const s = session()
   s.call('lost', 'execute', '')
   for (const t of [16, 21, 26]) s.batch(t)
@@ -93,7 +93,7 @@ test('缺失结束不会永久锁定观察，旧调用不计入新证据', () =>
   assert.equal(s.snapshot()?.review, 'reads')
 })
 
-test('计划停滞需独立快照和两段实质重合，缺少搜索终态不等于失败，等待和项目写入切断证据', () => {
+test('Plan stagnation requires independent snapshots and two substantially overlapping segments; missing search terminal state is not failure; waiting and project writes cut evidence', () => {
   for (const variant of ['same', 'readonly', 'changed', 'edit', 'different', 'waiting', 'inflight', 'partials']) {
     const s = session()
     s.run.readOnly = variant === 'readonly'
@@ -146,7 +146,7 @@ test('计划停滞需独立快照和两段实质重合，缺少搜索终态不�
   }
 })
 
-test('后台发布无需读取快照，成功复测即撤下，重复失败不刷屏，结束释放', () => {
+test('Background publication needs no snapshot read; successful retest withdraws; repeated failures do not spam; completion releases', () => {
   const run = sampleRun()
   run.attempts = [[{ number: 1, status: 'running', startedAt: run.createdAt }]]
   let now = 0, seq = 0, changes = 0

@@ -1,35 +1,37 @@
-# T01 浏览器全量回归效率验收（2026-12-30）
+# T01 Full Browser Regression Efficiency Acceptance (2026-12-30)
 
-> 本文保留当时的验证依据。当前结论见[最终验收](formal-acceptance.md)与[分批结项记录](../../docs/system-optimization/README.md#dispatch)，历史派工和临时建议已不再执行。
+> Translated from the original Chinese report. Commands, captured output, identifiers, and recorded test names are preserved verbatim.
 
-环境固定：Windows 11，Node v24.15.0，pnpm 12.5.1，Chrome 159.0.8154.113，50 个 `tests/browser/*.spec.ts`（运行时 116 个用例，含 `execution-observation` 动态循环用例），同一构建与工作区内容摘要。每次运行生成独立 runId、manifest、JSONL 报告、stdout/stderr 与退出码；测试子进程强制 `OCTODAY_TEST_NOTIFICATIONS=silent`，无真实系统通知。所有运行结果均通过逐文件/逐用例与基线（serial-1）对照校验并清理通过。
+> This document retains the verification evidence from the time it was written. For current conclusions see [Final acceptance](formal-acceptance.md) and [batch closure records](../../docs/system-optimization/README.md#dispatch); historical assignments and temporary recommendations are no longer being executed.
 
-| 运行 | 方案 | 墙钟耗时 | 分片（文件/耗时） | 校验 | 退出码 |
+Environment fixed: Windows 11, Node v24.15.0, pnpm 12.5.1, Chrome 159.0.8154.113, 50 `tests/browser/*.spec.ts` (116 runtime cases, including the `execution-observation` dynamic loop case), same build and workspace content digest. Each run generates an independent runId, manifest, JSONL report, stdout/stderr, and exit code; test child processes force `OCTODAY_TEST_NOTIFICATIONS=silent`, with no real system notifications. All runs passed per-file/per-case comparison against the baseline (serial-1) and cleanup checks.
+
+| Run | Plan | Wall-clock duration | Shards (files/duration) | Validation | Exit code |
 | --- | --- | --- | --- | --- | --- |
-| serial-1 | 串行基线（单进程 `--test-concurrency=1`） | 692.4 s | 50 / 692 s | 基线 | 0 |
-| conc-2 | Node `--test-concurrency=2` | 358.8 s | 50 / 359 s | 等价通过 | 0 |
-| serial-2 | 串行 | 650.4 s | 50 / 650 s | 等价通过 | 0 |
-| shard-1 | 两片 LPT 耗时分片（串行组） | 356.1 s | 25/345 s，25/355 s | 等价通过 | 0 |
-| serial-3 | 串行 | 642.9 s | 50 / 643 s | 等价通过 | 0 |
-| shard-2 | 两片 LPT 耗时分片 | 354.8 s | 26/347 s，24/354 s | 等价通过 | 0 |
-| shard-3 | 两片 LPT 耗时分片 | 369.4 s | 25/369 s，25/364 s | 等价通过 | 0 |
+| serial-1 | Serial baseline (single process `--test-concurrency=1`) | 692.4 s | 50 / 692 s | Baseline | 0 |
+| conc-2 | Node `--test-concurrency=2` | 358.8 s | 50 / 359 s | Equivalence passed | 0 |
+| serial-2 | Serial | 650.4 s | 50 / 650 s | Equivalence passed | 0 |
+| shard-1 | Two-shard LPT duration sharding (serial groups) | 356.1 s | 25/345 s, 25/355 s | Equivalence passed | 0 |
+| serial-3 | Serial | 642.9 s | 50 / 643 s | Equivalence passed | 0 |
+| shard-2 | Two-shard LPT duration sharding | 354.8 s | 26/347 s, 24/354 s | Equivalence passed | 0 |
+| shard-3 | Two-shard LPT duration sharding | 369.4 s | 25/369 s, 25/364 s | Equivalence passed | 0 |
 
-- 串行中位 650.4 s（最长 692.4 s，最短 642.9 s）；两片分片中位 356.1 s（最长 369.4 s），较串行中位降低约 **45.3%**；并发 2 单次 358.8 s（降低约 44.8%）。
-- 每轮运行时用例均为 116/116 通过，无跳过、取消、待办或重试；逐用例（文件、完整层级、源码位置/同名序号、结局）与基线一致。
-- 串行组固定同片：`collaboration.spec.ts` + `collaboration-knowledge.spec.ts`（动态端口 TOCTOU），`pipeline.spec.ts` + `run-exec-meta.spec.ts`（OS 剪贴板/唯一下载目录）。
-- 实施时结论（已由下方复验更新）：保留 `pnpm test:browser` 原串行逻辑与 `pnpm test:browser:serial` 作为基准/复跑；推荐日常全量使用 `pnpm test:browser:parallel`（两片 duration + 串行组 + `--max-parallel 2`）。`test:browser:concurrency` 仅作对照，因不支持串行组约束不作为默认。失败用例可用 `node --test --test-concurrency=1 tests/browser/<file>.spec.ts` 单独复跑，独立运行目录不携带基线。
-- 已知未覆盖/保留项：CPU/内存峰值曲线未在每轮采集（仅记录运行时环境与清理结果）；真实平台通知最终展示/点击真机验证仍属人工专项；`tests/support.ts` 失败路径的少量临时目录/浏览器关闭异常清理问题已由 D 登记，未在本轮改动。
-- 故障校验：`tests/browser-test-report.test.ts` 23 项与 `tests/browser-test-runner.test.ts` 23 项通过，覆盖缺文件/重复文件/同总数漏补/缺分片/崩溃/损坏/超时取消跳过/旧 runId/环境哈希错配/清理失败等；独立复核见 [review.md](review.md)。
+- Serial median 650.4 s (longest 692.4 s, shortest 642.9 s); two-shard median 356.1 s (longest 369.4 s), about **45.3%** lower than serial median; single concurrency-2 run 358.8 s (about 44.8% lower).
+- Each round had 116/116 runtime cases pass, with no skipped, cancelled, todo, or retried cases; per-case results (file, full hierarchy, source location/duplicate-name ordinal, outcome) matched the baseline.
+- Serial groups fixed to the same shard: `collaboration.spec.ts` + `collaboration-knowledge.spec.ts` (dynamic port TOCTOU), `pipeline.spec.ts` + `run-exec-meta.spec.ts` (OS clipboard/unique download directory).
+- Implementation-time conclusion (superseded by the re-verification below): retain `pnpm test:browser` original serial logic and `pnpm test:browser:serial` as baseline/rerun; recommend daily full runs use `pnpm test:browser:parallel` (two shards duration + serial groups + `--max-parallel 2`). `test:browser:concurrency` is for comparison only and is not the default because it cannot enforce serial group constraints. Failed cases can be rerun individually with `node --test --test-concurrency=1 tests/browser/<file>.spec.ts`; standalone run directories carry no baseline.
+- Known uncovered/retained items: CPU/memory peak curves were not collected each round (only runtime environment and cleanup results recorded); final real-device display/click verification of real platform notifications remains a manual special task; a few temporary directory/browser-close abnormal cleanup issues on failure paths in `tests/support.ts` were logged by D and not changed in this round.
+- Fault validation: 23 items in `tests/browser-test-report.test.ts` and 23 items in `tests/browser-test-runner.test.ts` passed, covering missing files/duplicate files/same-total leaked-and-padded/missing shards/crash/corruption/timeout-cancel-skip/stale runId/environment hash mismatch/cleanup failure etc.; see [review.md](review.md) for independent review.
 
-## 第四批独立复验（2026-12-30）
+## Batch 4 independent re-verification (2026-12-30)
 
-**暂停将无参数并行命令用于正式验收。** 上表是实施阶段的历史记录。此次未取得那七轮的原始报告，重新构建后做了一组同机对照。Windows，Node 24.15.0，Chrome 安装文件版本在前后均为 159.0.8154.113。两轮产品摘要均为 `4df06934ec2af43c9c1a64dc9f9d3bd46e60725255b123a0740920c5411fbe02`。静默通知、子进程及残留扫描均通过。
+**Suspend using the no-argument parallel command for formal acceptance.** The table above is a historical record from the implementation stage. The original reports for those seven rounds were not obtained this time; after rebuilding, one same-machine comparison group was run. Windows, Node 24.15.0, Chrome installation file version 159.0.8154.113 before and after. Both rounds' product digest was `4df06934ec2af43c9c1a64dc9f9d3bd46e60725255b123a0740920c5411fbe02`. Silent notifications, child processes, and residue scanning all passed.
 
-| 运行编号 | 方式 | 耗时 | 用例 | 总退出码 |
+| Run ID | Method | Duration | Cases | Overall exit code |
 | --- | --- | --- | --- | --- |
-| 20261230T113843Z-25644804 | 串行 | 701.8 秒 | 115 通过，1 失败 | 1 |
-| 20261230T115037Z-be07805f | 两片各 25 文件，显式传入上轮目录作为耗时来源与对照 | 385.2 秒 | 55 + 61 全通过 | 3 |
+| 20261230T113843Z-25644804 | Serial | 701.8 seconds | 115 passed, 1 failed | 1 |
+| 20261230T115037Z-be07805f | Two shards of 25 files each, explicitly passing the previous round's directory as duration source and comparison | 385.2 seconds | 55 + 61 all passed | 3 |
 
-独立读取 JSONL，按文件、完整名称路径、行、列、同名序号组成数组，逐条 JSON 序列化、排序并以换行连接。两轮各 50 文件、116 个不同用例，身份多重集 SHA-256 均为 `25740ca4052cba7912324dcd12bbcc485e86c564cae516389a2bf59a8db587bf`。无跳过、取消或待办。耗时减少 45.1%，其中串行包含一次失败等待，不能据此认定等价。唯一结局差异是[弱网重试双击](../../tests/browser/knowledge-reuse.spec.ts#L227)等待任务地址超过 8 秒。分片通过，校验器正确报告 baseline_not_green 和 outcome_changed。该文件另跑 2/2 通过，原因尚未确定。更早的沙箱串行 20261230T112637Z-5ca73a93 为 115/116，Cursor 创建目录链接遇到 EPERM，沙箱外该文件 2/2 通过，排除该轮计时。
+Independent JSONL read: arrays composed of file, full name path, line, column, duplicate-name ordinal, each JSON-serialized, sorted, and joined by newlines. Both rounds had 50 files and 116 distinct cases; the identity multiset SHA-256 was `25740ca4052cba7912324dcd12bbcc485e86c564cae516389a2bf59a8db587bf` for both. No skipped, cancelled, or todo cases. Duration decreased by 45.1%, but the serial round included one failure wait, so equivalence cannot be concluded from this. The only outcome difference is that the [weak-network retry double-click](../../tests/browser/knowledge-reuse.spec.ts#L227) waited more than 8 seconds for the task URL. Sharding passed, and the validator correctly reported baseline_not_green and outcome_changed. That file also passed 2/2 when run separately; the cause has not yet been determined. The earlier sandbox serial run 20261230T112637Z-5ca73a93 was 115/116, with Cursor directory-link creation hitting EPERM; that file passed 2/2 outside the sandbox, so that round's timing is excluded.
 
-复现时先运行 `pnpm test:browser:serial`，检查退出码、跳过及失败详情。记录输出的 runDir，再用 `pnpm test:browser:parallel --baseline "<runDir>" --durations "<runDir>"`，片内并发保持 1。失败基线仅供诊断。无参数不会自动对照。独立故障夹具发现的漏例与失败标记问题、修复条件见[系统清单](../../docs/system-optimization/README.md#browser-regression)。
+To reproduce, first run `pnpm test:browser:serial`, check exit code, skips, and failure details. Record the output runDir, then use `pnpm test:browser:parallel --baseline "<runDir>" --durations "<runDir>"`, keeping in-shard concurrency at 1. Failed baselines are for diagnosis only. Without arguments there is no automatic comparison. For missed-case and failure-flag issues found by independent fault fixtures and their fix conditions, see the [system list](../../docs/system-optimization/README.md#browser-regression).

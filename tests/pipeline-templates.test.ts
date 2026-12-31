@@ -11,15 +11,17 @@ import { buildPrompts } from '../server/run/prompt.ts'
 import { Store } from '../server/storage/index.ts'
 import { Workflow } from '../server/run/workflow.ts'
 
-test('内置模板升级只更新旧默认配置，保留用户修改和删除', async t => {
+// Chinese prompt template text, generated prompts, product errors, and legacy fixture data (whose hash gates the upgrade) stay Chinese.
+test('built-in template upgrades update only old default configs, preserving user edits and deletions', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'front-day-templates-'))
   const filename = join(directory, 'workbench.sqlite')
   t.after(() => rm(directory, { recursive: true, force: true }))
   const store = new Store(filename)
   const custom = store.saveConfig('templates', {
-    ...store.getConfig('templates', 'requirements-brief')!, description: '用户修改的需求模板',
+    ...store.getConfig('templates', 'requirements-brief')!, description: 'User-edited requirements template',
   }, 'requirements-brief')
   store.deleteConfig('templates', 'issue-fix')
+  // This reproduces the legacy default template that the upgrade hash recognizes.
   store.saveConfig('templates', {
     name: '前端交付', description: '串联需求分析、实现和测试验证。',
     stages: [
@@ -44,24 +46,25 @@ test('内置模板升级只更新旧默认配置，保留用户修改和删除',
   } finally { reopened.close() }
 })
 
-test('需求模板按阶段覆盖引擎模式，只向本机执行器提示委派子 Agent', async t => {
+test('requirements template applies engine mode per stage and hints sub-agent delegation only to local executors', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://127.0.0.1:4317')
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '示例项目', directory: process.cwd(), description: '', testCommand: null })
-  const engine = store.saveConfig('engines', { name: '本机引擎', provider: 'codex', executable: '', model: '', mode: 'ask' })
+  const project = store.saveConfig('projects', { name: 'Example project', directory: process.cwd(), description: '', testCommand: null })
+  const engine = store.saveConfig('engines', { name: 'Local engine', provider: 'codex', executable: '', model: '', mode: 'ask' })
   const run = await workflow.dispatch({
     requestId: randomUUID(), projectId: project.id, templateId: 'requirements-brief', engineId: engine.id,
-    goal: '整理报名需求', taskType: 'requirements', brief: '', start: false,
+    goal: 'Organize registration requirements', taskType: 'requirements', brief: '', start: false,
   })
   assert.deepEqual(run.stages.map(stage => stage.engine?.mode), ['ask', 'agent'])
+  // Generated prompts are Chinese product output.
   const analysis = await workflow.previewPrompt(run.id, 0)
   assert.match(analysis.text, /子 Agent 协作/)
   const document = await workflow.previewPrompt(run.id, 1)
   assert.match(document.text, /在任务工作区实际新建或更新 Markdown 开发文档/)
   assert.doesNotMatch(document.text, /子 Agent 协作/)
 
-  const apiStage = { ...run.stages[0], engine: { kind: 'api', id: 'api:openai', name: '厂商 API', provider: 'openai', model: 'test', mode: 'ask' } } as const
+  const apiStage = { ...run.stages[0], engine: { kind: 'api', id: 'api:openai', name: 'Provider API', provider: 'openai', model: 'test', mode: 'ask' } } as const
   const options = { run, stage: apiStage, sources: [], entries: [], missing: [], origin: '', compareContext: false, original: [] }
   const apiPrompt = buildPrompts(options).freshPrompt()
   const retryMessage = '/fix API_RETRY_ONCE'
@@ -77,14 +80,14 @@ test('需求模板按阶段覆盖引擎模式，只向本机执行器提示委�
   assert.doesNotMatch(apiPrompt, /子 Agent 协作/)
 })
 
-test('自动提示词把显式名称放在开头，完整目标和图片放在末尾', async t => {
+test('automatic prompts place an explicit title first and the full goal and images last', async t => {
   const store = new Store(':memory:')
   const origin = () => 'http://127.0.0.1:4317'
   const workflow = new Workflow(store, () => defaultPreferences, origin)
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '示例项目', directory: process.cwd(), description: '', testCommand: null })
-  const firstLine = `核对报名规则${'细节'.repeat(110)}`
-  const goal = `${firstLine}\n给出验证步骤`
+  const project = store.saveConfig('projects', { name: 'Example project', directory: process.cwd(), description: '', testCommand: null })
+  const firstLine = 'Check registration rules ' + 'detail '.repeat(28)
+  const goal = `${firstLine}\nCheck verification steps`
   const input = { requestId: randomUUID(), projectId: project.id, engineId: 'codex-default', goal, brief: '', start: false }
   const run = await workflow.dispatch(input)
   const automatic = (await workflow.previewPrompt(run.id, 0)).text
@@ -104,21 +107,21 @@ test('自动提示词把显式名称放在开头，完整目标和图片放在�
     sources: [], entries: [], missing: [], compareContext: true, original: [], origin: origin() }
   const resume = buildPrompts(options).resumePrompt!
   assert.ok(resume.startsWith(`## 任务名称\n${title}\n\n`))
-  assert.ok(resume.endsWith(`## 任务目标\n${firstLine}[图片 1]\n给出验证步骤`))
+  assert.ok(resume.endsWith(`## 任务目标\n${firstLine}[图片 1]\nCheck verification steps`))
   assert.equal(resume.split(firstLine).length, 2)
-  assert.equal(buildPrompts({ ...options, stage: { ...stage, promptOverride: '手动提示词' } }).freshPrompt(), '手动提示词')
+  assert.equal(buildPrompts({ ...options, stage: { ...stage, promptOverride: 'Manual prompt' } }).freshPrompt(), 'Manual prompt')
 
   await workflow.update(run.id, input)
   assert.doesNotMatch((await workflow.previewPrompt(run.id, 0)).text, /^## 任务名称$/m)
-  workflow.rename(run.id, '复核报名')
-  assert.ok((await workflow.previewPrompt(run.id, 0)).text.startsWith('## 任务名称\n复核报名\n\n'))
+  workflow.rename(run.id, 'Review registration')
+  assert.ok((await workflow.previewPrompt(run.id, 0)).text.startsWith('## 任务名称\nReview registration\n\n'))
 })
 
-test('纯图片使用任务类型和通用说明，图文与续改保留原始顺序，新说明按模板版本生效', async t => {
+test('image-only prompts use the task type and general guidance, mixed text and images keep their original order across continuation, and new guidance follows the template version', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://localhost')
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '示例', directory: process.cwd(), description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Example', directory: process.cwd(), description: '', testCommand: null })
   const input = { requestId: randomUUID(), projectId: project.id, engineId: 'codex-default', brief: '' }
   const image = { id: randomUUID(), offset: 0 }
   const preview = await workflow.previewNewTask({ ...input, goalImages: [image] }, 0)
@@ -128,7 +131,7 @@ test('纯图片使用任务类型和通用说明，图文与续改保留原始�
   assert.match(preview.text, /未提交改动/)
   assert.match(preview.text, /未验证项、原因和剩余风险/)
   assert.ok(preview.text.endsWith('## 任务目标\n[图片 1]'))
-  const run = await workflow.dispatch({ ...input, goal: '评估现状', start: false })
+  const run = await workflow.dispatch({ ...input, goal: 'Assess current state', start: false })
   const text = (await workflow.previewPrompt(run.id, 0)).text
   assert.doesNotMatch(text, /图片任务说明/)
   assert.match(text, /保持代码原样/)
@@ -164,13 +167,13 @@ test('纯图片使用任务类型和通用说明，图文与续改保留原始�
   assert.doesNotMatch(buildPrompts({ ...options, templates: legacy }).freshPrompt(), /图片任务说明|任务类型 ·/)
 })
 
-test('流水线显式区分整体修复目标与本轮权限，日志分析始终只读', async t => {
+test('pipelines explicitly separate the overall fix goal from this round\'s permissions, and log analysis is always read-only', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://localhost')
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '示例', directory: process.cwd(), description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Example', directory: process.cwd(), description: '', testCommand: null })
   const run = await workflow.dispatch({ requestId: randomUUID(), projectId: project.id, engineId: 'codex-default',
-    templateId: 'issue-fix', taskType: 'bugfix', brief: '', goal: '修复页面闪烁', start: false })
+    templateId: 'issue-fix', taskType: 'bugfix', brief: '', goal: 'Fix page flicker', start: false })
   const first = (await workflow.previewPrompt(run.id, 0)).text
   assert.match(first, /本轮以当前阶段要求和执行权限为准/)
   assert.match(first, /本阶段只读，不修改工作区/)

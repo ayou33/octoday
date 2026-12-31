@@ -7,7 +7,7 @@ import { Store } from '../server/storage/index.ts'
 import { normalizeProjectEmoji } from '../shared/project-icons.ts'
 import { configSchemas, projectWriteSchema } from '../shared/schemas.ts'
 
-test('normalizeProjectEmoji 接受单个字素并拒绝多余内容', () => {
+test('normalizeProjectEmoji accepts a single grapheme and rejects extra content', () => {
   assert.equal(normalizeProjectEmoji('🐙'), '🐙')
   assert.equal(normalizeProjectEmoji(' 文件夹 '), undefined)
   assert.equal(normalizeProjectEmoji('文'), undefined)
@@ -15,7 +15,7 @@ test('normalizeProjectEmoji 接受单个字素并拒绝多余内容', () => {
   assert.equal(normalizeProjectEmoji(''), undefined)
 })
 
-test('项目图标 schema 接受 emoji / 图片并校验互斥上传', () => {
+test('Project icon schema accepts emoji / image and validates mutually exclusive upload', () => {
   const emoji = configSchemas.projects.parse({
     name: '示例', directory: process.cwd(), description: '', testCommand: null,
     icon: { kind: 'emoji', emoji: '🐙' },
@@ -37,7 +37,7 @@ test('项目图标 schema 接受 emoji / 图片并校验互斥上传', () => {
   }))
 })
 
-test('项目图标写入数据目录并可读取清除', t => {
+test('Project icons write to the data directory and can be read and cleared', t => {
   const directory = mkdtempSync(join(tmpdir(), 'octoday-icon-'))
   const store = new Store(join(directory, 'workbench.sqlite'))
   t.after(() => {
@@ -58,7 +58,7 @@ test('项目图标写入数据目录并可读取清除', t => {
   assert.equal(store.hasProjectIcon(project.id), false)
 })
 
-test('项目图标接受 SVG 并拒绝超限内容', t => {
+test('Project icons accept SVG and reject oversized content', t => {
   const directory = mkdtempSync(join(tmpdir(), 'octoday-icon-svg-'))
   const store = new Store(join(directory, 'workbench.sqlite'))
   t.after(() => {

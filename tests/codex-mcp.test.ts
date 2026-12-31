@@ -15,7 +15,7 @@ const service = { name: 'design', authStatus: 'notLoggedIn', runtimeStatus: 'aut
   httpUrl: 'https://example.invalid/?secret-fixture', tools: {} }
 const rpcWith = (call: EngineRpc['call']) => ({ call } as EngineRpc)
 
-test('Codex 项目会话可建立时仍可能跳过项目配置，保留全局工具并隔离授权错误', async t => {
+test('Codex project sessions may skip project config even when they can be established, keeping global tools and isolating auth errors', async t => {
   const h = await harness()
   const app = await serve(h.dir, { CODEX_HOME: h.dir, FRONT_DAY_FIXTURE_CODEX_PROFILE: h.dir, FRONT_DAY_FIXTURE_PROBE_ONLY: '1' })
   t.after(async () => { await app.stop(); await h.cleanup() })
@@ -46,7 +46,7 @@ test('Codex 项目会话可建立时仍可能跳过项目配置，保留全局�
   assert.doesNotMatch(JSON.stringify([skipped, current, await api(path)]), /secret-fixture|authorizationUrl|httpUrl/)
 })
 
-test('Codex 识别真实项目层提示的目录信任与不完整项目配置', async () => {
+test('Codex recognizes directory trust and incomplete project config from real project-level prompts', async () => {
   const folder = join(directory, '.codex')
   const layer = (projects: object, disabledReason?: string) => rpcWith(async () => ({
     config: { projects },
@@ -68,7 +68,7 @@ test('Codex 识别真实项目层提示的目录信任与不完整项目配置',
   assert.deepEqual([...loaded.local], ['local'])
 })
 
-test('Codex 逐页区分凭据与实际工具，分页中断和旧协议不推断未配置', async () => {
+test('Codex distinguishes credentials from actual tools page by page; interrupted pagination and old protocols are not inferred as unconfigured', async () => {
   const config = await readCodexConfig(rpcWith(async () => ({})), directory)
   assert.equal(config.trust.state, 'unknown')
   const inventory = (call: EngineRpc['call']) => codexInventory(rpcWith(call), directory, 'thread', config, signal)
@@ -96,7 +96,7 @@ test('Codex 逐页区分凭据与实际工具，分页中断和旧协议不推�
 })
 
 for (const mode of ['ready', 'empty', 'failed', 'timeout', 'abort', 'reload', 'unsafe']) {
-  test('Codex OAuth 同连接匹配事件、重载与复查 · ' + mode, async t => {
+  test('Codex OAuth same-connection matching, reload, and recheck · ' + mode, async t => {
     let receive: Receiver
     let connections = 0
     let reloads = 0

@@ -9,7 +9,7 @@ function event(seq: number, kind: RunEvent['kind'], data: unknown, name = ''): R
   return { seq, kind, data, stageIndex: 0, attempt: 1, at: '', name }
 }
 
-test('检查信号按会话和工具隔离，兼容分片、重复和并行工具', () => {
+test('permission check signals are isolated per session and tool across chunking, duplicates, and parallel tools', () => {
   const log = createRunLog()
   const append = (e: RunEvent) => log.append([e]).logs.get(stageLogKey(0, 1))?.checkingSince
   append(event(1, 'turn', {}, 'started'))
@@ -30,32 +30,32 @@ test('检查信号按会话和工具隔离，兼容分片、重复和并行工�
   assert.equal(append(event(++seq, 'turn', { turn: 1 }, 'finished')), undefined)
 })
 
-test('当前轮按事件切换思考和输出信号，轮次结束后清除', () => {
+test('the current turn switches thinking and output signals by event and clears them after the turn ends', () => {
   const log = createRunLog()
   const key = stageLogKey(0, 1)
   const append = (update: RunEvent) => log.append([update]).logs.get(key)?.activity
 
   assert.equal(append(event(1, 'turn', {}, 'started')), 'thinking')
-  assert.equal(append(event(2, 'agent_text', { id: 'message', text: '开始检查' }, 'api/delta')), 'output')
+  assert.equal(append(event(2, 'agent_text', { id: 'message', text: 'start checking' }, 'api/delta')), 'output')
   assert.equal(append(event(3, 'agent_item', { type: 'reasoning' }, 'item/started')), 'thinking')
   assert.equal(append(event(4, 'agent_item', { status: 'in_progress' }, 'tool_call')), 'executing')
-  assert.equal(append(event(5, 'agent_item', { content: { text: '核对结果' } }, 'agent_thought_chunk')), 'thinking')
-  assert.equal(append(event(6, 'agent_text', { id: 'result', text: '已完成' }, 'agent_message_chunk')), 'output')
+  assert.equal(append(event(5, 'agent_item', { content: { text: 'verify result' } }, 'agent_thought_chunk')), 'thinking')
+  assert.equal(append(event(6, 'agent_text', { id: 'result', text: 'completed' }, 'agent_message_chunk')), 'output')
   assert.equal(append(event(7, 'agent_item', {}, 'usage_update')), 'output')
   assert.equal(append(event(8, 'turn', { turn: 1 }, 'finished')), undefined)
-  assert.equal(append(event(9, 'agent_text', { id: 'result', text: '迟到的事件' })), undefined)
+  assert.equal(append(event(9, 'agent_text', { id: 'result', text: 'late event' })), undefined)
   assert.equal(append(event(10, 'turn', {}, 'started')), 'thinking')
-  assert.equal(append(event(11, 'agent_text', { text: '新一轮' })), 'output')
+  assert.equal(append(event(11, 'agent_text', { text: 'new turn' })), 'output')
   assert.equal(append({ ...event(12, 'turn', {}, 'started'), attempt: 2 }), 'output')
   assert.equal(log.append([]).logs.get(stageLogKey(0, 2))?.activity, 'thinking')
 })
 
-test('Cursor 审批里的方案在回复后仍可按轮回看', () => {
+test('Cursor approval plans remain reviewable per turn after the reply', () => {
   const log = createRunLog()
-  const first = { id: 'number:5', type: 'approval', title: '实现方案', detail: '# 原始方案正文',
+  const first = { id: 'number:5', type: 'approval', title: 'Implementation plan', detail: '# Original plan text',
     choices: [{ id: 'accepted' }, { id: 'rejected' }] }
-  const second = { ...first, id: 'number:6', title: '补充方案', detail: '# 补充内容' }
-  const ordinary = { ...first, id: 'number:4', title: '普通授权', choices: [{ id: 'allow_once' }] }
+  const second = { ...first, id: 'number:6', title: 'Follow-up plan', detail: '# Follow-up content' }
+  const ordinary = { ...first, id: 'number:4', title: 'Ordinary approval', choices: [{ id: 'allow_once' }] }
   log.append([event(1, 'turn', {}, 'started'), event(2, 'state', { pending: [ordinary, first] })])
   const recorded = log.append([
     event(3, 'state', { pending: [ordinary, first] }),
@@ -63,18 +63,19 @@ test('Cursor 审批里的方案在回复后仍可按轮回看', () => {
     event(5, 'state', { pending: [] }),
     event(6, 'turn', { turn: 1 }, 'finished'),
     event(7, 'turn', {}, 'started'),
-    event(8, 'agent_text', { text: '后续执行' }),
+    event(8, 'agent_text', { text: 'subsequent execution' }),
   ])
   for (const key of [stageLogKey(0, 1), turnLogKey(1)]) {
     const messages = transcriptMessages(recorded.logs.get(key)?.frames ?? [])
     assert.deepEqual(messages.filter(frame => frame.kind === 'cursor_plan').map(({ id, title, text }) => [id, title, text]), [
-      [2, '实现方案', '# 原始方案正文'], [4, '补充方案', '# 补充内容'],
+      [2, 'Implementation plan', '# Original plan text'], [4, 'Follow-up plan', '# Follow-up content'],
     ])
   }
   assert.deepEqual(recorded.logs.get(turnLogKey(7))?.frames.map(frame => frame.kind), ['agent_text'])
 })
 
-test('历史会话响应只展示原有摘要，保留事件中的分段诊断数据', () => {
+test('history session responses show only the existing summary while keeping segmentation diagnostics in the event', () => {
+  // The Chinese summary text mirrors product history-log output; diagnostics stay in event data.
   const data = {
     method: 'session/load', elapsedMs: 4935, historyUpdates: 421, lastUpdateMs: 4935,
     dispatchedMs: 4, stdinWrittenMs: 4, firstStdoutMs: 4851, firstUpdateMs: 4855,
@@ -88,20 +89,21 @@ test('历史会话响应只展示原有摘要，保留事件中的分段诊断�
   assert.equal(data.firstStdoutMs, 4851)
 })
 
-test('流式片段按消息合并，最终消息替换同 id 的片段', () => {
+test('streaming chunks merge by message and the final message replaces chunks with the same id', () => {
   const frames = timeline([
-    event(11, 'agent_text', { id: 'progress', text: '检查中' }),
-    event(12, 'agent_text', { id: 'final', text: '报名表单' }),
-    event(13, 'system', { text: '检查结束' }),
-    event(14, 'agent_text', { id: 'final', text: '已完成' }),
-    event(15, 'agent_text', { id: 'final', text: '报名表单已完成', replace: true }),
+    event(11, 'agent_text', { id: 'progress', text: 'checking' }),
+    event(12, 'agent_text', { id: 'final', text: 'signup form' }),
+    event(13, 'system', { text: 'check finished' }),
+    event(14, 'agent_text', { id: 'final', text: 'completed' }),
+    event(15, 'agent_text', { id: 'final', text: 'signup form completed', replace: true }),
   ])
   assert.deepEqual(frames.map(frame => frame.id), [11, 12, 13, 14])
-  assert.equal(frames[1].text, '报名表单')
-  assert.equal(frames[3].text, '报名表单已完成')
+  assert.equal(frames[1].text, 'signup form')
+  assert.equal(frames[3].text, 'signup form completed')
 })
 
-test('常规连接系统日志合并为可展开分组，异常结果标记为展开', () => {
+test('routine connection system logs merge into expandable groups and abnormal results are marked expanded', () => {
+  // Chinese log labels and duration text mirror the product system-log output that grouping parses.
   const frames = timeline([
     event(1, 'system', { text: '任务执行 · 第 1 次尝试' }, '阶段开始'),
     event(2, 'system', { text: 'Cursor' }, '连接 Agent'),
@@ -159,36 +161,36 @@ test('常规连接系统日志合并为可展开分组，异常结果标记为�
   assert.equal(systemLogSummary(retry.frames).stage, '任务执行 · 第 2 次尝试')
 })
 
-test('自动授权记录保留在时间线中，同一条 Agent 正文保持连续', () => {
+test('auto-approval records stay in the timeline and a single Agent message stays continuous', () => {
   const frames = timeline([
     event(1, 'agent_text', { id: 'turn-1', text: 'F' }, 'agent_message_chunk'),
     event(2, 'system', { text: 'Cursor 权限请求' }, '自动允许授权'),
     event(3, 'agent_text', { id: 'turn-1', text: 'igma' }, 'agent_message_chunk'),
     event(4, 'system', { text: 'Cursor 权限请求' }, '自动拒绝授权'),
-    event(5, 'agent_text', { id: 'turn-1', text: ' MCP 已确认可用。' }, 'agent_message_chunk'),
+    event(5, 'agent_text', { id: 'turn-1', text: ' MCP ready.' }, 'agent_message_chunk'),
     event(6, 'agent_item', { toolCallId: 't1' }, 'tool_call'),
-    event(7, 'agent_text', { id: 'turn-1', text: '工具调用后的输出' }, 'agent_message_chunk'),
+    event(7, 'agent_text', { id: 'turn-1', text: 'output after tool call' }, 'agent_message_chunk'),
     event(8, 'turn', {}, 'started'),
-    event(9, 'agent_text', { id: 'turn-1', text: '新一轮输出' }, 'agent_message_chunk'),
+    event(9, 'agent_text', { id: 'turn-1', text: 'new turn output' }, 'agent_message_chunk'),
   ])
   assert.deepEqual(frames.map(frame => frame.id), [1, 2, 4, 6, 7, 9])
-  assert.equal(frames[0].text, 'Figma MCP 已确认可用。')
+  assert.equal(frames[0].text, 'Figma MCP ready.')
   assert.equal(frames[1].title, '自动允许授权')
   assert.equal(frames[2].title, '自动拒绝授权')
 })
 
-test('执行过程把相同消息合并到首条，实时更新次数并保留不同消息', () => {
+test('live execution merges identical messages into the first entry, updates counts in real time, and keeps distinct messages', () => {
   const projection = createTimeline()
   const approval = (seq: number) => event(seq, 'system', { text: 'Cursor 权限请求', requestId: seq }, '自动允许授权')
   projection.append(approval(1))
-  projection.append(event(2, 'agent_text', { id: 'first', text: '检查中' }))
+  projection.append(event(2, 'agent_text', { id: 'first', text: 'checking' }))
   projection.append(approval(3))
   const before = transcriptMessages(projection.read())
   projection.append(event(4, 'system', { text: 'Codex 权限请求' }, '自动允许授权'))
   projection.append(event(5, 'system', { text: 'Cursor 权限请求' }, '自动拒绝授权'))
   projection.append(approval(6))
-  projection.append(event(7, 'agent_text', { id: 'second', text: '检查' }))
-  projection.append(event(8, 'agent_text', { id: 'second', text: '中' }))
+  projection.append(event(7, 'agent_text', { id: 'second', text: 'check' }))
+  projection.append(event(8, 'agent_text', { id: 'second', text: 'ing' }))
   projection.append(event(9, 'test_result', { code: 0 }, '测试结果'))
   projection.append(event(10, 'test_result', { code: 1 }, '测试结果'))
 
@@ -202,23 +204,23 @@ test('执行过程把相同消息合并到首条，实时更新次数并保留�
   assert.ok(original.every(frame => frame.occurrences === undefined))
 })
 
-test('连续的思考分片会合并为一条思考摘要，跨工具调用时保持时序分段', () => {
+test('consecutive thought chunks merge into one thought summary and split in order across tool calls', () => {
   const frames = timeline([
-    event(1, 'agent_item', { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: '先查看' } }, 'agent_thought_chunk'),
-    event(2, 'agent_item', { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: '目录结构' } }, 'agent_thought_chunk'),
-    event(3, 'agent_item', { sessionUpdate: 'tool_call', toolCallId: 't1', title: '列出文件', status: 'in_progress' }, 'tool_call'),
+    event(1, 'agent_item', { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'First ' } }, 'agent_thought_chunk'),
+    event(2, 'agent_item', { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'inspect directory structure' } }, 'agent_thought_chunk'),
+    event(3, 'agent_item', { sessionUpdate: 'tool_call', toolCallId: 't1', title: 'List files', status: 'in_progress' }, 'tool_call'),
     event(4, 'agent_item', { sessionUpdate: 'tool_call_update', toolCallId: 't1', status: 'completed' }, 'tool_call_update'),
-    event(5, 'agent_item', { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: '再检查测试' } }, 'agent_thought_chunk'),
+    event(5, 'agent_item', { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'then check tests' } }, 'agent_thought_chunk'),
   ])
   assert.equal(frames.length, 3)
-  assert.equal(frames[0].text, '先查看目录结构')
-  assert.equal(frames[1].data.title, '列出文件')
+  assert.equal(frames[0].text, 'First inspect directory structure')
+  assert.equal(frames[1].data.title, 'List files')
   assert.equal(frames[1].data.status, 'completed')
   assert.equal(frames[1].data.sessionUpdate, 'tool_call')
-  assert.equal(frames[2].text, '再检查测试')
+  assert.equal(frames[2].text, 'then check tests')
 })
 
-test('命令输出流式分片并入对应工具项，不重复生成实时输出卡片', () => {
+test('streaming command output chunks merge into their tool item without duplicate live output cards', () => {
   const frames = timeline([
     event(1, 'agent_item', { id: 'cmd-1', type: 'commandExecution', command: 'pnpm build', status: 'inProgress' }, 'item/started'),
     event(2, 'agent_item', { itemId: 'cmd-1', delta: 'tsc ' }, 'item/commandExecution/outputDelta'),
@@ -231,41 +233,42 @@ test('命令输出流式分片并入对应工具项，不重复生成实时输�
   assert.equal(frames[0].data.status, 'completed')
 })
 
-test('过滤无操作意义的 ACP 会话元信息更新，并合并重复的计划与差异快照', () => {
+test('filter no-op ACP session metadata updates and merge duplicate plan and diff snapshots', () => {
   const frames = timeline([
     event(1, 'agent_item', { sessionUpdate: 'available_commands_update', availableCommands: [] }, 'available_commands_update'),
     event(2, 'agent_item', { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'echo' } }, 'user_message_chunk'),
-    event(3, 'agent_item', { sessionUpdate: 'plan', entries: [{ content: '第一步', status: 'in_progress' }] }, 'plan'),
-    event(4, 'agent_item', { sessionUpdate: 'plan', entries: [{ content: '第一步', status: 'completed' }] }, 'plan'),
+    event(3, 'agent_item', { sessionUpdate: 'plan', entries: [{ content: 'First step', status: 'in_progress' }] }, 'plan'),
+    event(4, 'agent_item', { sessionUpdate: 'plan', entries: [{ content: 'First step', status: 'completed' }] }, 'plan'),
     event(5, 'agent_item', { diff: 'diff v1' }, 'turn/diff/updated'),
     event(6, 'agent_item', { diff: 'diff v2' }, 'turn/diff/updated'),
     event(7, 'agent_item', { sessionUpdate: 'tool_call_update', toolCallId: 't-only', status: 'completed' }, 'tool_call_update'),
   ])
   assert.equal(frames.length, 3)
-  assert.deepEqual(frames[0].data.entries, [{ content: '第一步', status: 'completed' }])
+  assert.deepEqual(frames[0].data.entries, [{ content: 'First step', status: 'completed' }])
   assert.equal(frames[1].data.diff, 'diff v2')
   assert.equal(frames[2].title, 'tool_call_update')
 })
 
-test('日志投影记录每轮用户输入，供执行过程开头显示', () => {
+test('log projection records each turn user input for display at the start of execution', () => {
   const log = createRunLog()
   const first = log.append([
-    event(1, 'turn', { text: '首次目标' }, 'started'),
-    event(2, 'agent_text', { text: '开始处理' }),
+    event(1, 'turn', { text: 'first goal' }, 'started'),
+    event(2, 'agent_text', { text: 'start processing' }),
   ])
-  assert.deepEqual(first.logs.get(stageLogKey(0, 1))?.input, { text: '首次目标', goal: true })
-  assert.deepEqual(first.logs.get(turnLogKey(1))?.input, { text: '首次目标', goal: true })
+  assert.deepEqual(first.logs.get(stageLogKey(0, 1))?.input, { text: 'first goal', goal: true })
+  assert.deepEqual(first.logs.get(turnLogKey(1))?.input, { text: 'first goal', goal: true })
   const second = log.append([
     event(3, 'turn', { turn: 1 }, 'finished'),
-    event(4, 'turn', { text: '补充要求', followup: 12 }, 'started'),
-    event(5, 'agent_text', { text: '继续处理' }),
+    event(4, 'turn', { text: 'follow-up request', followup: 12 }, 'started'),
+    event(5, 'agent_text', { text: 'continue processing' }),
   ])
-  assert.deepEqual(second.logs.get(stageLogKey(0, 1))?.input, { text: '首次目标', goal: true })
-  assert.deepEqual(second.logs.get(turnLogKey(4))?.input, { text: '补充要求', goal: false })
+  assert.deepEqual(second.logs.get(stageLogKey(0, 1))?.input, { text: 'first goal', goal: true })
+  assert.deepEqual(second.logs.get(turnLogKey(4))?.input, { text: 'follow-up request', goal: false })
   assert.deepEqual(second.logs.get(turnLogKey(4))?.frames.map(frame => frame.kind), ['agent_text'])
 })
 
-test('已结束轮次的最终回复移到本轮授权记录之后，执行进度保留原位', () => {
+test('final replies of finished turns move after that turn approval records while progress stays in place', () => {
+  // Chinese sentences exercise progress and reply splitting around approval records.
   const chunk = (seq: number, text: string, afterTool = false) => ({
     ...event(seq, 'agent_text', { id: 'turn-1', text, ...(afterTool && { afterTool: true }) }, 'agent_message_chunk'), at: new Date(seq * 1000).toISOString(),
   })
@@ -297,11 +300,12 @@ test('已结束轮次的最终回复移到本轮授权记录之后，执行进�
   assert.deepEqual(settled.map(frame => [frame.segment, frame.text]), live.map(frame => [frame.segment, frame.text]))
   assert.deepEqual(placeReplies(timeline(events), 2).map(frame => frame.segment), [undefined, undefined, undefined])
   assert.deepEqual(placeReplies(timeline(writing)).map(frame => frame.segment), [undefined, undefined, undefined])
-  const api = placeReplies(timeline([event(1, 'agent_text', { id: 'm1', text: '完成' }, 'api/delta'), approval(2)]))
+  const api = placeReplies(timeline([event(1, 'agent_text', { id: 'm1', text: 'done' }, 'api/delta'), approval(2)]))
   assert.deepEqual(api.map(frame => frame.kind), ['agent_text', 'system'])
 })
 
-test('ACP 只在完整句后停顿时分段，最终回复在整轮与单轮均完整保留', () => {
+test('ACP splits only at pauses after complete sentences, and final replies stay intact per turn and stage', () => {
+  // Chinese full stops exercise ACP sentence-boundary splitting and progress/reply separation.
   const log = createRunLog()
   const chunk = (seq: number, text: string) => ({
     ...event(seq, 'agent_text', { id: 'turn-1', text }, 'agent_message_chunk'), at: new Date(seq * 6000).toISOString(),
@@ -326,7 +330,8 @@ test('ACP 只在完整句后停顿时分段，最终回复在整轮与单轮均�
   assert.equal(progressParts(first, true)?.reply, '')
 })
 
-test('敏感访问保留每次决定，只折叠同一请求的连续记录', () => {
+test('sensitive access keeps every decision and only folds consecutive records for the same request', () => {
+  // Chinese approval-log labels mirror the product timeline text that grouping parses.
   const access = (id: number, requestId: string, decision: string) =>
     event(id, 'system', { requestId, decision }, 'sensitive_access')
   const frames = transcriptMessages(timeline([

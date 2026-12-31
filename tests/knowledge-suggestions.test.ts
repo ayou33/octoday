@@ -9,16 +9,21 @@ import { applyKnowledgeSuggestion, knowledgeSuggestions } from '../server/knowle
 import { listProjectExperiences, matchingExperiences, remember, saveKnowledgeSuggestion, updateExperience } from '../server/project-experiences.ts'
 import { harness } from './support.ts'
 
+// Goals, supplements, triggers, knowledge text, and persisted run text remain
+// Chinese because suggestion clustering, classification, matching, and trigger
+// extraction operate on Chinese keywords and bigrams; localized product errors
+// are also Chinese.
+
 async function setup(t: test.TestContext) {
   const h = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://127.0.0.1:4317')
   t.after(async () => { await workflow.close(); store.close(); await h.cleanup() })
   const engine = store.saveConfig('engines', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
-  const project = store.saveConfig('projects', { name: '建议项目', directory: h.project, description: '', testCommand: null })
-  const otherProject = store.saveConfig('projects', { name: '其他项目', directory: h.project, description: '', testCommand: null })
-  const iteration = store.saveIteration({ projectId: project.id, name: '退款迭代', description: '' })
-  const otherIteration = store.saveIteration({ projectId: project.id, name: '登录迭代', description: '' })
+  const project = store.saveConfig('projects', { name: 'Suggestion project', directory: h.project, description: '', testCommand: null })
+  const otherProject = store.saveConfig('projects', { name: 'Other project', directory: h.project, description: '', testCommand: null })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'Refund iteration', description: '' })
+  const otherIteration = store.saveIteration({ projectId: project.id, name: 'Login iteration', description: '' })
   async function task(goal: string, options: { supplement?: string; iterationId?: string; collaboration?: boolean; parentId?: string } = {}) {
     const run = await workflow.dispatch({ requestId: randomUUID(), projectId: project.id,
       iterationId: options.iterationId ?? iteration.id, engineId: engine.id, brief: '', goal, start: false,
@@ -36,7 +41,7 @@ async function setup(t: test.TestContext) {
   return { store, workflow, project, otherProject, iteration, otherIteration, task }
 }
 
-test('重复用户补充形成复用建议，确认后新独立任务自动获得且跨项目隔离', async t => {
+test('Repeated user supplements form reuse suggestions; after confirmation, new standalone tasks receive them automatically and projects stay isolated', async t => {
   const f = await setup(t)
   const supplement = '以支付成功时间起算'
   const a = await f.task('修复退款截止日判断', { supplement })
@@ -84,7 +89,7 @@ test('重复用户补充形成复用建议，确认后新独立任务自动获�
   assert.throws(() => applyKnowledgeSuggestion(f.store, { action: 'save_project', fingerprint: suggestion.fingerprint, projectId: f.project.id, runId: b.id }), /建议已处理|已处理/)
 })
 
-test('迭代变化只保存到当前迭代，不影响其他迭代，重复链和外部协作不重复计数', async t => {
+test('Iteration changes save only to the current iteration without affecting others; repeated chains and external collaboration are not double-counted', async t => {
   const f = await setup(t)
   const text = '本迭代退款列表按提交时间倒序'
   const a = await f.task('调整退款列表排序', { supplement: text })
@@ -111,7 +116,7 @@ test('迭代变化只保存到当前迭代，不影响其他迭代，重复链�
   assert.ok(!matchingExperiences(f.store, other).some(item => item.id === saved.entry?.id))
 })
 
-test('忽略、仅本次、冲突、停用已有知识、更新已有知识和来源保留', async t => {
+test('Ignore, once, conflict, disabled existing knowledge, updating existing knowledge, and source preservation', async t => {
   const f = await setup(t)
   const ignoredText = '提交前核对操作日志'
   const i1 = await f.task('检查提交操作', { supplement: ignoredText })
@@ -134,7 +139,7 @@ test('忽略、仅本次、冲突、停用已有知识、更新已有知识和�
   assert.throws(() => applyKnowledgeSuggestion(f.store, { action: 'save_project', fingerprint: conflict.fingerprint, projectId: f.project.id, runId: conflict14.id }), /建议已处理/)
 
   const disabledText = '核对退款前先整理送达记录'
-  const active = f.store.saveConfig('projects', { name: '临时', directory: process.cwd(), description: '', testCommand: null })
+  const active = f.store.saveConfig('projects', { name: 'Temporary', directory: process.cwd(), description: '', testCommand: null })
   void active
   const saved = remember(f.store, { origin: { kind: 'project', projectId: f.project.id }, knowledge: 'preference', text: '以后先整理送达记录' })
   const [experience] = listProjectExperiences(f.store, f.project.id).filter(item => item.id === saved.entry.id)
@@ -174,7 +179,7 @@ test('忽略、仅本次、冲突、停用已有知识、更新已有知识和�
   void u1
 })
 
-test('建议分类区分项目规则、当期变化、一次性要求、业务事实、历史决策和新增需求', async t => {
+test('Suggestion classification distinguishes project rules, current-iteration changes, one-time requirements, business facts, historical decisions, and new requirements', async t => {
   const f = await setup(t)
   const cases: [string, string, string][] = [
     ['以后每次提交前运行退款检查', 'project_rule', 'preference'],

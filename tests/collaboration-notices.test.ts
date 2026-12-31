@@ -15,11 +15,13 @@ import { harness, serve } from './support.ts'
 import { savePreferences } from '../server/preferences.ts'
 import { migrateDataDirectory } from '../verification/collaboration/migration.ts'
 
+// Remaining Chinese strings are expected localized product output and
+// collaboration helper fixture names used by localized notifications.
 const desktopProbePreload = new URL('./fixtures/desktop-notification-probe.ts', import.meta.url)
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
-async function waitFor<T>(check: () => T | undefined | false, timeout = 2000, message = '等待条件超时'): Promise<T> {
+async function waitFor<T>(check: () => T | undefined | false, timeout = 2000, message = 'Timed out waiting for condition'): Promise<T> {
   const started = Date.now()
   while (Date.now() - started < timeout) {
     const value = check()
@@ -74,9 +76,9 @@ function setupNotices(t: TestContext, overrides: {
 } = {}): NoticesHarness {
   const env = setupCollaboration()
   const owner = new CollaborationOwner(env.store)
-  const guest = createGuest(owner.service, env.iterationId, { name: '通知协作者' })
+  const guest = createGuest(owner.service, env.iterationId, { name: 'Notification collaborator' })
   const request = owner.service.submitRequest(guest.sessionToken, env.iterationId, {
-    type: 'requirement', title: '通知请求', description: '通知验证内容',
+    type: 'requirement', title: 'Notification request', description: 'Notification verification content',
   })
   const deliveries: TaskNotification[] = []
   const topics: string[] = []
@@ -115,7 +117,7 @@ function setupNotices(t: TestContext, overrides: {
   }
 }
 
-test('协作通知文案与中英文标签保持不变', () => {
+test('Collaboration notification labels stay unchanged in Chinese and English', () => {
   assert.equal(collaborationNoticeLabel('pending', false), '协作请求待处理')
   assert.equal(collaborationNoticeLabel('completed', false), '协作请求已完成')
   assert.equal(collaborationNoticeLabel('needs_followup', false), '协作请求待跟进')
@@ -124,7 +126,7 @@ test('协作通知文案与中英文标签保持不变', () => {
   assert.equal(collaborationNoticeLabel('needs_followup', true), 'Follow-up needed')
 })
 
-test('静态与禁用开关：保留 attention 刷新但不发送桌面通知也不记录已发', async t => {
+test('Static and disabled switches: attention refreshes still happen, but no desktop notification is sent or recorded as sent', async t => {
   const silent = setupNotices(t, { mode: 'silent' })
   silent.emit()
   await delay(20)
@@ -142,7 +144,7 @@ test('静态与禁用开关：保留 attention 刷新但不发送桌面通知也
   assert.deepEqual(disabled.errors, [])
 })
 
-test('record 模式提交后通知：记录成功、重复与陈旧事件不重复提醒', async t => {
+test('record mode notifies after commit: successful records, duplicates, and stale events do not notify twice', async t => {
   const h = setupNotices(t, { language: 'en' })
   h.emit()
   await waitFor(() => h.owner.noticeSent(h.key))
@@ -167,7 +169,7 @@ test('record 模式提交后通知：记录成功、重复与陈旧事件不重�
   assert.deepEqual(h.topics, ['attention'])
 })
 
-test('进行中的同一通知只投递一次，迟到版本与缺失迭代不触发误提醒', async t => {
+test('The same in-progress notification is delivered once, and late versions or missing iterations do not trigger false reminders', async t => {
   let release!: () => void
   const gate = new Promise<void>(resolve => { release = resolve })
   const h = setupNotices(t, { deliver: () => gate })
@@ -193,12 +195,12 @@ test('进行中的同一通知只投递一次，迟到版本与缺失迭代不�
   assert.equal(late.deliveries.length, 0)
 })
 
-test('投递失败不写已发记录，有界重试成功或等待后续回调补偿', async t => {
+test('Delivery failures write no sent record; bounded retries succeed or wait for a later callback to compensate', async t => {
   let calls = 0
   const recovered = setupNotices(t, {
     maxRetries: 2,
     retryDelayMs: () => 2,
-    deliver: () => { calls++; if (calls <= 2) throw new Error('模拟投递失败') },
+    deliver: () => { calls++; if (calls <= 2) throw new Error('simulated delivery failure') },
   })
   recovered.emit()
   await waitFor(() => recovered.owner.noticeSent(recovered.key))
@@ -211,7 +213,7 @@ test('投递失败不写已发记录，有界重试成功或等待后续回调�
   const exhausted = setupNotices(t, {
     maxRetries: 1,
     retryDelayMs: () => 2,
-    deliver: () => { attempts++; if (fail) return Promise.reject(new Error('持续失败')) },
+    deliver: () => { attempts++; if (fail) return Promise.reject(new Error('persistent failure')) },
   })
   exhausted.emit()
   await waitFor(() => attempts === 2)
@@ -226,12 +228,12 @@ test('投递失败不写已发记录，有界重试成功或等待后续回调�
   assert.deepEqual(exhausted.topics, ['attention'])
 })
 
-test('队列抛错或回调同步异常不向提交方抛出，后续仍可补偿', async t => {
+test('Queue throws or synchronous callback errors do not propagate to the submitter, and later compensation still works', async t => {
   let queueCalls = 0
   const h = setupNotices(t, {
     maxRetries: 1,
     retryDelayMs: () => 2,
-    queue: task => { queueCalls++; if (queueCalls === 1) throw new Error('队列异常'); return task() },
+    queue: task => { queueCalls++; if (queueCalls === 1) throw new Error('queue failure'); return task() },
   })
   assert.doesNotThrow(() => h.emit())
   await waitFor(() => h.owner.noticeSent(h.key))
@@ -240,14 +242,14 @@ test('队列抛错或回调同步异常不向提交方抛出，后续仍可补�
 
   const broken = setupNotices(t)
   const changes = broken.env.store.changes as unknown as { notify: (topic: string) => void }
-  changes.notify = () => { throw new Error('刷新异常') }
+  changes.notify = () => { throw new Error('refresh failure') }
   assert.doesNotThrow(() => broken.emit())
   await delay(10)
   assert.equal(broken.deliveries.length, 0)
   assert.equal(broken.errors.length, 1)
 })
 
-test('释放/切库清理在途与重试定时器，旧 owner 不再触发，新 owner 正常投递', async t => {
+test('Release/database switch clears in-flight and retry timers, old owners stop firing, and new owners deliver normally', async t => {
   let release!: () => void
   const gate = new Promise<void>(resolve => { release = resolve })
   const h = setupNotices(t, { deliver: () => gate })
@@ -267,7 +269,7 @@ test('释放/切库清理在途与重试定时器，旧 owner 不再触发，新
   const retrying = setupNotices(t, {
     maxRetries: 3,
     retryDelayMs: () => 40,
-    deliver: () => { attempts++; throw new Error('重试失败') },
+    deliver: () => { attempts++; throw new Error('retry failure') },
   })
   retrying.emit()
   await waitFor(() => attempts === 1)
@@ -282,7 +284,7 @@ test('释放/切库清理在途与重试定时器，旧 owner 不再触发，新
   t.after(async () => { await secondOwner.dispose(); second.cleanup() })
   const secondGuest = createGuest(secondOwner.service, second.iterationId)
   const secondRequest = secondOwner.service.submitRequest(secondGuest.sessionToken, second.iterationId, {
-    type: 'defect', title: '切换后请求', description: '切换验证',
+    type: 'defect', title: 'Request after switch', description: 'Switch verification',
   })
   h.notices.attach(secondOwner)
   h.emit()
@@ -291,14 +293,14 @@ test('释放/切库清理在途与重试定时器，旧 owner 不再触发，新
   assert.equal(h.deliveries.filter(notice => notice.collaboration?.requestId === h.request.id).length, 1)
 })
 
-test('监听回调异常不影响已提交响应，幂等重放不重复回调，事务回滚零通知', { timeout: 30_000 }, async t => {
+test('Listener callback errors do not affect committed responses, idempotent replay does not repeat callbacks, and transaction rollback sends no notifications', { timeout: 30_000 }, async t => {
   const env = setupCollaboration()
   const owner = new CollaborationOwner(env.store)
   const port = await freePort()
   t.after(async () => { await owner.dispose(); env.cleanup() })
   await owner.action('start', { host: '127.0.0.1', port, dns: '' }, env.preferences)
   const certificate = owner.status().tls!.certificate
-  const guest = createGuest(owner.service, env.iterationId, { name: '监听协作者' })
+  const guest = createGuest(owner.service, env.iterationId, { name: 'Listener collaborator' })
   const csrf = 'csrf-token'
   const headers = (token: string) => ({
     'Content-Type': 'application/json', 'X-Collab-CSRF': csrf,
@@ -308,26 +310,26 @@ test('监听回调异常不影响已提交响应，幂等重放不重复回调�
     port, hostHeader: `127.0.0.1:${port}`, ca: certificate, path, method: 'POST', headers: headers(token), body: JSON.stringify(body),
   })
 
-  owner.setPendingHandler(() => { throw new Error('回调异常') })
+  owner.setPendingHandler(() => { throw new Error('callback failure') })
   const submitted = await post(`/collab-api/iterations/${env.iterationId}/requests`, {
-    type: 'requirement', title: '回调异常仍提交', description: '内容',
+    type: 'requirement', title: 'Still submitted after callback failure', description: 'Content',
   })
   assert.equal(submitted.status, 201, submitted.text)
-  assert.ok(owner.service.listOwnRequests(guest.sessionToken, env.iterationId).some(item => item.title === '回调异常仍提交'))
+  assert.ok(owner.service.listOwnRequests(guest.sessionToken, env.iterationId).some(item => item.title === 'Still submitted after callback failure'))
 
   const calls: string[] = []
   owner.setPendingHandler((iterationId, requestId, version, phase) => {
     calls.push(`${iterationId}:${requestId}:${version}:${phase}`)
   })
   const request = env.service.submitRequest(guest.sessionToken, env.iterationId, {
-    type: 'requirement', title: '进度重放请求', description: '内容',
+    type: 'requirement', title: 'Progress replay request', description: 'Content',
   })
   env.service.db.prepare("UPDATE collab_requests SET status='approved' WHERE id=?").run(request.id)
   env.service.db.prepare(`INSERT INTO collab_progress_events
     (request_id,revision,round,state,action,note,instructions,links_json,attachment_ids_json,created_at,operation)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(request.id, 1, 1, 'awaiting_verification', 'deliver', '已交付', '', '[]', '[]', Date.now(), crypto.randomUUID())
+    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(request.id, 1, 1, 'awaiting_verification', 'deliver', 'Delivered', '', '[]', '[]', Date.now(), crypto.randomUUID())
   const operation = crypto.randomUUID()
-  const progress = { action: 'feedback', revision: 1, operation, note: '反馈内容', instructions: '', links: [], attachments: [] }
+  const progress = { action: 'feedback', revision: 1, operation, note: 'Feedback content', instructions: '', links: [], attachments: [] }
   const first = await post(`/collab-api/requests/${request.id}/progress`, progress)
   assert.equal(first.status, 200, first.text)
   const second = await post(`/collab-api/requests/${request.id}/progress`, progress)
@@ -339,9 +341,9 @@ test('监听回调异常不影响已提交响应，幂等重放不重复回调�
   calls.length = 0
   const countBefore = Number((env.service.db.prepare('SELECT COUNT(*) AS count FROM collab_requests').get() as { count: number }).count)
   env.service.db.exec(`CREATE TRIGGER fail_collab_version BEFORE INSERT ON collab_request_versions
-    BEGIN SELECT RAISE(ABORT, '模拟提交失败'); END`)
+    BEGIN SELECT RAISE(ABORT, 'simulated commit failure'); END`)
   const rolledBack = await post(`/collab-api/iterations/${env.iterationId}/requests`, {
-    type: 'requirement', title: '回滚请求', description: '内容',
+    type: 'requirement', title: 'Rollback request', description: 'Content',
   })
   env.service.db.exec('DROP TRIGGER fail_collab_version')
   assert.equal(rolledBack.status, 500, rolledBack.text)
@@ -413,12 +415,12 @@ function storeCookies(response: { setCookies: string[] }, cookies: Record<string
 async function collaborationContext(app: Awaited<ReturnType<typeof serve>>, h: Awaited<ReturnType<typeof harness>>, label: string) {
   const directory = join(h.dir, `${label}-project`)
   mkdirSync(directory, { recursive: true })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: `${label}项目`, directory })
-  const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: `${label}迭代` })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: `${label} project`, directory })
+  const iteration = await app.api<Iteration>('/config/iterations', 'POST', { projectId: project.id, name: `${label} iteration` })
   const port = await freePort()
   const action = (name: string, body: object = {}) => app.api<any>('/collaboration/' + name, 'POST', { iterationId: iteration.id, ...body })
   await action('start', { host: '127.0.0.1', port, dns: '' })
-  await action('open', { title: '公开迭代', description: '公开说明' })
+  await action('open', { title: 'Public iteration', description: 'Public description' })
   const { link } = await action('invite')
   const inviteToken = String(link).split('/invite/')[1]
   const cookies: Record<string, string> = {}
@@ -428,7 +430,7 @@ async function collaborationContext(app: Awaited<ReturnType<typeof serve>>, h: A
     'X-Collab-CSRF': cookies['__Host-octoday_collab_csrf'] ?? '',
   })
   const redeemed = await guestRequest(port, `/collab-api/invitation/${inviteToken}/redeem`, {
-    method: 'POST', headers: headers(), body: { action: 'new', name: `${label}协作者` },
+    method: 'POST', headers: headers(), body: { action: 'new', name: `${label} collaborator` },
   })
   assert.equal(redeemed.status, 200, JSON.stringify(redeemed.json))
   storeCookies(redeemed, cookies)
@@ -456,7 +458,7 @@ function noticeMetaKeys(dataDirectory: string) {
   } finally { db.close() }
 }
 
-test('静默进程：提交协作请求触发 attention 刷新，真实桌面与模拟投递记录均为零', { timeout: 60_000 }, async t => {
+test('Silent process: submitting a collaboration request triggers an attention refresh with zero real desktop calls and zero simulated delivery records', { timeout: 60_000 }, async t => {
   const h = await harness()
   const desktopLog = join(h.dir, 'desktop-calls.jsonl')
   const app = await serve(h.dir, {
@@ -464,12 +466,12 @@ test('静默进程：提交协作请求触发 attention 刷新，真实桌面与
   }, desktopProbePreload)
   t.after(async () => { await app.stop(); await h.cleanup() })
   const stream = await openNoticeEvents(app)
-  await waitFor(() => stream.events.some(event => event.event === 'notices'), 5000, '未建立通知流')
+  await waitFor(() => stream.events.some(event => event.event === 'notices'), 5000, 'notification stream was not established')
   const context = await collaborationContext(app, h, 'silent')
-  const submitted = await context.submit({ type: 'requirement', title: '静默协作请求', description: '内容' })
+  const submitted = await context.submit({ type: 'requirement', title: 'Silent collaboration request', description: 'Content' })
   assert.equal(submitted.status, 201, JSON.stringify(submitted.json))
   await waitFor(() => stream.events.some(event => event.event === 'workspace'
-    && Array.isArray(event.data) && (event.data as string[]).includes('attention')), 5000, '未收到协作待处理刷新')
+    && Array.isArray(event.data) && (event.data as string[]).includes('attention')), 5000, 'collaboration pending refresh was not received')
   await delay(400)
   assert.equal(readNotificationLog(app).length, 0)
   assert.deepEqual(readDesktopCalls(desktopLog), [])
@@ -478,7 +480,7 @@ test('静默进程：提交协作请求触发 attention 刷新，真实桌面与
   stream.close()
 })
 
-test('record 模式进程：重复提交协作请求只记录一次桌面投递与一条已发记录', { timeout: 60_000 }, async t => {
+test('record-mode process: duplicate collaboration submissions record one desktop delivery and one sent record', { timeout: 60_000 }, async t => {
   const h = await harness()
   const desktopLog = join(h.dir, 'desktop-calls.jsonl')
   const app = await serve(h.dir, {
@@ -486,26 +488,26 @@ test('record 模式进程：重复提交协作请求只记录一次桌面投递�
   }, desktopProbePreload)
   t.after(async () => { await app.stop(); await h.cleanup() })
   const context = await collaborationContext(app, h, 'record')
-  const body = { type: 'requirement', title: '去重协作请求', description: '内容', clientRequestId: 'duplicate-request-1' }
+  const body = { type: 'requirement', title: 'Duplicate collaboration request', description: 'Content', clientRequestId: 'duplicate-request-1' }
   const first = await context.submit(body)
   assert.equal(first.status, 201, JSON.stringify(first.json))
   const second = await context.submit(body)
   assert.equal(second.status, 201, JSON.stringify(second.json))
   assert.equal(second.json.id, first.json.id)
-  await waitFor(() => readNotificationLog(app).some(item => item.source === 'collaboration'), 5000, '未记录协作通知')
+  await waitFor(() => readNotificationLog(app).some(item => item.source === 'collaboration'), 5000, 'collaboration notification was not recorded')
   await delay(400)
   const records = readNotificationLog(app).filter(item => item.source === 'collaboration')
   assert.equal(records.length, 1)
   const record = records[0]!
   assert.equal(record.notice.label, '协作请求待处理')
-  assert.equal(record.notice.title, 'record迭代')
+  assert.equal(record.notice.title, 'record iteration')
   assert.equal(record.notice.collaboration?.requestId, first.json.id)
   assert.match(record.payload.url, /collaboration=requests&request=/)
   assert.equal(noticeMetaKeys(join(h.dir, 'data')).length, 1)
   assert.deepEqual(readDesktopCalls(desktopLog), [])
 })
 
-test('协作通知投递失败仍返回 201 且数据落盘，不写已发记录，重试耗尽后服务可用', { timeout: 60_000 }, async t => {
+test('Collaboration notification delivery failure still returns 201 and persists data, writes no sent record, and leaves the service usable after retries are exhausted', { timeout: 60_000 }, async t => {
   const h = await harness()
   const blockedLog = join(h.dir, 'blocked-notification-log')
   mkdirSync(blockedLog)
@@ -516,7 +518,7 @@ test('协作通知投递失败仍返回 201 且数据落盘，不写已发记录
   }, desktopProbePreload)
   t.after(async () => { await app.stop(); await h.cleanup() })
   const context = await collaborationContext(app, h, 'failure')
-  const submitted = await context.submit({ type: 'requirement', title: '投递失败协作', description: '内容' })
+  const submitted = await context.submit({ type: 'requirement', title: 'Failed-delivery collaboration', description: 'Content' })
   assert.equal(submitted.status, 201, JSON.stringify(submitted.json))
   await delay(1600)
   const pending = await app.api<Array<{ id: string }>>('/collaboration/pending')
@@ -527,7 +529,7 @@ test('协作通知投递失败仍返回 201 且数据落盘，不写已发记录
   assert.equal(status.status, 200)
 })
 
-test('切换数据目录后旧监听关闭、旧通知不补发且已发记录随新库保留', { timeout: 60_000 }, async t => {
+test('After switching data directories, old listeners close, old notifications are not re-sent, and sent records follow the new database', { timeout: 60_000 }, async t => {
   const h = await harness()
   const desktopLog = join(h.dir, 'desktop-calls.jsonl')
   const app = await serve(h.dir, {
@@ -535,9 +537,9 @@ test('切换数据目录后旧监听关闭、旧通知不补发且已发记录�
   }, desktopProbePreload)
   t.after(async () => { await app.stop(); await h.cleanup() })
   const context = await collaborationContext(app, h, 'switch')
-  const submitted = await context.submit({ type: 'requirement', title: '切库前请求', description: '内容' })
+  const submitted = await context.submit({ type: 'requirement', title: 'Request before switch', description: 'Content' })
   assert.equal(submitted.status, 201, JSON.stringify(submitted.json))
-  await waitFor(() => readNotificationLog(app).some(item => item.source === 'collaboration'), 5000, '未记录协作通知')
+  await waitFor(() => readNotificationLog(app).some(item => item.source === 'collaboration'), 5000, 'collaboration notification was not recorded')
   const target = join(h.dir, 'switched-data')
   mkdirSync(target)
   const preferences = await app.api<{ dataDirectory: string }>('/preferences')
@@ -555,7 +557,7 @@ test('切换数据目录后旧监听关闭、旧通知不补发且已发记录�
 })
 
 
-test('释放与切库：按数据所有者隔离已见集合，迁移副本首次刷新一次且同所有者重复事件仍去重', async t => {
+test('Release and database switch: seen sets are isolated by data owner, migrated copies refresh once on first run, and duplicate events from the same owner stay deduplicated', async t => {
   const source = setupCollaboration()
   const sourceOwner = new CollaborationOwner(source.store)
   let targetStore: typeof source.store | undefined
@@ -583,9 +585,9 @@ test('释放与切库：按数据所有者隔离已见集合，迁移副本首�
   const sourceTopics: string[] = []
   const sourceChanges = source.store.changes as unknown as { notify: (topic: string) => void }
   sourceChanges.notify = topic => { sourceTopics.push(topic) }
-  const guest = createGuest(sourceOwner.service, source.iterationId, { name: '迁移通知协作者' })
+  const guest = createGuest(sourceOwner.service, source.iterationId, { name: 'Migration notification collaborator' })
   const request = sourceOwner.service.submitRequest(guest.sessionToken, source.iterationId, {
-    type: 'requirement', title: '跨所有者通知', description: '内容',
+    type: 'requirement', title: 'Cross-owner notification', description: 'Content',
   })
   notices.attach(sourceOwner)
   emitPending(sourceOwner, source.iterationId, request.id, request.currentVersion, 'pending')

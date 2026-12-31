@@ -278,12 +278,12 @@ function parseFilesField(
   const seen = new Set<string>()
   const add = (rawPath: unknown, hash: string | null) => {
     if (typeof rawPath !== 'string' || rawPath.trim().length === 0) {
-      recordIssue(issues, 'manifest_invalid_file_entry', 'manifest files 中存在无效路径')
+      recordIssue(issues, 'manifest_invalid_file_entry', 'Invalid path in manifest files')
       return
     }
     const path = normalizeReportPath(rawPath, root)
     if (seen.has(path)) {
-      recordIssue(issues, 'duplicate_manifest_file', `manifest files 中文件重复：${path}`, { file: path })
+      recordIssue(issues, 'duplicate_manifest_file', `Duplicate file in manifest files: ${path}`, { file: path })
       return
     }
     seen.add(path)
@@ -298,13 +298,13 @@ function parseFilesField(
         const hash = hashValue(valueFrom(item, ['hash', 'sha256', 'digest', 'contentHash']))
         add(rawPath, hash)
       } else {
-        recordIssue(issues, 'manifest_invalid_file_entry', 'manifest files 数组包含非字符串或对象条目')
+        recordIssue(issues, 'manifest_invalid_file_entry', 'manifest files array contains a non-string or non-object entry')
       }
     }
   } else if (isObject(rawFiles)) {
     for (const [rawPath, value] of Object.entries(rawFiles)) add(rawPath, hashValue(value))
   } else {
-    recordIssue(issues, 'manifest_missing_files', 'manifest 缺少 files 文件清单')
+    recordIssue(issues, 'manifest_missing_files', 'manifest is missing the files list')
   }
   return entries
 }
@@ -318,7 +318,7 @@ function parseHashMap(rawValue: unknown, root: string, issues: VerifyIssue[]): M
     const path = normalizeReportPath(rawPath, root)
     const existing = map.get(path)
     if (existing !== undefined && existing !== hash) {
-      recordIssue(issues, 'manifest_hash_conflict', `manifest 文件哈希不一致：${path}`, { file: path })
+      recordIssue(issues, 'manifest_hash_conflict', `Conflicting manifest file hash: ${path}`, { file: path })
       continue
     }
     map.set(path, hash)
@@ -328,7 +328,7 @@ function parseHashMap(rawValue: unknown, root: string, issues: VerifyIssue[]): M
 
 function parseShardFiles(rawValue: unknown, root: string, shardIndex: number, issues: VerifyIssue[]): string[] {
   if (!Array.isArray(rawValue)) {
-    recordIssue(issues, 'shard_missing_files', `分片 ${shardIndex} 缺少 files 清单`, { shard: shardIndex })
+    recordIssue(issues, 'shard_missing_files', `Shard ${shardIndex} is missing the files list`, { shard: shardIndex })
     return []
   }
   const files: string[] = []
@@ -336,12 +336,12 @@ function parseShardFiles(rawValue: unknown, root: string, shardIndex: number, is
   for (const item of rawValue) {
     const rawPath = typeof item === 'string' ? item : isObject(item) ? valueFrom(item, ['path', 'file', 'relativePath', 'name']) : undefined
     if (typeof rawPath !== 'string' || rawPath.trim().length === 0) {
-      recordIssue(issues, 'shard_invalid_file_entry', `分片 ${shardIndex} 存在无效文件条目`, { shard: shardIndex })
+      recordIssue(issues, 'shard_invalid_file_entry', `Shard ${shardIndex} has an invalid file entry`, { shard: shardIndex })
       continue
     }
     const path = normalizeReportPath(rawPath, root)
     if (seen.has(path)) {
-      recordIssue(issues, 'duplicate_file', `分片 ${shardIndex} 内文件重复：${path}`, { shard: shardIndex, file: path })
+      recordIssue(issues, 'duplicate_file', `Duplicate file in shard ${shardIndex}: ${path}`, { shard: shardIndex, file: path })
       continue
     }
     seen.add(path)
@@ -356,51 +356,51 @@ function loadManifest(dir: string, scope: 'run' | 'baseline'): { manifest: Parse
   const tag = (issue: VerifyIssue): VerifyIssue => ({ scope, ...issue })
   const manifestPath = resolve(dir, 'manifest.json')
   if (!existsSync(manifestPath)) {
-    errors.push(tag({ code: 'manifest_missing', message: `缺少 manifest.json：${manifestPath}` }))
+    errors.push(tag({ code: 'manifest_missing', message: `Missing manifest.json: ${manifestPath}` }))
     return { manifest: null, errors, warnings }
   }
   let raw: JsonObject
   try {
     const parsed: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
     if (!isObject(parsed)) {
-      errors.push(tag({ code: 'manifest_invalid', message: `manifest.json 顶层不是对象：${manifestPath}` }))
+      errors.push(tag({ code: 'manifest_invalid', message: `manifest.json top level is not an object: ${manifestPath}` }))
       return { manifest: null, errors, warnings }
     }
     raw = parsed
   } catch (error) {
-    errors.push(tag({ code: 'manifest_invalid', message: `manifest.json 无法解析：${error instanceof Error ? error.message : String(error)}` }))
+    errors.push(tag({ code: 'manifest_invalid', message: `Unable to parse manifest.json: ${error instanceof Error ? error.message : String(error)}` }))
     return { manifest: null, errors, warnings }
   }
 
   if (raw.schemaVersion !== undefined && raw.schemaVersion !== BROWSER_TEST_REPORT_SCHEMA_VERSION) {
-    errors.push(tag({ code: 'manifest_schema_unsupported', message: `manifest schemaVersion=${String(raw.schemaVersion)} 不受支持` }))
+    errors.push(tag({ code: 'manifest_schema_unsupported', message: `Unsupported manifest schemaVersion=${String(raw.schemaVersion)}` }))
   }
 
   const runId = text(raw.runId)
-  if (runId === null) errors.push(tag({ code: 'manifest_missing_run_id', message: 'manifest 缺少唯一 runId' }))
+  if (runId === null) errors.push(tag({ code: 'manifest_missing_run_id', message: 'manifest is missing a unique runId' }))
 
   const rawRoot = text(raw.root) ?? text(raw.cwd) ?? text(raw.repoRoot)
-  if (rawRoot === null) errors.push(tag({ code: 'manifest_missing_root', message: 'manifest 缺少 root 工作区路径' }))
+  if (rawRoot === null) errors.push(tag({ code: 'manifest_missing_root', message: 'manifest is missing the root workspace path' }))
   const root = canonicalRoot(rawRoot ?? undefined)
   const environment = isObject(raw.environment) ? raw.environment : {}
   if (raw.environment !== undefined && !isObject(raw.environment)) {
-    errors.push(tag({ code: 'manifest_invalid_environment', message: 'manifest environment 不是对象' }))
+    errors.push(tag({ code: 'manifest_invalid_environment', message: 'manifest environment is not an object' }))
   }
 
   const shardCountRaw = raw.shardCount
   const shardCount = typeof shardCountRaw === 'number' && Number.isInteger(shardCountRaw) && shardCountRaw > 0 ? shardCountRaw : 0
-  if (shardCount === 0) errors.push(tag({ code: 'manifest_missing_shard_count', message: 'manifest 缺少有效的正整数 shardCount' }))
+  if (shardCount === 0) errors.push(tag({ code: 'manifest_missing_shard_count', message: 'manifest is missing a valid positive integer shardCount' }))
 
   const files = parseFilesField(raw.files ?? raw.testFiles ?? raw.fileList, root, errors)
   if (Array.isArray(raw.files ?? raw.testFiles ?? raw.fileList) || isObject(raw.files ?? raw.testFiles ?? raw.fileList)) {
-    if (files.length === 0) errors.push(tag({ code: 'manifest_empty_files', message: 'manifest files 文件清单为空' }))
+    if (files.length === 0) errors.push(tag({ code: 'manifest_empty_files', message: 'manifest files list is empty' }))
   }
 
   const fileHashMap = new Map<string, string>()
   for (const entry of files) {
     if (entry.hash !== null) {
       if (fileHashMap.has(entry.path) && fileHashMap.get(entry.path) !== entry.hash) {
-        errors.push(tag({ code: 'manifest_hash_conflict', message: `manifest 文件哈希不一致：${entry.path}`, file: entry.path }))
+        errors.push(tag({ code: 'manifest_hash_conflict', message: `Conflicting manifest file hash: ${entry.path}`, file: entry.path }))
       }
       fileHashMap.set(entry.path, entry.hash)
     }
@@ -415,7 +415,7 @@ function loadManifest(dir: string, scope: 'run' | 'baseline'): { manifest: Parse
     for (const [path, hash] of map) {
       const existing = fileHashMap.get(path)
       if (existing !== undefined && existing !== hash) {
-        errors.push(tag({ code: 'manifest_hash_conflict', message: `manifest 文件哈希不一致：${path}`, file: path }))
+        errors.push(tag({ code: 'manifest_hash_conflict', message: `Conflicting manifest file hash: ${path}`, file: path }))
         continue
       }
       fileHashMap.set(path, hash)
@@ -426,18 +426,18 @@ function loadManifest(dir: string, scope: 'run' | 'baseline'): { manifest: Parse
   const filePathSet = new Set(files.map(entry => entry.path))
   for (const entry of files) {
     if (!fileHashMap.get(entry.path)) {
-      errors.push(tag({ code: 'missing_file_hash', message: `manifest 缺少文件哈希：${entry.path}`, file: entry.path }))
+      errors.push(tag({ code: 'missing_file_hash', message: `manifest is missing file hash: ${entry.path}`, file: entry.path }))
     }
   }
   for (const path of fileHashMap.keys()) {
     if (!filePathSet.has(path)) {
-      errors.push(tag({ code: 'manifest_file_hash_unknown_file', message: `manifest fileHashes 含未登记文件：${path}`, file: path }))
+      errors.push(tag({ code: 'manifest_file_hash_unknown_file', message: `manifest fileHashes contains unregistered file: ${path}`, file: path }))
     }
   }
   const fileSetDigest = stringFrom(raw, ['fileSetSha256', 'fileSetHash', 'fileSetDigest'])
     ?? stringFrom(environment, ['fileSetSha256', 'fileSetHash', 'fileSetDigest'])
   if (!fileSetDigest) {
-    errors.push(tag({ code: 'manifest_missing_fileset_digest', message: 'manifest 缺少 fileSetSha256（或等价文件集合摘要）' }))
+    errors.push(tag({ code: 'manifest_missing_fileset_digest', message: 'manifest is missing fileSetSha256 (or equivalent file set digest)' }))
   } else if (files.length > 0) {
     const recomputed = createHash('sha256')
       .update(files.map(entry => `${entry.path}:${fileHashMap.get(entry.path) ?? ''}`).join('\n'))
@@ -445,7 +445,7 @@ function loadManifest(dir: string, scope: 'run' | 'baseline'): { manifest: Parse
     if (recomputed !== fileSetDigest) {
       errors.push(tag({
         code: 'fileset_digest_mismatch',
-        message: `manifest 文件集合摘要与 files/fileHashes 重算不一致（声明 ${fileSetDigest}，重算 ${recomputed}）`,
+        message: `manifest file set digest does not match recomputed files/fileHashes (declared ${fileSetDigest}, recomputed ${recomputed})`,
         declared: fileSetDigest,
         recomputed,
       }))
@@ -455,17 +455,17 @@ function loadManifest(dir: string, scope: 'run' | 'baseline'): { manifest: Parse
   const shards: ShardManifest[] = []
   const rawShards = raw.shards
   if (!Array.isArray(rawShards)) {
-    errors.push(tag({ code: 'manifest_missing_shards', message: 'manifest 缺少 shards 数组' }))
+    errors.push(tag({ code: 'manifest_missing_shards', message: 'manifest is missing the shards array' }))
   } else {
     for (const rawShard of rawShards) {
       if (!isObject(rawShard)) {
-        errors.push(tag({ code: 'shard_invalid', message: 'manifest shards 存在非对象条目' }))
+        errors.push(tag({ code: 'shard_invalid', message: 'manifest shards contains a non-object entry' }))
         continue
       }
       const rawIndex = valueFrom(rawShard, ['index', 'shardIndex', 'shardId', 'shard'])
       const index = typeof rawIndex === 'number' && Number.isInteger(rawIndex) && rawIndex >= 0 ? rawIndex : null
       if (index === null) {
-        errors.push(tag({ code: 'shard_invalid_index', message: 'manifest shard 缺少有效的非负整数 index' }))
+        errors.push(tag({ code: 'shard_invalid_index', message: 'manifest shard is missing a valid non-negative integer index' }))
         continue
       }
       const rawTotal = valueFrom(rawShard, ['total', 'shardTotal'])
@@ -474,7 +474,7 @@ function loadManifest(dir: string, scope: 'run' | 'baseline'): { manifest: Parse
       const rawExit = valueFrom(rawShard, ['exitCode', 'exit_code', 'code'])
       const exitCode = typeof rawExit === 'number' && Number.isInteger(rawExit) ? rawExit : null
       if (exitCode === null) {
-        errors.push(tag({ code: 'shard_exit_code_missing', message: `分片 ${index} 缺少进程退出码 exitCode`, shard: index }))
+        errors.push(tag({ code: 'shard_exit_code_missing', message: `Shard ${index} is missing process exit code exitCode`, shard: index }))
       }
       const rawSignal = valueFrom(rawShard, ['signal'])
       const signal = typeof rawSignal === 'string' && rawSignal.trim().length > 0 ? rawSignal.trim() : null
@@ -482,7 +482,7 @@ function loadManifest(dir: string, scope: 'run' | 'baseline'): { manifest: Parse
       const reportFileRaw = text(valueFrom(rawShard, ['reportFile', 'reportPath', 'report']))
       let reportFileResolved = ''
       if (reportFileRaw === null) {
-        errors.push(tag({ code: 'shard_report_missing_field', message: `分片 ${index} 缺少 reportFile`, shard: index }))
+        errors.push(tag({ code: 'shard_report_missing_field', message: `Shard ${index} is missing reportFile`, shard: index }))
       } else {
         reportFileResolved = isAbsolute(reportFileRaw) ? resolve(reportFileRaw) : resolve(dir, reportFileRaw)
       }
@@ -512,21 +512,21 @@ function loadManifest(dir: string, scope: 'run' | 'baseline'): { manifest: Parse
     if (declaredDigest !== undefined && identity.productDigest !== undefined && declaredDigest !== identity.productDigest) {
       errors.push(tag({
         code: 'manifest_digest_conflict',
-        message: `manifest 顶层 productDigest=${declaredDigest} 与 environment productDigest=${identity.productDigest} 不一致`,
+        message: `manifest top-level productDigest=${declaredDigest} does not match environment productDigest=${identity.productDigest}`,
       }))
     }
   }
   const rawExitCode = raw.exitCode
   const exitCode = typeof rawExitCode === 'number' && Number.isInteger(rawExitCode) ? rawExitCode : null
   if (rawExitCode === undefined || rawExitCode === null) {
-    errors.push(tag({ code: 'manifest_missing_exit_code', message: 'manifest 缺少顶层进程退出码 exitCode' }))
+    errors.push(tag({ code: 'manifest_missing_exit_code', message: 'manifest is missing top-level process exit code exitCode' }))
   } else if (exitCode === null) {
-    errors.push(tag({ code: 'manifest_invalid_exit_code', message: `manifest exitCode 不是整数：${String(rawExitCode)}` }))
+    errors.push(tag({ code: 'manifest_invalid_exit_code', message: `manifest exitCode is not an integer: ${String(rawExitCode)}` }))
   }
   let verifyRecord: JsonObject | null = null
   if (raw.verify !== undefined && raw.verify !== null) {
     if (isObject(raw.verify)) verifyRecord = raw.verify
-    else errors.push(tag({ code: 'manifest_invalid_verify', message: 'manifest verify 字段不是对象' }))
+    else errors.push(tag({ code: 'manifest_invalid_verify', message: 'manifest verify field is not an object' }))
   }
 
   const manifest: ParsedManifest = {
@@ -572,7 +572,7 @@ function assessRunFormality(manifest: ParsedManifest): { formal: boolean; reason
   const rawAcceptance = manifest.raw.acceptance
   if (rawAcceptance !== undefined && rawAcceptance !== null) {
     if (!isObject(rawAcceptance)) {
-      reasons.push('acceptance 字段不是对象')
+      reasons.push('acceptance field is not an object')
     } else {
       const acceptanceMode = text(rawAcceptance.mode)
       if (acceptanceMode === 'diagnostic') reasons.push('acceptance.mode=diagnostic')
@@ -589,11 +589,11 @@ function assessRunFormality(manifest: ParsedManifest): { formal: boolean; reason
       }
     }
   }
-  if (manifest.mode === null) reasons.push('manifest 缺少 mode')
-  else if (manifest.mode === 'concurrency') reasons.push('mode=concurrency 禁止正式等价验收')
-  else if (manifest.mode !== 'serial' && manifest.mode !== 'shard') reasons.push(`mode=${manifest.mode} 不是正式运行模式`)
+  if (manifest.mode === null) reasons.push('manifest is missing mode')
+  else if (manifest.mode === 'concurrency') reasons.push('mode=concurrency is not allowed for formal equivalence acceptance')
+  else if (manifest.mode !== 'serial' && manifest.mode !== 'shard') reasons.push(`mode=${manifest.mode} is not a formal run mode`)
   if (manifest.mode === 'serial' && manifest.shardCount !== 1) {
-    reasons.push(`serial 运行 shardCount=${manifest.shardCount}（应为 1）`)
+    reasons.push(`serial run shardCount=${manifest.shardCount} (expected 1)`)
   }
   return { formal: reasons.length === 0, reasons }
 }
@@ -609,33 +609,33 @@ function assessBaselineManifest(manifest: ParsedManifest): VerifyIssue[] {
   }
   const baselineMode = manifest.mode
   if (baselineMode !== 'serial') {
-    add(`基线 manifest mode=${baselineMode ?? '缺失'}，正式等价验收只接受串行（serial）成功基线，拒绝并发/分片/诊断基线`, { mode: baselineMode })
+    add(`Baseline manifest mode=${baselineMode ?? 'missing'}; formal equivalence acceptance only accepts a successful serial baseline and rejects concurrency/shard/diagnostic baselines`, { mode: baselineMode })
   }
   if (manifest.shardCount !== 1) {
-    add(`基线 manifest shardCount=${manifest.shardCount}，串行基线必须为单分片`, { shardCount: manifest.shardCount })
+    add(`Baseline manifest shardCount=${manifest.shardCount}; a serial baseline must be a single shard`, { shardCount: manifest.shardCount })
   }
   const rawAcceptance = manifest.raw.acceptance
   if (rawAcceptance !== undefined && rawAcceptance !== null) {
     if (!isObject(rawAcceptance)) {
-      add('基线 manifest acceptance 字段不是对象，无法确认正式资格', { acceptance: rawAcceptance })
+      add('Baseline manifest acceptance field is not an object; cannot confirm formal eligibility', { acceptance: rawAcceptance })
     } else {
       const acceptanceMode = text(rawAcceptance.mode)
       const formalEquivalence = rawAcceptance.formalEquivalence
       const qualified = rawAcceptance.qualified
       if (acceptanceMode === 'diagnostic' || formalEquivalence === false || qualified === false) {
-        add('基线 manifest 记录为诊断或不合格运行（acceptance.mode=diagnostic、formalEquivalence=false 或 qualified=false），不能作为正式等价验收基线', { acceptance: rawAcceptance })
+        add('Baseline manifest records a diagnostic or unqualified run (acceptance.mode=diagnostic, formalEquivalence=false, or qualified=false) and cannot serve as a formal equivalence baseline', { acceptance: rawAcceptance })
       } else {
         if (acceptanceMode !== null && acceptanceMode !== 'formal') {
-          add(`基线 manifest acceptance.mode=${acceptanceMode}，不是正式运行标记`, { acceptance: rawAcceptance })
+          add(`Baseline manifest acceptance.mode=${acceptanceMode} is not a formal run marker`, { acceptance: rawAcceptance })
         }
         if (formalEquivalence !== undefined && formalEquivalence !== null && formalEquivalence !== true) {
-          add(`基线 manifest acceptance.formalEquivalence=${String(formalEquivalence)}，不是正式运行标记`, { acceptance: rawAcceptance })
+          add(`Baseline manifest acceptance.formalEquivalence=${String(formalEquivalence)} is not a formal run marker`, { acceptance: rawAcceptance })
         }
         if (qualified !== undefined && qualified !== null && qualified !== true) {
-          add(`基线 manifest acceptance.qualified=${String(qualified)}，不是合格正式运行标记`, { acceptance: rawAcceptance })
+          add(`Baseline manifest acceptance.qualified=${String(qualified)} is not a qualified formal run marker`, { acceptance: rawAcceptance })
         }
         if (acceptanceMode !== 'formal' && formalEquivalence !== true && qualified !== true) {
-          add('基线 manifest acceptance 缺少正式标记（需 acceptance.mode=formal、formalEquivalence=true 或 qualified=true）', { acceptance: rawAcceptance })
+          add('Baseline manifest acceptance is missing formal markers (require acceptance.mode=formal, formalEquivalence=true, or qualified=true)', { acceptance: rawAcceptance })
         }
       }
     }
@@ -675,25 +675,25 @@ function inspectReport(
   }
   if (shard.reportFileResolved.length === 0) return data
   if (!existsSync(shard.reportFileResolved)) {
-    recordIssue(errors, 'report_missing', `分片 ${shard.index} 报告文件缺失：${shard.reportFileResolved}`, { scope, shard: shard.index })
+    recordIssue(errors, 'report_missing', `Shard ${shard.index} report file missing: ${shard.reportFileResolved}`, { scope, shard: shard.index })
     return data
   }
   let content = ''
   try {
     const info = statSync(shard.reportFileResolved)
     if (!info.isFile()) {
-      recordIssue(errors, 'report_missing', `分片 ${shard.index} 报告路径不是文件：${shard.reportFileResolved}`, { scope, shard: shard.index })
+      recordIssue(errors, 'report_missing', `Shard ${shard.index} report path is not a file: ${shard.reportFileResolved}`, { scope, shard: shard.index })
       return data
     }
     content = readFileSync(shard.reportFileResolved, 'utf8')
   } catch (error) {
-    recordIssue(errors, 'report_unreadable', `分片 ${shard.index} 报告无法读取：${error instanceof Error ? error.message : String(error)}`, { scope, shard: shard.index })
+    recordIssue(errors, 'report_unreadable', `Shard ${shard.index} report unreadable: ${error instanceof Error ? error.message : String(error)}`, { scope, shard: shard.index })
     return data
   }
   const rawLines = content.split(/\r?\n/)
   if (rawLines.length > 0 && rawLines[rawLines.length - 1] === '') rawLines.pop()
   if (rawLines.length === 0) {
-    recordIssue(errors, 'report_incomplete', `分片 ${shard.index} 报告为空`, { scope, shard: shard.index })
+    recordIssue(errors, 'report_incomplete', `Shard ${shard.index} report is empty`, { scope, shard: shard.index })
     return data
   }
 
@@ -717,28 +717,28 @@ function inspectReport(
       record = JSON.parse(line)
     } catch (error) {
       data.parseErrors++
-      recordIssue(errors, 'report_invalid_json', `分片 ${shard.index} 报告第 ${lineNumber} 行不是有效 JSON（可能截断或损坏）：${error instanceof Error ? error.message : String(error)}`, {
+      recordIssue(errors, 'report_invalid_json', `Shard ${shard.index} report line ${lineNumber} is not valid JSON (possibly truncated or corrupt): ${error instanceof Error ? error.message : String(error)}`, {
         scope, shard: shard.index, line: lineNumber, snippet: line.slice(0, 160),
       })
       continue
     }
     if (!isObject(record) || typeof record.type !== 'string' || record.type.length === 0) {
       data.parseErrors++
-      recordIssue(errors, 'report_invalid_record', `分片 ${shard.index} 报告第 ${lineNumber} 行不是带 type 的对象`, { scope, shard: shard.index, line: lineNumber })
+      recordIssue(errors, 'report_invalid_record', `Shard ${shard.index} report line ${lineNumber} is not an object with a type field`, { scope, shard: shard.index, line: lineNumber })
       continue
     }
     const type = record.type
     if (record.schemaVersion !== undefined && record.schemaVersion !== BROWSER_TEST_REPORT_SCHEMA_VERSION) {
-      recordIssue(errors, 'report_schema_unsupported', `分片 ${shard.index} 报告第 ${lineNumber} 行 schemaVersion=${String(record.schemaVersion)} 不受支持`, {
+      recordIssue(errors, 'report_schema_unsupported', `Shard ${shard.index} report line ${lineNumber} has unsupported schemaVersion=${String(record.schemaVersion)}`, {
         scope, shard: shard.index, line: lineNumber,
       })
     }
     if (data.runCompleteSeen && type !== 'run_complete') {
       data.extraAfterComplete = true
-      recordIssue(errors, 'report_extra_after_complete', `分片 ${shard.index} 报告在 run_complete 之后仍有记录（第 ${lineNumber} 行 ${type}）`, { scope, shard: shard.index, line: lineNumber, recordType: type })
+      recordIssue(errors, 'report_extra_after_complete', `Shard ${shard.index} report has records after run_complete (line ${lineNumber} ${type})`, { scope, shard: shard.index, line: lineNumber, recordType: type })
     }
     if (type === 'run_complete' && data.runCompleteSeen) {
-      recordIssue(errors, 'duplicate_run_complete', `分片 ${shard.index} 报告包含多个 run_complete（第 ${lineNumber} 行）`, { scope, shard: shard.index, line: lineNumber })
+      recordIssue(errors, 'duplicate_run_complete', `Shard ${shard.index} report contains multiple run_complete records (line ${lineNumber})`, { scope, shard: shard.index, line: lineNumber })
     }
 
     const recordRunId = record.runId
@@ -762,30 +762,30 @@ function inspectReport(
         mismatchedShardCountLines++
       }
       if (record.shardId === undefined || record.shardId === null) {
-        recordIssue(errors, 'record_missing_shard_metadata', `分片 ${shard.index} 报告第 ${lineNumber} 行缺少 shardId`, { scope, shard: shard.index, line: lineNumber, recordType: type })
+        recordIssue(errors, 'record_missing_shard_metadata', `Shard ${shard.index} report line ${lineNumber} is missing shardId`, { scope, shard: shard.index, line: lineNumber, recordType: type })
       } else if (record.shardId !== shard.index) {
-        recordIssue(errors, 'report_shard_mismatch', `分片 ${shard.index} 报告第 ${lineNumber} 行 shardId=${String(record.shardId)} 与 manifest 不符`, { scope, shard: shard.index, line: lineNumber })
+        recordIssue(errors, 'report_shard_mismatch', `Shard ${shard.index} report line ${lineNumber} shardId=${String(record.shardId)} does not match manifest`, { scope, shard: shard.index, line: lineNumber })
       }
       if (record.shardCount === undefined || record.shardCount === null) {
-        recordIssue(errors, 'record_missing_shard_metadata', `分片 ${shard.index} 报告第 ${lineNumber} 行缺少 shardCount`, { scope, shard: shard.index, line: lineNumber, recordType: type })
+        recordIssue(errors, 'record_missing_shard_metadata', `Shard ${shard.index} report line ${lineNumber} is missing shardCount`, { scope, shard: shard.index, line: lineNumber, recordType: type })
       } else if (record.shardCount !== manifest.shardCount) {
-        recordIssue(errors, 'report_shard_count_mismatch', `分片 ${shard.index} 报告第 ${lineNumber} 行 shardCount=${String(record.shardCount)} 与 manifest 不符`, { scope, shard: shard.index, line: lineNumber })
+        recordIssue(errors, 'report_shard_count_mismatch', `Shard ${shard.index} report line ${lineNumber} shardCount=${String(record.shardCount)} does not match manifest`, { scope, shard: shard.index, line: lineNumber })
       }
     }
     if (type === 'run_start') {
       if (data.runStart !== null) {
-        recordIssue(errors, 'duplicate_run_start', `分片 ${shard.index} 报告包含多个 run_start（第 ${lineNumber} 行）`, { scope, shard: shard.index, line: lineNumber })
+        recordIssue(errors, 'duplicate_run_start', `Shard ${shard.index} report contains multiple run_start records (line ${lineNumber})`, { scope, shard: shard.index, line: lineNumber })
       } else {
         const schema = record.schemaVersion
         if (typeof schema === 'number' && schema !== BROWSER_TEST_REPORT_SCHEMA_VERSION) {
-          recordIssue(errors, 'report_schema_unsupported', `分片 ${shard.index} 报告 schemaVersion=${schema} 不受支持`, { scope, shard: shard.index, line: lineNumber })
+          recordIssue(errors, 'report_schema_unsupported', `Shard ${shard.index} report has unsupported schemaVersion=${schema}`, { scope, shard: shard.index, line: lineNumber })
         }
         data.runStart = record
       }
     } else if (type === 'case' || type === 'suite') {
       const kind: 'test' | 'suite' = type === 'suite' ? 'suite' : 'test'
       if (record.kind !== undefined && record.kind !== kind) {
-        recordIssue(errors, 'report_record_kind_invalid', `分片 ${shard.index} 报告第 ${lineNumber} 行 kind 与 type 不符`, { scope, shard: shard.index, line: lineNumber })
+        recordIssue(errors, 'report_record_kind_invalid', `Shard ${shard.index} report line ${lineNumber} has kind inconsistent with type`, { scope, shard: shard.index, line: lineNumber })
       }
       const fileRaw = record.file
       const pathRaw = record.path
@@ -801,7 +801,7 @@ function inspectReport(
       const occurrence = record.occurrence
       if (typeof occurrence !== 'number' || !Number.isInteger(occurrence) || occurrence < 1) valid = false
       if (!valid) {
-        recordIssue(errors, 'report_invalid_case_record', `分片 ${shard.index} 报告第 ${lineNumber} 行用例记录字段不合法`, { scope, shard: shard.index, line: lineNumber, recordType: type })
+        recordIssue(errors, 'report_invalid_case_record', `Shard ${shard.index} report line ${lineNumber} has invalid case record fields`, { scope, shard: shard.index, line: lineNumber, recordType: type })
         continue
       }
       const file = normalizeReportPath(fileRaw as string, manifest.root)
@@ -823,17 +823,17 @@ function inspectReport(
         passedOnAttempt: numberOrNull(record.passedOnAttempt),
       }
       if (entry.attempt !== null && entry.attempt > 1 || entry.passedOnAttempt !== null) {
-        recordIssue(errors, 'retry_detected', `分片 ${shard.index} 用例存在重试尝试记录，首次失败不得被重试成功覆盖：${entry.file} :: ${entry.fullName}`, {
+        recordIssue(errors, 'retry_detected', `Shard ${shard.index} has a retry attempt record; an initial failure must not be overwritten by a successful retry: ${entry.file} :: ${entry.fullName}`, {
           scope, shard: shard.index, file: entry.file, fullName: entry.fullName, attempt: entry.attempt, passedOnAttempt: entry.passedOnAttempt,
         })
       }
       if (entry.unmatchedDeclaration) {
-        recordIssue(errors, 'report_attribution_incomplete', `分片 ${shard.index} 用例无法匹配声明层级：${entry.fullName}`, {
+        recordIssue(errors, 'report_attribution_incomplete', `Shard ${shard.index} case cannot be matched to declared hierarchy: ${entry.fullName}`, {
           scope, shard: shard.index, file: entry.file, fullName: entry.fullName,
         })
       }
       if (!shard.files.includes(entry.file)) {
-        recordIssue(errors, 'report_extra_file', `分片 ${shard.index} 报告包含未分配文件 ${entry.file} 的用例`, {
+        recordIssue(errors, 'report_extra_file', `Shard ${shard.index} report contains a case for unassigned file ${entry.file}`, {
           scope, shard: shard.index, file: entry.file, line: lineNumber,
         })
       }
@@ -842,11 +842,11 @@ function inspectReport(
     } else if (type === 'file_start') {
       const fileRaw = record.file
       if (typeof fileRaw !== 'string' || fileRaw.length === 0) {
-        recordIssue(errors, 'report_invalid_file_record', `分片 ${shard.index} 报告第 ${lineNumber} 行 file_start 缺 file`, { scope, shard: shard.index, line: lineNumber })
+        recordIssue(errors, 'report_invalid_file_record', `Shard ${shard.index} report line ${lineNumber} file_start is missing file`, { scope, shard: shard.index, line: lineNumber })
       } else {
         const file = normalizeReportPath(fileRaw, manifest.root)
         if (data.fileStarts.includes(file)) {
-          recordIssue(errors, 'duplicate_file_start', `分片 ${shard.index} 报告重复 file_start：${file}`, { scope, shard: shard.index, file, line: lineNumber })
+          recordIssue(errors, 'duplicate_file_start', `Shard ${shard.index} report has duplicate file_start: ${file}`, { scope, shard: shard.index, file, line: lineNumber })
         }
         data.fileStarts.push(file)
       }
@@ -854,11 +854,11 @@ function inspectReport(
       const fileRaw = record.file
       const outcome = classifyRecordOutcome(record.outcome)
       if (typeof fileRaw !== 'string' || fileRaw.length === 0 || outcome === null || typeof record.passed !== 'boolean') {
-        recordIssue(errors, 'report_invalid_file_record', `分片 ${shard.index} 报告第 ${lineNumber} 行 file_complete 字段不合法`, { scope, shard: shard.index, line: lineNumber })
+        recordIssue(errors, 'report_invalid_file_record', `Shard ${shard.index} report line ${lineNumber} has invalid file_complete fields`, { scope, shard: shard.index, line: lineNumber })
       } else {
         const file = normalizeReportPath(fileRaw, manifest.root)
         if (data.fileCompletes.has(file)) {
-          recordIssue(errors, 'duplicate_file_complete', `分片 ${shard.index} 报告重复 file_complete：${file}`, { scope, shard: shard.index, file })
+          recordIssue(errors, 'duplicate_file_complete', `Shard ${shard.index} report has duplicate file_complete: ${file}`, { scope, shard: shard.index, file })
         } else {
           const entry: FileCompleteRecord = {
             file,
@@ -876,23 +876,23 @@ function inspectReport(
     } else if (type === 'file_summary') {
       const fileRaw = record.file
       if (typeof fileRaw !== 'string' || fileRaw.length === 0 || !isObject(record.counts) || typeof record.success !== 'boolean') {
-        recordIssue(errors, 'report_invalid_file_record', `分片 ${shard.index} 报告第 ${lineNumber} 行 file_summary 字段不合法`, { scope, shard: shard.index, line: lineNumber })
+        recordIssue(errors, 'report_invalid_file_record', `Shard ${shard.index} report line ${lineNumber} has invalid file_summary fields`, { scope, shard: shard.index, line: lineNumber })
       } else {
         const file = normalizeReportPath(fileRaw, manifest.root)
         if (data.fileSummaries.has(file)) {
-          recordIssue(errors, 'duplicate_file_summary', `分片 ${shard.index} 报告重复 file_summary：${file}`, { scope, shard: shard.index, file })
+          recordIssue(errors, 'duplicate_file_summary', `Shard ${shard.index} report has duplicate file_summary: ${file}`, { scope, shard: shard.index, file })
         } else {
           const counts: Record<string, number> = {}
           const allowedCountKeys = new Set(['tests', 'passed', 'failed', 'cancelled', 'skipped', 'todo', 'suites', 'topLevel'])
           for (const [key, value] of Object.entries(record.counts as JsonObject)) {
             if (!allowedCountKeys.has(key)) {
-              recordIssue(errors, 'report_counts_mismatch', `分片 ${shard.index} 文件 ${file} file_summary.counts 含异常字段 ${key}`, {
+              recordIssue(errors, 'report_counts_mismatch', `Shard ${shard.index} file ${file} file_summary.counts contains unexpected field ${key}`, {
                 scope, shard: shard.index, file, field: key, summaryValue: value,
               })
               continue
             }
             if (typeof value !== 'number' || !Number.isFinite(value)) {
-              recordIssue(errors, 'report_counts_mismatch', `分片 ${shard.index} 文件 ${file} file_summary.counts.${key} 不是有效数值`, {
+              recordIssue(errors, 'report_counts_mismatch', `Shard ${shard.index} file ${file} file_summary.counts.${key} is not a valid number`, {
                 scope, shard: shard.index, file, field: key, summaryValue: value,
               })
               continue
@@ -914,67 +914,67 @@ function inspectReport(
       data.runCompleteSeen = true
       data.runComplete = record
       if (record.complete !== true) {
-        recordIssue(errors, 'report_incomplete', `分片 ${shard.index} 报告 run_complete 未标记 complete=true`, { scope, shard: shard.index, line: lineNumber })
+        recordIssue(errors, 'report_incomplete', `Shard ${shard.index} report run_complete is not marked complete=true`, { scope, shard: shard.index, line: lineNumber })
       }
       if (record.success === undefined || record.success === null) {
-        recordIssue(errors, 'run_complete_missing_success', `分片 ${shard.index} 报告 run_complete 缺少 success 标记`, { scope, shard: shard.index, line: lineNumber })
+        recordIssue(errors, 'run_complete_missing_success', `Shard ${shard.index} report run_complete is missing the success marker`, { scope, shard: shard.index, line: lineNumber })
       } else if (typeof record.success !== 'boolean') {
-        recordIssue(errors, 'run_complete_invalid_success', `分片 ${shard.index} 报告 run_complete.success 不是布尔值：${String(record.success)}`, { scope, shard: shard.index, line: lineNumber })
+        recordIssue(errors, 'run_complete_invalid_success', `Shard ${shard.index} report run_complete.success is not a boolean: ${String(record.success)}`, { scope, shard: shard.index, line: lineNumber })
       } else if (record.success === false) {
-        recordIssue(errors, 'run_complete_failed', `分片 ${shard.index} 报告 run_complete 声明 success=false（运行声明失败）`, { scope, shard: shard.index, line: lineNumber })
+        recordIssue(errors, 'run_complete_failed', `Shard ${shard.index} report run_complete declares success=false (run declares failure)`, { scope, shard: shard.index, line: lineNumber })
       }
       if (record.truncated === true) {
-        recordIssue(errors, 'report_truncated', `分片 ${shard.index} 报告标记为截断`, { scope, shard: shard.index, line: lineNumber })
+        recordIssue(errors, 'report_truncated', `Shard ${shard.index} report is marked as truncated`, { scope, shard: shard.index, line: lineNumber })
       }
       if (Array.isArray(record.warnings)) {
         for (const warning of record.warnings) {
           const code = isObject(warning) && typeof warning.code === 'string' ? warning.code : ''
           if (code === 'unmatched_complete' || code === 'unmatched_dequeue') {
-            recordIssue(errors, 'report_attribution_incomplete', `分片 ${shard.index} run_complete.warnings 含未匹配声明记录：${code}`, { scope, shard: shard.index, line: lineNumber })
+            recordIssue(errors, 'report_attribution_incomplete', `Shard ${shard.index} run_complete.warnings contains an unmatched declaration record: ${code}`, { scope, shard: shard.index, line: lineNumber })
           }
         }
       }
     } else if (type === 'reporter_error') {
-      recordIssue(errors, 'reporter_error', `分片 ${shard.index} 报告器记录错误：${String(record.error && isObject(record.error) ? record.error.message : record.error)}`, { scope, shard: shard.index, line: lineNumber })
+      recordIssue(errors, 'reporter_error', `Shard ${shard.index} reporter recorded an error: ${String(record.error && isObject(record.error) ? record.error.message : record.error)}`, { scope, shard: shard.index, line: lineNumber })
     } else if (type === 'interrupted') {
-      recordIssue(errors, 'test_interrupted', `分片 ${shard.index} 报告记录测试中断`, { scope, shard: shard.index, line: lineNumber })
+      recordIssue(errors, 'test_interrupted', `Shard ${shard.index} report records a test interruption`, { scope, shard: shard.index, line: lineNumber })
     } else if (type === 'log' || type === 'diagnostic') {
       // Raw logs and diagnostics are preserved without affecting structural checks.
     } else {
-      warnings.push({ code: 'report_unknown_record', message: `分片 ${shard.index} 报告包含未知记录类型 ${type}（第 ${lineNumber} 行）`, scope, shard: shard.index, line: lineNumber })
+      warnings.push({ code: 'report_unknown_record', message: `Shard ${shard.index} report contains unknown record type ${type} (line ${lineNumber})`, scope, shard: shard.index, line: lineNumber })
     }
     lastType = type
   }
 
   if (missingRunIdLines > 0) {
-    recordIssue(errors, 'record_missing_run_id', `分片 ${shard.index} 报告有 ${missingRunIdLines} 条结构记录缺少 runId`, { scope, shard: shard.index })
+    recordIssue(errors, 'record_missing_run_id', `Shard ${shard.index} report has ${missingRunIdLines} structural records missing runId`, { scope, shard: shard.index })
   }
   if (mismatchedRunIdLines.length > 0) {
-    recordIssue(errors, 'stale_report', `分片 ${shard.index} 报告混入其他运行编号的记录（runId=${[...seenRunIds].join(',')}，期望 ${manifest.runId}，首行 ${mismatchedRunIdLines[0]}）`, {
+    recordIssue(errors, 'stale_report', `Shard ${shard.index} report mixes in records from another run (runId=${[...seenRunIds].join(',')}, expected ${manifest.runId}, first line ${mismatchedRunIdLines[0]})`, {
       scope, shard: shard.index, line: mismatchedRunIdLines[0], foundRunIds: [...seenRunIds], expectedRunId: manifest.runId,
     })
   }
   if (!data.runStart) {
-    recordIssue(errors, 'report_missing_run_start', `分片 ${shard.index} 报告缺少 run_start`, { scope, shard: shard.index })
+    recordIssue(errors, 'report_missing_run_start', `Shard ${shard.index} report is missing run_start`, { scope, shard: shard.index })
   } else {
     const expectedDigest = manifest.identity.productDigest
     const rawDigest = data.runStart.productDigest
     const actualDigest = typeof rawDigest === 'string' ? rawDigest.trim() : ''
     if (!expectedDigest) {
-      recordIssue(errors, 'environment_missing_field', `manifest environment 缺少 productDigest，无法核对 run_start.productDigest`, { scope, shard: shard.index, field: 'productDigest' })
+      recordIssue(errors, 'environment_missing_field', `manifest environment is missing productDigest; cannot verify run_start.productDigest`, { scope, shard: shard.index, field: 'productDigest' })
     }
     if (!actualDigest) {
-      recordIssue(errors, 'report_product_digest_missing', `分片 ${shard.index} 报告 run_start 缺少 productDigest`, { scope, shard: shard.index })
+      recordIssue(errors, 'report_product_digest_missing', `Shard ${shard.index} report run_start is missing productDigest`, { scope, shard: shard.index })
     } else if (expectedDigest && actualDigest !== expectedDigest) {
-      recordIssue(errors, 'product_digest_mismatch', `分片 ${shard.index} run_start.productDigest=${actualDigest} 与 manifest productDigest=${expectedDigest} 不一致`, {
+      recordIssue(errors, 'product_digest_mismatch', `Shard ${shard.index} run_start.productDigest=${actualDigest} does not match manifest productDigest=${expectedDigest}`, {
         scope, shard: shard.index, expected: expectedDigest, actual: actualDigest,
       })
     }
     const startRoot = text(data.runStart.root)
     if (startRoot === null) {
-      recordIssue(errors, 'report_root_missing', `分片 ${shard.index} 报告 run_start 缺少 root`, { scope, shard: shard.index })
+      recordIssue(errors, 'report_root_missing', `Shard ${shard.index} report run_start is missing root`, { scope, shard: shard.index })
     } else if (!sameCanonicalPath(startRoot, manifest.root)) {
-      recordIssue(errors, 'report_root_mismatch', `分片 ${shard.index} run_start.root=${startRoot} 与 manifest root=${manifest.root} 不一致`, {
+      recordIssue(errors, 'report_root_mismatch', `Shard ${shard.index} run_start.root=${startRoot} does not match manifest root=${manifest.root}`, {
         scope, shard: shard.index, expected: manifest.root, actual: startRoot,
       })
     }
@@ -983,11 +983,11 @@ function inspectReport(
       const rawValue = data.runStart[field]
       const actualValue = typeof rawValue === 'string' && rawValue.trim().length > 0 ? rawValue.trim() : null
       if (!expectedValue) {
-        recordIssue(errors, 'environment_missing_field', `manifest environment 缺少 ${field}，无法核对 run_start.${field}`, { scope, shard: shard.index, field })
+        recordIssue(errors, 'environment_missing_field', `manifest environment is missing ${field}; cannot verify run_start.${field}`, { scope, shard: shard.index, field })
       } else if (actualValue === null) {
-        recordIssue(errors, 'report_environment_missing', `分片 ${shard.index} 报告 run_start 缺少 ${field}`, { scope, shard: shard.index, field })
+        recordIssue(errors, 'report_environment_missing', `Shard ${shard.index} report run_start is missing ${field}`, { scope, shard: shard.index, field })
       } else if (actualValue !== expectedValue) {
-        recordIssue(errors, 'report_environment_mismatch', `分片 ${shard.index} run_start.${field}=${actualValue} 与 manifest ${field}=${expectedValue} 不一致`, {
+        recordIssue(errors, 'report_environment_mismatch', `Shard ${shard.index} run_start.${field}=${actualValue} does not match manifest ${field}=${expectedValue}`, {
           scope, shard: shard.index, field, expected: expectedValue, actual: actualValue,
         })
       }
@@ -995,12 +995,12 @@ function inspectReport(
   }
   for (const summary of data.runSummaries) {
     if (typeof summary.success !== 'boolean') {
-      recordIssue(errors, 'run_summary_invalid', `分片 ${shard.index} run_summary 缺少布尔 success 标记`, { scope, shard: shard.index })
+      recordIssue(errors, 'run_summary_invalid', `Shard ${shard.index} run_summary is missing a boolean success marker`, { scope, shard: shard.index })
     } else if (summary.success === false) {
-      recordIssue(errors, 'run_summary_failed', `分片 ${shard.index} run_summary 声明 success=false`, { scope, shard: shard.index })
+      recordIssue(errors, 'run_summary_failed', `Shard ${shard.index} run_summary declares success=false`, { scope, shard: shard.index })
     }
     if (!isObject(summary.counts)) {
-      recordIssue(errors, 'run_summary_counts_mismatch', `分片 ${shard.index} run_summary 缺少 counts`, { scope, shard: shard.index })
+      recordIssue(errors, 'run_summary_counts_mismatch', `Shard ${shard.index} run_summary is missing counts`, { scope, shard: shard.index })
       continue
     }
     const derived = deriveFileCounts(data.cases)
@@ -1016,11 +1016,11 @@ function inspectReport(
     for (const [key, expectedValue] of expectedCounts) {
       const reported = summary.counts[key]
       if (typeof reported !== 'number' || !Number.isFinite(reported)) {
-        recordIssue(errors, 'run_summary_counts_mismatch', `分片 ${shard.index} run_summary.counts 缺少有效数值 ${key}`, {
+        recordIssue(errors, 'run_summary_counts_mismatch', `Shard ${shard.index} run_summary.counts is missing a valid number for ${key}`, {
           scope, shard: shard.index, field: key, reportedValue: reported, derivedValue: expectedValue,
         })
       } else if (reported !== expectedValue) {
-        recordIssue(errors, 'run_summary_counts_mismatch', `分片 ${shard.index} run_summary.counts.${key}=${reported} 与报告记录统计 ${expectedValue} 不符`, {
+        recordIssue(errors, 'run_summary_counts_mismatch', `Shard ${shard.index} run_summary.counts.${key}=${reported} does not match recorded report count ${expectedValue}`, {
           scope, shard: shard.index, field: key, reportedValue: reported, derivedValue: expectedValue,
         })
       }
@@ -1038,36 +1038,36 @@ function inspectReport(
   ]
   const summaryCountKeys = ['tests', 'passed', 'failed', 'skipped', 'todo', 'suites', 'cancelled'] as const
   if (data.runSummaries.length === 0) {
-    recordIssue(errors, 'report_missing_run_summary', `分片 ${shard.index} 报告缺少 run_summary`, { scope, shard: shard.index })
+    recordIssue(errors, 'report_missing_run_summary', `Shard ${shard.index} report is missing run_summary`, { scope, shard: shard.index })
   }
   if (data.runComplete) {
     const completeSummary = data.runComplete.runSummary
     if (!isObject(completeSummary)) {
-      recordIssue(errors, 'run_complete_missing_run_summary', `分片 ${shard.index} 报告 run_complete 缺少 runSummary`, { scope, shard: shard.index })
+      recordIssue(errors, 'run_complete_missing_run_summary', `Shard ${shard.index} report run_complete is missing runSummary`, { scope, shard: shard.index })
     } else {
       if (typeof completeSummary.success !== 'boolean') {
-        recordIssue(errors, 'run_summary_invalid', `分片 ${shard.index} run_complete.runSummary 缺少布尔 success 标记`, { scope, shard: shard.index })
+        recordIssue(errors, 'run_summary_invalid', `Shard ${shard.index} run_complete.runSummary is missing a boolean success marker`, { scope, shard: shard.index })
       } else {
         if (completeSummary.success === false) {
-          recordIssue(errors, 'run_summary_failed', `分片 ${shard.index} run_complete.runSummary 声明 success=false`, { scope, shard: shard.index })
+          recordIssue(errors, 'run_summary_failed', `Shard ${shard.index} run_complete.runSummary declares success=false`, { scope, shard: shard.index })
         }
         if (typeof data.runComplete.success === 'boolean' && data.runComplete.success !== completeSummary.success) {
-          recordIssue(errors, 'run_summary_run_complete_mismatch', `分片 ${shard.index} run_complete.success=${String(data.runComplete.success)} 与 runSummary.success=${String(completeSummary.success)} 不一致`, {
+          recordIssue(errors, 'run_summary_run_complete_mismatch', `Shard ${shard.index} run_complete.success=${String(data.runComplete.success)} does not match runSummary.success=${String(completeSummary.success)}`, {
             scope, shard: shard.index,
           })
         }
       }
       if (!isObject(completeSummary.counts)) {
-        recordIssue(errors, 'run_summary_counts_mismatch', `分片 ${shard.index} run_complete.runSummary 缺少 counts`, { scope, shard: shard.index })
+        recordIssue(errors, 'run_summary_counts_mismatch', `Shard ${shard.index} run_complete.runSummary is missing counts`, { scope, shard: shard.index })
       } else {
         for (const [key, expected] of runSummaryExpected) {
           const reported = completeSummary.counts[key]
           if (typeof reported !== 'number' || !Number.isFinite(reported)) {
-            recordIssue(errors, 'run_summary_counts_mismatch', `分片 ${shard.index} run_complete.runSummary.counts 缺少有效数值 ${key}`, {
+            recordIssue(errors, 'run_summary_counts_mismatch', `Shard ${shard.index} run_complete.runSummary.counts is missing a valid number for ${key}`, {
               scope, shard: shard.index, field: key, reportedValue: reported, derivedValue: expected,
             })
           } else if (reported !== expected) {
-            recordIssue(errors, 'run_summary_counts_mismatch', `分片 ${shard.index} run_complete.runSummary.counts.${key}=${reported} 与报告记录统计 ${expected} 不符`, {
+            recordIssue(errors, 'run_summary_counts_mismatch', `Shard ${shard.index} run_complete.runSummary.counts.${key}=${reported} does not match recorded report count ${expected}`, {
               scope, shard: shard.index, field: key, reportedValue: reported, derivedValue: expected,
             })
           }
@@ -1088,7 +1088,7 @@ function inspectReport(
           for (const [key, completeValue] of crossChecks) {
             const summaryValue = completeSummary.counts[key]
             if (typeof completeValue === 'number' && typeof summaryValue === 'number' && completeValue !== summaryValue) {
-              recordIssue(errors, 'run_summary_counts_mismatch', `分片 ${shard.index} runSummary.counts.${key}=${summaryValue} 与 run_complete.counts 对应值 ${completeValue} 不一致`, {
+              recordIssue(errors, 'run_summary_counts_mismatch', `Shard ${shard.index} runSummary.counts.${key}=${summaryValue} does not match run_complete.counts value ${completeValue}`, {
                 scope, shard: shard.index, field: key, summaryValue, completeValue,
               })
             }
@@ -1096,7 +1096,7 @@ function inspectReport(
         }
         for (const summary of data.runSummaries) {
           if (typeof summary.success === 'boolean' && typeof completeSummary.success === 'boolean' && summary.success !== completeSummary.success) {
-            recordIssue(errors, 'run_summary_run_complete_mismatch', `分片 ${shard.index} 独立 run_summary.success=${String(summary.success)} 与 run_complete.runSummary.success=${String(completeSummary.success)} 不一致`, {
+            recordIssue(errors, 'run_summary_run_complete_mismatch', `Shard ${shard.index} standalone run_summary.success=${String(summary.success)} does not match run_complete.runSummary.success=${String(completeSummary.success)}`, {
               scope, shard: shard.index,
             })
           }
@@ -1105,7 +1105,7 @@ function inspectReport(
             const independent = summary.counts[key]
             const embedded = completeSummary.counts[key]
             if (typeof independent === 'number' && typeof embedded === 'number' && independent !== embedded) {
-              recordIssue(errors, 'run_summary_run_complete_mismatch', `分片 ${shard.index} 独立 run_summary.counts.${key}=${independent} 与 run_complete.runSummary.counts.${key}=${embedded} 不一致`, {
+              recordIssue(errors, 'run_summary_run_complete_mismatch', `Shard ${shard.index} standalone run_summary.counts.${key}=${independent} does not match run_complete.runSummary.counts.${key}=${embedded}`, {
                 scope, shard: shard.index, field: key, independent, embedded,
               })
             }
@@ -1115,9 +1115,9 @@ function inspectReport(
     }
   }
   if (!data.runCompleteSeen) {
-    recordIssue(errors, 'report_incomplete', `分片 ${shard.index} 报告缺少 run_complete（报告不完整或被截断）`, { scope, shard: shard.index })
+    recordIssue(errors, 'report_incomplete', `Shard ${shard.index} report is missing run_complete (incomplete or truncated)`, { scope, shard: shard.index })
   } else if (lastType !== 'run_complete') {
-    recordIssue(errors, 'report_extra_after_complete', `分片 ${shard.index} 报告最后一行不是 run_complete（实际为 ${String(lastType)}）`, { scope, shard: shard.index })
+    recordIssue(errors, 'report_extra_after_complete', `Shard ${shard.index} report last line is not run_complete (actual: ${String(lastType)})`, { scope, shard: shard.index })
   }
   return data
 }
@@ -1174,35 +1174,35 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
 
   // Manifest-level status, completion, exit code, verification and cleanup checks.
   if (manifest.complete === undefined) {
-    push({ code: 'manifest_incomplete', message: 'manifest 缺少 complete 完成标记' })
+    push({ code: 'manifest_incomplete', message: 'manifest is missing the complete marker' })
   } else if (manifest.complete !== true) {
-    push({ code: 'manifest_incomplete', message: 'manifest 标记 complete=false，运行尚未完成' })
+    push({ code: 'manifest_incomplete', message: 'manifest marks complete=false; the run has not finished' })
   }
   if (manifest.exitCode === null) {
     // missing/invalid exitCode already recorded during manifest parsing
   } else if (manifest.exitCode !== 0) {
-    push({ code: 'manifest_nonzero_exit', message: `manifest 顶层进程退出码为 ${manifest.exitCode}`, exitCode: manifest.exitCode })
+    push({ code: 'manifest_nonzero_exit', message: `manifest top-level process exit code is ${manifest.exitCode}`, exitCode: manifest.exitCode })
   }
   if (manifest.status === null) {
-    push({ code: 'manifest_missing_status', message: 'manifest 缺少 status 状态' })
+    push({ code: 'manifest_missing_status', message: 'manifest is missing status' })
   } else {
     const status = manifest.status.toLowerCase()
     if (FAILURE_STATUS.test(status)) {
-      push({ code: 'manifest_status_failed', message: `manifest 状态异常：${manifest.status}` })
+      push({ code: 'manifest_status_failed', message: `manifest status indicates failure: ${manifest.status}` })
     } else if (!SUCCESS_STATUS.test(status)) {
-      push({ code: 'manifest_status_unknown', message: `manifest 状态无法识别：${manifest.status}` })
+      push({ code: 'manifest_status_unknown', message: `manifest status is not recognized: ${manifest.status}` })
     }
   }
   if (manifest.raw.interruptedBy !== undefined && manifest.raw.interruptedBy !== null && text(manifest.raw.interruptedBy) !== null) {
-    push({ code: 'manifest_interrupted', message: `manifest 记录运行被中断：${String(manifest.raw.interruptedBy)}` })
+    push({ code: 'manifest_interrupted', message: `manifest records the run as interrupted: ${String(manifest.raw.interruptedBy)}` })
   }
   if (manifest.raw.errors !== undefined) {
     if (!Array.isArray(manifest.raw.errors)) {
-      push({ code: 'manifest_invalid_errors', message: 'manifest errors 字段不是数组' })
+      push({ code: 'manifest_invalid_errors', message: 'manifest errors field is not an array' })
     } else if (manifest.raw.errors.length > 0) {
       push({
         code: 'manifest_errors',
-        message: `manifest errors 非空：${manifest.raw.errors.slice(0, 3).map(item => String(item)).join('; ')}`,
+        message: `manifest errors is not empty: ${manifest.raw.errors.slice(0, 3).map(item => String(item)).join('; ')}`,
         errors: manifest.raw.errors.slice(0, 10),
       })
     }
@@ -1210,30 +1210,30 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
   if (manifest.verify !== null) {
     const verify = manifest.verify
     if (verify.ran === false && verify.skipped !== true) {
-      push({ code: 'manifest_verify_failed', message: 'manifest verify 未执行且未标记诊断跳过' })
+      push({ code: 'manifest_verify_failed', message: 'manifest verify did not run and is not marked as skipped for diagnostics' })
     }
     if (verify.passed === false) {
-      push({ code: 'manifest_verify_failed', message: 'manifest verify.passed=false，独立校验失败' })
+      push({ code: 'manifest_verify_failed', message: 'manifest verify.passed=false; independent verification failed' })
     } else if (verify.ran === true && verify.skipped !== true && verify.passed !== true) {
-      push({ code: 'manifest_verify_failed', message: 'manifest verify 未标记 passed=true' })
+      push({ code: 'manifest_verify_failed', message: 'manifest verify is not marked passed=true' })
     }
     if (typeof verify.exitCode === 'number' && verify.exitCode !== 0) {
-      push({ code: 'manifest_verify_exit_nonzero', message: `manifest verify 进程退出码为 ${verify.exitCode}`, exitCode: verify.exitCode })
+      push({ code: 'manifest_verify_exit_nonzero', message: `manifest verify process exit code is ${verify.exitCode}`, exitCode: verify.exitCode })
     }
     if (text(verify.error) !== null && verify.passed !== true) {
-      push({ code: 'manifest_verify_failed', message: `manifest verify 记录错误：${String(verify.error)}` })
+      push({ code: 'manifest_verify_failed', message: `manifest verify recorded error: ${String(verify.error)}` })
     }
   }
   if (manifest.complete === true && (manifest.raw.cleanup === undefined || manifest.raw.cleanup === null)) {
-    push({ code: 'cleanup_missing', message: 'manifest 缺少 cleanup 清理状态' })
+    push({ code: 'cleanup_missing', message: 'manifest is missing cleanup status' })
   }
   if (manifest.complete === true && !Array.isArray(manifest.raw.cleanups)) {
-    push({ code: 'cleanup_missing', message: 'manifest 缺少 cleanups 清理记录数组' })
+    push({ code: 'cleanup_missing', message: 'manifest is missing the cleanups record array' })
   }
   let cleanupReported = false
   if (isCleanupFailure(manifest.cleanup)) {
     cleanupReported = true
-    push({ code: 'cleanup_failed', message: 'manifest 记录清理失败', detail: manifest.cleanup })
+    push({ code: 'cleanup_failed', message: 'manifest records cleanup failure', detail: manifest.cleanup })
   }
   if (!cleanupReported && Array.isArray(manifest.raw.cleanups)) {
     for (const record of manifest.raw.cleanups) {
@@ -1241,7 +1241,7 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
       if (record.blocking === false) continue
       if (record.ok !== true) {
         cleanupReported = true
-        push({ code: 'cleanup_failed', message: `manifest 清理项失败：${String(record.name ?? 'unknown')}${record.detail ? `（${String(record.detail)}）` : ''}`, detail: record })
+        push({ code: 'cleanup_failed', message: `manifest cleanup item failed: ${String(record.name ?? 'unknown')}${record.detail ? ` (${String(record.detail)})` : ''}`, detail: record })
       }
     }
   }
@@ -1250,39 +1250,39 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
   const seenShardIndexes = new Map<number, ShardManifest>()
   for (const shard of manifest.shards) {
     if (seenShardIndexes.has(shard.index)) {
-      push({ code: 'duplicate_shard_index', message: `manifest 分片编号重复：${shard.index}`, shard: shard.index })
+      push({ code: 'duplicate_shard_index', message: `manifest shard index is duplicated: ${shard.index}`, shard: shard.index })
     } else {
       seenShardIndexes.set(shard.index, shard)
     }
     if (shard.files.length === 0) {
-      push({ code: 'shard_without_files', message: `分片 ${shard.index} 没有分配任何文件`, shard: shard.index })
+      push({ code: 'shard_without_files', message: `Shard ${shard.index} has no assigned files`, shard: shard.index })
     }
     if (shard.total !== null && manifest.shardCount > 0 && shard.total !== manifest.shardCount) {
-      push({ code: 'shard_total_mismatch', message: `分片 ${shard.index} total=${shard.total} 与 manifest shardCount=${manifest.shardCount} 不一致`, shard: shard.index })
+      push({ code: 'shard_total_mismatch', message: `Shard ${shard.index} total=${shard.total} does not match manifest shardCount=${manifest.shardCount}`, shard: shard.index })
     }
     if (shard.exitCode === null) {
       // shard_exit_code_missing already recorded during manifest parsing
     } else if (shard.exitCode !== 0) {
-      push({ code: 'shard_nonzero_exit', message: `分片 ${shard.index} 子进程退出码为 ${shard.exitCode}`, shard: shard.index, exitCode: shard.exitCode })
+      push({ code: 'shard_nonzero_exit', message: `Shard ${shard.index} child process exit code is ${shard.exitCode}`, shard: shard.index, exitCode: shard.exitCode })
     }
     if (shard.signal !== null) {
-      push({ code: 'shard_signalled', message: `分片 ${shard.index} 子进程被信号终止：${shard.signal}`, shard: shard.index, signal: shard.signal })
+      push({ code: 'shard_signalled', message: `Shard ${shard.index} child process was terminated by signal: ${shard.signal}`, shard: shard.index, signal: shard.signal })
     }
     if (shard.status === null) {
-      push({ code: 'shard_missing_status', message: `分片 ${shard.index} 缺少 status 状态`, shard: shard.index })
+      push({ code: 'shard_missing_status', message: `Shard ${shard.index} is missing status`, shard: shard.index })
     } else {
       const status = shard.status.toLowerCase()
       if (FAILURE_STATUS.test(status)) {
-        push({ code: 'shard_status_failed', message: `分片 ${shard.index} 状态异常：${shard.status}`, shard: shard.index })
+        push({ code: 'shard_status_failed', message: `Shard ${shard.index} status indicates failure: ${shard.status}`, shard: shard.index })
       } else if (!SUCCESS_STATUS.test(status)) {
-        push({ code: 'shard_status_unknown', message: `分片 ${shard.index} 状态无法识别：${shard.status}`, shard: shard.index })
+        push({ code: 'shard_status_unknown', message: `Shard ${shard.index} status is not recognized: ${shard.status}`, shard: shard.index })
       }
     }
     if (manifest.complete === true && shard.cleanupOk === undefined && (shard.cleanup === undefined || shard.cleanup === null)) {
-      push({ code: 'cleanup_missing', message: `分片 ${shard.index} 缺少清理状态`, shard: shard.index })
+      push({ code: 'cleanup_missing', message: `Shard ${shard.index} is missing cleanup status`, shard: shard.index })
     }
     if (shard.cleanupOk === false || isCleanupFailure(shard.cleanup)) {
-      push({ code: 'cleanup_failed', message: `分片 ${shard.index} 记录清理失败`, shard: shard.index, detail: shard.cleanup ?? shard.cleanupOk })
+      push({ code: 'cleanup_failed', message: `Shard ${shard.index} records cleanup failure`, shard: shard.index, detail: shard.cleanup ?? shard.cleanupOk })
     }
   }
   if (manifest.shardCount > 0) {
@@ -1294,12 +1294,12 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
     for (let offset = 0; offset < manifest.shardCount; offset++) expected.add(base + offset)
     for (const index of expected) {
       if (!seenShardIndexes.has(index)) {
-        push({ code: 'missing_shard', message: `缺少分片 ${index}/${manifest.shardCount}（已登记编号：${indexes.join(', ') || '无'}）`, shard: index })
+        push({ code: 'missing_shard', message: `Missing shard ${index}/${manifest.shardCount} (registered indexes: ${indexes.join(', ') || 'none'})`, shard: index })
       }
     }
     for (const index of indexes) {
       if (!expected.has(index)) {
-        push({ code: 'extra_shard', message: `分片编号 ${index} 超出 shardCount=${manifest.shardCount} 的连续编号范围`, shard: index })
+        push({ code: 'extra_shard', message: `Shard index ${index} is outside the contiguous range for shardCount=${manifest.shardCount}`, shard: index })
       }
     }
   }
@@ -1310,7 +1310,7 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
     for (const file of shard.files) {
       const owner = assignedFiles.get(file)
       if (owner !== undefined) {
-        push({ code: 'duplicate_file_assignment', message: `文件被多个分片重复分配：${file}（分片 ${owner} 与 ${shard.index}）`, file, shards: [owner, shard.index] })
+        push({ code: 'duplicate_file_assignment', message: `File assigned to multiple shards: ${file} (shards ${owner} and ${shard.index})`, file, shards: [owner, shard.index] })
       } else {
         assignedFiles.set(file, shard.index)
       }
@@ -1318,12 +1318,12 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
   }
   for (const file of manifest.fileSet) {
     if (!assignedFiles.has(file)) {
-      push({ code: 'missing_file', message: `manifest 文件未被任何分片执行：${file}`, file })
+      push({ code: 'missing_file', message: `manifest file is not executed by any shard: ${file}`, file })
     }
   }
   for (const file of assignedFiles.keys()) {
     if (!manifest.fileSet.has(file)) {
-      push({ code: 'extra_file', message: `分片包含 manifest 未登记的文件：${file}`, file })
+      push({ code: 'extra_file', message: `Shard contains a file not registered in manifest: ${file}`, file })
     }
   }
   const seenReportFiles = new Map<string, number>()
@@ -1331,7 +1331,7 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
     if (shard.reportFileResolved.length === 0) continue
     const owner = seenReportFiles.get(shard.reportFileResolved)
     if (owner !== undefined) {
-      push({ code: 'duplicate_report_file', message: `多个分片引用同一报告文件：${shard.reportFileResolved}`, shards: [owner, shard.index] })
+      push({ code: 'duplicate_report_file', message: `Multiple shards reference the same report file: ${shard.reportFileResolved}`, shards: [owner, shard.index] })
     } else {
       seenReportFiles.set(shard.reportFileResolved, shard.index)
     }
@@ -1344,22 +1344,22 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
     const report = inspectReport(shard, manifest, errors, warnings, scope)
     for (const record of report.fileStarts) {
       if (!shard.files.includes(record)) {
-        push({ code: 'report_extra_file', message: `分片 ${shard.index} 报告 file_start 包含未分配文件 ${record}`, shard: shard.index, file: record })
+        push({ code: 'report_extra_file', message: `Shard ${shard.index} report file_start contains unassigned file ${record}`, shard: shard.index, file: record })
       }
     }
     const starts = new Set(report.fileStarts)
     const completes = new Set(report.fileCompletes.keys())
     for (const file of shard.files) {
       if (!starts.has(file)) {
-        push({ code: 'file_events_missing', message: `分片 ${shard.index} 报告缺少文件开始事件：${file}`, shard: shard.index, file })
+        push({ code: 'file_events_missing', message: `Shard ${shard.index} report is missing file start event: ${file}`, shard: shard.index, file })
       }
       if (!completes.has(file)) {
-        push({ code: 'file_events_missing', message: `分片 ${shard.index} 报告缺少文件结束事件（文件未执行完毕）：${file}`, shard: shard.index, file })
+        push({ code: 'file_events_missing', message: `Shard ${shard.index} report is missing file completion event (file did not finish): ${file}`, shard: shard.index, file })
       }
     }
     for (const file of completes) {
       if (!shard.files.includes(file)) {
-        push({ code: 'report_extra_file', message: `分片 ${shard.index} 报告包含未分配文件的结束事件：${file}`, shard: shard.index, file })
+        push({ code: 'report_extra_file', message: `Shard ${shard.index} report contains a completion event for unassigned file: ${file}`, shard: shard.index, file })
       }
       const info = report.fileCompletes.get(file)!
       if (info.outcome === 'fail' || info.outcome === 'timeout' || info.outcome === 'cancelled') {
@@ -1368,7 +1368,7 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
     }
     for (const file of report.fileSummaries.keys()) {
       if (!shard.files.includes(file)) {
-        push({ code: 'report_extra_file', message: `分片 ${shard.index} 报告包含未分配文件的汇总：${file}`, shard: shard.index, file })
+        push({ code: 'report_extra_file', message: `Shard ${shard.index} report contains a summary for unassigned file: ${file}`, shard: shard.index, file })
       }
     }
     // Also verify any cases/suites reference files assigned to this shard.
@@ -1401,7 +1401,7 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
         if (summary.counts[key] === undefined) {
           push({
             code: 'report_counts_mismatch',
-            message: `分片 ${shard.index} 文件 ${file} 汇总缺少字段 ${key}`,
+            message: `Shard ${shard.index} file ${file} summary is missing field ${key}`,
             shard: shard.index, file, field: key, derivedValue: expected,
           })
           continue
@@ -1409,7 +1409,7 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
         if (summary.counts[key] !== expected) {
           push({
             code: 'report_counts_mismatch',
-            message: `分片 ${shard.index} 文件 ${file} 汇总 ${key}=${summary.counts[key]} 与报告用例统计 ${expected} 不符`,
+            message: `Shard ${shard.index} file ${file} summary ${key}=${summary.counts[key]} does not match recorded case count ${expected}`,
             shard: shard.index, file, field: key, summaryValue: summary.counts[key], derivedValue: expected,
           })
         }
@@ -1420,13 +1420,13 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
         if (summary.success !== expectedSuccess) {
           push({
             code: 'file_outcome_inconsistent',
-            message: `分片 ${shard.index} 文件 ${file} file_summary.success=${summary.success} 与文件结局 outcome=${completeForFile.outcome} 不一致`,
+            message: `Shard ${shard.index} file ${file} file_summary.success=${summary.success} does not match file outcome outcome=${completeForFile.outcome}`,
             shard: shard.index, file, summarySuccess: summary.success, outcome: completeForFile.outcome,
           })
         }
       }
       if (summary.success === false && completeForFile && completeForFile.outcome === 'pass') {
-        push({ code: 'file_outcome_inconsistent', message: `分片 ${shard.index} 文件 ${file} file_summary.success=false 但文件结局通过`, shard: shard.index, file })
+        push({ code: 'file_outcome_inconsistent', message: `Shard ${shard.index} file ${file} file_summary.success=false but the file outcome passed`, shard: shard.index, file })
       }
     }
     // File complete consistency per file.
@@ -1434,35 +1434,35 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
       const fileCases = (recordsByFile.get(file) ?? []).filter(record => record.kind === 'test')
       const failing = fileCases.filter(record => record.outcome === 'fail' || record.outcome === 'timeout' || record.outcome === 'cancelled')
       if (failing.length > 0 && complete.outcome === 'pass') {
-        push({ code: 'file_outcome_inconsistent', message: `分片 ${shard.index} 文件 ${file} 存在失败用例但 file_complete 标记通过`, shard: shard.index, file })
+        push({ code: 'file_outcome_inconsistent', message: `Shard ${shard.index} file ${file} has failed cases but file_complete marks it passed`, shard: shard.index, file })
       }
       if (complete.passed && complete.outcome !== 'pass') {
-        push({ code: 'file_outcome_inconsistent', message: `分片 ${shard.index} 文件 ${file} passed=true 与 outcome=${complete.outcome} 矛盾`, shard: shard.index, file })
+        push({ code: 'file_outcome_inconsistent', message: `Shard ${shard.index} file ${file} passed=true contradicts outcome=${complete.outcome}`, shard: shard.index, file })
       }
       if (!complete.passed && complete.outcome === 'pass') {
-        push({ code: 'file_outcome_inconsistent', message: `分片 ${shard.index} 文件 ${file} passed=false 与 outcome=pass 矛盾`, shard: shard.index, file })
+        push({ code: 'file_outcome_inconsistent', message: `Shard ${shard.index} file ${file} passed=false contradicts outcome=pass`, shard: shard.index, file })
       }
       if (complete.outcome === 'fail' || complete.outcome === 'timeout' || complete.outcome === 'cancelled') {
         // A file can fail without individual failing cases (e.g. import error or hook).
         if (failing.length === 0) inspection.hasFailures = true
         inspection.hasNonPass = true
-        push({ code: 'file_failed', message: `分片 ${shard.index} 文件 ${file} 执行失败（outcome=${complete.outcome}）`, shard: shard.index, file, outcome: complete.outcome, error: complete.error ?? undefined })
+        push({ code: 'file_failed', message: `Shard ${shard.index} file ${file} failed (outcome=${complete.outcome})`, shard: shard.index, file, outcome: complete.outcome, error: complete.error ?? undefined })
       } else if (complete.outcome === 'skip' || complete.outcome === 'todo') {
         inspection.hasNonPass = true
         const code = complete.outcome === 'skip' ? 'file_skipped' : 'file_todo'
-        const message = `分片 ${shard.index} 文件 ${file} 结局为 ${complete.outcome}`
+        const message = `Shard ${shard.index} file ${file} outcome is ${complete.outcome}`
         if (strictNonPass) push({ code, message, shard: shard.index, file, outcome: complete.outcome })
         else warn({ code, message, shard: shard.index, file, outcome: complete.outcome })
       }
       if (complete.signal !== null) {
-        push({ code: 'file_signalled', message: `分片 ${shard.index} 文件 ${file} 子进程被信号终止：${complete.signal}`, shard: shard.index, file, signal: complete.signal })
+        push({ code: 'file_signalled', message: `Shard ${shard.index} file ${file} child process was terminated by signal: ${complete.signal}`, shard: shard.index, file, signal: complete.signal })
       }
       if (complete.exitCode !== null && complete.exitCode !== 0) {
-        push({ code: 'file_nonzero_exit', message: `分片 ${shard.index} 文件 ${file} 执行退出码为 ${complete.exitCode}`, shard: shard.index, file, exitCode: complete.exitCode })
+        push({ code: 'file_nonzero_exit', message: `Shard ${shard.index} file ${file} exited with code ${complete.exitCode}`, shard: shard.index, file, exitCode: complete.exitCode })
       }
       // Every completed file must carry its file_summary from the runner.
       if (!report.fileSummaries.has(file)) {
-        push({ code: 'file_events_missing', message: `分片 ${shard.index} 文件结束缺少 file_summary：${file}`, shard: shard.index, file })
+        push({ code: 'file_events_missing', message: `Shard ${shard.index} file completion is missing file_summary: ${file}`, shard: shard.index, file })
       }
     }
 
@@ -1483,60 +1483,60 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
       }
       const counts = complete.counts
       if (!isObject(counts)) {
-        push({ code: 'report_counts_mismatch', message: `分片 ${shard.index} run_complete 缺少 counts`, shard: shard.index })
+        push({ code: 'report_counts_mismatch', message: `Shard ${shard.index} run_complete is missing counts`, shard: shard.index })
       } else {
         for (const [key, expected] of Object.entries(derived)) {
           const value = counts[key]
           if (value === undefined) {
-            push({ code: 'report_counts_mismatch', message: `分片 ${shard.index} run_complete.counts 缺少 ${key}`, shard: shard.index, field: key })
+            push({ code: 'report_counts_mismatch', message: `Shard ${shard.index} run_complete.counts is missing ${key}`, shard: shard.index, field: key })
             continue
           }
           if (typeof value !== 'number' || !Number.isFinite(value)) {
-            push({ code: 'report_counts_mismatch', message: `分片 ${shard.index} run_complete.counts.${key} 不是有效数值`, shard: shard.index, field: key, reportedValue: value, derivedValue: expected })
+            push({ code: 'report_counts_mismatch', message: `Shard ${shard.index} run_complete.counts.${key} is not a valid number`, shard: shard.index, field: key, reportedValue: value, derivedValue: expected })
             continue
           }
           if (value !== expected) {
-            push({ code: 'report_counts_mismatch', message: `分片 ${shard.index} run_complete.counts.${key}=${String(value)} 与报告记录统计 ${expected} 不符`, shard: shard.index, field: key, reportedValue: value, derivedValue: expected })
+            push({ code: 'report_counts_mismatch', message: `Shard ${shard.index} run_complete.counts.${key}=${String(value)} does not match recorded report count ${expected}`, shard: shard.index, field: key, reportedValue: value, derivedValue: expected })
           }
         }
       }
       if (complete.success === true && (derived.failed > 0 || derived.cancelled > 0 || derived.timedOut > 0 || [...report.fileCompletes.values()].some(entry => entry.outcome === 'fail' || entry.outcome === 'timeout' || entry.outcome === 'cancelled'))) {
-        push({ code: 'run_success_inconsistent', message: `分片 ${shard.index} run_complete.success=true 但存在失败、取消或超时`, shard: shard.index })
+        push({ code: 'run_success_inconsistent', message: `Shard ${shard.index} run_complete.success=true but there are failures, cancellations, or timeouts`, shard: shard.index })
       }
       if (!Array.isArray(complete.files)) {
-        push({ code: 'run_complete_missing_files', message: `分片 ${shard.index} run_complete 缺少 files 数组`, shard: shard.index })
+        push({ code: 'run_complete_missing_files', message: `Shard ${shard.index} run_complete is missing the files array`, shard: shard.index })
       } else if (complete.files.length === 0) {
-        push({ code: 'run_complete_missing_files', message: `分片 ${shard.index} run_complete.files 为空`, shard: shard.index })
+        push({ code: 'run_complete_missing_files', message: `Shard ${shard.index} run_complete.files is empty`, shard: shard.index })
       } else {
         const invalidEntries = complete.files.filter((value: unknown) => typeof value !== 'string' || value.length === 0)
         if (invalidEntries.length > 0) {
-          push({ code: 'report_invalid_file_record', message: `分片 ${shard.index} run_complete.files 含非字符串条目`, shard: shard.index })
+          push({ code: 'report_invalid_file_record', message: `Shard ${shard.index} run_complete.files contains non-string entries`, shard: shard.index })
         }
         const normalizedFiles = complete.files
           .filter((value: unknown): value is string => typeof value === 'string' && value.length > 0)
           .map(file => normalizeReportPath(file, manifest.root))
         const completedSet = new Set(normalizedFiles)
         if (completedSet.size !== normalizedFiles.length) {
-          push({ code: 'duplicate_run_complete_file', message: `分片 ${shard.index} run_complete.files 含重复文件`, shard: shard.index })
+          push({ code: 'duplicate_run_complete_file', message: `Shard ${shard.index} run_complete.files contains duplicate files`, shard: shard.index })
         }
         for (const file of shard.files) {
           if (!completedSet.has(file)) {
-            push({ code: 'file_events_missing', message: `分片 ${shard.index} run_complete.files 缺少文件：${file}`, shard: shard.index, file })
+            push({ code: 'file_events_missing', message: `Shard ${shard.index} run_complete.files is missing file: ${file}`, shard: shard.index, file })
           }
         }
         for (const file of completedSet) {
           if (!shard.files.includes(file)) {
-            push({ code: 'report_extra_file', message: `分片 ${shard.index} run_complete.files 包含未分配文件：${file}`, shard: shard.index, file })
+            push({ code: 'report_extra_file', message: `Shard ${shard.index} run_complete.files contains unassigned file: ${file}`, shard: shard.index, file })
           }
         }
         for (const file of report.fileCompletes.keys()) {
           if (!completedSet.has(file)) {
-            push({ code: 'file_events_missing', message: `分片 ${shard.index} run_complete.files 缺少实际完成文件：${file}`, shard: shard.index, file })
+            push({ code: 'file_events_missing', message: `Shard ${shard.index} run_complete.files is missing actually completed file: ${file}`, shard: shard.index, file })
           }
         }
         for (const file of completedSet) {
           if (!report.fileCompletes.has(file)) {
-            push({ code: 'report_extra_file', message: `分片 ${shard.index} run_complete.files 声明了无 file_complete 的文件：${file}`, shard: shard.index, file })
+            push({ code: 'report_extra_file', message: `Shard ${shard.index} run_complete.files declares file without file_complete: ${file}`, shard: shard.index, file })
           }
         }
       }
@@ -1546,7 +1546,7 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
     for (const record of report.cases) {
       const key = caseIdentityKey(record)
       if (inspection.cases.has(key)) {
-        push({ code: 'duplicate_case', message: `用例重复出现：${record.file} :: ${record.fullName}（${record.line}:${record.column} #${record.occurrence}）`, file: record.file, fullName: record.fullName, line: record.line, column: record.column, occurrence: record.occurrence, shard: shard.index })
+        push({ code: 'duplicate_case', message: `Duplicate case: ${record.file} :: ${record.fullName} (${record.line}:${record.column} #${record.occurrence})`, file: record.file, fullName: record.fullName, line: record.line, column: record.column, occurrence: record.occurrence, shard: shard.index })
       } else {
         inspection.cases.set(key, record)
       }
@@ -1555,7 +1555,7 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
     for (const record of report.suites) {
       const key = caseIdentityKey(record)
       if (inspection.suites.has(key)) {
-        push({ code: 'duplicate_suite', message: `测试套件重复出现：${record.file} :: ${record.fullName}（${record.line}:${record.column} #${record.occurrence}）`, file: record.file, fullName: record.fullName, line: record.line, column: record.column, occurrence: record.occurrence, shard: shard.index })
+        push({ code: 'duplicate_suite', message: `Duplicate test suite: ${record.file} :: ${record.fullName} (${record.line}:${record.column} #${record.occurrence})`, file: record.file, fullName: record.fullName, line: record.line, column: record.column, occurrence: record.occurrence, shard: shard.index })
       } else {
         inspection.suites.set(key, record)
       }
@@ -1563,14 +1563,14 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
     }
     for (const [file, complete] of report.fileCompletes) {
       if (inspection.fileCompletes.has(file)) {
-        push({ code: 'duplicate_file_complete', message: `多个分片报告同一文件结束事件：${file}`, file })
+        push({ code: 'duplicate_file_complete', message: `Multiple shards report the same file completion event: ${file}`, file })
       } else {
         inspection.fileCompletes.set(file, complete)
       }
     }
     for (const [file, summary] of report.fileSummaries) {
       if (inspection.fileSummaries.has(file)) {
-        push({ code: 'duplicate_file_summary', message: `多个分片报告同一文件汇总：${file}`, file })
+        push({ code: 'duplicate_file_summary', message: `Multiple shards report the same file summary: ${file}`, file })
       } else {
         inspection.fileSummaries.set(file, summary)
       }
@@ -1599,35 +1599,35 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
       counts.failed++
       inspection.hasFailures = true
       inspection.hasNonPass = true
-      push({ code: 'test_failed', message: `用例失败：${record.file} :: ${record.fullName}（${record.line}:${record.column} #${record.occurrence}）`, file: record.file, fullName: record.fullName, path: record.path, line: record.line, column: record.column, occurrence: record.occurrence, error: record.error ?? undefined })
+      push({ code: 'test_failed', message: `Case failed: ${record.file} :: ${record.fullName} (${record.line}:${record.column} #${record.occurrence})`, file: record.file, fullName: record.fullName, path: record.path, line: record.line, column: record.column, occurrence: record.occurrence, error: record.error ?? undefined })
     } else if (record.outcome === 'skip') {
       counts.skipped++
       inspection.hasNonPass = true
-      const message = `用例被跳过：${record.file} :: ${record.fullName}`
+      const message = `Case skipped: ${record.file} :: ${record.fullName}`
       if (scope === 'run' && !strictNonPass) warn({ code: 'test_skipped', message, file: record.file, fullName: record.fullName })
-      else push({ code: 'test_skipped', message: scope === 'baseline' ? `基线${message}` : `正式运行${message}`, file: record.file, fullName: record.fullName })
+      else push({ code: 'test_skipped', message: scope === 'baseline' ? `Baseline ${message}` : `Formal run ${message}`, file: record.file, fullName: record.fullName })
     } else if (record.outcome === 'todo') {
       counts.todo++
       inspection.hasNonPass = true
-      const message = `用例标记待办：${record.file} :: ${record.fullName}`
+      const message = `Case marked todo: ${record.file} :: ${record.fullName}`
       if (scope === 'run' && !strictNonPass) warn({ code: 'test_todo', message, file: record.file, fullName: record.fullName })
-      else push({ code: 'test_todo', message: scope === 'baseline' ? `基线${message}` : `正式运行${message}`, file: record.file, fullName: record.fullName })
+      else push({ code: 'test_todo', message: scope === 'baseline' ? `Baseline ${message}` : `Formal run ${message}`, file: record.file, fullName: record.fullName })
     } else if (record.outcome === 'cancelled') {
       counts.cancelled++
       inspection.hasFailures = true
       inspection.hasNonPass = true
-      push({ code: 'test_cancel', message: `用例被取消：${record.file} :: ${record.fullName}（${record.line}:${record.column} #${record.occurrence}）`, file: record.file, fullName: record.fullName, path: record.path, line: record.line, column: record.column, occurrence: record.occurrence })
+      push({ code: 'test_cancel', message: `Case cancelled: ${record.file} :: ${record.fullName} (${record.line}:${record.column} #${record.occurrence})`, file: record.file, fullName: record.fullName, path: record.path, line: record.line, column: record.column, occurrence: record.occurrence })
     } else if (record.outcome === 'timeout') {
       counts.timedOut++
       inspection.hasFailures = true
       inspection.hasNonPass = true
-      push({ code: 'test_timeout', message: `用例超时：${record.file} :: ${record.fullName}（${record.line}:${record.column} #${record.occurrence}）`, file: record.file, fullName: record.fullName, path: record.path, line: record.line, column: record.column, occurrence: record.occurrence })
+      push({ code: 'test_timeout', message: `Case timed out: ${record.file} :: ${record.fullName} (${record.line}:${record.column} #${record.occurrence})`, file: record.file, fullName: record.fullName, path: record.path, line: record.line, column: record.column, occurrence: record.occurrence })
     }
   }
   for (const record of allSuites) {
     if (record.outcome === 'pass') continue
     inspection.hasNonPass = true
-    const message = `测试套件 ${record.fullName} 结局为 ${record.outcome}（${record.file}）`
+    const message = `Test suite ${record.fullName} outcome is ${record.outcome} (${record.file})`
     if (record.outcome === 'fail') {
       inspection.hasFailures = true
       push({ code: 'suite_failed', message, file: record.file, fullName: record.fullName, error: record.error ?? undefined })
@@ -1651,29 +1651,29 @@ function compareManifests(run: ParsedManifest, baseline: ParsedManifest, errors:
   const push = (issue: VerifyIssue) => errors.push(issue)
 
   if (run.runId === baseline.runId) {
-    push({ code: 'same_run_id', message: `当前运行与基线的 runId 相同：${run.runId}，禁止用同一运行互为基线` })
+    push({ code: 'same_run_id', message: `Current run and baseline share runId: ${run.runId}; using the same run as its own baseline is not allowed` })
   }
   for (const file of baseline.fileSet) {
     if (!run.fileSet.has(file)) {
-      push({ code: 'missing_file', message: `当前运行 manifest 缺少基线文件：${file}`, file })
+      push({ code: 'missing_file', message: `Current run manifest is missing baseline file: ${file}`, file })
     }
   }
   for (const file of run.fileSet) {
     if (!baseline.fileSet.has(file)) {
-      push({ code: 'extra_file', message: `当前运行 manifest 包含基线没有的文件：${file}`, file })
+      push({ code: 'extra_file', message: `Current run manifest contains file not in baseline: ${file}`, file })
     }
   }
   for (const file of [...baseline.fileSet].filter(file => run.fileSet.has(file)).sort()) {
     const baselineHash = baseline.fileHashMap.get(file) ?? baseline.files.find(entry => entry.path === file)?.hash ?? null
     const runHash = run.fileHashMap.get(file) ?? run.files.find(entry => entry.path === file)?.hash ?? null
     if (baselineHash === null) {
-      push({ code: 'baseline_missing_file_hash', message: `基线 manifest 缺少文件哈希：${file}`, file, scope: 'baseline' })
+      push({ code: 'baseline_missing_file_hash', message: `Baseline manifest is missing file hash: ${file}`, file, scope: 'baseline' })
     }
     if (runHash === null) {
-      push({ code: 'missing_file_hash', message: `当前运行 manifest 缺少文件哈希：${file}`, file })
+      push({ code: 'missing_file_hash', message: `Current run manifest is missing file hash: ${file}`, file })
     }
     if (baselineHash !== null && runHash !== null && baselineHash !== runHash) {
-      push({ code: 'file_hash_mismatch', message: `文件哈希与基线不一致：${file}（基线 ${baselineHash}，当前 ${runHash}）`, file, baselineHash, runHash })
+      push({ code: 'file_hash_mismatch', message: `File hash differs from baseline: ${file} (baseline ${baselineHash}, current ${runHash})`, file, baselineHash, runHash })
     }
   }
 
@@ -1681,10 +1681,10 @@ function compareManifests(run: ParsedManifest, baseline: ParsedManifest, errors:
   for (const key of requiredKeys) {
     const runValue = run.identity[key]
     const baselineValue = baseline.identity[key]
-    if (!runValue) push({ code: 'environment_missing_field', message: `当前运行 manifest environment 缺少 ${key}`, field: key })
-    if (!baselineValue) push({ code: 'baseline_environment_missing_field', message: `基线 manifest environment 缺少 ${key}`, field: key, scope: 'baseline' })
+    if (!runValue) push({ code: 'environment_missing_field', message: `Current run manifest environment is missing ${key}`, field: key })
+    if (!baselineValue) push({ code: 'baseline_environment_missing_field', message: `Baseline manifest environment is missing ${key}`, field: key, scope: 'baseline' })
     if (runValue && baselineValue && runValue !== baselineValue) {
-      push({ code: 'environment_mismatch', message: `环境字段 ${key} 与基线不一致（基线 ${baselineValue}，当前 ${runValue}）`, field: key, baselineValue, runValue })
+      push({ code: 'environment_mismatch', message: `Environment field ${key} differs from baseline (baseline ${baselineValue}, current ${runValue})`, field: key, baselineValue, runValue })
     }
   }
   const optionalKeys: Array<'browser' | 'browserVersion' | 'depsHash' | 'commit'> = ['browser', 'browserVersion', 'depsHash', 'commit']
@@ -1693,11 +1693,11 @@ function compareManifests(run: ParsedManifest, baseline: ParsedManifest, errors:
     const baselineValue = baseline.identity[key]
     if (runValue === undefined && baselineValue === undefined) continue
     if (runValue === undefined || baselineValue === undefined) {
-      push({ code: 'environment_missing_field', message: `环境字段 ${key} 仅一方提供（基线 ${baselineValue ?? '缺失'}，当前 ${runValue ?? '缺失'}）`, field: key, baselineValue, runValue })
+      push({ code: 'environment_missing_field', message: `Environment field ${key} was provided by only one side (baseline ${baselineValue ?? 'missing'}, current ${runValue ?? 'missing'})`, field: key, baselineValue, runValue })
       continue
     }
     if (runValue !== baselineValue) {
-      push({ code: 'environment_mismatch', message: `环境字段 ${key} 与基线不一致（基线 ${baselineValue}，当前 ${runValue}）`, field: key, baselineValue, runValue })
+      push({ code: 'environment_mismatch', message: `Environment field ${key} differs from baseline (baseline ${baselineValue}, current ${runValue})`, field: key, baselineValue, runValue })
     }
   }
 }
@@ -1720,7 +1720,7 @@ function compareOutcomes(
       if (!runRecord) {
         push({
           code: missingCode,
-          message: `缺少基线用例：${baselineRecord.file} :: ${baselineRecord.fullName}（${baselineRecord.line}:${baselineRecord.column} #${baselineRecord.occurrence}，基线结局 ${baselineRecord.outcome}）`,
+          message: `Missing baseline case: ${baselineRecord.file} :: ${baselineRecord.fullName} (${baselineRecord.line}:${baselineRecord.column} #${baselineRecord.occurrence}, baseline outcome ${baselineRecord.outcome})`,
           file: baselineRecord.file,
           fullName: baselineRecord.fullName,
           path: baselineRecord.path,
@@ -1736,7 +1736,7 @@ function compareOutcomes(
       if (!baselineRecord) {
         push({
           code: extraCode,
-          message: `出现基线不存在的用例：${runRecord.file} :: ${runRecord.fullName}（${runRecord.line}:${runRecord.column} #${runRecord.occurrence}，当前结局 ${runRecord.outcome}）`,
+          message: `Case not present in baseline: ${runRecord.file} :: ${runRecord.fullName} (${runRecord.line}:${runRecord.column} #${runRecord.occurrence}, current outcome ${runRecord.outcome})`,
           file: runRecord.file,
           fullName: runRecord.fullName,
           path: runRecord.path,
@@ -1758,7 +1758,7 @@ function compareOutcomes(
         }
         push({
           code,
-          message: `用例结局变化：${runRecord.file} :: ${runRecord.fullName}（${runRecord.line}:${runRecord.column} #${runRecord.occurrence}）${baselineRecord.outcome} -> ${runRecord.outcome}`,
+          message: `Case outcome changed: ${runRecord.file} :: ${runRecord.fullName} (${runRecord.line}:${runRecord.column} #${runRecord.occurrence}) ${baselineRecord.outcome} -> ${runRecord.outcome}`,
           file: runRecord.file,
           fullName: runRecord.fullName,
           path: runRecord.path,
@@ -1778,7 +1778,7 @@ function compareOutcomes(
 
   for (const file of [...baseline.fileCompletes.keys()].sort()) {
     if (!run.fileCompletes.has(file)) {
-      push({ code: 'missing_file', message: `当前运行报告缺少文件结束事件：${file}`, file })
+      push({ code: 'missing_file', message: `Current run report is missing file completion event: ${file}`, file })
       continue
     }
     const baselineRecord = baseline.fileCompletes.get(file)!
@@ -1786,7 +1786,7 @@ function compareOutcomes(
     if (baselineRecord.outcome !== runRecord.outcome) {
       push({
         code: 'file_outcome_changed',
-        message: `文件结局变化：${file} ${baselineRecord.outcome} -> ${runRecord.outcome}`,
+        message: `File outcome changed: ${file} ${baselineRecord.outcome} -> ${runRecord.outcome}`,
         file,
         from: baselineRecord.outcome,
         to: runRecord.outcome,
@@ -1795,7 +1795,7 @@ function compareOutcomes(
   }
   for (const file of run.fileCompletes.keys()) {
     if (!baseline.fileCompletes.has(file)) {
-      push({ code: 'extra_file', message: `当前运行报告包含基线没有的文件结束事件：${file}`, file })
+      push({ code: 'extra_file', message: `Current run report contains file completion event not in baseline: ${file}`, file })
     }
   }
 }
@@ -1860,7 +1860,7 @@ export function verifyRun(options: VerifyOptions): VerifyOutcome {
   const warnings: VerifyIssue[] = []
   const differences: VerifyIssue[] = []
   if (options.formal && !baselineDir) {
-    errors.push({ code: 'baseline_required', message: '正式等价验收必须提供可信基目录 --baseline，不能仅做诊断校验', scope: 'run' })
+    errors.push({ code: 'baseline_required', message: 'Formal equivalence acceptance requires a trusted baseline directory via --baseline; a diagnostic check alone is not sufficient', scope: 'run' })
   }
   const hasBaseline = baselineDir !== undefined
   const runInspection = inspectRun(runDir, 'run', hasBaseline || options.formal === true).inspection
@@ -1903,7 +1903,7 @@ export function verifyRun(options: VerifyOptions): VerifyOutcome {
       baselineFormalEligible = false
       errors.push({
         code: 'baseline_not_green',
-        message: '基线运行未达到全部通过（含失败、跳过、待办、取消、超时或不完整/结构错误），不能作为可信基准',
+        message: 'Baseline run did not pass completely (including failures, skips, todos, cancellations, timeouts, or incomplete/structural errors) and cannot serve as a trusted baseline',
         scope: 'baseline',
         counts: baselineInspection.counts,
         hasFailures: baselineInspection.hasFailures,
@@ -1914,18 +1914,18 @@ export function verifyRun(options: VerifyOptions): VerifyOutcome {
 
   // The current run must also be qualified before any formal equivalence verdict.
   if (runInspection.manifest && !runFormalEligible && (options.formal || hasBaseline)) {
-    const detail = runNotFormalReasons.length > 0 ? runNotFormalReasons.join('；') : 'manifest 未声明正式资格'
+    const detail = runNotFormalReasons.length > 0 ? runNotFormalReasons.join('; ') : 'manifest does not declare formal eligibility'
     if (options.formal) {
       errors.push({
         code: 'run_not_formal',
-        message: `显式要求正式等价验收，但当前运行不是正式运行（${detail}）；诊断/并发运行不得升级为正式等价结果`,
+        message: `Formal equivalence acceptance was explicitly requested, but the current run is not formal (${detail}); diagnostic/concurrent runs must not be upgraded to formal equivalence results`,
         scope: 'run',
         reasons: runNotFormalReasons,
       })
     } else {
       warnings.push({
         code: 'run_not_formal',
-        message: `当前运行为非正式运行（${detail}）；已按诊断对照处理，不构成正式等价验收结论`,
+        message: `Current run is non-formal (${detail}); treated as a diagnostic comparison and does not constitute a formal equivalence acceptance conclusion`,
         scope: 'run',
         reasons: runNotFormalReasons,
       })
@@ -1952,14 +1952,14 @@ export function verifyRun(options: VerifyOptions): VerifyOutcome {
     if (!options.formal) {
       warnings.push({
         code: 'diagnostic_only',
-        message: '未提供 --baseline：本次仅验证报告结构与失败标记，不证明与串行基线等价，不作为正式验收依据',
+        message: 'No --baseline provided: this run verifies report structure and failure markers only, does not prove equivalence with a serial baseline, and is not formal acceptance evidence',
         scope: 'run',
       })
     }
   } else if (comparison === 'diagnostic') {
     warnings.push({
       code: 'diagnostic_comparison',
-      message: '本次基线对照仅为诊断对照：当前运行或基线不具备正式等价资格，不证明正式等价，不作为正式验收依据',
+      message: 'This baseline comparison is diagnostic only: the current run or baseline is not eligible for formal equivalence, does not prove formal equivalence, and is not formal acceptance evidence',
       scope: 'run',
     })
   }
@@ -1992,16 +1992,16 @@ export function verifyRun(options: VerifyOptions): VerifyOutcome {
 }
 
 function printUsage() {
-  console.log('用法: node scripts/browser-test-verify.ts --run <runDir> [--baseline <baselineRunDir>] [--formal] [--json]')
-  console.log('  校验浏览器测试分片/并发运行的 manifest、JSONL 报告、文件分片覆盖、用例等价性与清理状态。')
-  console.log('  正式等价（comparison=formal、equivalent=true）要求当前运行为正式运行，且基线为独立、完整、全绿、同输入的正式串行基线。')
-  console.log('  当前运行为诊断/并发等非正式运行或基线不合格时：不输出正式等价。')
-  console.log('    - 未传 --formal 且提供基线：执行诊断对照，差异列在 differences，comparison=diagnostic、equivalent=false、verdict=diagnostic。')
-  console.log('    - 显式 --formal：要求当前运行与基线均具备正式资格，不合格输入非零拒绝（错误码如 run_not_formal / wrong_baseline_mode）。')
-  console.log('  未提供 --baseline：仅做结构与失败标记诊断，comparison=diagnostic、equivalent=false。')
-  console.log('  --formal 强制要求 --baseline，避免把无基线诊断误当正式等价验收。')
-  console.log('  退出码: 0 结构有效且无差异（仅正式等价时 equivalent=true，诊断结论始终非正式）；')
-  console.log('          1 校验失败、输入不具备正式资格，或诊断对照存在差异；2 参数错误。')
+  console.log('Usage: node scripts/browser-test-verify.ts --run <runDir> [--baseline <baselineRunDir>] [--formal] [--json]')
+  console.log('  Verify the manifest, JSONL reports, shard file coverage, case equivalence, and cleanup status of a browser test shard/concurrency run.')
+  console.log('  Formal equivalence (comparison=formal, equivalent=true) requires the current run to be formal and the baseline to be an independent, complete, all-green, same-input formal serial baseline.')
+  console.log('  When the current run is diagnostic/concurrent or otherwise non-formal, or the baseline is ineligible, formal equivalence is never reported.')
+  console.log('    - Without --formal and with a baseline: performs a diagnostic comparison, lists differences under differences, comparison=diagnostic, equivalent=false, verdict=diagnostic.')
+  console.log('    - With explicit --formal: requires both the current run and baseline to have formal eligibility; ineligible input fails non-zero (error codes such as run_not_formal / wrong_baseline_mode).')
+  console.log('  Without --baseline: performs structural and failure-marker diagnostics only, comparison=diagnostic, equivalent=false.')
+  console.log('  --formal requires --baseline, preventing a baseline-less diagnostic from being mistaken for formal equivalence acceptance.')
+  console.log('  Exit codes: 0 structurally valid with no differences (equivalent=true only for formal equivalence; diagnostic conclusions are always non-formal);')
+  console.log('              1 verification failure, input lacking formal eligibility, or diagnostic comparison differences; 2 argument error.')
 }
 
 interface CliValues {
@@ -2029,7 +2029,7 @@ function main() {
     })
     values = parsed.values as CliValues
   } catch (error) {
-    console.error(`参数错误：${error instanceof Error ? error.message : String(error)}`)
+    console.error(`Argument error: ${error instanceof Error ? error.message : String(error)}`)
     printUsage()
     process.exitCode = 2
     return
@@ -2039,18 +2039,18 @@ function main() {
     return
   }
   if (!values.run || values.run.trim().length === 0) {
-    console.error('参数错误：缺少 --run <runDir>')
+    console.error('Argument error: missing --run <runDir>')
     printUsage()
     process.exitCode = 2
     return
   }
   if (values.baseline !== undefined && values.baseline.trim().length === 0) {
-    console.error('参数错误：--baseline 不能为空')
+    console.error('Argument error: --baseline cannot be empty')
     process.exitCode = 2
     return
   }
   if (values.formal && !values.baseline) {
-    console.error('参数错误：--formal 必须同时提供 --baseline <baselineRunDir>')
+    console.error('Argument error: --formal requires --baseline <baselineRunDir>')
     printUsage()
     process.exitCode = 2
     return
@@ -2059,7 +2059,7 @@ function main() {
   try {
     outcome = verifyRun({ runDir: values.run, baselineDir: values.baseline, formal: values.formal })
   } catch (error) {
-    const issue: VerifyIssue = { code: 'verify_internal_error', message: `校验器内部错误：${error instanceof Error ? error.stack ?? error.message : String(error)}` }
+    const issue: VerifyIssue = { code: 'verify_internal_error', message: `Verifier internal error: ${error instanceof Error ? error.stack ?? error.message : String(error)}` }
     outcome = {
       ok: false,
       exitCode: 1,
@@ -2072,7 +2072,7 @@ function main() {
         comparison: 'diagnostic',
         formalRequested: values.formal === true,
         runFormalEligible: false,
-        runNotFormalReasons: ['校验器内部错误'],
+        runNotFormalReasons: ['verifier internal error'],
         baselineFormalEligible: null,
         runDir: resolve(values.run),
         baselineDir: values.baseline ? resolve(values.baseline) : null,
@@ -2102,36 +2102,36 @@ function main() {
   } else {
     const summary = outcome.summary
     const headline = summary.verdict === 'failed'
-      ? '失败'
+      ? 'failed'
       : summary.verdict === 'equivalent'
-        ? '等价通过（正式验收）'
+        ? 'equivalent passed (formal acceptance)'
         : summary.baselineDir !== null
           ? (summary.differences.length > 0
-            ? '诊断对照完成：存在差异（非正式，不证明等价，不作为正式验收）'
-            : '诊断对照完成：未发现差异（非正式，不证明等价，不作为正式验收）')
-          : '诊断检查完成（未提供基线，不证明等价，不作为正式验收）'
-    console.log(`浏览器测试报告校验：${headline}`)
-    console.log(`运行目录：${summary.runDir}${summary.baselineDir ? `\n基线目录：${summary.baselineDir}` : ''}`)
+            ? 'Diagnostic comparison complete: differences found (non-formal, does not prove equivalence, not formal acceptance)'
+            : 'Diagnostic comparison complete: no differences found (non-formal, does not prove equivalence, not formal acceptance)')
+          : 'Diagnostic check complete (no baseline provided; does not prove equivalence; not formal acceptance)'
+    console.log(`Browser test report verification: ${headline}`)
+    console.log(`Run directory: ${summary.runDir}${summary.baselineDir ? `\nBaseline directory: ${summary.baselineDir}` : ''}`)
     const run = summary.run
     console.log(`runId=${run.runId ?? '?'} mode=${run.mode ?? '?'} shards=${run.shardCount ?? '?'} files=${run.files.expected ?? '?'}/${run.files.completed}`)
-    console.log(`用例：总数 ${run.counts.cases} 通过 ${run.counts.passed} 失败 ${run.counts.failed} 跳过 ${run.counts.skipped} 待办 ${run.counts.todo} 取消 ${run.counts.cancelled} 超时 ${run.counts.timedOut} 套件 ${run.counts.suites} 文件 ${run.counts.files}`)
+    console.log(`Cases: total ${run.counts.cases} passed ${run.counts.passed} failed ${run.counts.failed} skipped ${run.counts.skipped} todo ${run.counts.todo} cancelled ${run.counts.cancelled} timed out ${run.counts.timedOut} suites ${run.counts.suites} files ${run.counts.files}`)
     for (const shard of run.shards) {
-      console.log(`  分片 ${shard.index}: files=${shard.files} cases=${shard.cases} suites=${shard.suites} exit=${shard.exitCode ?? '?'} outcomes=${JSON.stringify(shard.fileOutcomes)}`)
+      console.log(`  shard ${shard.index}: files=${shard.files} cases=${shard.cases} suites=${shard.suites} exit=${shard.exitCode ?? '?'} outcomes=${JSON.stringify(shard.fileOutcomes)}`)
     }
     if (summary.baseline) {
       const baseline = summary.baseline
-      console.log(`基线 runId=${baseline.runId ?? '?'} 用例 ${baseline.counts.cases} 通过 ${baseline.counts.passed} 失败 ${baseline.counts.failed}`)
+      console.log(`Baseline runId=${baseline.runId ?? '?'} cases ${baseline.counts.cases} passed ${baseline.counts.passed} failed ${baseline.counts.failed}`)
     }
     if (summary.comparison === 'diagnostic' && summary.differences.length > 0) {
-      console.log(`差异（${summary.differences.length}）：`)
+      console.log(`Differences (${summary.differences.length}):`)
       for (const difference of summary.differences) console.log(`  [${difference.code}] ${difference.message}`)
     }
     if (summary.warnings.length > 0) {
-      console.log(`警告（${summary.warnings.length}）：`)
+      console.log(`Warnings (${summary.warnings.length}):`)
       for (const warning of summary.warnings) console.log(`  [${warning.code}] ${warning.message}`)
     }
     if (summary.errors.length > 0) {
-      console.log(`错误（${summary.errors.length}）：`)
+      console.log(`Errors (${summary.errors.length}):`)
       for (const error of summary.errors) console.log(`  [${error.code}] ${error.message}`)
     }
   }

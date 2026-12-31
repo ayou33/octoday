@@ -14,6 +14,11 @@ import type { Attempt, Resource, Run } from '../shared/contracts.ts'
 import { preparePrompts } from '../server/run/workflow-context.ts'
 import { effectiveFacts, linkError, resourceIssues, factConflicts } from '../shared/facts.ts'
 
+// Goals, resource names, categories, labels, and prompt/snapshot text remain
+// Chinese because task-focus inference, resource ranking, fact matching, and
+// selection diagnosis operate on Chinese text, and assertions expect localized
+// Chinese product output.
+
 const base = { name: '奖励发放', category: '需求', kind: 'text' as const, value: '自动发放', prompt: '产品已确认',
   fetch: false, accountId: '', factStatus: 'confirmed' as const, critical: true as const }
 
@@ -21,14 +26,14 @@ function fixture(t: test.TestContext) {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => 'http://localhost')
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '项目', directory: process.cwd(), description: '', testCommand: null })
+  const project = store.saveConfig('projects', { name: 'Project', directory: process.cwd(), description: '', testCommand: null })
   const engine = store.getConfig('engines', 'codex-default')!
   const resource = store.saveConfig('resources', { ...base, projectId: project.id })
   const input = dispatchSchema.parse({ requestId: randomUUID(), goal: '核对发放条件', projectId: project.id, engineId: engine.id, start: false })
   return { store, workflow, project, resource, input }
 }
 
-test('指定业务调整后，任务预览包含新旧规则对照和边界验证指引', async t => {
+test('After selecting business change, the task preview includes a new-vs-old rule comparison and boundary verification guidance', async t => {
   const { workflow, input } = fixture(t)
   const preview = await workflow.previewNewTask({ ...input, taskType: 'business-change' }, 0)
   assert.match(preview.text, /任务类型 · 业务调整/)
@@ -36,9 +41,9 @@ test('指定业务调整后，任务预览包含新旧规则对照和边界验�
   assert.match(preview.text, /生效边界/)
 })
 
-test('事实按任务授权和层级比对，不自动采纳冲突或历史结论', async t => {
+test('Facts are compared by task authorization and level without automatically adopting conflicts or historical conclusions', async t => {
   const { store, workflow, project, resource, input } = fixture(t)
-  const iteration = store.saveIteration({ projectId: project.id, name: '本期', description: '' })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'Current iteration', description: '' })
   input.iterationId = iteration.id
   const other = store.saveConfig('resources', { ...base, name: ' 奖励发放 ', value: '手动领取', projectId: project.id, iterationId: iteration.id })
   assert.equal(configSchemas.resources.parse(resource).critical, true)
@@ -54,7 +59,7 @@ test('事实按任务授权和层级比对，不自动采纳冲突或历史结�
   assert.equal(latest.items.filter(item => item.critical).length, 1)
 })
 
-test('记录路径、页码和失败次数，已结束的尝试不受回看影响', () => {
+test('Record paths, page numbers, and failure counts; finished attempts are unaffected by re-reading', () => {
   const resource: Resource = { ...base, id: 'r', projectId: 'p', kind: 'file', factStatus: undefined }
   const attempt: Attempt = { status: 'running', number: 1, startedAt: '', materialAccess: [],
     promptContext: { submitted: { mode: 'fresh', items: [{ id: 'resource:r', label: '文件', status: 'on-demand', critical: true }] } } }
@@ -62,6 +67,7 @@ test('记录路径、页码和失败次数，已结束的尝试不受回看影�
   recordAccess(attempt, resource, 'tool', { local: { files: [] } })
   recordAccess(attempt, resource, 'tool', undefined)
   assert.equal(accessReport(attempt)[0].hasBody, false)
+  // A Chinese body marker cannot collide with English JSON field names when checking leakage.
   const url = { ...resource, kind: 'url' as const, fetch: true }
   recordAccess(attempt, url, 'tool', { content: '内容' }, 2)
   recordAccess(attempt, url, 'tool', { content: '内容' }, 2)
@@ -71,7 +77,7 @@ test('记录路径、页码和失败次数，已结束的尝试不受回看影�
   assert.doesNotMatch(JSON.stringify(attempt.materialAccess), /private|内容/)
 })
 
-test('认证资料按本轮目标推荐，保留无关入口，明确指定优先', async t => {
+test('Authenticated resources are recommended by the current goal, unrelated entries are preserved, and explicit selections take precedence', async t => {
   const { workflow, input, store, project } = fixture(t)
   const doc = store.saveConfig('resources', { projectId: project.id, name: '缺陷清单', category: '需求',
     kind: 'url', value: 'https://docs.example.invalid/issues', prompt: '', fetch: true, accountId: '', critical: true,
@@ -99,7 +105,7 @@ test('认证资料按本轮目标推荐，保留无关入口，明确指定优�
   assert.match((await prepare()).text, /关键资料 · .*缺陷清单/)
 })
 
-test('厂商 API 任务不能开始，已执行记录仍可统计和归档', async t => {
+test('Provider API tasks cannot start, while executed records remain measurable and archivable', async t => {
   const { store, workflow, resource, input, project } = fixture(t)
   const api = store.saveModelApi({ provider: 'deepseek', model: 'fixture' }, 'fixture-key')
   await assert.rejects(workflow.dispatch({ ...input, requestId: randomUUID(), engineId: api.id, goal: '核对发放条件' }), /仅用于提示词优化/)
@@ -134,7 +140,7 @@ test('厂商 API 任务不能开始，已执行记录仍可统计和归档', asy
   assert.equal(taskQuality(store, project.id).tasks, 0)
 })
 
-test('同样本离线回放统计新增一致和名称前五，排除越权资料并按尝试去重', async t => {
+test('Offline replay on the same sample counts newly consistent top-five names, excludes unauthorized resources, and deduplicates by attempt', async t => {
   const { store, workflow, project, input } = fixture(t)
   const run = await workflow.dispatch({ ...input, taskType: 'verification', goal: '只验证金币，不要修复' })
   run.status = 'succeeded'
@@ -151,9 +157,9 @@ test('同样本离线回放统计新增一致和名称前五，排除越权资�
     rankings: 1, readItems: 1, oldTop: 0, newTop: 1 })
 })
 
-test('事实标识与显式替代按授权生效，原项目事实不变，拒绝循环或越界引用', async t => {
+test('Fact keys and explicit replacements apply within authorization, original project facts stay unchanged, and cyclic or out-of-scope references are rejected', async t => {
   const { store, workflow, project, resource, input } = fixture(t)
-  const iteration = store.saveIteration({ projectId: project.id, name: '特例', description: '' })
+  const iteration = store.saveIteration({ projectId: project.id, name: 'Special case', description: '' })
   const original = store.saveConfig('resources', { ...resource, factKey: 'reward.mode' }, resource.id)
   const other = store.saveConfig('resources', { ...base, projectId: project.id, iterationId: iteration.id,
     name: '领取方式', factKey: 'REWARD.MODE', value: '改为手动', replacesId: original.id })
@@ -172,7 +178,7 @@ test('事实标识与显式替代按授权生效，原项目事实不变，拒�
   assert.ok(resourceIssues([original, { ...other, replacesId: undefined, value: original.value }]).some(row => row.message.includes('相同')))
 })
 
-test('本机默认任务先给必要信息，有序索引只定位，读取未推荐网页时才加载正文', async t => {
+test('Local default tasks provide necessary information first, ordered indexes only locate resources, and bodies load only when reading an unrecommended page', async t => {
   const { store, workflow, project, input } = fixture(t)
   const add = (name: string, kind: 'text' | 'url', value: string) => store.saveConfig('resources', {
     projectId: project.id, name, kind, value, fetch: kind === 'url', category: '其他', prompt: '', accountId: '',
@@ -200,7 +206,7 @@ test('本机默认任务先给必要信息，有序索引只定位，读取未�
   assert.equal(network.mock.callCount(), 1)
 })
 
-test('仅预取授权的高相关网页，关键与关联资料保留，低相关资料可按需读取', async t => {
+test('Only prefetch authorized highly relevant pages; critical and related resources are kept, and low-relevance resources remain on-demand', async t => {
   const { store, workflow, project, input, resource } = fixture(t)
   const urls = Array.from({ length: 10 }, (_, i) => store.saveConfig('resources', {
     projectId: project.id, name: '文档' + i, kind: 'url', value: 'https://example.invalid/' + i,
@@ -231,7 +237,7 @@ test('仅预取授权的高相关网页，关键与关联资料保留，低相�
   assert.ok(seen.includes(new URL(delayed.value).pathname))
 })
 
-test('单项检查仅返回可用状态，文件缺失、链接未启用抓取或归档均不能误报', async t => {
+test('Single-item checks return only availability status; missing files, links without fetching enabled, or archived projects do not report false positives', async t => {
   const { api } = await import('../server/http/api.ts')
   const { store, project, workflow } = fixture(t)
   const deps = { store: () => store, workflow: () => workflow } as Parameters<typeof api>[0]
@@ -259,7 +265,7 @@ test('单项检查仅返回可用状态，文件缺失、链接未启用抓取�
   assert.equal(fetch.mock.callCount(), 1)
 })
 
-test('验收依据不扩大授权，按实际送达和人工结论分组，新增需求不作为策略失败', async t => {
+test('Acceptance basis does not expand authorization and groups by actual delivery and manual conclusions; new requirements are not counted as strategy failures', async t => {
   const { store, workflow, project, resource, input } = fixture(t)
   const item = { id: randomUUID(), text: '核对结果', resourceId: resource.id }
   const task = { ...input, reviewItems: [item] }
@@ -282,9 +288,9 @@ test('验收依据不扩大授权，按实际送达和人工结论分组，新�
   assert.deepEqual(outcomes.versions[3], { tasks: 1, retries: 0, first: 0, passed: 0 })
 })
 
-test('离线比较沿用执行时的两套排序，回退保留历史且阻止过期修改', async t => {
+test('Offline comparison follows both rankings from execution time; rollback keeps history and rejects stale updates', async t => {
   const { store, workflow, project, input } = fixture(t)
-  const local = store.saveConfig('engines', { name: '本机测试', provider: 'codex', mode: 'ask', model: 'test', executable: '' })
+  const local = store.saveConfig('engines', { name: 'Local test', provider: 'codex', mode: 'ask', model: 'test', executable: '' })
   for (let i = 0; i < 6; i++) store.saveConfig('resources', { ...base, name: '资料' + i, projectId: project.id, critical: undefined })
   const create = () => workflow.dispatch({ ...input, requestId: randomUUID(), taskType: 'verification', engineId: local.id })
   const current = await create()
@@ -327,13 +333,13 @@ test('离线比较沿用执行时的两套排序，回退保留历史且阻止�
   assert.equal(strategy.setting.mode, 'baseline')
   assert.equal(strategy.groups.find(row => row.dimension === 'mode')?.label, 'adaptive')
   assert.equal(strategy.groups.find(row => row.dimension === 'prompt')?.label, 'task-fresh · v1')
-  assert.match(strategy.groups.find(row => row.dimension === 'engine')!.label, /本机测试/)
+  assert.match(strategy.groups.find(row => row.dimension === 'engine')!.label, /Local test/)
   assert.doesNotMatch(JSON.stringify(strategy), /不输出模板正文/)
   changeStrategy(store, project.id, { mode: 'adaptive', revision: setting.revision })
   assert.equal(projectStrategy(store, project.id).mode, 'adaptive')
 })
 
-test('趋势窗口按不同任务链拆分，新增需求、同链重复失败和不同类型不制造重复问题', () => {
+test('Trend windows split by distinct task chains; new requirements, repeated failures in one chain, and different types do not create duplicate issues', () => {
   const metrics = strategyMetrics({ mode: 'adaptive', revision: 0 })
   const failed = { id: '1', text: '核对', review: { status: 'failed', first: 'failed', cause: 'missing' } } as const
   const sample = { root: 'a', created: '2026-12-01', retries: 0, reviews: [failed], type: 'design' }
@@ -350,7 +356,7 @@ test('趋势窗口按不同任务链拆分，新增需求、同链重复失败�
 })
 
 
-test('验收依据独立表示预计、提交、读取与验收，旧记录和乱序累计保持未知', () => {
+test('Acceptance basis independently represents preview, submission, reading, and review; old records and out-of-order accumulation remain unknown', () => {
   const attempt = (number: number, promptContext?: Attempt['promptContext'], materialAccess?: Attempt['materialAccess']): Attempt =>
     ({ number, status: 'succeeded', startedAt: '', ...(promptContext && { promptContext }), ...(materialAccess && { materialAccess }) })
   const item = (id: string, status: any, label = '同标题') => ({ id, label, status })
@@ -481,7 +487,7 @@ test('验收依据独立表示预计、提交、读取与验收，旧记录和�
   assert.equal(outdated.gaps.some(gap => gap.code === 'delivered_review_failed'), false)
 })
 
-test('选材诊断按独立链和真实归因统计，重复案例与顺序不改变结论', () => {
+test('Selection diagnosis counts by distinct chains and real attribution; duplicate cases and ordering do not change conclusions', () => {
   const resource = (id: string, name: string, value: string, extra: Partial<Resource> = {}): Resource => ({
     id, projectId: 'p', name, category: '需求', kind: 'text', value, prompt: '', fetch: false, accountId: '', ...extra,
   })
@@ -651,7 +657,7 @@ test('选材诊断按独立链和真实归因统计，重复案例与顺序不�
   assert.deepEqual(crossProject.reasons, ['insufficient_samples', 'no_ranking_defect', 'synthetic_samples'])
 })
 
-test('同链同资料按可靠轮次或时间选择最新观察，禁止按案例 ID 排序', () => {
+test('Latest observation for the same chain and resource is chosen by reliable round or time, never by case ID sorting', () => {
   const resource = (id: string, name: string, value: string, extra: Partial<Resource> = {}): Resource => ({
     id, projectId: 'p', name, category: '需求', kind: 'text', value, prompt: '', fetch: false, accountId: '', ...extra,
   })
@@ -699,9 +705,9 @@ test('同链同资料按可靠轮次或时间选择最新观察，禁止按案�
   assert.deepEqual(ambiguousA.eligible, ambiguousZ.eligible)
 })
 
-test('真实生产排序快照兼容资源前缀，并区分历史、重模拟和构造样本', async t => {
+test('Production ranking snapshots support the resource prefix and distinguish historical, resimulated, and constructed samples', async t => {
   const { store, workflow, project, input } = fixture(t)
-  const local = store.saveConfig('engines', { name: '本机测试', provider: 'codex', mode: 'ask', model: 'test', executable: '' })
+  const local = store.saveConfig('engines', { name: 'Local test', provider: 'codex', mode: 'ask', model: 'test', executable: '' })
   for (let i = 0; i < 6; i++) store.saveConfig('resources', { ...base, name: '资料' + i, projectId: project.id, critical: undefined })
   const create = () => workflow.dispatch({ ...input, requestId: randomUUID(), taskType: 'verification', engineId: local.id })
   const current = await create()
@@ -748,13 +754,13 @@ test('真实生产排序快照兼容资源前缀，并区分历史、重模拟�
   assert.equal(resimulated.rankings.find(item => item.id === 'adaptive')!.historicalChains, 0)
 })
 
-test('知识复用指标报告来源、分母、排除项与未知', async t => {
+test('Knowledge reuse metrics report sources, denominators, exclusions, and unknowns', async t => {
   const { store, project, iteration, resource } = (() => {
     const store = new Store(':memory:')
     const workflow = new Workflow(store, () => defaultPreferences, () => 'http://localhost')
     t.after(async () => { await workflow.close(); store.close() })
-    const project = store.saveConfig('projects', { name: '指标项目', directory: process.cwd(), description: '', testCommand: null })
-    const iteration = store.saveIteration({ projectId: project.id, name: '指标迭代', description: '' })
+    const project = store.saveConfig('projects', { name: 'Metrics project', directory: process.cwd(), description: '', testCommand: null })
+    const iteration = store.saveIteration({ projectId: project.id, name: 'Metrics iteration', description: '' })
     const resource = store.saveConfig('resources', { ...base, projectId: project.id, iterationId: iteration.id }, 'metric-resource')
     return { store, project, iteration, resource }
   })()

@@ -9,7 +9,7 @@ import { createLocalCa, issueServiceCertificate } from '../server/collaboration/
 import type { Account, Project, Resource, Run } from '../shared/contracts.ts'
 import { harness, serve, waitForRun } from './support.ts'
 
-test('网页登录仅使用已保存凭据在指定站点获取正文，拒绝越界、回显与错误页面', { timeout: 60000 }, async t => {
+test('Web login uses saved credentials only to fetch content on the specified site and rejects out-of-scope requests, echo, and error pages', { timeout: 60000 }, async t => {
   const h = await harness()
   let service: Awaited<ReturnType<typeof serve>> | undefined
   t.after(async () => {

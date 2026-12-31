@@ -8,7 +8,7 @@ import { Store } from '../server/storage/index.ts'
 import { AutomaticWorkspaceMcp } from '../server/workspace/mcp-setup.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
 
-test('原地升级复用旧数据库、加密凭据和保存的偏好，新安装使用 OctoDay 路径', async t => {
+test('In-place upgrades reuse the old database, encrypted credentials, and saved preferences; fresh installs use OctoDay paths', async t => {
   const root = await mkdtemp(join(tmpdir(), 'octoday-compatibility-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const fresh = workbenchPaths(root, {})
@@ -38,7 +38,7 @@ test('原地升级复用旧数据库、加密凭据和保存的偏好，新安�
     FRONT_DAY_DATA_DIR: legacyData, FRONT_DAY_PREFERENCES_FILE: legacyPreferences }), fresh)
 })
 
-test('自动 MCP 保留旧项目连接与 hook，新工作区不落盘', async t => {
+test('Automatic MCP preserves old project connections and hooks without writing new workspace files', async t => {
   const root = await mkdtemp(join(tmpdir(), 'octoday-mcp-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const existing = join(root, 'existing')

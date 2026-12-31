@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { guestFontCss, readGuestFontAsset } from '../server/collaboration/guest-fonts.ts'
 
-test('协作者端字体：复用分片声明、限制可访问文件名并提供许可文本', async () => {
+test('Guest font: reuse chunk declarations, restrict accessible filenames, and provide license text', async () => {
   const css = await guestFontCss()
   assert.equal((css.match(/@font-face/g) ?? []).length, 32)
   assert.match(css, /url\('\/collab-assets\/fonts\/latin\.woff2'\)/)

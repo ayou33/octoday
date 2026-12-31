@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey" alt="Platform: Windows, macOS, Linux">
 </p>
 
-<!-- TODO: 首次发布 GitHub Release 后，可在此增加 Release 版本徽章（当前 package.json 为 private: true，未发布 npm 包）。 -->
+<!-- TODO: Add a Release version badge here after the first GitHub Release (package.json is currently private: true and the package is not published to npm). -->
 
 <p align="center">
   English | <a href="README.zh-CN.md">简体中文</a>
@@ -29,11 +29,11 @@
   <a href="#quick-start">Quick Start</a> ·
   <a href="#usage">Usage</a> ·
   <a href="#configuration">Config</a> ·
-  <a href="docs/configuration.en.md">Docs</a> ·
+  <a href="docs/configuration.md">Docs</a> ·
   <a href="#contributing">Contributing</a>
 </p>
 
-<!-- TODO: 建议在 docs/preview/ 补充一段 15–20 秒核心操作 GIF（登记项目 → 运行只读任务 → 继续修改补充新要求 → 在任务记录回看），并放在下方静态截图处。 -->
+<!-- TODO: Add a 15–20 second GIF of the core flow to docs/preview/ (register a project → run a read-only task → follow up with new requirements → review it in task history) and place it alongside the static screenshots below. -->
 
 ## Demo
 
@@ -175,7 +175,7 @@ Open **Shared Context** for a registered workspace and choose what to share: fol
 - **Cursor and Claude Code:** click automatic setup. OctoDay merges project-level MCP config and session hooks into the registered directory and its Git worktrees while keeping your existing settings.
 - **Codex and other clients:** click **Generate MCP Config** and paste it into your client configuration.
 
-Your editor can then call the five read-only MCP tools to fetch project background, iteration details, resources, and allowed task summaries without duplicating notes by hand. See [Tasks, pipelines & context](docs/task-workflows.en.md) for scopes and revocation.
+Your editor can then call the five read-only MCP tools to fetch project background, iteration details, resources, and allowed task summaries without duplicating notes by hand. See [Tasks, pipelines & context](docs/task-workflows.md) for scopes and revocation.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/preview/en/shared-context-dark.png">
@@ -214,10 +214,10 @@ There is no public hosted demo and no published npm package or desktop installer
 
 ## Docs
 
-- [Configuration & runtime](docs/configuration.en.md) — pairing, permissions, agents, provider APIs, backups, collaboration service
-- [Tasks, pipelines & context](docs/task-workflows.en.md) — user workflows, context rules, MCP sharing
-- [Development & HTTP API](docs/development.en.md) — architecture, commands, HTTP endpoints, SSE behavior
-- [Architecture & modules](docs/FEATURES.md) and [module index](docs/features/README.md) — Chinese
+- [Configuration & runtime](docs/configuration.md) · [简体中文](docs/configuration.zh-CN.md) — pairing, permissions, agents, provider APIs, backups, collaboration service
+- [Tasks, pipelines & context](docs/task-workflows.md) · [简体中文](docs/task-workflows.zh-CN.md) — user workflows, context rules, MCP sharing
+- [Development & HTTP API](docs/development.md) · [简体中文](docs/development.zh-CN.md) — architecture, commands, HTTP endpoints, SSE behavior
+- [Architecture & modules](docs/FEATURES.md) · [简体中文](docs/FEATURES.zh-CN.md) and [module index](docs/features/README.md) · [中文模块索引](docs/features/README.zh-CN.md)
 
 In-app **Help** is searchable in both Simplified Chinese and English.
 
@@ -236,11 +236,11 @@ pnpm test            # backend and workflow tests using mock CLIs (no real API k
 pnpm test:browser    # Playwright UI tests; needs local Chrome/Edge/Chromium
 ```
 
-Integration and browser tests start temporary OctoDay instances on isolated ports and temporary data directories; they do not touch your `.octoday/` database. When changing a feature, also update its module document under `docs/features/` and the matching Chinese and English sections in `src/i18n/*/HelpContent.tsx`.
+Integration and browser tests start temporary OctoDay instances on isolated ports and temporary data directories; they do not touch your `.octoday/` database. When changing a feature, also update its module document under `docs/features/` and the matching Chinese and English sections in `src/i18n/*/HelpContent.tsx`. Developer documentation and tests are maintained in English, except the guides linked from this README, which also provide Chinese translations; product copy and in-app help remain bilingual.
 
-Read [AGENTS.md](AGENTS.md) (Chinese) for product positioning, code design rules, and style/i18n conventions before opening a PR. Links to the codebase layout and HTTP API are in [Development & HTTP API](docs/development.en.md).
+Read [AGENTS.md](AGENTS.md) for product positioning, code design rules, and style/i18n conventions before opening a PR. Links to the codebase layout and HTTP API are in [Development & HTTP API](docs/development.md).
 
-<!-- TODO: 若后续新增 CONTRIBUTING.md、CODE_OF_CONDUCT.md 或开启 GitHub Discussions / 社区聊天群，可在此补充社区入口链接。 -->
+<!-- TODO: Add community entry links here if CONTRIBUTING.md, CODE_OF_CONDUCT.md, GitHub Discussions, or a community chat is added later. -->
 
 ## License & Acknowledgements
 

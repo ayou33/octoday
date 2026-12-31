@@ -13,7 +13,7 @@ import { harness } from './support.ts'
 const blockedStrongIsolation = (error: unknown) =>
   error instanceof HttpError && error.errorCode === 'strong_isolation_unavailable' && error.status === 409
 
-test('强隔离任务可保存草稿但启动被阻止，取消标记后恢复普通执行', async t => {
+test('Strong-isolation tasks can be saved as drafts but cannot start; unsetting the flag restores normal execution', async t => {
   const fixture = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
@@ -44,7 +44,7 @@ test('强隔离任务可保存草稿但启动被阻止，取消标记后恢复�
   assert.equal(workflow.requireRun(saved.id).status, 'succeeded')
 })
 
-test('直接启动强隔离任务被拒绝且不创建记录，普通任务不受影响', async t => {
+test('Starting a strong-isolation task directly is rejected without creating a record; normal tasks are unaffected', async t => {
   const fixture = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
@@ -70,7 +70,7 @@ test('直接启动强隔离任务被拒绝且不创建记录，普通任务不�
   assert.equal(run.strongIsolation, undefined)
 })
 
-test('续改沿用来源任务的强隔离要求，重试同样阻止', async t => {
+test('Continuations inherit strong isolation from the source task; retries are also blocked', async t => {
   const fixture = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')

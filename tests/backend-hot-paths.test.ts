@@ -32,14 +32,16 @@ import { attentionHash, readRoute, taskHistoryHash } from '../src/routes.ts'
 import { harness } from './support.ts'
 
 const date = '2026-12-03T06:00:00.000Z'
-const project = { id: 'example', name: '项目', description: '', directory: process.cwd(), testCommand: null }
+// Remaining Chinese strings are expected localized product output, product
+// category values, and Chinese search fixtures used by the history keyword test.
+const project = { id: 'example', name: 'Project', description: '', directory: process.cwd(), testCommand: null }
 
 function run(id: string, fields: Partial<Run> = {}): Run {
   return { id, title: id, project, brief: '', templateName: '', stages: [], resources: [], accounts: [],
     status: 'succeeded', stageIndex: 0, attempts: [], pending: [], createdAt: date, updatedAt: date, started: true, ...fields }
 }
 
-test('调度查询只加载未归档的排队任务，同时间戳保留入库顺序', t => {
+test('Scheduling queries load only unarchived queued tasks, and equal timestamps keep insertion order', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   store.saveRun(run('queued-first', { status: 'queued' }))
@@ -53,20 +55,20 @@ test('调度查询只加载未归档的排队任务，同时间戳保留入库�
   assert.equal(store.hasQueuedRuns(), false)
 })
 
-test('中断恢复保留排队补充与待确认发送，且只续接中断阶段的会话', t => {
+test('Interrupt recovery keeps queued follow-ups and unconfirmed sends, and resumes only the interrupted stage session', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const engine: Engine = { id: 'codex', name: 'Codex', provider: 'codex', model: '', mode: 'agent', executable: '' }
-  const stage = { name: '开发', kind: 'agent', engine, engineId: engine.id, mode: 'agent', prompt: '',
+  const stage = { name: 'Development', kind: 'agent', engine, engineId: engine.id, mode: 'agent', prompt: '',
     resourceIds: [], allResources: true, testCommand: null, analyzeTest: false, advance: 'auto' } as const
-  const drafts = [{ id: 'later', text: '下轮待发送' }]
-  const sending = { id: 'claimed', text: '已领取，送达情况未知' }
-  store.saveRun(run('in-progress', { status: 'waiting_approval', stageIndex: 1, goal: '实现任务目标',
+  const drafts = [{ id: 'later', text: 'Next round pending send' }]
+  const sending = { id: 'claimed', text: 'Claimed, delivery status unknown' }
+  store.saveRun(run('in-progress', { status: 'waiting_approval', stageIndex: 1, goal: 'Implement task goal',
     stages: [{ ...stage, resourceIds: [] }, { ...stage, resourceIds: [] }],
     attempts: [[{ number: 1, status: 'succeeded', startedAt: date, sessionId: 'older-session' }],
       [{ number: 1, status: 'running', startedAt: date, sessionId: 'current-session',
         fileChanges: { coverage: 'workspace', total: 1, files: [{ path: 'src/changed.ts', kind: 'modified' }] } }]],
-    queuedFollowups: drafts, sendingFollowup: sending, pending: [{ id: 'approval', type: 'approval', title: '授权', detail: '等待确认' }] }))
+    queuedFollowups: drafts, sendingFollowup: sending, pending: [{ id: 'approval', type: 'approval', title: 'Approval', detail: 'Waiting for confirmation' }] }))
   store.saveRun(run('already-saved', { status: 'saved', started: false }))
 
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
@@ -83,26 +85,26 @@ test('中断恢复保留排队补充与待确认发送，且只续接中断阶�
   assert.equal(compatibleSession(recovered, project.directory, recovered.stages[1])?.attempt.sessionId, 'current-session')
   assert.equal(interruptedSession({ ...recovered, attempts: [recovered.attempts[0], []] }), undefined)
   assert.match(handoffText(recovered), /src\/changed\.ts/)
-  assert.doesNotMatch(handoffText(recovered), /下轮待发送/)
+  assert.doesNotMatch(handoffText(recovered), /Next round pending send/)
   const state = store.history(recovered.id, 0).findLast(event => event.kind === 'state')?.data as RunState
   assert.deepEqual(state.recovery, recovered.recovery)
   assert.equal(workflow.requireRun('already-saved').status, 'saved')
 })
 
-test('启动检查使用实际阶段配置和最新资料，且不会派发任务', async t => {
+test('Launch checks use actual stage config and latest resources without dispatching tasks', async t => {
   const h = await harness()
   t.after(h.cleanup)
   const store = new Store(':memory:')
   t.after(() => store.close())
-  await writeFile(join(h.project, 'guide.md'), '# Agent 指引')
-  const configured = store.saveConfig('projects', { name: '启动检查', directory: h.project, description: '',
+  await writeFile(join(h.project, 'guide.md'), '# Agent guide')
+  const configured = store.saveConfig('projects', { name: 'Launch check', directory: h.project, description: '',
     testCommand: { program: 'node', args: ['--test'] },
     agentGuide: { path: 'guide.md', mode: 'with-elements', share: 'local' } })
   const engine = store.saveConfig('engines', { name: 'Codex', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
-  store.saveConfig('resources', { projectId: configured.id, name: '遗失的设计', category: '设计', kind: 'file',
+  store.saveConfig('resources', { projectId: configured.id, name: 'Missing design', category: '设计', kind: 'file',
     value: 'missing.md', prompt: '', fetch: false, accountId: '' })
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
-  const input = { requestId: randomUUID(), projectId: configured.id, engineId: engine.id, brief: '', goal: '测试启动配置',
+  const input = { requestId: randomUUID(), projectId: configured.id, engineId: engine.id, brief: '', goal: 'Test launch configuration',
     acceptance: 'test', approvalMode: 'auto-deny', start: false } as const
   const report = await workflow.checkNewLaunch(input)
   assert.equal(report.directory, h.project)
@@ -110,7 +112,7 @@ test('启动检查使用实际阶段配置和最新资料，且不会派发任�
   assert.equal(report.stages[0].approval, 'auto-deny')
   assert.match(report.stages[0].test ?? '', /--test/)
   assert.deepEqual(report.checked, ['项目 Agent 指引'])
-  assert.match(report.warnings.join(), /遗失的设计/)
+  assert.match(report.warnings.join(), /Missing design/)
   assert.deepEqual(store.listRuns(), [])
 
   const saved = await workflow.dispatch(input)
@@ -127,28 +129,28 @@ test('启动检查使用实际阶段配置和最新资料，且不会派发任�
   assert.equal(workflow.requireRun(saved.id).status, 'saved')
 })
 
-test('开始任务遇到不可用执行器时保留草稿，不读取在线要素或派发任务', async t => {
+test('Starting a task with an unavailable executor keeps the draft, fetches no online resources, and dispatches nothing', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close() })
-  const project = store.saveConfig('projects', { name: '启动验证', directory: process.cwd(), description: '', testCommand: null })
-  const engine = store.saveConfig('engines', { name: '本机 Codex', provider: 'codex', model: '', mode: 'ask',
+  const project = store.saveConfig('projects', { name: 'Launch verification', directory: process.cwd(), description: '', testCommand: null })
+  const engine = store.saveConfig('engines', { name: 'Local Codex', provider: 'codex', model: '', mode: 'ask',
     executable: join(process.cwd(), 'missing-codex-cli.exe') })
-  store.saveConfig('resources', { projectId: project.id, name: '试读链接', category: '需求', kind: 'url',
+  store.saveConfig('resources', { projectId: project.id, name: 'Trial link', category: '需求', kind: 'url',
     value: 'https://example.invalid/', prompt: '', fetch: true, accountId: '' })
-  const fetch = t.mock.method(globalThis, 'fetch', async () => { throw new Error('启动校验不应试读链接') })
-  const input = { requestId: randomUUID(), projectId: project.id, goal: '保留任务目标', brief: '', engineId: engine.id }
-  await assert.rejects(workflow.dispatch(input), /执行器「本机 Codex」不可用/)
+  const fetch = t.mock.method(globalThis, 'fetch', async () => { throw new Error('Launch checks must not fetch links') })
+  const input = { requestId: randomUUID(), projectId: project.id, goal: 'Preserve task goal', brief: '', engineId: engine.id }
+  await assert.rejects(workflow.dispatch(input), /执行器「Local Codex」不可用/)
   assert.equal(store.getRun(input.requestId), undefined)
   const saved = await workflow.dispatch({ ...input, start: false })
-  await assert.rejects(workflow.start(saved.id, saved.revision), /执行器「本机 Codex」不可用/)
+  await assert.rejects(workflow.start(saved.id, saved.revision), /执行器「Local Codex」不可用/)
   assert.equal(store.getRun(saved.id)?.goal, input.goal)
   assert.equal(store.getRun(saved.id)?.status, 'saved')
   assert.equal(fetch.mock.callCount(), 0)
   assert.deepEqual(store.queuedRuns(), [])
 })
 
-test('续改记录设置、编辑和移除原任务排期，月历与总结随之更新', async t => {
+test('Follow-ups record, edit, and remove the original task schedule, updating the calendar and report', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close() })
@@ -185,7 +187,7 @@ test('续改记录设置、编辑和移除原任务排期，月历与总结随�
   await assert.rejects(call('/api/plans/tasks/scheduled-child', 'PATCH', changes), /原始会话/)
   await assert.rejects(call(scheduleUrl, 'PATCH', { ...changes, endDate: '2024-04-02' }), /日期/)
   await call(scheduleUrl, 'PATCH', { ...changes, expectedSchedule: initial })
-  const metadata = { status: 'done', notes: '月历更新备注', postponementNote: '延期原因' }
+  const metadata = { status: 'done', notes: 'Calendar update note', postponementNote: 'Postponement reason' }
   await call(scheduleUrl, 'PATCH', metadata)
   const after = await call<Conversation>(conversationUrl)
   assert.deepEqual(after.taskSchedule, { ...changes, ...metadata })
@@ -213,13 +215,13 @@ test('续改记录设置、编辑和移除原任务排期，月历与总结随�
   assert.deepEqual((await call<Conversation>(conversationUrl)).taskSchedule, { ...initial, status: 'done' })
 })
 
-test('项目和迭代继承式归档，逐层恢复保留单独归档并保护任务历史', async t => {
+test('Projects and iterations archive hierarchically, layer-by-layer restore preserves individual archives, and task history stays protected', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close() })
   const owner = store.saveConfig('projects', project)
-  const iteration = store.saveIteration({ projectId: owner.id, name: '同期', description: '' })
-  const archivedIteration = store.saveIteration({ projectId: owner.id, name: '已归档迭代', description: '' })
+  const iteration = store.saveIteration({ projectId: owner.id, name: 'Current sprint', description: '' })
+  const archivedIteration = store.saveIteration({ projectId: owner.id, name: 'Archived iteration', description: '' })
   const direct = run('direct', { project: owner, dueDate: '2026-12-10', status: 'failed' })
   const manual = run('manual', { project: owner, archivedAt: date })
   const draft = run('draft', { project: owner, iteration, status: 'saved', started: false })
@@ -279,23 +281,23 @@ test('项目和迭代继承式归档，逐层恢复保留单独归档并保护�
   assert.equal(store.getConfig('iterations', archivedIteration.id)?.active, false)
 })
 
-test('任务摘要保存合并换行的用户输入，旧摘要启动时补齐', t => {
+test('Task summaries store collapsed multiline user input, and old summaries backfill on startup', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  store.writeRun(run('multi-line', { goal: '1 移除 项目名称\n\n2   把明日提示放到排期后面\n' }))
+  store.writeRun(run('multi-line', { goal: '1 Remove project name\n\n2   Put tomorrow prompt after schedule\n' }))
   store.writeRun(run('image-only', { goal: '' }))
   const preview = () => Object.fromEntries(store.summaries().map(item => [item.id, item.inputPreview]))
-  assert.deepEqual(preview(), { 'multi-line': '1 移除 项目名称 2 把明日提示放到排期后面', 'image-only': undefined })
+  assert.deepEqual(preview(), { 'multi-line': '1 Remove project name 2 Put tomorrow prompt after schedule', 'image-only': undefined })
   store.db.exec("UPDATE run_summaries SET json = json_remove(json, '$.inputPreview'); DELETE FROM settings WHERE key = 'run-summary-input-v1'")
   assert.equal(preview()['multi-line'], undefined)
   initializeStorage(store)
-  assert.deepEqual(preview(), { 'multi-line': '1 移除 项目名称 2 把明日提示放到排期后面', 'image-only': undefined })
+  assert.deepEqual(preview(), { 'multi-line': '1 Remove project name 2 Put tomorrow prompt after schedule', 'image-only': undefined })
 })
 
-test('最近任务接口返回同范围内最新一轮，保留历史归并、排序与分支数', async t => {
+test('Recent tasks endpoint returns the latest round within scope, preserving history grouping, order, and branch count', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
-  const iteration = { id: 'sprint', projectId: project.id, name: '本期', description: '' }
+  const iteration = { id: 'sprint', projectId: project.id, name: 'Current iteration', description: '' }
   const older = run('source')
   const fork = { parentId: older.id, parentTitle: older.title, mode: 'fork', turn: 1 } as const
   const current = run('forked', { iteration, continuation: fork,
@@ -333,17 +335,17 @@ test('最近任务接口返回同范围内最新一轮，保留历史归并、�
     ['api', 'runs', 'recent-groups']))
 })
 
-test('新项目的自动接入选择在首次工作区刷新前生效', async t => {
+test('Automatic workspace MCP selection for a new project takes effect before the first workspace refresh', async t => {
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')
   t.after(async () => { await workflow.close(); store.close() })
-  const req = Object.assign(Readable.from([Buffer.from(JSON.stringify({ name: '首跑', directory: process.cwd(), autoMcp: false }))]),
+  const req = Object.assign(Readable.from([Buffer.from(JSON.stringify({ name: 'First run', directory: process.cwd(), autoMcp: false }))]),
     { method: 'POST', headers: { 'content-type': 'application/json' } }) as unknown as IncomingMessage
   let status: number | undefined
   let refreshed = false
   const res = { writeHead(code: number) { status = code }, end() {} } as unknown as ServerResponse
   const deps = { store: () => store, workflow: () => workflow, refreshWorkspaceMcp: async () => {
-    const project = store.listConfig('projects').find(project => project.name === '首跑')
+    const project = store.listConfig('projects').find(project => project.name === 'First run')
     assert.ok(project)
     assert.equal(store.workspaceSettings(project.id).autoMcp, false)
     refreshed = true
@@ -353,7 +355,8 @@ test('新项目的自动接入选择在首次工作区刷新前生效', async t 
   assert.equal(refreshed, true)
 })
 
-test('历史关键字命中旧轮时仍用最新轮展示和筛选，空态依据当前范围', t => {
+// Chinese titles and query stay Chinese to exercise Chinese keyword search across rounds.
+test('History keyword hits on older rounds still display and filter by the latest round, and empty state follows current scope', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const original = run('old-round', { title: '初次提交', status: 'failed' })
@@ -370,7 +373,7 @@ test('历史关键字命中旧轮时仍用最新轮展示和筛选，空态依�
   assert.equal(page({ projectId: project.id, iterationId: 'empty-iteration' }).scopeHasRuns, false)
 })
 
-test('待办筛选只在待办地址生效，明确的历史入口独立保留', () => {
+test('Todo filters apply only to todo routes, while explicit history entries stay independent', () => {
   const original = { projectId: 'alpha', iterationId: 'first' }
   const global = readRoute(attentionHash({ projectId: 'beta', iterationId: 'second' }))
   assert.equal(global.historyScope, undefined)
@@ -382,14 +385,14 @@ test('待办筛选只在待办地址生效，明确的历史入口独立保留',
   assert.equal(taskHistoryHash(scoped.historyScope!), '#/runs?projectId=alpha&iterationId=first')
 })
 
-test('已有事件可补建轮次部分索引，并保留旧版原生轮次事件', t => {
+test('Existing events can backfill the partial turn index while keeping legacy native turn events', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const item = run('conversation')
   store.saveRun(item)
   store.db.exec('DROP INDEX run_conversation_events')
-  const start = store.append(item, 'turn', 'started', { text: '开始' })
-  store.append(item, 'agent_text', 'chunk', { text: '普通输出' })
+  const start = store.append(item, 'turn', 'started', { text: 'Start' })
+  store.append(item, 'agent_text', 'chunk', { text: 'Regular output' })
   const legacy = store.append(item, 'native', 'turn/completed', { turn: { id: 'legacy' } })
   store.append(item, 'native', 'turn/started', {})
   initializeStorage(store)
@@ -399,11 +402,11 @@ test('已有事件可补建轮次部分索引，并保留旧版原生轮次事�
   assert.match(plan.map(row => row.detail).join('\n'), /run_conversation_events/)
 })
 
-test('会话上下文用量读取当前阶段和尝试中的最新有效会话上报', async t => {
+test('Session context usage reads the latest valid session report in the current stage and attempt', async t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const engine: Engine = { id: 'codex', name: 'Codex', provider: 'codex', executable: '', model: '', mode: 'agent' }
-  const stage: Run['stages'][number] = { name: '开发', kind: 'agent', engineId: engine.id, engine, mode: '',
+  const stage: Run['stages'][number] = { name: 'Development', kind: 'agent', engineId: engine.id, engine, mode: '',
     prompt: '', resourceIds: [], allResources: true, advance: 'auto', testCommand: null, analyzeTest: false }
   const attempt = { number: 1, startedAt: date, status: 'succeeded', sessionId: 'thread', historyChars: 600 } as const
   const item = run('session-usage', { stages: [stage, stage], attempts: [[attempt], [attempt]], stageIndex: 1 })
@@ -437,12 +440,12 @@ test('会话上下文用量读取当前阶段和尝试中的最新有效会话�
   assert.deepEqual(sessionContextUsage(store, { ...cursor, status: 'interrupted' }), { source: 'unavailable' })
 })
 
-test('目录复用 CLI 探测结果，过期和手动检查可发现文件变化', async t => {
+test('Directory discovery reuses CLI probe results, and expiry and manual checks can see file changes', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'front-day-discovery-'))
   const executable = join(directory, 'example-cli.exe')
   t.after(async () => { await rm(executable, { force: true }); await rmdir(directory) })
   t.mock.timers.enable({ apis: ['Date'] })
-  const engine: Engine = { id: 'test-discovery', name: '测试 CLI', provider: 'cursor', executable, model: '', mode: 'agent' }
+  const engine: Engine = { id: 'test-discovery', name: 'Test CLI', provider: 'cursor', executable, model: '', mode: 'agent' }
   const [first, concurrent] = await Promise.all([localEngines([engine], []), localEngines([engine], [])])
   assert.equal(first[0].executable, null)
   assert.deepEqual(concurrent, first)
@@ -456,7 +459,7 @@ test('目录复用 CLI 探测结果，过期和手动检查可发现文件变化
   assert.equal((await localEngines([engine], []))[0].executable, null)
 })
 
-test('日志在同一批中提交后才推送，状态事件前先提交已收到的输出', t => {
+test('Logs are pushed only after batch commit, and received output commits before state events', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   t.mock.timers.enable({ apis: ['setTimeout'] })
@@ -480,7 +483,7 @@ test('日志在同一批中提交后才推送，状态事件前先提交已收�
   assert.deepEqual(seen.map(event => event.seq), [2, 3, 4, 5])
 })
 
-test('增量日志投影保留阶段、单轮边界和原始事件，旧快照不被修改', () => {
+test('Incremental log projection preserves stages, single-turn boundaries, and raw events without mutating old snapshots', () => {
   const makeEvent = (seq: number, kind: RunEvent['kind'], name: string, data: unknown, attempt = 1): RunEvent =>
     ({ seq, stageIndex: 0, attempt, at: date, kind, name, data })
   const events = [
@@ -503,7 +506,7 @@ test('增量日志投影保留阶段、单轮边界和原始事件，旧快照�
   assert.equal(latest.logs.get(stageLogKey(0, 2))?.frames[0].text, 'another attempt')
 })
 
-test('自动派发按原优先级选中就绪引擎并取消仍在等待的检查', async () => {
+test('Automatic dispatch selects the ready engine by original priority and cancels checks still pending', async () => {
   const engine = (id: string): Engine => ({ id, name: id, provider: 'cursor', executable: '', model: '', mode: 'agent' })
   const engines = [engine('first'), engine('second'), engine('slow')]
   const first = Promise.withResolvers<EngineHealth>()
@@ -522,7 +525,7 @@ test('自动派发按原优先级选中就绪引擎并取消仍在等待的检�
   assert.equal(cancelled, true)
 })
 
-test('工作区查询只返回当前目录和迭代，按旧轮次搜索时保留最新一轮', t => {
+test('Workspace queries return only the current directory and iteration, and searches on older rounds keep the latest round', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const original = run('root', { title: 'Éléments' })
@@ -550,7 +553,7 @@ test('工作区查询只返回当前目录和迭代，按旧轮次搜索时保�
   assert.equal(store.workspaceRunGroups(project.id, undefined, project.directory, '', 2).records.length, 1)
 })
 
-test('月历同日顺序整批保存，日期分组变化时保留已有排序', t => {
+test('Calendar same-day order saves as a batch, and existing order persists when date grouping changes', t => {
   const store = new Store(':memory:')
   t.after(() => store.close())
   const create = (id: string, day: string, order: number) => store.saveConfig('plan-items',
@@ -564,16 +567,16 @@ test('月历同日顺序整批保存，日期分组变化时保留已有排序',
   assert.equal(store.getConfig('plan-items', 'one')?.order, 1)
 })
 
-test('网页翻页复用授权范围内的文档快照，权限变化时重新读取', async t => {
+test('Web page pagination reuses authorized document snapshots and rereads when permissions change', async t => {
   const owner = {}
-  const account: Account = { id: 'account', name: '测试账户', origin: 'https://test.invalid',
+  const account: Account = { id: 'account', name: 'Test account', origin: 'https://test.invalid',
     type: 'bearer', username: '', header: 'Authorization', secretEnv: '', credentialSource: 'saved', usage: '' }
-  const resource: Resource = { id: 'r', name: '文档', value: 'https://test.invalid/doc', kind: 'url',
+  const resource: Resource = { id: 'r', name: 'Document', value: 'https://test.invalid/doc', kind: 'url',
     category: '参考', prompt: '', fetch: true, accountId: account.id, projectId: project.id }
   let calls = 0
   t.mock.method(globalThis, 'fetch', async () => {
     calls++
-    return new Response('正文 '.repeat(5000), { headers: { 'Content-Type': 'text/plain' } })
+    return new Response('Body '.repeat(5000), { headers: { 'Content-Type': 'text/plain' } })
   })
   const read = (page: number, token: string) => resolveResourcePage(owner, 'scope', resource, [account],
     process.cwd(), new AbortController().signal, () => token, page)
@@ -586,7 +589,7 @@ test('网页翻页复用授权范围内的文档快照，权限变化时重新�
   assert.equal(calls, 3)
 })
 
-test('并发文件核对保留内容摘要和新建、修改、删除证据', async t => {
+test('Concurrent file checks preserve content digests and evidence for additions, modifications, and deletions', async t => {
   const h = await harness()
   t.after(h.cleanup)
   for (let i = 0; i < 12; i++) await writeFile(join(h.project, `file-${i}.txt`), `line ${i}`)
@@ -604,7 +607,7 @@ test('并发文件核对保留内容摘要和新建、修改、删除证据', as
   assert.deepEqual(await workspaceContents(join(h.project, 'missing'), signal), { reason: 'read-failed' })
 })
 
-test('Git 核对跳过忽略产物，保留已有改动并发现时间戳恢复后的同长度改写', async t => {
+test('Git checks skip ignored output, preserve existing changes, and detect same-length rewrites after timestamps are restored', async t => {
   const h = await harness()
   t.after(h.cleanup)
   const git = (...args: string[]) => promisify(execFile)('git', args, { cwd: h.project, windowsHide: true })
@@ -644,7 +647,7 @@ test('Git 核对跳过忽略产物，保留已有改动并发现时间戳恢复�
   ])
 })
 
-test('后台 MCP 刷新保留用户修改与删除', async t => {
+test('Background MCP refresh preserves user modifications and deletions', async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const automatic = new AutomaticWorkspaceMcp(join(h.dir, 'preferences.json'), () => store)
@@ -668,7 +671,7 @@ test('后台 MCP 刷新保留用户修改与删除', async t => {
   assert.deepEqual(automatic.status(registered.id), { enabled: false, results: [] })
 })
 
-test('同一 Git 仓库共用 worktree 探测，新增 worktree 会刷新缓存', async t => {
+test('The same Git repository shares worktree discovery, and adding a worktree refreshes the cache', async t => {
   const h = await harness()
   t.after(h.cleanup)
   const git = (...args: string[]) => promisify(execFile)('git', args, { cwd: h.project, windowsHide: true })

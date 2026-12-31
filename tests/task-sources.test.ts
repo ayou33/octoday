@@ -11,7 +11,7 @@ import { Workflow } from '../server/run/workflow.ts'
 import { plainInstructionSnapshot, type TaskSource, type TaskSourcePolicy } from '../server/run/task-sources.ts'
 import { harness } from './support.ts'
 
-test('任务执行核心只依赖公开来源策略，不直接引用协作私有实现', () => {
+test('Task execution core depends only on public source policy and does not reference collaboration private implementation', () => {
   for (const file of ['server/run/workflow.ts', 'server/run/draft-preview.ts']) {
     const text = readFileSync(join(import.meta.dirname, '..', file), 'utf8')
     assert.doesNotMatch(text, /collaboration\/provenance/, file)
@@ -71,7 +71,7 @@ function importDispatchLink(policy: TaskSourcePolicy) {
   }, { sourcePolicy: policy })
 }
 
-test('第二种来源夹具：外部导入来源复用同一接口完成创建、预览、编辑、续改与补充消息', async t => {
+test('Second source fixture: external imports reuse the same interface for creation, preview, editing, continuation, and follow-up messages', async t => {
   const h = await harness()
   const store = new Store(':memory:')
   const { policy, calls } = importedSourcePolicy()

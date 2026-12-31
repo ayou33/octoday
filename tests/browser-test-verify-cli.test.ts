@@ -109,7 +109,7 @@ async function mutateReportToSkip(runDir: string): Promise<void> {
   await writeFile(reportPath, `${records.map(record => JSON.stringify(record)).join('\n')}\n`, 'utf8')
 }
 
-test('真实 CLI：诊断并发报告不得被 --formal 升级为正式等价，诊断对照保持诊断结论', async t => {
+test('Real CLI: a diagnostic concurrency report cannot be upgraded to formal equivalence by --formal, and diagnostic comparison keeps a diagnostic verdict', async t => {
   const fixture = await createFixture(t)
   const baselineDir = join(fixture, 'baseline-serial')
   const serial = runRunner(fixture, ['--mode', 'serial', '--out', baselineDir])

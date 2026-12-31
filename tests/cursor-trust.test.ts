@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import type { Project, Run } from '../shared/contracts.ts'
 import { harness, serve, waitForRun } from './support.ts'
 
-test('Cursor 目录信任按次确认，支持拒绝、停止、重试并阻止错误目录和重复授权', async t => {
+test('Cursor directory trust confirms per request, supports deny, stop, and retry, and blocks wrong directories and duplicate authorization', async t => {
   const h = await harness()
   const app = await serve(h.dir)
   t.after(async () => { await app.stop(); await h.cleanup() })

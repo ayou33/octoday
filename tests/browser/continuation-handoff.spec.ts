@@ -4,7 +4,9 @@ import { test } from 'node:test'
 import type { Engine, Project, Run } from '../../shared/contracts.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('继续修改的交接步骤可选择执行器并保留已填写的目标', { timeout: 45_000 }, async t => {
+// Browser pages in this suite run under zh-CN. Chinese selectors, expected labels, and fixture goals below verify the localized UI and preserved user input.
+
+test('Handoff step in follow-up modification lets the user choose an executor and keeps the entered goal', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const cursor = await app.api<Engine>('/config/engines/cursor-default', 'PUT',
     { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
@@ -51,7 +53,7 @@ test('继续修改的交接步骤可选择执行器并保留已填写的目标',
   assert.deepEqual(errors, [])
 })
 
-test('快捷续改选择交接时打开执行器步骤并保留输入', { timeout: 45_000 }, async t => {
+test('Quick follow-up choosing handoff opens the executor step and preserves input', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const cursor = await app.api<Engine>('/config/engines/cursor-default', 'PUT',
     { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
@@ -94,7 +96,7 @@ test('快捷续改选择交接时打开执行器步骤并保留输入', { timeou
   assert.deepEqual(errors, [])
 })
 
-test('继续修改的交接步骤和返回后保留粘贴图片', { timeout: 45_000 }, async t => {
+test('Handoff step in follow-up modification and going back preserve pasted images', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const cursor = await app.api<Engine>('/config/engines/cursor-default', 'PUT',
     { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
@@ -153,7 +155,7 @@ test('继续修改的交接步骤和返回后保留粘贴图片', { timeout: 45_
   assert.deepEqual(errors, [])
 })
 
-test('只读续改的交接步骤先限制只读执行器并在允许写入后放开', { timeout: 45_000 }, async t => {
+test('Read-only follow-up handoff step restricts executors until workspace writes are allowed', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const cursor = await app.api<Engine>('/config/engines/cursor-default', 'PUT',
     { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'ask' })

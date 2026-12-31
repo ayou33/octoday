@@ -2,21 +2,21 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { runAlert } from '../src/run/run-alert.ts'
 
-test('操作错误优先于任务和尝试记录的错误', () => {
+test('action errors take precedence over task and attempt errors', () => {
   assert.deepEqual(
     runAlert({ run: { error: '任务失败' }, attempt: { error: '阶段失败' }, actionError: '停止任务失败' }),
     { kind: 'error', label: '任务错误', text: '停止任务失败' },
   )
 })
 
-test('没有操作错误时显示任务级错误，其次是当前尝试的记录', () => {
+test('without an action error, show the task-level error and then the current attempt record', () => {
   assert.deepEqual(runAlert({ run: { error: '任务被中断' }, attempt: { error: '阶段失败' } }),
     { kind: 'error', label: '任务错误', text: '任务被中断' })
   assert.deepEqual(runAlert({ run: {}, attempt: { error: '阶段失败' } }),
     { kind: 'error', label: '任务错误', text: '阶段失败' })
 })
 
-test('测试失败时给出退出码和信号说明', () => {
+test('failed tests report the exit code and signal description', () => {
   assert.deepEqual(
     runAlert({ run: {}, attempt: { test: { code: 2, signal: null, ms: 900 } } }),
     { kind: 'error', label: '任务错误', text: '测试命令退出码 2，测试未通过。' },
@@ -31,7 +31,7 @@ test('测试失败时给出退出码和信号说明', () => {
   )
 })
 
-test('未配置自动验收是普通说明，无法核对仍显示警告，验收失败和受阻为错误', () => {
+test('unconfigured automatic verification is informational, unchecked remains a warning, and failed or blocked verification is an error', () => {
   assert.deepEqual(
     runAlert({ run: {}, attempt: { acceptance: { status: 'unchecked', message: '此阶段未配置自动验收' } } }),
     { kind: 'info', label: '未配置自动验收', text: '此阶段未配置自动验收' },
@@ -50,7 +50,7 @@ test('未配置自动验收是普通说明，无法核对仍显示警告，验�
     { kind: 'warning', label: '未自动验收', text: '工作目录无法读取' })
 })
 
-test('验收通过不占用提示，通过的测试不算问题，测试日志解读失败只作为警告', () => {
+test('passed verification does not claim the alert slot, passing tests are not issues, and test-log analysis failures only warn', () => {
   assert.equal(runAlert({ run: {}, attempt: { acceptance: { status: 'passed', message: '通过' } } }), undefined)
   assert.equal(runAlert({ run: {}, attempt: { test: { code: 0, signal: null, ms: 900 } } }), undefined)
   assert.deepEqual(
@@ -59,13 +59,14 @@ test('验收通过不占用提示，通过的测试不算问题，测试日志�
   )
 })
 
-test('没有问题时返回空，并忽略空白文本', () => {
+test('returns empty when there is no issue and ignores blank text', () => {
   assert.equal(runAlert({ run: {}, attempt: {} }), undefined)
   assert.equal(runAlert({ run: { error: '   ' }, attempt: {} }), undefined)
   assert.equal(runAlert({ run: {}, actionError: '  ' }), undefined)
 })
 
-test('交付时提示关键正文缺口，按需补读成功消除提示，执行错误优先', () => {
+test('delivery warns about critical material gaps, successful on-demand reading clears the warning, and execution errors take precedence', () => {
+  // A Chinese resource label is interpolated into the localized product warning.
   const item = { id: 'resource:one', label: '设计稿', status: 'unavailable' as const, critical: true as const }
   const read = { id: item.id, channel: 'http' as const, body: 0, failed: 1, reference: 0, pages: [] }
   const attempt = { status: 'succeeded' as const, materialAccess: [read],

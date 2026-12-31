@@ -5,9 +5,10 @@ import type { Engine, Project, Run } from '../../shared/contracts.ts'
 import { presetFixInstruction } from '../../shared/instructions.ts'
 import { browserHarness, waitForRun } from '../support.ts'
 
-test('新建任务输入框支持 / 菜单、命令标记和展开预览', { timeout: 45_000 }, async t => {
+test('new task input supports the / menu, command chips, and expanded preview', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '指令输入项目', directory: h.project })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Command input project', directory: h.project })
+  // Chinese instruction text and args exercise CJK tokenization and full-width punctuation.
   await app.api('/config/instructions', 'POST', {
     name: 'review', description: '按项目规范检查', body: '按项目规范审查 {{input}}', scope: 'project', projectId: project.id, enabled: true,
   })
@@ -17,7 +18,7 @@ test('新建任务输入框支持 / 菜单、命令标记和展开预览', { tim
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(app.baseUrl)
   await page.getByRole('heading', { name: '项目与迭代', exact: true }).waitFor()
-  await page.getByRole('button', { name: '指令输入项目', exact: true }).click()
+  await page.getByRole('button', { name: 'Command input project', exact: true }).click()
   await page.getByRole('button', { name: '新建任务', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新建任务', exact: true })
   const goal = dialog.getByRole('textbox', { name: '任务目标' })
@@ -95,11 +96,11 @@ test('新建任务输入框支持 / 菜单、命令标记和展开预览', { tim
   assert.deepEqual(errors, [])
 })
 
-test('追加消息单行输入支持 / 菜单和展开预览', { timeout: 45_000 }, async t => {
+test('single-line follow-up message input supports the / menu and expanded preview', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, { env: dir => ({ CODEX_HOME: dir }) })
   const engine = await app.api<Engine>('/config/engines/codex-default', 'PUT',
-    { name: 'Codex 指令输入测试', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '追加输入项目', directory: h.project })
+    { name: 'Codex command input test', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Append input project', directory: h.project })
   const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: engine.id, goal: 'REQUEST_INPUT' })
   await waitForRun(app.api, run.id, 'waiting_approval')
   const page = await browser.newPage({ locale: 'zh-CN' })
@@ -127,12 +128,12 @@ test('追加消息单行输入支持 / 菜单和展开预览', { timeout: 45_000
 })
 
 
-test('继续修改和只读首任务弹窗共用 / 菜单与展开预览', { timeout: 60_000 }, async t => {
+test('continue-editing and read-only first-task dialogs share the / menu and expanded preview', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, { env: dir => ({ CODEX_HOME: dir }) })
   const engine = await app.api<Engine>('/config/engines/codex-default', 'PUT',
-    { name: 'Codex 续改输入测试', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
-  const project = await app.api<Project>('/config/projects', 'POST', { name: '续改输入项目', directory: h.project })
-  const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: engine.id, goal: '完成原任务' })
+    { name: 'Codex continuation input test', provider: 'codex', executable: h.wrappers.codex, model: '', mode: 'agent' })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Continuation input project', directory: h.project })
+  const run = await app.api<Run>('/runs', 'POST', { requestId: randomUUID(), projectId: project.id, engineId: engine.id, goal: 'Complete original task' })
   await waitForRun(app.api, run.id, 'succeeded')
   const page = await browser.newPage({ locale: 'zh-CN' })
   page.setDefaultTimeout(8000)
@@ -153,7 +154,7 @@ test('继续修改和只读首任务弹窗共用 / 菜单与展开预览', { tim
 
   await page.goto(app.baseUrl)
   await page.getByRole('heading', { name: '项目与迭代', exact: true }).waitFor()
-  await page.getByRole('button', { name: '续改输入项目', exact: true }).click()
+  await page.getByRole('button', { name: 'Continuation input project', exact: true }).click()
   await page.locator('summary[aria-label="新建任务快捷选项"]').first().click()
   await page.getByRole('button', { name: '运行只读任务', exact: true }).click()
   const readOnly = page.getByRole('dialog', { name: '运行只读任务', exact: true })

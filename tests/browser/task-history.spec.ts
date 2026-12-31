@@ -7,7 +7,8 @@ import type { Iteration, Project, Run } from '../../shared/contracts.ts'
 import { localPlanDate } from '../../shared/plans.ts'
 import { browserHarness } from '../support.ts'
 
-test('任务记录分组显示项目图标并可打开项目或迭代', { timeout: 30_000 }, async t => {
+// Runs under zh-CN: localized selectors, expected Chinese product labels, and persisted Chinese fixture values stay unchanged to cover Chinese UI behavior.
+test('Task history groups show project icons and open the project or iteration', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const { api } = app
   const project = await api<Project>('/config/projects', 'POST', {
@@ -53,7 +54,7 @@ test('任务记录分组显示项目图标并可打开项目或迭代', { timeou
 })
 
 
-test('任务类型和排期状态使用分层文字颜色，并同步到项目排期显示', { timeout: 30_000 }, async t => {
+test('Task type and schedule status use tiered text colors that stay consistent with project schedule display', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
   const { api } = app
   const day = (offset: number) => {
@@ -152,7 +153,7 @@ test('任务类型和排期状态使用分层文字颜色，并同步到项目�
   assert.equal(stickyHeader.position, 'sticky')
   const activeIcon = row('进行中任务').locator('.plan-status-icon-active .plan-status-icon')
   const iconLayer = await activeIcon.evaluate(node => Number(getComputedStyle(node).zIndex))
-  assert.ok(Number(stickyHeader.zIndex) > iconLayer, '粘性表头应覆盖进行中图标')
+  assert.ok(Number(stickyHeader.zIndex) > iconLayer, 'Sticky header should cover the in-progress icon')
   const control = direct.locator('.plan-status-control')
   assert.ok(await control.evaluate(node => {
     const box = node.getBoundingClientRect()
@@ -241,7 +242,7 @@ test('任务类型和排期状态使用分层文字颜色，并同步到项目�
   assert.notEqual(unscheduledDeadline.color, statuses.overdue.color)
   const overviewTasks = overviewRow('颜色项目').getByRole('list', { name: '颜色项目的最近任务' })
   await overviewTasks.waitFor()
-  // 偏好加载前先用默认值渲染，等待配置生效后刷新为 2 条
+  // Render with defaults before preferences load, then refresh to two items once the configuration applies.
   await page.waitForFunction(() => {
     const row = [...document.querySelectorAll('li.project-overview-row')]
       .find(item => item.querySelector('a.project-overview-project')?.textContent === '颜色项目')

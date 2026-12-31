@@ -9,7 +9,7 @@ import type { Dispatch } from '../shared/contracts.ts'
 import { defaultPreferences } from '../shared/preferences.ts'
 import { harness } from './support.ts'
 
-test('首个任务使用已检查的 Codex 只读会话，禁止提权和执行项目测试', async t => {
+test('First tasks use a checked Codex read-only session, forbidding privilege escalation and project test execution', async t => {
   const fixture = await harness()
   const store = new Store(':memory:')
   const workflow = new Workflow(store, () => defaultPreferences, () => '')

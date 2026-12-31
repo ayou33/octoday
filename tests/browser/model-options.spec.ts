@@ -3,9 +3,9 @@ import { test } from 'node:test'
 import type { Catalog } from '../../shared/contracts.ts'
 import { browserHarness } from '../support.ts'
 
-test('配置弹窗获取模型，重置模型和强度，获取失败仍可手填', { timeout: 60_000 }, async t => {
+test('configuration dialog fetches models, resets model and effort, and still allows manual entry when fetching fails', { timeout: 60_000 }, async t => {
   const { app, h, browser } = await browserHarness(t, { env: dir => ({ CODEX_HOME: dir }) })
-  await app.api('/config/engines/codex-default', 'PUT', { name: '测试引擎', provider: 'codex',
+  await app.api('/config/engines/codex-default', 'PUT', { name: 'Test engine', provider: 'codex',
     executable: h.wrappers.codex, model: '', mode: 'agent' })
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 420, height: 850 } })
   page.setDefaultTimeout(10_000)
@@ -14,7 +14,7 @@ test('配置弹窗获取模型，重置模型和强度，获取失败仍可手�
   const dialog = page.getByRole('dialog')
   const model = dialog.getByRole('combobox', { name: '模型', exact: true })
   const effort = dialog.getByRole('combobox', { name: '思考强度', exact: true })
-  await click('编辑测试引擎')
+  await click('编辑Test engine')
   for (const width of [1280, 420]) {
     await page.setViewportSize({ width, height: 850 })
     const positions = await dialog.locator('.model-fields').evaluate(el => {
@@ -35,7 +35,7 @@ test('配置弹窗获取模型，重置模型和强度，获取失败仍可手�
   await effort.selectOption('high')
   await click('保存配置')
   await dialog.waitFor({ state: 'hidden' })
-  await click('编辑测试引擎')
+  await click('编辑Test engine')
   assert.equal(await effort.inputValue(), 'high')
   await click('重置模型和思考强度')
   assert.equal(await effort.inputValue(), '')
