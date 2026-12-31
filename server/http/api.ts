@@ -1,4 +1,5 @@
 import { redact } from '../security.ts'
+import { deliveryFilters } from '../../shared/task-review.ts'
 import { historyParams, historyRoute } from '../project-history/http.ts'
 import { changeStrategy } from '../run/strategy.ts'
 import { taskQuality } from '../run/quality.ts'
@@ -930,6 +931,7 @@ export async function api(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
       if (id === 'page') {
         const query = z.object({ archived: z.enum(['0', '1']).default('0'), limit: z.coerce.number().int().min(1).max(50).default(20),
           projectId: z.string().min(1).max(100).optional(), iterationId: z.string().min(1).max(100).optional(),
+          delivery: z.enum(deliveryFilters).optional(),
           searchScope: z.enum(['title', 'content', 'result', 'files', 'all']).optional(),
           status: z.enum(Object.keys(statusLabels)).optional(), query: z.string().trim().max(200).optional(),
           cursor: z.string().regex(/^[01]\|\d{4}-\d{2}-\d{2}T[\d:.]+Z\|[a-z0-9-]{1,100}$/i).optional(),

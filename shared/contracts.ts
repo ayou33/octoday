@@ -235,6 +235,7 @@ export type RunSummary = Pick<Run, 'readOnly' | 'strongIsolation' | 'forcedParal
   inputPreview?: string
   projectId: string; projectName: string; iterationId?: string; iterationName?: string; templateName: string; stageName: string; stageCount: number
   continuation?: Run['continuation']; contextMode?: Attempt['contextMode']
+  deliveryFacts?: { reviews?: { id: string; status: import('./task-review.ts').ReviewStatus }[]; verification: boolean }
   openReviewIds?: string[]; stageNeedsReview?: true
 }
 export type InheritedArchive = { kind: 'project' | 'iteration'; archivedAt: string }

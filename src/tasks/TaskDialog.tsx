@@ -6,6 +6,7 @@ import { providesStrongIsolation } from '../../shared/strong-isolation.ts'
 import { reviewSuggestions } from '../../shared/review-suggestions.ts'
 import { excludedReference } from './task-preparation.ts'
 import { ChecklistDraft, GoalComparison, preparationNotes } from './Preparation.tsx'
+import { HistoryReferences } from './HistoryReferences.tsx'
 import { DraftContextPreview } from './DraftContextPreview.tsx'
 import { draftPrefix, restoreText } from './task-draft.ts'
 import { useTaskDraft } from './useTaskDraft.tsx'
@@ -342,6 +343,9 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
                 onClick={() => setReviewItems(items => [...items, { id: crypto.randomUUID(), text: '' }])}><Plus size={15} />{tr('tasks.addItem')}</button></div>}
             </div>
           </details>
+          {canReference &&
+            <HistoryReferences key={project.id} project={project} exclude={run?.id} value={form.details?.references ?? ''}
+              onChange={references => setForm(previous => ({ ...previous, details: { ...previous.details, references } }))} />}
           <details className="optional-fields"><DisclosureSummary>{tr('tasks.additionalContextOptional')}{additionalFilled ? tr('tasks.filledCount', { count: additionalFilled }) : ''}</DisclosureSummary><div className="optional-body">
             {taskFields.map(({ key, label, hint }) => <Field key={key} label={label}><textarea rows={2} placeholder={hint} value={form.details?.[key] ?? ''}
               onChange={event => setForm({ ...form, details: { ...form.details, [key]: event.target.value } })} /></Field>)}

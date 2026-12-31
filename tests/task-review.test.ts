@@ -129,12 +129,18 @@ test('Task chains adopt only valid follow-ups for the same item; stage verificat
   store.saveRun(root)
   const first: Run = { ...root, id: 'first', stages: [], attempts: [], status: 'failed', reviewItems: [item],
     continuation: { parentId: root.id, parentTitle: root.title, mode: 'handoff', reviewItemId: item.id } }
+  const history = (delivery: import('../shared/task-review.ts').DeliveryFilter) =>
+    store.runPage({ archived: false, limit: 1, delivery }).records.map(row => row.source.id)
+  assert.deepEqual(history('failed'), ['root'])
   store.saveRun(first)
+  assert.deepEqual(history('repair'), ['root'])
   store.saveRun({ ...first, id: 'parallel', status: 'succeeded', reviewItems: undefined,
     continuation: { parentId: root.id, parentTitle: root.title, mode: 'handoff' } })
   assert.equal(store.taskDelivery(root.id)?.items[0].runId, first.id)
   assert.equal(store.taskDelivery(root.id)?.items[0].review, undefined)
   store.saveRun({ ...first, status: 'stopped' })
+  assert.deepEqual(history('repair'), [])
+  assert.deepEqual(history('failed'), ['root'])
   assert.equal(store.taskDelivery(root.id)?.items[0].runId, root.id)
   assert.ok(taskAttention(store, {}).some(item => item.runId === root.id && item.kind === 'review'))
   const retry = { ...first, id: 'retry', status: 'succeeded' as const, reviewItems: [{ ...item, review: { status: 'failed' as const } }] }
@@ -144,8 +150,19 @@ test('Task chains adopt only valid follow-ups for the same item; stage verificat
   store.saveRun(followup)
   assert.equal(store.taskDelivery(root.id)?.items[0].runId, followup.id)
   assert.equal(store.taskDelivery(followup.id)?.rootId, root.id)
+  assert.deepEqual(history('passed'), ['root'])
+  assert.deepEqual(history('verification'), ['root'])
+  assert.deepEqual(history('failed'), [])
   assert.equal(store.taskDelivery(root.id)?.blockers[0].message, 'File could not be verified')
   assert.equal(store.runPage({ archived: false, limit: 10 }).records[0]?.delivery, '人工验收全部通过 · 1 个阶段需核对')
+  store.saveRun({ ...root, id: 'z-no-review', attempts: [], reviewItems: undefined })
+  store.saveRun({ ...root, id: 'second', reviewItems: [item] })
+  store.saveRun({ ...root, id: 'third', reviewItems: [item] })
+  const filter = { archived: false, limit: 1, projectId: 'p', delivery: 'pending' as const, query: 'Delivery', status: 'succeeded' }
+  const page = store.runPage(filter)
+  assert.deepEqual(page.records.map(row => row.source.id), ['third'])
+  assert.ok(page.next)
+  assert.deepEqual(store.runPage({ ...filter, cursor: page.next }).records.map(row => row.source.id), ['second'])
 })
 
 test('Todos follow current blocking state, approval and interruption links are targeted, and archived runs are removed', t => {

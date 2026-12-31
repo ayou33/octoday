@@ -18,6 +18,9 @@ export const causeLabels: Record<ReviewCause, string> = {
   scope: '修改范围过大', verification: '验证不足', addition: '新增需求', other: '其他原因',
 }
 
+export const deliveryFilters = ['verification', 'pending', 'failed', 'passed', 'repair'] as const
+export type DeliveryFilter = typeof deliveryFilters[number]
+
 export const reviewStatuses = ['pending', 'passed', 'failed'] as const
 export type ReviewStatus = typeof reviewStatuses[number]
 export const reviewLabels: Record<ReviewStatus, string> = { pending: '待确认', passed: '通过', failed: '未通过' }

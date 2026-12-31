@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { test } from 'node:test'
+import type { Project, Run } from '../../shared/contracts.ts'
+import { browserHarness, waitForRun } from '../support.ts'
+
+test('delivery filters and independent references stay in project scope across widths', { timeout: 60_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  await app.api('/config/engines/cursor-default', 'PUT',
+    { name: 'Cursor', provider: 'cursor', executable: h.wrappers.cursor, model: '', mode: 'agent' })
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Current', directory: h.project })
+  const source = await app.api<Run>('/runs', 'POST', {
+    requestId: randomUUID(), projectId: project.id, engineId: 'cursor-default', title: 'Earlier work',
+    goal: 'Original text should not be copied', reviewItems: [{ id: randomUUID(), text: 'Confirm the result' }],
+  })
+  await waitForRun(app.api, source.id, 'succeeded')
+  // Exercise Chinese history and task creation controls.
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 860 } })
+  page.setDefaultTimeout(8000)
+  await page.goto(app.baseUrl + '/#/runs')
+  const filter = page.getByLabel('筛选交付情况')
+  await filter.selectOption('passed')
+  await page.locator('.history-task-row').waitFor({ state: 'detached' })
+  await filter.selectOption('pending')
+  await page.locator('.history-task-row').first().waitFor()
+  await page.reload()
+  await filter.waitFor()
+  assert.equal(await filter.inputValue(), 'pending')
+  await page.goto(app.baseUrl + '/#/projects/' + project.id)
+  await page.getByRole('button', { name: '新建任务', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '新建任务', exact: true })
+  await dialog.getByLabel('任务目标', { exact: true }).fill('Independent work')
+  const picker = dialog.locator('.history-reference')
+  const search = page.waitForRequest(req => req.url().includes('/runs/page?') && req.url().includes(project.id))
+  await picker.locator('summary').click()
+  assert.equal(new URL((await search).url()).searchParams.get('projectId'), project.id)
+  await picker.getByLabel('筛选交付情况').selectOption('passed')
+  await picker.getByText('没有匹配的历史任务。', { exact: true }).waitFor({ state: 'attached' })
+  await picker.getByLabel('筛选交付情况').selectOption('pending')
+  const choice = picker.getByLabel('选择来源任务')
+  await choice.selectOption(source.id)
+  await picker.getByLabel('最终回复').check()
+  await picker.getByRole('button', { name: '添加引用' }).click()
+  assert.equal(await picker.locator('a').getAttribute('href'), '#/runs/' + source.id)
+  await picker.getByRole('button', { name: '移除引用' }).click()
+  assert.equal(await picker.locator('a').count(), 0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await choice.selectOption(source.id)
+  await picker.getByRole('button', { name: '添加引用' }).click()
+  assert.ok(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1))
+  await dialog.locator('.task-context-summary > summary').click()
+  const preview = dialog.locator('.task-context-summary details.optional-fields--quiet')
+  await preview.locator(':scope > summary').click()
+  const response = page.waitForResponse(res => res.url().endsWith('/api/runs/context-preview'))
+  await preview.getByRole('button', { name: '预览本阶段', exact: true }).click()
+  const prompt = (await (await response).json()).text as string
+  assert.ok(prompt.includes('[project-runs/' + source.id + ']'))
+  assert.doesNotMatch(prompt, /Original text should not be copied/)
+  const saved = page.waitForResponse(res => res.url().endsWith('/api/runs') && res.request().method() === 'POST')
+  await dialog.getByRole('button', { name: '保存', exact: true }).click()
+  const run = await (await saved).json() as Run
+  assert.equal(run.status, 'saved')
+  assert.equal(run.continuation, undefined)
+  assert.equal(run.goal, 'Independent work')
+  assert.ok(run.details?.references)
+  assert.ok(run.details.references.includes(source.id))
+  assert.match(run.details.references, /最终回复/)
+  assert.doesNotMatch(run.details.references, /Original text should not be copied/)
+  await page.close()
+})
+
+test('history settings restrict reference categories and closed pickers do not fetch', { timeout: 45_000 }, async t => {
+  const { h, app, browser } = await browserHarness(t)
+  const project = await app.api<Project>('/config/projects', 'POST', { name: 'Limited', directory: h.project, historyAccess: 'summary' })
+  const page = await browser.newPage({ locale: 'en', viewport: { width: 390, height: 844 } })
+  page.setDefaultTimeout(8000)
+  let queries = 0
+  page.on('request', req => { if (req.url().includes('/runs/page?')) queries++ })
+  await page.goto(app.baseUrl + '/#/projects/' + project.id)
+  const create = page.getByRole('button', { name: /new task|create task/i }).first()
+  await create.click()
+  const picker = page.locator('.history-reference')
+  await picker.waitFor()
+  const before = queries
+  await picker.locator('summary').click()
+  await picker.getByText('Only summary records are available for this project.', { exact: false }).waitFor()
+  assert.equal(await picker.getByRole('checkbox', { name: 'Final reply' }).count(), 0)
+  assert.equal(await picker.getByRole('checkbox', { name: 'Original task goal' }).count(), 0)
+  await picker.locator('select').last().locator('option').filter({ hasText: 'No matching' }).waitFor({ state: 'attached' })
+  assert.equal(queries, before + 1)
+  await app.api('/config/projects/' + project.id, 'PUT', { ...project, historyAccess: 'off' })
+  await page.reload()
+  await create.click()
+  await page.getByRole('dialog').waitFor()
+  assert.equal(await picker.count(), 0)
+  await page.close()
+})

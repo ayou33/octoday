@@ -4,6 +4,7 @@ import { engineGuides } from '../../shared/engines.ts'
 import type { Provider } from '../../shared/engines.ts'
 import { legacyIterationElements, taskInputPreview } from '../../shared/context.ts'
 import { presetAssessInstruction, presetFixInstruction, presetReadyInstruction } from '../../shared/instructions.ts'
+import { historyFacts } from '../run/history-delivery.ts'
 import { terminalStatuses } from '../../shared/contracts.ts'
 import type { Iteration, IterationSnapshot, Run, RunEvent } from '../../shared/contracts.ts'
 import { isCursorExecutionError } from '../executors/local/output.ts'
@@ -167,6 +168,7 @@ export function initializeStorage(store: Store) {
   migrateRunStart(store)
   migrateRunSummaries(store)
   migrateRunSummaryInput(store)
+  migrateDeliveryFacts(store)
   migrateReadOnlyRuns(store)
   initializeExperienceUsage(store)
   initializeSearch(store)
@@ -305,6 +307,20 @@ function migrateRunSummaries(store: Store) {
         visited.add(root.id)
       }
       store.saveSummary(run, root.id)
+    }
+    store.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(version, 'true')
+  })
+}
+
+function migrateDeliveryFacts(store: Store) {
+  const version = 'delivery-facts-v1'
+  if (store.db.prepare('SELECT 1 FROM settings WHERE key = ?').get(version)) return
+  store.transaction(() => {
+    const update = store.db.prepare("UPDATE run_summaries SET json = json_set(json, '$.deliveryFacts', json(?)) WHERE id = ?")
+    for (const row of store.db.prepare('SELECT json FROM runs').iterate()) {
+      const run = JSON.parse(String(row.json)) as Run
+      const facts = historyFacts(run)
+      if (facts) update.run(JSON.stringify(facts), run.id)
     }
     store.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(version, 'true')
   })

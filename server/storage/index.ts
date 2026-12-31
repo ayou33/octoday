@@ -35,6 +35,8 @@ import type { WorkspaceSettings } from '../workspace/sharing.ts'
 import { deleteOptionalStorage, storageUsage } from './maintenance.ts'
 import { conversationEventFilter, initializeStorage } from './migrations.ts'
 import { syncExperienceUsage } from '../experience-usage.ts'
+import { historyFacts, matchesDelivery } from '../run/history-delivery.ts'
+import type { DeliveryFilter } from '../../shared/task-review.ts'
 import { taskChainDelivery, verificationBlockers } from '../run/task-delivery.ts'
 import { deliveryLabel } from '../../shared/task-review.ts'
 import { ModelApiSettings } from './model-apis.ts'
@@ -46,7 +48,7 @@ import { deleteProjectData, deleteRunData, removePlanOrderItems, removeRunExperi
 import { archivedRunParentSql } from './run-archive.ts'
 import { accountCredentialBinding as accountBinding } from '../../shared/web-login.ts'
 
-type HistoryFilters = { searchScope?: SearchScope; archived: boolean; limit: number; projectId?: string; iterationId?: string; status?: string; query?: string; cursor?: string }
+type HistoryFilters = { delivery?: DeliveryFilter; searchScope?: SearchScope; archived: boolean; limit: number; projectId?: string; iterationId?: string; status?: string; query?: string; cursor?: string }
 
 function historyScope({ archived, projectId, iterationId }: HistoryFilters, alias = 'run_summaries', inherited = true) {
   const where = [inherited ? `(${alias}.archived = 1 OR ${archivedRunParentSql(alias)}) = ?` : `${alias}.archived = ?`]
@@ -105,6 +107,8 @@ export class Store {
       this.db.function('same_workspace', { deterministic: true }, (directory, path) =>
         Number(typeof path === 'string' && isAbsolute(path) && relative(String(directory), path) === ''))
       this.db.function('fold_task_title', { deterministic: true }, value => String(value ?? '').toLowerCase())
+      this.db.function('matches_delivery', { deterministic: true }, (root, rows, filter) =>
+        Number(matchesDelivery(String(root), JSON.parse(String(rows)), filter as DeliveryFilter)))
       this.db.function('history_title', { deterministic: true }, value => redactText(String(value ?? '')))
       initializeStorage(this)
       initializePlanState(this)
@@ -578,6 +582,7 @@ export class Store {
     const root = rootId ?? (continuation && this.db.prepare('SELECT root_id FROM run_summaries WHERE id = ?').get(continuation.parentId)?.root_id) ?? id
     const effectiveTaskType = attempts.flat().findLast(item => item.projectExperiences?.length && item.focus)?.focus?.type
     const inputPreview = taskInputPreview(goal)
+    const needsReview = verificationBlockers({ id, stages, attempts }).length > 0
     const summary: RunSummary = {
       readOnly, strongIsolation, forcedParallel, resultBlocker: resultBlocker(status, attempts[stageIndex]?.at(-1)?.output),
       ...(!templateName && status === 'succeeded' && offeredProposal({ continuation, goal }, attempts[stageIndex]?.at(-1)) && proposalBody(attempts[stageIndex]?.at(-1)?.output) && { hasProposal: true }),
@@ -587,8 +592,9 @@ export class Store {
       iterationId: iteration?.id, iterationName: iteration?.name,
       stageName: stages[stageIndex]?.name ?? '', stageCount: stages.length,
       continuation, contextMode: continuation && attempts.flat().findLast(attempt => attempt.contextMode)?.contextMode,
+      deliveryFacts: historyFacts({ id, reviewItems, stages, attempts }, needsReview),
       openReviewIds: status === 'succeeded' ? reviewItems?.filter(item => item.review?.status !== 'passed').map(item => item.id) : undefined,
-      stageNeedsReview: status === 'succeeded' && verificationBlockers({ id, stages, attempts }).length ? true : undefined,
+      stageNeedsReview: status === 'succeeded' && needsReview ? true : undefined,
     }
     const search = [title, project.name, iteration?.name, taskTypeLabel(taskType)].filter(Boolean).join(' ').toLowerCase()
     this.db.prepare(`INSERT INTO run_summaries VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -837,6 +843,15 @@ export class Store {
       conditions.push(`(SELECT status FROM run_summaries AS candidate WHERE candidate.root_id = summary.root_id AND ${candidates.sql}
         ORDER BY updated_at DESC, id DESC LIMIT 1) = ?`)
       conditionParams.push(...candidates.params, filters.status)
+    }
+    if (filters.delivery) {
+      conditions.push(`matches_delivery(summary.root_id, json_group_array(json_object(
+        'id', summary.id, 'updatedAt', summary.updated_at, 'status', summary.status,
+        'archivedAt', json_extract(summary.json, '$.archivedAt'),
+        'continuation', json_extract(summary.json, '$.continuation'),
+        'deliveryFacts', json_extract(summary.json, '$.deliveryFacts')
+      ) ORDER BY summary.created_at DESC, summary.rowid DESC), ?)`)
+      conditionParams.push(filters.delivery)
     }
     const match = filters.query && searchCondition(filters.searchScope ?? 'title', filters.query)
     if (match) conditions.push('matched IS NOT NULL')

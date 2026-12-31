@@ -3,6 +3,9 @@ import { tr } from '../i18n/index.ts'
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, Archive, ArchiveRestore, ArrowRight, ChevronRight, Search, Trash2 } from 'lucide-react'
 import { ExecutionBadge, RunNow } from './RunNow.tsx'
+import { DeliveryFilterSelect } from './DeliveryFilterSelect.tsx'
+import { deliveryFilters } from '../../shared/task-review.ts'
+import type { DeliveryFilter } from '../../shared/task-review.ts'
 import { canArchiveTask } from '../../shared/contracts.ts'
 import type { Catalog, InheritedArchive, RunPage, RunStatus, RunSummary } from '../../shared/contracts.ts'
 import { read, request } from '../api.ts'
@@ -22,10 +25,11 @@ const searchScopes = { get title() { return tr('tasks.titleAndProject') }, get c
 const viewModes = { get list() { return tr('tasks.list') }, get project() { return tr('tasks.byProject') }, get iteration() { return tr('tasks.byIteration') } } as const
 type ViewMode = keyof typeof viewModes
 type HistoryToolbar = {
+  delivery: DeliveryFilter | ''
   searchScope: keyof typeof searchScopes; query: string; status: RunStatus | 'all'; projectId: string; iterationId: string; mode: ViewMode; archived: boolean
 }
 
-const defaultToolbar: HistoryToolbar = { searchScope: 'title', query: '', status: 'all', projectId: '', iterationId: '', mode: 'list', archived: false }
+const defaultToolbar: HistoryToolbar = { delivery: '', searchScope: 'title', query: '', status: 'all', projectId: '', iterationId: '', mode: 'list', archived: false }
 const validFilterId = /^[a-z0-9-]{1,100}$/i
 
 function readToolbar(key: StorageKey): HistoryToolbar {
@@ -33,6 +37,7 @@ function readToolbar(key: StorageKey): HistoryToolbar {
     const saved = JSON.parse(readStored(key) ?? 'null') as Partial<HistoryToolbar> | null
     if (!saved) return defaultToolbar
     return {
+      delivery: saved.delivery && deliveryFilters.includes(saved.delivery) ? saved.delivery : '',
       searchScope: saved.searchScope && Object.hasOwn(searchScopes, saved.searchScope) ? saved.searchScope : 'title',
       query: typeof saved.query === 'string' ? saved.query.slice(0, 200) : '',
       status: typeof saved.status === 'string' && Object.hasOwn(executionStatusLabels, saved.status) ? saved.status : 'all',
@@ -81,8 +86,9 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
   const initialProject = initialScope?.projectId ?? ''
   const initialIteration = initialScope?.iterationId ?? ''
   const initialArchived = !!initialScope?.archived
-  const filtersChanged = searchScope !== 'title' || !!query || status !== 'all' || archived !== initialArchived || projectId !== initialProject || iterationId !== initialIteration
+  const filtersChanged = !!toolbar.delivery || searchScope !== 'title' || !!query || status !== 'all' || archived !== initialArchived || projectId !== initialProject || iterationId !== initialIteration
   const filter = new URLSearchParams({ archived: archived ? '1' : '0', ...(projectId && { projectId }), ...(iterationId && { iterationId }),
+    ...(toolbar.delivery && { delivery: toolbar.delivery }),
     ...(status !== 'all' && { status }), ...(query.trim() && { query: query.trim(), searchScope }) }).toString()
   const cursors = pages.filter === filter ? pages.cursors : []
   const cursor = cursors.at(-1)
@@ -310,8 +316,9 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
           </select>
           <select aria-label={tr('tasks.filterByLatestExecution')} value={status} onChange={event => updateToolbar({ status: event.target.value as HistoryToolbar['status'] })}><option value="all">{tr('tasks.allStatuses')}</option>
             {Object.entries(executionStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+          <DeliveryFilterSelect value={toolbar.delivery} onChange={delivery => updateToolbar({ delivery })} />
           {filtersChanged && <button type="button" className="button compact"
-            onClick={() => updateToolbar({ searchScope: 'title', query: '', status: 'all', archived: initialArchived, projectId: initialProject, iterationId: initialIteration })}>{tr('tasks.reset')}</button>}
+            onClick={() => updateToolbar({ delivery: '', searchScope: 'title', query: '', status: 'all', archived: initialArchived, projectId: initialProject, iterationId: initialIteration })}>{tr('tasks.reset')}</button>}
         </div>
         {current && <h2 className="history-count">{matchedRecords.length} {tr('tasks.tasks')}</h2>}
         {archived && selected.size > 0 && <div className="action-row">
