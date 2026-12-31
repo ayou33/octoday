@@ -2,6 +2,24 @@
 
 Status: Implemented
 
+## Task preparation
+
+In New task or Edit task, expand Acceptance checklist and its draft. Explicit constraints, verification and output requests are preferred over generic goal sentences. Source passages and system suggestions remain separate. Adopt individual items or select several up to the remaining capacity. Only adopted rows enter the editable checklist. When optimization is enabled, Compare changes highlights the replaced text between the common prefix and suffix. The user must apply the revision.
+
+New task preflight shows local [preparation hints](../../../src/tasks/task-preparation.ts) for read-only intent, automatic tests, history, checklist constraints and resource scope. View setting locates the existing control. Only an explicit resource name and known stage exclusions trigger the scope hint. On-demand availability is preserved. These heuristics can miss paraphrases or misinterpret intent. They do not fetch resources, call a model, change permissions or add launch blockers. Existing validation and task persistence remain authoritative. See [rule tests](../../../tests/task-preparation.test.ts), [composer tests](../../../tests/browser/attention-preparation.spec.ts) and [optimizer coverage](../../../tests/browser/pipeline.spec.ts).
+
+## Memory use and maintenance
+
+Open **Usage history** on a library card. Counts cover distinct tasks for the current content revision. Multiple attempts count once per task. Only full or partial text in the submitted manifest counts as sent. The date uses the start of the latest such attempt. Inheritance, omission and missing historical evidence remain separate. No metric asserts adoption. Status changes preserve counts. Editing content starts fresh counts and retains previous evidence.
+
+Expand to load 20 attempts at a time, including older versions, feedback and retries. Follow the task title to its [context](../execution-results/README.md). Combine the maintenance filter with scope, kind and status to find possible conflicts using the existing comparison, negative feedback, last sends over 90 days ago, merges or prior decisions, archived or removed sources, or versions with no recorded sends. These filters never change a rule.
+
+The management API derives totals from the [usage index](../../../server/experience-usage.ts). The index stores identifiers, version, position, timestamp and submission status only. Task persistence updates it transactionally. Existing snapshots are indexed once at startup. Archived tasks remain linked. Deleting a task or memory removes its index entries. A surviving memory retains a boolean when a source is removed. Matching and prompt assembly do not depend on this index. See [storage coverage](../../../tests/experience-usage.test.ts) and [browser coverage](../../../tests/browser/knowledge-reuse-flow.spec.ts).
+
+## Context evidence and reference selection
+
+In the task composer, expand the context section and request a preview. Select an expected handling mode to narrow the list. Expand items to inspect the existing source, reason, detail or excerpt when available. Filtering never fetches bodies or changes selection. Refresh resets the filter. A modified draft invalidates stale results. The [submitted manifest](../execution-results/README.md) adds observed reads without claiming that a model followed a source. [Historical references](../project-history/README.md) use the same task references field and existing controlled history tools. See [preview checks](../../../tests/browser/task-creation-ux.spec.ts).
+
 **The special project is complete and has entered normal-usage observation.** After a user confirms knowledge once in the same project, a new independent task that provides only a goal receives the applicable current version. The K17 protocol is not implemented; K24 verified only synthetic benchmarks. Real-usage benefits and other non-blocking items are listed in [Remaining gaps](#gaps).
 
 [Module index](../README.md) · [Product positioning](../../../AGENTS.md) · [Architecture and modules](../../FEATURES.md) · [System optimization backlog](../../system-optimization/README.md)

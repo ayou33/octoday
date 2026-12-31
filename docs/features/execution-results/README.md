@@ -2,6 +2,28 @@
 
 Status: Implemented
 
+## Inbox navigation
+
+From Pending, filter by scope and action. Decision requests precede execution issues and delivery checks, using the [shared priority and evidence rules](../../../shared/task-review.ts). Failed checks link to the current attempt, as in the run header. Checks on one run share a title but retain individual counts, controls and evidence links. Existing linked delivery ownership, resolution, undo, stopping and collaboration flows are unchanged.
+
+Open a pending task to start an in-memory [sequence](../../../src/tasks/AttentionNavigation.tsx) for this directory and filter. Next item follows the original order, skips removed items and uses live destinations. When a handled item has no later pending successor, earlier outstanding work is reachable. Return restores the previous list offset subject to the new list height. New arrivals appear in the list. There is no automatic navigation or decision. A reload, scope change or directory change ends the sequence. Direct links and resolved history retain the return link. See [browser coverage](../../../tests/browser/attention-preparation.spec.ts) and [action checks](../../../tests/run-summary.test.ts).
+
+## Memory feedback navigation
+
+In task context, **View memory** locates the current [library entry](../knowledge-reuse/README.md) by ID across statuses. Users can edit, narrow scope or disable an eligible entry there. Missing entries show a notice. Historical text stays intact. Feedback after execution remains specific to the task and recorded content version, with no automatic edits. Usage links select the original stage and attempt. See the [navigation test](../../../tests/browser/knowledge-reuse-flow.spec.ts).
+
+## Context inspection
+
+Open Context and expand Submitted context. Filter by full or partial submission, returned body, path-only responses, no recorded body or issues. Each row keeps its existing handling details and resource link. [Evidence](../../../src/run/log/context-evidence.ts) is scoped to the selected attempt, including partial success with failed requests. Missing tracking is distinct from a recorded response. Read counts stay in the existing per-channel report. Filtering makes no resource requests. See [knowledge reuse](../knowledge-reuse/README.md), [project history](../project-history/README.md) and [browser checks](../../../tests/browser/task-context.spec.ts).
+
+## Current delivery and header actions
+
+The timeline stays the default for started tasks. When a task ends, open the compact execution-bar result or select Overview. An existing error or warning takes precedence over the compact result. Overview separates this run's execution, verification and manual decisions from the existing on-demand linked delivery. The [summary](../../../src/run/log/delivery-summary.ts) uses the latest attempt per stage. Only recorded checks count. File checks do not imply that tests ran. Missing checks, blocked checks and manual failures remain visible independently. For changes across multiple stages, the count refers to affected stages, avoiding double-counting paths.
+
+[Header actions](../../../src/run/run-next-action.ts) use existing eligibility and branch rules. At the branch tip inspect failed checks at their recorded stage and attempt. Open an existing follow-up for a single failed item or prepare a correction in the existing editor. Multiple failures or outstanding reviews lead to the first relevant item in Overview. A shortcut does not save a decision or start execution. Pending requests, recovery, implementation and retry retain their own controls. Retry repeats the stage without rolling back files. Guidance remains single-use.
+
+This shares the bar with [execution activity](../execution-efficiency/README.md). No new persistence, execution modes, subscriptions or migration. See [summary tests](../../../tests/run-summary.test.ts), [chain tests](../../../tests/task-review.test.ts) and [browser checks](../../../tests/browser/run-delivery.spec.ts). Real executor behavior still depends on the evidence returned.
+
 ## Execution Bar Notices
 
 Implemented. The "Task execution" bar in task details shows the corresponding notice for errors, acceptance failures, blockage, task warnings, or critical resources awaiting verification, with no configuration required.

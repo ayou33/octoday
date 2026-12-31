@@ -2,6 +2,14 @@
 
 Status: Partially implemented
 
+## Delivery filters and independent references
+
+History and the task picker share the delivery selector. All outcomes are included by default. The optional `delivery` parameter on `GET /api/runs/page` combines with project, iteration, archive, latest execution and text filters before cursor pagination. The [projection](../../../server/run/history-delivery.ts) resolves active item-specific repairs using the same rules as the chain detail. Manual states (`pending`, `failed`, `passed`) require an actual checklist. A failed or unfinished correction has no confirmed review. The `repair` filter matches effective linked corrections. The independent `verification` filter includes failed, blocked and configured unchecked stages or nonzero test results. An accepted checklist can therefore coexist with a verification issue. Summary facts contain IDs, states and flags only. The transactional `delivery-facts-v1` backfill leaves source records and timestamps unchanged. Older readers can ignore the optional summary field.
+
+In a new independent task or a saved independent draft, expand Reference a past task. Search this project, optionally include archived conversations by switching to the archive, filter by delivery, and select a finished round. Choose evidence categories, optionally describe the passage, then add it. The [picker](../../../src/tasks/HistoryReferences.tsx) stores a readable ID pointer and request in the editable References field. Remove the pointer before submission to withdraw the request. The selected task is neither resumed nor modified. No body, credentials, files or session are copied. User-entered excerpts are ordinary task input. The picker is hidden for collaboration, continuations and disabled history. Summary mode omits goal and reply options. Scope is guidance for the executor, not additional authorization. A deleted source, restricted access or a custom prompt may prevent lookup. Lookups remain on demand under the current attempt's permissions. Search failures allow retry without replacing the draft.
+
+See [context and migration checks](../../../tests/context-history.test.ts), [pagination and review tests](../../../tests/task-review.test.ts), [browser checks](../../../tests/browser/history-reference.spec.ts) and [task context](../knowledge-reuse/README.md). Real executor use of references remains unverified.
+
 Previously, tasks could only read selected context per attempt, and follow-up trajectories could not replace cross-iteration review. Ordinary tasks can now investigate rework, failures, approval friction, historical decisions, and instruction changes, referencing evidence by task ID, attempt, and event sequence number.
 
 ## Scope and Flow

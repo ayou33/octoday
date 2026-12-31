@@ -15,9 +15,9 @@ OctoDay 是本机项目知识库和 Agent 工作台，采用模块化单体。�
 
 ## 一次任务如何流转
 
-1. **确认目标**：用户在[任务对话框](../src/tasks/TaskDialog.tsx)选择项目、迭代、目标、执行器或流水线。项目保存长期资料，迭代补充当期范围。已保存任务开始时按最新配置准备资料，保留手动提示词。指令展开不改变授权。
+1. **确认目标**：用户在[任务对话框](../src/tasks/TaskDialog.tsx)选择项目、迭代、目标、执行器或流水线。[任务准备建议](../src/tasks/task-preparation.ts)仅在本地核对配置。项目保存长期资料，迭代补充当期范围。已保存任务开始时按最新配置准备资料，保留手动提示词。指令展开不改变授权。
 2. **理解过程**：[工作流](../server/run/workflow.ts)按阶段启动尝试，[上下文准备](../server/run/workflow-context.ts)与[提示组装](../server/run/prompt.ts)决定发送内容。一次提交产生一个 `Run`，重试增加尝试，补充消息形成会话回合。执行器的审批、提问和输出进入任务时间线，用户决定经工作台回传。
-3. **利用结果**：[详情页](../src/run/RunView.tsx)呈现回复、工具、测试和验收；[交付规则](../shared/task-review.ts)区分执行结果和人工验收。可将适合复用的内容整理为项目记忆。执行器自报不等同于测试通过或用户确认。
+3. **利用结果**：[详情页](../src/run/RunView.tsx)呈现回复、工具、测试和验收；[交付规则](../shared/task-review.ts)区分执行结果和人工验收。[待处理导航](../src/tasks/AttentionNavigation.tsx)按筛选范围逐项查看，不会自动推进执行。可将适合复用的内容整理为项目记忆。执行器自报不等同于测试通过或用户确认。
 4. **衔接工作**：[任务记录](../src/tasks/TaskHistory.tsx)按续改链归并，[会话分支](../server/run/conversation-branches.ts)和[分支轨迹](../server/run/task-trail.ts)组织后续上下文。续改产生关联任务。跨任务调查另走受限历史投影，不依赖分支上下文，也不继承旧审批。
 
 ## 模块边界与入口
@@ -25,7 +25,7 @@ OctoDay 是本机项目知识库和 Agent 工作台，采用模块化单体。�
 ### 项目知识与执行配置
 
 - [项目、迭代与要素](../src/projects/ProjectsView.tsx)：登记目录、维护背景和资源、设置共享及历史权限。要素即 `Resource`；[资料选取](../shared/context.ts)和[厂商发送规则](../shared/task-context.ts)共同约束可用范围。
-- [项目记忆](../src/experiences/ExperiencesView.tsx)：整理来源、复用经验并反馈，由[经验服务](../server/project-experiences.ts)维护。记忆是经整理的材料，不能替代历史取证。
+- [项目记忆](../src/experiences/ExperiencesView.tsx)：整理来源、复用经验并反馈，由[经验服务](../server/project-experiences.ts)维护。[使用索引](../server/experience-usage.ts)在任务保存事务中按版本记录快照里的匹配与提交情况。记忆是经整理的材料，不能替代历史取证。
 - [流水线](../src/config/TemplatesView.tsx)、[提示模板](../src/preferences/PromptsView.tsx)、[指令与技能](features/instructions/README.md)：分别配置阶段、组织提示和复用指令。技能可用性还受执行器与目录范围影响。
 - [引擎与 API](../src/config/EnginesView.tsx)：本机会话通过[本机传输映射](../server/executors/local/transports/index.ts)接入不同协议；任务执行器只能选择本机 Agent 引擎。[厂商模型接口](../server/executors/api/model.ts)通过[厂商传输映射](../server/executors/api/transports/index.ts)为提示词优化、经验总结和计划报告等辅助生成提供文本，不作为任务执行器；历史厂商会话记录仍可查看。[引擎目录信任与第三方 MCP](features/engine-mcp/README.md)管理执行器连接的外部服务。
 

@@ -2,7 +2,15 @@
 
 Status: Implemented
 
-Sections 1–5 describe the current MVP; sections 6–7 record calibration baselines, verification results, and real-world usage observations.
+Sections 1–5 describe the current MVP. Sections 6–7 record calibration baselines, verification results, and real-world usage observations.
+
+## Current-turn activity
+
+While running, select the activity text in the execution bar to inspect the stage, attempt and up to four recent facts. The [event projection](../../../src/run/log/execution-activity.ts) groups consecutive events with the same kind and state. It retains timestamps and categories without commands, titles, arguments or response text. Relative time describes the last observed event, not a stall or a progress estimate.
+
+Only the live attempt and turn supply facts. Return to live execution when browsing history. A missing scoped log falls back to stage information, a disconnected stream shows a connection message, and completion yields to [delivery](../execution-results/README.md). Existing alerts take priority. No additional log subscription, stored data or changes to monitoring thresholds. Cross-tab activity streaming is deferred.
+
+See [log tests](../../../tests/run-text.test.ts) and [desktop and phone checks](../../../tests/browser/run-delivery.spec.ts). Real-world event coverage varies by executor and log scope.
 
 ## 1. Single Goal and MVP Boundaries
 
