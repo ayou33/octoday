@@ -98,7 +98,16 @@ test('credentials lost in place are re-paired on the same page, saves run once, 
   page.on('response', response => {
     if (response.url().endsWith('/api/preferences') && response.request().method() === 'PUT') statuses.push(response.status())
   })
-  await ctx.clearCookies()
+  // Expire the session on the first save itself. A background request must
+  // not open the pairing dialog before the user can click Save.
+  let expired = false
+  await page.route('**/api/preferences', async route => {
+    if (expired || route.request().method() !== 'PUT') return route.continue()
+    expired = true
+    await ctx.clearCookies()
+    const response = await route.fetch({ headers: { ...route.request().headers(), cookie: '' } })
+    await route.fulfill({ response })
+  })
   await page.getByRole('button', { name: '保存配置' }).click()
   const confirm = page.getByRole('button', { name: '确认并继续' })
   await confirm.waitFor()
