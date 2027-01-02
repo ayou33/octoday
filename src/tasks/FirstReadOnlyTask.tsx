@@ -7,6 +7,9 @@ import { engineGuides } from '../../shared/engines.ts'
 import { request } from '../api.ts'
 import { EngineCommand } from '../components/EngineCommand.tsx'
 import { Dialog, EditForm, ErrorLine, ExternalLink, Field, message } from '../components/ui.tsx'
+import { EngineLogo } from '../components/BrandLogo.tsx'
+import { Select } from '../components/Select.tsx'
+import type { SelectItem } from '../components/Select.tsx'
 import { ScopePath } from '../components/ScopePath.tsx'
 import { RichTextInput } from '../rich-text/RichTextInput.tsx'
 import type { RichTextValue } from '../rich-text/RichTextContent.tsx'
@@ -25,6 +28,15 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, inst
   const [selection, setSelection] = useState(() => preferredReadOnlyEngine(engines)?.id ?? '')
   const selected = options.find(option => option.engine.id === selection && !option.reason)?.engine
   const engineId = selected?.id ?? ''
+  const executorOptions: SelectItem[] = [
+    ...(!engineId ? [{ value: '', label: tr('tasks.chooseAReadOnlyExecutor'), disabled: true }] : []),
+    ...options.map(({ engine, reason, warning }) => ({
+      value: engine.id,
+      label: `${tr('tasks.local')} · ${engine.name}${reason ? '（' + reason + '）' : warning ? ' ' + tr('tasks.readOnlyAccessNotGuaranteed') : ''}`,
+      icon: <EngineLogo provider={engine.provider} size={15} />,
+      disabled: !!reason,
+    })),
+  ]
   const directoryForTask = directory ?? project.directory
   const instructionChoices = instructions?.map(item => isSkill(item)
     ? { ...item, pathReadable: previewSkillPathReadable(item, project, { engine: selected, directory: directoryForTask }) }
@@ -79,12 +91,7 @@ export function FirstReadOnlyTask({ project, iteration, directory, engines, inst
           <p className="mono path">{result?.directory ?? directory ?? project.directory}</p></div>
       </div>
       <Field label={tr('tasks.executor')}>
-        <select value={engineId} onChange={event => setSelection(event.target.value)}>
-          {!engineId && <option value="" disabled>{tr('tasks.chooseAReadOnlyExecutor')}</option>}
-          {options.map(({ engine, reason, warning }) => <option key={engine.id} value={engine.id} disabled={!!reason}>
-            {tr('tasks.local')} · {engine.name}{reason ? '（' + reason + '）' : warning && ' ' + tr('tasks.readOnlyAccessNotGuaranteed')}
-          </option>)}
-        </select>
+        <Select value={engineId} options={executorOptions} onValueChange={setSelection} />
       </Field>
       {warning && <p className="task-execution-warning" role="alert">{warning}</p>}
       <p className="caption">{selected ? (warning ? tr('tasks.taskContentAndCodeMayBe') : tr('tasks.readOnlyWarning')) : ''}

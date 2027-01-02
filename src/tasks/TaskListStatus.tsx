@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { request } from '../api.ts'
@@ -35,11 +36,10 @@ export function PlanStatusControl({ kind, id, name, status, endDate, refresh }: 
   }
   return <div>
     <span className="plan-status-control" aria-busy={busy}>
-      <TaskScheduleStatus status={status} endDate={endDate} /><ChevronDown size={14} aria-hidden="true" />
-      <select aria-label={tr('tasks.changePlanStatus', { name })} value={status} disabled={busy}
-        onChange={event => void change(event.target.value as PlanStatus)}>
-        {planStatuses.map(value => <option key={value} value={value}>{planStatusLabels[value]}</option>)}
-      </select>
+      <Select aria-label={tr('tasks.changePlanStatus', { name })} value={status} disabled={busy}
+        onValueChange={value => void change(value as PlanStatus)}
+        trigger={<><TaskScheduleStatus status={status} endDate={endDate} /><ChevronDown size={14} aria-hidden="true" /></>}
+        options={planStatuses.map(value => ({ value, label: planStatusLabels[value] }))} />
     </span>
     {error && <small role="alert">{error}</small>}
   </div>

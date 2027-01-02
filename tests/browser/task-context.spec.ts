@@ -6,7 +6,7 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Project, Resource, Run } from '../../shared/contracts.ts'
-import { browserHarness, waitForRun } from '../support.ts'
+import { browserHarness, waitForRun, chooseSelectOption } from '../support.ts'
 
 // Runs under zh-CN: localized selectors and expected Chinese product copy stay unchanged to cover Chinese UI behavior; Chinese fixture values remain persisted user content.
 test('Task context de-emphasizes resource entries, compacts read records, and distinguishes record fold levels', { timeout: 45_000 }, async t => {
@@ -119,12 +119,12 @@ test('Task context de-emphasizes resource entries, compacts read records, and di
   assert.ok((await submitted.locator('.prompt-context-table').allInnerTexts()).every(text => !text.includes('打开资料')))
   // Check the Chinese evidence filters without requesting resource content.
   const evidenceFilter = submitted.getByLabel('筛选上下文')
-  await evidenceFilter.selectOption('reference')
+  await chooseSelectOption(evidenceFilter, 'reference')
   assert.equal(await submitted.locator('.prompt-context-table tbody tr').count(), 1)
   assert.match(await submitted.locator('.prompt-context-table').innerText(), /外部参考/)
-  await evidenceFilter.selectOption('issues')
+  await chooseSelectOption(evidenceFilter, 'issues')
   assert.match((await submitted.locator('.prompt-context-table').allInnerTexts()).join(' '), /设计稿/)
-  await evidenceFilter.selectOption('all')
+  await chooseSelectOption(evidenceFilter, 'all')
   const sentPrompt = page.locator('.run-context details.event-item--record').filter({ hasText: '本次发送给 Agent 的提示词' })
   assert.equal(await sentPrompt.count(), 1)
   const sentPromptSummary = sentPrompt.locator(':scope > summary')

@@ -18,7 +18,10 @@ import { RichTextInput } from '../rich-text/RichTextInput.tsx'
 import { draftPrefix, restoreText } from './task-draft.ts'
 import { useTaskDraft } from './useTaskDraft.tsx'
 import { taskGoalPayload, taskGoalValue } from './task-goal.ts'
-import { Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, ExternalLink, Field, hasExecutor } from '../components/ui.tsx'
+import { Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExternalLink, Field, executorSelectOptions, hasExecutor } from '../components/ui.tsx'
+import { EngineLogo, SnapshotExecutorLogo } from '../components/BrandLogo.tsx'
+import { Select } from '../components/Select.tsx'
+import type { SelectItem } from '../components/Select.tsx'
 
 function canResumeSource(catalog: Catalog, source: ReturnType<typeof continuationSession>) {
   if (!source || isApiExecutor(source.engine)) return false
@@ -62,9 +65,14 @@ export function ContinueTaskDialog({ collaborationSource, dataDirectory, parent,
   const inspectReason = !selectedExecutor ? tr('tasks.chooseAnExecutor') : selectedChoice?.reason
   const warning = mustReadOnly ? readOnlyWarning(selectedExecutor) : undefined
   const sourceAvailable = !!sourceEngine && hasExecutor(catalog, sourceEngine.id)
-  const executorDetail = sourceEngine
-    ? sourceAvailable ? tr('tasks.originalExecutor', { name: sourceEngine.name }) : tr('tasks.originalExecutorUnavailable', { name: sourceEngine.name })
-    : undefined
+  const executorDetail = sourceEngine ? (() => {
+    const key = sourceAvailable ? 'tasks.originalExecutor' : 'tasks.originalExecutorUnavailable'
+    // Split around the interpolated name so the mark sits immediately before the executor name in every language.
+    const [before, after = ''] = tr(key, { name: '\u0000' }).split('\u0000')
+    return <span className="executor-detail">
+      {before}<SnapshotExecutorLogo executor={sourceEngine} size={14} />{sourceEngine.name}{after}
+    </span>
+  })() : undefined
   const executorChanged = !!sourceEngine && !!selectedExecutor && selectedExecutor.id !== sourceEngine.id
   const empty = !goal.text.trim() && !goal.images.length
   const instructionChoices = effectiveInstructionChoices(catalog.instructions, catalog.skills, parent.project,
@@ -94,6 +102,20 @@ export function ContinueTaskDialog({ collaborationSource, dataDirectory, parent,
     ? tr('tasks.ctrlEnterToContinueCtrlShift')
     : tr('tasks.ctrlShiftEnterToStartWith')
   const localReadOnly = choices
+  const executorOptions: SelectItem[] = [
+    ...(!executorId ? [{ value: '', label: tr('tasks.chooseAnExecutor'), disabled: true }] : []),
+    ...(mustReadOnly
+      ? localReadOnly.length > 0 ? [{
+          label: tr('common.localAgents'),
+          options: localReadOnly.map(({ engine, reason, warning }) => ({
+            value: engine.id,
+            label: engine.name + (reason ? ' · ' + reason : warning ? ' ' + tr('tasks.readOnlyAccessNotGuaranteed') : ''),
+            icon: <EngineLogo provider={engine.provider} size={15} />,
+            disabled: !!reason,
+          })),
+        }] : []
+      : executorSelectOptions(catalog)),
+  ]
 
   return <Dialog title={dialogTitle} note={shortcutHint} closeLabel={handoffStep ? tr('common.back') : undefined}
     onClose={handoffStep ? () => setStep('continue') : close}>
@@ -138,14 +160,7 @@ export function ContinueTaskDialog({ collaborationSource, dataDirectory, parent,
           <RichTextContent value={goal} />
         </div>
         <Field label={tr('tasks.executor')} detail={executorDetail}>
-          <select autoFocus value={executorId} onChange={event => setExecutorId(event.target.value)}>
-            {!executorId && <option value="" disabled>{tr('tasks.chooseAnExecutor')}</option>}
-            {mustReadOnly ? <>
-              {localReadOnly.length > 0 && <optgroup label={tr('common.localAgents')}>{localReadOnly.map(({ engine, reason, warning }) =>
-                <option key={engine.id} value={engine.id} disabled={!!reason}>{engine.name}{
-                  reason ? ' · ' + reason : warning && ' ' + tr('tasks.readOnlyAccessNotGuaranteed')}</option>)}</optgroup>}
-            </> : <ExecutorOptions catalog={catalog} />}
-          </select>
+          <Select autoFocus value={executorId} options={executorOptions} onValueChange={setExecutorId} />
         </Field>
         {executorChanged && <p className="caption">{tr('tasks.handoffExecutorChanged')}</p>}
         {!readOnly && sourceEngine && <Check checked={inspect} onChange={setInspect} disabled={!!inspectReason}

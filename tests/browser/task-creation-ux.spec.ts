@@ -6,7 +6,7 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Account, Project, Resource, Run } from '../../shared/contracts.ts'
-import { browserHarness, waitForRun } from '../support.ts'
+import { browserHarness, waitForRun, chooseSelectOption } from '../support.ts'
 
 function assertStable(before: { x: number; y: number; width: number; height: number } | null, after: { x: number; y: number; width: number; height: number } | null) {
   assert.ok(before && after)
@@ -191,9 +191,9 @@ test('K22 preview loading, refresh failure, recovery, and clearing do not overwr
 
   // Filter the already loaded Chinese preview without another read.
   const handling = preview.getByLabel('预计处理方式')
-  await handling.selectOption({ index: 1 })
+  await chooseSelectOption(handling, { index: 1 })
   assert.equal(previewCalls, 1)
-  await handling.selectOption('')
+  await chooseSelectOption(handling, '')
   const failedResponse = page.waitForResponse(response => response.url().includes('/api/runs/context-preview') && response.status() === 503)
   await preview.getByRole('button', { name: '重新预览', exact: true }).click()
   await failedResponse

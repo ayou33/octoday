@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { Conversation, Engine, Project, Run } from '../../shared/contracts.ts'
 import { deliveryDates } from '../../shared/plans.ts'
-import { browserHarness, stage, waitForRun } from '../support.ts'
+import { browserHarness, stage, waitForRun, chooseSelectOption, selectedOptionValue } from '../support.ts'
 
 // Runs under zh-CN: localized selectors, expected Chinese product copy, and Chinese fixture/prompt values stay unchanged to cover Chinese UI behavior.
 test('Task text replies preserve drafts and support retry while guidance can be sent during execution', { timeout: 30_000 }, async t => {
@@ -64,11 +64,11 @@ test('Task text replies preserve drafts and support retry while guidance can be 
   assert.equal(await reply.inputValue(), draft)
 
   const requests = page.getByLabel('待处理请求')
-  await requests.selectOption(secretId)
+  await chooseSelectOption(requests, secretId)
   const secret = page.getByRole('form', { name: '确认测试口令' }).getByLabel('请输入测试口令')
   assert.equal(await secret.getAttribute('type'), 'password')
   await secret.fill('fixture-reply')
-  await requests.selectOption(detailsId)
+  await chooseSelectOption(requests, detailsId)
   assert.equal(await reply.inputValue(), draft)
   assert.equal(await question.evaluate(form => getComputedStyle(form.closest('.run-interactions')!).position), 'static')
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
@@ -324,8 +324,8 @@ test('Failed review corrections keep edits, show the candidate destination after
   await page.goto(`${app.baseUrl}/#/runs/${run.id}?review=1`)
   await page.getByRole('button', { name: '记录验收', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '记录验收结果', exact: true })
-  await dialog.getByLabel('验收结论').selectOption('failed')
-  await dialog.getByLabel('未通过原因（可选）').selectOption('missing')
+  await chooseSelectOption(dialog.getByLabel('验收结论'), 'failed')
+  await chooseSelectOption(dialog.getByLabel('未通过原因（可选）'), 'missing')
   const correction = dialog.getByLabel('纠正经验（可选）')
   await correction.fill('补齐退款边界用例')
   await dialog.getByRole('button', { name: '保存验收', exact: true }).click()
@@ -341,7 +341,7 @@ test('Failed review corrections keep edits, show the candidate destination after
   assert.match(href ?? '', /#\/experiences\//)
   assert.equal(reviewLinkRequests, 1)
   await page.getByRole('button', { name: '记录验收', exact: true }).click()
-  await dialog.getByLabel('验收结论').selectOption('passed')
+  await chooseSelectOption(dialog.getByLabel('验收结论'), 'passed')
   await dialog.getByRole('button', { name: '保存验收', exact: true }).click()
   await dialog.waitFor({ state: 'hidden' })
   assert.equal((await app.api<Run>(`/runs/${run.id}`)).reviewItems?.[0].review?.status, 'passed')
@@ -349,7 +349,7 @@ test('Failed review corrections keep edits, show the candidate destination after
   assert.equal(reviewLinkRequests, 1)
   await page.locator('.review-correction-link').getByRole('link', { name: '查看已保存条目' }).click()
   await page.locator('.experience-card.is-focused .experience-card-text').getByText('补齐退款边界用例', { exact: true }).waitFor()
-  assert.equal(await page.getByLabel('筛选记忆类型').inputValue(), '')
+  assert.equal(await selectedOptionValue(page.getByLabel('筛选记忆类型')), '')
   assert.equal(await page.locator('.experience-card.is-focused .experience-kind').innerText(), '执行经验')
 })
 
@@ -372,8 +372,8 @@ test('Review correction receipts survive related-query failures and querying rec
   await page.goto(`${app.baseUrl}/#/runs/${run.id}?review=1`)
   await page.getByRole('button', { name: '记录验收', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '记录验收结果', exact: true })
-  await dialog.getByLabel('验收结论').selectOption('failed')
-  await dialog.getByLabel('未通过原因（可选）').selectOption('missing')
+  await chooseSelectOption(dialog.getByLabel('验收结论'), 'failed')
+  await chooseSelectOption(dialog.getByLabel('未通过原因（可选）'), 'missing')
   await dialog.getByLabel('纠正经验（可选）').fill('回执保留验证')
   await dialog.getByRole('button', { name: '保存验收', exact: true }).click()
   await dialog.waitFor({ state: 'hidden' })
@@ -412,8 +412,8 @@ test('Stale related queries do not overwrite newer local receipts, and multiple 
     const item = page.locator(`[data-review-item="${itemId}"]`)
     await item.getByRole('button', { name: '记录验收', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: '记录验收结果', exact: true })
-    await dialog.getByLabel('验收结论').selectOption('failed')
-    await dialog.getByLabel('未通过原因（可选）').selectOption('missing')
+    await chooseSelectOption(dialog.getByLabel('验收结论'), 'failed')
+    await chooseSelectOption(dialog.getByLabel('未通过原因（可选）'), 'missing')
     await dialog.getByLabel('纠正经验（可选）').fill(correction)
     const responsePromise = page.waitForResponse(response => response.url().endsWith(`/review/${itemId}`) && response.request().method() === 'POST')
     await dialog.getByRole('button', { name: '保存验收', exact: true }).click()

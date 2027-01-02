@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { Project, Run } from '../../shared/contracts.ts'
-import { browserHarness, waitForRun } from '../support.ts'
+import { browserHarness, waitForRun, chooseSelectOption, selectedOptionValue } from '../support.ts'
 
 test('delivery filters and independent references stay in project scope across widths', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
@@ -19,13 +19,13 @@ test('delivery filters and independent references stay in project scope across w
   page.setDefaultTimeout(8000)
   await page.goto(app.baseUrl + '/#/runs')
   const filter = page.getByLabel('筛选交付情况')
-  await filter.selectOption('passed')
+  await chooseSelectOption(filter, 'passed')
   await page.locator('.history-task-row').waitFor({ state: 'detached' })
-  await filter.selectOption('pending')
+  await chooseSelectOption(filter, 'pending')
   await page.locator('.history-task-row').first().waitFor()
   await page.reload()
   await filter.waitFor()
-  assert.equal(await filter.inputValue(), 'pending')
+  assert.equal(await selectedOptionValue(filter), 'pending')
   await page.goto(app.baseUrl + '/#/projects/' + project.id)
   await page.getByRole('button', { name: '新建任务', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '新建任务', exact: true })
@@ -34,18 +34,18 @@ test('delivery filters and independent references stay in project scope across w
   const search = page.waitForRequest(req => req.url().includes('/runs/page?') && req.url().includes(project.id))
   await picker.locator('summary').click()
   assert.equal(new URL((await search).url()).searchParams.get('projectId'), project.id)
-  await picker.getByLabel('筛选交付情况').selectOption('passed')
-  await picker.getByText('没有匹配的历史任务。', { exact: true }).waitFor({ state: 'attached' })
-  await picker.getByLabel('筛选交付情况').selectOption('pending')
+  await chooseSelectOption(picker.getByLabel('筛选交付情况'), 'passed')
+  await picker.getByRole('combobox', { name: '选择来源任务' }).locator('.ui-select-value').filter({ hasText: '没有匹配的历史任务。' }).waitFor()
+  await chooseSelectOption(picker.getByLabel('筛选交付情况'), 'pending')
   const choice = picker.getByLabel('选择来源任务')
-  await choice.selectOption(source.id)
+  await chooseSelectOption(choice, source.id)
   await picker.getByLabel('最终回复').check()
   await picker.getByRole('button', { name: '添加引用' }).click()
   assert.equal(await picker.locator('a').getAttribute('href'), '#/runs/' + source.id)
   await picker.getByRole('button', { name: '移除引用' }).click()
   assert.equal(await picker.locator('a').count(), 0)
   await page.setViewportSize({ width: 390, height: 844 })
-  await choice.selectOption(source.id)
+  await chooseSelectOption(choice, source.id)
   await picker.getByRole('button', { name: '添加引用' }).click()
   assert.ok(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1))
   await dialog.locator('.task-context-summary > summary').click()
@@ -86,7 +86,7 @@ test('history settings restrict reference categories and closed pickers do not f
   await picker.getByText('Only summary records are available for this project.', { exact: false }).waitFor()
   assert.equal(await picker.getByRole('checkbox', { name: 'Final reply' }).count(), 0)
   assert.equal(await picker.getByRole('checkbox', { name: 'Original task goal' }).count(), 0)
-  await picker.locator('select').last().locator('option').filter({ hasText: 'No matching' }).waitFor({ state: 'attached' })
+  await picker.locator('.ui-select-menu [role="option"]').filter({ hasText: 'No matching' }).waitFor({ state: 'attached' })
   assert.equal(queries, before + 1)
   await app.api('/config/projects/' + project.id, 'PUT', { ...project, historyAccess: 'off' })
   await page.reload()

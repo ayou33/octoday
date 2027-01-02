@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Catalog, Iteration, Project, Resource, Template } from '../../shared/contracts.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption } from '../support.ts'
 
 // Runs under zh-CN: localized selectors, expected Chinese product copy, and Chinese fixture/response values stay unchanged to cover Chinese UI behavior.
 test('New task dialog separates configuration and diagnostics accordions and counts filled content', { timeout: 30_000 }, async t => {
@@ -151,21 +151,21 @@ test('Regular tasks show the inherited summary by default, expanding reuses the 
   assert.equal(requests.filter(url => url.includes('/api/runs/context-preview')).length, 1)
 
   const scopeSelect = dialog.getByLabel('任务归属', { exact: true })
-  await scopeSelect.selectOption('')
+  await chooseSelectOption(scopeSelect, '')
   await dialog.locator('.task-context-summary > summary').waitFor()
   const projectOnly = await summaryText()
   assert.match(projectOnly, /项目要素 1 项/)
   assert.doesNotMatch(projectOnly, /十二月退款迭代名称也很长|迭代要素|2 项需核对/)
-  await scopeSelect.selectOption(iteration.id)
+  await chooseSelectOption(scopeSelect, iteration.id)
   assert.match(await summaryText(), /迭代要素 1 项/)
   assert.match(await summaryText(), /2 项需核对/)
 
   await dialog.getByText('执行设置（可选）', { exact: true }).click()
-  await dialog.getByLabel('流水线模板', { exact: true }).selectOption(template.id)
+  await chooseSelectOption(dialog.getByLabel('流水线模板', { exact: true }), template.id)
   if (!(await summary.evaluate(node => (node as HTMLDetailsElement).open))) await summary.locator(':scope > summary').click()
   await body.getByText('退款规范', { exact: true }).first().waitFor()
   assert.match(await body.innerText(), /已选用/)
-  await dialog.getByLabel('流水线模板', { exact: true }).selectOption('')
+  await chooseSelectOption(dialog.getByLabel('流水线模板', { exact: true }), '')
   assert.doesNotMatch(await body.innerText(), /已选用/)
   assert.equal(await body.locator('.scope-table').count(), 1)
 
@@ -331,7 +331,7 @@ test('Out-of-order resource difference responses keep the latest scope result wi
   const summary = dialog.locator('.task-context-summary')
   await summary.waitFor()
   await dialog.getByText('执行设置（可选）', { exact: true }).click()
-  await dialog.getByLabel('流水线模板', { exact: true }).selectOption(template.id)
+  await chooseSelectOption(dialog.getByLabel('流水线模板', { exact: true }), template.id)
   await summary.locator(':scope > summary').filter({ hasText: /保存后资料有变化 2 项/ }).waitFor({ timeout: 9_000 })
   releaseFirst?.()
   await firstFinished

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { Project } from '../../shared/contracts.ts'
 import { test } from 'node:test'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption, selectedOptionValue } from '../support.ts'
 
 // Language-switching coverage below keeps both Chinese and English UI strings verbatim.
 test('language takes effect after saving, persists across reload, and follows a Chinese browser after restoring default preferences', async t => {
@@ -9,13 +9,13 @@ test('language takes effect after saving, persists across reload, and follows a 
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 800 } })
   page.setDefaultTimeout(8000)
   await page.goto(app.baseUrl + '/#/preferences')
-  await page.getByRole('combobox', { name: '界面语言' }).selectOption('en')
+  await chooseSelectOption(page.getByRole('combobox', { name: '界面语言' }), 'en')
   assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN')
   await page.getByRole('button', { name: '保存配置' }).click()
   await page.getByRole('heading', { name: 'Preferences' }).waitFor()
   await page.reload()
   const language = page.getByRole('combobox', { name: 'Interface language' })
-  assert.equal(await language.inputValue(), 'en')
+  assert.equal(await selectedOptionValue(language), 'en')
   assert.equal(await page.locator('html').getAttribute('lang'), 'en')
   await app.api('/workspace-guidance', 'PUT', { expected: '', custom: '保留这段 Agent 指引' })
   await page.goto(app.baseUrl + '/#/commands')
@@ -61,7 +61,7 @@ test('an English browser defaults to English, manual selection takes precedence,
   page.setDefaultTimeout(10000)
   await page.goto(app.baseUrl + '/#/preferences')
   const language = page.getByRole('combobox', { name: 'Interface language' })
-  assert.equal(await language.inputValue(), 'auto')
+  assert.equal(await selectedOptionValue(language), 'auto')
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'languages', { configurable: true, value: ['zh-TW'] })
     window.dispatchEvent(new Event('languagechange'))
@@ -79,14 +79,14 @@ test('an English browser defaults to English, manual selection takes precedence,
   await page.getByRole('button', { name: 'Save settings' }).click()
   await page.getByText('Select a local data directory.', { exact: true }).waitFor()
   await page.unroute('**/api/preferences')
-  await language.selectOption('zh-CN')
+  await chooseSelectOption(language, 'zh-CN')
   await page.getByRole('button', { name: 'Save settings' }).click()
   await page.getByRole('heading', { name: '偏好设置' }).waitFor()
   await page.reload()
   const chinese = page.getByRole('combobox', { name: '界面语言' })
-  assert.equal(await chinese.inputValue(), 'zh-CN')
-  await chinese.selectOption('auto')
+  assert.equal(await selectedOptionValue(chinese), 'zh-CN')
+  await chooseSelectOption(chinese, 'auto')
   await page.getByRole('button', { name: '保存配置' }).click()
-  assert.equal(await language.inputValue(), 'auto')
+  assert.equal(await selectedOptionValue(language), 'auto')
   assert.equal(await page.locator('html').getAttribute('lang'), 'en')
 })

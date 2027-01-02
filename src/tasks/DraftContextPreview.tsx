@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { tr, currentLocale } from '../i18n/index.ts'
 import { promptContextLabels } from '../i18n/labels.ts'
 import { useRef, useState } from 'react'
@@ -47,9 +48,9 @@ export function DraftContextPreview({ input, template, hasImages, quiet }: { inp
     <DisclosureSummary>{tr('tasks.contextPreview')}</DisclosureSummary>
     <div className="optional-body" aria-busy={busy || undefined}>
       <div className="action-row task-preview-actions">
-        {template && <select aria-label={tr('tasks.previewStage')} value={stage} onChange={event => setSelection(Number(event.target.value))}>
+        {template && <Select aria-label={tr('tasks.previewStage')} value={stage} onChange={event => setSelection(Number(event.target.value))}>
           {stages.map(item => <option key={item.index} value={item.index}>{item.index + 1} · {item.name}</option>)}
-        </select>}
+        </Select>}
         <button className="button compact" type="button" disabled={busy || (!input.goal && !hasImages)} aria-busy={busy || undefined} onClick={() => void preview()}>
           {busy ? tr('tasks.previewing') : result ? tr('tasks.refreshPreview') : tr('tasks.previewCurrentStage')}
         </button>
@@ -59,13 +60,13 @@ export function DraftContextPreview({ input, template, hasImages, quiet }: { inp
       {result && <>
         <strong>{result.api ? tr('common.providerApis') : tr('tasks.localAgent')} · {result.executor} · {result.text.length.toLocaleString(currentLocale().locale)} {tr('tasks.charactersApprox')} {Math.ceil(result.text.length / 3).toLocaleString(currentLocale().locale)} tokens</strong>
         {result.focusHint && <p className="caption">{tr('tasks.taskInterpretation')} {result.focusHint}</p>}
-        {!!grouped.size && <select className="context-fact-filter" aria-label={tr('run.contextExpected')} value={handling}
+        {!!grouped.size && <Select className="context-fact-filter" aria-label={tr('run.contextExpected')} value={handling}
           onChange={event => setHandling(event.target.value)}>
           <option value="">{tr('run.contextAll')} ({result.items.length})</option>
           {[...grouped].map(([status, count]) => <option key={status} value={status}>
             {promptContextLabels[status]} ({count})
           </option>)}
-        </select>}
+        </Select>}
         {!!missing && <p className="error-line">{missing} {tr('tasks.resourcesCouldNotBeReadCheck')}</p>}
         {result.items.map((item, i) => (!handling || handling === item.status) && <details key={item.id + i} className="event-item">
           <summary>{[item.source, item.label, promptContextLabels[item.status]].filter(Boolean).join(' · ')}<FoldChevron /></summary>

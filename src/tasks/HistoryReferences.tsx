@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { useEffect, useState } from 'react'
 import type { Project, RunPage } from '../../shared/contracts.ts'
 import { terminalStatuses } from '../../shared/contracts.ts'
@@ -79,12 +80,12 @@ export function HistoryReferences({ project, value, onChange, exclude }: {
           setArchived(event.target.checked); setCursors([]); setSelected('')
         }} /> {tr('common.archived')}</label>
       </div>
-      <select aria-label={tr('tasks.historySource')} value={source?.id ?? ''} disabled={!choices.length}
+      <Select aria-label={tr('tasks.historySource')} value={source?.id ?? ''} disabled={!choices.length}
         onChange={event => setSelected(event.target.value)}>
         <option value="">{!open || current?.error ? tr('tasks.historySource') : !current ? tr('tasks.historyLoading')
           : choices.length ? tr('tasks.historySource') : tr('tasks.historyEmpty')}</option>
         {choices.map(run => <option key={run.id} value={run.id}>{run.title} · {executionStatusLabels[run.status]} · {dateTime(run.updatedAt)} · {run.id.slice(0, 8)}</option>)}
-      </select>
+      </Select>
       <div className="action-row">
         <button type="button" className="button compact" disabled={!cursor} onClick={() => { setCursors(cursors.slice(0, -1)); setSelected('') }}>{tr('tasks.historyPrev')}</button>
         <button type="button" className="button compact" disabled={!current?.page?.next} onClick={() => {

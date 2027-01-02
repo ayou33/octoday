@@ -32,7 +32,10 @@ import { LaunchCheck, LaunchSettingsLinks } from './LaunchCheck.tsx'
 import { RichTextInput } from '../rich-text/RichTextInput.tsx'
 import { effectiveInstructionChoices } from '../rich-text/skill-readability.ts'
 import { taskGoalPayload, taskGoalPreview, taskGoalValue } from './task-goal.ts'
-import { ApprovalOptions, Check, Dialog, DisclosureSummary, EditForm, ErrorLine, ExecutorOptions, Field, FoldChevron, hasExecutor, message, TaskTypeOptions } from '../components/ui.tsx'
+import { ApprovalOptions, Check, Dialog, DisclosureSummary, EditForm, ErrorLine, Field, FoldChevron, executorSelectOptions, hasExecutor, message, TaskTypeOptions } from '../components/ui.tsx'
+import { EngineLogo } from '../components/BrandLogo.tsx'
+import { Select } from '../components/Select.tsx'
+import type { SelectItem } from '../components/Select.tsx'
 import { ScopePath } from '../components/ScopePath.tsx'
 import { planDateError } from '../i18n/plan-validation.ts'
 import { localPlanDate, taskPlanDates } from '../../shared/plans.ts'
@@ -85,10 +88,21 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
   const execution = readOnly ? {
     readOnly: true, engineId: readEngine?.id ?? '', templateId: undefined, acceptance: undefined,
     approvalMode: 'auto-deny' as const, extraResourceIds: undefined, strongIsolation: form.strongIsolation,
-  } : { readOnly: false, engineId: form.engineId, templateId: form.templateId, acceptance: form.acceptance,
+  } : { readOnly: false, engineId: form.engineId ?? '', templateId: form.templateId, acceptance: form.acceptance,
     approvalMode: form.approvalMode, extraResourceIds: form.extraResourceIds, strongIsolation: form.strongIsolation }
   const displayedEngine = readOnly ? readEngine : choices.find(({ engine }) => engine.id === execution.engineId)?.engine
   const executorLabel = displayedEngine?.name ?? (readOnly ? tr('tasks.chooseAnExecutor') : tr('tasks.chooseAutomatically'))
+  const executorOptions: SelectItem[] = readOnly
+    ? [
+        { value: '', label: tr('tasks.chooseAReadOnlyExecutor'), disabled: true },
+        ...choices.map(({ engine, reason, warning }) => ({
+          value: engine.id,
+          label: engine.name + (reason ? ' · ' + reason : warning ? ' ' + tr('tasks.readOnlyAccessNotGuaranteed') : ''),
+          icon: <EngineLogo provider={engine.provider} size={15} />,
+          disabled: !!reason,
+        })),
+      ]
+    : [{ value: '', label: tr('tasks.chooseAutomatically') }, ...executorSelectOptions(catalog)]
   const template = catalog.templates.find(item => item.id === execution.templateId)
   const defaultId = execution.engineId || (readOnly ? '' : preferredEngine)
   const stages = template ? template.stages.filter(stage => stage.kind === 'agent' || stage.analyzeTest)
@@ -248,11 +262,11 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
             <div><strong><ScopePath items={[project.name, iteration?.name]} /></strong><p className="mono path">{workspaceDirectory ?? project.directory}</p></div>
           </div>
           <div className={chooseProjectScope && defaultIteration ? 'form-columns' : undefined}>
-            {chooseProjectScope && defaultIteration && <Field label={tr('tasks.projectAndIteration')}><select value={form.iterationId ?? ''}
+            {chooseProjectScope && defaultIteration && <Field label={tr('tasks.projectAndIteration')}><Select value={form.iterationId ?? ''}
               onChange={event => setForm({ ...form, iterationId: event.target.value || null })}>
               <option value={defaultIteration.id}>{tr('tasks.iteration')}{defaultIteration.name}</option>
               <option value="">{tr('projects.project')}</option>
-            </select></Field>}
+            </Select></Field>}
             <Field label={tr('tasks.taskNameOptional')}><input maxLength={150} value={form.title ?? ''} placeholder={tr('tasks.defaultsToTheTaskGoal')}
               onChange={event => setForm({ ...form, title: event.target.value })} /></Field>
           </div>
@@ -311,11 +325,11 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
           </details>
         </div>
         <div className="composer-options">
-          <Field label={tr('tasks.taskTypeOptional')} detail={taskTypeDefinition(type)?.hint ?? ''}><select value={type} onChange={event => setType(event.target.value)}>
+          <Field label={tr('tasks.taskTypeOptional')} detail={taskTypeDefinition(type)?.hint ?? ''}><Select value={type} onChange={event => setType(event.target.value)}>
             <option value="">{tr('preferences.letTheAgentDecideBasedOn')}</option>
             <TaskTypeOptions />
             <option value="custom">{tr('projects.customType')}</option>
-          </select></Field>
+          </Select></Field>
           {type === 'custom' && <Field label={tr('tasks.customTaskType')}><input required maxLength={100} value={customType} onChange={event => setCustomType(event.target.value)} /></Field>}
           <details className="optional-fields task-checklist"><DisclosureSummary>{tr('tasks.acceptanceChecklist')}{reviewCount ? tr('tasks.checkCount', { total: reviewCount }) : tr('tasks.optional')}</DisclosureSummary>
             <div className="optional-body">
@@ -324,13 +338,13 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
                 <input aria-label={tr('tasks.check', { number: index + 1 })} maxLength={maxReviewRequirement} value={item.text} placeholder={tr('tasks.forExampleButtonsStayOnOne')}
                   readOnly={!!run?.continuation?.reviewItemId}
                   onChange={event => setReviewItems(items => items.map(entry => entry.id === item.id ? { ...entry, text: event.target.value } : entry))} />
-                {(!!resources.length || item.resourceId) && <select aria-label={tr('tasks.reference', { number: index + 1 })} value={item.resourceId ?? ''}
+                {(!!resources.length || item.resourceId) && <Select aria-label={tr('tasks.reference', { number: index + 1 })} value={item.resourceId ?? ''}
                   disabled={!!run?.continuation?.reviewItemId} onChange={event => setReviewItems(items => items.map(entry =>
                     entry.id === item.id ? { ...entry, resourceId: event.target.value || undefined } : entry))}>
                   <option value="">{tr('tasks.linkReferenceOptional')}</option>
                   {item.resourceId && !resources.some(row => row.id === item.resourceId) && <option value={item.resourceId}>{tr('tasks.referenceOutOfScope')}</option>}
                   {basisOptions.map(row => <option key={row.id} value={row.id}>{row.iterationId ? tr('projects.iteration') : tr('projects.project')} · {row.name}{row.critical ? tr('tasks.key') : ''}</option>)}
-                </select>}
+                </Select>}
                 {!run?.continuation?.reviewItemId && <button type="button" className="icon-button" aria-label={tr('tasks.removeCheck', { number: index + 1 })}
                   onClick={() => setReviewItems(items => items.filter(entry => entry.id !== item.id))}><X size={15} /></button>}
               </div>)}
@@ -361,26 +375,22 @@ export function TaskDialog({ collaborationSource, project, iteration: defaultIte
             {form.strongIsolation && !providesStrongIsolation(selected) && <p className="task-execution-warning" role="alert">{tr('tasks.strongIsolationUnavailable')}</p>}
             <p className="caption">{tr('tasks.sameOsProcessRisk')}</p>
           </div>
-          <details className="optional-fields execution-settings"><DisclosureSummary><span className="composer-engine-label">{tr('tasks.executionSettingsOptional')}</span><span className={displayedEngine ? 'composer-engine is-explicit' : 'composer-engine'} title={executorLabel}>{executorLabel}</span>
+          <details className="optional-fields execution-settings"><DisclosureSummary><span className="composer-engine-label">{tr('tasks.executionSettingsOptional')}</span><span className={displayedEngine ? 'composer-engine is-explicit' : 'composer-engine'} title={executorLabel}>
+            {displayedEngine ? <><EngineLogo provider={displayedEngine.provider} size={14} /><span className="u-visually-hidden">{executorLabel}</span></> : executorLabel}
+          </span>
           </DisclosureSummary><div className="optional-body">
-            <Field label={tr('tasks.executor')}><select value={execution.engineId} onChange={event => setForm({ ...form, engineId: event.target.value })}>
-              {readOnly ? <>
-                <option value="" disabled>{tr('tasks.chooseAReadOnlyExecutor')}</option>
-                {choices.map(({ engine, reason, warning }) => <option key={engine.id} value={engine.id} disabled={!!reason}>
-                  {engine.name}{reason ? ' · ' + reason : warning && ' ' + tr('tasks.readOnlyAccessNotGuaranteed')}
-                </option>)}
-              </> : <><option value="">{tr('tasks.chooseAutomatically')}</option><ExecutorOptions catalog={catalog} /></>}
-            </select></Field>
-            <Field label={tr('tasks.approvalMode')}><select disabled={readOnly} value={execution.approvalMode ?? ''} onChange={event => setForm({ ...form, approvalMode: (event.target.value || undefined) as ApprovalMode | undefined })}>
+            <Field label={tr('tasks.executor')}><Select value={execution.engineId} options={executorOptions}
+              onValueChange={value => setForm({ ...form, engineId: value })} /></Field>
+            <Field label={tr('tasks.approvalMode')}><Select disabled={readOnly} value={execution.approvalMode ?? ''} onChange={event => setForm({ ...form, approvalMode: (event.target.value || undefined) as ApprovalMode | undefined })}>
               <ApprovalOptions inherit />
-            </select></Field>
-            <Field label={tr('common.pipelines')}><select disabled={readOnly} value={execution.templateId ?? ''} onChange={event => setForm({ ...form, templateId: event.target.value || undefined })}>
+            </Select></Field>
+            <Field label={tr('common.pipelines')}><Select disabled={readOnly} value={execution.templateId ?? ''} onChange={event => setForm({ ...form, templateId: event.target.value || undefined })}>
               <option value="">{tr('tasks.runDirectlyWithTheAgent')}</option>{catalog.templates.map(template => <option key={template.id} value={template.id}>{pipelineLabel(template.id, template.name)}</option>)}
-            </select></Field>
-            {!template && <Field label={tr('tasks.verification')} detail={readOnly ? undefined : tr('tasks.reviewChangesOrRunTheProject')}><select disabled={readOnly} value={execution.acceptance ?? ''}
+            </Select></Field>
+            {!template && <Field label={tr('tasks.verification')} detail={readOnly ? undefined : tr('tasks.reviewChangesOrRunTheProject')}><Select disabled={readOnly} value={execution.acceptance ?? ''}
               onChange={event => setForm({ ...form, acceptance: (event.target.value || undefined) as Dispatch['acceptance'] })}>
               <option value="">{tr('tasks.manualReview')}</option><option value="changes">{tr('tasks.checkFileChanges')}</option><option value="test">{tr('tasks.runProjectTests')}</option>
-            </select></Field>}
+            </Select></Field>}
           </div></details>
           {!run && <div className="composer-diagnostics">
             <LaunchCheck path="/runs/launch-check" quiet notes={notes} input={{ ...launchInput, goal: goal.text.trim().slice(0, 4000) || undefined }}

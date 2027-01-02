@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Iteration, Project, Run } from '../../shared/contracts.ts'
 import { localPlanDate } from '../../shared/plans.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption } from '../support.ts'
 
 // Runs under zh-CN: localized selectors, expected Chinese product labels, and persisted Chinese fixture values stay unchanged to cover Chinese UI behavior.
 test('Task history groups show project icons and open the project or iteration', { timeout: 30_000 }, async t => {
@@ -114,9 +114,9 @@ test('Task type and schedule status use tiered text colors that stay consistent 
   assert.ok(statuses.overdue.weight > statuses['in-progress'].weight)
   assert.ok(statuses['in-progress'].weight > statuses.planned.weight)
   assert.ok(statuses.planned.weight > statuses.done.weight)
-  assert.equal(await row('进行中任务').locator('select').count(), 0)
+  assert.equal(await row('进行中任务').locator('.ui-select-trigger').count(), 0)
   const direct = row('未排期任务')
-  await direct.getByRole('combobox').selectOption('done')
+  await chooseSelectOption(direct.getByRole('combobox'), 'done')
   await direct.locator('.task-schedule-status[data-status="done"]').waitFor()
   assert.equal(new URL(page.url()).hash, '#/runs')
   const typeColor = async (title: string) => row(title).locator('.task-type-label')
@@ -157,12 +157,12 @@ test('Task type and schedule status use tiered text colors that stay consistent 
   const control = direct.locator('.plan-status-control')
   assert.ok(await control.evaluate(node => {
     const box = node.getBoundingClientRect()
-    return document.elementFromPoint(box.left + 6, box.top + box.height / 2)?.tagName === 'SELECT'
+    return document.elementFromPoint(box.left + 6, box.top + box.height / 2)?.closest('.ui-select-trigger') !== null
   }))
   assert.equal(stickyHeader.top, '0px')
   const filterChrome = await page.locator('.runs-panel').evaluate(panel => {
     const switcher = panel.querySelector('.history-toolbar .history-switch')!
-    const select = panel.querySelector('.history-filters select')!
+    const select = panel.querySelector('.history-filters .ui-select-trigger')!
     const switchStyle = getComputedStyle(switcher)
     const selectStyle = getComputedStyle(select)
     return {
@@ -257,7 +257,7 @@ test('Task type and schedule status use tiered text colors that stay consistent 
   await summary.waitFor()
   assert.equal(await summary.locator('.task-schedule-status').getAttribute('data-status'), 'done')
   await page.setViewportSize({ width: 390, height: 844 })
-  await summary.locator('.plan-status-control select').selectOption('in-progress')
+  await chooseSelectOption(summary.locator('.plan-status-control .ui-select-trigger'), 'in-progress')
   await summary.locator('.task-schedule-status[data-status="in-progress"]').waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await page.setViewportSize({ width: 1280, height: 900 })

@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { executionStatusLabels, inheritedArchiveLabels } from '../i18n/labels.ts'
 import { tr } from '../i18n/index.ts'
 import { useEffect, useMemo, useState } from 'react'
@@ -297,15 +298,15 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
             onClick={() => updateToolbar({ mode: value as ViewMode })}>{label}</button>)}
         </div>
         <div className="action-row history-filters">
-          <select aria-label={tr('tasks.searchIn')} value={searchScope} onChange={event => updateToolbar({ searchScope: event.target.value as keyof typeof searchScopes })}>
+          <Select aria-label={tr('tasks.searchIn')} value={searchScope} onChange={event => updateToolbar({ searchScope: event.target.value as keyof typeof searchScopes })}>
             {Object.entries(searchScopes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
+          </Select>
           <label className="search"><Search size={17} /><input aria-label={tr('tasks.searchTasks')} placeholder={searchScope === 'title' ? tr('tasks.searchTasksProjectsOrIterations') : tr('common.actionTarget', { action: tr('tasks.search'), target: searchScopes[searchScope] })} maxLength={200} value={query} onChange={event => updateToolbar({ query: event.target.value })} /></label>
-          <select aria-label={tr('tasks.filterProjects')} value={projectId} onChange={event => updateToolbar({ projectId: event.target.value, iterationId: '' })}>
+          <Select aria-label={tr('tasks.filterProjects')} value={projectId} onChange={event => updateToolbar({ projectId: event.target.value, iterationId: '' })}>
             {projectId && !projectNames.has(projectId) && <option value={projectId}>{tr('tasks.selectedProject')}</option>}
             <option value="">{tr('tasks.allProjects')}</option>{[...projectNames].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-          <select aria-label={tr('tasks.filterIterations')} value={iterationId} onChange={event => updateToolbar({ iterationId: event.target.value })}>
+          </Select>
+          <Select aria-label={tr('tasks.filterIterations')} value={iterationId} onChange={event => updateToolbar({ iterationId: event.target.value })}>
             <option value="">{tr('tasks.allIterations')}</option><option value="unassigned">{tr('tasks.noIteration')}</option>
             {iterationId && iterationId !== 'unassigned' && !iterationChoices.some(([id]) => id === iterationId)
               && <option value={iterationId}>{tr('tasks.selectedIteration')}</option>}
@@ -313,9 +314,9 @@ export function TaskHistory({ visible, dataDirectory, catalog, projects, open, s
               : [...iterationGroups].map(([ownerId, items]) => <optgroup key={ownerId} label={projectNames.get(ownerId) ?? tr('projects.project')}>
                 {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
               </optgroup>)}
-          </select>
-          <select aria-label={tr('tasks.filterByLatestExecution')} value={status} onChange={event => updateToolbar({ status: event.target.value as HistoryToolbar['status'] })}><option value="all">{tr('tasks.allStatuses')}</option>
-            {Object.entries(executionStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+          </Select>
+          <Select aria-label={tr('tasks.filterByLatestExecution')} value={status} onChange={event => updateToolbar({ status: event.target.value as HistoryToolbar['status'] })}><option value="all">{tr('tasks.allStatuses')}</option>
+            {Object.entries(executionStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
           <DeliveryFilterSelect value={toolbar.delivery} onChange={delivery => updateToolbar({ delivery })} />
           {filtersChanged && <button type="button" className="button compact"
             onClick={() => updateToolbar({ delivery: '', searchScope: 'title', query: '', status: 'all', archived: initialArchived, projectId: initialProject, iterationId: initialIteration })}>{tr('tasks.reset')}</button>}

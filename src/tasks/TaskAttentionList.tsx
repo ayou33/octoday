@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { iterationCollaborationHash, useCollaborationPending } from '../Collaboration.tsx'
 import { tr } from '../i18n/index.ts'
 import { attentionLabels } from '../i18n/labels.ts'
@@ -104,12 +105,12 @@ export function TaskAttentionList({ catalog, dataDirectory, filters, attention }
         <button type="button" className="button compact" aria-pressed={!!resolved} onClick={() => filter({ resolved: true })}>{tr('tasks.resolved')}</button>
       </div>
       <div className="action-row history-filters">
-        <select aria-label={tr('tasks.filterInboxByProject')} value={projectId ?? ''} onChange={event => filter({ projectId: event.target.value, iterationId: undefined })}>
+        <Select aria-label={tr('tasks.filterInboxByProject')} value={projectId ?? ''} onChange={event => filter({ projectId: event.target.value, iterationId: undefined })}>
           <option value="">{tr('tasks.allProjects')}</option>
           {projectId && !projects.has(projectId) && <option value={projectId}>{tr('tasks.originalProject')}</option>}
           {[...projects].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-        </select>
-        <select aria-label={tr('tasks.filterInboxByIteration')} value={iterationId ?? ''} onChange={event => filter({ iterationId: event.target.value })}>
+        </Select>
+        <Select aria-label={tr('tasks.filterInboxByIteration')} value={iterationId ?? ''} onChange={event => filter({ iterationId: event.target.value })}>
           <option value="">{tr('tasks.allIterations')}</option><option value="unassigned">{tr('tasks.noIteration')}</option>
           {iterationId && iterationId !== 'unassigned' && !iterations.has(iterationId) && <option value={iterationId}>{tr('tasks.originalIteration')}</option>}
           {projectId
@@ -117,11 +118,11 @@ export function TaskAttentionList({ catalog, dataDirectory, filters, attention }
             : [...iterationGroups].map(([ownerId, list]) => <optgroup key={ownerId} label={projects.get(ownerId) ?? tr('projects.project')}>
               {list.map(([id, item]) => <option key={id} value={id}>{item.name}</option>)}
             </optgroup>)}
-        </select>
-        <select aria-label={tr('tasks.filterActions')} value={kind ?? ''} onChange={event => filter({ kind: event.target.value as AttentionFilters['kind'] })}>
+        </Select>
+        <Select aria-label={tr('tasks.filterActions')} value={kind ?? ''} onChange={event => filter({ kind: event.target.value as AttentionFilters['kind'] })}>
           <option value="">{tr('tasks.allActions')}</option>
           {Object.entries(attentionLabels).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-        </select>
+        </Select>
       </div>
       <h2 className="history-count">{items ? tr('tasks.actionCount', { count: items.length + requests.length, label: resolved ? tr('tasks.resolved') : tr('run.pending') }) : resolved ? tr('tasks.resolved') : tr('workspace.inbox')}</h2>
     </div>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { Engine, Project, Run } from '../../shared/contracts.ts'
-import { browserHarness, waitForRun } from '../support.ts'
+import { browserHarness, chooseSelectOption, selectedOptionValue, selectMenu, waitForRun } from '../support.ts'
 
 // Browser pages in this suite run under zh-CN. Chinese selectors, expected labels, and fixture goals below verify the localized UI and preserved user input.
 
@@ -29,7 +29,7 @@ test('Handoff step in follow-up modification lets the user choose an executor an
   const handoff = page.getByRole('dialog', { name: '用交接摘要开启新会话', exact: true })
   await handoff.locator('.handoff-goal').getByText('换执行器继续', { exact: true }).waitFor()
   const executor = handoff.getByRole('combobox', { name: '执行器', exact: true })
-  assert.equal(await executor.inputValue(), cursor.id)
+  assert.equal(await selectedOptionValue(executor), cursor.id)
   await handoff.getByText('原执行器：Cursor', { exact: true }).waitFor()
   await handoff.getByText('原任务和当前会话保持不变。', { exact: false }).waitFor()
   assert.equal(page.url(), before)
@@ -39,7 +39,7 @@ test('Handoff step in follow-up modification lets the user choose an executor an
   assert.equal(page.url(), before)
   await returned.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
   const switched = page.getByRole('dialog', { name: '用交接摘要开启新会话', exact: true })
-  await switched.getByRole('combobox', { name: '执行器', exact: true }).selectOption(codex.id)
+  await chooseSelectOption(switched.getByRole('combobox', { name: '执行器', exact: true }), codex.id)
   await switched.getByText('已更换执行器，新会话将由所选执行器执行，不会保留原会话上下文。', { exact: true }).waitFor()
   await switched.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
   await page.waitForURL(url => url.hash !== new URL(before).hash)
@@ -84,7 +84,7 @@ test('Quick follow-up choosing handoff opens the executor step and preserves inp
   assert.equal((await goal.innerText()).trim(), '从快捷入口换执行器')
   await guidance.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
   const retry = page.getByRole('dialog', { name: '用交接摘要开启新会话', exact: true })
-  await retry.getByRole('combobox', { name: '执行器', exact: true }).selectOption(codex.id)
+  await chooseSelectOption(retry.getByRole('combobox', { name: '执行器', exact: true }), codex.id)
   await retry.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
   await page.waitForURL(url => url.hash !== new URL(before).hash)
   const nextId = new URL(page.url()).hash.split('/').at(-1)!
@@ -175,12 +175,13 @@ test('Read-only follow-up handoff step restricts executors until workspace write
   await dialog.getByRole('button', { name: '用交接摘要开启新会话', exact: true }).click()
   const handoff = page.getByRole('dialog', { name: '用交接摘要开启新会话', exact: true })
   const executor = handoff.getByRole('combobox', { name: '执行器', exact: true })
-  assert.equal(await executor.inputValue(), cursor.id)
-  const readOnlyOptions = await executor.locator('option').allTextContents()
+  assert.equal(await selectedOptionValue(executor), cursor.id)
+  const menuOptions = () => selectMenu(executor).locator('[role="option"]').allTextContents()
+  const readOnlyOptions = await menuOptions()
   assert.ok(readOnlyOptions.some(text => text.includes('Cursor') && text.includes('无法保证只读')), readOnlyOptions.join(' | '))
   assert.ok(readOnlyOptions.some(text => text.includes('Codex') && !text.includes('无法保证只读')), readOnlyOptions.join(' | '))
   await handoff.getByRole('checkbox', { name: '允许写入工作区' }).check()
-  const writeOptions = await executor.locator('option').allTextContents()
+  const writeOptions = await menuOptions()
   assert.equal(writeOptions.some(text => text.includes('无法保证只读')), false)
   assert.equal(await handoff.getByRole('button', { name: '开启写入会话', exact: true }).count(), 1)
 })
