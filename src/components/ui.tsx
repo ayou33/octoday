@@ -7,8 +7,11 @@ import { AlertCircle, ArrowUpRight, ChevronRight, CircleCheck, CircleDashed, Cir
 import type { LucideIcon } from 'lucide-react'
 
 
-import { supportsApiPurpose } from '../../shared/prompt-optimizer.ts'
-import { approvalModes } from '../../shared/engines.ts'
+import { Select } from './Select.tsx'
+import type { SelectGroup, SelectOption } from './Select.tsx'
+import { ApiLogo, EngineLogo } from './BrandLogo.tsx'
+import { optimizerProviderOptions, promptOptimizerProviders, supportsApiPurpose } from '../../shared/prompt-optimizer.ts'
+import { approvalModes, engineGuides, engineProviders } from '../../shared/engines.ts'
 import type { Catalog, Engine, EngineAvailability, RunStatus, TestCommand } from '../../shared/contracts.ts'
 
 export const message = (error: unknown) => error instanceof Error ? error.message : String(error)
@@ -78,10 +81,11 @@ export function Empty({ icon: Icon, title, children, action }: { icon: LucideIco
   return <div className="empty"><div className="empty-icon"><Icon size={20} /></div><h3>{title}</h3>{children && <p>{children}</p>}{action}</div>
 }
 
-export function Field({ label, detail, children }: { label: string; detail?: string; children: ReactNode }) {
+export function Field({ label, detail, children }: { label: string; detail?: ReactNode; children: ReactNode }) {
   const id = useId()
   const controls = Children.map(children, child => {
-    if (!isValidElement<{ 'aria-labelledby'?: string; 'aria-describedby'?: string }>(child) || !['input', 'select', 'textarea'].includes(String(child.type))) return child
+    if (!isValidElement<{ 'aria-labelledby'?: string; 'aria-describedby'?: string }>(child)
+      || (!['input', 'select', 'textarea'].includes(String(child.type)) && child.type !== Select)) return child
     return cloneElement(child, { 'aria-labelledby': id, 'aria-describedby': detail ? `${id}-hint` : undefined })
   })
   return <label className="field"><span id={id}>{label}</span>{controls}{detail && <small id={`${id}-hint`}>{detail}</small>}</label>
@@ -114,10 +118,13 @@ export function engineChoices(engines: Engine[], availability?: EngineAvailabili
   return engines.map(engine => ({ engine, local: found.get(engine.id) })).sort((a, b) => score(b.local) - score(a.local))
 }
 
+export function engineChoiceLabel(engine: Engine, local?: EngineAvailability) {
+  return engine.name + (local?.health?.auth === 'ready' ? ' ' + tr('common.engineReady') : local?.health?.auth === 'required' ? ' ' + tr('common.signInRequired')
+    : local?.health && !local.health.connected && local.executable ? ' ' + tr('common.connectionFailed') : local && !local.executable ? ' ' + tr('common.cliMissing') : '')
+}
+
 export function EngineOptions({ engines, availability }: { engines: Engine[]; availability?: EngineAvailability[] }) {
-  return engineChoices(engines, availability).map(({ engine, local }) => <option key={engine.id} value={engine.id}>{engine.name}{
-    local?.health?.auth === 'ready' ? ' ' + tr('common.engineReady') : local?.health?.auth === 'required' ? ' ' + tr('common.signInRequired')
-      : local?.health && !local.health.connected && local.executable ? ' ' + tr('common.connectionFailed') : local && !local.executable ? ' ' + tr('common.cliMissing') : ''}</option>)
+  return engineChoices(engines, availability).map(({ engine, local }) => <option key={engine.id} value={engine.id}>{engineChoiceLabel(engine, local)}</option>)
 }
 
 export function hasExecutor(catalog: Catalog, id: string, purpose: 'execution' | 'optimization' = 'execution') {
@@ -131,6 +138,30 @@ export function ExecutorOptions({ catalog, purpose = 'execution' }: { catalog: C
     {catalog.engines.length > 0 && <optgroup label={tr('common.localAgents')}><EngineOptions engines={catalog.engines} availability={catalog.engineAvailability} /></optgroup>}
     {apis.length > 0 && <optgroup label={tr('common.providerApis')}>{apis.map(api => <option key={api.id} value={api.id}>{api.name}</option>)}</optgroup>}
   </>
+}
+
+export function engineProviderSelectOptions(): SelectOption[] {
+  return engineProviders.map(provider => ({ value: provider, label: engineGuides[provider].name, icon: <EngineLogo provider={provider} size={15} /> }))
+}
+
+export function apiProviderSelectOptions(): SelectOption[] {
+  return promptOptimizerProviders.map(provider => ({ value: provider, label: optimizerProviderOptions[provider].label, icon: <ApiLogo provider={provider} size={15} /> }))
+}
+
+export function executorSelectOptions(catalog: Catalog, purpose: 'execution' | 'optimization' = 'execution'): SelectGroup[] {
+  const groups: SelectGroup[] = []
+  if (catalog.engines.length > 0) groups.push({
+    label: tr('common.localAgents'),
+    options: engineChoices(catalog.engines, catalog.engineAvailability).map(({ engine, local }) => ({
+      value: engine.id, label: engineChoiceLabel(engine, local), icon: <EngineLogo provider={engine.provider} size={15} />,
+    })),
+  })
+  const apis = purpose === 'optimization' ? catalog.modelApis?.filter(api => api.hasApiKey && supportsApiPurpose(api, purpose)) ?? [] : []
+  if (apis.length > 0) groups.push({
+    label: tr('common.providerApis'),
+    options: apis.map(api => ({ value: api.id, label: api.name, icon: <ApiLogo provider={api.provider} size={15} /> })),
+  })
+  return groups
 }
 
 export function Check({ checked, onChange, children, detail, disabled }: {
@@ -195,7 +226,7 @@ export function Dialog({ title, note, onClose, children, wide, closeLabel = tr('
     }
     onClose()
   }} onKeyDownCapture={event => {
-    if (event.key === 'Escape' && event.target instanceof Element && event.target.closest('[data-instruction-menu-open]')) return
+    if (event.key === 'Escape' && event.target instanceof Element && event.target.closest('[data-instruction-menu-open], [data-select-menu-open]')) return
     if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 ||
       (event.target as Element).closest('dialog') !== event.currentTarget) return
     event.preventDefault()
