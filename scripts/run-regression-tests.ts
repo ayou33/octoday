@@ -1250,8 +1250,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       : null
     let registryDir: string
     try {
-      let tempBase = tmpdir()
-      try { tempBase = realpathSync(tempBase) } catch {}
+      const tempBase = realpathSync.native(tmpdir())
       registryDir = mkdtempSync(join(tempBase, REGISTRY_PREFIX))
     } catch (error) {
       console.error(`[run-regression-tests] unable to create owned resource registry: ${errorMessage(error)}`)
@@ -1270,6 +1269,15 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     process.on('exit', onExit)
 
     const childEnv: NodeJS.ProcessEnv = { ...process.env, OCTODAY_TEST_RESOURCE_DIR: registryDir }
+    // Give test children the same physical root as the registry. macOS /var aliases
+    // and Windows short paths otherwise disagree with Git and native realpath.
+    const tempRoot = dirname(registryDir)
+    if (process.platform === 'win32') {
+      childEnv.TEMP = tempRoot
+      childEnv.TMP = tempRoot
+    } else {
+      childEnv.TMPDIR = tempRoot
+    }
     // The outer wrapper may itself be launched from a Node test runner process
     // (for example an isolated wrapper test); clear the recursion marker so the
     // spawned native runner executes normally.

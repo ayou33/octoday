@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import test from 'node:test'
 import { removeResourceRecord, sweepResourceRecords, writeResourceRecord } from '../scripts/test-resource-registry.ts'
 
@@ -35,15 +36,21 @@ test('sweep removes only records owned by the requested run and shard', () => {
 test('sweep ignores unsafe, malformed and unrelated records without deleting targets', () => {
   const area = scratch()
   const registry = join(area.root, 'registry')
-  // A dedicated empty directory outside the OS temp root proves the sweep refuses
-  // to delete a path it does not own; the test itself cleans it up.
-  const outside = join(dirname(realpathSync(tmpdir())), `octoday-registry-outside-${process.pid}-${Date.now()}`)
-  mkdirSync(outside, { recursive: true })
+  // Model an OS temp boundary inside our own fixture. Never write beside /tmp.
+  const temp = join(area.root, 'temp')
+  const outside = join(area.root, 'outside')
+  mkdirSync(temp)
+  mkdirSync(outside)
   const outsideRecord = writeResourceRecord(registry, { runId: 'run-a', shardId: null, ownerPid: 1, kind: 'harness', path: outside })
   writeFileSync(join(registry, 'malformed.json'), '{not json', 'utf8')
-  const missing = join(realpathSync(tmpdir()), `octoday-registry-missing-${process.pid}-${Date.now()}`)
+  const missing = join(temp, 'missing')
   writeResourceRecord(registry, { runId: 'run-a', shardId: null, ownerPid: 1, kind: 'harness', path: missing })
-  const result = sweepResourceRecords(registry, { runId: 'run-a', shardId: null })
+  const script = new URL('../scripts/test-resource-registry.ts', import.meta.url)
+  const output = execFileSync(process.execPath, ['--input-type=module', '--eval', `
+    import { sweepResourceRecords } from ${JSON.stringify(script.href)}
+    console.log(JSON.stringify(sweepResourceRecords(process.argv[1], { runId: 'run-a', shardId: null })))
+  `, registry], { encoding: 'utf8', env: { ...process.env, TMPDIR: temp, TMP: temp, TEMP: temp } })
+  const result: ReturnType<typeof sweepResourceRecords> = JSON.parse(output)
   assert.equal(existsSync(outside), true)
   assert.equal(existsSync(outsideRecord), true)
   assert.ok(result.skipped.some(entry => entry.path === outside))
@@ -70,7 +77,7 @@ test('repeated sweeps are idempotent', () => {
 test('sweep refuses a path through a junction or symlink parent', () => {
   const area = scratch()
   const registry = join(area.root, 'registry')
-  const outside = join(dirname(realpathSync(tmpdir())), `octoday-registry-victim-${process.pid}-${Date.now()}`)
+  const outside = join(area.root, 'target')
   const victim = join(outside, 'victim')
   mkdirSync(victim, { recursive: true })
   writeFileSync(join(victim, 'precious.txt'), 'keep', 'utf8')

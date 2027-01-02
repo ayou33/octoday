@@ -99,6 +99,24 @@ function assertEvidenceRejected(
   assert.equal(existsSync(work.marker), false, 'tests must not start when the evidence target is rejected')
 }
 
+test('wrapper gives child tests the physical temp root when the OS path is an alias', t => {
+  const fixture = tempDir(t, 'octoday-regression-alias-')
+  const target = join(fixture, 'physical')
+  const alias = join(fixture, 'alias')
+  mkdirSync(target)
+  symlinkSync(target, alias, process.platform === 'win32' ? 'junction' : 'dir')
+  writeFileSync(join(fixture, 'temp.test.ts'), [
+    "import assert from 'node:assert/strict'",
+    "import { tmpdir } from 'node:os'",
+    "import { realpathSync } from 'node:fs'",
+    "import { dirname } from 'node:path'",
+    "assert.equal(tmpdir(), realpathSync.native('physical'))",
+    "assert.equal(dirname(process.env.OCTODAY_TEST_RESOURCE_DIR), tmpdir())",
+  ].join('\n'))
+  const result = runWrapper(fixture, ['temp.test.ts'], { TMPDIR: alias, TEMP: alias, TMP: alias })
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`)
+})
+
 test('wrapper preserves native node --test discovery, output, and exit code', t => {
   const fixture = tempDir(t, 'octoday-regression-wrapper-')
   writeFileSync(join(fixture, 'pass-a.test.ts'), [
@@ -921,19 +939,15 @@ if (process.platform !== 'win32' && process.getuid?.() !== 0) test('wrapper reje
   writeFileSync(keep, 'readonly-keep\n', 'utf8')
   const keepHash = fileSha256(keep)
   chmodSync(parent, 0o555)
-  t.after(() => {
-    try { chmodSync(parent, 0o755) } catch {}
-  })
-  let writable = true
+  // Restore permissions before evidenceWork's cleanup hook removes the tree.
   try {
-    accessSync(parent, constants.W_OK)
-  } catch {
-    writable = false
+    assert.throws(() => accessSync(parent, constants.W_OK), { code: 'EACCES' })
+    assertEvidenceRejected(work, ['--evidence', join(parent, 'evidence.jsonl')], /not writable/)
+    assert.equal(fileSha256(keep), keepHash)
+    assert.equal(existsSync(join(parent, 'evidence.jsonl')), false)
+  } finally {
+    chmodSync(parent, 0o755)
   }
-  assert.equal(writable, false, 'POSIX non-root environment should report a read-only parent')
-  assertEvidenceRejected(work, ['--evidence', join(parent, 'evidence.jsonl')], /not writable/)
-  assert.equal(fileSha256(keep), keepHash)
-  assert.equal(existsSync(join(parent, 'evidence.jsonl')), false)
 })
 
 test('wrapper creates brand-new relative and absolute evidence files with valid structured evidence', t => {
