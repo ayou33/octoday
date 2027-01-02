@@ -348,7 +348,7 @@ test('createManifest writes the complete baseline, hashes, 0-based shards, and s
     durationsSource: '/previous',
     unknownDurationFiles: [],
   })
-  assert.equal(manifest.schemaVersion, 1)
+  assert.equal(manifest.schemaVersion, 2)
   assert.equal(manifest.root, '/repo')
   assert.equal(manifest.complete, false)
   assert.equal(manifest.runId, 'run-1')

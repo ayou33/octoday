@@ -13,6 +13,88 @@ import {
 type ReporterEvent = TestEvent | { type: string; data?: Record<string, unknown> }
 type AnyRecord = Record<string, unknown>
 
+/**
+ * Bounds for captured reporter output. Every message is redacted before
+ * truncation, and every per-file stream has an aggregate capture budget so a
+ * noisy or hostile test file cannot grow the JSONL report without limit.
+ */
+export const H4_REPORTER_LIMITS = {
+  logMessageChars: 4096,
+  diagnosticMessageChars: 2048,
+  scanChars: 262144,
+  logCapturedCharsPerFile: 32768,
+  diagnosticCapturedCharsPerFile: 16384,
+  runDiagnosticCapturedChars: 32768,
+  maxEventTypeKeys: 64,
+} as const
+
+interface CapturedMessage {
+  message: string
+  originalLength: number
+  capturedLength: number
+  truncated: boolean
+  redacted: boolean
+  suppressed: boolean
+}
+
+interface CaptureStats {
+  events: number
+  truncatedEvents: number
+  suppressedEvents: number
+  redactedEvents: number
+  capturedChars: number
+  originalChars: number
+}
+
+function emptyCaptureStats(): CaptureStats {
+  return { events: 0, truncatedEvents: 0, suppressedEvents: 0, redactedEvents: 0, capturedChars: 0, originalChars: 0 }
+}
+
+function captureBoundedMessage(raw: string, messageLimit: number, budgetLimit: number, budgetUsed: number): CapturedMessage {
+  const originalLength = raw.length
+  const scanText = originalLength > H4_REPORTER_LIMITS.scanChars ? raw.slice(0, H4_REPORTER_LIMITS.scanChars) : raw
+  const redactedText = redactSensitiveText(scanText)
+  const redacted = redactedText !== scanText
+  const remaining = Math.max(0, budgetLimit - budgetUsed)
+  const allowed = Math.min(messageLimit, remaining)
+  const message = redactedText.slice(0, allowed)
+  const truncated = originalLength > H4_REPORTER_LIMITS.scanChars || redactedText.length > message.length
+  return {
+    message,
+    originalLength,
+    capturedLength: message.length,
+    truncated,
+    redacted,
+    suppressed: allowed === 0 && redactedText.length > 0,
+  }
+}
+
+function recordCapture(stats: CaptureStats, captured: CapturedMessage) {
+  stats.events++
+  stats.originalChars += captured.originalLength
+  stats.capturedChars += captured.capturedLength
+  if (captured.truncated) stats.truncatedEvents++
+  if (captured.suppressed) stats.suppressedEvents++
+  if (captured.redacted) stats.redactedEvents++
+}
+
+interface FileFailureEvidence {
+  outcome: TestOutcome
+  passed: boolean
+  exitCode: number | null
+  signal: string | null
+  classification: {
+    kind: string
+    basis: 'observed_event_fields'
+  }
+  observed: {
+    failureType?: string
+    errorCode?: string
+    exitCodePresent?: boolean
+    signalPresent?: boolean
+  }
+}
+
 interface Declaration {
   matchKey: string
   file: string
@@ -38,6 +120,11 @@ interface FileState {
   declarations: Map<string, Declaration[]>
   pendingCompletes: Map<string, Array<Record<string, unknown>>>
   cases: number
+  startedAt: string | null
+  completedAt: string | null
+  summaryAt: string | null
+  lastEvent: { type: string; at: string } | null
+  failureEvidence: FileFailureEvidence | null
 }
 
 function nonEmpty(value: string | undefined): string | null {
@@ -88,6 +175,77 @@ function classifyOutcome(data: Record<string, unknown>): TestOutcome {
   if (failureType === 'testTimeoutFailure') return 'timeout'
   if (isCancelError(error)) return 'cancelled'
   return 'fail'
+}
+
+interface FileObservedFacts {
+  observed: AnyRecord
+  exitCode: number | null
+  signal: string | null
+  exitCodeSupplied: boolean
+  signalSupplied: boolean
+  failureType: string | null
+  errorCode: string | null
+}
+
+/**
+ * Copies only the file-level process fields that Node actually supplies on the
+ * root `test:complete` event error. Missing fields stay missing instead of
+ * being synthesized, and error message/stack stay in the existing `error`
+ * record (already redacted by serializeError).
+ */
+function observeFileComplete(data: Record<string, unknown>): FileObservedFacts {
+  const details = (data.details ?? {}) as AnyRecord
+  const rawError = details.error && typeof details.error === 'object' ? details.error as AnyRecord : null
+  const observed: AnyRecord = { passed: details.passed === true }
+  if (typeof details.duration_ms === 'number') observed.durationMs = round(details.duration_ms)
+  const errorObserved: AnyRecord = {}
+  let exitCode: number | null = null
+  let signal: string | null = null
+  let exitCodeSupplied = false
+  let signalSupplied = false
+  let failureType: string | null = null
+  let errorCode: string | null = null
+  if (rawError) {
+    if (typeof rawError.code === 'string') {
+      errorObserved.code = rawError.code
+      errorCode = rawError.code
+    }
+    if (typeof rawError.failureType === 'string') {
+      errorObserved.failureType = rawError.failureType
+      failureType = rawError.failureType
+    }
+    if (Object.prototype.hasOwnProperty.call(rawError, 'exitCode')) {
+      exitCodeSupplied = true
+      errorObserved.exitCode = typeof rawError.exitCode === 'number' ? rawError.exitCode : null
+      exitCode = typeof rawError.exitCode === 'number' ? rawError.exitCode : null
+    }
+    if (Object.prototype.hasOwnProperty.call(rawError, 'signal')) {
+      signalSupplied = true
+      errorObserved.signal = typeof rawError.signal === 'string' ? rawError.signal : null
+      signal = typeof rawError.signal === 'string' ? rawError.signal : null
+    }
+    if (rawError.cause !== undefined) errorObserved.hasCause = rawError.cause !== null
+    observed.error = errorObserved
+  }
+  return { observed, exitCode, signal, exitCodeSupplied, signalSupplied, failureType, errorCode }
+}
+
+/**
+ * Deterministic classification derived from observed event fields. It never
+ * claims an underlying crash cause (assertion, OOM, native abort, and so on);
+ * that remains unobserved unless Node supplies an explicit field.
+ */
+function classifyFileCompletion(outcome: TestOutcome, facts: FileObservedFacts): string {
+  if (outcome === 'pass') return 'pass'
+  if (outcome === 'timeout') return 'timeout'
+  if (outcome === 'cancelled') return 'cancelled'
+  if (outcome === 'skip') return 'skip'
+  if (outcome === 'todo') return 'todo'
+  if (facts.signal !== null && facts.signal.length > 0) return 'process_signalled'
+  if (facts.failureType === 'subtestsFailed') return 'subtests_failed'
+  if (facts.exitCode !== null && facts.exitCode !== 0) return 'process_exit_nonzero'
+  if (facts.failureType === 'testCodeFailure') return 'test_code_failure'
+  return 'unknown_failure'
 }
 
 function safePrimitive(value: unknown): unknown {
@@ -191,7 +349,27 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
   let eventCount = 0
   let observedFailure = false
   let lastRunSummary: AnyRecord | null = null
+  let interrupted = false
+  let lastSourceEvent: { type: string; at: string; file?: string } | null = null
+  let lastEmittedRecord: { type: string; at: string; file?: string } | null = null
+  const eventTypeCounts: Record<string, number> = {}
+  const logBudgets = new Map<string, number>()
+  const diagnosticBudgets = new Map<string, number>()
+  const logStats = emptyCaptureStats()
+  const diagnosticStats = emptyCaptureStats()
   const pendingFlush: AnyRecord[] = []
+
+  function noteSourceEvent(type: string, info: { file: string } | null) {
+    const at = new Date().toISOString()
+    const record: { type: string; at: string; file?: string } = { type, at }
+    if (info) record.file = info.file
+    lastSourceEvent = record
+    return at
+  }
+
+  function noteFileEvent(state: FileState, type: string, at: string) {
+    state.lastEvent = { type, at }
+  }
 
   function encode(record: AnyRecord): string {
     return JSON.stringify({ ...meta, ...record }) + '\n'
@@ -231,6 +409,11 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
         declarations: new Map(),
         pendingCompletes: new Map(),
         cases: 0,
+        startedAt: null,
+        completedAt: null,
+        summaryAt: null,
+        lastEvent: null,
+        failureEvidence: null,
       }
       fileStates.set(info.fileAbs, state)
     }
@@ -244,10 +427,12 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
   function emitFileStart(state: FileState, emit: (record: AnyRecord) => void) {
     if (state.fileStarted) return
     state.fileStarted = true
+    state.startedAt = new Date().toISOString()
     emit({
       type: 'file_start',
       file: state.file,
       fileAbs: state.fileAbs,
+      startedAt: state.startedAt,
     })
   }
 
@@ -278,8 +463,8 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
       outcome,
       durationMs,
       passed: details.passed === true,
-      ...(data.skip !== undefined ? { skip: data.skip } : {}),
-      ...(data.todo !== undefined ? { todo: data.todo } : {}),
+      ...(data.skip !== undefined ? { skip: safeValue(data.skip, 0, new WeakSet()) } : {}),
+      ...(data.todo !== undefined ? { todo: safeValue(data.todo, 0, new WeakSet()) } : {}),
       ...(error ? { error } : {}),
       ...(unmatchedDeclaration ? { unmatchedDeclaration: true } : {}),
       ...(typeof data.testNumber === 'number' ? { testNumber: data.testNumber } : {}),
@@ -359,13 +544,29 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
       && (state.syntheticDeclared || state.fileSummarySeen)
     ) {
       state.fileComplete = true
+      state.completedAt = new Date().toISOString()
       completedFiles.add(state.file)
       const details = (data.details ?? {}) as AnyRecord
       const outcome = classifyOutcome(data)
       const error = serializeError(details.error)
       const errorRecord = error ?? {}
+      const facts = observeFileComplete(data)
       const exitCode = typeof errorRecord.exitCode === 'number' ? errorRecord.exitCode : null
       const signal = typeof errorRecord.signal === 'string' ? errorRecord.signal : null
+      const classificationKind = classifyFileCompletion(outcome, facts)
+      state.failureEvidence = {
+        outcome,
+        passed: details.passed === true,
+        exitCode,
+        signal,
+        classification: { kind: classificationKind, basis: 'observed_event_fields' },
+        observed: {
+          ...(facts.failureType !== null ? { failureType: facts.failureType } : {}),
+          ...(facts.errorCode !== null ? { errorCode: facts.errorCode } : {}),
+          ...(facts.exitCodeSupplied ? { exitCodePresent: true } : {}),
+          ...(facts.signalSupplied ? { signalPresent: true } : {}),
+        },
+      }
       counts.files++
       if (outcome === 'fail' || outcome === 'timeout' || outcome === 'cancelled') observedFailure = true
       emit({
@@ -379,6 +580,9 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
         durationMs: typeof details.duration_ms === 'number' ? round(details.duration_ms) : null,
         exitCode,
         signal,
+        completedAt: state.completedAt,
+        observed: facts.observed,
+        classification: { kind: classificationKind, basis: 'observed_event_fields' },
         ...(error ? { error } : {}),
       })
       return
@@ -431,27 +635,83 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
     }
   }
 
-  function buildRunComplete(complete: boolean, error?: SerializedError): AnyRecord {
+  function buildRunComplete(sourceComplete: boolean, error?: SerializedError): AnyRecord {
     const finishedAt = new Date().toISOString()
+    const runSummarySeen = lastRunSummary !== null
+    const states = [...fileStates.values()].sort((left, right) => left.file.localeCompare(right.file))
+    const startedFiles = states.filter(state => state.fileStarted).map(state => state.file).sort()
+    const summaryFiles = states.filter(state => state.fileSummarySeen).map(state => state.file).sort()
+    const completed = [...completedFiles].sort()
+    const completedSet = new Set(completed)
+    const summarySet = new Set(summaryFiles)
+    const missingComplete = startedFiles.filter(file => !completedSet.has(file))
+    const missingSummary = startedFiles.filter(file => !summarySet.has(file))
+    const completeWithoutSummary = completed.filter(file => !summarySet.has(file))
+    const failedFiles = states
+      .filter(state => state.failureEvidence && ['fail', 'timeout', 'cancelled'].includes(state.failureEvidence.outcome))
+      .map(state => ({ file: state.file, ...state.failureEvidence! }))
+    const timedOutFiles = failedFiles.filter(entry => entry.outcome === 'timeout').map(entry => entry.file)
+    const cancelledFiles = failedFiles.filter(entry => entry.outcome === 'cancelled').map(entry => entry.file)
+    const fileLastEvents: Record<string, { type: string; at: string }> = {}
+    for (const state of states) {
+      if (state.lastEvent) fileLastEvents[state.file] = state.lastEvent
+    }
+    if (!runSummarySeen && !error) {
+      warnings.push({ code: 'missing_run_summary', message: 'Event source ended without a run-level test:summary event' })
+    }
+    for (const file of missingComplete) {
+      warnings.push({ code: 'file_missing_complete', message: `File started without file_complete: ${file}`, file })
+    }
+    for (const file of completeWithoutSummary) {
+      warnings.push({ code: 'file_missing_summary', message: `File completed without file_summary: ${file}`, file })
+    }
+    const blockingWarnings = new Set([
+      'unmatched_complete', 'unmatched_dequeue', 'missing_run_summary', 'file_missing_complete', 'file_missing_summary',
+    ])
+    const complete = sourceComplete && runSummarySeen
     const record: AnyRecord = {
       type: 'run_complete',
       schemaVersion: BROWSER_TEST_REPORT_SCHEMA_VERSION,
       complete,
-      success: complete && !observedFailure && warnings.every(warning => warning.code !== 'unmatched_complete' && warning.code !== 'unmatched_dequeue'),
-      files: [...completedFiles].sort(),
+      success: complete && !observedFailure && warnings.every(warning => !blockingWarnings.has(warning.code)),
+      files: completed,
       counts: { ...counts, files: completedFiles.size },
       warnings,
       eventCount,
       durationMs: round(performance.now() - startedClock),
       startedAt,
       finishedAt,
+      state: {
+        runSummarySeen,
+        interrupted,
+        lastSourceEvent,
+        lastEmittedRecord,
+        filesStarted: startedFiles,
+        filesCompleted: completed,
+        filesSummaryRecorded: summaryFiles,
+        filesMissingComplete: missingComplete,
+        filesMissingSummary: missingSummary,
+        filesCompleteWithoutSummary: completeWithoutSummary,
+        filesFailed: failedFiles,
+        filesTimedOut: timedOutFiles,
+        filesCancelled: cancelledFiles,
+        fileLastEvents,
+      },
+      sourceEventCounts: eventTypeCounts,
+      logCapture: { ...logStats },
+      diagnosticCapture: { ...diagnosticStats },
+      cleanupFacts: {
+        observedByReporter: false,
+        manifestSource: 'manifest.json',
+        manifestFields: ['shards[].exitCode', 'shards[].signal', 'shards[].status', 'shards[].cleanupOk', 'shards[].cleanup', 'cleanup', 'cleanups', 'interruptedBy', 'errors'],
+      },
       ...(lastRunSummary ? { runSummary: lastRunSummary } : {}),
     }
     if (error) record.error = error
     return record
   }
 
-  yield encode({
+  const runStartRecord: AnyRecord = {
     type: 'run_start',
     reporter: 'browser-test-reporter',
     schemaVersion: BROWSER_TEST_REPORT_SCHEMA_VERSION,
@@ -464,7 +724,9 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
     arch: process.arch,
     pid: process.pid,
     startedAt,
-  })
+  }
+  lastEmittedRecord = { type: 'run_start', at: startedAt }
+  yield encode(runStartRecord)
 
   try {
     for await (const rawEvent of source) {
@@ -472,6 +734,12 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
       const event = rawEvent as { type?: string; data?: Record<string, unknown> }
       const type = typeof event.type === 'string' ? event.type : ''
       const data = (event.data ?? {}) as Record<string, unknown>
+      const at = new Date().toISOString()
+      if (type.length > 0) {
+        let key = type
+        if (!(key in eventTypeCounts) && Object.keys(eventTypeCounts).length >= H4_REPORTER_LIMITS.maxEventTypeKeys) key = '[other]'
+        eventTypeCounts[key] = (eventTypeCounts[key] ?? 0) + 1
+      }
       const out: AnyRecord[] = []
       const emit = (record: AnyRecord) => out.push(record)
 
@@ -481,6 +749,8 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
           if (info) {
             const state = getFileState(info)
             touchFile(info)
+            noteSourceEvent(type, info)
+            noteFileEvent(state, type, at)
             if (
               typeof data.nesting === 'number' && data.nesting === 0
               && typeof data.line === 'number' && data.line === 1
@@ -499,6 +769,8 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
           if (info) {
             const state = getFileState(info)
             touchFile(info)
+            noteSourceEvent(type, info)
+            noteFileEvent(state, type, at)
             handleDequeue(state, data, emit)
           }
         }
@@ -508,6 +780,8 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
           if (info) {
             const state = getFileState(info)
             touchFile(info)
+            noteSourceEvent(type, info)
+            noteFileEvent(state, type, at)
             handleComplete(state, data, emit)
           }
         }
@@ -517,7 +791,10 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
           if (info) {
             const state = getFileState(info)
             touchFile(info)
+            noteSourceEvent(type, info)
+            noteFileEvent(state, type, at)
             state.fileSummarySeen = true
+            state.summaryAt = at
             const rawCounts = (data.counts ?? {}) as Record<string, unknown>
             const summaryCounts: Record<string, number> = {}
             for (const key of ['tests', 'passed', 'failed', 'cancelled', 'skipped', 'todo', 'suites', 'topLevel']) {
@@ -530,9 +807,11 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
               success: data.success === true,
               counts: summaryCounts,
               durationMs: typeof data.duration_ms === 'number' ? round(data.duration_ms) : null,
+              summaryAt: at,
             })
           }
         } else {
+          noteSourceEvent(type, null)
           const rawCounts = (data.counts ?? {}) as Record<string, unknown>
           const summaryCounts: Record<string, number> = {}
           for (const key of ['tests', 'passed', 'failed', 'cancelled', 'skipped', 'todo', 'suites', 'topLevel']) {
@@ -547,38 +826,112 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
         }
       } else if (type === 'test:stderr' || type === 'test:stdout') {
         const info = typeof data.file === 'string' ? fileInfo(data.file) : null
-        if (info) touchFile(info)
+        if (info) {
+          touchFile(info)
+          const state = getFileState(info)
+          noteSourceEvent(type, info)
+          noteFileEvent(state, type, at)
+        } else {
+          noteSourceEvent(type, null)
+        }
+        const stream = type === 'test:stderr' ? 'stderr' : 'stdout'
+        const raw = typeof data.message === 'string' ? data.message : String(data.message ?? '')
+        const budgetKey = `${stream}\u0000${info?.file ?? '<run>'}`
+        const budgetUsed = logBudgets.get(budgetKey) ?? 0
+        const captured = captureBoundedMessage(
+          raw,
+          H4_REPORTER_LIMITS.logMessageChars,
+          H4_REPORTER_LIMITS.logCapturedCharsPerFile,
+          budgetUsed,
+        )
+        logBudgets.set(budgetKey, budgetUsed + captured.capturedLength)
+        recordCapture(logStats, captured)
         emit({
           type: 'log',
-          stream: type === 'test:stderr' ? 'stderr' : 'stdout',
+          stream,
           file: info?.file ?? null,
-          message: typeof data.message === 'string' ? data.message : String(data.message ?? ''),
+          ...(info ? { fileAbs: info.fileAbs } : {}),
+          message: captured.message,
+          originalLength: captured.originalLength,
+          capturedLength: captured.capturedLength,
+          truncated: captured.truncated,
+          redacted: captured.redacted,
+          ...(captured.suppressed ? { suppressed: true } : {}),
         })
       } else if (type === 'test:diagnostic') {
         const info = typeof data.file === 'string' ? fileInfo(data.file) : null
+        if (info) {
+          touchFile(info)
+          const state = getFileState(info)
+          noteSourceEvent(type, info)
+          noteFileEvent(state, type, at)
+        } else {
+          noteSourceEvent(type, null)
+        }
+        const raw = typeof data.message === 'string' ? data.message : String(data.message ?? '')
+        const budgetKey = info?.file ?? '<run>'
+        const budgetUsed = diagnosticBudgets.get(budgetKey) ?? 0
+        const captured = captureBoundedMessage(
+          raw,
+          H4_REPORTER_LIMITS.diagnosticMessageChars,
+          info ? H4_REPORTER_LIMITS.diagnosticCapturedCharsPerFile : H4_REPORTER_LIMITS.runDiagnosticCapturedChars,
+          budgetUsed,
+        )
+        diagnosticBudgets.set(budgetKey, budgetUsed + captured.capturedLength)
+        recordCapture(diagnosticStats, captured)
         emit({
           type: 'diagnostic',
           level: typeof data.level === 'string' ? data.level : 'info',
-          message: typeof data.message === 'string' ? data.message : String(data.message ?? ''),
+          message: captured.message,
+          originalLength: captured.originalLength,
+          capturedLength: captured.capturedLength,
+          truncated: captured.truncated,
+          redacted: captured.redacted,
           nesting: typeof data.nesting === 'number' ? data.nesting : 0,
-          ...(info ? { file: info.file } : {}),
+          ...(info ? { file: info.file, fileAbs: info.fileAbs } : {}),
+          ...(typeof data.line === 'number' ? { line: data.line } : {}),
+          ...(typeof data.column === 'number' ? { column: data.column } : {}),
+          ...(captured.suppressed ? { suppressed: true } : {}),
         })
       } else if (type === 'test:interrupted') {
         const tests = Array.isArray(data.tests)
           ? data.tests.map(item => {
             const entry = (item ?? {}) as Record<string, unknown>
-            return { name: entry.name, file: typeof entry.file === 'string' ? fileInfo(entry.file)?.file ?? null : null, nesting: entry.nesting }
+            const entryFile = typeof entry.file === 'string' ? fileInfo(entry.file) : null
+            if (entryFile) {
+              const state = getFileState(entryFile)
+              noteFileEvent(state, type, at)
+            }
+            return {
+              name: typeof entry.name === 'string' ? redactSensitiveText(entry.name) : entry.name,
+              file: entryFile?.file ?? null,
+              nesting: entry.nesting,
+            }
           })
           : []
+        const firstFile = tests.find(entry => typeof entry.file === 'string')?.file ?? null
+        noteSourceEvent(type, firstFile ? { file: firstFile } : null)
         observedFailure = true
+        interrupted = true
         emit({ type: 'interrupted', tests })
+      } else {
+        if (type.length > 0) noteSourceEvent(type, typeof data.file === 'string' ? fileInfo(data.file) : null)
       }
 
-      for (const record of out) yield encode(record)
+      for (const record of out) {
+        lastEmittedRecord = {
+          type: String(record.type),
+          at: new Date().toISOString(),
+          ...(typeof record.file === 'string' ? { file: record.file } : {}),
+        }
+        yield encode(record)
+      }
     }
   } catch (error) {
     const serialized = serializeError(error)
-    yield encode({ type: 'reporter_error', error: serialized })
+    const errorRecord: AnyRecord = { type: 'reporter_error', error: serialized }
+    lastEmittedRecord = { type: 'reporter_error', at: new Date().toISOString() }
+    yield encode(errorRecord)
     yield encode(buildRunComplete(false, serialized ?? undefined))
     return
   }
@@ -587,7 +940,14 @@ export default async function* browserTestReporter(source: AsyncIterable<Reporte
     // Flushed records are encoded below after the source ends.
     pendingFlush.push(record)
   })
-  for (const record of pendingFlush) yield encode(record)
+  for (const record of pendingFlush) {
+    lastEmittedRecord = {
+      type: String(record.type),
+      at: new Date().toISOString(),
+      ...(typeof record.file === 'string' ? { file: record.file } : {}),
+    }
+    yield encode(record)
+  }
 
   yield encode(buildRunComplete(true))
 }

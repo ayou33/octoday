@@ -15,7 +15,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const repoRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)))
@@ -28,6 +28,7 @@ const SCRIPT_FILES = [
   'browser-test-reporter.ts',
   'browser-test-verify.ts',
   'browser-test-report-shared.ts',
+  'test-resource-registry.ts',
 ]
 
 interface CheckResult {
@@ -254,6 +255,38 @@ try {
       process.exit(2)
     }
     cpSync(source, join(snapshotDir, file))
+  }
+  // Dependency-completeness guard: every local relative import in the
+  // snapshot must resolve to another snapshotted file. Without this a future
+  // helper module omitted from SCRIPT_FILES would only surface as a child
+  // process module-resolution error inside an unrelated check.
+  {
+    const missingDependencies: string[] = []
+    const importPatterns = [
+      /^[ \t]*(?:import|export)\b[^;]*?\bfrom\s*['"](\.[^'"]+)['"]/gm,
+      /^[ \t]*import\s*['"](\.[^'"]+)['"]/gm,
+      /\b(?:import|require)\s*\(\s*['"](\.[^'"]+)['"]\s*\)/g,
+    ]
+    for (const file of SCRIPT_FILES.filter(entry => /\.(?:ts|mts|cts|js|mjs|cjs)$/.test(entry))) {
+      const source = readFileSync(join(snapshotDir, file), 'utf8')
+      const specifiers = new Set<string>()
+      for (const pattern of importPatterns) {
+        for (const match of source.matchAll(pattern)) {
+          if (match[1]) specifiers.add(match[1])
+        }
+      }
+      for (const specifier of specifiers) {
+        const base = resolve(snapshotDir, dirname(file), specifier)
+        const candidates = [base, `${base}.ts`, `${base}.json`, join(base, 'index.ts')]
+        if (!candidates.some(candidate => existsSync(candidate) && statSync(candidate).isFile())) {
+          missingDependencies.push(`${file} -> ${specifier}`)
+        }
+      }
+    }
+    if (missingDependencies.length > 0) {
+      console.error(`[snapshot] dependency completeness guard failed; missing: ${missingDependencies.join(', ')}`)
+      process.exit(2)
+    }
   }
   const snapshotHash = createHash('sha256')
   for (const file of SCRIPT_FILES) {

@@ -1,27 +1,83 @@
 import { spawn, spawnSync } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { availableParallelism, arch, cpus, freemem, platform, release, tmpdir, totalmem, type as osType } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   EXIT_OK, EXIT_SIGINT, EXIT_SIGTERM, EXIT_TEST_FAILURE, EXIT_TIMEOUT, EXIT_USAGE, EXIT_VERIFY_FAILURE,
-  UsageError, buildChildEnv, buildNodeTestArgs, captureSourceInputs, collectFileDigests, createManifest,
-  discoverBrowserTestFiles, generateRunId, hashDirectory, helpText, inspectShardReport, isSoftReportOutcome,
-  loadDurations, loadSerialGroups, matchDurations, parseCli, parseDurationsJsonl, planShards, reporterModuleUrl,
-  resolveInputPath, resolveScriptPath, sha256Buffer, sha256File, validateBaseline, validatePartition, validateRunId,
+  UsageError, buildChildEnv, buildNodeTestArgs, captureSourceInputs, collectFileDigests, createFullSelectionRecord,
+  createManifest, discoverBrowserTestFiles, generateRunId, hashDirectory, helpText, inspectShardReport,
+  isSoftReportOutcome, loadDurations, loadSerialGroups, matchDurations, parseCli, parseDurationsJsonl, planShards,
+  reporterModuleUrl, resolveFileSelection, resolveInputPath, resolveScriptPath, resourceRegistryDir, sha256Buffer,
+  sha256File, validateBaseline, validatePartition, validateRunId,
 } from './browser-tests-core.ts'
 import type {
   AcceptanceOutcomeCounts, AcceptanceRecord, BaselineValidationResult, BrowserTestManifest, CliOptions,
-  DurationSourceRecord, ManifestShard, ShardPlan, VerifyRecord, CleanupRecord,
+  DurationSourceRecord, ManifestShard, ResourceCleanupDiagnostics, ShardDiagnostics, ShardPlan,
+  VerifyRecord, CleanupRecord,
 } from './browser-tests-core.ts'
+import {
+  isAcceptanceQualification, isSelectionFormalEligible, isStrictAcceptanceQualification,
+  redactSensitiveText, resolveAcceptanceQualification,
+  type AcceptanceQualification, type SelectionRecord,
+} from './browser-test-report-shared.ts'
+import { sweepResourceRecords } from './test-resource-registry.ts'
+
+type RunnerAcceptanceRecord = AcceptanceRecord & {
+  qualification: AcceptanceQualification
+  strict: boolean
+}
+
+function acceptanceQualificationOf(record: AcceptanceRecord): AcceptanceQualification {
+  const value = (record as AcceptanceRecord & { qualification?: unknown }).qualification
+  if (isAcceptanceQualification(value)) return value
+  return record.mode === 'diagnostic' ? 'diagnostic' : 'formal'
+}
+
+function setAcceptanceQualification(record: AcceptanceRecord, qualification: AcceptanceQualification): void {
+  const target = record as RunnerAcceptanceRecord
+  target.qualification = qualification
+  target.strict = isStrictAcceptanceQualification(qualification)
+}
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)))
 const scriptDir = dirname(fileURLToPath(import.meta.url))
 
 function roundMs(value: number): number {
   return Math.round(value * 1000) / 1000
+}
+
+const STDERR_TAIL_BYTES = 4096
+const STDERR_MAX_READ_BYTES = 128 * 1024
+
+function readStderrTail(file: string): { bytes: number; tail: string; truncated: boolean } {
+  let fd: number | null = null
+  try {
+    fd = openSync(file, 'r')
+    const bytes = fstatSync(fd).size
+    const readLength = Math.min(bytes, STDERR_MAX_READ_BYTES)
+    const readStart = Math.max(0, bytes - readLength)
+    const buffer = Buffer.alloc(readLength)
+    let offset = 0
+    while (offset < readLength) {
+      const count = readSync(fd, buffer, offset, readLength - offset, readStart + offset)
+      if (count <= 0) break
+      offset += count
+    }
+    // Redact the bounded tail before final truncation so a secret crossing the
+    // visible boundary cannot be exposed as an unredacted suffix.
+    const redacted = redactSensitiveText(buffer.subarray(0, offset).toString('utf8'))
+    const tail = redacted.length > STDERR_TAIL_BYTES
+      ? redacted.slice(redacted.length - STDERR_TAIL_BYTES)
+      : redacted
+    return { bytes, tail, truncated: bytes > STDERR_TAIL_BYTES }
+  } catch {
+    return { bytes: 0, tail: '', truncated: false }
+  } finally {
+    if (fd !== null) try { closeSync(fd) } catch {}
+  }
 }
 
 function writeManifest(runDir: string, manifest: BrowserTestManifest): void {
@@ -77,6 +133,217 @@ function browserName(filePath: string | null): string | null {
   return filePath.replace(/\\/g, '/').split('/').pop() ?? null
 }
 
+const BROWSER_VERSION_SEGMENT = /(?:^|[\\/])(\d+\.\d+\.\d+(?:\.\d+)?)(?=[\\/]|$)/
+const BROWSER_VERSION_TEXT = /(?:^|[^0-9.])(\d+\.\d+\.\d+(?:\.\d+)?)(?![0-9.])/
+const BROWSER_VERSION_DIRECTORY = /^\d+\.\d+\.\d+\.\d+$/
+const BROWSER_VERSION_TEXT_LIMIT = 4096
+const BROWSER_METADATA_READ_LIMIT_BYTES = 256 * 1024
+const BROWSER_VERSION_PROBE_TIMEOUT_MS = 5_000
+
+export type BrowserVersionSource =
+  | 'path'
+  | 'realpath'
+  | 'windows-file-version'
+  | 'sibling-version-directory'
+  | 'mac-info-plist'
+  | 'linux-version-file'
+
+export interface BrowserVersionResolution {
+  version: string | null
+  source: BrowserVersionSource | null
+}
+
+export interface BrowserVersionProbes {
+  exists?: (filePath: string) => boolean
+  readTextFile?: (filePath: string) => string | null
+  readDirectory?: (directoryPath: string) => Array<{ name: string; isDirectory: boolean }>
+  realpath?: (filePath: string) => string | null
+  queryWindowsVersion?: (filePath: string) => string | null
+}
+
+export function parseBrowserVersionFromPath(filePath: string | null | undefined): string | null {
+  if (typeof filePath !== 'string' || filePath.length === 0) return null
+  return filePath.match(BROWSER_VERSION_SEGMENT)?.[1] ?? null
+}
+
+export function extractBrowserVersion(text: string | null | undefined): string | null {
+  if (typeof text !== 'string' || text.length === 0) return null
+  const bounded = text.slice(0, BROWSER_VERSION_TEXT_LIMIT)
+  return bounded.match(BROWSER_VERSION_TEXT)?.[1] ?? null
+}
+
+function compareNumericVersions(left: string, right: string): number {
+  const leftParts = left.split('.').map(Number)
+  const rightParts = right.split('.').map(Number)
+  for (let index = 0; index < Math.max(leftParts.length, rightParts.length); index++) {
+    const difference = (leftParts[index] ?? 0) - (rightParts[index] ?? 0)
+    if (difference !== 0) return difference
+  }
+  return 0
+}
+
+export function pickHighestVersionDirectory(names: readonly string[]): string | null {
+  let best: string | null = null
+  for (const name of names) {
+    if (!BROWSER_VERSION_DIRECTORY.test(name)) continue
+    if (best === null || compareNumericVersions(name, best) > 0) best = name
+  }
+  return best
+}
+
+export function macAppInfoPlistPath(filePath: string): string | null {
+  const normalized = filePath.replace(/\\/g, '/')
+  const segments = normalized.split('/')
+  for (let index = segments.length - 1; index >= 0; index--) {
+    if (segments[index].toLowerCase().endsWith('.app')) {
+      const appRoot = segments.slice(0, index + 1).join('/')
+      return appRoot.length > 0 ? `${appRoot}/Contents/Info.plist` : null
+    }
+  }
+  return null
+}
+
+export function parseMacInfoPlistVersion(plistText: string | null | undefined): string | null {
+  if (typeof plistText !== 'string' || plistText.length === 0) return null
+  for (const key of ['CFBundleShortVersionString', 'CFBundleVersion']) {
+    const match = plistText.match(new RegExp(`<key>\\s*${key}\\s*</key>\\s*<string>\\s*([^<]+?)\\s*</string>`, 'i'))
+    const version = match ? extractBrowserVersion(match[1]) : null
+    if (version) return version
+  }
+  return null
+}
+
+function readBoundedUtf8File(filePath: string): string | null {
+  try {
+    const info = statSync(filePath)
+    if (!info.isFile() || info.size > BROWSER_METADATA_READ_LIMIT_BYTES) return null
+    return readFileSync(filePath, 'utf8')
+  } catch {
+    return null
+  }
+}
+
+function defaultRealpath(filePath: string): string | null {
+  try { return realpathSync(filePath) } catch { return null }
+}
+
+function defaultReadDirectory(directoryPath: string): Array<{ name: string; isDirectory: boolean }> {
+  try {
+    return readdirSync(directoryPath, { withFileTypes: true }).map(entry => ({
+      name: entry.name,
+      isDirectory: entry.isDirectory(),
+    }))
+  } catch {
+    return []
+  }
+}
+
+// Reads Windows executable version metadata without launching the target
+// executable. The probed path is passed through the environment so arbitrary
+// OCTODAY_BROWSER input is never interpolated into the PowerShell script.
+function queryWindowsFileVersion(filePath: string): string | null {
+  if (process.platform !== 'win32') return null
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    '$path = $env:OCTODAY_BROWSER_VERSION_PROBE',
+    'if (-not $path -or -not [System.IO.File]::Exists($path)) { exit 2 }',
+    '$info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($path)',
+    '$value = $info.ProductVersion',
+    'if (-not $value) { $value = $info.FileVersion }',
+    'if ($value) { [Console]::Out.Write($value) }',
+  ].join('\n')
+  try {
+    const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+      encoding: 'utf8',
+      timeout: BROWSER_VERSION_PROBE_TIMEOUT_MS,
+      windowsHide: true,
+      maxBuffer: 16 * 1024,
+      env: { ...process.env, OCTODAY_BROWSER_VERSION_PROBE: filePath },
+    })
+    if (result.error || result.status !== 0) return null
+    return extractBrowserVersion(result.stdout ?? '')
+  } catch {
+    return null
+  }
+}
+
+export function resolveBrowserVersion(
+  filePath: string | null | undefined,
+  platform: NodeJS.Platform = process.platform,
+  probes: BrowserVersionProbes = {},
+): BrowserVersionResolution {
+  if (typeof filePath !== 'string' || filePath.length === 0) return { version: null, source: null }
+  const fromPath = parseBrowserVersionFromPath(filePath)
+  if (fromPath) return { version: fromPath, source: 'path' }
+
+  const exists = probes.exists ?? existsSync
+  let present = false
+  try { present = exists(filePath) } catch { present = false }
+  if (!present) return { version: null, source: null }
+
+  const realpath = probes.realpath ?? defaultRealpath
+  let realPath: string | null = null
+  try { realPath = realpath(filePath) } catch { realPath = null }
+  if (realPath && realPath !== filePath) {
+    const fromRealPath = parseBrowserVersionFromPath(realPath)
+    if (fromRealPath) return { version: fromRealPath, source: 'realpath' }
+  }
+
+  const readTextFile = probes.readTextFile ?? readBoundedUtf8File
+  try {
+    if (platform === 'win32') {
+      let versionText: string | null = null
+      try {
+        versionText = (probes.queryWindowsVersion ?? queryWindowsFileVersion)(filePath)
+      } catch {
+        versionText = null
+      }
+      const version = extractBrowserVersion(versionText)
+      if (version) return { version, source: 'windows-file-version' }
+
+      const readDirectory = probes.readDirectory ?? defaultReadDirectory
+      let siblingVersion: string | null = null
+      try {
+        siblingVersion = pickHighestVersionDirectory(readDirectory(dirname(filePath))
+          .filter(entry => entry.isDirectory)
+          .map(entry => entry.name))
+      } catch {
+        siblingVersion = null
+      }
+      if (siblingVersion) return { version: siblingVersion, source: 'sibling-version-directory' }
+    } else if (platform === 'darwin') {
+      const plistPath = macAppInfoPlistPath(realPath ?? filePath)
+      if (plistPath) {
+        let plistText: string | null = null
+        try { plistText = readTextFile(plistPath) } catch { plistText = null }
+        const version = parseMacInfoPlistVersion(plistText)
+        if (version) return { version, source: 'mac-info-plist' }
+      }
+    } else if (platform === 'linux') {
+      const candidateDirectories = new Set<string>()
+      for (const candidatePath of [filePath, realPath]) {
+        if (!candidatePath) continue
+        const normalized = candidatePath.replace(/\\/g, '/')
+        const slash = normalized.lastIndexOf('/')
+        const directory = slash > 0 ? normalized.slice(0, slash) : slash === 0 ? '/' : '.'
+        candidateDirectories.add(directory)
+      }
+      for (const directory of candidateDirectories) {
+        for (const name of ['version', 'product_version', 'VERSION']) {
+          const metadataPath = directory === '/' ? `/${name}` : `${directory}/${name}`
+          let text: string | null = null
+          try { text = readTextFile(metadataPath) } catch { text = null }
+          const version = extractBrowserVersion(text)
+          if (version) return { version, source: 'linux-version-file' }
+        }
+      }
+    }
+  } catch {
+    return { version: null, source: null }
+  }
+  return { version: null, source: null }
+}
+
 function detectBrowser(): { name: string | null; path: string | null; exists: boolean; version: string | null; source: string | null } {
   const envPath = process.env.OCTODAY_BROWSER || process.env.FRONT_DAY_BROWSER || null
   const candidates = [
@@ -88,12 +355,17 @@ function detectBrowser(): { name: string | null; path: string | null; exists: bo
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   ]
   const found = envPath ?? candidates.find(candidate => existsSync(candidate)) ?? null
-  const versionMatch = found?.match(/(?:^|[\\/])(\d+\.\d+\.\d+(?:\.\d+)?)(?:[\\/]|$)/)
+  let version: string | null = null
+  try {
+    version = resolveBrowserVersion(found, process.platform).version
+  } catch {
+    version = null
+  }
   return {
     name: browserName(found),
     path: found,
     exists: found ? existsSync(found) : false,
-    version: versionMatch?.[1] ?? null,
+    version,
     source: envPath ? 'env' : found ? 'detected' : null,
   }
 }
@@ -272,12 +544,17 @@ function scanOrphanProcesses(runId: string, sinceIso: string): OrphanScanResult 
   }
 }
 
-function describeAcceptance(record: AcceptanceRecord, baselinePath: string | null): string {
+function describeAcceptance(record: AcceptanceRecord, baselinePath: string | null, selection: SelectionRecord | null = null): string {
   const where = baselinePath ? `baseline ${baselinePath}` : 'no baseline'
   if (record.mode === 'diagnostic') {
     return record.baselineComparison
       ? `Diagnostic mode (non-formal equivalence acceptance; compared with baseline for diagnostics only, ${where})`
       : 'Diagnostic mode (non-formal equivalence acceptance, no baseline comparison)'
+  }
+  if (selection && !isSelectionFormalEligible(selection)) {
+    return `Selected run (source=${selection.source}, selected ${selection.counts.selected}/${selection.counts.discovered} files`
+      + `${selection.fullSuite ? ', all files' : ''}; strict selected semantics: failures/skips/todos fail; non-formal: `
+      + 'qualified=false, formalEquivalence=false, cannot serve as a baseline or formal acceptance conclusion)'
   }
   if (record.formalEquivalence && record.baselineComparison) {
     return `Formal equivalence acceptance (validated independent, same-input, fully passing serial baseline: ${where})`
@@ -322,6 +599,28 @@ async function main(): Promise<number> {
     console.error('Error: no *.spec.ts files in tests/browser')
     return EXIT_USAGE
   }
+
+  const discoveredFiles = [...files]
+  let selectionRecord: SelectionRecord
+  try {
+    if (options.requestedFiles.length > 0) {
+      const resolved = resolveFileSelection(options.requestedFiles, discoveredFiles, root, {
+        source: options.selectionOrigin ?? 'explicit',
+        sourceRunId: options.sourceRunId,
+      })
+      files = resolved.selectedFiles
+      selectionRecord = resolved.record
+    } else {
+      selectionRecord = createFullSelectionRecord(discoveredFiles)
+    }
+  } catch (error) {
+    console.error(`Error: ${(error as Error).message}`)
+    console.error('Run with --help for usage')
+    return EXIT_USAGE
+  }
+  const selectionIsFormal = isSelectionFormalEligible(selectionRecord)
+  const acceptanceQualification = resolveAcceptanceQualification(selectionRecord, options.diagnostic === true)
+  const acceptanceStrict = isStrictAcceptanceQualification(acceptanceQualification)
 
   const baselinePath = options.baseline ? resolveInputPath(options.baseline, process.cwd()) : null
 
@@ -398,7 +697,9 @@ async function main(): Promise<number> {
       shardCount: shardsPlan.length,
       strategy: options.mode === 'shard' ? options.strategy : null,
       fileCount: files.length,
+      discoveredFileCount: discoveredFiles.length,
       files,
+      selection: selectionRecord,
       matchedDurationFiles: Object.keys(matchedDurations).sort(),
       unknownDurationFiles: [...unknownDurationFiles].sort(),
       durationsSource,
@@ -406,7 +707,15 @@ async function main(): Promise<number> {
       durationsError,
       durationsFallback: options.mode === 'shard' && Object.keys(matchedDurations).length === 0,
       diagnostic: options.diagnostic,
-      acceptanceMode: options.diagnostic ? 'diagnostic' : 'formal',
+      acceptanceMode: acceptanceQualification,
+      acceptanceQualification,
+      acceptanceStrict,
+      acceptanceFormal: acceptanceQualification === 'formal',
+      acceptanceNote: acceptanceQualification === 'diagnostic'
+        ? 'Diagnostic run (strict=false, non-formal equivalence acceptance)'
+        : acceptanceQualification === 'selected-strict'
+          ? 'Selected strict run (strict=true: failures/skips/todos fail; non-formal: qualified=false, formalEquivalence=false; cannot serve as a baseline or formal acceptance conclusion)'
+          : 'Formal run (strict=true)',
       baseline: baselinePath,
       baselineValidated: false,
       serialGroups: serialGroupsInfo.groups,
@@ -480,7 +789,7 @@ async function main(): Promise<number> {
   let manifest: BrowserTestManifest
   let productDigest = ''
   let baselineValidation: BaselineValidationResult | null = null
-  let acceptanceRecord: AcceptanceRecord
+  let acceptanceRecord: RunnerAcceptanceRecord
   try {
     const captured = captureEnvironment()
     productDigest = captured.productDigest
@@ -522,6 +831,8 @@ async function main(): Promise<number> {
     if (options.diagnostic) {
       acceptanceRecord = {
         mode: 'diagnostic',
+        qualification: 'diagnostic',
+        strict: false,
         formalEquivalence: false,
         qualified: false,
         baselineComparison: Boolean(baselinePath),
@@ -531,9 +842,25 @@ async function main(): Promise<number> {
         baseline: baselineRecord,
         warnings: [],
       }
+    } else if (!selectionIsFormal) {
+      acceptanceRecord = {
+        mode: 'formal',
+        qualification: 'selected-strict',
+        strict: true,
+        formalEquivalence: false,
+        qualified: false,
+        baselineComparison: false,
+        note: `Selected run (source=${selectionRecord.source}, selected ${selectionRecord.counts.selected}/${selectionRecord.counts.discovered} files`
+          + `${selectionRecord.fullSuite ? ', all files' : ''}): strict selected semantics (all selected cases must pass; failures/skips/todos fail); `
+          + 'non-formal (qualified=false, formalEquivalence=false); cannot serve as a qualified baseline or formal acceptance conclusion',
+        baseline: baselineRecord,
+        warnings: [],
+      }
     } else if (options.mode === 'serial') {
       acceptanceRecord = {
         mode: 'formal',
+        qualification: 'formal',
+        strict: true,
         formalEquivalence: true,
         qualified: false,
         baselineComparison: Boolean(baselinePath),
@@ -546,6 +873,8 @@ async function main(): Promise<number> {
     } else {
       acceptanceRecord = {
         mode: 'formal',
+        qualification: 'formal',
+        strict: true,
         formalEquivalence: true,
         qualified: false,
         baselineComparison: true,
@@ -565,7 +894,7 @@ async function main(): Promise<number> {
         fallbackDurationMs,
       }
       : null
-    const acceptanceDetail = describeAcceptance(acceptanceRecord, baselinePath)
+    const acceptanceDetail = describeAcceptance(acceptanceRecord, baselinePath, selectionRecord)
     console.log(`[browser-tests] Acceptance mode: ${acceptanceDetail}`)
     if (options.mode === 'shard') {
       const sourceLabel = durationsKind === 'none'
@@ -598,6 +927,7 @@ async function main(): Promise<number> {
       unknownDurationFiles,
       acceptance: acceptanceRecord,
       durations: durationsRecord,
+      selection: selectionRecord,
     })
     writeManifest(runDir, manifest)
   } catch (error) {
@@ -638,9 +968,69 @@ async function main(): Promise<number> {
     }
   }
 
+  function sweepShardResources(shard: ManifestShard): ResourceCleanupDiagnostics {
+    const registryDir = resourceRegistryDir(runDir, shard.index)
+    const sweep = sweepResourceRecords(registryDir, { runId: manifest.runId, shardId: String(shard.index) })
+    return {
+      registryDir,
+      examined: sweep.examined,
+      removed: [...sweep.removed].sort(),
+      absent: [...sweep.absent].sort(),
+      skipped: [...sweep.skipped].sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0)),
+      errors: [...sweep.errors].sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0)),
+    }
+  }
+
+  function buildShardDiagnostics(
+    shard: ManifestShard,
+    inspection: ReturnType<typeof inspectShardReport> = inspectShardReport(shard.reportFile, shard.files),
+  ): ShardDiagnostics {
+    const stderr = readStderrTail(shard.stderrFile)
+    const resourceCleanup = shard.diagnostics?.resourceCleanup ?? sweepShardResources(shard)
+    const reportState = inspection.runCompleteState
+    const summarized = new Set(inspection.summarizedFiles)
+    const missingComplete = reportState ? reportState.filesMissingComplete : inspection.startedNotCompletedFiles
+    const missingSummary = reportState ? reportState.filesMissingSummary : inspection.startedFiles.filter(file => !summarized.has(file))
+    const completeWithoutSummary = reportState ? reportState.filesCompleteWithoutSummary : inspection.completedNotSummarizedFiles
+    return {
+      reportReadable: inspection.readable,
+      reportTruncated: inspection.truncated,
+      malformedLines: inspection.malformedLines,
+      runStartSeen: inspection.runStartSeen,
+      runCompleteSeen: inspection.runCompleteSeen,
+      runCompleteComplete: inspection.runCompleteComplete,
+      runCompleteSuccess: inspection.runCompleteSuccess,
+      runCompleteState: reportState,
+      startedFiles: inspection.startedFiles,
+      completedFiles: inspection.completedFiles,
+      summarizedFiles: inspection.summarizedFiles,
+      assignedNotStartedFiles: inspection.assignedNotStartedFiles,
+      startedNotCompletedFiles: inspection.startedNotCompletedFiles,
+      completedNotSummarizedFiles: inspection.completedNotSummarizedFiles,
+      filesMissingComplete: missingComplete,
+      filesMissingSummary: missingSummary,
+      filesCompleteWithoutSummary: completeWithoutSummary,
+      lastEventType: inspection.lastEventType,
+      lastEventFile: inspection.lastEventFile,
+      exitCode: shard.exitCode,
+      signal: shard.signal,
+      stderrBytes: stderr.bytes,
+      stderrTail: stderr.tail,
+      stderrTruncated: stderr.truncated,
+      resourceRegistryDir: resourceRegistryDir(runDir, shard.index),
+      resourceCleanup,
+      cleanup: shard.cleanup ? { ok: shard.cleanup.ok, errors: [...shard.cleanup.errors] } : null,
+    }
+  }
+
+  function ensureShardDiagnostics(shard: ManifestShard): void {
+    if (!shard.diagnostics) shard.diagnostics = buildShardDiagnostics(shard)
+  }
+
   function buildCleanups(): CleanupRecord[] {
     const records: CleanupRecord[] = []
     for (const shard of manifest.shards) {
+      ensureShardDiagnostics(shard)
       const reportExists = existsSync(shard.reportFile)
       const reportBytes = reportExists ? statSync(shard.reportFile).size : 0
       const completed = shard.status === 'passed' || shard.status === 'failed'
@@ -661,6 +1051,23 @@ async function main(): Promise<number> {
         ok: existsSync(shard.durationsFile) && statSync(shard.durationsFile).size > 0,
         blocking: false,
         detail: existsSync(shard.durationsFile) ? `${statSync(shard.durationsFile).size} bytes` : 'missing',
+      })
+      const resourceCleanup = shard.diagnostics?.resourceCleanup ?? null
+      const resourceProblems = resourceCleanup === null
+        ? ['resource registry was not swept']
+        : [
+          ...resourceCleanup.skipped.map(entry => `skipped ${entry.path} (${entry.reason})`),
+          ...resourceCleanup.errors.map(entry => `error ${entry.path} (${entry.error})`),
+        ]
+      records.push({
+        name: `shard-${shard.index}:resources`,
+        ok: resourceProblems.length === 0,
+        blocking: true,
+        detail: resourceCleanup === null
+          ? resourceProblems[0]
+          : resourceProblems.length === 0
+            ? `examined ${resourceCleanup.examined}, removed ${resourceCleanup.removed.length}, absent ${resourceCleanup.absent.length}`
+            : `${resourceProblems.slice(0, 5).join('; ')}${resourceProblems.length > 5 ? `; ${resourceProblems.length} items total` : ''}`,
       })
     }
     let notificationFiles: string[] = []
@@ -711,6 +1118,11 @@ async function main(): Promise<number> {
         ok: shardFailed.length === 0,
         errors: shardFailed.map(record => `${record.name}: ${record.detail ?? 'failed'}`),
       }
+      if (shard.diagnostics) {
+        shard.diagnostics.cleanup = { ok: shard.cleanup.ok, errors: [...shard.cleanup.errors] }
+        shard.diagnostics.exitCode = shard.exitCode
+        shard.diagnostics.signal = shard.signal
+      }
     }
   }
 
@@ -732,6 +1144,23 @@ async function main(): Promise<number> {
       return
     }
     const ok = green && !extraFailure
+    const selection = manifest.selection
+    if (selection && !isSelectionFormalEligible(selection)) {
+      setAcceptanceQualification(acceptance, 'selected-strict')
+      acceptance.qualified = false
+      acceptance.formalEquivalence = false
+      const detail = `source=${selection.source}, selected ${selection.counts.selected}/${selection.counts.discovered} files${selection.fullSuite ? ', all files' : ''}`
+      if (ok) {
+        acceptance.warnings = []
+        acceptance.note = `Selected run (${detail}): all selected cases passed under strict selected semantics; selected runs are non-formal (qualified=false, formalEquivalence=false) and cannot serve as a qualified baseline or formal acceptance conclusion`
+      } else {
+        acceptance.warnings = formalFailures.length > 0 ? [...formalFailures] : (extraFailure ? [extraFailure] : [])
+        const cause = extraFailure ?? 'there are skipped/todo/cancelled/timed-out/failed cases or cleanup errors'
+        acceptance.note = `Selected run (${detail}) failed acceptance (strict selected semantics): ${cause}; cannot serve as a qualified baseline or formal acceptance conclusion`
+      }
+      return
+    }
+    setAcceptanceQualification(acceptance, 'formal')
     acceptance.qualified = ok
     acceptance.formalEquivalence = ok
     acceptance.warnings = ok ? [] : [...formalFailures]
@@ -859,6 +1288,7 @@ async function main(): Promise<number> {
     let stderrFd: number | null = null
     let child: ChildProcess
     try {
+      mkdirSync(resourceRegistryDir(runDir, shard.index), { recursive: true })
       stdoutFd = openSync(shard.stdoutFile, 'w')
       stderrFd = openSync(shard.stderrFile, 'w')
       child = spawn(process.execPath, args, {
@@ -875,6 +1305,7 @@ async function main(): Promise<number> {
       shard.error = `unable to start test child process: ${(error as Error).message}`
       shard.durationMs = roundMs(performance.now() - startShard)
       shard.finishedAt = new Date().toISOString()
+      shard.diagnostics = buildShardDiagnostics(shard)
       manifest.errors.push(`shard ${shard.index}: ${shard.error}`)
       safeWriteManifest(runDir, manifest)
       return
@@ -896,6 +1327,7 @@ async function main(): Promise<number> {
         shard.finishedAt = new Date().toISOString()
         shard.exitCode = code
         shard.signal = signal ?? null
+        const inspection = inspectShardReport(shard.reportFile, shard.files)
         if (spawnError) {
           shard.status = 'error'
           shard.error = `unable to start test child process: ${spawnError.message}`
@@ -904,7 +1336,6 @@ async function main(): Promise<number> {
           shard.status = state.aborted.reason === 'timeout' ? 'timed-out' : 'cancelled'
           shard.error = shard.error ?? (state.aborted.reason === 'timeout' ? 'run timed out; terminating' : `received ${state.aborted.reason}; terminating`)
         } else {
-          const inspection = inspectShardReport(shard.reportFile)
           outcomeTotals.cases += inspection.counts.cases
           outcomeTotals.passed += inspection.counts.passed
           outcomeTotals.failed += inspection.counts.failed
@@ -947,6 +1378,7 @@ async function main(): Promise<number> {
             }
           }
         }
+        shard.diagnostics = buildShardDiagnostics(shard, inspection)
         mergeShardDurations(shard)
         safeWriteManifest(runDir, manifest)
         if (totalShards > 1) {
@@ -1143,12 +1575,15 @@ async function main(): Promise<number> {
 
   const passedShards = manifest.shards.filter(shard => shard.status === 'passed').length
   const acceptance = manifest.acceptance
+  const qualification = acceptanceQualificationOf(acceptance)
+  const selectedStrict = qualification === 'selected-strict'
   console.log(`[browser-tests] done: mode=${manifest.mode} status=${manifest.status} shards=${passedShards}/${totalShards} files=${files.length} elapsed=${((manifest.wallMs ?? 0) / 1000).toFixed(1)}s`)
   console.log(`runId: ${manifest.runId}`)
   console.log(`runDir: ${runDir}`)
   console.log(`manifest: ${join(runDir, 'manifest.json')}`)
   console.log(
-    `acceptance: mode=${acceptance.mode} formalEquivalence=${acceptance.formalEquivalence} qualified=${acceptance.qualified}`
+    `acceptance: mode=${acceptance.mode} qualification=${qualification} strict=${isStrictAcceptanceQualification(qualification)}`
+    + ` formalEquivalence=${acceptance.formalEquivalence} qualified=${acceptance.qualified}`
     + ` baseline=${acceptance.baselineComparison ? (baselinePath ?? 'provided') : 'none'}`
     + `${acceptance.baseline?.validated ? ' baselineValidated=true' : ''}`
     + (acceptance.outcomes ? ` outcomes=${JSON.stringify(acceptance.outcomes)}` : ''),
@@ -1156,18 +1591,25 @@ async function main(): Promise<number> {
   if (manifest.verify) {
     console.log(
       `verify: ${manifest.verify.skipped ? 'skipped' : manifest.verify.passed ? 'passed' : 'failed'}`
-      + `${acceptance.mode === 'diagnostic' ? ' (structural diagnostic check only; not a formal equivalence conclusion)' : ''}`,
+      + `${qualification === 'diagnostic' ? ' (structural diagnostic check only; not a formal equivalence conclusion)' : ''}`
+      + `${selectedStrict ? ' (strict selected check; non-formal, not a formal equivalence conclusion)' : ''}`,
     )
   }
   if (acceptance.warnings.length > 0) {
-    const label = acceptance.mode === 'diagnostic' ? 'diagnostic warnings' : 'failures'
-    const write = acceptance.mode === 'diagnostic' ? console.log : console.error
+    const label = qualification === 'diagnostic' ? 'diagnostic warnings' : selectedStrict ? 'strict selected failures' : 'failures'
+    const write = qualification === 'diagnostic' ? console.log : console.error
     write(`[browser-tests] ${label} (${acceptance.warnings.length}):`)
     for (const warning of acceptance.warnings.slice(0, 10)) write(`  - ${warning}`)
     if (acceptance.warnings.length > 10) write(`  - ... (${acceptance.warnings.length} items total)`)
   }
-  if (acceptance.mode === 'diagnostic') {
+  if (qualification === 'diagnostic') {
     console.log('Note: this is a diagnostic run (non-formal equivalence acceptance, formalEquivalence=false, qualified=false); results must not be used as formal acceptance evidence or a qualified baseline.')
+  } else if (manifest.selection && !isSelectionFormalEligible(manifest.selection) && manifest.status === 'passed' && exitCode === EXIT_OK) {
+    console.log(
+      `Acceptance: selected run passed under strict selected semantics (source=${manifest.selection.source}, selected `
+      + `${manifest.selection.counts.selected}/${manifest.selection.counts.discovered} files; non-formal: qualified=false, formalEquivalence=false; `
+      + 'cannot serve as a qualified baseline or formal acceptance conclusion).',
+    )
   } else if (acceptance.formalEquivalence && acceptance.qualified && manifest.status === 'passed') {
     if (acceptance.baselineComparison) {
       console.log('Acceptance: formal equivalence acceptance passed (independent same-input baseline case-by-case comparison; see verify for verification results).')
@@ -1187,9 +1629,25 @@ async function main(): Promise<number> {
   return exitCode
 }
 
-main().then(code => {
-  process.exitCode = code
-}).catch(error => {
-  console.error(`[browser-tests] unhandled exception: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
-  process.exitCode = EXIT_USAGE
-})
+const isDirectInvocation = (() => {
+  const entry = process.argv[1]
+  if (!entry) return false
+  try {
+    const entryPath = resolve(entry)
+    const modulePath = resolve(fileURLToPath(import.meta.url))
+    return process.platform === 'win32'
+      ? entryPath.toLowerCase() === modulePath.toLowerCase()
+      : entryPath === modulePath
+  } catch {
+    return false
+  }
+})()
+
+if (isDirectInvocation) {
+  main().then(code => {
+    process.exitCode = code
+  }).catch(error => {
+    console.error(`[browser-tests] unhandled exception: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+    process.exitCode = EXIT_USAGE
+  })
+}

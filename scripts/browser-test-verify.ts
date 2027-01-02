@@ -4,14 +4,20 @@ import { isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import {
+  BROWSER_TEST_MANIFEST_SCHEMA_VERSION,
   BROWSER_TEST_REPORT_SCHEMA_VERSION,
   OUTCOMES,
   canonicalFilesystemPath,
   canonicalRoot,
   emptyReportCounts,
   isCleanupFailure,
+  isSelectionFormalEligible,
+  isStrictAcceptanceQualification,
   normalizeReportPath,
+  parseSelectionRecord,
+  type AcceptanceQualification,
   type ReportCounts,
+  type SelectionRecord,
   type SerializedError,
   type TestOutcome,
 } from './browser-test-report-shared.ts'
@@ -74,6 +80,8 @@ interface ParsedManifest {
   startedAt?: string
   finishedAt?: string
   durationMs?: number
+  selectionPresent: boolean
+  selection: SelectionRecord | null
 }
 
 interface ReportCase {
@@ -372,8 +380,9 @@ function loadManifest(dir: string, scope: 'run' | 'baseline'): { manifest: Parse
     return { manifest: null, errors, warnings }
   }
 
-  if (raw.schemaVersion !== undefined && raw.schemaVersion !== BROWSER_TEST_REPORT_SCHEMA_VERSION) {
-    errors.push(tag({ code: 'manifest_schema_unsupported', message: `Unsupported manifest schemaVersion=${String(raw.schemaVersion)}` }))
+  const manifestSchemaVersion = raw.schemaVersion
+  if (manifestSchemaVersion !== undefined && manifestSchemaVersion !== BROWSER_TEST_REPORT_SCHEMA_VERSION && manifestSchemaVersion !== BROWSER_TEST_MANIFEST_SCHEMA_VERSION) {
+    errors.push(tag({ code: 'manifest_schema_unsupported', message: `Unsupported manifest schemaVersion=${String(manifestSchemaVersion)}` }))
   }
 
   const runId = text(raw.runId)
@@ -394,6 +403,20 @@ function loadManifest(dir: string, scope: 'run' | 'baseline'): { manifest: Parse
   const files = parseFilesField(raw.files ?? raw.testFiles ?? raw.fileList, root, errors)
   if (Array.isArray(raw.files ?? raw.testFiles ?? raw.fileList) || isObject(raw.files ?? raw.testFiles ?? raw.fileList)) {
     if (files.length === 0) errors.push(tag({ code: 'manifest_empty_files', message: 'manifest files list is empty' }))
+  }
+  const selectionResult = parseSelectionRecord(raw.selection, files.map(entry => entry.path))
+  if (manifestSchemaVersion === BROWSER_TEST_MANIFEST_SCHEMA_VERSION && !selectionResult.present) {
+    errors.push(tag({
+      code: 'selection_invalid',
+      message: 'manifest schemaVersion=2 requires a selection record; missing scope cannot inherit legacy eligibility',
+    }))
+  }
+  for (const issue of selectionResult.issues) {
+    errors.push(tag({
+      code: 'selection_invalid',
+      message: `manifest selection is malformed or inconsistent (${issue.field ?? 'selection'}): ${issue.message}`,
+      ...(issue.field ? { field: issue.field } : {}),
+    }))
   }
 
   const fileHashMap = new Map<string, string>()
@@ -550,6 +573,8 @@ function loadManifest(dir: string, scope: 'run' | 'baseline'): { manifest: Parse
     startedAt: text(raw.startedAt) ?? undefined,
     finishedAt: text(raw.finishedAt) ?? undefined,
     durationMs: numberOrNull(raw.durationMs) ?? undefined,
+    selectionPresent: selectionResult.present,
+    selection: selectionResult.selection,
   }
 
   for (const error of errors) error.scope = scope
@@ -570,6 +595,10 @@ function classifyRecordOutcome(value: unknown): TestOutcome | null {
 function assessRunFormality(manifest: ParsedManifest): { formal: boolean; reasons: string[] } {
   const reasons: string[] = []
   const rawAcceptance = manifest.raw.acceptance
+  const manifestSchemaVersion = manifest.raw.schemaVersion
+  if (manifestSchemaVersion === BROWSER_TEST_MANIFEST_SCHEMA_VERSION && !manifest.selectionPresent) {
+    reasons.push('manifest schemaVersion=2 requires a selection record')
+  }
   if (rawAcceptance !== undefined && rawAcceptance !== null) {
     if (!isObject(rawAcceptance)) {
       reasons.push('acceptance field is not an object')
@@ -577,6 +606,15 @@ function assessRunFormality(manifest: ParsedManifest): { formal: boolean; reason
       const acceptanceMode = text(rawAcceptance.mode)
       if (acceptanceMode === 'diagnostic') reasons.push('acceptance.mode=diagnostic')
       else if (acceptanceMode !== null && acceptanceMode !== 'formal') reasons.push(`acceptance.mode=${acceptanceMode}`)
+      const qualification = text(rawAcceptance.qualification)
+      if (qualification === 'diagnostic') reasons.push('acceptance.qualification=diagnostic')
+      else if (qualification === 'selected-strict') reasons.push('acceptance.qualification=selected-strict (selected runs are strict but non-formal)')
+      else if (qualification !== null && qualification !== 'formal') reasons.push(`acceptance.qualification=${qualification}`)
+      const selectionNonFormal = manifest.selectionPresent
+        && (manifest.selection === null || !isSelectionFormalEligible(manifest.selection))
+      if (qualification === 'formal' && selectionNonFormal) {
+        reasons.push('acceptance.qualification=formal conflicts with non-formal selection')
+      }
       const formalEquivalence = rawAcceptance.formalEquivalence
       if (formalEquivalence === false) reasons.push('acceptance.formalEquivalence=false')
       else if (formalEquivalence !== undefined && formalEquivalence !== null && formalEquivalence !== true) {
@@ -595,7 +633,42 @@ function assessRunFormality(manifest: ParsedManifest): { formal: boolean; reason
   if (manifest.mode === 'serial' && manifest.shardCount !== 1) {
     reasons.push(`serial run shardCount=${manifest.shardCount} (expected 1)`)
   }
+  if (manifest.selectionPresent) {
+    if (manifest.selection === null) {
+      reasons.push('selection is malformed or inconsistent')
+    } else if (!isSelectionFormalEligible(manifest.selection)) {
+      if (manifest.selection.source !== 'full') {
+        reasons.push(`selection.source=${manifest.selection.source} (selected runs are not formal)`)
+      }
+      if (manifest.selection.fullSuite !== true) {
+        reasons.push('selection.fullSuite=false (partial selection is not formal)')
+      }
+      if (manifest.selection.selectedFiles.length === 0) {
+        reasons.push('selection.selectedFiles is empty')
+      }
+    }
+  }
   return { formal: reasons.length === 0, reasons }
+}
+
+/**
+ * Resolves a human-readable acceptance qualification for a run manifest.
+ * Selected runs are strict but non-formal; diagnostic runs keep permissive
+ * skip/todo warning semantics. Older manifests remain readable.
+ */
+function resolveRunQualification(manifest: ParsedManifest | null): AcceptanceQualification | 'unknown' {
+  if (!manifest) return 'unknown'
+  const rawAcceptance = isObject(manifest.raw.acceptance) ? manifest.raw.acceptance : null
+  const declared = rawAcceptance ? text(rawAcceptance.qualification) : null
+  const modeText = rawAcceptance ? text(rawAcceptance.mode) : null
+  if (modeText === 'diagnostic' || declared === 'diagnostic') return 'diagnostic'
+  if (manifest.selectionPresent) {
+    if (manifest.selection === null) return 'unknown'
+    if (!isSelectionFormalEligible(manifest.selection)) return 'selected-strict'
+  }
+  if (declared === 'selected-strict') return 'selected-strict'
+  if (declared !== null && declared !== 'formal') return 'unknown'
+  return 'formal'
 }
 
 /**
@@ -620,8 +693,16 @@ function assessBaselineManifest(manifest: ParsedManifest): VerifyIssue[] {
       add('Baseline manifest acceptance field is not an object; cannot confirm formal eligibility', { acceptance: rawAcceptance })
     } else {
       const acceptanceMode = text(rawAcceptance.mode)
+      const qualification = text(rawAcceptance.qualification)
       const formalEquivalence = rawAcceptance.formalEquivalence
       const qualified = rawAcceptance.qualified
+      if (qualification === 'selected-strict') {
+        add('Baseline manifest acceptance.qualification=selected-strict (selected runs are strict but non-formal) and cannot serve as a formal equivalence baseline', { acceptance: rawAcceptance })
+      } else if (qualification === 'diagnostic') {
+        add('Baseline manifest acceptance.qualification=diagnostic and cannot serve as a formal equivalence baseline', { acceptance: rawAcceptance })
+      } else if (qualification !== null && qualification !== 'formal') {
+        add(`Baseline manifest acceptance.qualification=${qualification} is not a formal run marker`, { acceptance: rawAcceptance })
+      }
       if (acceptanceMode === 'diagnostic' || formalEquivalence === false || qualified === false) {
         add('Baseline manifest records a diagnostic or unqualified run (acceptance.mode=diagnostic, formalEquivalence=false, or qualified=false) and cannot serve as a formal equivalence baseline', { acceptance: rawAcceptance })
       } else {
@@ -638,6 +719,23 @@ function assessBaselineManifest(manifest: ParsedManifest): VerifyIssue[] {
           add('Baseline manifest acceptance is missing formal markers (require acceptance.mode=formal, formalEquivalence=true, or qualified=true)', { acceptance: rawAcceptance })
         }
       }
+    }
+  }
+  if (manifest.selectionPresent) {
+    if (manifest.selection === null) {
+      issues.push({
+        code: 'baseline_selection_invalid',
+        message: 'Baseline manifest selection field is malformed or inconsistent; cannot confirm formal baseline eligibility',
+        scope: 'baseline',
+      })
+    } else if (!isSelectionFormalEligible(manifest.selection)) {
+      issues.push({
+        code: 'baseline_selected',
+        message: `Baseline manifest is a selected run (selection.source=${manifest.selection.source}, fullSuite=${String(manifest.selection.fullSuite)}, `
+          + `selected ${manifest.selection.counts.selected}/${manifest.selection.counts.discovered} files); selected runs can never serve as a formal equivalence baseline`,
+        scope: 'baseline',
+        selection: manifest.selection,
+      })
     }
   }
   return issues
@@ -1167,7 +1265,15 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
   // Baseline runs are always evaluated strictly; runs that are diagnostic or
   // otherwise ineligible for formal acceptance keep skip/todo as warnings.
   const runFormalEligible = scope === 'run' ? assessRunFormality(manifest).formal : true
-  const strictNonPass = scope === 'baseline' ? true : hasBaseline && runFormalEligible
+  const acceptanceRecord = isObject(manifest.raw.acceptance) ? manifest.raw.acceptance : null
+  const diagnosticAcceptance = acceptanceRecord !== null
+    && (text(acceptanceRecord.mode) === 'diagnostic' || text(acceptanceRecord.qualification) === 'diagnostic')
+  // Selected non-diagnostic runs are strict: every selected case/file must pass.
+  // Diagnostic runs keep their existing preserved skip/todo warning semantics.
+  const selectedRun = scope === 'run' && manifest.selectionPresent && !isSelectionFormalEligible(manifest.selection)
+  const selectedPrefix = selectedRun ? 'Selected run ' : 'Formal run '
+  const strictSelected = selectedRun && !diagnosticAcceptance
+  const strictNonPass = scope === 'baseline' ? true : strictSelected ? true : hasBaseline && runFormalEligible
   const warn = (issue: VerifyIssue) => warnings.push({ scope, ...issue })
   const SUCCESS_STATUS = /^(?:pass|passed|ok|success|succeeded|complete|completed|done|finished)$/
   const FAILURE_STATUS = /(?:fail|crash|error|timeout|timed[- ]?out|timedout|cancel|abort|interrupt|incomplete|running|pending|queued|stopped)/
@@ -1605,13 +1711,13 @@ function inspectRun(dir: string, scope: 'run' | 'baseline', hasBaseline = false)
       inspection.hasNonPass = true
       const message = `Case skipped: ${record.file} :: ${record.fullName}`
       if (scope === 'run' && !strictNonPass) warn({ code: 'test_skipped', message, file: record.file, fullName: record.fullName })
-      else push({ code: 'test_skipped', message: scope === 'baseline' ? `Baseline ${message}` : `Formal run ${message}`, file: record.file, fullName: record.fullName })
+      else push({ code: 'test_skipped', message: scope === 'baseline' ? `Baseline ${message}` : `${selectedPrefix}${message}`, file: record.file, fullName: record.fullName })
     } else if (record.outcome === 'todo') {
       counts.todo++
       inspection.hasNonPass = true
       const message = `Case marked todo: ${record.file} :: ${record.fullName}`
       if (scope === 'run' && !strictNonPass) warn({ code: 'test_todo', message, file: record.file, fullName: record.fullName })
-      else push({ code: 'test_todo', message: scope === 'baseline' ? `Baseline ${message}` : `Formal run ${message}`, file: record.file, fullName: record.fullName })
+      else push({ code: 'test_todo', message: scope === 'baseline' ? `Baseline ${message}` : `${selectedPrefix}${message}`, file: record.file, fullName: record.fullName })
     } else if (record.outcome === 'cancelled') {
       counts.cancelled++
       inspection.hasFailures = true
@@ -1841,6 +1947,8 @@ export interface VerifyOutcome {
     comparison: 'formal' | 'diagnostic'
     formalRequested: boolean
     runFormalEligible: boolean
+    runQualification: AcceptanceQualification | 'unknown'
+    runStrict: boolean
     runNotFormalReasons: string[]
     baselineFormalEligible: boolean | null
     runDir: string
@@ -1870,6 +1978,9 @@ export function verifyRun(options: VerifyOptions): VerifyOutcome {
   const runAssessment = runInspection.manifest ? assessRunFormality(runInspection.manifest) : null
   const runFormalEligible = runAssessment?.formal === true
   const runNotFormalReasons = runAssessment?.reasons ?? []
+  const runQualification = resolveRunQualification(runInspection.manifest)
+  const runStrict = isStrictAcceptanceQualification(runQualification === 'unknown' ? null : runQualification)
+  const runSelectedStrict = runQualification === 'selected-strict'
 
   let baselineInspection: RunInspection | null = null
   let baselineFormalEligible: boolean | null = null
@@ -1915,17 +2026,20 @@ export function verifyRun(options: VerifyOptions): VerifyOutcome {
   // The current run must also be qualified before any formal equivalence verdict.
   if (runInspection.manifest && !runFormalEligible && (options.formal || hasBaseline)) {
     const detail = runNotFormalReasons.length > 0 ? runNotFormalReasons.join('; ') : 'manifest does not declare formal eligibility'
+    const runLabel = runSelectedStrict
+      ? 'selected strict non-formal run (strict selected semantics; failures/skips/todos fail)'
+      : runQualification === 'diagnostic' ? 'diagnostic run' : 'non-formal run'
     if (options.formal) {
       errors.push({
         code: 'run_not_formal',
-        message: `Formal equivalence acceptance was explicitly requested, but the current run is not formal (${detail}); diagnostic/concurrent runs must not be upgraded to formal equivalence results`,
+        message: `Formal equivalence acceptance was explicitly requested, but the current run is a ${runLabel} (${detail}); diagnostic or selected non-formal runs must not be upgraded to formal equivalence results`,
         scope: 'run',
         reasons: runNotFormalReasons,
       })
     } else {
       warnings.push({
         code: 'run_not_formal',
-        message: `Current run is non-formal (${detail}); treated as a diagnostic comparison and does not constitute a formal equivalence acceptance conclusion`,
+        message: `Current run is a ${runLabel} (${detail}); the comparison is non-formal and does not constitute a formal equivalence acceptance conclusion`,
         scope: 'run',
         reasons: runNotFormalReasons,
       })
@@ -1952,14 +2066,18 @@ export function verifyRun(options: VerifyOptions): VerifyOutcome {
     if (!options.formal) {
       warnings.push({
         code: 'diagnostic_only',
-        message: 'No --baseline provided: this run verifies report structure and failure markers only, does not prove equivalence with a serial baseline, and is not formal acceptance evidence',
+        message: runSelectedStrict
+          ? 'No --baseline provided: this selected strict run verifies report structure and strict selected outcomes only (non-formal; failures/skips/todos fail); selected runs are not formal acceptance evidence'
+          : 'No --baseline provided: this run verifies report structure and failure markers only, does not prove equivalence with a serial baseline, and is not formal acceptance evidence',
         scope: 'run',
       })
     }
   } else if (comparison === 'diagnostic') {
     warnings.push({
       code: 'diagnostic_comparison',
-      message: 'This baseline comparison is diagnostic only: the current run or baseline is not eligible for formal equivalence, does not prove formal equivalence, and is not formal acceptance evidence',
+      message: runSelectedStrict
+        ? 'This baseline comparison is non-formal: the current run is a selected strict run (failures/skips/todos fail; qualified=false), the comparison does not prove formal equivalence, and it is not formal acceptance evidence'
+        : 'This baseline comparison is diagnostic only: the current run or baseline is not eligible for formal equivalence, does not prove formal equivalence, and is not formal acceptance evidence',
       scope: 'run',
     })
   }
@@ -1978,6 +2096,8 @@ export function verifyRun(options: VerifyOptions): VerifyOutcome {
     comparison,
     formalRequested: options.formal === true,
     runFormalEligible,
+    runQualification,
+    runStrict,
     runNotFormalReasons,
     baselineFormalEligible,
     runDir,
@@ -2072,6 +2192,8 @@ function main() {
         comparison: 'diagnostic',
         formalRequested: values.formal === true,
         runFormalEligible: false,
+        runQualification: 'unknown',
+        runStrict: false,
         runNotFormalReasons: ['verifier internal error'],
         baselineFormalEligible: null,
         runDir: resolve(values.run),
@@ -2101,17 +2223,31 @@ function main() {
     console.log(JSON.stringify(outcome.summary, null, 2))
   } else {
     const summary = outcome.summary
+    const selectedStrict = summary.runQualification === 'selected-strict'
     const headline = summary.verdict === 'failed'
-      ? 'failed'
+      ? `failed${selectedStrict ? ' (selected strict non-formal run; strict selected semantics)' : ''}`
       : summary.verdict === 'equivalent'
         ? 'equivalent passed (formal acceptance)'
-        : summary.baselineDir !== null
-          ? (summary.differences.length > 0
-            ? 'Diagnostic comparison complete: differences found (non-formal, does not prove equivalence, not formal acceptance)'
-            : 'Diagnostic comparison complete: no differences found (non-formal, does not prove equivalence, not formal acceptance)')
-          : 'Diagnostic check complete (no baseline provided; does not prove equivalence; not formal acceptance)'
+        : selectedStrict
+          ? summary.baselineDir !== null
+            ? (summary.differences.length > 0
+              ? 'Selected strict comparison complete: differences found (strict selected semantics; non-formal, does not prove formal equivalence, not formal acceptance)'
+              : 'Selected strict comparison complete: no differences found (strict selected semantics; non-formal, does not prove formal equivalence, not formal acceptance)')
+            : 'Selected strict check complete (no baseline provided; strict selected semantics; non-formal, does not prove formal equivalence, not formal acceptance)'
+          : summary.baselineDir !== null
+            ? (summary.differences.length > 0
+              ? 'Diagnostic comparison complete: differences found (non-formal, does not prove equivalence, not formal acceptance)'
+              : 'Diagnostic comparison complete: no differences found (non-formal, does not prove equivalence, not formal acceptance)')
+            : 'Diagnostic check complete (no baseline provided; does not prove equivalence; not formal acceptance)'
     console.log(`Browser test report verification: ${headline}`)
     console.log(`Run directory: ${summary.runDir}${summary.baselineDir ? `\nBaseline directory: ${summary.baselineDir}` : ''}`)
+    console.log(
+      `Acceptance qualification: ${summary.runQualification}${selectedStrict
+        ? ' (strict selected semantics: failures/skips/todos fail; non-formal: qualified=false, formalEquivalence=false)'
+        : summary.runQualification === 'diagnostic'
+          ? ' (diagnostic semantics: skip/todo preserved as warnings; non-formal)'
+          : summary.runQualification === 'formal' ? ' (formal semantics)' : ''}`,
+    )
     const run = summary.run
     console.log(`runId=${run.runId ?? '?'} mode=${run.mode ?? '?'} shards=${run.shardCount ?? '?'} files=${run.files.expected ?? '?'}/${run.files.completed}`)
     console.log(`Cases: total ${run.counts.cases} passed ${run.counts.passed} failed ${run.counts.failed} skipped ${run.counts.skipped} todo ${run.counts.todo} cancelled ${run.counts.cancelled} timed out ${run.counts.timedOut} suites ${run.counts.suites} files ${run.counts.files}`)

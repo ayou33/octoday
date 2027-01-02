@@ -1,8 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { availableParallelism, cpus, totalmem } from 'node:os'
-import { basename, isAbsolute, join, relative, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import {
+  BROWSER_TEST_MANIFEST_SCHEMA_VERSION, canonicalFilesystemPath, createSelectionRecord, isSelectionFormalEligible, parseSelectionRecord,
+  toPosixPath,
+  type SelectionRecord, type SelectionSource,
+} from './browser-test-report-shared.ts'
 
 export type Mode = 'serial' | 'concurrency' | 'shard'
 export type Strategy = 'round-robin' | 'duration'
@@ -79,11 +84,20 @@ export interface CliOptions {
   reporter: string
   verifyScript: string
   timeoutMs: number
+  /** Raw repeatable --file values in the order they were provided. */
+  requestedFiles: string[]
+  selectionOrigin: SelectionOriginOption | null
+  sourceRunId: string | null
 }
+
+export type SelectionOriginOption = Exclude<SelectionSource, 'full'>
+
+export const SELECTION_ORIGIN_OPTIONS: readonly SelectionOriginOption[] = ['explicit', 'affected', 'rerun', 'smoke']
 
 const STRING_OPTIONS = new Set([
   'mode', 'concurrency', 'shards', 'strategy', 'concurrency-in-shard', 'max-parallel',
   'durations', 'serial-groups', 'out', 'run-id', 'baseline', 'reporter', 'verify-script', 'timeout-ms',
+  'selection-origin', 'source-run',
 ])
 const BOOLEAN_OPTIONS = new Set(['dry-run', 'help', 'diagnostic'])
 
@@ -105,6 +119,7 @@ export function validateRunId(runId: string): string {
 
 export function parseCli(argv: string[], machine: MachineProfile = readMachineProfile()): CliOptions {
   const values: Record<string, string | boolean> = {}
+  const requestedFiles: string[] = []
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index]
     if (arg === '-h') { values.help = true; continue }
@@ -117,13 +132,17 @@ export function parseCli(argv: string[], machine: MachineProfile = readMachinePr
       values[key] = true
       continue
     }
-    if (!STRING_OPTIONS.has(key)) throw new UsageError(`Unknown option: --${key}`)
+    if (key !== 'file' && !STRING_OPTIONS.has(key)) throw new UsageError(`Unknown option: --${key}`)
     if (value === undefined) {
       if (index + 1 >= argv.length) throw new UsageError(`Option --${key} requires a value`)
       value = argv[++index]
       if (value.startsWith('--')) throw new UsageError(`Option --${key} requires a value`)
     }
     if (value === '') throw new UsageError(`Option --${key} cannot be empty`)
+    if (key === 'file') {
+      requestedFiles.push(value)
+      continue
+    }
     values[key] = value
   }
 
@@ -198,6 +217,12 @@ export function parseCli(argv: string[], machine: MachineProfile = readMachinePr
     : 0
   const diagnostic = values.diagnostic === true
   const baseline = text('baseline') ?? null
+  if (requestedFiles.length > 0 && mode !== 'serial') {
+    throw new UsageError(`--file selection is only valid with --mode serial; received --mode ${mode}`)
+  }
+  if (requestedFiles.length > 0 && baseline !== null) {
+    throw new UsageError('--file selection cannot be combined with --baseline; a selected run is never eligible as a formal baseline or formal equivalence comparison')
+  }
   if (mode === 'concurrency' && !diagnostic) {
     throw new UsageError(
       '--mode concurrency cannot enforce shared-resource serial groups and is not allowed as a formal equivalence acceptance mode (rejected even with --baseline).'
@@ -211,6 +236,33 @@ export function parseCli(argv: string[], machine: MachineProfile = readMachinePr
       + `Run pnpm test:browser:serial to create a serial baseline, then retry with --baseline <runDir>;`
       + `pass --diagnostic explicitly to diagnose only shard/concurrency behavior or timing, or use --mode serial.`,
     )
+  }
+
+  const hasSelection = requestedFiles.length > 0
+  const rawSelectionOrigin = text('selection-origin')
+  if (rawSelectionOrigin !== undefined && !(SELECTION_ORIGIN_OPTIONS as readonly string[]).includes(rawSelectionOrigin)) {
+    throw new UsageError(`--selection-origin accepts only ${SELECTION_ORIGIN_OPTIONS.join(', ')}; received ${JSON.stringify(rawSelectionOrigin)}`)
+  }
+  const selectionOrigin = rawSelectionOrigin !== undefined ? rawSelectionOrigin as SelectionOriginOption : null
+  const rawSourceRun = text('source-run')
+  const sourceRunId = rawSourceRun !== undefined ? validateRunId(rawSourceRun) : null
+  if (hasSelection && mode !== 'serial') {
+    throw new UsageError(`--file selection is only valid with --mode serial; received --mode ${mode}`)
+  }
+  if (hasSelection && baseline !== null) {
+    throw new UsageError('--file selection cannot be combined with --baseline; a selected run is never eligible as a formal baseline or formal equivalence comparison')
+  }
+  if (!hasSelection) {
+    if (selectionOrigin !== null) throw new UsageError('--selection-origin requires at least one --file selection')
+    if (sourceRunId !== null) throw new UsageError('--source-run requires at least one --file selection')
+  } else {
+    const origin = selectionOrigin ?? 'explicit'
+    if (origin === 'rerun' && sourceRunId === null) {
+      throw new UsageError('--selection-origin rerun requires --source-run <runId>')
+    }
+    if (origin !== 'rerun' && sourceRunId !== null) {
+      throw new UsageError('--source-run is only valid with --selection-origin rerun')
+    }
   }
 
   return {
@@ -231,6 +283,9 @@ export function parseCli(argv: string[], machine: MachineProfile = readMachinePr
     reporter: text('reporter') ?? 'scripts/browser-test-reporter.ts',
     verifyScript: text('verify-script') ?? 'scripts/browser-test-verify.ts',
     timeoutMs,
+    requestedFiles,
+    selectionOrigin: hasSelection ? (selectionOrigin ?? 'explicit') : null,
+    sourceRunId: hasSelection && (selectionOrigin ?? 'explicit') === 'rerun' ? sourceRunId : null,
   }
 }
 
@@ -241,6 +296,8 @@ export function helpText(): string {
     'Usage:',
     '  # Formal serial baseline (usable as the baseline for later formal equivalence acceptance)',
     '  node scripts/browser-tests.ts --mode serial [--out DIR]',
+    '  # Non-formal serial selection (repeatable --file; never a formal baseline or equivalent result)',
+    '  node scripts/browser-tests.ts --mode serial --file <tests/browser/file.spec.ts> [--file <path>...] [--out DIR]',
     '  # Formal equivalence acceptance: requires an independent, same-input, fully passing serial baseline (only shard/serial supported)',
     '  node scripts/browser-tests.ts --mode shard --shards 2 --strategy duration --max-parallel 2 --baseline <baseline run dir> [--durations PATH]',
     '  # concurrency does not support serial groups and is diagnostics-only:',
@@ -300,7 +357,14 @@ export function helpText(): string {
     '  --reporter PATH            structured test reporter path (default scripts/browser-test-reporter.ts)',
     '  --verify-script PATH       independent verification script path (default scripts/browser-test-verify.ts)',
     '  --timeout-ms N             wall-clock timeout for the whole run in milliseconds (0 disables)',
-    '  --dry-run                  only print file discovery, duration matching, acceptance mode, and shard plan as JSON; no tests, no files written, baseline not validated',
+    '  --file PATH                repeatable; serial-only explicit selection of discovered tests/browser/*.spec.ts files.',
+    '                             Windows separators and absolute paths inside the workspace are normalized; empty, unknown, duplicate,',
+    '                             outside-root, non-serial, or --baseline-conflicting selections are rejected (exit code 2).',
+    '                             A selected run (even all files) records selection.source=explicit and stays non-formal: qualified=false,',
+    '                             formalEquivalence=false, and it can never be used as a baseline or formal comparison.',
+    '  --selection-origin S       internal selection origin for --file: explicit (default), affected, rerun, or smoke; requires --file',
+    '  --source-run ID            source run ID recorded in selection.sourceRunId; only valid with --selection-origin rerun (requires --file)',
+    '  --dry-run                  only print file discovery, duration matching, acceptance mode, selection, and shard plan as JSON; no tests, no files written, baseline not validated',
     '  --help, -h                 show this help',
     '',
     'Isolation and artifacts:',
@@ -332,6 +396,98 @@ export function discoverBrowserTestFiles(root: string): string[] {
     .map(entry => entry.name)
     .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))
   return names.map(name => `tests/browser/${name}`)
+}
+
+function selectionPathKey(value: string): string {
+  return process.platform === 'win32' ? value.toLowerCase() : value
+}
+
+/**
+ * Normalizes a user-supplied --file value (including Windows separators,
+ * absolute paths under the workspace, spaces, and Unicode) and validates it
+ * against the discovered tests/browser/*.spec.ts inventory.
+ */
+export function normalizeSelectionFilePath(input: string, root: string, discoveredFiles: string[]): string {
+  const trimmed = input.trim()
+  if (trimmed.length === 0) throw new UsageError('--file path cannot be empty')
+  if (trimmed.includes('\0')) throw new UsageError(`--file path contains a NUL byte: ${JSON.stringify(input)}`)
+  const rootCanonical = canonicalFilesystemPath(root)
+  const lookup = new Map<string, string>()
+  for (const file of discoveredFiles) {
+    lookup.set(selectionPathKey(canonicalFilesystemPath(join(rootCanonical, file))), file)
+  }
+  const slashed = trimmed.replace(/\\/g, '/')
+  const looksAbsolute = isAbsolute(trimmed) || /^[A-Za-z]:\//.test(slashed) || slashed.startsWith('/')
+  const candidate = canonicalFilesystemPath(looksAbsolute ? resolve(trimmed) : resolve(rootCanonical, slashed))
+  const rel = relative(rootCanonical, candidate)
+  const inside = rel.length > 0 && rel !== '..' && !rel.startsWith(`..${sep}`) && !rel.startsWith('../') && !isAbsolute(rel)
+  if (!inside) {
+    throw new UsageError(`--file path is outside the workspace root: ${JSON.stringify(input)}`)
+  }
+  const match = lookup.get(selectionPathKey(candidate))
+  if (!match) {
+    throw new UsageError(`--file must name a discovered tests/browser/*.spec.ts file: ${JSON.stringify(input)} (resolved to ${toPosixPath(rel)})`)
+  }
+  return match
+}
+
+export interface FileSelectionResult {
+  source: SelectionOriginOption
+  selectedFiles: string[]
+  requestedFiles: string[]
+  record: SelectionRecord
+}
+
+/**
+ * Resolves repeatable --file values into a deterministic discovery-ordered
+ * selection. Rejects empty, unknown, duplicate, outside-root, and non-spec paths.
+ */
+export function resolveFileSelection(
+  requested: string[],
+  discoveredFiles: string[],
+  root: string,
+  options: { source?: SelectionOriginOption; sourceRunId?: string | null } = {},
+): FileSelectionResult {
+  if (requested.length === 0) throw new UsageError('--file selection cannot be empty')
+  const source = options.source ?? 'explicit'
+  if (!(SELECTION_ORIGIN_OPTIONS as readonly string[]).includes(source)) {
+    throw new UsageError(`--selection-origin accepts only ${SELECTION_ORIGIN_OPTIONS.join(', ')}; received ${JSON.stringify(source)}`)
+  }
+  const sourceRunId = options.sourceRunId ?? null
+  if (source === 'rerun') {
+    if (sourceRunId === null) throw new UsageError('--selection-origin rerun requires --source-run <runId>')
+    validateRunId(sourceRunId)
+  } else if (sourceRunId !== null) {
+    throw new UsageError('--source-run is only valid with --selection-origin rerun')
+  }
+  const normalizedRequested: string[] = []
+  const seen = new Set<string>()
+  for (const raw of requested) {
+    const match = normalizeSelectionFilePath(raw, root, discoveredFiles)
+    if (seen.has(match)) throw new UsageError(`--file selection contains duplicate file: ${match}`)
+    seen.add(match)
+    normalizedRequested.push(match)
+  }
+  const selectedFiles = discoveredFiles.filter(file => seen.has(file))
+  if (selectedFiles.length === 0) throw new UsageError('--file selection did not match any discovered tests/browser/*.spec.ts file')
+  const record = createSelectionRecord({
+    source,
+    discoveredFiles,
+    selectedFiles,
+    requestedFiles: normalizedRequested,
+    sourceRunId,
+  })
+  return { source, selectedFiles, requestedFiles: normalizedRequested, record }
+}
+
+export function createFullSelectionRecord(discoveredFiles: string[]): SelectionRecord {
+  return createSelectionRecord({
+    source: 'full',
+    discoveredFiles,
+    selectedFiles: discoveredFiles,
+    requestedFiles: [],
+    sourceRunId: null,
+  })
 }
 
 export function sha256Buffer(buffer: Buffer | string): string {
@@ -767,6 +923,10 @@ export interface ChildEnvOptions {
   productDigest?: string | null
 }
 
+export function resourceRegistryDir(runDir: string, shardIndex: number): string {
+  return join(runDir, 'resources', `shard-${shardIndex}`)
+}
+
 export function buildChildEnv(baseEnv: NodeJS.ProcessEnv, options: ChildEnvOptions): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...baseEnv }
   for (const key of NOTIFICATION_ENV_KEYS) delete env[key]
@@ -780,20 +940,127 @@ export function buildChildEnv(baseEnv: NodeJS.ProcessEnv, options: ChildEnvOptio
   env.OCTODAY_TEST_SHARD_COUNT = String(options.shardCount)
   env.OCTODAY_TEST_MODE = options.mode
   env.OCTODAY_TEST_ROOT = options.root
+  env.OCTODAY_TEST_RESOURCE_DIR = resourceRegistryDir(options.runDir, options.shardIndex)
   if (options.productDigest) env.OCTODAY_TEST_PRODUCT_DIGEST = options.productDigest
   else delete env.OCTODAY_TEST_PRODUCT_DIGEST
   return env
 }
 
+/**
+ * Bump when the captured input file set or digest format changes. A baseline
+ * recorded under an older format cannot prove same-input equivalence with the
+ * current code, even if every previously captured file is unchanged.
+ */
+export const SOURCE_INPUT_FORMAT_VERSION = 2
+
+/** Non-imported runtime configuration files that still affect run behavior. */
+export const SOURCE_INPUT_CONFIG_FILES = ['scripts/browser-tests-serial-groups.json'] as const
+
+/** Runtime entry points whose local imports must be part of input identity. */
+export const SOURCE_INPUT_SCRIPT_ROOTS = [
+  'scripts/browser-tests.ts',
+  'scripts/browser-test-verify.ts',
+  'scripts/browser-test-reporter.ts',
+  'scripts/browser-tests-durations.ts',
+  'scripts/rerun-browser-failures.ts',
+  'tests/support.ts',
+] as const
+
+export interface LocalScriptDependencyResult {
+  files: string[]
+  missing: Array<{ from: string; specifier: string }>
+}
+
+/** Extracts static, side-effect, dynamic, and require() relative module specifiers. */
+export function extractLocalModuleSpecifiers(source: string): string[] {
+  const found = new Set<string>()
+  const patterns = [
+    /^[ \t]*(?:import|export)\b[^;]*?\bfrom\s*['"](\.[^'"]+)['"]/gm,
+    /^[ \t]*import\s*['"](\.[^'"]+)['"]/gm,
+    /\b(?:import|require)\s*\(\s*['"](\.[^'"]+)['"]\s*\)/g,
+  ]
+  for (const pattern of patterns) {
+    for (const match of source.matchAll(pattern)) {
+      if (match[1]) found.add(match[1])
+    }
+  }
+  return [...found].sort()
+}
+
+function resolveLocalDependency(root: string, sourceFile: string, specifier: string): string | null {
+  const base = resolve(root, dirname(sourceFile), specifier)
+  const candidates = [base, `${base}.ts`, `${base}.json`, join(base, 'index.ts')]
+  for (const candidate of candidates) {
+    try {
+      if (!existsSync(candidate) || !statSync(candidate).isFile()) continue
+      const rel = relative(root, candidate).replace(/\\/g, '/')
+      if (rel.length > 0 && rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel)) return rel
+    } catch {}
+  }
+  return null
+}
+
+/**
+ * Transitive closure of local relative imports reachable from `entryFiles`.
+ * Missing targets are reported instead of silently ignored so snapshot and
+ * identity guards can fail with a clear diagnostic.
+ */
+export function collectLocalScriptDependencies(root: string, entryFiles: string[]): LocalScriptDependencyResult {
+  const visited = new Set<string>()
+  const files = new Set<string>()
+  const missing: Array<{ from: string; specifier: string }> = []
+  const queue: string[] = []
+  const enqueue = (relativePath: string) => {
+    const normalized = relativePath.replace(/\\/g, '/')
+    if (visited.has(normalized)) return
+    let full: string
+    try {
+      full = join(root, normalized)
+      if (!existsSync(full) || !statSync(full).isFile()) return
+    } catch {
+      return
+    }
+    visited.add(normalized)
+    files.add(normalized)
+    queue.push(normalized)
+  }
+  for (const entry of entryFiles) enqueue(entry)
+  while (queue.length > 0) {
+    const current = queue.shift()!
+    if (!/\.(?:ts|mts|cts|js|mjs|cjs)$/.test(current)) continue
+    let source: string
+    try { source = readFileSync(join(root, current), 'utf8') } catch { continue }
+    for (const specifier of extractLocalModuleSpecifiers(source)) {
+      const resolved = resolveLocalDependency(root, current, specifier)
+      if (resolved === null) {
+        missing.push({ from: current, specifier })
+        continue
+      }
+      enqueue(resolved)
+    }
+  }
+  return {
+    files: [...files].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+    missing,
+  }
+}
+
 export interface SourceInputs {
+  formatVersion: number
   directories: Record<string, { sha256: string; fileCount: number; bytes: number }>
   files: Record<string, string>
   digest: string
 }
 
+const HASHED_SOURCE_DIRECTORIES = ['server', 'shared', 'src', 'tests/browser', 'tests/fixtures'] as const
+
+function isCoveredBySourceDirectory(relativePath: string): boolean {
+  return HASHED_SOURCE_DIRECTORIES.some(directory => relativePath.startsWith(`${directory}/`))
+}
+
 export function captureSourceInputs(root: string): SourceInputs {
   const directories: Record<string, { sha256: string; fileCount: number; bytes: number }> = {}
-  for (const directory of ['server', 'shared', 'src', 'tests/browser', 'tests/fixtures']) {
+  for (const directory of HASHED_SOURCE_DIRECTORIES) {
     const hashed = hashDirectory(root, directory)
     if (hashed.exists) {
       directories[directory] = { sha256: hashed.sha256, fileCount: hashed.fileCount, bytes: hashed.bytes }
@@ -807,23 +1074,42 @@ export function captureSourceInputs(root: string): SourceInputs {
       if (statSync(full).isFile()) files[relativePath] = sha256File(full).sha256
     } catch {}
   }
+  const matchedFiles: string[] = ['tests/support.ts']
   addFile('tests/support.ts')
   for (const [directory, prefix] of [['scripts', 'browser-test'], ['tests', 'browser-test']] as const) {
     const full = join(root, directory)
     if (!existsSync(full) || !statSync(full).isDirectory()) continue
     for (const entry of readdirSync(full).sort()) {
       if (!entry.endsWith('.ts') || !entry.startsWith(prefix)) continue
-      addFile(`${directory}/${entry}`)
+      const relativePath = `${directory}/${entry}`
+      matchedFiles.push(relativePath)
+      addFile(relativePath)
     }
   }
-  const lines: string[] = []
+  for (const configFile of SOURCE_INPUT_CONFIG_FILES) addFile(configFile)
+  // Follow local imports from every matched source and runtime entry point so
+  // new helper modules (for example scripts/test-resource-registry.ts) cannot
+  // silently fall outside input identity. Files under hashed source
+  // directories are already covered by their directory digest.
+  const dependencyEntries = new Set<string>([...matchedFiles, ...SOURCE_INPUT_SCRIPT_ROOTS])
+  const dependencies = collectLocalScriptDependencies(root, [...dependencyEntries])
+  for (const relativePath of dependencies.files) {
+    if (isCoveredBySourceDirectory(relativePath)) continue
+    addFile(relativePath)
+  }
+  const lines: string[] = [`format:${SOURCE_INPUT_FORMAT_VERSION}`]
   for (const [name, value] of Object.entries(directories).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     lines.push(`dir:${name}:${value.sha256}:${value.fileCount}:${value.bytes}`)
   }
   for (const [name, value] of Object.entries(files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     lines.push(`file:${name}:${value}`)
   }
-  return { directories, files, digest: sha256Buffer(lines.join('\n')) }
+  return {
+    formatVersion: SOURCE_INPUT_FORMAT_VERSION,
+    directories,
+    files,
+    digest: sha256Buffer(lines.join('\n')),
+  }
 }
 
 export type AcceptanceMode = 'formal' | 'diagnostic'
@@ -872,6 +1158,45 @@ export interface DurationSourceRecord {
   fallbackDurationMs: number | null
 }
 
+export interface ResourceCleanupDiagnostics {
+  registryDir: string
+  examined: number
+  removed: string[]
+  absent: string[]
+  skipped: Array<{ path: string; reason: string }>
+  errors: Array<{ path: string; error: string }>
+}
+
+export interface ShardDiagnostics {
+  reportReadable: boolean
+  reportTruncated: boolean
+  malformedLines: number
+  runStartSeen: boolean
+  runCompleteSeen: boolean
+  runCompleteComplete: boolean | null
+  runCompleteSuccess: boolean | null
+  runCompleteState: ShardReportState | null
+  startedFiles: string[]
+  completedFiles: string[]
+  summarizedFiles: string[]
+  assignedNotStartedFiles: string[]
+  startedNotCompletedFiles: string[]
+  completedNotSummarizedFiles: string[]
+  filesMissingComplete: string[]
+  filesMissingSummary: string[]
+  filesCompleteWithoutSummary: string[]
+  lastEventType: string | null
+  lastEventFile: string | null
+  exitCode: number | null
+  signal: string | null
+  stderrBytes: number
+  stderrTail: string
+  stderrTruncated: boolean
+  resourceRegistryDir: string
+  resourceCleanup: ResourceCleanupDiagnostics | null
+  cleanup: { ok: boolean; errors: string[] } | null
+}
+
 export interface ManifestShard {
   index: number
   total: number
@@ -892,6 +1217,7 @@ export interface ManifestShard {
   cleanupOk: boolean | null
   cleanup: { ok: boolean; errors: string[] } | null
   error: string | null
+  diagnostics: ShardDiagnostics | null
 }
 
 export interface VerifyRecord {
@@ -929,6 +1255,7 @@ export interface BrowserTestManifest {
   status: RunStatus
   exitCode: number
   complete: boolean
+  selection: SelectionRecord
   startedAt: string
   finishedAt: string | null
   wallMs: number | null
@@ -979,6 +1306,7 @@ export interface ManifestInit {
   unknownDurationFiles?: string[]
   acceptance?: AcceptanceRecord
   durations?: DurationSourceRecord | null
+  selection?: SelectionRecord
 }
 
 export function createManifest(init: ManifestInit): BrowserTestManifest {
@@ -1007,7 +1335,7 @@ export function createManifest(init: ManifestInit): BrowserTestManifest {
     }
     : null)
   return {
-    schemaVersion: 1,
+    schemaVersion: BROWSER_TEST_MANIFEST_SCHEMA_VERSION,
     kind: 'octoday-browser-test-manifest',
     runId: init.runId,
     root: init.root,
@@ -1016,6 +1344,7 @@ export function createManifest(init: ManifestInit): BrowserTestManifest {
     status: 'running',
     exitCode: 0,
     complete: false,
+    selection: init.selection ?? createFullSelectionRecord(init.files),
     startedAt,
     finishedAt: null,
     wallMs: null,
@@ -1056,6 +1385,7 @@ export function createManifest(init: ManifestInit): BrowserTestManifest {
       cleanupOk: null,
       cleanup: null,
       error: null,
+      diagnostics: null,
     })),
     verify: null,
     cleanups: [],
@@ -1080,9 +1410,43 @@ export interface ShardReportIssue {
   message: string
 }
 
+export interface ShardReportEventMark {
+  type: string
+  at: string
+  file?: string
+}
+
+export interface ShardReportFailedFile {
+  file: string
+  outcome: string
+  passed: boolean | null
+  exitCode: number | null
+  signal: string | null
+  classificationKind: string | null
+  observed: Record<string, unknown>
+}
+
+export interface ShardReportState {
+  runSummarySeen: boolean | null
+  interrupted: boolean | null
+  lastSourceEvent: ShardReportEventMark | null
+  lastEmittedRecord: ShardReportEventMark | null
+  filesStarted: string[]
+  filesCompleted: string[]
+  filesSummaryRecorded: string[]
+  filesMissingComplete: string[]
+  filesMissingSummary: string[]
+  filesCompleteWithoutSummary: string[]
+  filesFailed: ShardReportFailedFile[]
+  filesTimedOut: string[]
+  filesCancelled: string[]
+  fileLastEvents: Record<string, { type: string; at: string }>
+}
+
 export interface ShardReportInspection {
   reportFile: string
   readable: boolean
+  truncated: boolean
   malformedLines: number
   runStartSeen: boolean
   runCompleteSeen: boolean
@@ -1092,6 +1456,16 @@ export interface ShardReportInspection {
   counts: AcceptanceOutcomeCounts & { suites: number; files: number }
   issues: ShardReportIssue[]
   structuralIssues: string[]
+  startedFiles: string[]
+  completedFiles: string[]
+  summarizedFiles: string[]
+  assignedFiles: string[]
+  assignedNotStartedFiles: string[]
+  startedNotCompletedFiles: string[]
+  completedNotSummarizedFiles: string[]
+  lastEventType: string | null
+  lastEventFile: string | null
+  runCompleteState: ShardReportState | null
 }
 
 function outcomeText(outcome: string): string {
@@ -1109,14 +1483,88 @@ export function isSoftReportOutcome(outcome: string): boolean {
   return outcome === 'skip' || outcome === 'todo'
 }
 
+function readStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((entry): entry is string => typeof entry === 'string' && entry.length > 0)
+}
+
+function readEventMark(value: unknown): ShardReportEventMark | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const record = value as Record<string, unknown>
+  if (typeof record.type !== 'string' || typeof record.at !== 'string') return null
+  return typeof record.file === 'string'
+    ? { type: record.type, at: record.at, file: record.file }
+    : { type: record.type, at: record.at }
+}
+
+function readShardReportState(value: unknown): ShardReportState | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const record = value as Record<string, unknown>
+  const fileLastEvents: Record<string, { type: string; at: string }> = {}
+  if (record.fileLastEvents && typeof record.fileLastEvents === 'object' && !Array.isArray(record.fileLastEvents)) {
+    for (const [file, raw] of Object.entries(record.fileLastEvents as Record<string, unknown>)) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue
+      const mark = raw as Record<string, unknown>
+      if (typeof mark.type === 'string' && typeof mark.at === 'string') {
+        fileLastEvents[file] = { type: mark.type, at: mark.at }
+      }
+    }
+  }
+  const filesFailed: ShardReportFailedFile[] = []
+  if (Array.isArray(record.filesFailed)) {
+    for (const raw of record.filesFailed) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue
+      const entry = raw as Record<string, unknown>
+      if (typeof entry.file !== 'string' || typeof entry.outcome !== 'string') continue
+      const classification = entry.classification && typeof entry.classification === 'object' && !Array.isArray(entry.classification)
+        ? entry.classification as Record<string, unknown>
+        : null
+      const observed: Record<string, unknown> = {}
+      if (entry.observed && typeof entry.observed === 'object' && !Array.isArray(entry.observed)) {
+        for (const key of ['failureType', 'errorCode', 'exitCodePresent', 'signalPresent']) {
+          const rawValue = (entry.observed as Record<string, unknown>)[key]
+          if (typeof rawValue === 'string' || typeof rawValue === 'boolean') observed[key] = rawValue
+        }
+      }
+      filesFailed.push({
+        file: entry.file,
+        outcome: entry.outcome,
+        passed: typeof entry.passed === 'boolean' ? entry.passed : null,
+        exitCode: typeof entry.exitCode === 'number' && Number.isFinite(entry.exitCode) ? entry.exitCode : null,
+        signal: typeof entry.signal === 'string' && entry.signal.length > 0 ? entry.signal : null,
+        classificationKind: classification && typeof classification.kind === 'string' ? classification.kind : null,
+        observed,
+      })
+    }
+  }
+  return {
+    runSummarySeen: typeof record.runSummarySeen === 'boolean' ? record.runSummarySeen : null,
+    interrupted: typeof record.interrupted === 'boolean' ? record.interrupted : null,
+    lastSourceEvent: readEventMark(record.lastSourceEvent),
+    lastEmittedRecord: readEventMark(record.lastEmittedRecord),
+    filesStarted: readStringList(record.filesStarted),
+    filesCompleted: readStringList(record.filesCompleted),
+    filesSummaryRecorded: readStringList(record.filesSummaryRecorded),
+    filesMissingComplete: readStringList(record.filesMissingComplete),
+    filesMissingSummary: readStringList(record.filesMissingSummary),
+    filesCompleteWithoutSummary: readStringList(record.filesCompleteWithoutSummary),
+    filesFailed,
+    filesTimedOut: readStringList(record.filesTimedOut),
+    filesCancelled: readStringList(record.filesCancelled),
+    fileLastEvents,
+  }
+}
+
 // Reads the structured JSONL report produced by scripts/browser-test-reporter.ts
 // and derives the outcome facts used for acceptance (independent of the Node
-// process exit code, which stays 0 for skipped/todo cases).
-export function inspectShardReport(reportFile: string): ShardReportInspection {
+// process exit code, which stays 0 for skipped/todo cases). Optional
+// assignedFiles adds file lifecycle facts for reruns and diagnostics.
+export function inspectShardReport(reportFile: string, assignedFiles: string[] = []): ShardReportInspection {
   const counts = { cases: 0, passed: 0, failed: 0, skipped: 0, todo: 0, cancelled: 0, timedOut: 0, suites: 0, files: 0 }
   const inspection: ShardReportInspection = {
     reportFile,
     readable: false,
+    truncated: false,
     malformedLines: 0,
     runStartSeen: false,
     runCompleteSeen: false,
@@ -1126,6 +1574,16 @@ export function inspectShardReport(reportFile: string): ShardReportInspection {
     counts,
     issues: [],
     structuralIssues: [],
+    startedFiles: [],
+    completedFiles: [],
+    summarizedFiles: [],
+    assignedFiles: [...assignedFiles],
+    assignedNotStartedFiles: [...assignedFiles],
+    startedNotCompletedFiles: [],
+    completedNotSummarizedFiles: [],
+    lastEventType: null,
+    lastEventFile: null,
+    runCompleteState: null,
   }
   const addStructural = (message: string) => { inspection.structuralIssues.push(message) }
   if (!existsSync(reportFile)) {
@@ -1141,9 +1599,12 @@ export function inspectShardReport(reportFile: string): ShardReportInspection {
   }
   inspection.readable = true
   const completedFiles = new Set<string>()
+  const startedFiles = new Set<string>()
+  const summarizedFiles = new Set<string>()
   const identities = new Set<string>()
   const fileSummaryFailures = new Set<string>()
   let recordAfterComplete = false
+  let lastNonEmptyLineMalformed = false
   let lineNumber = 0
   let runCompleteCounts: Record<string, unknown> | null = null
   const nonFiniteCountKeys = new Set<string>()
@@ -1158,13 +1619,17 @@ export function inspectShardReport(reportFile: string): ShardReportInspection {
       const parsed: unknown = JSON.parse(line)
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object')
       record = parsed as Record<string, unknown>
+      lastNonEmptyLineMalformed = false
     } catch {
       inspection.malformedLines++
+      lastNonEmptyLineMalformed = true
       addStructural(`Report line ${lineNumber} could not be parsed`)
       continue
     }
     const type = typeof record.type === 'string' ? record.type : ''
     const file = typeof record.file === 'string' && record.file.trim().length > 0 ? record.file : null
+    inspection.lastEventType = type.length > 0 ? type : null
+    inspection.lastEventFile = file
     if (type === 'run_start') {
       inspection.runStartSeen = true
       continue
@@ -1215,6 +1680,10 @@ export function inspectShardReport(reportFile: string): ShardReportInspection {
       })
       continue
     }
+    if (type === 'file_start') {
+      if (file) startedFiles.add(file)
+      continue
+    }
     if (type === 'file_complete') {
       if (file) completedFiles.add(file)
       const outcome = typeof record.outcome === 'string' && record.outcome.length > 0 ? record.outcome : 'missing'
@@ -1236,6 +1705,7 @@ export function inspectShardReport(reportFile: string): ShardReportInspection {
       continue
     }
     if (type === 'file_summary') {
+      if (file) summarizedFiles.add(file)
       if (record.success === false && file) fileSummaryFailures.add(file)
       continue
     }
@@ -1245,6 +1715,7 @@ export function inspectShardReport(reportFile: string): ShardReportInspection {
     }
     if (type === 'run_complete') {
       inspection.runCompleteSeen = true
+      inspection.runCompleteState = readShardReportState(record.state)
       inspection.runCompleteComplete = typeof record.complete === 'boolean' ? record.complete : null
       inspection.runCompleteSuccess = typeof record.success === 'boolean' ? record.success : null
       if (inspection.runCompleteComplete !== true) addStructural('Report run_complete.complete is not true')
@@ -1260,6 +1731,14 @@ export function inspectShardReport(reportFile: string): ShardReportInspection {
   }
 
   inspection.counts.files = completedFiles.size
+  const sortStrings = (values: Iterable<string>) => [...values].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+  inspection.startedFiles = sortStrings(startedFiles)
+  inspection.completedFiles = sortStrings(completedFiles)
+  inspection.summarizedFiles = sortStrings(summarizedFiles)
+  inspection.assignedNotStartedFiles = sortStrings(assignedFiles.filter(file => !startedFiles.has(file)))
+  inspection.startedNotCompletedFiles = sortStrings([...startedFiles].filter(file => !completedFiles.has(file)))
+  inspection.completedNotSummarizedFiles = sortStrings([...completedFiles].filter(file => !summarizedFiles.has(file)))
+  inspection.truncated = inspection.readable && (lastNonEmptyLineMalformed || !inspection.runCompleteSeen || inspection.runCompleteComplete !== true)
   const filesWithIssues = new Set(inspection.issues.map(issue => issue.file).filter((file): file is string => file !== null))
   for (const file of [...fileSummaryFailures].sort()) {
     if (filesWithIssues.has(file)) continue
@@ -1501,6 +1980,24 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
     ? raw.files.filter((file): file is string => typeof file === 'string' && file.length > 0).map(normalizeReportKey)
     : []
   if (baselineFiles.length === 0) add('baseline_manifest_invalid', 'Baseline manifest is missing the files list')
+  const baselineSchemaVersion = raw.schemaVersion
+  if (baselineSchemaVersion !== undefined && baselineSchemaVersion !== 1 && baselineSchemaVersion !== BROWSER_TEST_MANIFEST_SCHEMA_VERSION) {
+    add('baseline_schema_unsupported', `Baseline manifest has unsupported schemaVersion=${String(baselineSchemaVersion)}`)
+  }
+  const selectionResult = parseSelectionRecord(raw.selection, baselineFiles)
+  if (baselineSchemaVersion === BROWSER_TEST_MANIFEST_SCHEMA_VERSION && !selectionResult.present) {
+    add('selection_invalid', 'Baseline manifest schemaVersion=2 requires a selection record; missing scope cannot inherit legacy eligibility')
+  }
+  for (const issue of selectionResult.issues) {
+    add('selection_invalid', `Baseline manifest selection is malformed or inconsistent (${issue.field ?? 'selection'}): ${issue.message}`)
+  }
+  if (selectionResult.present && selectionResult.selection !== null && !isSelectionFormalEligible(selectionResult.selection)) {
+    add(
+      'baseline_selected',
+      `Baseline manifest is a selected run (selection.source=${selectionResult.selection.source}, fullSuite=${String(selectionResult.selection.fullSuite)}, `
+      + `selected ${selectionResult.selection.counts.selected}/${selectionResult.selection.counts.discovered} files); selected runs can never serve as a formal equivalence baseline`,
+    )
+  }
   const baselineHashMap = new Map<string, string>()
   if (raw.fileHashes && typeof raw.fileHashes === 'object' && !Array.isArray(raw.fileHashes)) {
     for (const [file, hash] of Object.entries(raw.fileHashes as Record<string, unknown>)) {
@@ -1569,6 +2066,73 @@ export function validateBaseline(input: BaselineValidationInput): BaselineValida
     }
     if (baselineValue !== currentValue) {
       add('baseline_environment_mismatch', `Environment field ${key} differs from baseline (baseline ${baselineValue}, current ${currentValue})`)
+    }
+  }
+
+  // Source-input identity must prove the same captured input set, including
+  // newly significant dependency files. A legacy manifest without sourceInputs
+  // or with an older format/digest or missing current dependency cannot be
+  // treated as same-input with the current code even if productDigest were
+  // forged to match.
+  const baselineSourceInputs = baselineEnvironment.sourceInputs && typeof baselineEnvironment.sourceInputs === 'object' && !Array.isArray(baselineEnvironment.sourceInputs)
+    ? baselineEnvironment.sourceInputs as Record<string, unknown>
+    : null
+  const currentEnvironment = input.environment && typeof input.environment === 'object' && !Array.isArray(input.environment)
+    ? input.environment as Record<string, unknown>
+    : null
+  const currentSourceInputs = currentEnvironment?.sourceInputs && typeof currentEnvironment.sourceInputs === 'object' && !Array.isArray(currentEnvironment.sourceInputs)
+    ? currentEnvironment.sourceInputs as Record<string, unknown>
+    : null
+  if (currentSourceInputs) {
+    if (!baselineSourceInputs) {
+      add('baseline_source_inputs_missing', 'Baseline manifest is missing environment.sourceInputs input identity; it cannot be treated as same-input with current code')
+    } else {
+      const baselineFormat = typeof baselineSourceInputs.formatVersion === 'number' ? baselineSourceInputs.formatVersion : null
+      const currentFormat = typeof currentSourceInputs.formatVersion === 'number' ? currentSourceInputs.formatVersion : null
+      if (baselineFormat !== currentFormat || currentFormat !== SOURCE_INPUT_FORMAT_VERSION) {
+        add(
+          'baseline_source_inputs_mismatch',
+          `Baseline source input identity format ${String(baselineFormat ?? 'legacy/missing')} does not match current format ${String(currentFormat ?? 'missing')} (expected ${SOURCE_INPUT_FORMAT_VERSION})`,
+        )
+      }
+      const baselineDigest = identityString(baselineSourceInputs.digest)
+      const currentDigest = identityString(currentSourceInputs.digest)
+      if (!baselineDigest || !currentDigest || baselineDigest !== currentDigest) {
+        add(
+          'baseline_source_inputs_mismatch',
+          `Baseline source input digest differs from current (baseline ${baselineDigest ?? 'missing'}, current ${currentDigest ?? 'missing'})`,
+        )
+      }
+      const baselineFiles = baselineSourceInputs.files && typeof baselineSourceInputs.files === 'object' && !Array.isArray(baselineSourceInputs.files)
+        ? baselineSourceInputs.files as Record<string, unknown>
+        : null
+      const currentFiles = currentSourceInputs.files && typeof currentSourceInputs.files === 'object' && !Array.isArray(currentSourceInputs.files)
+        ? currentSourceInputs.files as Record<string, unknown>
+        : null
+      if (currentFiles) {
+        if (!baselineFiles) {
+          add('baseline_source_inputs_missing_dependency', 'Baseline source input identity is missing its files map and cannot prove dependency completeness')
+        } else {
+          const missingFiles = Object.keys(currentFiles)
+            .filter(file => typeof baselineFiles[file] !== 'string')
+            .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+          if (missingFiles.length > 0) {
+            add(
+              'baseline_source_inputs_missing_dependency',
+              `Baseline source input identity lacks current input file(s): ${missingFiles.slice(0, 8).join(', ')}`,
+            )
+          }
+          const mismatchedFiles = Object.keys(currentFiles)
+            .filter(file => typeof baselineFiles[file] === 'string' && baselineFiles[file] !== currentFiles[file])
+            .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+          if (mismatchedFiles.length > 0 && baselineDigest === currentDigest) {
+            add(
+              'baseline_source_inputs_mismatch',
+              `Baseline source input file hash differs from current: ${mismatchedFiles.slice(0, 8).join(', ')}`,
+            )
+          }
+        }
+      }
     }
   }
 

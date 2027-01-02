@@ -15,6 +15,7 @@ const SCRIPT_FILES = [
   'browser-test-reporter.ts',
   'browser-test-verify.ts',
   'browser-test-report-shared.ts',
+  'test-resource-registry.ts',
   'browser-tests-serial-groups.json',
 ]
 const SPEC_NAMES = ['alpha', 'beta'] as const
