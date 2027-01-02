@@ -1,0 +1,20 @@
+{
+  "label": "node-c2",
+  "command": [
+    "Z:\\Program Files\\nodejs\\node.exe",
+    "scripts/run-regression-tests.ts",
+    "--test-concurrency=2",
+    "tests/*.test.ts",
+    "verification/collaboration/*.test.ts"
+  ],
+  "cwd": "Z:\\Workspace\\git@hub\\front-day",
+  "startedAt": "2026-12-31T15:50:31.259Z",
+  "finishedAt": "2026-12-31T15:57:20.325Z",
+  "wallMs": 409066,
+  "code": 0,
+  "signal": null,
+  "error": null,
+  "log": "Z:\\Workspace\\git@hub\\front-day\\verification\\v03\\raw\\node-experiments\\node-c2.log",
+  "samples": "Z:\\Workspace\\git@hub\\front-day\\verification\\v03\\raw\\node-experiments\\node-c2.resources.jsonl",
+  "intervalMs": 5000
+}

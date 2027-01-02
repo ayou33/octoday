@@ -1,0 +1,23 @@
+[browser-tests] Baseline validation passed: Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\serial-1\run (runId=v03-serial-1, mode=serial, all passed, same input and independent)
+[browser-tests] Acceptance mode: Formal equivalence acceptance (validated independent, same-input, fully passing serial baseline: baseline Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\serial-1\run)
+[scheduling] shards=2 strategy=duration in-shard concurrency=1 global concurrency cap=2; duration weight source=baseline (Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\serial-1\run), matched 53/53, unknown 0; durations are for scheduling only; correctness is decided by baseline equivalence verification
+[shard 1/2] starting (26 files, in-shard concurrency 1)
+[shard 2/2] starting (27 files, in-shard concurrency 1)
+[shard 1/2] passed 472.1s
+[shard 2/2] passed 481.3s
+Browser test report verification: equivalent passed (formal acceptance)
+Run directory: Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\shard2-1\run
+Baseline directory: Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\serial-1\run
+Acceptance qualification: formal (formal semantics)
+runId=v03-shard2-1 mode=shard shards=2 files=53/53
+Cases: total 123 passed 123 failed 0 skipped 0 todo 0 cancelled 0 timed out 0 suites 0 files 53
+  shard 0: files=26 cases=59 suites=0 exit=0 outcomes={"pass":26}
+  shard 1: files=27 cases=64 suites=0 exit=0 outcomes={"pass":27}
+Baseline runId=v03-serial-1 cases 123 passed 123 failed 0
+[browser-tests] done: mode=shard status=passed shards=2/2 files=53 elapsed=482.3s
+runId: v03-shard2-1
+runDir: Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\shard2-1\run
+manifest: Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\shard2-1\run\manifest.json
+acceptance: mode=formal qualification=formal strict=true formalEquivalence=true qualified=true baseline=Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\serial-1\run baselineValidated=true outcomes={"cases":123,"passed":123,"failed":0,"skipped":0,"todo":0,"cancelled":0,"timedOut":0}
+verify: passed
+Acceptance: formal equivalence acceptance passed (independent same-input baseline case-by-case comparison; see verify for verification results).

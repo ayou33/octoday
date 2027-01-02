@@ -1,0 +1,17 @@
+{
+  "label": "node-default",
+  "command": [
+    "Z:\\Program Files\\nodejs\\node.exe",
+    "scripts/run-regression-tests.ts"
+  ],
+  "cwd": "Z:\\Workspace\\git@hub\\front-day",
+  "startedAt": "2026-12-31T16:02:33.828Z",
+  "finishedAt": "2026-12-31T16:07:02.742Z",
+  "wallMs": 268914,
+  "code": 0,
+  "signal": null,
+  "error": null,
+  "log": "Z:\\Workspace\\git@hub\\front-day\\verification\\v03\\raw\\node-experiments\\node-default.log",
+  "samples": "Z:\\Workspace\\git@hub\\front-day\\verification\\v03\\raw\\node-experiments\\node-default.resources.jsonl",
+  "intervalMs": 5000
+}

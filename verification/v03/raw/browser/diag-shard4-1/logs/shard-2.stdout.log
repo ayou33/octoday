@@ -1,0 +1,41 @@
+✔ pending sequence skips resolved checks and retains the scope and scroll offset (8777.5661ms)
+✔ task preparation stays advisory and adopts only selected source text (6005.09ms)
+✔ inbox navigation keeps toolbar layout stable across viewports, filters, and loading states (21427.5376ms)
+✔ Collaboration knowledge summary, duplicate-source warning, isolation between two collaborators, and external source boundaries (11537.1075ms)
+✔ Viewing the original resource from collaboration opens the iteration resource editor; removing the last duplicate allows continuing and restores the draft (8044.3172ms)
+✔ Independent HTTPS collaborator submits and edits requests while the owner processes locally (28101.6025ms)
+✔ Collaboration status chip and settings icon follow service and iteration open state, and opening is disabled when the service is off (7837.5908ms)
+✔ Linked task first start, follow-up modification from feedback, and new linked task entry (11444.6223ms)
+✔ engine configuration page groups directory selection, distinguishes engine icons, and unifies actions and provider API copy (9782.1625ms)
+✔ memory cards de-emphasize actions and zero-count feedback, distinguish types, and separate knowledge suggestions (8540.0039ms)
+✔ a pending fact is located from its receipt and converted to a pending-confirmation resource, showing the original source and next step (7177.8608ms)
+✔ a memory converted to a resource syncs with the source status and hides active action links after invalidation or deletion (7224.3356ms)
+✔ K21 Maintenance suggestions paginate by default, load more keeps aggregation, and narrow layout stays stable (4560.1446ms)
+ℹ {"viewport":390,"initialRenderMs":647.9,"initialItems":40,"afterLoadMore":45}
+✔ K19 Cross-iteration scoped rule clearly shows source and current iteration in the UI, and copying requires confirmation (12485.9731ms)
+✔ Initial knowledge reuse end to end: after A supplements and the rule is confirmed, independent task B receives the current version from its goal alone (30964.7441ms)
+✔ Initial regression: draft restore, narrow-screen primary button, preserving input on weak network, and double-click submitting only once (10118.0998ms)
+✔ language takes effect after saving, persists across reload, and follows a Chinese browser after restoring default preferences (8419.7089ms)
+✔ an English browser defaults to English, manual selection takes precedence, and restoring returns to browser preference (6628.4565ms)
+✔ calendar keeps date marks and existing plan actions while hiding the create entry (21619.7815ms)
+✔ top plan overdue count uses a prominent red (3810.6384ms)
+✔ linking an unscheduled task from the calendar keeps its completed status and syncs the task overview after reverting to not started (6960.4172ms)
+✔ preferences page aligns default fields with the language column, separates the checkbox block, and uses the light-theme selected state (8477.0608ms)
+✔ project history: new and old defaults, provider content authorization, and reauthorization after downgrade (9987.7606ms)
+✔ retriable execution errors can choose to resume in the retry dialog (11801.8896ms)
+✔ Task notification popover is flat, prioritizes unread items, and supports single and mark-all read (10243.6214ms)
+✔ Legacy read timestamp migrates to per-item read state (10588.78ms)
+✔ Pending notifications remain in the list and bell count after marking all as read (5182.2952ms)
+✔ Default browser tests stay silent: no proactive toast, bell/list/unread stay available, and nothing is sent after the fallback delay (9983.6205ms)
+✔ Explicit undefined notification configuration stays silent: bell and unread remain, with no toast or desktop call after the fallback delay (7363.6232ms)
+✔ Notification-specific simulated delivery: foreground page receives a toast and writes no desktop record (14263.2005ms)
+✔ pipeline template cards display in two columns, stage icons distinguish modes, and manual gates stand out (7513.0834ms)
+✔ clicking a stage node card scrolls to and edits the corresponding node (7625.4732ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 348619.0682

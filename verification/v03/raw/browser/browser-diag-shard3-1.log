@@ -1,0 +1,25 @@
+[browser-tests] Acceptance mode: Diagnostic mode (non-formal equivalence acceptance, no baseline comparison)
+[scheduling] shards=3 strategy=duration in-shard concurrency=1 global concurrency cap=3; duration weight source=explicit (Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\serial-1\run), matched 53/53, unknown 0; durations are for scheduling only; correctness is decided by baseline equivalence verification
+[shard 1/3] starting (17 files, in-shard concurrency 1)
+[shard 2/3] starting (17 files, in-shard concurrency 1)
+[shard 3/3] starting (19 files, in-shard concurrency 1)
+[shard 2/3] passed 363.8s
+[shard 3/3] passed 379.9s
+[shard 1/3] passed 380.4s
+Browser test report verification: Diagnostic check complete (no baseline provided; does not prove equivalence; not formal acceptance)
+Run directory: Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\diag-shard3-1
+Acceptance qualification: diagnostic (diagnostic semantics: skip/todo preserved as warnings; non-formal)
+runId=v03-diag-shard3-1 mode=shard shards=3 files=53/53
+Cases: total 123 passed 123 failed 0 skipped 0 todo 0 cancelled 0 timed out 0 suites 0 files 53
+  shard 0: files=17 cases=40 suites=0 exit=0 outcomes={"pass":17}
+  shard 1: files=17 cases=42 suites=0 exit=0 outcomes={"pass":17}
+  shard 2: files=19 cases=41 suites=0 exit=0 outcomes={"pass":19}
+Warnings (1):
+  [diagnostic_only] No --baseline provided: this run verifies report structure and failure markers only, does not prove equivalence with a serial baseline, and is not formal acceptance evidence
+[browser-tests] done: mode=shard status=passed shards=3/3 files=53 elapsed=381.2s
+runId: v03-diag-shard3-1
+runDir: Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\diag-shard3-1
+manifest: Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\diag-shard3-1\manifest.json
+acceptance: mode=diagnostic qualification=diagnostic strict=false formalEquivalence=false qualified=false baseline=none outcomes={"cases":123,"passed":123,"failed":0,"skipped":0,"todo":0,"cancelled":0,"timedOut":0}
+verify: passed (structural diagnostic check only; not a formal equivalence conclusion)
+Note: this is a diagnostic run (non-formal equivalence acceptance, formalEquivalence=false, qualified=false); results must not be used as formal acceptance evidence or a qualified baseline.

@@ -1,0 +1,47 @@
+✔ pending sequence skips resolved checks and retains the scope and scroll offset (6966.8814ms)
+✔ task preparation stays advisory and adopts only selected source text (6017.9449ms)
+✔ inbox navigation keeps toolbar layout stable across viewports, filters, and loading states (17692.4078ms)
+✔ Claude MCP authorization, manual instructions, ACP reconfirmation, overview differences, and narrow-screen pending approval (17622.6526ms)
+✔ discovers repeated reads across turns during a run without instructions, lets the user decide whether to fill and send, and clearing removes the record (8850.2141ms)
+✔ cursor proactive cross-page notice and user correction (9190.0166ms)
+✔ codex proactive cross-page notice and user correction (6858.7826ms)
+✔ auto-summary configuration selects scanned projects with card buttons that show project icons (5421.3861ms)
+✔ removing the last scanned project turns off auto-summary and keeps the settings saveable (5675.4909ms)
+✔ executor check shows progress and result in the button, resets after 3 seconds, and shows the reason on failure (10007.818ms)
+✔ delivery filters and independent references stay in project scope across widths (15057.1967ms)
+✔ history settings restrict reference categories and closed pickers do not fetch (6791.5171ms)
+✔ Initial knowledge reuse end to end: after A supplements and the rule is confirmed, independent task B receives the current version from its goal alone (24110.8189ms)
+✔ Initial regression: draft restore, narrow-screen primary button, preserving input on weak network, and double-click submitting only once (9165.7275ms)
+✔ configuration dialog fetches models, resets model and effort, and still allows manual entry when fetching fails (10178.565ms)
+✔ configure resources in projects and iterations, start tasks, and use pipelines (66778.791ms)
+✔ preferences page aligns default fields with the language column, separates the checkbox block, and uses the light-theme selected state (3689.6958ms)
+✔ restricted resource approval card groups the description, same-account risk, and single action in one card (6682.3057ms)
+✔ critical web reads keep the original address after failure and still prompt to check resources after execution succeeds (4960.5026ms)
+✔ long execution bar warning stays stable at critical widths without oscillating (10131.5074ms)
+✔ task execution bar separates executor and task type, and hover shows model configuration and type explanation (7428.4816ms)
+✔ thinking summary shows a plain-text preview when collapsed, becomes a clear card when expanded, and avoids duplicate summaries (5026.4055ms)
+✔ execution process final reply title offers icon download and copy actions on the right (6085.4465ms)
+✔ Agent output without execution progress styling places download and copy at the top right of the body (11863.6087ms)
+✔ skill grouping, directory management, and conflict notices (10965.3743ms)
+✔ storage page separates the backup card, moves the analysis button, and highlights cleanup item size and disabled state (5851.3125ms)
+✔ Task context de-emphasizes resource entries, compacts read records, and distinguishes record fold levels (9195.8213ms)
+✔ Resource read failures emphasize failure counts, and no warning appears when no critical resource gap exists (6306.4847ms)
+✔ Review evidence locates the stage and attempt by source, and viewing evidence neither reads content nor rewrites records (6801.6404ms)
+✔ Task history groups show project icons and open the project or iteration (7561.7202ms)
+✔ Task type and schedule status use tiered text colors that stay consistent with project schedule display (5007.5113ms)
+✔ Task notification popover is flat, prioritizes unread items, and supports single and mark-all read (8313.7353ms)
+✔ Legacy read timestamp migrates to per-item read state (9160.1091ms)
+✔ Pending notifications remain in the list and bell count after marking all as read (5518.2316ms)
+✔ Default browser tests stay silent: no proactive toast, bell/list/unread stay available, and nothing is sent after the fallback delay (8000.5131ms)
+✔ Explicit undefined notification configuration stays silent: bell and unread remain, with no toast or desktop call after the fallback delay (7776.3817ms)
+✔ Notification-specific simulated delivery: foreground page receives a toast and writes no desktop record (6907.9778ms)
+✔ standalone Todo page shows document todos and adds manual todos (4496.3389ms)
+✔ MCP usage, call records, and sharing diagnostics display stably on desktop and narrow screens (5264.2859ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 394686.3677

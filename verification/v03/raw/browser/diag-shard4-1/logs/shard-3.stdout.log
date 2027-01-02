@@ -1,0 +1,42 @@
+✔ Codex single-directory and project overview distinguish authorization, available tools, and skipped configuration (17799.5179ms)
+✔ Handoff step in follow-up modification lets the user choose an executor and keeps the entered goal (9331.6201ms)
+✔ Quick follow-up choosing handoff opens the executor step and preserves input (8617.7526ms)
+✔ Handoff step in follow-up modification and going back preserve pasted images (10631.9563ms)
+✔ Read-only follow-up handoff step restricts executors until workspace writes are allowed (6864.6302ms)
+✔ Cursor directory trust requires manual confirmation and long plans scroll only within the output area (8618.4039ms)
+✔ K19 wrap-up: an incompatible suggestion update to a project preference is rejected, the original entry stays unchanged, and the UI offers an alternative save or explanation (16062.4445ms)
+✔ K19 wrap-up: a suggested pending business fact does not enter task context before confirmation and applies only in the correct iteration after confirmation (18472.6344ms)
+✔ pairing a management session once keeps sign-in across reloads and new tabs in the same browser, and invalidates the old code (6400.7916ms)
+✔ after management idles, in-place confirmation preserves draft and selection and resumes the same run (9919.3258ms)
+✔ credentials lost in place are re-paired on the same page, saves run once, and other tabs recover together (8510.3494ms)
+✔ project page supports iteration activation and archiving, groups recent tasks by conversation, and opens the latest turn (14438.8491ms)
+✔ after configuring context sharing on the project page, new tasks automatically inherit the current iteration (5801.3299ms)
+✔ project details directory path is underlined and clickable to open in the system file manager (4001.0184ms)
+✔ saving a memory distinguishes the original message from the confirmed excerpt, receipts link to the real entry, and duplicate saves do not modify the source task (6639.1287ms)
+✔ when the memory save response is lost or times out, verify the real entry first without writing duplicates (15314.5364ms)
+✔ identical content from different sources is not misattributed, double-clicking saves only once, and permission changes preserve the edited draft (8807.4522ms)
+✔ plain replies do not show a proposal card, while explicitly marked proposals keep the primary implement button and write confirmation (9603.4841ms)
+✔ native proposal approval continues into implementation once, rejection and already-executed cases do not append again, and write handoff queues separately (12188.9209ms)
+✔ queued messages are handled first, and implementation continues from the card only after reviewing the original proposal (8425.2335ms)
+✔ skill grouping, directory management, and conflict notices (12513.5662ms)
+✔ storage page separates the backup card, moves the analysis button, and highlights cleanup item size and disabled state (4981.0468ms)
+✔ auto-summary dialog simplifies the cloud explanation, uses a three-column project grid, and tightens executor and numeric input widths (7520.7883ms)
+✔ Task context de-emphasizes resource entries, compacts read records, and distinguishes record fold levels (9609.1417ms)
+✔ Resource read failures emphasize failure counts, and no warning appears when no critical resource gap exists (7625.2967ms)
+✔ Review evidence locates the stage and attempt by source, and viewing evidence neither reads content nor rewrites records (10615.2316ms)
+✔ Task text replies preserve drafts and support retry while guidance can be sent during execution (8833.4839ms)
+✔ Save and edit a task prompt before starting (16263.8519ms)
+✔ Stopped tasks keep Continue editing and can resume the session with new input (11420.6206ms)
+✔ Delivery shortcuts for a new project task fill start dates consistently with iteration scheduling (5016.5023ms)
+✔ Failed review corrections keep edits, show the candidate destination after saving, and changing to passed leaves the original record unchanged (7790.0069ms)
+✔ Review correction receipts survive related-query failures and querying recovers afterward (13155.2468ms)
+✔ Stale related queries do not overwrite newer local receipts, and multiple review items and task switches do not cross-contaminate (9845.8698ms)
+✔ MCP usage, call records, and sharing diagnostics display stably on desktop and narrow screens (10891.1191ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 347192.0261

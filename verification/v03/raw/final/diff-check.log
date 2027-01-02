@@ -1,0 +1,255 @@
+src/styles/layout.css:518: trailing whitespace.
++.brand-logo {
+src/styles/layout.css:519: trailing whitespace.
++  display: inline-grid;
+src/styles/layout.css:520: trailing whitespace.
++  place-items: center;
+src/styles/layout.css:521: trailing whitespace.
++  flex: none;
+src/styles/layout.css:522: trailing whitespace.
++  color: var(--ink);
+src/styles/layout.css:523: trailing whitespace.
++  line-height: 0;
+src/styles/layout.css:524: trailing whitespace.
++}
+src/styles/layout.css:525: trailing whitespace.
++.brand-logo svg { display: block; width: 100%; height: 100%; }
+src/styles/layout.css:526: trailing whitespace.
++
+src/styles/layout.css:551: trailing whitespace.
++.field > span:not(.ui-select), .field-label-row > span { font-size: var(--text-base); font-weight: var(--weight-title); color: var(--ink-2); }
+src/styles/layout.css:556: trailing whitespace.
++.field .executor-detail { display: inline-flex; align-items: center; gap: 4px; }
+src/styles/layout.css:652: trailing whitespace.
++.ui-select { position: relative; display: block; min-width: 0; }
+src/styles/layout.css:653: trailing whitespace.
++.ui-select-trigger {
+src/styles/layout.css:654: trailing whitespace.
++  display: flex;
+src/styles/layout.css:655: trailing whitespace.
++  align-items: center;
+src/styles/layout.css:656: trailing whitespace.
++  gap: 8px;
+src/styles/layout.css:657: trailing whitespace.
++  width: 100%;
+src/styles/layout.css:658: trailing whitespace.
++  min-width: 0;
+src/styles/layout.css:659: trailing whitespace.
++  min-height: 38px;
+src/styles/layout.css:660: trailing whitespace.
++  padding: 8px 34px 8px 11px;
+src/styles/layout.css:661: trailing whitespace.
++  color: var(--ink);
+src/styles/layout.css:662: trailing whitespace.
++  font: inherit;
+src/styles/layout.css:663: trailing whitespace.
++  font-size: var(--text-md);
+src/styles/layout.css:664: trailing whitespace.
++  line-height: var(--leading-ui);
+src/styles/layout.css:665: trailing whitespace.
++  text-align: left;
+src/styles/layout.css:666: trailing whitespace.
++  background-color: var(--surface);
+src/styles/layout.css:667: trailing whitespace.
++  background-image: var(--select-arrow);
+src/styles/layout.css:668: trailing whitespace.
++  background-repeat: no-repeat;
+src/styles/layout.css:669: trailing whitespace.
++  background-position: right 12px center;
+src/styles/layout.css:670: trailing whitespace.
++  background-size: 11px 11px;
+src/styles/layout.css:671: trailing whitespace.
++  border: 1px solid var(--line-strong);
+src/styles/layout.css:672: trailing whitespace.
++  border-radius: var(--radius-md);
+src/styles/layout.css:673: trailing whitespace.
++  box-shadow: var(--field-inset-shadow);
+src/styles/layout.css:674: trailing whitespace.
++  cursor: pointer;
+src/styles/layout.css:675: trailing whitespace.
++  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background-color var(--dur) var(--ease);
+src/styles/layout.css:676: trailing whitespace.
++}
+src/styles/layout.css:677: trailing whitespace.
++@media (hover: hover) {
+src/styles/layout.css:678: trailing whitespace.
++  .ui-select-trigger:hover:not(:disabled) { border-color: var(--muted-2); }
+src/styles/layout.css:679: trailing whitespace.
++}
+src/styles/layout.css:680: trailing whitespace.
++.ui-select-trigger:focus-visible,
+src/styles/layout.css:681: trailing whitespace.
++.ui-select.is-open .ui-select-trigger {
+src/styles/layout.css:682: trailing whitespace.
++  outline: none;
+src/styles/layout.css:683: trailing whitespace.
++  border-color: var(--brand-500);
+src/styles/layout.css:684: trailing whitespace.
++  box-shadow: 0 0 0 3px var(--ring);
+src/styles/layout.css:685: trailing whitespace.
++}
+src/styles/layout.css:686: trailing whitespace.
++.ui-select-trigger:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
+src/styles/layout.css:687: trailing whitespace.
++.ui-select-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; }
+src/styles/layout.css:688: trailing whitespace.
++.ui-select-value,
+src/styles/layout.css:689: trailing whitespace.
++.ui-select-option-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+src/styles/layout.css:690: trailing whitespace.
++.ui-select-menu {
+src/styles/layout.css:691: trailing whitespace.
++  position: fixed;
+src/styles/layout.css:692: trailing whitespace.
++  inset: auto;
+src/styles/layout.css:693: trailing whitespace.
++  margin: 0;
+src/styles/layout.css:694: trailing whitespace.
++  width: max-content;
+src/styles/layout.css:695: trailing whitespace.
++  max-width: min(460px, calc(100vw - 16px));
+src/styles/layout.css:696: trailing whitespace.
++  padding: 4px;
+src/styles/layout.css:697: trailing whitespace.
++  overflow: auto;
+src/styles/layout.css:698: trailing whitespace.
++  overscroll-behavior: contain;
+src/styles/layout.css:699: trailing whitespace.
++  color: var(--ink);
+src/styles/layout.css:700: trailing whitespace.
++  font-size: var(--text-md);
+src/styles/layout.css:701: trailing whitespace.
++  background: var(--surface);
+src/styles/layout.css:702: trailing whitespace.
++  border: 1px solid var(--line);
+src/styles/layout.css:703: trailing whitespace.
++  border-radius: var(--radius-md);
+src/styles/layout.css:704: trailing whitespace.
++  box-shadow: var(--shadow-md);
+src/styles/layout.css:705: trailing whitespace.
++}
+src/styles/layout.css:706: trailing whitespace.
++.ui-select-group { display: grid; gap: 1px; }
+src/styles/layout.css:707: trailing whitespace.
++.ui-select-group + .ui-select-group { margin-top: 4px; }
+src/styles/layout.css:708: trailing whitespace.
++.ui-select-group-label { padding: 4px 8px 2px; color: var(--muted); font-size: var(--text-xs); }
+src/styles/layout.css:709: trailing whitespace.
++.ui-select-option {
+src/styles/layout.css:710: trailing whitespace.
++  display: flex;
+src/styles/layout.css:711: trailing whitespace.
++  align-items: center;
+src/styles/layout.css:712: trailing whitespace.
++  gap: 8px;
+src/styles/layout.css:713: trailing whitespace.
++  width: 100%;
+src/styles/layout.css:714: trailing whitespace.
++  min-height: 32px;
+src/styles/layout.css:715: trailing whitespace.
++  padding: 6px 8px;
+src/styles/layout.css:716: trailing whitespace.
++  color: var(--ink);
+src/styles/layout.css:717: trailing whitespace.
++  font: inherit;
+src/styles/layout.css:718: trailing whitespace.
++  font-size: var(--text-md);
+src/styles/layout.css:719: trailing whitespace.
++  text-align: left;
+src/styles/layout.css:720: trailing whitespace.
++  background: transparent;
+src/styles/layout.css:721: trailing whitespace.
++  border: 0;
+src/styles/layout.css:722: trailing whitespace.
++  border-radius: var(--radius-sm);
+src/styles/layout.css:723: trailing whitespace.
++  cursor: pointer;
+src/styles/layout.css:724: trailing whitespace.
++}
+src/styles/layout.css:725: trailing whitespace.
++.ui-select-option.is-active { background: var(--brand-tint); }
+src/styles/layout.css:726: trailing whitespace.
++@media (hover: hover) {
+src/styles/layout.css:727: trailing whitespace.
++  .ui-select-option:not(:disabled):hover { background: var(--brand-tint); }
+src/styles/layout.css:728: trailing whitespace.
++}
+src/styles/layout.css:729: trailing whitespace.
++.ui-select-option.is-selected { color: var(--brand-ink); }
+src/styles/layout.css:730: trailing whitespace.
++.ui-select-option:disabled { color: var(--muted-2); cursor: not-allowed; }
+src/styles/layout.css:731: trailing whitespace.
++.ui-select-check { flex: none; color: var(--brand-ink); }
+src/styles/layout.css:732: trailing whitespace.
++@media (forced-colors: active) {
+src/styles/layout.css:733: trailing whitespace.
++  .ui-select-trigger:focus-visible { outline: 2px solid; }
+src/styles/layout.css:734: trailing whitespace.
++}
+src/styles/layout.css:735: trailing whitespace.
++
+src/styles/layout.css:914: trailing whitespace.
++.history-count { min-width: 8em; margin-left: auto; color: var(--muted); font-size: var(--text-base); font-weight: var(--weight-title); text-align: right; white-space: nowrap; }
+src/styles/layout.css:975: trailing whitespace.
++.task-review-input .ui-select { width: min(38%, 220px); min-width: 0; }
+src/styles/layout.css:1011: trailing whitespace.
++.history-filters .ui-select { max-width: min(180px, 100%); }
+src/styles/layout.css:1012: trailing whitespace.
++.history-filters .ui-select-trigger {
+src/styles/layout.css:1032: trailing whitespace.
++  .history-filters .ui-select-trigger { padding-right: 24px; background-position: right 8px center; }
+src/styles/layout.css:1110: trailing whitespace.
++.plan-status-control .ui-select { display: inline-flex; min-width: 0; }
+src/styles/layout.css:1111: trailing whitespace.
++.plan-status-control .ui-select-trigger {
+src/styles/layout.css:1112: trailing whitespace.
++  min-height: 24px;
+src/styles/layout.css:1113: trailing whitespace.
++  gap: 4px;
+src/styles/layout.css:1114: trailing whitespace.
++  padding: 0;
+src/styles/layout.css:1115: trailing whitespace.
++  color: inherit;
+src/styles/layout.css:1116: trailing whitespace.
++  font-size: inherit;
+src/styles/layout.css:1117: trailing whitespace.
++  background: none;
+src/styles/layout.css:1118: trailing whitespace.
++  border: 0;
+src/styles/layout.css:1119: trailing whitespace.
++  border-radius: var(--radius-xs);
+src/styles/layout.css:1120: trailing whitespace.
++  box-shadow: none;
+src/styles/layout.css:1121: trailing whitespace.
++}
+src/styles/layout.css:1122: trailing whitespace.
++.plan-status-control .ui-select-trigger:focus-visible { outline: none; box-shadow: none; }
+src/styles/layout.css:1123: trailing whitespace.
++.plan-status-control .ui-select-trigger:disabled { opacity: 1; }
+src/styles/layout.css:1211: trailing whitespace.
++.history-reference :is(input[type="search"], .ui-select) { min-width: 0; max-width: 100%; }
+src/styles/views.css:584: trailing whitespace.
++.scan-project-range > span:not(.ui-select) {
+src/styles/views.css:590: trailing whitespace.
++.scan-project-range > .ui-select {
+src/styles/views.css:593: trailing whitespace.
++}
+src/styles/views.css:594: trailing whitespace.
++.scan-project-range > .ui-select .ui-select-trigger {
+src/styles/views.css:934: trailing whitespace.
++.engine-directory-filter .field > .ui-select { width: 100%; }
+src/styles/views.css:947: trailing whitespace.
++.commands-filter .ui-select { width: auto; min-width: 150px; }
+src/styles/views.css:948: trailing whitespace.
++.commands-filter .ui-select-trigger { min-height: 32px; padding-block: 4px; }
+src/styles/views.css:969: trailing whitespace.
++.instruction-toolbar-actions .commands-filter .ui-select-trigger {
+src/styles/views.css:1231: trailing whitespace.
++.composer-engine { display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; margin-inline-start: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+src/styles/views.css:1281: trailing whitespace.
++  .composer-layout input:not([type=checkbox], [type=radio]), .composer-layout .ui-select-trigger { min-height: 34px; padding-block: 5px; }
+src/styles/views.css:1288: trailing whitespace.
++  .composer-layout input:not([type=checkbox], [type=radio]), .composer-layout .ui-select-trigger { min-height: 34px; padding: 5px 30px 5px 7px; }
+src/styles/views.css:1389: trailing whitespace.
++.experience-library-tools > .ui-select, .experience-library-tools > .button { height: 38px; }
+exit:2

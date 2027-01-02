@@ -1,0 +1,45 @@
+$ node scripts/rerun-browser-failures.ts "--run" "verification/v03/raw/browser/shard3-3/run" "--out" "verification/v03/raw/browser/rerun-shard3-3"
+[browser-tests] Acceptance mode: Selected run (source=rerun, selected 1/53 files; strict selected semantics: failures/skips/todos fail; non-formal: qualified=false, formalEquivalence=false, cannot serve as a baseline or formal acceptance conclusion)
+[run] starting (1 files, concurrency 1)
+[run] passed 14.3s
+Browser test report verification: Selected strict check complete (no baseline provided; strict selected semantics; non-formal, does not prove formal equivalence, not formal acceptance)
+Run directory: Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\rerun-shard3-3
+Acceptance qualification: selected-strict (strict selected semantics: failures/skips/todos fail; non-formal: qualified=false, formalEquivalence=false)
+runId=rerun-20261231t174913z-0a843a1f mode=serial shards=1 files=1/1
+Cases: total 3 passed 3 failed 0 skipped 0 todo 0 cancelled 0 timed out 0 suites 0 files 1
+  shard 0: files=1 cases=3 suites=0 exit=0 outcomes={"pass":1}
+Warnings (1):
+  [diagnostic_only] No --baseline provided: this selected strict run verifies report structure and strict selected outcomes only (non-formal; failures/skips/todos fail); selected runs are not formal acceptance evidence
+[browser-tests] done: mode=serial status=passed shards=1/1 files=1 elapsed=15.1s
+runId: rerun-20261231t174913z-0a843a1f
+runDir: Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\rerun-shard3-3
+manifest: Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\rerun-shard3-3\manifest.json
+acceptance: mode=formal qualification=selected-strict strict=true formalEquivalence=false qualified=false baseline=none outcomes={"cases":3,"passed":3,"failed":0,"skipped":0,"todo":0,"cancelled":0,"timedOut":0}
+verify: passed (strict selected check; non-formal, not a formal equivalence conclusion)
+Acceptance: selected run passed under strict selected semantics (source=rerun, selected 1/53 files; non-formal: qualified=false, formalEquivalence=false; cannot serve as a qualified baseline or formal acceptance conclusion).
+[rerun] Source run: v03-shard3-3 (Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\shard3-3\run)
+[rerun] Original: status=failed exitCode=1 complete=true mode=shard files=53 shards=3
+[rerun] Current root: Z:\Workspace\git@hub\front-day
+[rerun] Safe selection: yes
+[rerun] Selected files (1):
+  - tests/browser/management-access.spec.ts
+      [assertion_failure] Case failed: tests/browser/management-access.spec.ts :: credentials lost in place are re-paired on the same page, saves run once, and other tabs recover together (report:case)
+      [file_failure] file failed (outcome=fail, exitCode=1, signal=null, classification=subtests_failed) (manifest:diagnostics:runCompleteState)
+      [file_failure] File failed: tests/browser/management-access.spec.ts (outcome=fail, exitCode=1) (report:file)
+      [file_failure] file failed (outcome=fail, exitCode=1, signal=null, classification=subtests_failed) (report:run_complete.state)
+[rerun] Skip/TODO outcomes (0; reported separately):
+  (none)
+[rerun] Infrastructure failures (0):
+  (none)
+[rerun] Uncertain shards (0):
+  (none)
+[rerun] Input comparison: no detected input changes; not fully verified; rerun is diagnostic and never implies same-input equivalence
+  ~ unverified: pnpm (original 12.5.1; not re-detected)
+  ~ unverified: browser.version (original 159.0.8154.113; not re-detected without launching the browser)
+  ~ unverified: git.head (original 442d5d1eb0eb2baf50cce9ff8e724bf1bad78845; not compared)
+[rerun] Original manifest errors (2):
+  - shard 2: exit code 1; formal run acceptance failed (2 items): Case failed: tests/browser/management-access.spec.ts :: credentials lost in place are re-paired on the same page, saves run once, and other tabs recover together; File failed: tests/browser/management-access.spec.ts (outcome=fail, exitCod…
+  - verification exit code 1
+[rerun] Invoked runner: exitCode=0 runId=rerun-20261231t174913z-0a843a1f outDir=Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\rerun-shard3-3
+[rerun] New run manifest: Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\rerun-shard3-3\manifest.json status=passed selectionSource=rerun sourceRunId=v03-shard3-3
+[rerun] The new run is a non-formal partial rerun linked to the original; the original run artifacts and verdict are unchanged.

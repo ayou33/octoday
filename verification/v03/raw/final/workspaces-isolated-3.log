@@ -1,0 +1,11 @@
+✔ Workspace shares current resources through MCP, and OctoDay uses the same worktree and iteration (6755.7605ms)
+✔ User-level MCP isolates workspaces, switching branches writes nothing to the project, existing config is preserved, and local connections read live context (9743.3522ms)
+✔ Legacy config cleanup only removes untracked entries that exactly match the current installation (765.2628ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17661.8586

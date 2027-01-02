@@ -1,0 +1,9 @@
+Browser test report verification: equivalent passed (formal acceptance)
+Run directory: Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\shard2-1\run
+Baseline directory: Z:\Workspace\git@hub\front-day\verification\v03\raw\browser\serial-1\run
+Acceptance qualification: formal (formal semantics)
+runId=v03-shard2-1 mode=shard shards=2 files=53/53
+Cases: total 123 passed 123 failed 0 skipped 0 todo 0 cancelled 0 timed out 0 suites 0 files 53
+  shard 0: files=26 cases=59 suites=0 exit=0 outcomes={"pass":26}
+  shard 1: files=27 cases=64 suites=0 exit=0 outcomes={"pass":27}
+Baseline runId=v03-serial-1 cases 123 passed 123 failed 0

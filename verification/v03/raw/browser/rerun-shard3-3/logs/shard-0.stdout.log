@@ -1,0 +1,11 @@
+✔ pairing a management session once keeps sign-in across reloads and new tabs in the same browser, and invalidates the old code (4625.9477ms)
+✔ after management idles, in-place confirmation preserves draft and selection and resumes the same run (4242.891ms)
+✔ credentials lost in place are re-paired on the same page, saves run once, and other tabs recover together (5164.5551ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14237.5018

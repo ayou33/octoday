@@ -1,0 +1,48 @@
+✔ pending sequence skips resolved checks and retains the scope and scroll offset (6782.9263ms)
+✔ task preparation stays advisory and adopts only selected source text (5678.7114ms)
+✔ inbox navigation keeps toolbar layout stable across viewports, filters, and loading states (19129.4966ms)
+✔ Claude MCP authorization, manual instructions, ACP reconfirmation, overview differences, and narrow-screen pending approval (16120.9695ms)
+✔ Handoff step in follow-up modification lets the user choose an executor and keeps the entered goal (6727.5168ms)
+✔ Quick follow-up choosing handoff opens the executor step and preserves input (5889.7561ms)
+✔ Handoff step in follow-up modification and going back preserve pasted images (6602.4344ms)
+✔ Read-only follow-up handoff step restricts executors until workspace writes are allowed (4519.9317ms)
+✔ Cursor directory trust requires manual confirmation and long plans scroll only within the output area (7100.5085ms)
+✔ delivery filters and independent references stay in project scope across widths (13372.0272ms)
+✔ history settings restrict reference categories and closed pickers do not fetch (4614.327ms)
+✔ K14 UI reuse suggestion: A supplements, B gets a similar-task hint, and after confirmation C receives it automatically from its goal alone with scope isolation (17507.3482ms)
+✔ K15 Knowledge maintenance suggestions show impact, viewing the original resource opens it, and ignoring keeps evidence unchanged without duplicates (5653.4634ms)
+✔ configuration dialog fetches models, resets model and effort, and still allows manual entry when fetching fails (7659.7627ms)
+✔ workspace groups collapse independently and narrow screens show the current entry when opening a subpage directly (5813.1003ms)
+✔ configure resources in projects and iterations, start tasks, and use pipelines (62957.7909ms)
+✔ critical web reads keep the original address after failure and still prompt to check resources after execution succeeds (5263.6308ms)
+✔ long execution bar warning stays stable at critical widths without oscillating (10649.1809ms)
+✔ task execution bar separates executor and task type, and hover shows model configuration and type explanation (6080.705ms)
+✔ thinking summary shows a plain-text preview when collapsed, becomes a clear card when expanded, and avoids duplicate summaries (6555.4446ms)
+✔ execution process final reply title offers icon download and copy actions on the right (6670.7165ms)
+✔ Agent output without execution progress styling places download and copy at the top right of the body (11336.9665ms)
+✔ skills page shows read-only details, previews, enables and disables skills, and the input menu discovers and inserts project and user skills (6595.3071ms)
+✔ auto-summary dialog simplifies the cloud explanation, uses a three-column project grid, and tightens executor and numeric input widths (6964.7643ms)
+✔ Task context de-emphasizes resource entries, compacts read records, and distinguishes record fold levels (8084.7826ms)
+✔ Resource read failures emphasize failure counts, and no warning appears when no critical resource gap exists (6234.34ms)
+✔ Review evidence locates the stage and attempt by source, and viewing evidence neither reads content nor rewrites records (5987.4539ms)
+✔ K22 launch check distinguishes blockers from warnings, warnings do not prevent starting, and loading failure or clearing preserves layout and input (14515.5886ms)
+✔ K22 preview loading, refresh failure, recovery, and clearing do not overwrite manual entries or explicit selections (13195.2477ms)
+✔ K22 authenticated online resources stay on-demand and do not prefetch or trigger extra authorization requests (13368.7409ms)
+✔ Task notification popover is flat, prioritizes unread items, and supports single and mark-all read (9122.1641ms)
+✔ Legacy read timestamp migrates to per-item read state (6313.2078ms)
+✔ Pending notifications remain in the list and bell count after marking all as read (4852.0336ms)
+✔ Default browser tests stay silent: no proactive toast, bell/list/unread stay available, and nothing is sent after the fallback delay (7609.619ms)
+✔ Explicit undefined notification configuration stays silent: bell and unread remain, with no toast or desktop call after the fallback delay (6065.0004ms)
+✔ Notification-specific simulated delivery: foreground page receives a toast and writes no desktop record (6756.9323ms)
+✔ pipeline template cards display in two columns, stage icons distinguish modes, and manual gates stand out (3951.6449ms)
+✔ clicking a stage node card scrolls to and edits the corresponding node (4347.1546ms)
+✔ browser-login accounts can configure restricted rules under synthetic admission and stay stable on desktop and narrow screens (4975.6942ms)
+✔ default instance shows local browser discovery results but disables the browser login option (3682.1018ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 380260.9915

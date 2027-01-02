@@ -1,0 +1,87 @@
+✔ resource accounts page uses initial-letter avatars, multi-line notes, lightweight metadata chips, and muted action icons (5642.3909ms)
+✔ web login binding saves and re-edits on desktop and narrow screens (6532.6816ms)
+✔ Collaboration knowledge summary, duplicate-source warning, isolation between two collaborators, and external source boundaries (9729.6548ms)
+✔ Viewing the original resource from collaboration opens the iteration resource editor; removing the last duplicate allows continuing and restores the draft (7282.0089ms)
+✔ Independent HTTPS collaborator submits and edits requests while the owner processes locally (24200.807ms)
+✔ Collaboration status chip and settings icon follow service and iteration open state, and opening is disabled when the service is off (7238.8143ms)
+✔ Linked task first start, follow-up modification from feedback, and new linked task entry (10659.8746ms)
+✔ Handoff step in follow-up modification lets the user choose an executor and keeps the entered goal (10844.2261ms)
+✔ Quick follow-up choosing handoff opens the executor step and preserves input (8182.312ms)
+✔ Handoff step in follow-up modification and going back preserve pasted images (6248.2596ms)
+✔ Read-only follow-up handoff step restricts executors until workspace writes are allowed (5759.4685ms)
+✔ Cursor MCP overview does not scan by default, excludes archived projects, shows trust and per-service status, and supports filtering and in-place authorization (20486.5664ms)
+✔ project overview authorizes linked directories by their real path and covers 390px loading, empty results, and authorization not ready (16493.6941ms)
+✔ Cursor directory trust requires manual confirmation and long plans scroll only within the output area (4528.6364ms)
+✔ engine configuration page groups directory selection, distinguishes engine icons, and unifies actions and provider API copy (6600.3428ms)
+✔ K14 UI reuse suggestion: A supplements, B gets a similar-task hint, and after confirmation C receives it automatically from its goal alone with scope isolation (20543.3871ms)
+✔ K15 Knowledge maintenance suggestions show impact, viewing the original resource opens it, and ignoring keeps evidence unchanged without duplicates (5218.9716ms)
+✔ K19 wrap-up: an incompatible suggestion update to a project preference is rejected, the original entry stays unchanged, and the UI offers an alternative save or explanation (15346.7943ms)
+✔ K19 wrap-up: a suggested pending business fact does not enter task context before confirmation and applies only in the correct iteration after confirmation (13246.7464ms)
+✔ language takes effect after saving, persists across reload, and follows a Chinese browser after restoring default preferences (9657.8095ms)
+✔ an English browser defaults to English, manual selection takes precedence, and restoring returns to browser preference (5148.0007ms)
+✔ pairing a management session once keeps sign-in across reloads and new tabs in the same browser, and invalidates the old code (6304.8739ms)
+✔ after management idles, in-place confirmation preserves draft and selection and resumes the same run (8681.0366ms)
+✖ credentials lost in place are re-paired on the same page, saves run once, and other tabs recover together (16721.5725ms)
+✔ preferences page aligns default fields with the language column, separates the checkbox block, and uses the light-theme selected state (4600.5011ms)
+✔ project page supports iteration activation and archiving, groups recent tasks by conversation, and opens the latest turn (13493.4349ms)
+✔ after configuring context sharing on the project page, new tasks automatically inherit the current iteration (5577.8896ms)
+✔ project details directory path is underlined and clickable to open in the system file manager (6016.051ms)
+✔ saving a memory distinguishes the original message from the confirmed excerpt, receipts link to the real entry, and duplicate saves do not modify the source task (5109.3631ms)
+✔ when the memory save response is lost or times out, verify the real entry first without writing duplicates (13634.3369ms)
+✔ identical content from different sources is not misattributed, double-clicking saves only once, and permission changes preserve the edited draft (9494.8019ms)
+✔ retriable execution errors can choose to resume in the retry dialog (9082.1749ms)
+✔ skills page shows read-only details, previews, enables and disables skills, and the input menu discovers and inserts project and user skills (10227.1761ms)
+✔ Task context de-emphasizes resource entries, compacts read records, and distinguishes record fold levels (7274.221ms)
+✔ Resource read failures emphasize failure counts, and no warning appears when no critical resource gap exists (5002.9243ms)
+✔ Review evidence locates the stage and attempt by source, and viewing evidence neither reads content nor rewrites records (7191.6639ms)
+✔ K22 launch check distinguishes blockers from warnings, warnings do not prevent starting, and loading failure or clearing preserves layout and input (12351.1767ms)
+✔ K22 preview loading, refresh failure, recovery, and clearing do not overwrite manual entries or explicit selections (9968.3884ms)
+✔ K22 authenticated online resources stay on-demand and do not prefetch or trigger extra authorization requests (10612.5975ms)
+✔ standalone Todo page shows document todos and adds manual todos (4984.8203ms)
+✔ browser-login accounts can configure restricted rules under synthetic admission and stay stable on desktop and narrow screens (4269.1474ms)
+✔ default instance shows local browser discovery results but disables the browser login option (3313.7036ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 41
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 398501.5365
+
+✖ failing tests:
+
+test at tests\browser\management-access.spec.ts:86:1
+✖ credentials lost in place are re-paired on the same page, saves run once, and other tabs recover together (16721.5725ms)
+  locator.click: Timeout 8000ms exceeded.
+  Call log:
+  [2m  - waiting for getByRole('button', { name: '保存配置' })[22m
+  [2m    - locator resolved to <button class="button primary">保存配置</button>[22m
+  [2m  - attempting click action[22m
+  [2m    2 × waiting for element to be visible, enabled and stable[22m
+  [2m      - element is visible, enabled and stable[22m
+  [2m      - scrolling into view if needed[22m
+  [2m      - done scrolling[22m
+  [2m      - <dialog open="" class="management-pair" aria-describedby="pair-help" aria-labelledby="pair-heading">…</dialog> intercepts pointer events[22m
+  [2m    - retrying click action[22m
+  [2m    - waiting 20ms[22m
+  [2m    2 × waiting for element to be visible, enabled and stable[22m
+  [2m      - element is visible, enabled and stable[22m
+  [2m      - scrolling into view if needed[22m
+  [2m      - done scrolling[22m
+  [2m      - <dialog open="" class="management-pair" aria-describedby="pair-help" aria-labelledby="pair-heading">…</dialog> intercepts pointer events[22m
+  [2m    - retrying click action[22m
+  [2m      - waiting 100ms[22m
+  [2m    3 × waiting for element to be visible, enabled and stable[22m
+  [2m      - element is visible, enabled and stable[22m
+  [2m      - scrolling into view if needed[22m
+  [2m      - done scrolling[22m
+  [2m      - <dialog open="" class="management-pair" aria-describedby="pair-help" aria-labelledby="pair-heading">…</dialog> intercepts pointer events[22m
+  [2m    - retrying click action[22m
+  [2m      - waiting 500ms[22m
+  [2m    - waiting for element to be visible, enabled and stable[22m
+  
+      at TestContext.<anonymous> (Z:\Workspace\git@hub\front-day\tests\browser\management-access.spec.ts:102:52) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for getByRole('button', { name: '保存配置' })", '    - locator resolved to <button class="button primary">保存配置</button>', '  - attempting click action', '    2 × waiting for element to be visible, enabled and stable', '      - element is visible, enabled and stable', '      - scrolling into view if needed', '      - done scrolling', '      - <dialog open="" class="management-pair" aria-describedby="pair-help" aria-labelledby="pair-heading">…</dialog> intercepts pointer events', '    - retrying click action', '    - waiting 20ms', '    2 × waiting for element to be visible, enabled and stable', '      - element is visible, enabled and stable', '      - scrolling into view if needed', '      - done scrolling', '      - <dialog open="" class="management-pair" aria-describedby="pair-help" aria-labelledby="pair-heading">…</dialog> intercepts pointer events', '    - retrying click action', '      - waiting 100ms', '    3 × waiting for element to be visible, enabled and stable', '      - element is visible, enabled and stable', '      - scrolling into view if needed', '      - done scrolling', '      - <dialog open="" class="management-pair" aria-describedby="pair-help" aria-labelledby="pair-heading">…</dialog> intercepts pointer events', '    - retrying click action', '      - waiting 500ms', '    - waiting for element to be visible, enabled and stable' ]
+  }
