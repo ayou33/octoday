@@ -30,7 +30,10 @@
     "test:browser:selected": "node scripts/browser-tests.ts --mode serial --selection-origin explicit",
     "test:browser:rerun": "node scripts/rerun-browser-failures.ts",
     "verify:plan": "node scripts/verify-change.ts",
-    "verify:affected": "node scripts/verify-change.ts --execute"
+    "verify:affected": "node scripts/verify-change.ts --execute",
+    "test:browser:smoke": "node scripts/browser-smoke.ts",
+    "ci:smoke-artifact": "node scripts/prepare-smoke-artifact.ts",
+    "ci:smoke-observation": "node scripts/smoke-observation.ts"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "2.12.0",

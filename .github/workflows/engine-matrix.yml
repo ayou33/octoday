@@ -28,3 +28,90 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm test
+  style:
+    name: Style (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    # Observation-only until a real three-platform style baseline is recorded
+    # and promotion to a required gate is separately decided. The real
+    # `pnpm style:check` commands stay unchanged and failures remain visible.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@12.5.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm style:check
+  browser-smoke:
+    name: Browser smoke (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    env:
+      SMOKE_RUN_DIR: verification/v05/raw/ci-smoke/run-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@12.5.1
+      - run: pnpm install --frozen-lockfile
+      - name: Prepare unique smoke artifact directory
+        id: smoke_artifact_dir
+        run: |
+          base="${RUNNER_TEMP}/octoday-smoke-artifact/${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}"
+          mkdir -p "$base"
+          dir="$(mktemp -d "${base}/XXXXXX")"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+      - run: pnpm build
+      - name: Browser preflight
+        run: >-
+          node scripts/ci-browser-preflight.ts
+          --platform linux
+          --github-env "$GITHUB_ENV"
+          --github-summary "$GITHUB_STEP_SUMMARY"
+          --github-output "$GITHUB_OUTPUT"
+      - name: Run browser smoke
+        run: pnpm test:browser:smoke --out "verification/v05/raw/ci-smoke/run-${{ github.run_id }}-${{ github.run_attempt }}"
+      - name: Prepare smoke artifact
+        id: prepare_smoke_artifact
+        if: always()
+        continue-on-error: true
+        run: >-
+          node scripts/prepare-smoke-artifact.ts
+          --run "$SMOKE_RUN_DIR"
+          --artifact "${{ steps.smoke_artifact_dir.outputs.dir }}"
+          --github-run-id "${{ github.run_id }}"
+          --github-run-attempt "${{ github.run_attempt }}"
+          --commit "${{ github.sha }}"
+          --event "${{ github.event_name }}"
+          --runner "${{ runner.os }}-${{ runner.arch }}"
+          --github-summary "$GITHUB_STEP_SUMMARY"
+          --github-output "$GITHUB_OUTPUT"
+      - name: Verify smoke artifact
+        id: verify_smoke_artifact
+        if: always()
+        continue-on-error: true
+        run: >-
+          node scripts/smoke-artifact-upload-gate.ts
+          --artifact "${{ steps.prepare_smoke_artifact.outputs.artifact_path }}"
+          --github-output "$GITHUB_OUTPUT"
+      - name: Upload smoke artifact
+        if: always() && steps.verify_smoke_artifact.outputs.upload_ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.verify_smoke_artifact.outputs.upload_path }}
+          retention-days: 7
+          if-no-files-found: error
+          include-hidden-files: true

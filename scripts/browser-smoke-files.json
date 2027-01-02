@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "tests/browser/management-access.spec.ts",
+    "tests/browser/run-delivery.spec.ts",
+    "tests/browser/task-creation-ux.spec.ts"
+  ]
+}
