@@ -1,0 +1,12 @@
+✔ developer documentation prose is maintained in English (17.6285ms)
+✔ documents linked directly from README keep a Chinese translation (1.4288ms)
+✔ module documents and index correspond one-to-one, with matching status (9.7123ms)
+✔ product positioning precedes evolution goals and developer documentation links and anchors resolve (73.7635ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 256.4598

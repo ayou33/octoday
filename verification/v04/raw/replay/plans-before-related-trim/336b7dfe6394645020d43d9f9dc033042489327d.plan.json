@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "mode": "commit",
+  "base": null,
+  "mergeBase": null,
+  "commit": "336b7dfe6394645020d43d9f9dc033042489327d",
+  "commitSha": "336b7dfe6394645020d43d9f9dc033042489327d",
+  "range": null,
+  "explicitFiles": [],
+  "noBrowser": false,
+  "note": null,
+  "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+  "clean": false,
+  "files": [
+    {
+      "path": "docs/configuration.en.md",
+      "status": "modified"
+    },
+    {
+      "path": "docs/configuration.md",
+      "status": "modified"
+    },
+    {
+      "path": "server/desktop-notifications.ts",
+      "status": "modified"
+    },
+    {
+      "path": "src/i18n/en/HelpContent.tsx",
+      "status": "modified"
+    },
+    {
+      "path": "src/i18n/zh-CN/HelpContent.tsx",
+      "status": "modified"
+    }
+  ],
+  "modules": [
+    "execution-results",
+    "i18n",
+    "notifications",
+    "preferences",
+    "task-execution",
+    "todos",
+    "workbench-shell"
+  ],
+  "moduleReasons": [
+    {
+      "module": "execution-results",
+      "reasons": [
+        "one-hop related module execution-results of notifications"
+      ]
+    },
+    {
+      "module": "i18n",
+      "reasons": [
+        "path src/i18n/en/HelpContent.tsx matches module i18n source src/i18n/**",
+        "path src/i18n/zh-CN/HelpContent.tsx matches module i18n source src/i18n/**"
+      ]
+    },
+    {
+      "module": "notifications",
+      "reasons": [
+        "path server/desktop-notifications.ts matches module notifications source server/desktop-notifications.ts"
+      ]
+    },
+    {
+      "module": "preferences",
+      "reasons": [
+        "one-hop related module preferences of i18n",
+        "one-hop related module preferences of notifications"
+      ]
+    },
+    {
+      "module": "task-execution",
+      "reasons": [
+        "one-hop related module task-execution of notifications"
+      ]
+    },
+    {
+      "module": "todos",
+      "reasons": [
+        "one-hop related module todos of i18n"
+      ]
+    },
+    {
+      "module": "workbench-shell",
+      "reasons": [
+        "one-hop related module workbench-shell of i18n"
+      ]
+    }
+  ],
+  "reasons": [
+    "one-hop related module execution-results of notifications",
+    "one-hop related module preferences of i18n",
+    "one-hop related module preferences of notifications",
+    "one-hop related module task-execution of notifications",
+    "one-hop related module todos of i18n",
+    "one-hop related module workbench-shell of i18n",
+    "path server/desktop-notifications.ts matches module notifications source server/desktop-notifications.ts",
+    "path src/i18n/en/HelpContent.tsx matches module i18n source src/i18n/**",
+    "path src/i18n/zh-CN/HelpContent.tsx matches module i18n source src/i18n/**",
+    "tooling path docs/configuration.en.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)",
+    "tooling path docs/configuration.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)",
+    "tooling path src/i18n/en/HelpContent.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/i18n/zh-CN/HelpContent.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)"
+  ],
+  "checks": [
+    "build",
+    "i18n",
+    "style"
+  ],
+  "nodeTests": [
+    "tests/backend-hot-paths.test.ts",
+    "tests/context-history.test.ts",
+    "tests/continuation-outputs.test.ts",
+    "tests/continuation-retry.test.ts",
+    "tests/continuations.test.ts",
+    "tests/cursor-execution.test.ts",
+    "tests/docs-language.test.ts",
+    "tests/feature-docs.test.ts",
+    "tests/file-preview.test.ts",
+    "tests/first-read-only.test.ts",
+    "tests/i18n.test.ts",
+    "tests/improvements.test.ts",
+    "tests/macos-notifier.test.ts",
+    "tests/markdown-code.test.ts",
+    "tests/notifier-icons.test.ts",
+    "tests/policy-block.test.ts",
+    "tests/proposal-flow.test.ts",
+    "tests/proposal.test.ts",
+    "tests/public-contracts.test.ts",
+    "tests/raw-events.test.ts",
+    "tests/run-alert.test.ts",
+    "tests/run-event-stream.test.ts",
+    "tests/run-parallel.test.ts",
+    "tests/run-summary.test.ts",
+    "tests/run-text.test.ts",
+    "tests/runs.test.ts",
+    "tests/storage.test.ts",
+    "tests/task-focus.test.ts",
+    "tests/task-notifications.test.ts",
+    "tests/task-review.test.ts",
+    "tests/three-body-orbit.test.ts",
+    "tests/todos-api.test.ts",
+    "tests/todos.test.ts",
+    "tests/turn-title.test.ts",
+    "tests/workspace-followup.test.ts",
+    "tests/workspace-improvements.test.ts"
+  ],
+  "browserTests": [
+    "tests/browser/approval-position.spec.ts",
+    "tests/browser/attention-preparation.spec.ts",
+    "tests/browser/branch-composer.spec.ts",
+    "tests/browser/continuation-handoff.spec.ts",
+    "tests/browser/history-reference.spec.ts",
+    "tests/browser/language.spec.ts",
+    "tests/browser/navigation.spec.ts",
+    "tests/browser/pipeline.spec.ts",
+    "tests/browser/preferences-view.spec.ts",
+    "tests/browser/progress.spec.ts",
+    "tests/browser/proposal.spec.ts",
+    "tests/browser/retry-continue.spec.ts",
+    "tests/browser/run-delivery.spec.ts",
+    "tests/browser/run-exec-meta.spec.ts",
+    "tests/browser/task-context.spec.ts",
+    "tests/browser/task-creation-ux.spec.ts",
+    "tests/browser/task-dialog.spec.ts",
+    "tests/browser/task-history.spec.ts",
+    "tests/browser/task-notifications.spec.ts",
+    "tests/browser/tasks.spec.ts",
+    "tests/browser/todos.spec.ts"
+  ],
+  "fullFallback": false,
+  "fullFallbackReasons": [],
+  "unclassifiedTests": [],
+  "skippedScope": [],
+  "deletedTests": [],
+  "warnings": [],
+  "estimates": {
+    "status": "partial",
+    "nodeMs": 425604.64,
+    "browserMs": 729396.33,
+    "checksMs": null,
+    "totalMs": 1155000.97,
+    "sources": [
+      "verification/**/*.durations.jsonl",
+      "verification/v01/raw/run-default.events.jsonl"
+    ],
+    "reason": null
+  },
+  "docsOnly": false,
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "commands": [
+    "pnpm build",
+    "node --test tests/i18n.test.ts tests/browser/language.spec.ts",
+    "pnpm style:check",
+    "node --test tests/backend-hot-paths.test.ts tests/context-history.test.ts tests/continuation-outputs.test.ts tests/continuation-retry.test.ts tests/continuations.test.ts tests/cursor-execution.test.ts tests/docs-language.test.ts tests/feature-docs.test.ts tests/file-preview.test.ts tests/first-read-only.test.ts tests/i18n.test.ts tests/improvements.test.ts tests/macos-notifier.test.ts tests/markdown-code.test.ts tests/notifier-icons.test.ts tests/policy-block.test.ts tests/proposal-flow.test.ts tests/proposal.test.ts tests/public-contracts.test.ts tests/raw-events.test.ts tests/run-alert.test.ts tests/run-event-stream.test.ts tests/run-parallel.test.ts tests/run-summary.test.ts tests/run-text.test.ts tests/runs.test.ts tests/storage.test.ts tests/task-focus.test.ts tests/task-notifications.test.ts tests/task-review.test.ts tests/three-body-orbit.test.ts tests/todos-api.test.ts tests/todos.test.ts tests/turn-title.test.ts tests/workspace-followup.test.ts tests/workspace-improvements.test.ts",
+    "node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/approval-position.spec.ts --file tests/browser/attention-preparation.spec.ts --file tests/browser/branch-composer.spec.ts --file tests/browser/continuation-handoff.spec.ts --file tests/browser/history-reference.spec.ts --file tests/browser/language.spec.ts --file tests/browser/navigation.spec.ts --file tests/browser/pipeline.spec.ts --file tests/browser/preferences-view.spec.ts --file tests/browser/progress.spec.ts --file tests/browser/proposal.spec.ts --file tests/browser/retry-continue.spec.ts --file tests/browser/run-delivery.spec.ts --file tests/browser/run-exec-meta.spec.ts --file tests/browser/task-context.spec.ts --file tests/browser/task-creation-ux.spec.ts --file tests/browser/task-dialog.spec.ts --file tests/browser/task-history.spec.ts --file tests/browser/task-notifications.spec.ts --file tests/browser/tasks.spec.ts --file tests/browser/todos.spec.ts"
+  ]
+}

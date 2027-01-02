@@ -1,0 +1,284 @@
+{
+  "schemaVersion": 1,
+  "kind": "verification-execution",
+  "status": "docs_only_pass",
+  "success": true,
+  "exitCode": 0,
+  "incomplete": false,
+  "incompleteReasons": [],
+  "formalComplete": false,
+  "scope": "docs_only",
+  "noBrowser": false,
+  "fullFallback": false,
+  "docsOnly": true,
+  "failure": {
+    "buildFailed": false,
+    "infraFailed": false,
+    "cleanupFailed": false,
+    "testFailed": false,
+    "checkFailed": false,
+    "stale": false,
+    "staleReasons": []
+  },
+  "plan": {
+    "schemaVersion": 1,
+    "mode": "explicit",
+    "base": null,
+    "mergeBase": null,
+    "commit": null,
+    "commitSha": null,
+    "range": null,
+    "explicitFiles": [
+      "docs/FEATURES.md"
+    ],
+    "noBrowser": false,
+    "note": "Explicit path selection only; does not include other local changes.",
+    "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+    "clean": false,
+    "files": [
+      {
+        "path": "docs/FEATURES.md",
+        "status": "explicit"
+      }
+    ],
+    "modules": [],
+    "moduleReasons": [],
+    "reasons": [
+      "documentation-only change selects documentation checks only",
+      "tooling path docs/FEATURES.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)"
+    ],
+    "checks": [
+      "docs"
+    ],
+    "nodeTests": [
+      "tests/docs-language.test.ts",
+      "tests/feature-docs.test.ts"
+    ],
+    "browserTests": [],
+    "fullFallback": false,
+    "fullFallbackReasons": [],
+    "unclassifiedTests": [],
+    "skippedScope": [],
+    "deletedTests": [],
+    "warnings": [],
+    "estimates": {
+      "status": "partial",
+      "nodeMs": 1028.74,
+      "browserMs": 0,
+      "checksMs": null,
+      "totalMs": null,
+      "sources": [
+        "verification/**/*.durations.jsonl",
+        "verification/v01/raw/run-default.events.jsonl"
+      ],
+      "reason": "missing check durations for docs"
+    },
+    "docsOnly": true,
+    "remainingFormal": [
+      "full browser acceptance (pnpm test:browser:serial)",
+      "full node regression (pnpm test)"
+    ],
+    "commands": [
+      "node --test tests/docs-language.test.ts tests/feature-docs.test.ts"
+    ]
+  },
+  "planVsExecuted": {
+    "plan": {
+      "checks": [
+        "docs"
+      ],
+      "nodeTests": [
+        "tests/docs-language.test.ts",
+        "tests/feature-docs.test.ts"
+      ],
+      "browserTests": [],
+      "commands": [
+        "node --test tests/docs-language.test.ts tests/feature-docs.test.ts"
+      ],
+      "fullFallback": false,
+      "noBrowser": false,
+      "docsOnly": true,
+      "clean": false,
+      "skippedScope": [],
+      "unclassifiedTests": []
+    },
+    "executed": {
+      "checks": [
+        "docs"
+      ],
+      "nodeTests": [
+        "tests/docs-language.test.ts",
+        "tests/feature-docs.test.ts"
+      ],
+      "browserTests": [],
+      "nodeMode": "local",
+      "browserMode": "none",
+      "commands": [
+        "node scripts/run-regression-tests.ts --evidence 'Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\v041-affected-docs\\node-evidence.jsonl' tests/docs-language.test.ts tests/feature-docs.test.ts"
+      ]
+    },
+    "addedByChecks": {
+      "nodeTests": [],
+      "browserTests": []
+    },
+    "notRun": [],
+    "remainingFormal": [
+      "full browser acceptance (pnpm test:browser:serial)",
+      "full node regression (pnpm test)"
+    ]
+  },
+  "checks": [
+    {
+      "id": "docs",
+      "status": "passed",
+      "executedBy": [
+        "node-tests"
+      ],
+      "exitCode": 0,
+      "reason": null
+    }
+  ],
+  "commands": [
+    {
+      "id": "node-tests",
+      "phase": "node",
+      "executable": "Z:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "scripts/run-regression-tests.ts",
+        "--evidence",
+        "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\v041-affected-docs\\node-evidence.jsonl",
+        "tests/docs-language.test.ts",
+        "tests/feature-docs.test.ts"
+      ],
+      "display": "node scripts/run-regression-tests.ts --evidence 'Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\v041-affected-docs\\node-evidence.jsonl' tests/docs-language.test.ts tests/feature-docs.test.ts",
+      "logFile": "logs/node-tests.log",
+      "stderrLogFile": "logs/node-tests.stderr.log",
+      "status": "passed",
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 659
+    }
+  ],
+  "evidence": {
+    "node": {
+      "required": true,
+      "mode": "local",
+      "evidenceFile": "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\v041-affected-docs\\node-evidence.jsonl",
+      "commandExecuted": true,
+      "commandExitCode": 0,
+      "valid": true,
+      "complete": true,
+      "expectedFiles": [
+        "tests/docs-language.test.ts",
+        "tests/feature-docs.test.ts"
+      ],
+      "executedFiles": [
+        "tests/docs-language.test.ts",
+        "tests/feature-docs.test.ts"
+      ],
+      "counts": {
+        "expectedFiles": 2,
+        "startedFiles": 2,
+        "completedFiles": 2,
+        "summarizedFiles": 2,
+        "cases": 4,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "timedOut": 0,
+        "files": 2
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "browser": {
+      "required": false,
+      "mode": "none",
+      "runDir": null,
+      "expectedRunId": null,
+      "manifestRunId": null,
+      "manifestPresent": false,
+      "valid": true,
+      "complete": true,
+      "formal": false,
+      "selectedStrict": false,
+      "expectedFiles": [],
+      "manifestFiles": [],
+      "counts": null,
+      "errors": [],
+      "warnings": [],
+      "verification": null
+    }
+  },
+  "omittedBrowser": {
+    "files": [],
+    "remainingCommands": []
+  },
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "skippedScope": [],
+  "incompleteChecks": [],
+  "coverageGap": {
+    "unclassifiedTests": [],
+    "deletedTests": [],
+    "resolvedDeletedTests": [],
+    "unresolved": false,
+    "unresolvedReasons": [],
+    "warning": null
+  },
+  "identity": {
+    "initial": {
+      "inputsDigest": "0144ca4582013913f790e186c52fd8bce052b9a183e14ed99942ec6e78df728f",
+      "sourceInputsDigest": "d7aa05f3160387e52d5c585a477b237af1d08d2f49a3b35daab6b2583426091c",
+      "dist": {
+        "exists": true,
+        "sha256": "d2bb04f670b55fecad918998cc87e47690470877be5bf293d9ca3a8f72d8b5cb",
+        "fileCount": 121,
+        "bytes": 7367192
+      }
+    },
+    "afterBuild": {
+      "inputsDigest": "0144ca4582013913f790e186c52fd8bce052b9a183e14ed99942ec6e78df728f",
+      "sourceInputsDigest": "d7aa05f3160387e52d5c585a477b237af1d08d2f49a3b35daab6b2583426091c",
+      "dist": {
+        "exists": true,
+        "sha256": "d2bb04f670b55fecad918998cc87e47690470877be5bf293d9ca3a8f72d8b5cb",
+        "fileCount": 121,
+        "bytes": 7367192
+      }
+    },
+    "final": {
+      "inputsDigest": "0144ca4582013913f790e186c52fd8bce052b9a183e14ed99942ec6e78df728f",
+      "sourceInputsDigest": "d7aa05f3160387e52d5c585a477b237af1d08d2f49a3b35daab6b2583426091c",
+      "dist": {
+        "exists": true,
+        "sha256": "d2bb04f670b55fecad918998cc87e47690470877be5bf293d9ca3a8f72d8b5cb",
+        "fileCount": 121,
+        "bytes": 7367192
+      }
+    },
+    "staleDetails": []
+  },
+  "cleanup": {
+    "tempDir": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-verify-work-bjYTon",
+    "removed": true,
+    "error": null
+  },
+  "reportDir": "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\v041-affected-docs",
+  "browserRunDir": null,
+  "reportFiles": {
+    "plan": "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\v041-affected-docs\\plan.txt",
+    "json": "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\v041-affected-docs\\report.json",
+    "text": "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\v041-affected-docs\\report.txt"
+  },
+  "timings": {
+    "startedAt": "2027-01-01T12:32:00.865Z",
+    "finishedAt": "2027-01-01T12:32:02.772Z",
+    "durationMs": 1907
+  }
+}

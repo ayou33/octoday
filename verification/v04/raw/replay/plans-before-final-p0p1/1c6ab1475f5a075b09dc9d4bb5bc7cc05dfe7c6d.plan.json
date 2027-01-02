@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "mode": "commit",
+  "base": null,
+  "mergeBase": null,
+  "commit": "1c6ab1475f5a075b09dc9d4bb5bc7cc05dfe7c6d",
+  "commitSha": "1c6ab1475f5a075b09dc9d4bb5bc7cc05dfe7c6d",
+  "range": null,
+  "explicitFiles": [],
+  "noBrowser": false,
+  "note": null,
+  "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+  "clean": false,
+  "files": [
+    {
+      "path": "docs/features/iteration-collaboration/README.md",
+      "status": "modified"
+    },
+    {
+      "path": "src/Collaboration.tsx",
+      "status": "modified"
+    },
+    {
+      "path": "src/CollaborationReview.tsx",
+      "status": "modified"
+    },
+    {
+      "path": "src/i18n/en/HelpContent.tsx",
+      "status": "modified"
+    },
+    {
+      "path": "src/i18n/en/collaboration.ts",
+      "status": "modified"
+    },
+    {
+      "path": "src/i18n/zh-CN/HelpContent.tsx",
+      "status": "modified"
+    },
+    {
+      "path": "src/i18n/zh-CN/collaboration.ts",
+      "status": "modified"
+    },
+    {
+      "path": "src/preferences/CollaborationGuests.tsx",
+      "status": "modified"
+    },
+    {
+      "path": "tests/browser/collaboration-knowledge.spec.ts",
+      "status": "added"
+    }
+  ],
+  "modules": [
+    "i18n",
+    "iteration-collaboration"
+  ],
+  "moduleReasons": [
+    {
+      "module": "i18n",
+      "reasons": [
+        "path src/i18n/en/HelpContent.tsx matches module i18n source src/i18n/**",
+        "path src/i18n/en/collaboration.ts matches module i18n source src/i18n/**",
+        "path src/i18n/zh-CN/HelpContent.tsx matches module i18n source src/i18n/**",
+        "path src/i18n/zh-CN/collaboration.ts matches module i18n source src/i18n/**"
+      ]
+    },
+    {
+      "module": "iteration-collaboration",
+      "reasons": [
+        "path src/Collaboration.tsx matches module iteration-collaboration source src/Collaboration.tsx",
+        "path src/CollaborationReview.tsx matches module iteration-collaboration source src/CollaborationReview.tsx",
+        "path src/preferences/CollaborationGuests.tsx matches module iteration-collaboration source src/preferences/CollaborationGuests.tsx"
+      ]
+    }
+  ],
+  "reasons": [
+    "changed test selected directly: tests/browser/collaboration-knowledge.spec.ts",
+    "path src/Collaboration.tsx matches module iteration-collaboration source src/Collaboration.tsx",
+    "path src/CollaborationReview.tsx matches module iteration-collaboration source src/CollaborationReview.tsx",
+    "path src/i18n/en/HelpContent.tsx matches module i18n source src/i18n/**",
+    "path src/i18n/en/collaboration.ts matches module i18n source src/i18n/**",
+    "path src/i18n/zh-CN/HelpContent.tsx matches module i18n source src/i18n/**",
+    "path src/i18n/zh-CN/collaboration.ts matches module i18n source src/i18n/**",
+    "path src/preferences/CollaborationGuests.tsx matches module iteration-collaboration source src/preferences/CollaborationGuests.tsx",
+    "tooling path docs/features/iteration-collaboration/README.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)",
+    "tooling path src/Collaboration.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/CollaborationReview.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/i18n/en/HelpContent.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/i18n/en/collaboration.ts matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/i18n/zh-CN/HelpContent.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/i18n/zh-CN/collaboration.ts matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/preferences/CollaborationGuests.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)"
+  ],
+  "checks": [
+    "build",
+    "i18n",
+    "style"
+  ],
+  "nodeTests": [
+    "tests/collaboration-http.test.ts",
+    "tests/collaboration-lifecycle.test.ts",
+    "tests/collaboration-list.test.ts",
+    "tests/collaboration-notices.test.ts",
+    "tests/docs-language.test.ts",
+    "tests/feature-docs.test.ts",
+    "tests/guest-fonts.test.ts",
+    "tests/i18n.test.ts",
+    "tests/public-contracts.test.ts",
+    "tests/task-sources.test.ts",
+    "verification/collaboration/auto-start.test.ts",
+    "verification/collaboration/capacity-recovery.test.ts",
+    "verification/collaboration/https-identity.test.ts",
+    "verification/collaboration/lifecycle-consistency.test.ts",
+    "verification/collaboration/lifecycle.test.ts",
+    "verification/collaboration/migration-backup.test.ts",
+    "verification/collaboration/production.test.ts",
+    "verification/collaboration/progress.test.ts",
+    "verification/collaboration/provenance-images.test.ts",
+    "verification/collaboration/provenance-policy.test.ts",
+    "verification/collaboration/review-consistency.test.ts"
+  ],
+  "browserTests": [
+    "tests/browser/collaboration-knowledge.spec.ts",
+    "tests/browser/collaboration.spec.ts",
+    "tests/browser/language.spec.ts",
+    "tests/browser/storage-view.spec.ts"
+  ],
+  "fullFallback": false,
+  "fullFallbackReasons": [],
+  "unclassifiedTests": [],
+  "skippedScope": [],
+  "deletedTests": [],
+  "warnings": [],
+  "estimates": {
+    "status": "partial",
+    "nodeMs": 174231.53,
+    "browserMs": 87899.7,
+    "checksMs": null,
+    "totalMs": null,
+    "sources": [
+      "verification/**/*.durations.jsonl",
+      "verification/v01/raw/run-default.events.jsonl"
+    ],
+    "reason": "missing check durations for build, i18n, style"
+  },
+  "docsOnly": false,
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "commands": [
+    "pnpm build",
+    "pnpm style:check",
+    "node --test tests/collaboration-http.test.ts tests/collaboration-lifecycle.test.ts tests/collaboration-list.test.ts tests/collaboration-notices.test.ts tests/docs-language.test.ts tests/feature-docs.test.ts tests/guest-fonts.test.ts tests/i18n.test.ts tests/public-contracts.test.ts tests/task-sources.test.ts verification/collaboration/auto-start.test.ts verification/collaboration/capacity-recovery.test.ts verification/collaboration/https-identity.test.ts verification/collaboration/lifecycle-consistency.test.ts verification/collaboration/lifecycle.test.ts verification/collaboration/migration-backup.test.ts verification/collaboration/production.test.ts verification/collaboration/progress.test.ts verification/collaboration/provenance-images.test.ts verification/collaboration/provenance-policy.test.ts verification/collaboration/review-consistency.test.ts",
+    "node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/collaboration-knowledge.spec.ts --file tests/browser/collaboration.spec.ts --file tests/browser/language.spec.ts --file tests/browser/storage-view.spec.ts"
+  ]
+}

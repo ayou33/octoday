@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "mode": "explicit",
+  "base": null,
+  "mergeBase": null,
+  "commit": null,
+  "commitSha": null,
+  "range": null,
+  "explicitFiles": [
+    "tests/browser/attention-preparation.spec.ts"
+  ],
+  "noBrowser": false,
+  "note": "Explicit path selection only; does not include other local changes.",
+  "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+  "clean": false,
+  "files": [
+    {
+      "path": "tests/browser/attention-preparation.spec.ts",
+      "status": "explicit"
+    }
+  ],
+  "modules": [],
+  "moduleReasons": [],
+  "reasons": [
+    "browser tests selected; build check required (never rely on existing dist)",
+    "changed test selected directly: tests/browser/attention-preparation.spec.ts"
+  ],
+  "checks": [
+    "build"
+  ],
+  "nodeTests": [],
+  "browserTests": [
+    "tests/browser/attention-preparation.spec.ts"
+  ],
+  "fullFallback": false,
+  "fullFallbackReasons": [],
+  "unclassifiedTests": [],
+  "skippedScope": [],
+  "deletedTests": [],
+  "warnings": [],
+  "estimates": {
+    "status": "partial",
+    "nodeMs": 0,
+    "browserMs": 36216.09,
+    "checksMs": null,
+    "totalMs": null,
+    "sources": [
+      "verification/**/*.durations.jsonl",
+      "verification/v01/raw/run-default.events.jsonl"
+    ],
+    "reason": "missing check durations for build"
+  },
+  "docsOnly": false,
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "commands": [
+    "pnpm build",
+    "node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/attention-preparation.spec.ts"
+  ]
+}

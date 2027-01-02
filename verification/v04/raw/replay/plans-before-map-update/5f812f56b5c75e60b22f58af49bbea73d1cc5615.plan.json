@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "mode": "commit",
+  "base": null,
+  "mergeBase": null,
+  "commit": "5f812f56b5c75e60b22f58af49bbea73d1cc5615",
+  "commitSha": "5f812f56b5c75e60b22f58af49bbea73d1cc5615",
+  "range": null,
+  "explicitFiles": [],
+  "noBrowser": false,
+  "note": null,
+  "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+  "clean": false,
+  "files": [
+    {
+      "path": "src/config/engine-mcp.css",
+      "status": "modified"
+    },
+    {
+      "path": "tests/browser/cursor-mcp-overview.spec.ts",
+      "status": "modified"
+    }
+  ],
+  "modules": [
+    "agent-resource-access",
+    "engine-mcp",
+    "engines",
+    "instructions"
+  ],
+  "moduleReasons": [
+    {
+      "module": "agent-resource-access",
+      "reasons": [
+        "one-hop related module agent-resource-access of engine-mcp"
+      ]
+    },
+    {
+      "module": "engine-mcp",
+      "reasons": [
+        "path src/config/engine-mcp.css matches module engine-mcp source src/config/engine-mcp.css"
+      ]
+    },
+    {
+      "module": "engines",
+      "reasons": [
+        "one-hop related module engines of engine-mcp"
+      ]
+    },
+    {
+      "module": "instructions",
+      "reasons": [
+        "one-hop related module instructions of engine-mcp"
+      ]
+    }
+  ],
+  "reasons": [
+    "changed test selected directly: tests/browser/cursor-mcp-overview.spec.ts",
+    "one-hop related module agent-resource-access of engine-mcp",
+    "one-hop related module engines of engine-mcp",
+    "one-hop related module instructions of engine-mcp",
+    "path src/config/engine-mcp.css matches module engine-mcp source src/config/engine-mcp.css",
+    "tooling path src/config/engine-mcp.css matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)"
+  ],
+  "checks": [
+    "build",
+    "i18n",
+    "style"
+  ],
+  "nodeTests": [
+    "tests/access-boundary.test.ts",
+    "tests/antigravity.test.ts",
+    "tests/api-tool-requests.test.ts",
+    "tests/claude-mcp.test.ts",
+    "tests/codex-mcp.test.ts",
+    "tests/credential-access-matrix.test.ts",
+    "tests/credential-access.test.ts",
+    "tests/cursor-execution.test.ts",
+    "tests/cursor-mcp-overview.test.ts",
+    "tests/cursor-mcp.test.ts",
+    "tests/cursor-trust.test.ts",
+    "tests/engine-mcp.test.ts",
+    "tests/engines.test.ts",
+    "tests/fetch-metadata.test.ts",
+    "tests/improvements.test.ts",
+    "tests/instructions.test.ts",
+    "tests/model-options.test.ts",
+    "tests/optimizer.test.ts",
+    "tests/process-cleanup.test.ts",
+    "tests/public-contracts.test.ts",
+    "tests/run-text.test.ts",
+    "tests/skills.test.ts",
+    "tests/strong-isolation.test.ts"
+  ],
+  "browserTests": [
+    "tests/browser/approval-position.spec.ts",
+    "tests/browser/claude-mcp.spec.ts",
+    "tests/browser/codex-mcp.spec.ts",
+    "tests/browser/continuation-handoff.spec.ts",
+    "tests/browser/cursor-mcp-overview.spec.ts",
+    "tests/browser/cursor-mcp.spec.ts",
+    "tests/browser/cursor-trust.spec.ts",
+    "tests/browser/engines-view.spec.ts",
+    "tests/browser/instruction-input.spec.ts",
+    "tests/browser/instructions.spec.ts",
+    "tests/browser/management-access.spec.ts",
+    "tests/browser/model-options.spec.ts",
+    "tests/browser/progress.spec.ts",
+    "tests/browser/prompts-view.spec.ts",
+    "tests/browser/restricted-approval.spec.ts",
+    "tests/browser/skill-sources.spec.ts",
+    "tests/browser/skills.spec.ts",
+    "tests/browser/task-dialog.spec.ts"
+  ],
+  "fullFallback": false,
+  "fullFallbackReasons": [],
+  "unclassifiedTests": [
+    "tests/verify-execution.test.ts",
+    "tests/verify-plan.test.ts"
+  ],
+  "skippedScope": [],
+  "deletedTests": [],
+  "warnings": [],
+  "estimates": {
+    "status": "partial",
+    "nodeMs": 614191.03,
+    "browserMs": 436401.11,
+    "checksMs": null,
+    "totalMs": 1050592.14,
+    "sources": [
+      "verification/**/*.durations.jsonl",
+      "verification/v01/raw/run-default.events.jsonl"
+    ],
+    "reason": null
+  },
+  "docsOnly": false,
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "commands": [
+    "pnpm build",
+    "node --test tests/i18n.test.ts tests/browser/language.spec.ts",
+    "pnpm style:check",
+    "node --test tests/access-boundary.test.ts tests/antigravity.test.ts tests/api-tool-requests.test.ts tests/claude-mcp.test.ts tests/codex-mcp.test.ts tests/credential-access-matrix.test.ts tests/credential-access.test.ts tests/cursor-execution.test.ts tests/cursor-mcp-overview.test.ts tests/cursor-mcp.test.ts tests/cursor-trust.test.ts tests/engine-mcp.test.ts tests/engines.test.ts tests/fetch-metadata.test.ts tests/improvements.test.ts tests/instructions.test.ts tests/model-options.test.ts tests/optimizer.test.ts tests/process-cleanup.test.ts tests/public-contracts.test.ts tests/run-text.test.ts tests/skills.test.ts tests/strong-isolation.test.ts",
+    "node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/approval-position.spec.ts --file tests/browser/claude-mcp.spec.ts --file tests/browser/codex-mcp.spec.ts --file tests/browser/continuation-handoff.spec.ts --file tests/browser/cursor-mcp-overview.spec.ts --file tests/browser/cursor-mcp.spec.ts --file tests/browser/cursor-trust.spec.ts --file tests/browser/engines-view.spec.ts --file tests/browser/instruction-input.spec.ts --file tests/browser/instructions.spec.ts --file tests/browser/management-access.spec.ts --file tests/browser/model-options.spec.ts --file tests/browser/progress.spec.ts --file tests/browser/prompts-view.spec.ts --file tests/browser/restricted-approval.spec.ts --file tests/browser/skill-sources.spec.ts --file tests/browser/skills.spec.ts --file tests/browser/task-dialog.spec.ts"
+  ]
+}

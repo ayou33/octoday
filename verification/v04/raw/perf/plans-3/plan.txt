@@ -1,0 +1,36 @@
+Verification plan (schemaVersion 1)
+Mode: explicit (shared/plans.ts)
+Note: Explicit path selection only; does not include other local changes.
+Repository: Z:\Workspace\git@hub\front-day
+Changed files (1):
+  EXPLICIT shared/plans.ts
+Modules: plans
+Module reasons:
+  plans: path shared/plans.ts matches module plans source shared/plans.ts
+Reasons: 
+  - path shared/plans.ts matches module plans source shared/plans.ts
+Checks: build, i18n, style
+Node tests (6):
+  - tests/mark-contrast.test.ts
+  - tests/plan-report.test.ts
+  - tests/plan-state.test.ts
+  - tests/plan-summary.test.ts
+  - tests/plans.test.ts
+  - tests/workspace-improvements.test.ts
+Browser tests (2):
+  - tests/browser/plans.spec.ts
+  - tests/browser/tasks.spec.ts
+Full fallback: no
+Unclassified runnable tests (0):
+Skipped scope (0):
+Estimates: status=partial nodeMs=73632.09 browserMs=104760.6 checksMs=unknown totalMs=178392.69
+  sources: verification/**/*.durations.jsonl, verification/v01/raw/run-default.events.jsonl
+Commands:
+  - pnpm build
+  - node --test tests/i18n.test.ts tests/browser/language.spec.ts
+  - pnpm style:check
+  - node --test tests/mark-contrast.test.ts tests/plan-report.test.ts tests/plan-state.test.ts tests/plan-summary.test.ts tests/plans.test.ts tests/workspace-improvements.test.ts
+  - node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/plans.spec.ts --file tests/browser/tasks.spec.ts
+Remaining formal: 
+  - full browser acceptance (pnpm test:browser:serial)
+  - full node regression (pnpm test)

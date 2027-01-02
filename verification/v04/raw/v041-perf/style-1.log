@@ -1,0 +1,72 @@
+$ node scripts/verify-change.ts --execute "--file" "src/styles/task-notifications.css" "--out" "verification/v04/raw/v041-perf/style-1"
+Verification plan (schemaVersion 1)
+Mode: explicit (src/styles/task-notifications.css)
+Note: Explicit path selection only; does not include other local changes.
+Repository: Z:\Workspace\git@hub\front-day
+Changed files (1):
+  EXPLICIT src/styles/task-notifications.css
+Modules: notifications
+Module reasons:
+  notifications: path src/styles/task-notifications.css matches module notifications source src/styles/task-notifications.css
+Reasons: 
+  - path src/styles/task-notifications.css matches module notifications source src/styles/task-notifications.css
+  - tooling path src/styles/task-notifications.css matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)
+Checks: build, i18n, style
+Node tests (5):
+  - tests/i18n.test.ts
+  - tests/macos-notifier.test.ts
+  - tests/notifier-icons.test.ts
+  - tests/public-contracts.test.ts
+  - tests/task-notifications.test.ts
+Browser tests (2):
+  - tests/browser/language.spec.ts
+  - tests/browser/task-notifications.spec.ts
+Full fallback: no
+Unclassified runnable tests (0):
+Skipped scope (0):
+Estimates: status=partial nodeMs=96604.32 browserMs=72686.01 checksMs=unknown totalMs=unknown
+  sources: verification/**/*.durations.jsonl, verification/v01/raw/run-default.events.jsonl
+  reason: missing check durations for build, i18n, style
+Commands:
+  - pnpm build
+  - pnpm style:check
+  - node --test tests/i18n.test.ts tests/macos-notifier.test.ts tests/notifier-icons.test.ts tests/public-contracts.test.ts tests/task-notifications.test.ts
+  - node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/language.spec.ts --file tests/browser/task-notifications.spec.ts
+Remaining formal: 
+  - full browser acceptance (pnpm test:browser:serial)
+  - full node regression (pnpm test)
+
+Verification execution (schemaVersion 1)
+Status: local_pass (exit 0, success=yes, scope=local)
+Incomplete: no
+Formal verification complete: no
+Full fallback: no; no-browser: no; docs-only: no
+Report directory: Z:\Workspace\git@hub\front-day\verification\v04\raw\v041-perf\style-1
+Browser run directory: Z:\Workspace\git@hub\front-day\verification\v04\raw\v041-perf\style-1\browser-run
+Checks:
+  - build: passed (by build-typecheck, build-bundle; exit 0)
+  - style: passed (by style-check; exit 0)
+  - i18n: passed (by node-tests, browser-tests; exit 0)
+Commands executed (5):
+  - build-typecheck [build] passed exit=0 24459ms: node node_modules/typescript/bin/tsc --noEmit
+      log: logs/build-typecheck.log
+  - build-bundle [build] passed exit=0 7027ms: node node_modules/vite/bin/vite.js build
+      log: logs/build-bundle.log
+  - style-check [style] passed exit=0 805ms: node scripts/check-styles.ts
+      log: logs/style-check.log
+  - node-tests [node] passed exit=0 82168ms: node scripts/run-regression-tests.ts --evidence 'Z:\Workspace\git@hub\front-day\verification\v04\raw\v041-perf\style-1\node-evidence.jsonl' tests/i18n.test.ts tests/macos-notifier.test.ts tests/notifier-icons.test.ts tests/public-contracts.test.ts tests/task-notifications.test.ts
+      log: logs/node-tests.log
+  - browser-tests [browser] passed exit=0 46471ms: node scripts/browser-tests.ts --mode serial --selection-origin affected --run-id verify-myczk7sf-d356fc1b --file tests/browser/language.spec.ts --file tests/browser/task-notifications.spec.ts --out 'Z:\Workspace\git@hub\front-day\verification\v04\raw\v041-perf\style-1\browser-run'
+      log: logs/browser-tests.log
+Remaining formal checks (2):
+  - full browser acceptance (pnpm test:browser:serial)
+  - full node regression (pnpm test)
+Skipped scope (0):
+Node evidence: required=yes mode=local valid=yes complete=yes expected=5 executed=5 file=Z:\Workspace\git@hub\front-day\verification\v04\raw\v041-perf\style-1\node-evidence.jsonl
+Browser evidence: required=yes mode=local valid=yes complete=yes formal=no selectedStrict=yes expected=2 manifest=2 runId=verify-myczk7sf-d356fc1b
+  - warning: [diagnostic_only] No --baseline provided: this selected strict run verifies report structure and strict selected outcomes only (non-formal; failures/skips/todos fail); selected runs are not formal acceptance evidence
+Identity initial: inputs=0144ca458201 sources=d7aa05f31603 dist=d2bb04f670b5
+Identity after build: inputs=0144ca458201 sources=d7aa05f31603 dist=d2bb04f670b5
+Identity final: inputs=0144ca458201 sources=d7aa05f31603 dist=d2bb04f670b5
+Cleanup: ok
+Duration: 162468ms

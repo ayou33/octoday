@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "mode": "commit",
+  "base": null,
+  "mergeBase": null,
+  "commit": "85086b733e2569932cac616da7cceaca45939a6",
+  "commitSha": "85086b733e2569932cac616da7cceaca45939a64",
+  "range": null,
+  "comparisonBase": "39461ffb8c10929282ceb58de13d13ddabee6cdd",
+  "explicitFiles": [],
+  "noBrowser": false,
+  "note": null,
+  "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+  "clean": false,
+  "files": [
+    {
+      "path": "docs/features/README.md",
+      "status": "modified"
+    },
+    {
+      "path": "docs/features/agent-resource-access/README.md",
+      "status": "modified"
+    },
+    {
+      "path": "docs/features/engine-mcp/README.md",
+      "status": "modified"
+    },
+    {
+      "path": "docs/features/web-login/README.md",
+      "status": "modified"
+    },
+    {
+      "path": "docs/features/workspace-mcp/README.md",
+      "status": "modified"
+    },
+    {
+      "path": "docs/system-optimization/README.md",
+      "status": "modified"
+    }
+  ],
+  "modules": [],
+  "moduleReasons": [],
+  "reasons": [
+    "documentation-only change selects documentation checks only",
+    "tooling path docs/features/README.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)",
+    "tooling path docs/features/agent-resource-access/README.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)",
+    "tooling path docs/features/engine-mcp/README.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)",
+    "tooling path docs/features/web-login/README.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)",
+    "tooling path docs/features/workspace-mcp/README.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)",
+    "tooling path docs/system-optimization/README.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)"
+  ],
+  "checks": [
+    "docs"
+  ],
+  "nodeTests": [
+    "tests/docs-language.test.ts",
+    "tests/feature-docs.test.ts"
+  ],
+  "browserTests": [],
+  "fullFallback": false,
+  "fullFallbackReasons": [],
+  "unclassifiedTests": [],
+  "skippedScope": [],
+  "deletedTests": [],
+  "warnings": [
+    "Comparison base verification map scripts/verification-map.json is missing at 39461ffb8c10929282ceb58de13d13ddabee6cdd; using base test inventory fallback and retaining deleted test gaps"
+  ],
+  "estimates": {
+    "status": "partial",
+    "nodeMs": 1028.74,
+    "browserMs": 0,
+    "checksMs": null,
+    "totalMs": null,
+    "sources": [
+      "verification/**/*.durations.jsonl",
+      "verification/v01/raw/run-default.events.jsonl"
+    ],
+    "reason": "missing check durations for docs"
+  },
+  "docsOnly": true,
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "commands": [
+    "node --test tests/docs-language.test.ts tests/feature-docs.test.ts"
+  ]
+}

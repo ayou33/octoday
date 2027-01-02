@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "mode": "commit",
+  "base": null,
+  "mergeBase": null,
+  "commit": "1eb1d2818f5f22c9b38fe2202c8adae07fd69555",
+  "commitSha": "1eb1d2818f5f22c9b38fe2202c8adae07fd69555",
+  "range": null,
+  "explicitFiles": [],
+  "noBrowser": false,
+  "note": null,
+  "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+  "clean": false,
+  "files": [
+    {
+      "path": "README.zh-CN.md",
+      "status": "modified"
+    }
+  ],
+  "modules": [],
+  "moduleReasons": [],
+  "reasons": [
+    "documentation-only change selects documentation checks only",
+    "tooling path README.zh-CN.md matches README.zh-CN.md (Chinese README is part of the bilingual documentation surface checked by documentation guards.)"
+  ],
+  "checks": [
+    "docs"
+  ],
+  "nodeTests": [
+    "tests/docs-language.test.ts",
+    "tests/feature-docs.test.ts"
+  ],
+  "browserTests": [],
+  "fullFallback": false,
+  "fullFallbackReasons": [],
+  "unclassifiedTests": [],
+  "skippedScope": [],
+  "deletedTests": [],
+  "warnings": [],
+  "estimates": {
+    "status": "partial",
+    "nodeMs": 1028.74,
+    "browserMs": 0,
+    "checksMs": null,
+    "totalMs": null,
+    "sources": [
+      "verification/**/*.durations.jsonl",
+      "verification/v01/raw/run-default.events.jsonl"
+    ],
+    "reason": "missing check durations for docs"
+  },
+  "docsOnly": true,
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "commands": [
+    "node --test tests/docs-language.test.ts tests/feature-docs.test.ts"
+  ]
+}

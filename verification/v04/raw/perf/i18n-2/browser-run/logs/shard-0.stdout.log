@@ -1,0 +1,10 @@
+✔ language takes effect after saving, persists across reload, and follows a Chinese browser after restoring default preferences (6356.0608ms)
+✔ an English browser defaults to English, manual selection takes precedence, and restoring returns to browser preference (3305.4794ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9911.9155

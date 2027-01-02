@@ -1,0 +1,1750 @@
+{
+  "purpose": "Human expectations recorded from git show/diff and module responsibilities BEFORE running the automatic planner for any sampled commit.",
+  "sample": {
+    "tip": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+    "requestedCommits": 40,
+    "selection": "most recent 40 non-merge commits ending at 442d5d1"
+  },
+  "checkKinds": [
+    "unit",
+    "browser",
+    "style",
+    "docs",
+    "i18n",
+    "build",
+    "full-fallback"
+  ],
+  "commits": [
+    {
+      "index": 1,
+      "sha": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+      "subject": "fix(styles): guard run fact hover rule in hover media query",
+      "categories": [
+        "style"
+      ],
+      "necessary": [
+        {
+          "check": "pnpm style:check (scripts/check-styles.ts)",
+          "kind": "style",
+          "rationale": "Only src/styles/run.css changes; commit message states the style baseline requires hover-only selectors inside @media (hover: hover) or paired with focus."
+        }
+      ],
+      "uncertain": [],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 2,
+      "sha": "90757eedc891432d338ee05680af5a392892964e",
+      "subject": "docs: update feature guides and in-app help for workflow changes",
+      "categories": [
+        "docs",
+        "i18n"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "Developer docs/FEATURES and multiple module READMEs changed; docs-language verifies English prose and README-linked Chinese translations."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Feature index, module statuses, relative links, and anchors changed across guides."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "Both src/i18n/en/HelpContent.tsx and src/i18n/zh-CN/HelpContent.tsx changed; structure/section parity and key parity are asserted."
+        },
+        {
+          "check": "node --test tests/browser/language.spec.ts",
+          "kind": "browser",
+          "rationale": "Help content is rendered and language switching/help section count are covered by the language browser spec."
+        }
+      ],
+      "uncertain": [
+        "pnpm build (HelpContent TSX type safety; not required for content-only updates)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 3,
+      "sha": "d1454ad9c48181eaaee8f4b29fa14611e2a03b25",
+      "subject": "feat(execution): add inbox navigation, delivery summary, and live activity",
+      "categories": [
+        "UI",
+        "pure logic",
+        "attention",
+        "execution details",
+        "shared types",
+        "i18n",
+        "style"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/run-summary.test.ts",
+          "kind": "unit",
+          "rationale": "deliverySummary, nextAction, failedStageCheck and attention path logic added/changed; commit adds unit cases here."
+        },
+        {
+          "check": "node --test tests/run-text.test.ts",
+          "kind": "unit",
+          "rationale": "run-log recent activity facts and bounded/coalesced behavior added; commit adds unit cases here."
+        },
+        {
+          "check": "node --test tests/task-review.test.ts",
+          "kind": "unit",
+          "rationale": "shared/task-review.ts attention priority and failed attention path changed; its unit suite guards existing attention/review behavior."
+        },
+        {
+          "check": "node --test tests/browser/attention-preparation.spec.ts",
+          "kind": "browser",
+          "rationale": "New inbox navigation and attention preparation UI flows added/changed."
+        },
+        {
+          "check": "node --test tests/browser/run-delivery.spec.ts",
+          "kind": "browser",
+          "rationale": "New delivery summary, live facts, failed-check navigation browser flows added."
+        },
+        {
+          "check": "node --test tests/browser/proposal.spec.ts",
+          "kind": "browser",
+          "rationale": "Proposal action styling/selection assertions changed."
+        },
+        {
+          "check": "node --test tests/browser/task-context.spec.ts",
+          "kind": "browser",
+          "rationale": "Submitted context evidence filtering UI added."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English and Chinese run/tasks message modules changed."
+        },
+        {
+          "check": "pnpm style:check (scripts/check-styles.ts)",
+          "kind": "style",
+          "rationale": "src/styles/run.css and src/styles/task-notifications.css changed."
+        }
+      ],
+      "uncertain": [
+        "tests/browser/language.spec.ts (no help text change)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 4,
+      "sha": "1e64ce8c8dab18b1327b28a19d704ae7e1b04e34",
+      "subject": "feat(history): add delivery filters and independent task references",
+      "categories": [
+        "UI",
+        "attention",
+        "shared types",
+        "storage",
+        "workflow",
+        "i18n",
+        "style"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/context-history.test.ts",
+          "kind": "unit",
+          "rationale": "New delivery facts migration/backfill and context evidence behavior added with explicit tests."
+        },
+        {
+          "check": "node --test tests/task-review.test.ts",
+          "kind": "unit",
+          "rationale": "delivery filters, delivery facts matching, pagination and run summary changes are tested here."
+        },
+        {
+          "check": "node --test tests/browser/history-reference.spec.ts",
+          "kind": "browser",
+          "rationale": "New delivery filters and independent task reference picker browser flow."
+        },
+        {
+          "check": "node --test tests/browser/task-history.spec.ts",
+          "kind": "browser",
+          "rationale": "TaskHistory toolbar/filter/reset behavior changed; existing history spec guards grouping/navigation regressions."
+        },
+        {
+          "check": "node --test tests/browser/task-dialog.spec.ts",
+          "kind": "browser",
+          "rationale": "TaskDialog embeds the new history reference picker."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English and Chinese tasks messages changed."
+        },
+        {
+          "check": "pnpm style:check (scripts/check-styles.ts)",
+          "kind": "style",
+          "rationale": "src/styles/layout.css changed for reference picker layout."
+        }
+      ],
+      "uncertain": [
+        "tests/storage.test.ts (storage/index and migration touched; new tests use Store directly)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 5,
+      "sha": "4b5d3d50255710c789bca73070b5f27aff7431d9",
+      "subject": "feat(knowledge): add task preparation, memory usage, and preview filters",
+      "categories": [
+        "UI",
+        "pure logic",
+        "resources",
+        "task creation",
+        "shared types",
+        "storage",
+        "i18n",
+        "style"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/task-preparation.test.ts",
+          "kind": "unit",
+          "rationale": "New task-preparation helpers and reviewSuggestions explicit-clause behavior; test file added."
+        },
+        {
+          "check": "node --test tests/task-knowledge.test.ts",
+          "kind": "unit",
+          "rationale": "Existing reviewSuggestions unit suite guards the changed shared/review-suggestions.ts logic."
+        },
+        {
+          "check": "node --test tests/experience-usage.test.ts",
+          "kind": "unit",
+          "rationale": "New experience usage indexing/paging logic; test file added."
+        },
+        {
+          "check": "node --test tests/project-experiences.test.ts",
+          "kind": "unit",
+          "rationale": "Memory usage source availability and archived/deleted source behavior added."
+        },
+        {
+          "check": "node --test tests/browser/knowledge-reuse-flow.spec.ts",
+          "kind": "browser",
+          "rationale": "Experience usage links/filter and feedback UI extended."
+        },
+        {
+          "check": "node --test tests/browser/pipeline.spec.ts",
+          "kind": "browser",
+          "rationale": "Goal comparison diff display added to optimizer flow."
+        },
+        {
+          "check": "node --test tests/browser/task-creation-ux.spec.ts",
+          "kind": "browser",
+          "rationale": "Draft context preview handling filter added."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English and Chinese experiences/run/tasks strings changed."
+        },
+        {
+          "check": "pnpm style:check (scripts/check-styles.ts)",
+          "kind": "style",
+          "rationale": "src/styles/layout.css and src/styles/views.css changed."
+        }
+      ],
+      "uncertain": [
+        "tests/storage.test.ts (migration/storage hook added; covered indirectly by experience-usage tests)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 6,
+      "sha": "2c792c8324d9f9c36814ec058c294d69a913d381",
+      "subject": "docs: make developer materials English-first",
+      "categories": [
+        "docs",
+        "tests themselves/helpers",
+        "build config",
+        "delete/rename"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "New docs-language test enforces English developer docs and README-linked Chinese translations; commit adds it."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Doc links/anchors and feature index changed heavily in translation and file conversion."
+        },
+        {
+          "check": "node --test tests/browser-test-cli.test.ts",
+          "kind": "unit",
+          "rationale": "scripts/browser-tests.ts user-visible CLI messages translated; test updated."
+        },
+        {
+          "check": "node --test tests/browser-test-report.test.ts",
+          "kind": "unit",
+          "rationale": "scripts/browser-tests-core/report/verify output strings translated; test updated."
+        },
+        {
+          "check": "node --test tests/browser-test-runner.test.ts",
+          "kind": "unit",
+          "rationale": "scripts/browser-tests-core/browser-tests strings translated; test updated."
+        },
+        {
+          "check": "node --test tests/browser-test-verify-cli.test.ts",
+          "kind": "unit",
+          "rationale": "scripts/browser-test-verify.ts diagnostics translated; test updated."
+        },
+        {
+          "check": "node --test tests/style-baseline.test.ts",
+          "kind": "unit",
+          "rationale": "scripts/check-styles.ts output translated; its unit test maps the changed messages."
+        }
+      ],
+      "uncertain": [
+        "scripts/build-notifier-icon.ts, compact-storage.ts, dev.ts, management-session.ts, release-baseline.ts, release-smoke.ts only translate console/error strings; no dedicated tests changed except indirectly (notifier-icons, release scripts untested)",
+        "tests/i18n.test.ts changed only translated test names/comments; product i18n unchanged",
+        "Deletion disposition: docs/configuration.en.md, docs/development.en.md, docs/task-workflows.en.md deleted and replaced by canonical English .md plus new .zh-CN.md siblings; docs-language validates canonical links"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 7,
+      "sha": "ac2b77098b3d70035ae8ab28d6e68418e054a4b5",
+      "subject": "test: allow slower Windows CI service startup",
+      "categories": [
+        "tests themselves/helpers"
+      ],
+      "necessary": [
+        {
+          "check": "pnpm test (full fallback) or representative service integration tests using tests/support.ts serve()",
+          "kind": "full-fallback",
+          "rationale": "tests/support.ts governs startup timeout/error capture for every temporary-service test; changed helper behavior cannot be isolated to a small module unit suite."
+        }
+      ],
+      "uncertain": [
+        "tests/support-cleanup.test.ts if it exercises support helper",
+        "node --test tests/browser-test-environment.test.ts does not test serve() timeout"
+      ],
+      "fullFallbackExpected": true
+    },
+    {
+      "index": 8,
+      "sha": "17739d46febfccb82ecfdd0213ffaa8993c77fa9",
+      "subject": "fix(test): stabilize browser harness and tests across POSIX platforms",
+      "categories": [
+        "tests themselves/helpers",
+        "browser harness",
+        "collaboration"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/browser-test-report.test.ts",
+          "kind": "unit",
+          "rationale": "scripts/browser-test-report-shared.ts path canonicalization changed; report tests cover normalization."
+        },
+        {
+          "check": "node --test tests/browser-test-verify-cli.test.ts",
+          "kind": "unit",
+          "rationale": "scripts/browser-test-verify.ts entry-point/path comparison canonicalization changed."
+        },
+        {
+          "check": "node --test tests/collaboration-list.test.ts",
+          "kind": "unit",
+          "rationale": "CollaborationOwner deterministic clock injection and collaboration list tests changed."
+        },
+        {
+          "check": "node --test tests/task-notifications.test.ts",
+          "kind": "unit",
+          "rationale": "Desktop notification URL assertion platform boundary changed; test updated."
+        }
+      ],
+      "uncertain": [
+        "tests/browser-test-cli.test.ts and tests/browser-test-runner.test.ts also import report-shared helpers"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 9,
+      "sha": "74c96c836a489b5c899a6c0c930bbfb46df63d18",
+      "subject": "docs: close the TODO optimization batches and retain follow-up conditions",
+      "categories": [
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "Developer docs updated; docs-language enforces English prose/translation links."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Feature index/statuses and doc links updated."
+        }
+      ],
+      "uncertain": [],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 10,
+      "sha": "0f2467fb54e72c9da17ca707a45a43f378eea89d",
+      "subject": "test(browser): qualify serial baselines and verify sharded results without promoting diagnostics",
+      "categories": [
+        "tests themselves/helpers",
+        "build config",
+        "browser harness",
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/browser-test-cli.test.ts",
+          "kind": "unit",
+          "rationale": "Browser test CLI baseline/serial/shard/diagnostic behavior added/changed."
+        },
+        {
+          "check": "node --test tests/browser-test-report.test.ts",
+          "kind": "unit",
+          "rationale": "Structured browser test reporter and report shape added."
+        },
+        {
+          "check": "node --test tests/browser-test-runner.test.ts",
+          "kind": "unit",
+          "rationale": "Browser test runner sharding/concurrency/serial group logic added."
+        },
+        {
+          "check": "node --test tests/browser-test-verify-cli.test.ts",
+          "kind": "unit",
+          "rationale": "Independent verifier baseline and shard equivalence logic added."
+        },
+        {
+          "check": "node --test tests/browser/todos.spec.ts",
+          "kind": "browser",
+          "rationale": "Commit changes todos browser assertions."
+        },
+        {
+          "check": "node --test tests/browser/knowledge-reuse.spec.ts",
+          "kind": "browser",
+          "rationale": "Commit changes knowledge-reuse browser assertions/preferences setup."
+        },
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "AGENTS.md and docs/development.md changed."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "AGENTS/docs links and feature docs governance."
+        }
+      ],
+      "uncertain": [
+        "package.json test script wiring: unit tests copy package.json; build config commit may warrant build/full fallback depending on policy",
+        "verification/t01/* scripts/reports are not test targets"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 11,
+      "sha": "e3458fa3cf56c7b7bdb5ba72ec9f8909d182c55b",
+      "subject": "perf(collaboration): batch scoped list queries and verify paging and capacity recovery",
+      "categories": [
+        "collaboration",
+        "workflow",
+        "storage",
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/collaboration-list.test.ts",
+          "kind": "unit",
+          "rationale": "Paged/batched collaboration list queries and capacity/count semantics changed; test file extended heavily."
+        },
+        {
+          "check": "node --test verification/collaboration/capacity-recovery.test.ts",
+          "kind": "unit",
+          "rationale": "New capacity recovery and lifecycle paging verification added."
+        },
+        {
+          "check": "node --test verification/collaboration/progress.test.ts",
+          "kind": "unit",
+          "rationale": "Progress batching/event behavior changed; verification test updated."
+        },
+        {
+          "check": "node --test tests/collaboration-http.test.ts",
+          "kind": "unit",
+          "rationale": "Collaboration listener HTTP list endpoint paging changed."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "docs/features/iteration-collaboration/README.md updated with batch acceptance notes/links."
+        },
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "Developer docs path changed; docs-language is the docs category check (test was added later in range)."
+        }
+      ],
+      "uncertain": [
+        "tests/collaboration-notices.test.ts (seen-set owner isolation mentioned in docs; no notices source file in this commit)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 12,
+      "sha": "ad562bba19e814ab8d07baa2e62d97c1b3ada2c4",
+      "subject": "test(notifications): default isolated services to silent and verify desktop delivery boundaries",
+      "categories": [
+        "tests themselves/helpers",
+        "notifications",
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/task-notifications.test.ts",
+          "kind": "unit",
+          "rationale": "Notification mode boundaries, probe interception, silent/record/real behavior verified here."
+        },
+        {
+          "check": "node --test tests/browser/task-notifications.spec.ts",
+          "kind": "browser",
+          "rationale": "Browser notification isolation and delivery boundaries added/changed."
+        },
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "docs/development.md notification test isolation documentation updated."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Developer documentation links/anchors validation."
+        },
+        {
+          "check": "pnpm test (full fallback)",
+          "kind": "full-fallback",
+          "rationale": "tests/support.ts shared temporary-service harness now defaults every service to silent notification mode; broad integration regression is needed beyond notification-specific tests."
+        }
+      ],
+      "uncertain": [
+        "tests/browser-test-environment.test.ts / support helper tests if present"
+      ],
+      "fullFallbackExpected": true
+    },
+    {
+      "index": 13,
+      "sha": "da81564d127c35bef94590d47ffa7361547f4b4c",
+      "subject": "feat(collaboration): isolate store lifecycles, HTTP handlers and post-commit notifications",
+      "categories": [
+        "collaboration",
+        "storage",
+        "notifications",
+        "auth"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/collaboration-http.test.ts",
+          "kind": "unit",
+          "rationale": "New isolated collaboration HTTP handlers/routes added."
+        },
+        {
+          "check": "node --test tests/collaboration-lifecycle.test.ts",
+          "kind": "unit",
+          "rationale": "Collaboration owner/store lifecycle isolation added."
+        },
+        {
+          "check": "node --test tests/collaboration-notices.test.ts",
+          "kind": "unit",
+          "rationale": "Post-commit collaboration notification queue/retry/owner isolation added."
+        },
+        {
+          "check": "node --test verification/collaboration/lifecycle-consistency.test.ts",
+          "kind": "unit",
+          "rationale": "New lifecycle consistency verification added."
+        },
+        {
+          "check": "node --test verification/collaboration/lifecycle.test.ts",
+          "kind": "unit",
+          "rationale": "Lifecycle verification updated for isolated store lifecycles."
+        },
+        {
+          "check": "node --test tests/task-notifications.test.ts",
+          "kind": "unit",
+          "rationale": "server/desktop-notifications.ts and task-notification-delivery.ts changed notification modes/payloads."
+        },
+        {
+          "check": "node --test tests/storage.test.ts",
+          "kind": "unit",
+          "rationale": "Store transaction savepoints and scope lifecycle hooks changed in server/storage/index.ts."
+        }
+      ],
+      "uncertain": [
+        "tests/collaboration-list.test.ts (owner/service changed)",
+        "tests/browser/collaboration.spec.ts (UI not changed directly)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 14,
+      "sha": "7f8b01b4d1d068b5c601be43d6e09ff21e3590b6",
+      "subject": "refactor(run): preserve external task provenance through an injected source policy",
+      "categories": [
+        "workflow",
+        "shared types",
+        "collaboration",
+        "pure logic"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/task-sources.test.ts",
+          "kind": "unit",
+          "rationale": "New TaskSourcePolicy abstraction and workflow/draft-preview provenance behavior; test added."
+        },
+        {
+          "check": "node --test verification/collaboration/provenance-policy.test.ts",
+          "kind": "unit",
+          "rationale": "Collaboration provenance policy and source rewriting updated; verification test changed."
+        },
+        {
+          "check": "node --test tests/collaboration-http.test.ts",
+          "kind": "unit",
+          "rationale": "server/collaboration/task-links.ts consumed by collaboration flows changed; existing collaboration tests guard wiring."
+        }
+      ],
+      "uncertain": [
+        "tests/proposal-flow.test.ts / tests/runs.test.ts (Workflow constructor/retry path changed)",
+        "tests/collaboration-lifecycle.test.ts"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 15,
+      "sha": "5a6913bbcd7660f76bd551670cefb88d871aa0a9",
+      "subject": "feat(resources): add isolated browser login for synthetic verification only",
+      "categories": [
+        "resources",
+        "auth",
+        "UI",
+        "i18n",
+        "style",
+        "docs",
+        "build config"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/web-login-browser.test.ts",
+          "kind": "unit",
+          "rationale": "New isolated browser login implementation and verification flows; test added."
+        },
+        {
+          "check": "node --test tests/web-login-rules.test.ts",
+          "kind": "unit",
+          "rationale": "New browser login rules/admission validation; test added."
+        },
+        {
+          "check": "node --test tests/web-login.test.ts",
+          "kind": "unit",
+          "rationale": "Existing web-login flow changed to use browser login helpers and shared schema/account logic."
+        },
+        {
+          "check": "node --test tests/browser/web-login-browser.spec.ts",
+          "kind": "browser",
+          "rationale": "Browser UI flow for browser login verification added."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English/Chinese config, errors, run, HelpContent changed."
+        },
+        {
+          "check": "pnpm style:check (scripts/check-styles.ts)",
+          "kind": "style",
+          "rationale": "src/styles/views.css changed."
+        },
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "docs/configuration.md, docs/development.md, docs/features/web-login/README.md changed."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Feature docs index/links and module docs changed."
+        },
+        {
+          "check": "pnpm build (typecheck/build) or full fallback",
+          "kind": "build",
+          "rationale": "package.json/pnpm-lock moved playwright-core to production dependencies and added browser login TS modules; build config/dependency wiring check."
+        }
+      ],
+      "uncertain": [
+        "tests/browser/language.spec.ts (HelpContent changed)",
+        "tests/authenticated-resource.test.ts (resource auth path affected)",
+        "tests/browser/restricted-approval.spec.ts (account UI affected)"
+      ],
+      "fullFallbackExpected": "uncertain"
+    },
+    {
+      "index": 16,
+      "sha": "95f55640a655904ed7857ba4907a41d36bd375b3",
+      "subject": "fix(mcp): bind directory trust to inspected scopes and handle empty engine results",
+      "categories": [
+        "resources",
+        "engines/MCP",
+        "auth",
+        "UI",
+        "i18n",
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/engine-mcp.test.ts",
+          "kind": "unit",
+          "rationale": "Engine MCP caching/scoped trust and empty-result handling; test expanded heavily."
+        },
+        {
+          "check": "node --test tests/cursor-mcp.test.ts",
+          "kind": "unit",
+          "rationale": "Cursor MCP directory trust changes; test updated."
+        },
+        {
+          "check": "node --test tests/cursor-mcp-overview.test.ts",
+          "kind": "unit",
+          "rationale": "Cursor MCP overview scope/trust behavior; test extended."
+        },
+        {
+          "check": "node --test tests/codex-mcp.test.ts",
+          "kind": "unit",
+          "rationale": "Codex MCP empty engine results; test updated."
+        },
+        {
+          "check": "node --test tests/claude-mcp.test.ts",
+          "kind": "unit",
+          "rationale": "Shared engine-mcp changes affect Claude MCP trust/empty results; existing unit suite guards adapter behavior."
+        },
+        {
+          "check": "node --test tests/browser/cursor-mcp-overview.spec.ts",
+          "kind": "browser",
+          "rationale": "MCP overview trust/empty-result browser behavior changed."
+        },
+        {
+          "check": "node --test tests/browser/claude-mcp.spec.ts",
+          "kind": "browser",
+          "rationale": "Claude MCP browser assertions changed."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "HelpContent English/Chinese updated."
+        },
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "docs/development.md and docs/features/engine-mcp/README.md changed."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Module docs links/status validation."
+        }
+      ],
+      "uncertain": [
+        "tests/browser/cursor-mcp.spec.ts / cursor-trust.spec.ts (shared trust behavior changed)",
+        "tests/browser/language.spec.ts (HelpContent changed)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 17,
+      "sha": "dbbd9f3e47f8646714a7c407f712e80b03e60a27",
+      "subject": "fix(access): tighten credential target detection and verify executor boundaries",
+      "categories": [
+        "auth",
+        "shared types",
+        "i18n",
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/access-boundary.test.ts",
+          "kind": "unit",
+          "rationale": "Executor boundary checks around credential targets; test extended."
+        },
+        {
+          "check": "node --test tests/credential-access-matrix.test.ts",
+          "kind": "unit",
+          "rationale": "Credential target detection matrix changed; test updated."
+        },
+        {
+          "check": "node --test tests/credential-access.test.ts",
+          "kind": "unit",
+          "rationale": "server/executors/local/credential-access.ts target detection changed; existing credential access suite guards local approval classification."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "HelpContent English/Chinese changed."
+        },
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "docs/features/agent-resource-access/README.md changed."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Module docs links/status validation."
+        }
+      ],
+      "uncertain": [
+        "tests/browser/progress.spec.ts / restricted-approval.spec.ts (sensitive access presentation may be affected)",
+        "tests/browser/language.spec.ts"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 18,
+      "sha": "1eb1d2818f5f22c9b38fe2202c8adae07fd69555",
+      "subject": "docs(readme): drop standalone todos page from Chinese features",
+      "categories": [
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "Docs governance/link checks are the docs-category check; README.zh-CN itself is not parsed by this test."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Docs governance check; README.zh-CN is not parsed by this test."
+        }
+      ],
+      "uncertain": [
+        "No test asserts README.zh-CN content; docs checks are governance smoke only"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 19,
+      "sha": "8d2b95aa3c5efc9512f51e8e965e132dc5b48b86",
+      "subject": "fix(knowledge): make suggestion triggers locale-independent",
+      "categories": [
+        "pure logic",
+        "knowledge"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/knowledge-suggestions.test.ts",
+          "kind": "unit",
+          "rationale": "Only server/knowledge-suggestions.ts triggerFor algorithm changed; existing unit suite covers suggestion triggers/locale independence."
+        }
+      ],
+      "uncertain": [
+        "tests/knowledge-maintenance.test.ts / knowledge-reuse-correctness.test.ts (share suggestion triggers indirectly)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 20,
+      "sha": "85086b733e2569932cac616da7cceaca45939a6",
+      "subject": "docs: add batch dispatch plan and task ids for module handoffs",
+      "categories": [
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "Module/developer docs edited."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Feature index and module docs links/statuses edited."
+        }
+      ],
+      "uncertain": [],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 21,
+      "sha": "39461ffb8c10929282ceb58de13d13ddabee6cdd",
+      "subject": "docs(readme): drop standalone todos page from features",
+      "categories": [
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "README.md linked-doc/translation governance test."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Docs governance check."
+        }
+      ],
+      "uncertain": [
+        "README prose content itself is not asserted by tests"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 22,
+      "sha": "96b3f99e6a4c4cb1f08fab7278ff54c084f6b4a5",
+      "subject": "docs(knowledge): close the reuse initiative and retain non-blocking gaps",
+      "categories": [
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "Developer/module docs rewritten/closed."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Feature module docs/index/links changed."
+        }
+      ],
+      "uncertain": [],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 23,
+      "sha": "99f14a97ae3498068795755dd7250f3249b68f61",
+      "subject": "test(knowledge): cover independent task reuse, on-demand reads, recovery and capacity",
+      "categories": [
+        "tests themselves/helpers",
+        "knowledge",
+        "resources"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/knowledge-reuse.test.ts",
+          "kind": "unit",
+          "rationale": "Test file extended; run changed test suite."
+        },
+        {
+          "check": "node --test tests/knowledge-reuse-capacity.test.ts",
+          "kind": "unit",
+          "rationale": "New capacity test added."
+        },
+        {
+          "check": "node --test tests/k12-integration.test.ts",
+          "kind": "unit",
+          "rationale": "Integration coverage extended."
+        },
+        {
+          "check": "node --test tests/browser/knowledge-reuse.spec.ts",
+          "kind": "browser",
+          "rationale": "New browser spec added."
+        },
+        {
+          "check": "node --test tests/browser/pipeline.spec.ts",
+          "kind": "browser",
+          "rationale": "Browser spec assertions extended."
+        }
+      ],
+      "uncertain": [
+        "tests/support.ts adds pid field; helper change is additive and used by these tests"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 24,
+      "sha": "92e352894e4daa14f092b7a54a391ab3b8984791",
+      "subject": "feat(experiences): connect memory receipts, scoped suggestions and review evidence",
+      "categories": [
+        "UI",
+        "knowledge",
+        "task creation",
+        "execution details",
+        "i18n",
+        "style"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/browser/experiences-view.spec.ts",
+          "kind": "browser",
+          "rationale": "Experiences view memory receipts/suggestions changed; spec extended."
+        },
+        {
+          "check": "node --test tests/browser/knowledge-maintenance-fifth.spec.ts",
+          "kind": "browser",
+          "rationale": "Maintenance suggestion pagination/scope UI added; spec extended."
+        },
+        {
+          "check": "node --test tests/browser/knowledge-reuse-flow.spec.ts",
+          "kind": "browser",
+          "rationale": "Reuse suggestion/review flow added; spec extended."
+        },
+        {
+          "check": "node --test tests/browser/knowledge-reuse-wrapup.spec.ts",
+          "kind": "browser",
+          "rationale": "New wrap-up browser spec for suggestion conflicts/scope."
+        },
+        {
+          "check": "node --test tests/browser/projects.spec.ts",
+          "kind": "browser",
+          "rationale": "Memory save receipt flows added; spec extended."
+        },
+        {
+          "check": "node --test tests/browser/task-context.spec.ts",
+          "kind": "browser",
+          "rationale": "Review evidence browsing added; spec extended."
+        },
+        {
+          "check": "node --test tests/browser/tasks.spec.ts",
+          "kind": "browser",
+          "rationale": "Review correction receipts added; spec extended."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English/Chinese run messages and HelpContent changed."
+        },
+        {
+          "check": "pnpm style:check (scripts/check-styles.ts)",
+          "kind": "style",
+          "rationale": "src/styles/views.css changed."
+        }
+      ],
+      "uncertain": [
+        "tests/browser/language.spec.ts (HelpContent changed)",
+        "tests/browser/experiences.spec.ts (existing experiences flow regression)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 25,
+      "sha": "1c6ab1475f5a075b09dc9d4bb5bc7cc05dfe7c6d",
+      "subject": "feat(collaboration): retain source boundaries and resolve duplicates before task creation",
+      "categories": [
+        "UI",
+        "collaboration",
+        "i18n",
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/browser/collaboration-knowledge.spec.ts",
+          "kind": "browser",
+          "rationale": "Source boundaries/duplicate resolution browser flows extended heavily."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English/Chinese collaboration strings and HelpContent changed."
+        },
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "docs/features/iteration-collaboration/README.md changed."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Module docs links/status validation."
+        }
+      ],
+      "uncertain": [
+        "tests/browser/collaboration.spec.ts (Collaboration.tsx changed)",
+        "tests/browser/language.spec.ts (HelpContent changed)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 26,
+      "sha": "e781e9a455aa9d6f0e6d1ed0cd8f31304c377847",
+      "subject": "feat(tasks): preview inherited context, edit sources and refresh saved task differences",
+      "categories": [
+        "UI",
+        "task creation",
+        "shared types",
+        "resources",
+        "workflow",
+        "i18n",
+        "style"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/browser/task-creation-ux.spec.ts",
+          "kind": "browser",
+          "rationale": "New launch check/preview flows; spec extended with multiple tests."
+        },
+        {
+          "check": "node --test tests/browser/task-dialog.spec.ts",
+          "kind": "browser",
+          "rationale": "New inherited context summary/resource difference/refresh flows; spec extended."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "Task/project messages, labels, and HelpContent changed; test extended."
+        },
+        {
+          "check": "pnpm style:check (scripts/check-styles.ts)",
+          "kind": "style",
+          "rationale": "src/styles/views.css changed."
+        }
+      ],
+      "uncertain": [
+        "tests/browser/task-context.spec.ts (context difference display)",
+        "tests/browser/projects.spec.ts (ResourceEditor extracted; project element editing)",
+        "tests/browser/pipeline.spec.ts"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 27,
+      "sha": "911097fca2ed57251a859c2264e9c762e46fb56c",
+      "subject": "feat(quality): measure reuse at first execution and trace selection and delivery evidence",
+      "categories": [
+        "shared types",
+        "workflow",
+        "pure logic",
+        "UI",
+        "i18n"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/knowledge-reuse-impact.test.ts",
+          "kind": "unit",
+          "rationale": "New impact measurement tests added."
+        },
+        {
+          "check": "node --test tests/knowledge-reuse-metrics.test.ts",
+          "kind": "unit",
+          "rationale": "New selection/delivery metrics tests added."
+        },
+        {
+          "check": "node --test tests/task-quality.test.ts",
+          "kind": "unit",
+          "rationale": "Task quality evidence projection tests expanded."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English/Chinese experiences strings changed."
+        }
+      ],
+      "uncertain": [
+        "No browser test covers TaskQuality UI change in this commit (coverage gap, not a path-selection target)",
+        "tests/knowledge-reuse.test.ts / project-experiences.test.ts (workflow-context/quality integration)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 28,
+      "sha": "3ec9b745072f94f7c5119e803c8fd77f458fcf21",
+      "subject": "feat(knowledge): guard scoped updates and preserve revisions, sources and review corrections",
+      "categories": [
+        "shared types",
+        "storage",
+        "workflow",
+        "knowledge",
+        "i18n"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/knowledge-maintenance.test.ts",
+          "kind": "unit",
+          "rationale": "Maintenance suggestions/ignore/scope behavior added; test extended."
+        },
+        {
+          "check": "node --test tests/knowledge-reuse-correctness.test.ts",
+          "kind": "unit",
+          "rationale": "Scoped updates/revisions/corrections correctness; test expanded heavily."
+        },
+        {
+          "check": "node --test tests/knowledge-suggestions.test.ts",
+          "kind": "unit",
+          "rationale": "Suggestion actions/conflicts/lifecycle added; test expanded."
+        },
+        {
+          "check": "node --test tests/project-experiences.test.ts",
+          "kind": "unit",
+          "rationale": "Experience revision/source/review correction behavior changed."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English error messages added and error-key parity checked."
+        }
+      ],
+      "uncertain": [
+        "tests/storage.test.ts (migration/storage changes)",
+        "tests/task-knowledge.test.ts (shared/facts link issues changed)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 29,
+      "sha": "c606ebc381a63ae8f7405d68e76c4abcf5a23cfa",
+      "subject": "feat(workspace): add scoped MCP diagnostics, call history and usage controls",
+      "categories": [
+        "resources",
+        "UI",
+        "storage",
+        "i18n",
+        "style",
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/workspaces-usage.test.ts",
+          "kind": "unit",
+          "rationale": "New MCP usage/call history/diagnostics logic; test added."
+        },
+        {
+          "check": "node --test tests/browser/workspace-usage.spec.ts",
+          "kind": "browser",
+          "rationale": "New workspace usage UI browser spec."
+        },
+        {
+          "check": "node --test tests/workspaces.test.ts",
+          "kind": "unit",
+          "rationale": "server/workspace/mcp.ts, local-workspace-mcp.ts and cursor hook changed; existing workspace suite guards connection/config behavior."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English/Chinese config/projects/HelpContent/errors changed."
+        },
+        {
+          "check": "pnpm style:check (scripts/check-styles.ts)",
+          "kind": "style",
+          "rationale": "src/config/workspace-mcp-guide.css added."
+        },
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "docs/development.md and docs/features/workspace-mcp/README.md changed."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Module docs links/status validation."
+        }
+      ],
+      "uncertain": [
+        "tests/octoday-compatibility.test.ts",
+        "tests/browser/projects.spec.ts (WorkspaceSharing.tsx changed)",
+        "tests/browser/language.spec.ts (HelpContent changed)",
+        "tests/workspace-followup.test.ts / workspace-improvements.test.ts"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 30,
+      "sha": "a764720cebeb7363a5edd686d77b684d8d1d5068",
+      "subject": "fix(todos): keep primary add button text visible on hover",
+      "categories": [
+        "style",
+        "UI"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/browser/todos.spec.ts",
+          "kind": "browser",
+          "rationale": "Commit adds hover computed-style assertion in todos browser spec."
+        },
+        {
+          "check": "pnpm style:check (scripts/check-styles.ts)",
+          "kind": "style",
+          "rationale": "src/todos-page/todos.css changed."
+        }
+      ],
+      "uncertain": [],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 31,
+      "sha": "b22d243e7a858e14eb5c00dd90acf51ae4f82809",
+      "subject": "docs: add knowledge reuse and task experience plan",
+      "categories": [
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "New planning module doc added under docs/features/knowledge-reuse."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Feature module index/links/status validation."
+        }
+      ],
+      "uncertain": [],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 32,
+      "sha": "b3a9333d7be8e2bf5a08e5c9c703e4a2becff0cb",
+      "subject": "feat(workspace): install user-level MCP and hooks",
+      "categories": [
+        "resources",
+        "UI",
+        "shared types",
+        "i18n",
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/workspaces.test.ts",
+          "kind": "unit",
+          "rationale": "User-level MCP/hook setup, placeholder/cwd binding, cleanup tool and manifest paths changed; test extended."
+        },
+        {
+          "check": "node --test tests/octoday-compatibility.test.ts",
+          "kind": "unit",
+          "rationale": "Legacy .front-day/.octoday config path compatibility changed; test updated."
+        },
+        {
+          "check": "node --test tests/backend-hot-paths.test.ts",
+          "kind": "unit",
+          "rationale": "Workspace stdio/hook launch paths changed; test updated."
+        },
+        {
+          "check": "node --test tests/browser/projects.spec.ts",
+          "kind": "browser",
+          "rationale": "WorkspaceSharing UI install/enable flow changed; browser spec updated."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English/Chinese projects messages and HelpContent changed."
+        },
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "docs/FEATURES.md, docs/development.md, docs/features README and module README changed."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Feature docs index/links/status changed."
+        }
+      ],
+      "uncertain": [
+        "tests/browser/language.spec.ts (HelpContent changed)",
+        "tests/workspace-followup.test.ts",
+        "tests/workspace-improvements.test.ts"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 33,
+      "sha": "405acdcaf6663e4a12ae4c71087eda64a6fce723",
+      "subject": "feat(access): expand sensitive access records and refine approval cards",
+      "categories": [
+        "auth",
+        "shared types",
+        "UI",
+        "execution details",
+        "i18n",
+        "style",
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/browser/progress.spec.ts",
+          "kind": "browser",
+          "rationale": "Sensitive access record expansion browser behavior added/changed."
+        },
+        {
+          "check": "node --test tests/browser/restricted-approval.spec.ts",
+          "kind": "browser",
+          "rationale": "Restricted approval card layout browser behavior added/changed."
+        },
+        {
+          "check": "node --test tests/credential-access-matrix.test.ts",
+          "kind": "unit",
+          "rationale": "Sensitive access target allowlist logic changed; test extended."
+        },
+        {
+          "check": "node --test tests/credential-access.test.ts",
+          "kind": "unit",
+          "rationale": "server/executors/local/credential-access.ts target detection changed; existing suite guards classifications."
+        },
+        {
+          "check": "node --test tests/run-text.test.ts",
+          "kind": "unit",
+          "rationale": "run-text sensitive record grouping changed; test extended."
+        },
+        {
+          "check": "node --test tests/web-login.test.ts",
+          "kind": "unit",
+          "rationale": "Web-login sensitive access test updated."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English/Chinese run messages and HelpContent changed."
+        },
+        {
+          "check": "pnpm style:check (scripts/check-styles.ts)",
+          "kind": "style",
+          "rationale": "src/styles/run.css changed."
+        },
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "docs/features/README.md and agent-resource-access README changed."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Feature docs links/status validation."
+        }
+      ],
+      "uncertain": [
+        "tests/access-boundary.test.ts (executor session/interactions touched)",
+        "tests/browser/language.spec.ts (HelpContent changed)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 34,
+      "sha": "eb9b3eb31a7fbe70cdab3be986613dd3c3246f60",
+      "subject": "feat(run): improve task context guidance and execution observation",
+      "categories": [
+        "UI",
+        "pure logic",
+        "execution details",
+        "shared types",
+        "workflow",
+        "resources",
+        "i18n",
+        "style",
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/execution-efficiency-events.test.ts",
+          "kind": "unit",
+          "rationale": "New event reader/efficiency facts implementation; test added."
+        },
+        {
+          "check": "node --test tests/execution-efficiency-live.test.ts",
+          "kind": "unit",
+          "rationale": "New live execution observation implementation; test added."
+        },
+        {
+          "check": "node --test tests/task-focus.test.ts",
+          "kind": "unit",
+          "rationale": "Task focus/trail selection changed; test added/extended."
+        },
+        {
+          "check": "node --test tests/agent-guides.test.ts",
+          "kind": "unit",
+          "rationale": "Agent guide context selection changed; test updated."
+        },
+        {
+          "check": "node --test tests/continuation-retry.test.ts",
+          "kind": "unit",
+          "rationale": "Optional retry/continue messages and workflow retry behavior changed; test updated."
+        },
+        {
+          "check": "node --test tests/cursor-execution.test.ts",
+          "kind": "unit",
+          "rationale": "Execution observation integration with local engines; test updated."
+        },
+        {
+          "check": "node --test tests/pipeline-templates.test.ts",
+          "kind": "unit",
+          "rationale": "Prompt/catalog/template behavior changed; test updated."
+        },
+        {
+          "check": "node --test tests/project-experiences.test.ts",
+          "kind": "unit",
+          "rationale": "Project experiences/task trail integration changed; test updated."
+        },
+        {
+          "check": "node --test tests/prompt-templates.test.ts",
+          "kind": "unit",
+          "rationale": "Prompt templates/catalog changed; test updated."
+        },
+        {
+          "check": "node --test tests/runs.test.ts",
+          "kind": "unit",
+          "rationale": "Run workflow/context API changed; test updated."
+        },
+        {
+          "check": "node --test tests/task-quality.test.ts",
+          "kind": "unit",
+          "rationale": "Task quality/trail evidence changed; test updated."
+        },
+        {
+          "check": "node --test tests/browser/execution-observation.spec.ts",
+          "kind": "browser",
+          "rationale": "New execution observation browser spec."
+        },
+        {
+          "check": "node --test tests/browser/retry-continue.spec.ts",
+          "kind": "browser",
+          "rationale": "Retry/continue and guidance browser spec updated."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English/Chinese run messages and HelpContent changed."
+        },
+        {
+          "check": "pnpm style:check (scripts/check-styles.ts)",
+          "kind": "style",
+          "rationale": "src/styles/task-notifications.css changed."
+        },
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "Multiple docs/FEATURES and module READMEs changed."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Feature docs index/links/status validation."
+        }
+      ],
+      "uncertain": [
+        "tests/continuations.test.ts (shared/continuations.ts changed)",
+        "tests/browser/language.spec.ts (HelpContent changed)",
+        "tests/browser/task-context.spec.ts / task-creation-ux.spec.ts (context guidance UI)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 35,
+      "sha": "912316c2dd34460c471191f2620ea204d1e8cf5d",
+      "subject": "feat(web-login): resolve Fake-IP hosts through encrypted DNS",
+      "categories": [
+        "resources",
+        "auth",
+        "pure logic",
+        "i18n",
+        "docs",
+        "build config"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/login-address.test.ts",
+          "kind": "unit",
+          "rationale": "New encrypted DNS login address resolution logic; test added."
+        },
+        {
+          "check": "node --test tests/web-login.test.ts",
+          "kind": "unit",
+          "rationale": "server/resources/web-login.ts now resolves through loginAddress; existing web-login suite guards resource login behavior."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English error messages and HelpContent changed."
+        },
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "docs/features README and web-login README changed."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Feature docs links/status validation."
+        },
+        {
+          "check": "pnpm build (typecheck/build) or dependency verification",
+          "kind": "build",
+          "rationale": "package.json/pnpm-lock add tldts runtime dependency imported by login-address."
+        }
+      ],
+      "uncertain": [
+        "tests/authenticated-resource.test.ts (resource auth read path)",
+        "tests/browser/web-login-browser.spec.ts (web-login flow regression)",
+        "tests/browser/language.spec.ts"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 36,
+      "sha": "336b7dfe6394645020d43d9f9dc033042489327d",
+      "subject": "fix: Windows 通知改用 OctoDay 应用标识的 WinRT Toast",
+      "categories": [
+        "notifications",
+        "i18n",
+        "docs",
+        "platform-specific"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/task-notifications.test.ts",
+          "kind": "unit",
+          "rationale": "Windows desktop notification script/payload generation changed; existing desktop notification tests are the unit coverage."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English/Chinese HelpContent changed."
+        },
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "docs/configuration.en.md and docs/configuration.md changed."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Docs governance/links validation."
+        }
+      ],
+      "uncertain": [
+        "No test added for WinRT/AUMID/start-menu shortcut script; Existing task-notifications tests do not assert those script details -> coverage gap beyond path selection",
+        "tests/browser/language.spec.ts"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 37,
+      "sha": "458f42438e6e331f8fa2cc96c0003a466c9fc9fd",
+      "subject": "feat: Windows 与 Linux 系统通知使用 OctoDay 图标",
+      "categories": [
+        "notifications",
+        "build config",
+        "assets",
+        "i18n",
+        "docs"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/notifier-icons.test.ts",
+          "kind": "unit",
+          "rationale": "New ICO/PNG icon asset validation test added."
+        },
+        {
+          "check": "node --test tests/task-notifications.test.ts",
+          "kind": "unit",
+          "rationale": "Desktop notifier icon arguments/payloads changed; test updated."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English/Chinese HelpContent changed."
+        },
+        {
+          "check": "node --test tests/docs-language.test.ts",
+          "kind": "docs",
+          "rationale": "docs/configuration.en.md and docs/configuration.md changed."
+        },
+        {
+          "check": "node --test tests/feature-docs.test.ts",
+          "kind": "docs",
+          "rationale": "Docs governance/links validation."
+        }
+      ],
+      "uncertain": [
+        "scripts/build-notifier-icon.ts generator changed; notifier-icons.test validates committed outputs but does not invoke generator",
+        "tests/browser/language.spec.ts"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 38,
+      "sha": "0405a2648e394703ccecfc5bd6a5ed03560f17a5",
+      "subject": "fix: 修复 macOS 符号链接临时目录下的通知定位测试",
+      "categories": [
+        "tests themselves/helpers",
+        "notifications"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/macos-notifier.test.ts",
+          "kind": "unit",
+          "rationale": "Only this test file changes; it fixes realpath expectations for symlinked temp dirs."
+        }
+      ],
+      "uncertain": [],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 39,
+      "sha": "0a78db296f0ef06ec346190c3c8f965d97db4209",
+      "subject": "refactor: 统一项目与迭代路径为图标分隔并精简任务范围样式",
+      "categories": [
+        "UI",
+        "style",
+        "i18n",
+        "plans",
+        "tasks",
+        "collaboration"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/browser/collaboration.spec.ts",
+          "kind": "browser",
+          "rationale": "CollaborationGuests scope path UI changed; browser assertions updated."
+        },
+        {
+          "check": "node --test tests/browser/pipeline.spec.ts",
+          "kind": "browser",
+          "rationale": "Task scope/path UI changed; browser assertions updated."
+        },
+        {
+          "check": "node --test tests/browser/projects.spec.ts",
+          "kind": "browser",
+          "rationale": "Project scope path UI changed; browser assertions updated."
+        },
+        {
+          "check": "node --test tests/browser/task-history.spec.ts",
+          "kind": "browser",
+          "rationale": "History grouping/iteration filter and header alignment changed; browser assertions updated."
+        },
+        {
+          "check": "pnpm style:check (scripts/check-styles.ts)",
+          "kind": "style",
+          "rationale": "src/styles/layout.css, run.css, views.css changed."
+        },
+        {
+          "check": "node --test tests/i18n.test.ts",
+          "kind": "i18n",
+          "rationale": "English/Chinese HelpContent changed."
+        }
+      ],
+      "uncertain": [
+        "tests/browser/task-dialog.spec.ts / task-context.spec.ts / tasks.spec.ts (TaskDialog/TaskAttentionList/RunHeader paths changed)",
+        "tests/browser/language.spec.ts (HelpContent changed)"
+      ],
+      "fullFallbackExpected": false
+    },
+    {
+      "index": 40,
+      "sha": "5f812f56b5c75e60b22f58af49bbea73d1cc5615",
+      "subject": "fix: 让 MCP 概览表格贴合内容并取消滚动条槽位预留",
+      "categories": [
+        "UI",
+        "style"
+      ],
+      "necessary": [
+        {
+          "check": "node --test tests/browser/cursor-mcp-overview.spec.ts",
+          "kind": "browser",
+          "rationale": "Commit adds layout assertions for matrix height and scrollbar gutter in this browser spec."
+        },
+        {
+          "check": "pnpm style:check (scripts/check-styles.ts)",
+          "kind": "style",
+          "rationale": "src/config/engine-mcp.css changed."
+        }
+      ],
+      "uncertain": [
+        "tests/browser/engines-view.spec.ts (shared MCP overview CSS may affect engines page)"
+      ],
+      "fullFallbackExpected": false
+    }
+  ]
+}

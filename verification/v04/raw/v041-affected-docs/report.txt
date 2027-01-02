@@ -1,0 +1,49 @@
+Verification plan (schemaVersion 1)
+Mode: explicit (docs/FEATURES.md)
+Note: Explicit path selection only; does not include other local changes.
+Repository: Z:\Workspace\git@hub\front-day
+Changed files (1):
+  EXPLICIT docs/FEATURES.md
+Modules: (none)
+Reasons: 
+  - documentation-only change selects documentation checks only
+  - tooling path docs/FEATURES.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)
+Checks: docs
+Node tests (2):
+  - tests/docs-language.test.ts
+  - tests/feature-docs.test.ts
+Browser tests (0):
+Full fallback: no
+Unclassified runnable tests (0):
+Skipped scope (0):
+Estimates: status=partial nodeMs=1028.74 browserMs=0 checksMs=unknown totalMs=unknown
+  sources: verification/**/*.durations.jsonl, verification/v01/raw/run-default.events.jsonl
+  reason: missing check durations for docs
+Commands:
+  - node --test tests/docs-language.test.ts tests/feature-docs.test.ts
+Remaining formal: 
+  - full browser acceptance (pnpm test:browser:serial)
+  - full node regression (pnpm test)
+
+Verification execution (schemaVersion 1)
+Status: docs_only_pass (exit 0, success=yes, scope=docs_only)
+Incomplete: no
+Formal verification complete: no
+Full fallback: no; no-browser: no; docs-only: yes
+Report directory: Z:\Workspace\git@hub\front-day\verification\v04\raw\v041-affected-docs
+Checks:
+  - docs: passed (by node-tests; exit 0)
+Commands executed (1):
+  - node-tests [node] passed exit=0 659ms: node scripts/run-regression-tests.ts --evidence 'Z:\Workspace\git@hub\front-day\verification\v04\raw\v041-affected-docs\node-evidence.jsonl' tests/docs-language.test.ts tests/feature-docs.test.ts
+      log: logs/node-tests.log
+Remaining formal checks (2):
+  - full browser acceptance (pnpm test:browser:serial)
+  - full node regression (pnpm test)
+Skipped scope (0):
+Node evidence: required=yes mode=local valid=yes complete=yes expected=2 executed=2 file=Z:\Workspace\git@hub\front-day\verification\v04\raw\v041-affected-docs\node-evidence.jsonl
+Browser evidence: required=no mode=none valid=yes complete=yes formal=no selectedStrict=no expected=0 manifest=0
+Identity initial: inputs=0144ca458201 sources=d7aa05f31603 dist=d2bb04f670b5
+Identity after build: inputs=0144ca458201 sources=d7aa05f31603 dist=d2bb04f670b5
+Identity final: inputs=0144ca458201 sources=d7aa05f31603 dist=d2bb04f670b5
+Cleanup: ok
+Duration: 1907ms

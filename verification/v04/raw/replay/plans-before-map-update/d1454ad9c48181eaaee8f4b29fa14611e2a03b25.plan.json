@@ -1,0 +1,437 @@
+{
+  "schemaVersion": 1,
+  "mode": "commit",
+  "base": null,
+  "mergeBase": null,
+  "commit": "d1454ad9c48181eaaee8f4b29fa14611e2a03b25",
+  "commitSha": "d1454ad9c48181eaaee8f4b29fa14611e2a03b25",
+  "range": null,
+  "explicitFiles": [],
+  "noBrowser": false,
+  "note": null,
+  "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+  "clean": false,
+  "files": [
+    {
+      "path": "server/run/task-attention.ts",
+      "status": "modified"
+    },
+    {
+      "path": "shared/task-review.ts",
+      "status": "modified"
+    },
+    {
+      "path": "src/App.tsx",
+      "status": "modified"
+    },
+    {
+      "path": "src/i18n/en/run.ts",
+      "status": "modified"
+    },
+    {
+      "path": "src/i18n/en/tasks.ts",
+      "status": "modified"
+    },
+    {
+      "path": "src/i18n/zh-CN/run.ts",
+      "status": "modified"
+    },
+    {
+      "path": "src/i18n/zh-CN/tasks.ts",
+      "status": "modified"
+    },
+    {
+      "path": "src/run/PromptContext.tsx",
+      "status": "modified"
+    },
+    {
+      "path": "src/run/RunContext.tsx",
+      "status": "modified"
+    },
+    {
+      "path": "src/run/RunDetail.tsx",
+      "status": "modified"
+    },
+    {
+      "path": "src/run/RunReview.tsx",
+      "status": "modified"
+    },
+    {
+      "path": "src/run/log/context-evidence.ts",
+      "status": "added"
+    },
+    {
+      "path": "src/run/log/delivery-summary.ts",
+      "status": "added"
+    },
+    {
+      "path": "src/run/log/execution-activity.ts",
+      "status": "added"
+    },
+    {
+      "path": "src/run/log/run-log.ts",
+      "status": "modified"
+    },
+    {
+      "path": "src/run/panels/DeliverySummary.tsx",
+      "status": "added"
+    },
+    {
+      "path": "src/run/panels/ExecutionActivity.tsx",
+      "status": "added"
+    },
+    {
+      "path": "src/run/panels/RunExecutionPanel.tsx",
+      "status": "modified"
+    },
+    {
+      "path": "src/run/panels/RunHeader.tsx",
+      "status": "modified"
+    },
+    {
+      "path": "src/run/run-next-action.ts",
+      "status": "added"
+    },
+    {
+      "path": "src/styles/run.css",
+      "status": "modified"
+    },
+    {
+      "path": "src/styles/task-notifications.css",
+      "status": "modified"
+    },
+    {
+      "path": "src/tasks/AttentionNavigation.tsx",
+      "status": "added"
+    },
+    {
+      "path": "src/tasks/TaskAttentionList.tsx",
+      "status": "modified"
+    },
+    {
+      "path": "tests/browser/attention-preparation.spec.ts",
+      "status": "added"
+    },
+    {
+      "path": "tests/browser/proposal.spec.ts",
+      "status": "modified"
+    },
+    {
+      "path": "tests/browser/run-delivery.spec.ts",
+      "status": "added"
+    },
+    {
+      "path": "tests/browser/task-context.spec.ts",
+      "status": "modified"
+    },
+    {
+      "path": "tests/run-summary.test.ts",
+      "status": "modified"
+    },
+    {
+      "path": "tests/run-text.test.ts",
+      "status": "modified"
+    }
+  ],
+  "modules": [
+    "execution-efficiency",
+    "execution-results",
+    "i18n",
+    "knowledge-reuse",
+    "notifications",
+    "preferences",
+    "project-history",
+    "projects",
+    "task-execution",
+    "todos",
+    "workbench-shell"
+  ],
+  "moduleReasons": [
+    {
+      "module": "execution-efficiency",
+      "reasons": [
+        "path src/run/panels/ExecutionActivity.tsx matches module execution-efficiency source src/run/panels/ExecutionActivity.tsx"
+      ]
+    },
+    {
+      "module": "execution-results",
+      "reasons": [
+        "path server/run/task-attention.ts matches module execution-results source server/run/task-attention.ts",
+        "path shared/task-review.ts matches module execution-results source shared/task-review.ts",
+        "path src/run/PromptContext.tsx matches module execution-results source src/run/**",
+        "path src/run/RunContext.tsx matches module execution-results source src/run/**",
+        "path src/run/RunDetail.tsx matches module execution-results source src/run/**",
+        "path src/run/RunReview.tsx matches module execution-results source src/run/**",
+        "path src/run/log/context-evidence.ts matches module execution-results source src/run/**",
+        "path src/run/log/delivery-summary.ts matches module execution-results source src/run/**",
+        "path src/run/log/execution-activity.ts matches module execution-results source src/run/**",
+        "path src/run/log/run-log.ts matches module execution-results source src/run/**",
+        "path src/run/panels/DeliverySummary.tsx matches module execution-results source src/run/**",
+        "path src/run/panels/ExecutionActivity.tsx matches module execution-results source src/run/**",
+        "path src/run/panels/RunExecutionPanel.tsx matches module execution-results source src/run/**",
+        "path src/run/panels/RunHeader.tsx matches module execution-results source src/run/**",
+        "path src/run/run-next-action.ts matches module execution-results source src/run/**",
+        "path src/styles/run.css matches module execution-results source src/styles/run.css",
+        "path src/tasks/AttentionNavigation.tsx matches module execution-results source src/tasks/AttentionNavigation.tsx",
+        "path src/tasks/TaskAttentionList.tsx matches module execution-results source src/tasks/TaskAttentionList.tsx"
+      ]
+    },
+    {
+      "module": "i18n",
+      "reasons": [
+        "path src/i18n/en/run.ts matches module i18n source src/i18n/**",
+        "path src/i18n/en/tasks.ts matches module i18n source src/i18n/**",
+        "path src/i18n/zh-CN/run.ts matches module i18n source src/i18n/**",
+        "path src/i18n/zh-CN/tasks.ts matches module i18n source src/i18n/**"
+      ]
+    },
+    {
+      "module": "knowledge-reuse",
+      "reasons": [
+        "one-hop related module knowledge-reuse of execution-results"
+      ]
+    },
+    {
+      "module": "notifications",
+      "reasons": [
+        "path src/styles/task-notifications.css matches module notifications source src/styles/task-notifications.css"
+      ]
+    },
+    {
+      "module": "preferences",
+      "reasons": [
+        "one-hop related module preferences of i18n",
+        "one-hop related module preferences of notifications",
+        "one-hop related module preferences of workbench-shell"
+      ]
+    },
+    {
+      "module": "project-history",
+      "reasons": [
+        "one-hop related module project-history of execution-results"
+      ]
+    },
+    {
+      "module": "projects",
+      "reasons": [
+        "one-hop related module projects of workbench-shell"
+      ]
+    },
+    {
+      "module": "task-execution",
+      "reasons": [
+        "one-hop related module task-execution of execution-efficiency",
+        "one-hop related module task-execution of execution-results",
+        "one-hop related module task-execution of notifications"
+      ]
+    },
+    {
+      "module": "todos",
+      "reasons": [
+        "one-hop related module todos of i18n"
+      ]
+    },
+    {
+      "module": "workbench-shell",
+      "reasons": [
+        "path src/App.tsx matches module workbench-shell source src/App.tsx"
+      ]
+    }
+  ],
+  "reasons": [
+    "changed test selected directly: tests/browser/attention-preparation.spec.ts",
+    "changed test selected directly: tests/browser/proposal.spec.ts",
+    "changed test selected directly: tests/browser/run-delivery.spec.ts",
+    "changed test selected directly: tests/browser/task-context.spec.ts",
+    "changed test selected directly: tests/run-summary.test.ts",
+    "changed test selected directly: tests/run-text.test.ts",
+    "one-hop related module knowledge-reuse of execution-results",
+    "one-hop related module preferences of i18n",
+    "one-hop related module preferences of notifications",
+    "one-hop related module preferences of workbench-shell",
+    "one-hop related module project-history of execution-results",
+    "one-hop related module projects of workbench-shell",
+    "one-hop related module task-execution of execution-efficiency",
+    "one-hop related module task-execution of execution-results",
+    "one-hop related module task-execution of notifications",
+    "one-hop related module todos of i18n",
+    "path server/run/task-attention.ts matches module execution-results source server/run/task-attention.ts",
+    "path shared/task-review.ts matches module execution-results source shared/task-review.ts",
+    "path src/App.tsx matches module workbench-shell source src/App.tsx",
+    "path src/i18n/en/run.ts matches module i18n source src/i18n/**",
+    "path src/i18n/en/tasks.ts matches module i18n source src/i18n/**",
+    "path src/i18n/zh-CN/run.ts matches module i18n source src/i18n/**",
+    "path src/i18n/zh-CN/tasks.ts matches module i18n source src/i18n/**",
+    "path src/run/PromptContext.tsx matches module execution-results source src/run/**",
+    "path src/run/RunContext.tsx matches module execution-results source src/run/**",
+    "path src/run/RunDetail.tsx matches module execution-results source src/run/**",
+    "path src/run/RunReview.tsx matches module execution-results source src/run/**",
+    "path src/run/log/context-evidence.ts matches module execution-results source src/run/**",
+    "path src/run/log/delivery-summary.ts matches module execution-results source src/run/**",
+    "path src/run/log/execution-activity.ts matches module execution-results source src/run/**",
+    "path src/run/log/run-log.ts matches module execution-results source src/run/**",
+    "path src/run/panels/DeliverySummary.tsx matches module execution-results source src/run/**",
+    "path src/run/panels/ExecutionActivity.tsx matches module execution-efficiency source src/run/panels/ExecutionActivity.tsx",
+    "path src/run/panels/ExecutionActivity.tsx matches module execution-results source src/run/**",
+    "path src/run/panels/RunExecutionPanel.tsx matches module execution-results source src/run/**",
+    "path src/run/panels/RunHeader.tsx matches module execution-results source src/run/**",
+    "path src/run/run-next-action.ts matches module execution-results source src/run/**",
+    "path src/styles/run.css matches module execution-results source src/styles/run.css",
+    "path src/styles/task-notifications.css matches module notifications source src/styles/task-notifications.css",
+    "path src/tasks/AttentionNavigation.tsx matches module execution-results source src/tasks/AttentionNavigation.tsx",
+    "path src/tasks/TaskAttentionList.tsx matches module execution-results source src/tasks/TaskAttentionList.tsx",
+    "tooling path src/App.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/i18n/en/run.ts matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/i18n/en/tasks.ts matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/i18n/zh-CN/run.ts matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/i18n/zh-CN/tasks.ts matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/run/PromptContext.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/run/RunContext.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/run/RunDetail.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/run/RunReview.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/run/log/context-evidence.ts matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/run/log/delivery-summary.ts matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/run/log/execution-activity.ts matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/run/log/run-log.ts matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/run/panels/DeliverySummary.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/run/panels/ExecutionActivity.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/run/panels/RunExecutionPanel.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/run/panels/RunHeader.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/run/run-next-action.ts matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/styles/run.css matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/styles/task-notifications.css matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/tasks/AttentionNavigation.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)",
+    "tooling path src/tasks/TaskAttentionList.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)"
+  ],
+  "checks": [
+    "build",
+    "i18n",
+    "style"
+  ],
+  "nodeTests": [
+    "tests/access-boundary.test.ts",
+    "tests/agent-guides.test.ts",
+    "tests/backend-hot-paths.test.ts",
+    "tests/catalog.test.ts",
+    "tests/context-history.test.ts",
+    "tests/continuation-outputs.test.ts",
+    "tests/continuation-retry.test.ts",
+    "tests/continuations.test.ts",
+    "tests/cursor-execution.test.ts",
+    "tests/directories.test.ts",
+    "tests/execution-efficiency-events.test.ts",
+    "tests/execution-efficiency-live.test.ts",
+    "tests/file-preview.test.ts",
+    "tests/first-read-only.test.ts",
+    "tests/i18n.test.ts",
+    "tests/improvements.test.ts",
+    "tests/k12-integration.test.ts",
+    "tests/knowledge-maintenance.test.ts",
+    "tests/knowledge-reuse-capacity.test.ts",
+    "tests/knowledge-reuse-correctness.test.ts",
+    "tests/knowledge-reuse-impact.test.ts",
+    "tests/knowledge-reuse-metrics.test.ts",
+    "tests/knowledge-reuse.test.ts",
+    "tests/knowledge-suggestions.test.ts",
+    "tests/macos-notifier.test.ts",
+    "tests/markdown-code.test.ts",
+    "tests/notifier-icons.test.ts",
+    "tests/policy-block.test.ts",
+    "tests/project-deletion.test.ts",
+    "tests/project-directory.test.ts",
+    "tests/project-history-api.test.ts",
+    "tests/project-history-projections.test.ts",
+    "tests/project-history-service.test.ts",
+    "tests/project-history-storage.test.ts",
+    "tests/project-icons.test.ts",
+    "tests/project-overview.test.ts",
+    "tests/proposal-flow.test.ts",
+    "tests/proposal.test.ts",
+    "tests/public-contracts.test.ts",
+    "tests/raw-events.test.ts",
+    "tests/run-alert.test.ts",
+    "tests/run-event-stream.test.ts",
+    "tests/run-parallel.test.ts",
+    "tests/run-summary.test.ts",
+    "tests/run-text.test.ts",
+    "tests/runs.test.ts",
+    "tests/storage.test.ts",
+    "tests/task-focus.test.ts",
+    "tests/task-knowledge.test.ts",
+    "tests/task-notifications.test.ts",
+    "tests/task-preparation.test.ts",
+    "tests/task-quality.test.ts",
+    "tests/task-review.test.ts",
+    "tests/three-body-orbit.test.ts",
+    "tests/todos-api.test.ts",
+    "tests/todos.test.ts",
+    "tests/turn-title.test.ts",
+    "tests/workspace-followup.test.ts",
+    "tests/workspace-improvements.test.ts"
+  ],
+  "browserTests": [
+    "tests/browser/approval-position.spec.ts",
+    "tests/browser/attention-preparation.spec.ts",
+    "tests/browser/branch-composer.spec.ts",
+    "tests/browser/collaboration-knowledge.spec.ts",
+    "tests/browser/continuation-handoff.spec.ts",
+    "tests/browser/execution-observation.spec.ts",
+    "tests/browser/experiences-view.spec.ts",
+    "tests/browser/history-reference.spec.ts",
+    "tests/browser/knowledge-maintenance-fifth.spec.ts",
+    "tests/browser/knowledge-reuse-flow.spec.ts",
+    "tests/browser/knowledge-reuse-wrapup.spec.ts",
+    "tests/browser/knowledge-reuse.spec.ts",
+    "tests/browser/language.spec.ts",
+    "tests/browser/navigation.spec.ts",
+    "tests/browser/pipeline.spec.ts",
+    "tests/browser/preferences-view.spec.ts",
+    "tests/browser/progress.spec.ts",
+    "tests/browser/project-history-settings.spec.ts",
+    "tests/browser/projects.spec.ts",
+    "tests/browser/proposal.spec.ts",
+    "tests/browser/retry-continue.spec.ts",
+    "tests/browser/run-delivery.spec.ts",
+    "tests/browser/run-exec-meta.spec.ts",
+    "tests/browser/task-context.spec.ts",
+    "tests/browser/task-creation-ux.spec.ts",
+    "tests/browser/task-dialog.spec.ts",
+    "tests/browser/task-history.spec.ts",
+    "tests/browser/task-notifications.spec.ts",
+    "tests/browser/tasks.spec.ts",
+    "tests/browser/todos.spec.ts"
+  ],
+  "fullFallback": false,
+  "fullFallbackReasons": [],
+  "unclassifiedTests": [
+    "tests/verify-execution.test.ts",
+    "tests/verify-plan.test.ts"
+  ],
+  "skippedScope": [],
+  "deletedTests": [],
+  "warnings": [],
+  "estimates": {
+    "status": "partial",
+    "nodeMs": 695469.16,
+    "browserMs": 996198.83,
+    "checksMs": null,
+    "totalMs": 1691667.99,
+    "sources": [
+      "verification/**/*.durations.jsonl",
+      "verification/v01/raw/run-default.events.jsonl"
+    ],
+    "reason": null
+  },
+  "docsOnly": false,
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "commands": [
+    "pnpm build",
+    "node --test tests/i18n.test.ts tests/browser/language.spec.ts",
+    "pnpm style:check",
+    "node --test tests/access-boundary.test.ts tests/agent-guides.test.ts tests/backend-hot-paths.test.ts tests/catalog.test.ts tests/context-history.test.ts tests/continuation-outputs.test.ts tests/continuation-retry.test.ts tests/continuations.test.ts tests/cursor-execution.test.ts tests/directories.test.ts tests/execution-efficiency-events.test.ts tests/execution-efficiency-live.test.ts tests/file-preview.test.ts tests/first-read-only.test.ts tests/i18n.test.ts tests/improvements.test.ts tests/k12-integration.test.ts tests/knowledge-maintenance.test.ts tests/knowledge-reuse-capacity.test.ts tests/knowledge-reuse-correctness.test.ts tests/knowledge-reuse-impact.test.ts tests/knowledge-reuse-metrics.test.ts tests/knowledge-reuse.test.ts tests/knowledge-suggestions.test.ts tests/macos-notifier.test.ts tests/markdown-code.test.ts tests/notifier-icons.test.ts tests/policy-block.test.ts tests/project-deletion.test.ts tests/project-directory.test.ts tests/project-history-api.test.ts tests/project-history-projections.test.ts tests/project-history-service.test.ts tests/project-history-storage.test.ts tests/project-icons.test.ts tests/project-overview.test.ts tests/proposal-flow.test.ts tests/proposal.test.ts tests/public-contracts.test.ts tests/raw-events.test.ts tests/run-alert.test.ts tests/run-event-stream.test.ts tests/run-parallel.test.ts tests/run-summary.test.ts tests/run-text.test.ts tests/runs.test.ts tests/storage.test.ts tests/task-focus.test.ts tests/task-knowledge.test.ts tests/task-notifications.test.ts tests/task-preparation.test.ts tests/task-quality.test.ts tests/task-review.test.ts tests/three-body-orbit.test.ts tests/todos-api.test.ts tests/todos.test.ts tests/turn-title.test.ts tests/workspace-followup.test.ts tests/workspace-improvements.test.ts",
+    "node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/approval-position.spec.ts --file tests/browser/attention-preparation.spec.ts --file tests/browser/branch-composer.spec.ts --file tests/browser/collaboration-knowledge.spec.ts --file tests/browser/continuation-handoff.spec.ts --file tests/browser/execution-observation.spec.ts --file tests/browser/experiences-view.spec.ts --file tests/browser/history-reference.spec.ts --file tests/browser/knowledge-maintenance-fifth.spec.ts --file tests/browser/knowledge-reuse-flow.spec.ts --file tests/browser/knowledge-reuse-wrapup.spec.ts --file tests/browser/knowledge-reuse.spec.ts --file tests/browser/language.spec.ts --file tests/browser/navigation.spec.ts --file tests/browser/pipeline.spec.ts --file tests/browser/preferences-view.spec.ts --file tests/browser/progress.spec.ts --file tests/browser/project-history-settings.spec.ts --file tests/browser/projects.spec.ts --file tests/browser/proposal.spec.ts --file tests/browser/retry-continue.spec.ts --file tests/browser/run-delivery.spec.ts --file tests/browser/run-exec-meta.spec.ts --file tests/browser/task-context.spec.ts --file tests/browser/task-creation-ux.spec.ts --file tests/browser/task-dialog.spec.ts --file tests/browser/task-history.spec.ts --file tests/browser/task-notifications.spec.ts --file tests/browser/tasks.spec.ts --file tests/browser/todos.spec.ts"
+  ]
+}

@@ -1,0 +1,8 @@
+Browser test report verification: Selected strict check complete (no baseline provided; strict selected semantics; non-formal, does not prove formal equivalence, not formal acceptance)
+Run directory: Z:\Workspace\git@hub\front-day\verification\v04\raw\v041-final-perf-plans\browser-run
+Acceptance qualification: selected-strict (strict selected semantics: failures/skips/todos fail; non-formal: qualified=false, formalEquivalence=false)
+runId=verify-myd4qhp9-47b340d9 mode=serial shards=1 files=3/3
+Cases: total 12 passed 12 failed 0 skipped 0 todo 0 cancelled 0 timed out 0 suites 0 files 3
+  shard 0: files=3 cases=12 suites=0 exit=0 outcomes={"pass":3}
+Warnings (1):
+  [diagnostic_only] No --baseline provided: this selected strict run verifies report structure and strict selected outcomes only (non-formal; failures/skips/todos fail); selected runs are not formal acceptance evidence

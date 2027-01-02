@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "mode": "commit",
+  "base": null,
+  "mergeBase": null,
+  "commit": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+  "commitSha": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+  "range": null,
+  "comparisonBase": "90757eedc891432d338ee05680af5a392892964e",
+  "explicitFiles": [],
+  "noBrowser": false,
+  "note": null,
+  "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+  "clean": false,
+  "files": [
+    {
+      "path": "src/styles/run.css",
+      "status": "modified"
+    }
+  ],
+  "modules": [
+    "execution-results"
+  ],
+  "moduleReasons": [
+    {
+      "module": "execution-results",
+      "reasons": [
+        "path src/styles/run.css matches module execution-results source src/styles/run.css"
+      ]
+    }
+  ],
+  "reasons": [
+    "path src/styles/run.css matches module execution-results source src/styles/run.css",
+    "tooling path src/styles/run.css matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)"
+  ],
+  "checks": [
+    "build",
+    "i18n",
+    "style"
+  ],
+  "nodeTests": [
+    "tests/context-history.test.ts",
+    "tests/continuation-outputs.test.ts",
+    "tests/continuation-retry.test.ts",
+    "tests/continuations.test.ts",
+    "tests/cursor-execution.test.ts",
+    "tests/i18n.test.ts",
+    "tests/improvements.test.ts",
+    "tests/markdown-code.test.ts",
+    "tests/policy-block.test.ts",
+    "tests/proposal-flow.test.ts",
+    "tests/proposal.test.ts",
+    "tests/public-contracts.test.ts",
+    "tests/raw-events.test.ts",
+    "tests/run-alert.test.ts",
+    "tests/run-event-stream.test.ts",
+    "tests/run-summary.test.ts",
+    "tests/run-text.test.ts",
+    "tests/runs.test.ts",
+    "tests/task-focus.test.ts",
+    "tests/task-review.test.ts",
+    "tests/three-body-orbit.test.ts",
+    "tests/turn-title.test.ts"
+  ],
+  "browserTests": [
+    "tests/browser/approval-position.spec.ts",
+    "tests/browser/attention-preparation.spec.ts",
+    "tests/browser/branch-composer.spec.ts",
+    "tests/browser/continuation-handoff.spec.ts",
+    "tests/browser/history-reference.spec.ts",
+    "tests/browser/language.spec.ts",
+    "tests/browser/progress.spec.ts",
+    "tests/browser/proposal.spec.ts",
+    "tests/browser/retry-continue.spec.ts",
+    "tests/browser/run-delivery.spec.ts",
+    "tests/browser/run-exec-meta.spec.ts",
+    "tests/browser/task-context.spec.ts",
+    "tests/browser/task-history.spec.ts",
+    "tests/browser/tasks.spec.ts"
+  ],
+  "fullFallback": false,
+  "fullFallbackReasons": [],
+  "unclassifiedTests": [],
+  "skippedScope": [],
+  "deletedTests": [],
+  "warnings": [
+    "Comparison base verification map scripts/verification-map.json is missing at 90757eedc891432d338ee05680af5a392892964e; using base test inventory fallback and retaining deleted test gaps"
+  ],
+  "estimates": {
+    "status": "partial",
+    "nodeMs": 248345.29,
+    "browserMs": 434220.87,
+    "checksMs": null,
+    "totalMs": null,
+    "sources": [
+      "verification/**/*.durations.jsonl",
+      "verification/v01/raw/run-default.events.jsonl"
+    ],
+    "reason": "missing check durations for build, i18n, style"
+  },
+  "docsOnly": false,
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "commands": [
+    "pnpm build",
+    "pnpm style:check",
+    "node --test tests/context-history.test.ts tests/continuation-outputs.test.ts tests/continuation-retry.test.ts tests/continuations.test.ts tests/cursor-execution.test.ts tests/i18n.test.ts tests/improvements.test.ts tests/markdown-code.test.ts tests/policy-block.test.ts tests/proposal-flow.test.ts tests/proposal.test.ts tests/public-contracts.test.ts tests/raw-events.test.ts tests/run-alert.test.ts tests/run-event-stream.test.ts tests/run-summary.test.ts tests/run-text.test.ts tests/runs.test.ts tests/task-focus.test.ts tests/task-review.test.ts tests/three-body-orbit.test.ts tests/turn-title.test.ts",
+    "node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/approval-position.spec.ts --file tests/browser/attention-preparation.spec.ts --file tests/browser/branch-composer.spec.ts --file tests/browser/continuation-handoff.spec.ts --file tests/browser/history-reference.spec.ts --file tests/browser/language.spec.ts --file tests/browser/progress.spec.ts --file tests/browser/proposal.spec.ts --file tests/browser/retry-continue.spec.ts --file tests/browser/run-delivery.spec.ts --file tests/browser/run-exec-meta.spec.ts --file tests/browser/task-context.spec.ts --file tests/browser/task-history.spec.ts --file tests/browser/tasks.spec.ts"
+  ]
+}

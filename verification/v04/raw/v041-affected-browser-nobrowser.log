@@ -1,0 +1,57 @@
+$ node scripts/verify-change.ts --execute "--file" "tests/browser/attention-preparation.spec.ts" "--no-browser" "--out" "verification/v04/raw/v041-affected-browser-nobrowser"
+Verification plan (schemaVersion 1)
+Mode: explicit (tests/browser/attention-preparation.spec.ts)
+Note: Explicit path selection only; does not include other local changes.
+Repository: Z:\Workspace\git@hub\front-day
+Changed files (1):
+  EXPLICIT tests/browser/attention-preparation.spec.ts
+Modules: (none)
+Reasons: 
+  - --no-browser omitted browser tests and checks
+  - changed test selected directly: tests/browser/attention-preparation.spec.ts
+Checks: (none)
+Node tests (0):
+Browser tests (0):
+Full fallback: no
+Unclassified runnable tests (0):
+Skipped scope (1):
+  - browser test omitted by --no-browser: tests/browser/attention-preparation.spec.ts
+Estimates: status=complete nodeMs=0 browserMs=0 checksMs=0 totalMs=0
+  sources: verification/**/*.durations.jsonl, verification/v01/raw/run-default.events.jsonl
+Commands:
+Remaining formal: 
+  - full browser acceptance (pnpm test:browser:serial)
+  - full node regression (pnpm test)
+
+Verification execution (schemaVersion 1)
+Status: partial (exit 5, success=no, scope=local)
+Incomplete: yes
+Incomplete reasons:
+  - --no-browser omitted required browser checks (omitted files: tests/browser/attention-preparation.spec.ts; remaining commands: node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/attention-preparation.spec.ts)
+Formal verification complete: no
+Full fallback: no; no-browser: yes; docs-only: no
+Report directory: Z:\Workspace\git@hub\front-day\verification\v04\raw\v041-affected-browser-nobrowser
+Checks:
+  (none)
+Commands executed (0):
+  (none)
+Not run (2):
+  - phase browser:tests/browser/attention-preparation.spec.ts: skipped by --no-browser
+  - command browser-command:node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/attention-preparation.spec.ts: skipped by --no-browser
+Remaining formal checks (2):
+  - full browser acceptance (pnpm test:browser:serial)
+  - full node regression (pnpm test)
+Skipped scope (1):
+  - browser test omitted by --no-browser: tests/browser/attention-preparation.spec.ts
+Node evidence: required=no mode=none valid=yes complete=yes expected=0 executed=0
+Browser evidence: required=yes mode=skipped_no_browser valid=no complete=no formal=no selectedStrict=no expected=0 manifest=0
+  - error: --no-browser omitted required browser checks: tests/browser/attention-preparation.spec.ts
+Omitted browser files (1): tests/browser/attention-preparation.spec.ts
+Remaining browser commands: node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/attention-preparation.spec.ts
+Identity initial: inputs=0144ca458201 sources=d7aa05f31603 dist=d2bb04f670b5
+Identity after build: inputs=0144ca458201 sources=d7aa05f31603 dist=d2bb04f670b5
+Identity final: inputs=0144ca458201 sources=d7aa05f31603 dist=d2bb04f670b5
+Cleanup: ok
+Duration: 1239ms
+verify-change: INCOMPLETE: --no-browser omitted required browser checks (omitted files: tests/browser/attention-preparation.spec.ts; remaining commands: node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/attention-preparation.spec.ts)
+[ELIFECYCLE] Command failed with exit code 5.

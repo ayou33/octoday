@@ -1,0 +1,65 @@
+$ node scripts/verify-change.ts --execute "--file" "src/i18n/en/tasks.ts" "--out" "verification/v04/raw/perf/i18n-3"
+Verification plan (schemaVersion 1)
+Mode: explicit (src/i18n/en/tasks.ts)
+Note: Explicit path selection only; does not include other local changes.
+Repository: Z:\Workspace\git@hub\front-day
+Changed files (1):
+  EXPLICIT src/i18n/en/tasks.ts
+Modules: i18n
+Module reasons:
+  i18n: path src/i18n/en/tasks.ts matches module i18n source src/i18n/**
+Reasons: 
+  - path src/i18n/en/tasks.ts matches module i18n source src/i18n/**
+  - tooling path src/i18n/en/tasks.ts matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)
+Checks: build, i18n, style
+Node tests (2):
+  - tests/i18n.test.ts
+  - tests/public-contracts.test.ts
+Browser tests (1):
+  - tests/browser/language.spec.ts
+Full fallback: no
+Unclassified runnable tests (0):
+Skipped scope (0):
+Estimates: status=partial nodeMs=1034.64 browserMs=15053.99 checksMs=unknown totalMs=16088.63
+  sources: verification/**/*.durations.jsonl, verification/v01/raw/run-default.events.jsonl
+Commands:
+  - pnpm build
+  - node --test tests/i18n.test.ts tests/browser/language.spec.ts
+  - pnpm style:check
+  - node --test tests/i18n.test.ts tests/public-contracts.test.ts
+  - node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/language.spec.ts
+Remaining formal: 
+  - full browser acceptance (pnpm test:browser:serial)
+  - full node regression (pnpm test)
+
+Verification execution (schemaVersion 1)
+Status: local_pass (exit 0, success=yes, scope=local)
+Incomplete: no
+Formal verification complete: no
+Full fallback: no; no-browser: no; docs-only: no
+Report directory: Z:\Workspace\git@hub\front-day\verification\v04\raw\perf\i18n-3
+Browser run directory: Z:\Workspace\git@hub\front-day\verification\v04\raw\perf\i18n-3\browser-run
+Checks:
+  - build: passed (by build-typecheck, build-bundle; exit 0)
+  - style: passed (by style-check; exit 0)
+  - i18n: passed (by node-tests, browser-tests; exit 0)
+Commands executed (5):
+  - build-typecheck [build] passed exit=0 18581ms: node node_modules/typescript/bin/tsc --noEmit
+      log: logs/build-typecheck.log
+  - build-bundle [build] passed exit=0 5827ms: node node_modules/vite/bin/vite.js build
+      log: logs/build-bundle.log
+  - style-check [style] passed exit=0 816ms: node scripts/check-styles.ts
+      log: logs/style-check.log
+  - node-tests [node] passed exit=0 497ms: node scripts/run-regression-tests.ts tests/i18n.test.ts tests/public-contracts.test.ts
+      log: logs/node-tests.log
+  - browser-tests [browser] passed exit=0 11442ms: node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/language.spec.ts --out 'Z:\Workspace\git@hub\front-day\verification\v04\raw\perf\i18n-3\browser-run'
+      log: logs/browser-tests.log
+Remaining formal checks (2):
+  - full browser acceptance (pnpm test:browser:serial)
+  - full node regression (pnpm test)
+Skipped scope (0):
+Identity initial: inputs=fb5a9273b266 sources=d7aa05f31603 dist=d2bb04f670b5
+Identity after build: inputs=fb5a9273b266 sources=d7aa05f31603 dist=d2bb04f670b5
+Identity final: inputs=fb5a9273b266 sources=d7aa05f31603 dist=d2bb04f670b5
+Cleanup: ok
+Duration: 38187ms

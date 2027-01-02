@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "mode": "commit",
+  "base": null,
+  "mergeBase": null,
+  "commit": "74c96c836a489b5c899a6c0c930bbfb46df63d18",
+  "commitSha": "74c96c836a489b5c899a6c0c930bbfb46df63d18",
+  "range": null,
+  "comparisonBase": "0f2467fb54e72c9da17ca707a45a43f378eea89d",
+  "explicitFiles": [],
+  "noBrowser": false,
+  "note": null,
+  "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+  "clean": false,
+  "files": [
+    {
+      "path": "docs/FEATURES.md",
+      "status": "modified"
+    },
+    {
+      "path": "docs/features/README.md",
+      "status": "modified"
+    },
+    {
+      "path": "docs/system-optimization/README.md",
+      "status": "modified"
+    }
+  ],
+  "modules": [],
+  "moduleReasons": [],
+  "reasons": [
+    "documentation-only change selects documentation checks only",
+    "tooling path docs/FEATURES.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)",
+    "tooling path docs/features/README.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)",
+    "tooling path docs/system-optimization/README.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)"
+  ],
+  "checks": [
+    "docs"
+  ],
+  "nodeTests": [
+    "tests/docs-language.test.ts",
+    "tests/feature-docs.test.ts"
+  ],
+  "browserTests": [],
+  "fullFallback": false,
+  "fullFallbackReasons": [],
+  "unclassifiedTests": [],
+  "skippedScope": [],
+  "deletedTests": [],
+  "warnings": [
+    "Comparison base verification map scripts/verification-map.json is missing at 0f2467fb54e72c9da17ca707a45a43f378eea89d; using base test inventory fallback and retaining deleted test gaps"
+  ],
+  "estimates": {
+    "status": "partial",
+    "nodeMs": 1028.74,
+    "browserMs": 0,
+    "checksMs": null,
+    "totalMs": null,
+    "sources": [
+      "verification/**/*.durations.jsonl",
+      "verification/v01/raw/run-default.events.jsonl"
+    ],
+    "reason": "missing check durations for docs"
+  },
+  "docsOnly": true,
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "commands": [
+    "node --test tests/docs-language.test.ts tests/feature-docs.test.ts"
+  ]
+}

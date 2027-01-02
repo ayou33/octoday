@@ -1,0 +1,16 @@
+✔ language takes effect after saving, persists across reload, and follows a Chinese browser after restoring default preferences (6377.1895ms)
+✔ an English browser defaults to English, manual selection takes precedence, and restoring returns to browser preference (3294.5906ms)
+✔ Task notification popover is flat, prioritizes unread items, and supports single and mark-all read (4906.9959ms)
+✔ Legacy read timestamp migrates to per-item read state (3720.0889ms)
+✔ Pending notifications remain in the list and bell count after marking all as read (3105.914ms)
+✔ Default browser tests stay silent: no proactive toast, bell/list/unread stay available, and nothing is sent after the fallback delay (5311.7984ms)
+✔ Explicit undefined notification configuration stays silent: bell and unread remain, with no toast or desktop call after the fallback delay (5638.2831ms)
+✔ Notification-specific simulated delivery: foreground page receives a toast and writes no desktop record (5466.1683ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 38157.1841

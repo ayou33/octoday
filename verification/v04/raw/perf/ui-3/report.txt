@@ -1,0 +1,68 @@
+Verification plan (schemaVersion 1)
+Mode: explicit (src/experiences/ExperiencesView.tsx)
+Note: Explicit path selection only; does not include other local changes.
+Repository: Z:\Workspace\git@hub\front-day
+Changed files (1):
+  EXPLICIT src/experiences/ExperiencesView.tsx
+Modules: experiences
+Module reasons:
+  experiences: path src/experiences/ExperiencesView.tsx matches module experiences source src/experiences/ExperiencesView.tsx
+Reasons: 
+  - path src/experiences/ExperiencesView.tsx matches module experiences source src/experiences/ExperiencesView.tsx
+  - tooling path src/experiences/ExperiencesView.tsx matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)
+Checks: build, i18n, style
+Node tests (3):
+  - tests/experience-usage.test.ts
+  - tests/project-experiences.test.ts
+  - tests/public-contracts.test.ts
+Browser tests (4):
+  - tests/browser/experiences-view.spec.ts
+  - tests/browser/experiences.spec.ts
+  - tests/browser/projects.spec.ts
+  - tests/browser/summary-settings.spec.ts
+Full fallback: no
+Unclassified runnable tests (0):
+Skipped scope (0):
+Estimates: status=partial nodeMs=42233.94 browserMs=118416.59 checksMs=unknown totalMs=160650.53
+  sources: verification/**/*.durations.jsonl, verification/v01/raw/run-default.events.jsonl
+Commands:
+  - pnpm build
+  - node --test tests/i18n.test.ts tests/browser/language.spec.ts
+  - pnpm style:check
+  - node --test tests/experience-usage.test.ts tests/project-experiences.test.ts tests/public-contracts.test.ts
+  - node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/experiences-view.spec.ts --file tests/browser/experiences.spec.ts --file tests/browser/projects.spec.ts --file tests/browser/summary-settings.spec.ts
+Remaining formal: 
+  - full browser acceptance (pnpm test:browser:serial)
+  - full node regression (pnpm test)
+
+Verification execution (schemaVersion 1)
+Status: local_pass (exit 0, success=yes, scope=local)
+Incomplete: no
+Formal verification complete: no
+Full fallback: no; no-browser: no; docs-only: no
+Report directory: Z:\Workspace\git@hub\front-day\verification\v04\raw\perf\ui-3
+Browser run directory: Z:\Workspace\git@hub\front-day\verification\v04\raw\perf\ui-3\browser-run
+Checks:
+  - build: passed (by build-typecheck, build-bundle; exit 0)
+  - style: passed (by style-check; exit 0)
+  - i18n: passed (by node-tests, browser-tests; exit 0)
+Commands executed (5):
+  - build-typecheck [build] passed exit=0 19030ms: node node_modules/typescript/bin/tsc --noEmit
+      log: logs/build-typecheck.log
+  - build-bundle [build] passed exit=0 5774ms: node node_modules/vite/bin/vite.js build
+      log: logs/build-bundle.log
+  - style-check [style] passed exit=0 817ms: node scripts/check-styles.ts
+      log: logs/style-check.log
+  - node-tests [node] passed exit=0 2135ms: node scripts/run-regression-tests.ts tests/experience-usage.test.ts tests/i18n.test.ts tests/project-experiences.test.ts tests/public-contracts.test.ts
+      log: logs/node-tests.log
+  - browser-tests [browser] passed exit=0 84888ms: node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/experiences-view.spec.ts --file tests/browser/experiences.spec.ts --file tests/browser/language.spec.ts --file tests/browser/projects.spec.ts --file tests/browser/summary-settings.spec.ts --out 'Z:\Workspace\git@hub\front-day\verification\v04\raw\perf\ui-3\browser-run'
+      log: logs/browser-tests.log
+Remaining formal checks (2):
+  - full browser acceptance (pnpm test:browser:serial)
+  - full node regression (pnpm test)
+Skipped scope (0):
+Identity initial: inputs=fb5a9273b266 sources=d7aa05f31603 dist=d2bb04f670b5
+Identity after build: inputs=fb5a9273b266 sources=d7aa05f31603 dist=d2bb04f670b5
+Identity final: inputs=fb5a9273b266 sources=d7aa05f31603 dist=d2bb04f670b5
+Cleanup: ok
+Duration: 113672ms

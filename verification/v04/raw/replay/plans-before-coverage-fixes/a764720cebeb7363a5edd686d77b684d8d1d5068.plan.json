@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "mode": "commit",
+  "base": null,
+  "mergeBase": null,
+  "commit": "a764720cebeb7363a5edd686d77b684d8d1d5068",
+  "commitSha": "a764720cebeb7363a5edd686d77b684d8d1d5068",
+  "range": null,
+  "comparisonBase": "b22d243e7a858e14eb5c00dd90acf51ae4f82809",
+  "explicitFiles": [],
+  "noBrowser": false,
+  "note": null,
+  "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+  "clean": false,
+  "files": [
+    {
+      "path": "src/todos-page/todos.css",
+      "status": "modified"
+    },
+    {
+      "path": "tests/browser/todos.spec.ts",
+      "status": "modified"
+    }
+  ],
+  "modules": [
+    "todos"
+  ],
+  "moduleReasons": [
+    {
+      "module": "todos",
+      "reasons": [
+        "path src/todos-page/todos.css matches module todos source src/todos-page/**"
+      ]
+    }
+  ],
+  "reasons": [
+    "changed test selected directly: tests/browser/todos.spec.ts",
+    "path src/todos-page/todos.css matches module todos source src/todos-page/**",
+    "tooling path src/todos-page/todos.css matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)"
+  ],
+  "checks": [
+    "build",
+    "i18n",
+    "style"
+  ],
+  "nodeTests": [
+    "tests/i18n.test.ts",
+    "tests/public-contracts.test.ts",
+    "tests/todos-api.test.ts",
+    "tests/todos.test.ts"
+  ],
+  "browserTests": [
+    "tests/browser/language.spec.ts",
+    "tests/browser/todos.spec.ts"
+  ],
+  "fullFallback": false,
+  "fullFallbackReasons": [],
+  "unclassifiedTests": [],
+  "skippedScope": [],
+  "deletedTests": [],
+  "warnings": [
+    "Comparison base verification map scripts/verification-map.json is missing at b22d243e7a858e14eb5c00dd90acf51ae4f82809; using base test inventory fallback and retaining deleted test gaps"
+  ],
+  "estimates": {
+    "status": "partial",
+    "nodeMs": 12589.85,
+    "browserMs": 28846.52,
+    "checksMs": null,
+    "totalMs": null,
+    "sources": [
+      "verification/**/*.durations.jsonl",
+      "verification/v01/raw/run-default.events.jsonl"
+    ],
+    "reason": "missing check durations for build, i18n, style"
+  },
+  "docsOnly": false,
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "commands": [
+    "pnpm build",
+    "pnpm style:check",
+    "node --test tests/i18n.test.ts tests/public-contracts.test.ts tests/todos-api.test.ts tests/todos.test.ts",
+    "node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/language.spec.ts --file tests/browser/todos.spec.ts"
+  ]
+}

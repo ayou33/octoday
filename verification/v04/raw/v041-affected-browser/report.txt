@@ -1,0 +1,55 @@
+Verification plan (schemaVersion 1)
+Mode: explicit (tests/browser/attention-preparation.spec.ts)
+Note: Explicit path selection only; does not include other local changes.
+Repository: Z:\Workspace\git@hub\front-day
+Changed files (1):
+  EXPLICIT tests/browser/attention-preparation.spec.ts
+Modules: (none)
+Reasons: 
+  - browser tests selected; build check required (never rely on existing dist)
+  - changed test selected directly: tests/browser/attention-preparation.spec.ts
+Checks: build
+Node tests (0):
+Browser tests (1):
+  - tests/browser/attention-preparation.spec.ts
+Full fallback: no
+Unclassified runnable tests (0):
+Skipped scope (0):
+Estimates: status=partial nodeMs=0 browserMs=36216.09 checksMs=unknown totalMs=unknown
+  sources: verification/**/*.durations.jsonl, verification/v01/raw/run-default.events.jsonl
+  reason: missing check durations for build
+Commands:
+  - pnpm build
+  - node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/attention-preparation.spec.ts
+Remaining formal: 
+  - full browser acceptance (pnpm test:browser:serial)
+  - full node regression (pnpm test)
+
+Verification execution (schemaVersion 1)
+Status: local_pass (exit 0, success=yes, scope=local)
+Incomplete: no
+Formal verification complete: no
+Full fallback: no; no-browser: no; docs-only: no
+Report directory: Z:\Workspace\git@hub\front-day\verification\v04\raw\v041-affected-browser
+Browser run directory: Z:\Workspace\git@hub\front-day\verification\v04\raw\v041-affected-browser\browser-run
+Checks:
+  - build: passed (by build-typecheck, build-bundle; exit 0)
+Commands executed (3):
+  - build-typecheck [build] passed exit=0 24438ms: node node_modules/typescript/bin/tsc --noEmit
+      log: logs/build-typecheck.log
+  - build-bundle [build] passed exit=0 7947ms: node node_modules/vite/bin/vite.js build
+      log: logs/build-bundle.log
+  - browser-tests [browser] passed exit=0 24350ms: node scripts/browser-tests.ts --mode serial --selection-origin affected --run-id verify-mycz1j7t-cafcf88a --file tests/browser/attention-preparation.spec.ts --out 'Z:\Workspace\git@hub\front-day\verification\v04\raw\v041-affected-browser\browser-run'
+      log: logs/browser-tests.log
+Remaining formal checks (2):
+  - full browser acceptance (pnpm test:browser:serial)
+  - full node regression (pnpm test)
+Skipped scope (0):
+Node evidence: required=no mode=none valid=yes complete=yes expected=0 executed=0
+Browser evidence: required=yes mode=local valid=yes complete=yes formal=no selectedStrict=yes expected=1 manifest=1 runId=verify-mycz1j7t-cafcf88a
+  - warning: [diagnostic_only] No --baseline provided: this selected strict run verifies report structure and strict selected outcomes only (non-formal; failures/skips/todos fail); selected runs are not formal acceptance evidence
+Identity initial: inputs=0144ca458201 sources=d7aa05f31603 dist=d2bb04f670b5
+Identity after build: inputs=0144ca458201 sources=d7aa05f31603 dist=d2bb04f670b5
+Identity final: inputs=0144ca458201 sources=d7aa05f31603 dist=d2bb04f670b5
+Cleanup: ok
+Duration: 58374ms

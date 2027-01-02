@@ -1,0 +1,42 @@
+✔ Registered languages match Chinese in modules, semantic keys, and interpolation variables (43.9479ms)
+✔ Switching language replaces only UI copy and preserves original text in variables (2.8575ms)
+✔ Built-in instruction descriptions follow the UI language; edited descriptions stay as written (0.5593ms)
+✔ Match locale languages by browser preference order, falling back to Simplified Chinese when unsupported (0.1742ms)
+✔ All language help preserves the same sections, steps, tables, links, and example structure (5.3861ms)
+✔ API errors keep protocol text and support named variables, multiple validation issues, and nested diagnostics (1.9933ms)
+✔ Resource issues and source states use structured codes and fully switch between Chinese and English (3.8274ms)
+✔ ICNS brand icon resource header and chunks are intact (15.7617ms)
+✔ Resolve the binary inside .app and Homebrew wrapper script to locate terminal-notifier (49.2948ms)
+✔ Building a dedicated OctoDay.app replaces icon, name, and bundle id, re-signs, and reuses cache (90.5775ms)
+✔ Windows notification ICO contains 32-bit PNG icon entries from 16 to 256 pixels (14.1667ms)
+✔ Linux notification PNG is a 256-pixel OctoDay icon with alpha channel (3.467ms)
+✔ Frontend does not reference server implementation; public collaboration contracts depend only on shared (43.1195ms)
+OctoDay 专用通知未送达，回退 terminal-notifier · 3
+OctoDay macOS 通知图标准备失败，使用默认 terminal-notifier · codesign failed
+✔ Task notifications persist, approvals display independently, clear after resolution, and distinguish acceptance failures (40.6386ms)
+✔ Task notifications send only an in-app notice after foreground acknowledgment, and use system notifications in the background or after the page closes (1.0662ms)
+✔ macOS prefers the dedicated notification bundle with the OctoDay icon and falls back step by step when unauthorized or missing (0.9044ms)
+✔ Linux attaches an open-task action and OctoDay icon when supported, while older notify-send can still show notifications (0.6336ms)
+✔ When an executor returns normally but explicitly reports a paused task, notifications, todos, summaries, and details agree (19.546ms)
+✔ Ordinary statements, recovered status, quotes, and unfinished output do not trigger blocked reminders (0.2113ms)
+✔ Test notification mode is selected only by explicit instance variables, real test deliveries carry a prominent marker, and the production default stays unchanged (0.6649ms)
+✔ Silent delivery keeps notification data and subscription events without foreground popups, timeout fallbacks, or desktop calls (0.3803ms)
+✔ Silent and simulated-delivery instances run in parallel without affecting each other; the simulated instance covers ack, timeout, background, disconnect, and cancel (0.4094ms)
+✔ Silent and simulated-delivery test instances run in parallel: silent has zero popups and desktop calls, simulated delivers completely without duplicates (11344.943ms)
+✔ Instances started by default test helpers are silent: zero foreground popups and zero desktop calls while notification data stays complete (4286.3517ms)
+✔ Record-mode instances deliver once across no-client, foreground ack, background, timeout, and disconnect paths, with zero real desktop calls (14350.2322ms)
+✔ Collaboration disable switch stays effective: explicit disable skips only collaboration desktop reminders, while task simulated delivery still works (4468.6008ms)
+✔ Service restarts and data directory switches do not resend old test notifications (11382.9748ms)
+✔ Child processes stay silent when test helpers omit or explicitly pass undefined notification fields: no foreground popup or desktop call beyond the fallback window (8559.9837ms)
+✔ Parent process notification environment variables do not pollute normal test services: silent mode, default log, and collaboration switch stay intact (12963.3724ms)
+✔ Invalid notification test configuration is rejected before the child process starts (9.286ms)
+✔ Notification environment merge order: caller overrides defaults, undefined falls back to defaults, and parent environment does not override (6426.0975ms)
+✔ Explicit real test mode keeps the prominent marker, is intercepted by preload, and sends no real system notifications (2334.1538ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 76916.0246

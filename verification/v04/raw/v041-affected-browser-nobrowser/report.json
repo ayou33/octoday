@@ -1,0 +1,243 @@
+{
+  "schemaVersion": 1,
+  "kind": "verification-execution",
+  "status": "partial",
+  "success": false,
+  "exitCode": 5,
+  "incomplete": true,
+  "incompleteReasons": [
+    "--no-browser omitted required browser checks (omitted files: tests/browser/attention-preparation.spec.ts; remaining commands: node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/attention-preparation.spec.ts)"
+  ],
+  "formalComplete": false,
+  "scope": "local",
+  "noBrowser": true,
+  "fullFallback": false,
+  "docsOnly": false,
+  "failure": {
+    "buildFailed": false,
+    "infraFailed": false,
+    "cleanupFailed": false,
+    "testFailed": false,
+    "checkFailed": false,
+    "stale": false,
+    "staleReasons": []
+  },
+  "plan": {
+    "schemaVersion": 1,
+    "mode": "explicit",
+    "base": null,
+    "mergeBase": null,
+    "commit": null,
+    "commitSha": null,
+    "range": null,
+    "explicitFiles": [
+      "tests/browser/attention-preparation.spec.ts"
+    ],
+    "noBrowser": true,
+    "note": "Explicit path selection only; does not include other local changes.",
+    "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+    "clean": false,
+    "files": [
+      {
+        "path": "tests/browser/attention-preparation.spec.ts",
+        "status": "explicit"
+      }
+    ],
+    "modules": [],
+    "moduleReasons": [],
+    "reasons": [
+      "--no-browser omitted browser tests and checks",
+      "changed test selected directly: tests/browser/attention-preparation.spec.ts"
+    ],
+    "checks": [],
+    "nodeTests": [],
+    "browserTests": [],
+    "fullFallback": false,
+    "fullFallbackReasons": [],
+    "unclassifiedTests": [],
+    "skippedScope": [
+      "browser test omitted by --no-browser: tests/browser/attention-preparation.spec.ts"
+    ],
+    "deletedTests": [],
+    "warnings": [],
+    "estimates": {
+      "status": "complete",
+      "nodeMs": 0,
+      "browserMs": 0,
+      "checksMs": 0,
+      "totalMs": 0,
+      "sources": [
+        "verification/**/*.durations.jsonl",
+        "verification/v01/raw/run-default.events.jsonl"
+      ],
+      "reason": null
+    },
+    "docsOnly": false,
+    "remainingFormal": [
+      "full browser acceptance (pnpm test:browser:serial)",
+      "full node regression (pnpm test)"
+    ],
+    "commands": []
+  },
+  "planVsExecuted": {
+    "plan": {
+      "checks": [],
+      "nodeTests": [],
+      "browserTests": [],
+      "commands": [],
+      "fullFallback": false,
+      "noBrowser": true,
+      "docsOnly": false,
+      "clean": false,
+      "skippedScope": [
+        "browser test omitted by --no-browser: tests/browser/attention-preparation.spec.ts"
+      ],
+      "unclassifiedTests": []
+    },
+    "executed": {
+      "checks": [],
+      "nodeTests": [],
+      "browserTests": [],
+      "nodeMode": "none",
+      "browserMode": "skipped_no_browser",
+      "commands": []
+    },
+    "addedByChecks": {
+      "nodeTests": [],
+      "browserTests": []
+    },
+    "notRun": [
+      {
+        "id": "browser:tests/browser/attention-preparation.spec.ts",
+        "kind": "phase",
+        "reason": "skipped by --no-browser"
+      },
+      {
+        "id": "browser-command:node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/attention-preparation.spec.ts",
+        "kind": "command",
+        "reason": "skipped by --no-browser"
+      }
+    ],
+    "remainingFormal": [
+      "full browser acceptance (pnpm test:browser:serial)",
+      "full node regression (pnpm test)"
+    ]
+  },
+  "checks": [],
+  "commands": [],
+  "evidence": {
+    "node": {
+      "required": false,
+      "mode": "none",
+      "evidenceFile": null,
+      "commandExecuted": false,
+      "commandExitCode": null,
+      "valid": true,
+      "complete": true,
+      "expectedFiles": [],
+      "executedFiles": [],
+      "counts": null,
+      "errors": [],
+      "warnings": []
+    },
+    "browser": {
+      "required": true,
+      "mode": "skipped_no_browser",
+      "runDir": null,
+      "expectedRunId": null,
+      "manifestRunId": null,
+      "manifestPresent": false,
+      "valid": false,
+      "complete": false,
+      "formal": false,
+      "selectedStrict": false,
+      "expectedFiles": [],
+      "manifestFiles": [],
+      "counts": null,
+      "errors": [
+        "--no-browser omitted required browser checks: tests/browser/attention-preparation.spec.ts"
+      ],
+      "warnings": [],
+      "verification": null
+    }
+  },
+  "omittedBrowser": {
+    "files": [
+      "tests/browser/attention-preparation.spec.ts"
+    ],
+    "remainingCommands": [
+      "node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/attention-preparation.spec.ts"
+    ]
+  },
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "skippedScope": [
+    "browser test omitted by --no-browser: tests/browser/attention-preparation.spec.ts"
+  ],
+  "incompleteChecks": [
+    {
+      "check": null,
+      "reason": "--no-browser omitted required browser checks (omitted files: tests/browser/attention-preparation.spec.ts; remaining commands: node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/attention-preparation.spec.ts)"
+    }
+  ],
+  "coverageGap": {
+    "unclassifiedTests": [],
+    "deletedTests": [],
+    "resolvedDeletedTests": [],
+    "unresolved": false,
+    "unresolvedReasons": [],
+    "warning": null
+  },
+  "identity": {
+    "initial": {
+      "inputsDigest": "0144ca4582013913f790e186c52fd8bce052b9a183e14ed99942ec6e78df728f",
+      "sourceInputsDigest": "d7aa05f3160387e52d5c585a477b237af1d08d2f49a3b35daab6b2583426091c",
+      "dist": {
+        "exists": true,
+        "sha256": "d2bb04f670b55fecad918998cc87e47690470877be5bf293d9ca3a8f72d8b5cb",
+        "fileCount": 121,
+        "bytes": 7367192
+      }
+    },
+    "afterBuild": {
+      "inputsDigest": "0144ca4582013913f790e186c52fd8bce052b9a183e14ed99942ec6e78df728f",
+      "sourceInputsDigest": "d7aa05f3160387e52d5c585a477b237af1d08d2f49a3b35daab6b2583426091c",
+      "dist": {
+        "exists": true,
+        "sha256": "d2bb04f670b55fecad918998cc87e47690470877be5bf293d9ca3a8f72d8b5cb",
+        "fileCount": 121,
+        "bytes": 7367192
+      }
+    },
+    "final": {
+      "inputsDigest": "0144ca4582013913f790e186c52fd8bce052b9a183e14ed99942ec6e78df728f",
+      "sourceInputsDigest": "d7aa05f3160387e52d5c585a477b237af1d08d2f49a3b35daab6b2583426091c",
+      "dist": {
+        "exists": true,
+        "sha256": "d2bb04f670b55fecad918998cc87e47690470877be5bf293d9ca3a8f72d8b5cb",
+        "fileCount": 121,
+        "bytes": 7367192
+      }
+    },
+    "staleDetails": []
+  },
+  "cleanup": {
+    "tempDir": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-verify-work-WJ18Ue",
+    "removed": true,
+    "error": null
+  },
+  "reportDir": "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\v041-affected-browser-nobrowser",
+  "browserRunDir": null,
+  "reportFiles": {
+    "plan": "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\v041-affected-browser-nobrowser\\plan.txt",
+    "json": "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\v041-affected-browser-nobrowser\\report.json",
+    "text": "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\v041-affected-browser-nobrowser\\report.txt"
+  },
+  "timings": {
+    "startedAt": "2027-01-01T12:32:03.499Z",
+    "finishedAt": "2027-01-01T12:32:04.738Z",
+    "durationMs": 1239
+  }
+}

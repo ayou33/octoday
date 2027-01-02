@@ -1,0 +1,378 @@
+{
+  "schemaVersion": 1,
+  "kind": "verification-execution",
+  "status": "local_pass",
+  "success": true,
+  "exitCode": 0,
+  "incomplete": false,
+  "incompleteReasons": [],
+  "formalComplete": false,
+  "scope": "local",
+  "noBrowser": false,
+  "fullFallback": false,
+  "docsOnly": false,
+  "failure": {
+    "buildFailed": false,
+    "infraFailed": false,
+    "cleanupFailed": false,
+    "testFailed": false,
+    "checkFailed": false,
+    "stale": false,
+    "staleReasons": []
+  },
+  "plan": {
+    "schemaVersion": 1,
+    "mode": "explicit",
+    "base": null,
+    "mergeBase": null,
+    "commit": null,
+    "commitSha": null,
+    "range": null,
+    "explicitFiles": [
+      "shared/plans.ts"
+    ],
+    "noBrowser": false,
+    "note": "Explicit path selection only; does not include other local changes.",
+    "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+    "clean": false,
+    "files": [
+      {
+        "path": "shared/plans.ts",
+        "status": "explicit"
+      }
+    ],
+    "modules": [
+      "plans"
+    ],
+    "moduleReasons": [
+      {
+        "module": "plans",
+        "reasons": [
+          "path shared/plans.ts matches module plans source shared/plans.ts"
+        ]
+      }
+    ],
+    "reasons": [
+      "path shared/plans.ts matches module plans source shared/plans.ts"
+    ],
+    "checks": [
+      "build",
+      "i18n",
+      "style"
+    ],
+    "nodeTests": [
+      "tests/mark-contrast.test.ts",
+      "tests/plan-report.test.ts",
+      "tests/plan-state.test.ts",
+      "tests/plan-summary.test.ts",
+      "tests/plans.test.ts",
+      "tests/workspace-improvements.test.ts"
+    ],
+    "browserTests": [
+      "tests/browser/plans.spec.ts",
+      "tests/browser/tasks.spec.ts"
+    ],
+    "fullFallback": false,
+    "fullFallbackReasons": [],
+    "unclassifiedTests": [],
+    "skippedScope": [],
+    "deletedTests": [],
+    "warnings": [],
+    "estimates": {
+      "status": "partial",
+      "nodeMs": 73632.09,
+      "browserMs": 104760.6,
+      "checksMs": null,
+      "totalMs": 178392.69,
+      "sources": [
+        "verification/**/*.durations.jsonl",
+        "verification/v01/raw/run-default.events.jsonl"
+      ],
+      "reason": null
+    },
+    "docsOnly": false,
+    "remainingFormal": [
+      "full browser acceptance (pnpm test:browser:serial)",
+      "full node regression (pnpm test)"
+    ],
+    "commands": [
+      "pnpm build",
+      "node --test tests/i18n.test.ts tests/browser/language.spec.ts",
+      "pnpm style:check",
+      "node --test tests/mark-contrast.test.ts tests/plan-report.test.ts tests/plan-state.test.ts tests/plan-summary.test.ts tests/plans.test.ts tests/workspace-improvements.test.ts",
+      "node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/plans.spec.ts --file tests/browser/tasks.spec.ts"
+    ]
+  },
+  "planVsExecuted": {
+    "plan": {
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "nodeTests": [
+        "tests/mark-contrast.test.ts",
+        "tests/plan-report.test.ts",
+        "tests/plan-state.test.ts",
+        "tests/plan-summary.test.ts",
+        "tests/plans.test.ts",
+        "tests/workspace-improvements.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/plans.spec.ts",
+        "tests/browser/tasks.spec.ts"
+      ],
+      "commands": [
+        "pnpm build",
+        "node --test tests/i18n.test.ts tests/browser/language.spec.ts",
+        "pnpm style:check",
+        "node --test tests/mark-contrast.test.ts tests/plan-report.test.ts tests/plan-state.test.ts tests/plan-summary.test.ts tests/plans.test.ts tests/workspace-improvements.test.ts",
+        "node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/plans.spec.ts --file tests/browser/tasks.spec.ts"
+      ],
+      "fullFallback": false,
+      "noBrowser": false,
+      "docsOnly": false,
+      "clean": false,
+      "skippedScope": [],
+      "unclassifiedTests": []
+    },
+    "executed": {
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ],
+      "nodeTests": [
+        "tests/i18n.test.ts",
+        "tests/mark-contrast.test.ts",
+        "tests/plan-report.test.ts",
+        "tests/plan-state.test.ts",
+        "tests/plan-summary.test.ts",
+        "tests/plans.test.ts",
+        "tests/workspace-improvements.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/language.spec.ts",
+        "tests/browser/plans.spec.ts",
+        "tests/browser/tasks.spec.ts"
+      ],
+      "nodeMode": "local",
+      "browserMode": "local",
+      "commands": [
+        "node node_modules/typescript/bin/tsc --noEmit",
+        "node node_modules/vite/bin/vite.js build",
+        "node scripts/check-styles.ts",
+        "node scripts/run-regression-tests.ts tests/i18n.test.ts tests/mark-contrast.test.ts tests/plan-report.test.ts tests/plan-state.test.ts tests/plan-summary.test.ts tests/plans.test.ts tests/workspace-improvements.test.ts",
+        "node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/language.spec.ts --file tests/browser/plans.spec.ts --file tests/browser/tasks.spec.ts --out 'Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\perf\\plans-2\\browser-run'"
+      ]
+    },
+    "addedByChecks": {
+      "nodeTests": [
+        "tests/i18n.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/language.spec.ts"
+      ]
+    },
+    "notRun": [],
+    "remainingFormal": [
+      "full browser acceptance (pnpm test:browser:serial)",
+      "full node regression (pnpm test)"
+    ]
+  },
+  "checks": [
+    {
+      "id": "build",
+      "status": "passed",
+      "executedBy": [
+        "build-typecheck",
+        "build-bundle"
+      ],
+      "exitCode": 0,
+      "reason": null
+    },
+    {
+      "id": "style",
+      "status": "passed",
+      "executedBy": [
+        "style-check"
+      ],
+      "exitCode": 0,
+      "reason": null
+    },
+    {
+      "id": "i18n",
+      "status": "passed",
+      "executedBy": [
+        "node-tests",
+        "browser-tests"
+      ],
+      "exitCode": 0,
+      "reason": null
+    }
+  ],
+  "commands": [
+    {
+      "id": "build-typecheck",
+      "phase": "build",
+      "executable": "Z:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "display": "node node_modules/typescript/bin/tsc --noEmit",
+      "logFile": "logs/build-typecheck.log",
+      "stderrLogFile": "logs/build-typecheck.stderr.log",
+      "status": "passed",
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 18917
+    },
+    {
+      "id": "build-bundle",
+      "phase": "build",
+      "executable": "Z:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "node_modules/vite/bin/vite.js",
+        "build"
+      ],
+      "display": "node node_modules/vite/bin/vite.js build",
+      "logFile": "logs/build-bundle.log",
+      "stderrLogFile": "logs/build-bundle.stderr.log",
+      "status": "passed",
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 5688
+    },
+    {
+      "id": "style-check",
+      "phase": "style",
+      "executable": "Z:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "scripts/check-styles.ts"
+      ],
+      "display": "node scripts/check-styles.ts",
+      "logFile": "logs/style-check.log",
+      "stderrLogFile": "logs/style-check.stderr.log",
+      "status": "passed",
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 838
+    },
+    {
+      "id": "node-tests",
+      "phase": "node",
+      "executable": "Z:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "scripts/run-regression-tests.ts",
+        "tests/i18n.test.ts",
+        "tests/mark-contrast.test.ts",
+        "tests/plan-report.test.ts",
+        "tests/plan-state.test.ts",
+        "tests/plan-summary.test.ts",
+        "tests/plans.test.ts",
+        "tests/workspace-improvements.test.ts"
+      ],
+      "display": "node scripts/run-regression-tests.ts tests/i18n.test.ts tests/mark-contrast.test.ts tests/plan-report.test.ts tests/plan-state.test.ts tests/plan-summary.test.ts tests/plans.test.ts tests/workspace-improvements.test.ts",
+      "logFile": "logs/node-tests.log",
+      "stderrLogFile": "logs/node-tests.stderr.log",
+      "status": "passed",
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 9298
+    },
+    {
+      "id": "browser-tests",
+      "phase": "browser",
+      "executable": "Z:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "scripts/browser-tests.ts",
+        "--mode",
+        "serial",
+        "--selection-origin",
+        "affected",
+        "--file",
+        "tests/browser/language.spec.ts",
+        "--file",
+        "tests/browser/plans.spec.ts",
+        "--file",
+        "tests/browser/tasks.spec.ts",
+        "--out",
+        "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\perf\\plans-2\\browser-run"
+      ],
+      "display": "node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/language.spec.ts --file tests/browser/plans.spec.ts --file tests/browser/tasks.spec.ts --out 'Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\perf\\plans-2\\browser-run'",
+      "logFile": "logs/browser-tests.log",
+      "stderrLogFile": "logs/browser-tests.stderr.log",
+      "status": "passed",
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "durationMs": 67864
+    }
+  ],
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "skippedScope": [],
+  "incompleteChecks": [],
+  "coverageGap": {
+    "unclassifiedTests": [],
+    "deletedTests": [],
+    "warning": null
+  },
+  "identity": {
+    "initial": {
+      "inputsDigest": "fb5a9273b266f217bfaeddb9f492f1419faa7e30f828c336740c5d6fb6939fd5",
+      "sourceInputsDigest": "d7aa05f3160387e52d5c585a477b237af1d08d2f49a3b35daab6b2583426091c",
+      "dist": {
+        "exists": true,
+        "sha256": "d2bb04f670b55fecad918998cc87e47690470877be5bf293d9ca3a8f72d8b5cb",
+        "fileCount": 121,
+        "bytes": 7367192
+      }
+    },
+    "afterBuild": {
+      "inputsDigest": "fb5a9273b266f217bfaeddb9f492f1419faa7e30f828c336740c5d6fb6939fd5",
+      "sourceInputsDigest": "d7aa05f3160387e52d5c585a477b237af1d08d2f49a3b35daab6b2583426091c",
+      "dist": {
+        "exists": true,
+        "sha256": "d2bb04f670b55fecad918998cc87e47690470877be5bf293d9ca3a8f72d8b5cb",
+        "fileCount": 121,
+        "bytes": 7367192
+      }
+    },
+    "final": {
+      "inputsDigest": "fb5a9273b266f217bfaeddb9f492f1419faa7e30f828c336740c5d6fb6939fd5",
+      "sourceInputsDigest": "d7aa05f3160387e52d5c585a477b237af1d08d2f49a3b35daab6b2583426091c",
+      "dist": {
+        "exists": true,
+        "sha256": "d2bb04f670b55fecad918998cc87e47690470877be5bf293d9ca3a8f72d8b5cb",
+        "fileCount": 121,
+        "bytes": 7367192
+      }
+    },
+    "staleDetails": []
+  },
+  "cleanup": {
+    "tempDir": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-verify-work-QjxeMf",
+    "removed": true,
+    "error": null
+  },
+  "reportDir": "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\perf\\plans-2",
+  "browserRunDir": "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\perf\\plans-2\\browser-run",
+  "reportFiles": {
+    "plan": "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\perf\\plans-2\\plan.txt",
+    "json": "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\perf\\plans-2\\report.json",
+    "text": "Z:\\Workspace\\git@hub\\front-day\\verification\\v04\\raw\\perf\\plans-2\\report.txt"
+  },
+  "timings": {
+    "startedAt": "2027-01-01T10:56:45.590Z",
+    "finishedAt": "2027-01-01T10:58:29.234Z",
+    "durationMs": 103644
+  }
+}

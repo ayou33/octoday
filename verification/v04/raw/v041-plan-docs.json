@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "mode": "explicit",
+  "base": null,
+  "mergeBase": null,
+  "commit": null,
+  "commitSha": null,
+  "range": null,
+  "explicitFiles": [
+    "docs/FEATURES.md"
+  ],
+  "noBrowser": false,
+  "note": "Explicit path selection only; does not include other local changes.",
+  "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+  "clean": false,
+  "files": [
+    {
+      "path": "docs/FEATURES.md",
+      "status": "explicit"
+    }
+  ],
+  "modules": [],
+  "moduleReasons": [],
+  "reasons": [
+    "documentation-only change selects documentation checks only",
+    "tooling path docs/FEATURES.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)"
+  ],
+  "checks": [
+    "docs"
+  ],
+  "nodeTests": [
+    "tests/docs-language.test.ts",
+    "tests/feature-docs.test.ts"
+  ],
+  "browserTests": [],
+  "fullFallback": false,
+  "fullFallbackReasons": [],
+  "unclassifiedTests": [],
+  "skippedScope": [],
+  "deletedTests": [],
+  "warnings": [],
+  "estimates": {
+    "status": "partial",
+    "nodeMs": 1028.74,
+    "browserMs": 0,
+    "checksMs": null,
+    "totalMs": null,
+    "sources": [
+      "verification/**/*.durations.jsonl",
+      "verification/v01/raw/run-default.events.jsonl"
+    ],
+    "reason": "missing check durations for docs"
+  },
+  "docsOnly": true,
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "commands": [
+    "node --test tests/docs-language.test.ts tests/feature-docs.test.ts"
+  ]
+}

@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "mode": "commit",
+  "base": null,
+  "mergeBase": null,
+  "commit": "e3458fa3cf56c7b7bdb5ba72ec9f8909d182c55b",
+  "commitSha": "e3458fa3cf56c7b7bdb5ba72ec9f8909d182c55b",
+  "range": null,
+  "explicitFiles": [],
+  "noBrowser": false,
+  "note": null,
+  "repoRoot": "Z:\\Workspace\\git@hub\\front-day",
+  "clean": false,
+  "files": [
+    {
+      "path": "docs/features/iteration-collaboration/README.md",
+      "status": "modified"
+    },
+    {
+      "path": "server/collaboration/listener.ts",
+      "status": "modified"
+    },
+    {
+      "path": "server/collaboration/owner.ts",
+      "status": "modified"
+    },
+    {
+      "path": "server/collaboration/progress.ts",
+      "status": "modified"
+    },
+    {
+      "path": "server/collaboration/service.ts",
+      "status": "modified"
+    },
+    {
+      "path": "tests/collaboration-list.test.ts",
+      "status": "added"
+    },
+    {
+      "path": "verification/collaboration/capacity-recovery.test.ts",
+      "status": "added"
+    },
+    {
+      "path": "verification/collaboration/progress.test.ts",
+      "status": "modified"
+    }
+  ],
+  "modules": [
+    "execution-results",
+    "iteration-collaboration",
+    "knowledge-reuse",
+    "project-history",
+    "web-login"
+  ],
+  "moduleReasons": [
+    {
+      "module": "execution-results",
+      "reasons": [
+        "one-hop related module execution-results of iteration-collaboration"
+      ]
+    },
+    {
+      "module": "iteration-collaboration",
+      "reasons": [
+        "path server/collaboration/listener.ts matches module iteration-collaboration source server/collaboration/**",
+        "path server/collaboration/owner.ts matches module iteration-collaboration source server/collaboration/**",
+        "path server/collaboration/progress.ts matches module iteration-collaboration source server/collaboration/**",
+        "path server/collaboration/service.ts matches module iteration-collaboration source server/collaboration/**",
+        "path verification/collaboration/capacity-recovery.test.ts matches module iteration-collaboration source verification/collaboration/*.ts",
+        "path verification/collaboration/progress.test.ts matches module iteration-collaboration source verification/collaboration/*.ts"
+      ]
+    },
+    {
+      "module": "knowledge-reuse",
+      "reasons": [
+        "one-hop related module knowledge-reuse of iteration-collaboration"
+      ]
+    },
+    {
+      "module": "project-history",
+      "reasons": [
+        "one-hop related module project-history of iteration-collaboration"
+      ]
+    },
+    {
+      "module": "web-login",
+      "reasons": [
+        "one-hop related module web-login of iteration-collaboration"
+      ]
+    }
+  ],
+  "reasons": [
+    "changed test selected directly: tests/collaboration-list.test.ts",
+    "changed test selected directly: verification/collaboration/capacity-recovery.test.ts",
+    "changed test selected directly: verification/collaboration/progress.test.ts",
+    "one-hop related module execution-results of iteration-collaboration",
+    "one-hop related module knowledge-reuse of iteration-collaboration",
+    "one-hop related module project-history of iteration-collaboration",
+    "one-hop related module web-login of iteration-collaboration",
+    "path server/collaboration/listener.ts matches module iteration-collaboration source server/collaboration/**",
+    "path server/collaboration/owner.ts matches module iteration-collaboration source server/collaboration/**",
+    "path server/collaboration/progress.ts matches module iteration-collaboration source server/collaboration/**",
+    "path server/collaboration/service.ts matches module iteration-collaboration source server/collaboration/**",
+    "path verification/collaboration/capacity-recovery.test.ts matches module iteration-collaboration source verification/collaboration/*.ts",
+    "path verification/collaboration/progress.test.ts matches module iteration-collaboration source verification/collaboration/*.ts",
+    "tooling path docs/features/iteration-collaboration/README.md matches docs/** (Developer documentation prose language, README-linked translations, module index and link/anchor validation.)"
+  ],
+  "checks": [
+    "build",
+    "i18n",
+    "style"
+  ],
+  "nodeTests": [
+    "tests/access-boundary.test.ts",
+    "tests/authenticated-resource.test.ts",
+    "tests/collaboration-http.test.ts",
+    "tests/collaboration-lifecycle.test.ts",
+    "tests/collaboration-list.test.ts",
+    "tests/collaboration-notices.test.ts",
+    "tests/context-history.test.ts",
+    "tests/continuation-outputs.test.ts",
+    "tests/continuation-retry.test.ts",
+    "tests/continuations.test.ts",
+    "tests/cursor-execution.test.ts",
+    "tests/docs-language.test.ts",
+    "tests/feature-docs.test.ts",
+    "tests/guest-fonts.test.ts",
+    "tests/improvements.test.ts",
+    "tests/k12-integration.test.ts",
+    "tests/knowledge-maintenance.test.ts",
+    "tests/knowledge-reuse-capacity.test.ts",
+    "tests/knowledge-reuse-correctness.test.ts",
+    "tests/knowledge-reuse-impact.test.ts",
+    "tests/knowledge-reuse-metrics.test.ts",
+    "tests/knowledge-reuse.test.ts",
+    "tests/knowledge-suggestions.test.ts",
+    "tests/login-address.test.ts",
+    "tests/markdown-code.test.ts",
+    "tests/policy-block.test.ts",
+    "tests/project-history-api.test.ts",
+    "tests/project-history-projections.test.ts",
+    "tests/project-history-service.test.ts",
+    "tests/project-history-storage.test.ts",
+    "tests/proposal-flow.test.ts",
+    "tests/proposal.test.ts",
+    "tests/raw-events.test.ts",
+    "tests/run-alert.test.ts",
+    "tests/run-event-stream.test.ts",
+    "tests/run-summary.test.ts",
+    "tests/run-text.test.ts",
+    "tests/runs.test.ts",
+    "tests/task-focus.test.ts",
+    "tests/task-knowledge.test.ts",
+    "tests/task-preparation.test.ts",
+    "tests/task-quality.test.ts",
+    "tests/task-review.test.ts",
+    "tests/task-sources.test.ts",
+    "tests/three-body-orbit.test.ts",
+    "tests/turn-title.test.ts",
+    "tests/url-document.test.ts",
+    "tests/web-login-browser.test.ts",
+    "tests/web-login-rules.test.ts",
+    "tests/web-login.test.ts",
+    "verification/collaboration/auto-start.test.ts",
+    "verification/collaboration/capacity-recovery.test.ts",
+    "verification/collaboration/https-identity.test.ts",
+    "verification/collaboration/lifecycle-consistency.test.ts",
+    "verification/collaboration/lifecycle.test.ts",
+    "verification/collaboration/migration-backup.test.ts",
+    "verification/collaboration/production.test.ts",
+    "verification/collaboration/progress.test.ts",
+    "verification/collaboration/provenance-images.test.ts",
+    "verification/collaboration/provenance-policy.test.ts",
+    "verification/collaboration/review-consistency.test.ts"
+  ],
+  "browserTests": [
+    "tests/browser/accounts-view.spec.ts",
+    "tests/browser/approval-position.spec.ts",
+    "tests/browser/attention-preparation.spec.ts",
+    "tests/browser/branch-composer.spec.ts",
+    "tests/browser/collaboration-knowledge.spec.ts",
+    "tests/browser/collaboration.spec.ts",
+    "tests/browser/continuation-handoff.spec.ts",
+    "tests/browser/experiences-view.spec.ts",
+    "tests/browser/history-reference.spec.ts",
+    "tests/browser/knowledge-maintenance-fifth.spec.ts",
+    "tests/browser/knowledge-reuse-flow.spec.ts",
+    "tests/browser/knowledge-reuse-wrapup.spec.ts",
+    "tests/browser/knowledge-reuse.spec.ts",
+    "tests/browser/pipeline.spec.ts",
+    "tests/browser/progress.spec.ts",
+    "tests/browser/project-history-settings.spec.ts",
+    "tests/browser/proposal.spec.ts",
+    "tests/browser/retry-continue.spec.ts",
+    "tests/browser/run-delivery.spec.ts",
+    "tests/browser/run-exec-meta.spec.ts",
+    "tests/browser/storage-view.spec.ts",
+    "tests/browser/task-context.spec.ts",
+    "tests/browser/task-creation-ux.spec.ts",
+    "tests/browser/task-dialog.spec.ts",
+    "tests/browser/task-history.spec.ts",
+    "tests/browser/tasks.spec.ts",
+    "tests/browser/web-login-browser.spec.ts"
+  ],
+  "fullFallback": false,
+  "fullFallbackReasons": [],
+  "unclassifiedTests": [
+    "tests/verify-execution.test.ts",
+    "tests/verify-plan.test.ts"
+  ],
+  "skippedScope": [],
+  "deletedTests": [],
+  "warnings": [],
+  "estimates": {
+    "status": "partial",
+    "nodeMs": 755716.56,
+    "browserMs": 884982.57,
+    "checksMs": null,
+    "totalMs": 1640699.13,
+    "sources": [
+      "verification/**/*.durations.jsonl",
+      "verification/v01/raw/run-default.events.jsonl"
+    ],
+    "reason": null
+  },
+  "docsOnly": false,
+  "remainingFormal": [
+    "full browser acceptance (pnpm test:browser:serial)",
+    "full node regression (pnpm test)"
+  ],
+  "commands": [
+    "pnpm build",
+    "node --test tests/i18n.test.ts tests/browser/language.spec.ts",
+    "pnpm style:check",
+    "node --test tests/access-boundary.test.ts tests/authenticated-resource.test.ts tests/collaboration-http.test.ts tests/collaboration-lifecycle.test.ts tests/collaboration-list.test.ts tests/collaboration-notices.test.ts tests/context-history.test.ts tests/continuation-outputs.test.ts tests/continuation-retry.test.ts tests/continuations.test.ts tests/cursor-execution.test.ts tests/docs-language.test.ts tests/feature-docs.test.ts tests/guest-fonts.test.ts tests/improvements.test.ts tests/k12-integration.test.ts tests/knowledge-maintenance.test.ts tests/knowledge-reuse-capacity.test.ts tests/knowledge-reuse-correctness.test.ts tests/knowledge-reuse-impact.test.ts tests/knowledge-reuse-metrics.test.ts tests/knowledge-reuse.test.ts tests/knowledge-suggestions.test.ts tests/login-address.test.ts tests/markdown-code.test.ts tests/policy-block.test.ts tests/project-history-api.test.ts tests/project-history-projections.test.ts tests/project-history-service.test.ts tests/project-history-storage.test.ts tests/proposal-flow.test.ts tests/proposal.test.ts tests/raw-events.test.ts tests/run-alert.test.ts tests/run-event-stream.test.ts tests/run-summary.test.ts tests/run-text.test.ts tests/runs.test.ts tests/task-focus.test.ts tests/task-knowledge.test.ts tests/task-preparation.test.ts tests/task-quality.test.ts tests/task-review.test.ts tests/task-sources.test.ts tests/three-body-orbit.test.ts tests/turn-title.test.ts tests/url-document.test.ts tests/web-login-browser.test.ts tests/web-login-rules.test.ts tests/web-login.test.ts verification/collaboration/auto-start.test.ts verification/collaboration/capacity-recovery.test.ts verification/collaboration/https-identity.test.ts verification/collaboration/lifecycle-consistency.test.ts verification/collaboration/lifecycle.test.ts verification/collaboration/migration-backup.test.ts verification/collaboration/production.test.ts verification/collaboration/progress.test.ts verification/collaboration/provenance-images.test.ts verification/collaboration/provenance-policy.test.ts verification/collaboration/review-consistency.test.ts",
+    "node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/accounts-view.spec.ts --file tests/browser/approval-position.spec.ts --file tests/browser/attention-preparation.spec.ts --file tests/browser/branch-composer.spec.ts --file tests/browser/collaboration-knowledge.spec.ts --file tests/browser/collaboration.spec.ts --file tests/browser/continuation-handoff.spec.ts --file tests/browser/experiences-view.spec.ts --file tests/browser/history-reference.spec.ts --file tests/browser/knowledge-maintenance-fifth.spec.ts --file tests/browser/knowledge-reuse-flow.spec.ts --file tests/browser/knowledge-reuse-wrapup.spec.ts --file tests/browser/knowledge-reuse.spec.ts --file tests/browser/pipeline.spec.ts --file tests/browser/progress.spec.ts --file tests/browser/project-history-settings.spec.ts --file tests/browser/proposal.spec.ts --file tests/browser/retry-continue.spec.ts --file tests/browser/run-delivery.spec.ts --file tests/browser/run-exec-meta.spec.ts --file tests/browser/storage-view.spec.ts --file tests/browser/task-context.spec.ts --file tests/browser/task-creation-ux.spec.ts --file tests/browser/task-dialog.spec.ts --file tests/browser/task-history.spec.ts --file tests/browser/tasks.spec.ts --file tests/browser/web-login-browser.spec.ts"
+  ]
+}

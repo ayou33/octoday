@@ -1,0 +1,20 @@
+✔ language takes effect after saving, persists across reload, and follows a Chinese browser after restoring default preferences (6204.5602ms)
+✔ an English browser defaults to English, manual selection takes precedence, and restoring returns to browser preference (3744.6392ms)
+✔ calendar keeps date marks and existing plan actions while hiding the create entry (10546.5171ms)
+✔ top plan overdue count uses a prominent red (2719.6598ms)
+✔ linking an unscheduled task from the calendar keeps its completed status and syncs the task overview after reverting to not started (4919.9075ms)
+✔ Task text replies preserve drafts and support retry while guidance can be sent during execution (4965.7647ms)
+✔ Save and edit a task prompt before starting (10359.7567ms)
+✔ Stopped tasks keep Continue editing and can resume the session with new input (4547.3764ms)
+✔ Delivery shortcuts for a new project task fill start dates consistently with iteration scheduling (4249.4177ms)
+✔ Failed review corrections keep edits, show the candidate destination after saving, and changing to passed leaves the original record unchanged (5939.1796ms)
+✔ Review correction receipts survive related-query failures and querying recovers afterward (9994.8857ms)
+✔ Stale related queries do not overwrite newer local receipts, and multiple review items and task switches do not cross-contaminate (5264.1923ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 74144.6135

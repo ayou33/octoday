@@ -1,0 +1,2037 @@
+{
+  "schemaVersion": 1,
+  "title": "V04 Historical Replay",
+  "date": "2027-01-01",
+  "status": "Completed",
+  "scope": "Historical replay of affected-verification path-scope selection for the 40 most recent non-merge commits ending at 442d5d1 in Z:/Workspace/git@hub/front-day.",
+  "disclaimer": "Historical replay validates path-scope selection accuracy only. It does not execute historical tests, builds, or services, and does not establish that historical tests would pass at those commits.",
+  "inputs": {
+    "tip": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+    "requestedSamples": 40,
+    "sampledCommits": 40,
+    "availableNonMergeCommits": 329,
+    "oldestSampledCommit": "5f812f56b5c75e60b22f58af49bbea73d1cc5615",
+    "mergeCommitsInSample": 0,
+    "expectationsFile": "verification/v04/raw/replay/expectations.json",
+    "plansDirectory": "verification/v04/raw/replay/",
+    "beforeMapPlansDirectory": "verification/v04/raw/replay/plans-before-map-update/",
+    "finalMetricsFile": "verification/v04/raw/replay/final-metrics.json",
+    "analysisSummaryFile": "verification/v04/raw/replay/analysis-summary.json",
+    "verificationMapShaBefore": "1ed6a50769f983b71ba59a8b61dfb328132f8928534d8958f514f489db56b002",
+    "verificationMapShaAfter": "9a95239d35e0b6ad71f2b89db45210dde58a2d469e21c67ded05ee352017b6f4",
+    "workingTreeNote": "Working tree was dirty with concurrent V04/V02/V03 artifacts; planner was read-only. The map changed twice by other agents during replay: V04 planner tests were added to scripts/** tooling; then all module related lists were trimmed except knowledge-reuse -> experiences.",
+    "inventoryAtReplay": {
+      "nodeTests": 132,
+      "browserSpecs": 53,
+      "total": 185
+    },
+    "mapShaStart": "1ed6a50769f983b71ba59a8b61dfb328132f8928534d8958f514f489db56b002",
+    "mapShaAfterVerifyTests": "e418aaa1a8cbb8092906186c310e28ac2dd362173f51d6bfeefb9c9c991249c9",
+    "verificationMapShaFinal": "9a95239d35e0b6ad71f2b89db45210dde58a2d469e21c67ded05ee352017b6f4",
+    "beforeRelatedTrimPlansDirectory": "verification/v04/raw/replay/plans-before-related-trim/",
+    "plannerShaFinal": "f2354f84930e99bb25949ef2ea43bcdf0a7e9279a0e7fb179ecdf9fc9363fb85",
+    "beforeV041PlansDirectory": "verification/v04/raw/replay/plans-before-v041/",
+    "beforeV041MetricsFiles": [
+      "verification/v04/raw/replay/final-metrics.before-v041.json",
+      "verification/v04/raw/replay/analysis-summary.before-v041.json"
+    ],
+    "executorShaFinal": "d8d69d4dab324029cbecac2f3fb7ade6a2af5a316a984725bbda18a5e6b9f030",
+    "beforeFinalP0P1PlansDirectory": "verification/v04/raw/replay/plans-before-final-p0p1/",
+    "beforeFinalP0P1MetricsFiles": [
+      "verification/v04/raw/replay/final-metrics.before-final-p0p1.json",
+      "verification/v04/raw/replay/analysis-summary.before-final-p0p1.json"
+    ],
+    "beforeCoverageFixesPlansDirectory": "verification/v04/raw/replay/plans-before-coverage-fixes/",
+    "beforeCoverageFixesMetricsFiles": [
+      "verification/v04/raw/replay/final-metrics.before-coverage-fixes.json",
+      "verification/v04/raw/replay/analysis-summary.before-coverage-fixes.json"
+    ]
+  },
+  "summary": {
+    "totalSamples": 40,
+    "evaluated": 40,
+    "unjudged": 0,
+    "necessaryExpectations": 207,
+    "necessaryMatched": 207,
+    "missedNecessaryChecks": 0,
+    "uncertainFileChecks": 53,
+    "uncertainFileChecksMatched": 52,
+    "uncertainNotes": 11,
+    "fullFallbackCount": 22,
+    "fullFallbackRatePct": 55,
+    "fullFallbackByTrigger": {
+      "publicCore": 19,
+      "unmatchedOnly": 1,
+      "both": 2
+    },
+    "fallbackByClass": {
+      "feature-module": {
+        "total": 27,
+        "full": 16,
+        "rate": 59.3
+      },
+      "tests-tooling": {
+        "total": 7,
+        "full": 6,
+        "rate": 85.7
+      },
+      "docs-only": {
+        "total": 6,
+        "full": 0,
+        "rate": 0
+      }
+    },
+    "ordinaryModuleFallback": {
+      "definition": "feature/fix/UI/logic commits (27), excluding 6 docs-only commits and 7 tests/tooling/translation commits",
+      "fullFallback": 16,
+      "total": 27,
+      "ratePct": 59.3,
+      "exceeds30PctThreshold": true,
+      "strictPureModuleOnlyCommits": {
+        "fullFallback": 0,
+        "total": 11,
+        "ratePct": 0,
+        "note": "No commit that touches only non-publicCore module paths falls back; all feature-module fallbacks are triggered by paths classified as publicCore, tooling/fixtures/package, or unmatched verification paths."
+      },
+      "v04ListedCoreApproximation": {
+        "fullFallback": 4,
+        "total": 13,
+        "ratePct": 30.8,
+        "note": "Source-touching commits not touching the V04 plan example core-path list; fallback commits are browser harness/server owner, shared fixture, src/api+views.css, and ui.tsx+layout/views.css."
+      },
+      "drivers": "All 16 feature-module fallbacks: 15 have publicCore matches (relative-path core source, package.json/pnpm-lock, or tests/fixtures/**) and 1 (dbbd9f3) is fallback only from an unmatched verification/resource-access/real-engine-probe.ts path."
+    },
+    "overSelection": {
+      "nonDocNonFullFeatureCommits": 11,
+      "selectedTestFileOccurrences": 273,
+      "necessaryTestFileChecks": 43,
+      "extraSelectedTestFileOccurrences": 230,
+      "extraSelectedPct": 84.2,
+      "averageSelectedTestsPerCommit": 24.8,
+      "totalSelectedTestOccurrencesAllCommits": 4356,
+      "averageSelectedTestsAllCommits": 108.9,
+      "averageSelectedTestsNonFull": 15.9,
+      "causes": [
+        "module source changes still select the module entire nodeTests and browserTests lists, not only affected tests (e.g. execution-results has 20 node + 13 browser tests)",
+        "remaining knowledge-reuse -> experiences related link adds experiences tests to knowledge-reuse changes",
+        "module checks always include build/style/i18n; i18n check adds tests/i18n.test.ts and tests/browser/language.spec.ts even when no interface copy changed, and style check runs without CSS changes"
+      ],
+      "examples": [
+        {
+          "commit": "442d5d1",
+          "change": "src/styles/run.css only",
+          "necessary": 1,
+          "selectedTests": 36,
+          "checks": [
+            "build",
+            "i18n",
+            "style"
+          ]
+        },
+        {
+          "commit": "8d2b95a",
+          "change": "server/knowledge-suggestions.ts only",
+          "necessary": 1,
+          "selectedTests": 29,
+          "checks": [
+            "build",
+            "i18n",
+            "style"
+          ]
+        },
+        {
+          "commit": "405acdc",
+          "change": "access/approval UI+logic",
+          "necessary": 10,
+          "selectedTests": 56
+        },
+        {
+          "commit": "d1454ad",
+          "change": "execution inbox/delivery UI+logic",
+          "necessary": 9,
+          "selectedTests": 44
+        },
+        {
+          "commit": "e3458fa",
+          "change": "collaboration list paging",
+          "necessary": 6,
+          "selectedTests": 24
+        },
+        {
+          "commit": "1c6ab14",
+          "change": "collaboration source boundary UI",
+          "necessary": 4,
+          "selectedTests": 25
+        }
+      ]
+    },
+    "uncertainFileMisses": [
+      {
+        "commit": "5f812f5",
+        "path": "tests/browser/engines-view.spec.ts",
+        "classification": "uncertain (not necessary); selected before related-module trim, not selected after trimming engines from engine-mcp related modules"
+      }
+    ],
+    "v041PlannerReplay": {
+      "plannerSha": "8ea7eef1656960ade46a27d8fbfe85c4fdbaa4cb6297a89877abff0651f1223d",
+      "mapSha": "9a95239d35e0b6ad71f2b89db45210dde58a2d469e21c67ded05ee352017b6f4",
+      "missedNecessaryChecks": 0,
+      "necessaryMatched": 207,
+      "necessaryExpectations": 207,
+      "uncertainFileChecksMatched": 52,
+      "uncertainFileChecks": 53,
+      "fullFallbackCount": 22,
+      "fullFallbackRatePct": 55,
+      "fullByTrigger": {
+        "publicCore": 19,
+        "unmatchedOnly": 1,
+        "both": 2
+      },
+      "changedTestOmissions": [],
+      "expectedCoverageSatisfied": true,
+      "fieldLevelPlanTestsBefore": 4334,
+      "fieldLevelPlanTestsAfter": 4356,
+      "fieldDelta": 22,
+      "addedI18nNodeTests": 5,
+      "addedI18nBrowserTests": 5,
+      "addedDocsNodeTests": 12,
+      "commandsChangedCommits": 33,
+      "checksChangedCommits": 0,
+      "notes": [
+        "V04.1 expands i18n and docs check tests directly into plan.nodeTests/browserTests and removes the separate i18n command; the union of selected runnable tests is unchanged (4356 occurrences total; 273 on the 11 non-doc non-full feature commits).",
+        "Over-selection is unchanged: 273 selected vs 43 necessary test-file expectations (230 extras, 84.2%; avg 24.8/commit).",
+        "Browser-implies-build produced no check changes in this 40-commit sample (0 commits had browser tests without build before or after).",
+        "Existing expected coverage remains satisfied: 207/207 necessary checks matched, 0 missed; uncertain file checks 52/53 (same uncertain miss tests/browser/engines-view.spec.ts for 5f812f5); all changed runnable tests selected."
+      ]
+    },
+    "finalP0P1PlannerReplay": {
+      "plannerSha": "923fc3d3ca2b0fe5084e4c1660655f7b4069e4716a143b20259f1812a9a8a7c7",
+      "executorSha": "c349e18fa8258d1a408c36217af8ed9d1de1473790aafe78432415d97eea31e0",
+      "mapSha": "9a95239d35e0b6ad71f2b89db45210dde58a2d469e21c67ded05ee352017b6f4",
+      "missedNecessaryChecks": 0,
+      "necessaryMatched": 207,
+      "necessaryExpectations": 207,
+      "uncertainFileChecksMatched": 52,
+      "uncertainFileChecks": 53,
+      "fullFallbackCount": 22,
+      "fullFallbackRatePct": 55,
+      "fullByTrigger": {
+        "publicCore": 19,
+        "unmatchedOnly": 1,
+        "both": 2
+      },
+      "selectedTestOccurrencesTotal": 4356,
+      "selectedNonDocNonFullFeatureTests": 273,
+      "extraSelectedTestFiles": 230,
+      "extraSelectedPct": 84.2,
+      "selectionChanges": 0,
+      "checkChanges": 0,
+      "commandChanges": 0,
+      "testOmissions": 0,
+      "planWarnings": 40,
+      "warningText": "All 40 plans gained one informational warning: base verification map scripts/verification-map.json is missing at the parent commit; planner uses base test inventory fallback and retains deleted test gaps. No selections changed."
+    },
+    "finalCoverageFixPlannerReplay": {
+      "plannerSha": "f2354f84930e99bb25949ef2ea43bcdf0a7e9279a0e7fb179ecdf9fc9363fb85",
+      "executorSha": "d8d69d4dab324029cbecac2f3fb7ade6a2af5a316a984725bbda18a5e6b9f030",
+      "mapSha": "9a95239d35e0b6ad71f2b89db45210dde58a2d469e21c67ded05ee352017b6f4",
+      "plansChanged": 0,
+      "planJsonIdentical": true,
+      "missedNecessaryChecks": 0,
+      "necessaryMatched": 207,
+      "necessaryExpectations": 207,
+      "uncertainFileChecksMatched": 52,
+      "uncertainFileChecks": 53,
+      "fullFallbackCount": 22,
+      "fullFallbackRatePct": 55,
+      "fullByTrigger": {
+        "publicCore": 19,
+        "unmatchedOnly": 1,
+        "both": 2
+      },
+      "selectionChanges": 0,
+      "checkChanges": 0,
+      "commandChanges": 0,
+      "testOmissions": 0,
+      "note": "All 40 plan JSON objects were byte-for-byte equivalent to the pre-coverage-fix plans; coverage audit and rename/testDispositions fixes did not alter this historical sample."
+    }
+  },
+  "categoriesCovered": {
+    "UI": [
+      "d1454ad",
+      "1e64ce8",
+      "4b5d3d5",
+      "92e3528",
+      "1c6ab14",
+      "e781e9a",
+      "c606ebc",
+      "405acdc",
+      "eb9b3eb",
+      "0a78db2",
+      "5f812f5",
+      "a764720"
+    ],
+    "pureLogic": [
+      "d1454ad",
+      "4b5d3d5",
+      "7f8b01b",
+      "8d2b95a",
+      "911097f",
+      "912316c"
+    ],
+    "style": [
+      "442d5d1",
+      "d1454ad",
+      "1e64ce8",
+      "4b5d3d5",
+      "92e3528",
+      "c606ebc",
+      "a764720",
+      "405acdc",
+      "eb9b3eb",
+      "0a78db2",
+      "5f812f5"
+    ],
+    "i18n": [
+      "90757ee",
+      "d1454ad",
+      "4b5d3d5",
+      "2c792c8",
+      "92e3528",
+      "1c6ab14",
+      "e781e9a",
+      "911097f",
+      "3ec9b74",
+      "c606ebc",
+      "b3a9333",
+      "405acdc",
+      "eb9b3eb",
+      "912316c",
+      "336b7df",
+      "458f424",
+      "0a78db2",
+      "5a6913b",
+      "95f5564",
+      "dbbd9f3"
+    ],
+    "resources": [
+      "5a6913b",
+      "95f5564",
+      "dbbd9f3",
+      "912316c",
+      "c606ebc",
+      "b3a9333",
+      "eb9b3eb",
+      "4b5d3d5",
+      "e781e9a"
+    ],
+    "taskCreation": [
+      "4b5d3d5",
+      "e781e9a",
+      "1e64ce8",
+      "1c6ab14",
+      "d1454ad"
+    ],
+    "attention": [
+      "d1454ad",
+      "1e64ce8",
+      "0a78db2"
+    ],
+    "executionDetails": [
+      "d1454ad",
+      "405acdc",
+      "7f8b01b",
+      "911097f",
+      "eb9b3eb",
+      "3ec9b74",
+      "1e64ce8"
+    ],
+    "sharedTypes": [
+      "1e64ce8",
+      "e781e9a",
+      "911097f",
+      "7f8b01b",
+      "912316c",
+      "405acdc",
+      "d1454ad",
+      "3ec9b74",
+      "5a6913b"
+    ],
+    "storage": [
+      "1e64ce8",
+      "4b5d3d5",
+      "3ec9b74",
+      "c606ebc",
+      "da81564",
+      "5a6913b"
+    ],
+    "auth": [
+      "dbbd9f3",
+      "5a6913b",
+      "912316c",
+      "95f5564",
+      "405acdc",
+      "da81564"
+    ],
+    "workflow": [
+      "7f8b01b",
+      "911097f",
+      "3ec9b74",
+      "5a6913b",
+      "e781e9a",
+      "eb9b3eb"
+    ],
+    "testsHelpers": [
+      "ac2b770",
+      "17739d4",
+      "0f2467f",
+      "ad562bb",
+      "99f14a9",
+      "0405a26",
+      "2c792c8"
+    ],
+    "buildConfig": [
+      "0f2467f",
+      "5a6913b",
+      "912316c",
+      "458f424",
+      "2c792c8"
+    ],
+    "docs": [
+      "90757ee",
+      "2c792c8",
+      "74c96c8",
+      "1eb1d28",
+      "85086b7",
+      "39461ff",
+      "96b3f99",
+      "b22d243"
+    ],
+    "deleteRename": [
+      "2c792c8"
+    ]
+  },
+  "findings": {
+    "missedNecessaryChecks": [],
+    "uncertain": {
+      "fileChecksTotal": 53,
+      "fileChecksMatched": 52,
+      "fileChecksMissed": 1,
+      "missedDetail": {
+        "commit": "5f812f5",
+        "path": "tests/browser/engines-view.spec.ts",
+        "note": "uncertain, not necessary; remains unselected after related-module trim"
+      },
+      "notesTotal": 11,
+      "note": "All necessary checks matched; the only uncertain file check no longer selected is tests/browser/engines-view.spec.ts for 5f812f5, recorded as uncertain because only engine-mcp.css changed and engines-view was a possible shared CSS regression. The 11 notes are non-file uncertainties/coverage gaps."
+    },
+    "coverageGapsNotPlannerMisses": [
+      "336b7df changes the Windows WinRT/AUMID notification script with no new test asserting the new script details; existing task-notifications tests are selected.",
+      "911097f changes TaskQuality UI without a browser test change; planner full-fallback selects all browser tests but none asserts TaskQuality behavior.",
+      "2c792c8 translates log/error strings in release-baseline, release-smoke, dev, compact-storage, management-session, and build-notifier-icon scripts without dedicated tests for those strings."
+    ],
+    "overSelection": {
+      "summary": "After related-list trimming, the 11 non-doc non-full feature commits select 273 test files against 43 necessary test-file expectations: 230 extra (84.2%), average 24.8 tests per commit. This is down from 781 selected / 738 extra (94.5%) before trimming. Full-fallback commits still select all 185 runnable tests, and module checks still add build/style/i18n even when irrelevant.",
+      "styleCheckWithoutCss": [
+        "90757ee",
+        "e3458fa",
+        "8d2b95a",
+        "1c6ab14",
+        "336b7df",
+        "458f424"
+      ],
+      "i18nCheckWithoutI18n": [
+        "442d5d1",
+        "e3458fa",
+        "8d2b95a",
+        "a764720",
+        "5f812f5"
+      ],
+      "remainingExamples": [
+        "442d5d1 (execution-results only) selects 21 node + 13 browser tests plus i18n pair = 36 tests for one CSS rule",
+        "8d2b95a selects knowledge-reuse + experiences tests = 29 tests for one server file",
+        "405acdc selects 56 tests across 4 matched modules for access/approval changes"
+      ]
+    },
+    "fullFallback": {
+      "count": 22,
+      "ratePct": 55,
+      "byTrigger": {
+        "publicCore": 19,
+        "unmatchedOnly": 1,
+        "both": 2
+      },
+      "topPublicCorePaths": [
+        {
+          "path": "server/http/api.ts",
+          "commits": 7
+        },
+        {
+          "path": "server/storage/index.ts",
+          "commits": 5
+        },
+        {
+          "path": "src/styles/views.css",
+          "commits": 5
+        },
+        {
+          "path": "server/storage/migrations.ts",
+          "commits": 4
+        },
+        {
+          "path": "tests/support.ts",
+          "commits": 4
+        },
+        {
+          "path": "shared/http-errors.ts",
+          "commits": 4
+        },
+        {
+          "path": "shared/contracts.ts",
+          "commits": 3
+        },
+        {
+          "path": "src/styles/layout.css",
+          "commits": 3
+        },
+        {
+          "path": "package.json",
+          "commits": 3
+        },
+        {
+          "path": "server/index.ts",
+          "commits": 3
+        },
+        {
+          "path": "server/run/workflow.ts",
+          "commits": 3
+        },
+        {
+          "path": "server/run/workflow-context.ts",
+          "commits": 3
+        }
+      ],
+      "notes": "Full fallback is conservative as designed for public core, package/build config, shared test harness/fixtures, tooling scripts, and unmatched paths. 21/22 full fallbacks include at least one publicCore trigger; 3 include unmatched verification paths (2 already full from publicCore, 1 solely unmatched)."
+    },
+    "missingHistoricalPaths": {
+      "uniqueUnmatchedPaths": [
+        "verification/collaboration/REPORT.md",
+        "verification/resource-access/real-engine-probe.ts",
+        "verification/t01/batch5-analysis.md",
+        "verification/t01/formal-acceptance.md",
+        "verification/t01/independent-final-review.md",
+        "verification/t01/inventory.json",
+        "verification/t01/inventory.md",
+        "verification/t01/results.md",
+        "verification/t01/review-batch4-followup.md",
+        "verification/t01/review.md"
+      ],
+      "affectedCommits": [
+        {
+          "commit": "2c792c8",
+          "unmatchedCount": 9,
+          "alreadyFullFromPublicCore": true
+        },
+        {
+          "commit": "0f2467f",
+          "unmatchedCount": 8,
+          "alreadyFullFromPublicCore": true
+        },
+        {
+          "commit": "dbbd9f3",
+          "unmatchedCount": 1,
+          "alreadyFullFromPublicCore": false,
+          "note": "Full fallback caused solely by verification/resource-access/real-engine-probe.ts"
+        }
+      ],
+      "matchedVerificationPatternsNote": "verification/collaboration/*.ts (module source), verification/engine-mcp/**, verification/web-login/**, and verification/t01/independent-final-review.ts (publicCore) are matched; other verification reports/probes are not.",
+      "unclassifiedTestsBeforeMapUpdate": [
+        "tests/verify-execution.test.ts",
+        "tests/verify-plan.test.ts"
+      ],
+      "unclassifiedTestsAfterMapUpdate": []
+    },
+    "renamedDeletedDisposition": {
+      "renames": [],
+      "renamedCount": 0,
+      "deletedFiles": [
+        {
+          "commit": "2c792c8",
+          "path": "docs/configuration.en.md",
+          "status": "deleted",
+          "classification": "docs/** tooling; docs tests selected"
+        },
+        {
+          "commit": "2c792c8",
+          "path": "docs/development.en.md",
+          "status": "deleted",
+          "classification": "docs/** tooling; docs tests selected"
+        },
+        {
+          "commit": "2c792c8",
+          "path": "docs/task-workflows.en.md",
+          "status": "deleted",
+          "classification": "docs/** tooling; docs tests selected"
+        }
+      ],
+      "deletedTests": [],
+      "deletedTestDispositionMechanismExercised": false,
+      "warnings": [],
+      "note": "Only documentation deletions occur in the sample; they are preserved as deleted entries and match docs/** tooling. No runnable test was deleted or renamed, so deleted/renamed test disposition was not exercised."
+    },
+    "beforeAfterMapUpdate": {
+      "updates": [
+        {
+          "timestamp": "2027-01-01T18:32+08:00",
+          "mapShaBefore": "1ed6a50769f983b71ba59a8b61dfb328132f8928534d8958f514f489db56b002",
+          "mapShaAfter": "e418aaa1a8cbb8092906186c310e28ac2dd362173f51d6bfeefb9c9c991249c9",
+          "change": "Added tests/verify-plan.test.ts and tests/verify-execution.test.ts to scripts/** tooling tests.",
+          "effect": "Unclassified tests 2 -> 0 for all plans; 458f424 node tests 50 -> 52; all other selections, full fallback 22/40, and missed necessary 0 unchanged."
+        },
+        {
+          "timestamp": "2027-01-01T18:38+08:00",
+          "mapShaBefore": "e418aaa1a8cbb8092906186c310e28ac2dd362173f51d6bfeefb9c9c991249c9",
+          "mapShaAfter": "9a95239d35e0b6ad71f2b89db45210dde58a2d469e21c67ded05ee352017b6f4",
+          "change": "Trimmed all module related lists except knowledge-reuse -> experiences.",
+          "effect": "Module counts reduced in 29/40 commits; total selected test occurrences 4864 -> 4356 (-508), non-full average 44.1 -> 15.9, non-doc non-full selected tests 781 -> 273, extra 738 -> 230 (94.5% -> 84.2%); necessary matches 207/207 and missed 0 unchanged; full fallback 22/40 unchanged; uncertain file matches 53 -> 52 (tests/browser/engines-view.spec.ts for 5f812f5 no longer selected)."
+        }
+      ],
+      "editsByReplayAgent": "none (map not modified)"
+    },
+    "mapUpdatesDuringReplay": {
+      "updates": [
+        {
+          "timestamp": "2027-01-01T18:32+08:00",
+          "mapShaBefore": "1ed6a50769f983b71ba59a8b61dfb328132f8928534d8958f514f489db56b002",
+          "mapShaAfter": "e418aaa1a8cbb8092906186c310e28ac2dd362173f51d6bfeefb9c9c991249c9",
+          "change": "Added tests/verify-plan.test.ts and tests/verify-execution.test.ts to scripts/** tooling tests.",
+          "effect": "Unclassified tests 2 -> 0 for all plans; 458f424 node tests 50 -> 52; all other selections, full fallback 22/40, and missed necessary 0 unchanged."
+        },
+        {
+          "timestamp": "2027-01-01T18:38+08:00",
+          "mapShaBefore": "e418aaa1a8cbb8092906186c310e28ac2dd362173f51d6bfeefb9c9c991249c9",
+          "mapShaAfter": "9a95239d35e0b6ad71f2b89db45210dde58a2d469e21c67ded05ee352017b6f4",
+          "change": "Trimmed all module related lists except knowledge-reuse -> experiences.",
+          "effect": "Module counts reduced in 29/40 commits; total selected test occurrences 4864 -> 4356 (-508), non-full average 44.1 -> 15.9, non-doc non-full selected tests 781 -> 273, extra 738 -> 230 (94.5% -> 84.2%); necessary matches 207/207 and missed 0 unchanged; full fallback 22/40 unchanged; uncertain file matches 53 -> 52 (tests/browser/engines-view.spec.ts for 5f812f5 no longer selected)."
+        }
+      ],
+      "editsByReplayAgent": "none (map not modified)"
+    },
+    "v041PlannerFixReplay": {
+      "summary": "Re-ran the same 40 historical commits against the V04.1 planner using the unmodified saved expectations. Necessary coverage stayed 207/207 with 0 missed, full fallback stayed 22/40 (55.0%), over-selection stayed 273 selected / 230 extra (84.2%) on 11 non-doc non-full feature commits, and all changed runnable tests remained selected.",
+      "planFieldChanges": "22 plan test entries became explicit (5 x tests/i18n.test.ts, 5 x tests/browser/language.spec.ts, 12 x documentation tests across 6 docs-only commits); commands changed in 33 commits by consolidating/removing the duplicate i18n command; checks changed in 0 commits.",
+      "checksNotAffected": [
+        "browser implies build: no sample commit had browser tests without build before or after",
+        "--out protection and unborn HEAD handling are not exercised by fixed-SHA historical replays"
+      ],
+      "beforePlans": "verification/v04/raw/replay/plans-before-v041/",
+      "beforeMetrics": [
+        "verification/v04/raw/replay/final-metrics.before-v041.json",
+        "verification/v04/raw/replay/analysis-summary.before-v041.json"
+      ]
+    }
+  },
+  "recommendationsForMain": [
+    "Module test lists remain broad: narrow per-module tests or split large modules (execution-results, knowledge-reuse) so a single CSS/logic change does not run dozens of unrelated tests. The remaining knowledge-reuse -> experiences related link also adds experiences tests to knowledge-reuse changes; verify whether that link is still needed.",
+    "Make standard checks path-sensitive: style:check only when CSS/styles change, i18n checks only when src/i18n or help copy changes; 6 non-full commits received style without CSS and 5 received i18n without i18n files.",
+    "Map verification report/probe artifacts (verification/t01/*.md, verification/t01/inventory.json, verification/collaboration/REPORT.md, verification/resource-access/real-engine-probe.ts) as docs/tooling or owning module artifacts so they do not trigger full fallback; or explicitly state verification artifacts are conservative fallback triggers.",
+    "Investigate broad publicCore contributors for ordinary feature updates: src/styles/views.css, src/styles/layout.css, src/components/ui.tsx, tests/fixtures/**, and package/pnpm-lock. Keep conservative fallback only where justified.",
+    "Preserve map coverage of new tests (V04 verify-plan/verify-execution are now classified); re-run historical replay after any further map/planner changes."
+  ],
+  "limitations": [
+    "No historical tests/builds/services were executed.",
+    "Current working-tree map ignoring historical test availability was used; working tree was dirty and map/planner changed concurrently during replay (map twice, planner three times: V04.1, final P0-1/P1-1, and coverage fixes).",
+    "Human expectation review is judgment-based; 207 necessary and 53 uncertain file checks plus 11 notes were recorded before planner runs.",
+    "No renamed commit or deleted runnable test exists in the sample.",
+    "One initial planner invocation used a mistyped sha and correctly failed with INVALID_REF (exit 2); corrected before evaluation."
+  ],
+  "perCommit": [
+    {
+      "index": 1,
+      "sha": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+      "subject": "fix(styles): guard run fact hover rule in hover media query",
+      "categories": [
+        "style"
+      ],
+      "necessaryChecks": 1,
+      "matchedChecks": 1,
+      "missedChecks": [],
+      "selectedTests": 36,
+      "selectedNode": 22,
+      "selectedBrowser": 14,
+      "extras": 36,
+      "extraPct": 100,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 90757eedc891432d338ee05680af5a392892964e; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 2,
+      "sha": "90757eedc891432d338ee05680af5a392892964e",
+      "subject": "docs: update feature guides and in-app help for workflow changes",
+      "categories": [
+        "docs",
+        "i18n"
+      ],
+      "necessaryChecks": 4,
+      "matchedChecks": 4,
+      "missedChecks": [],
+      "selectedTests": 5,
+      "selectedNode": 4,
+      "selectedBrowser": 1,
+      "extras": 1,
+      "extraPct": 20,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at d1454ad9c48181eaaee8f4b29fa14611e2a03b25; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 3,
+      "sha": "d1454ad9c48181eaaee8f4b29fa14611e2a03b25",
+      "subject": "feat(execution): add inbox navigation, delivery summary, and live activity",
+      "categories": [
+        "UI",
+        "pure logic",
+        "attention",
+        "execution details",
+        "shared types",
+        "i18n",
+        "style"
+      ],
+      "necessaryChecks": 9,
+      "matchedChecks": 9,
+      "missedChecks": [],
+      "selectedTests": 44,
+      "selectedNode": 27,
+      "selectedBrowser": 17,
+      "extras": 36,
+      "extraPct": 81.8,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 1e64ce8c8dab18b1327b28a19d704ae7e1b04e34; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 4,
+      "sha": "1e64ce8c8dab18b1327b28a19d704ae7e1b04e34",
+      "subject": "feat(history): add delivery filters and independent task references",
+      "categories": [
+        "UI",
+        "attention",
+        "shared types",
+        "storage",
+        "workflow",
+        "i18n",
+        "style"
+      ],
+      "necessaryChecks": 7,
+      "matchedChecks": 7,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 179,
+      "extraPct": 96.8,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 6,
+      "publicCoreTriggers": [
+        "server/http/api.ts",
+        "server/storage/index.ts",
+        "server/storage/migrations.ts",
+        "shared/contracts.ts",
+        "src/styles/layout.css"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 4b5d3d50255710c789bca73070b5f27aff7431d9; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 5,
+      "sha": "4b5d3d50255710c789bca73070b5f27aff7431d9",
+      "subject": "feat(knowledge): add task preparation, memory usage, and preview filters",
+      "categories": [
+        "UI",
+        "pure logic",
+        "resources",
+        "task creation",
+        "shared types",
+        "storage",
+        "i18n",
+        "style"
+      ],
+      "necessaryChecks": 9,
+      "matchedChecks": 9,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 177,
+      "extraPct": 95.7,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 8,
+      "publicCoreTriggers": [
+        "server/http/api.ts",
+        "server/storage/index.ts",
+        "server/storage/migrations.ts",
+        "server/storage/project-cleanup.ts",
+        "src/styles/layout.css",
+        "src/styles/views.css"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 2c792c8324d9f9c36814ec058c294d69a913d381; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 6,
+      "sha": "2c792c8324d9f9c36814ec058c294d69a913d381",
+      "subject": "docs: make developer materials English-first",
+      "categories": [
+        "docs",
+        "tests themselves/helpers",
+        "build config",
+        "delete/rename"
+      ],
+      "necessaryChecks": 7,
+      "matchedChecks": 7,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 178,
+      "extraPct": 96.2,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 22,
+      "publicCoreTriggers": [
+        "scripts/browser-test-verify.ts",
+        "scripts/browser-tests-core.ts",
+        "scripts/browser-tests.ts",
+        "tests/support.ts",
+        "verification/t01/independent-final-review.ts"
+      ],
+      "unmatchedTriggers": [
+        "verification/collaboration/REPORT.md",
+        "verification/resource-access/real-engine-probe.ts",
+        "verification/t01/batch5-analysis.md",
+        "verification/t01/formal-acceptance.md",
+        "verification/t01/independent-final-review.md",
+        "verification/t01/inventory.md",
+        "verification/t01/results.md",
+        "verification/t01/review-batch4-followup.md",
+        "verification/t01/review.md"
+      ],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at ac2b77098b3d70035ae8ab28d6e68418e054a4b5; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 7,
+      "sha": "ac2b77098b3d70035ae8ab28d6e68418e054a4b5",
+      "subject": "test: allow slower Windows CI service startup",
+      "categories": [
+        "tests themselves/helpers"
+      ],
+      "necessaryChecks": 1,
+      "matchedChecks": 1,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 185,
+      "extraPct": 100,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 1,
+      "publicCoreTriggers": [
+        "tests/support.ts"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 17739d46febfccb82ecfdd0213ffaa8993c77fa9; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 8,
+      "sha": "17739d46febfccb82ecfdd0213ffaa8993c77fa9",
+      "subject": "fix(test): stabilize browser harness and tests across POSIX platforms",
+      "categories": [
+        "tests themselves/helpers",
+        "browser harness",
+        "collaboration"
+      ],
+      "necessaryChecks": 4,
+      "matchedChecks": 4,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 181,
+      "extraPct": 97.8,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 4,
+      "publicCoreTriggers": [
+        "scripts/browser-test-report-shared.ts",
+        "scripts/browser-test-verify.ts"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 74c96c836a489b5c899a6c0c930bbfb46df63d18; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 9,
+      "sha": "74c96c836a489b5c899a6c0c930bbfb46df63d18",
+      "subject": "docs: close the TODO optimization batches and retain follow-up conditions",
+      "categories": [
+        "docs"
+      ],
+      "necessaryChecks": 2,
+      "matchedChecks": 2,
+      "missedChecks": [],
+      "selectedTests": 2,
+      "selectedNode": 2,
+      "selectedBrowser": 0,
+      "extras": 0,
+      "extraPct": 0,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "docs"
+      ],
+      "docsOnly": true,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 0f2467fb54e72c9da17ca707a45a43f378eea89d; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 10,
+      "sha": "0f2467fb54e72c9da17ca707a45a43f378eea89d",
+      "subject": "test(browser): qualify serial baselines and verify sharded results without promoting diagnostics",
+      "categories": [
+        "tests themselves/helpers",
+        "build config",
+        "browser harness",
+        "docs"
+      ],
+      "necessaryChecks": 8,
+      "matchedChecks": 8,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 177,
+      "extraPct": 95.7,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 23,
+      "publicCoreTriggers": [
+        "package.json",
+        "scripts/browser-test-report-shared.ts",
+        "scripts/browser-test-reporter.ts",
+        "scripts/browser-test-verify.ts",
+        "scripts/browser-tests-core.ts",
+        "scripts/browser-tests-durations.ts",
+        "scripts/browser-tests.ts",
+        "verification/t01/independent-final-review.ts"
+      ],
+      "unmatchedTriggers": [
+        "verification/t01/batch5-analysis.md",
+        "verification/t01/formal-acceptance.md",
+        "verification/t01/independent-final-review.md",
+        "verification/t01/inventory.json",
+        "verification/t01/inventory.md",
+        "verification/t01/results.md",
+        "verification/t01/review-batch4-followup.md",
+        "verification/t01/review.md"
+      ],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at e3458fa3cf56c7b7bdb5ba72ec9f8909d182c55b; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 11,
+      "sha": "e3458fa3cf56c7b7bdb5ba72ec9f8909d182c55b",
+      "subject": "perf(collaboration): batch scoped list queries and verify paging and capacity recovery",
+      "categories": [
+        "collaboration",
+        "workflow",
+        "storage",
+        "docs"
+      ],
+      "necessaryChecks": 6,
+      "matchedChecks": 6,
+      "missedChecks": [],
+      "selectedTests": 24,
+      "selectedNode": 20,
+      "selectedBrowser": 4,
+      "extras": 18,
+      "extraPct": 75,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at ad562bba19e814ab8d07baa2e62d97c1b3ada2c4; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 12,
+      "sha": "ad562bba19e814ab8d07baa2e62d97c1b3ada2c4",
+      "subject": "test(notifications): default isolated services to silent and verify desktop delivery boundaries",
+      "categories": [
+        "tests themselves/helpers",
+        "notifications",
+        "docs"
+      ],
+      "necessaryChecks": 5,
+      "matchedChecks": 5,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 181,
+      "extraPct": 97.8,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 2,
+      "publicCoreTriggers": [
+        "tests/fixtures/desktop-notification-probe.ts",
+        "tests/support.ts"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at da81564d127c35bef94590d47ffa7361547f4b4c; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 13,
+      "sha": "da81564d127c35bef94590d47ffa7361547f4b4c",
+      "subject": "feat(collaboration): isolate store lifecycles, HTTP handlers and post-commit notifications",
+      "categories": [
+        "collaboration",
+        "storage",
+        "notifications",
+        "auth"
+      ],
+      "necessaryChecks": 7,
+      "matchedChecks": 7,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 178,
+      "extraPct": 96.2,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 2,
+      "publicCoreTriggers": [
+        "server/index.ts",
+        "server/storage/index.ts"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 7f8b01b4d1d068b5c601be43d6e09ff21e3590b6; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 14,
+      "sha": "7f8b01b4d1d068b5c601be43d6e09ff21e3590b6",
+      "subject": "refactor(run): preserve external task provenance through an injected source policy",
+      "categories": [
+        "workflow",
+        "shared types",
+        "collaboration",
+        "pure logic"
+      ],
+      "necessaryChecks": 3,
+      "matchedChecks": 3,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 182,
+      "extraPct": 98.4,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 1,
+      "publicCoreTriggers": [
+        "server/run/workflow.ts"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 5a6913bbcd7660f76bd551670cefb88d871aa0a9; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 15,
+      "sha": "5a6913bbcd7660f76bd551670cefb88d871aa0a9",
+      "subject": "feat(resources): add isolated browser login for synthetic verification only",
+      "categories": [
+        "resources",
+        "auth",
+        "UI",
+        "i18n",
+        "style",
+        "docs",
+        "build config"
+      ],
+      "necessaryChecks": 9,
+      "matchedChecks": 9,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 178,
+      "extraPct": 96.2,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 11,
+      "publicCoreTriggers": [
+        "package.json",
+        "pnpm-lock.yaml",
+        "server/http/api.ts",
+        "server/index.ts",
+        "server/run/workflow-context.ts",
+        "server/storage/index.ts",
+        "shared/http-errors.ts",
+        "shared/schemas.ts",
+        "src/styles/views.css",
+        "tests/fixtures/web-login-browser.ts"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 95f55640a655904ed7857ba4907a41d36bd375b3; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 16,
+      "sha": "95f55640a655904ed7857ba4907a41d36bd375b3",
+      "subject": "fix(mcp): bind directory trust to inspected scopes and handle empty engine results",
+      "categories": [
+        "resources",
+        "engines/MCP",
+        "auth",
+        "UI",
+        "i18n",
+        "docs"
+      ],
+      "necessaryChecks": 10,
+      "matchedChecks": 10,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 175,
+      "extraPct": 94.6,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 1,
+      "publicCoreTriggers": [
+        "tests/fixtures/agent.ts"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at dbbd9f3e47f8646714a7c407f712e80b03e60a27; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 17,
+      "sha": "dbbd9f3e47f8646714a7c407f712e80b03e60a27",
+      "subject": "fix(access): tighten credential target detection and verify executor boundaries",
+      "categories": [
+        "auth",
+        "shared types",
+        "i18n",
+        "docs"
+      ],
+      "necessaryChecks": 6,
+      "matchedChecks": 6,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 179,
+      "extraPct": 96.8,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 1,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [
+        "verification/resource-access/real-engine-probe.ts"
+      ],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 1eb1d2818f5f22c9b38fe2202c8adae07fd69555; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 18,
+      "sha": "1eb1d2818f5f22c9b38fe2202c8adae07fd69555",
+      "subject": "docs(readme): drop standalone todos page from Chinese features",
+      "categories": [
+        "docs"
+      ],
+      "necessaryChecks": 2,
+      "matchedChecks": 2,
+      "missedChecks": [],
+      "selectedTests": 2,
+      "selectedNode": 2,
+      "selectedBrowser": 0,
+      "extras": 0,
+      "extraPct": 0,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "docs"
+      ],
+      "docsOnly": true,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 8d2b95aa3c5efc9512f51e8e965e132dc5b48b86; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 19,
+      "sha": "8d2b95aa3c5efc9512f51e8e965e132dc5b48b86",
+      "subject": "fix(knowledge): make suggestion triggers locale-independent",
+      "categories": [
+        "pure logic",
+        "knowledge"
+      ],
+      "necessaryChecks": 1,
+      "matchedChecks": 1,
+      "missedChecks": [],
+      "selectedTests": 29,
+      "selectedNode": 14,
+      "selectedBrowser": 15,
+      "extras": 28,
+      "extraPct": 96.6,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 85086b733e2569932cac616da7cceaca45939a64; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 20,
+      "sha": "85086b733e2569932cac616da7cceaca45939a6",
+      "subject": "docs: add batch dispatch plan and task ids for module handoffs",
+      "categories": [
+        "docs"
+      ],
+      "necessaryChecks": 2,
+      "matchedChecks": 2,
+      "missedChecks": [],
+      "selectedTests": 2,
+      "selectedNode": 2,
+      "selectedBrowser": 0,
+      "extras": 0,
+      "extraPct": 0,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "docs"
+      ],
+      "docsOnly": true,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 39461ffb8c10929282ceb58de13d13ddabee6cdd; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 21,
+      "sha": "39461ffb8c10929282ceb58de13d13ddabee6cdd",
+      "subject": "docs(readme): drop standalone todos page from features",
+      "categories": [
+        "docs"
+      ],
+      "necessaryChecks": 2,
+      "matchedChecks": 2,
+      "missedChecks": [],
+      "selectedTests": 2,
+      "selectedNode": 2,
+      "selectedBrowser": 0,
+      "extras": 0,
+      "extraPct": 0,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "docs"
+      ],
+      "docsOnly": true,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 96b3f99e6a4c4cb1f08fab7278ff54c084f6b4a5; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 22,
+      "sha": "96b3f99e6a4c4cb1f08fab7278ff54c084f6b4a5",
+      "subject": "docs(knowledge): close the reuse initiative and retain non-blocking gaps",
+      "categories": [
+        "docs"
+      ],
+      "necessaryChecks": 2,
+      "matchedChecks": 2,
+      "missedChecks": [],
+      "selectedTests": 2,
+      "selectedNode": 2,
+      "selectedBrowser": 0,
+      "extras": 0,
+      "extraPct": 0,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "docs"
+      ],
+      "docsOnly": true,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 99f14a97ae3498068795755dd7250f3249b68f61; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 23,
+      "sha": "99f14a97ae3498068795755dd7250f3249b68f61",
+      "subject": "test(knowledge): cover independent task reuse, on-demand reads, recovery and capacity",
+      "categories": [
+        "tests themselves/helpers",
+        "knowledge",
+        "resources"
+      ],
+      "necessaryChecks": 5,
+      "matchedChecks": 5,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 180,
+      "extraPct": 97.3,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 1,
+      "publicCoreTriggers": [
+        "tests/support.ts"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 92e352894e4daa14f092b7a54a391ab3b8984791; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 24,
+      "sha": "92e352894e4daa14f092b7a54a391ab3b8984791",
+      "subject": "feat(experiences): connect memory receipts, scoped suggestions and review evidence",
+      "categories": [
+        "UI",
+        "knowledge",
+        "task creation",
+        "execution details",
+        "i18n",
+        "style"
+      ],
+      "necessaryChecks": 9,
+      "matchedChecks": 9,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 177,
+      "extraPct": 95.7,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 4,
+      "publicCoreTriggers": [
+        "src/api.ts",
+        "src/styles/views.css"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 1c6ab1475f5a075b09dc9d4bb5bc7cc05dfe7c6d; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 25,
+      "sha": "1c6ab1475f5a075b09dc9d4bb5bc7cc05dfe7c6d",
+      "subject": "feat(collaboration): retain source boundaries and resolve duplicates before task creation",
+      "categories": [
+        "UI",
+        "collaboration",
+        "i18n",
+        "docs"
+      ],
+      "necessaryChecks": 4,
+      "matchedChecks": 4,
+      "missedChecks": [],
+      "selectedTests": 25,
+      "selectedNode": 21,
+      "selectedBrowser": 4,
+      "extras": 21,
+      "extraPct": 84,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at e781e9a455aa9d6f0e6d1ed0cd8f31304c377847; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 26,
+      "sha": "e781e9a455aa9d6f0e6d1ed0cd8f31304c377847",
+      "subject": "feat(tasks): preview inherited context, edit sources and refresh saved task differences",
+      "categories": [
+        "UI",
+        "task creation",
+        "shared types",
+        "resources",
+        "workflow",
+        "i18n",
+        "style"
+      ],
+      "necessaryChecks": 4,
+      "matchedChecks": 4,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 182,
+      "extraPct": 98.4,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 4,
+      "publicCoreTriggers": [
+        "server/run/workflow-plan.ts",
+        "shared/contracts.ts",
+        "src/styles/views.css"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 911097fca2ed57251a859c2264e9c762e46fb56c; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 27,
+      "sha": "911097fca2ed57251a859c2264e9c762e46fb56c",
+      "subject": "feat(quality): measure reuse at first execution and trace selection and delivery evidence",
+      "categories": [
+        "shared types",
+        "workflow",
+        "pure logic",
+        "UI",
+        "i18n"
+      ],
+      "necessaryChecks": 4,
+      "matchedChecks": 4,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 181,
+      "extraPct": 97.8,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 1,
+      "publicCoreTriggers": [
+        "server/run/workflow-context.ts"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 3ec9b745072f94f7c5119e803c8fd77f458fcf21; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 28,
+      "sha": "3ec9b745072f94f7c5119e803c8fd77f458fcf21",
+      "subject": "feat(knowledge): guard scoped updates and preserve revisions, sources and review corrections",
+      "categories": [
+        "shared types",
+        "storage",
+        "workflow",
+        "knowledge",
+        "i18n"
+      ],
+      "necessaryChecks": 5,
+      "matchedChecks": 5,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 180,
+      "extraPct": 97.3,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 5,
+      "publicCoreTriggers": [
+        "server/http/api.ts",
+        "server/run/workflow.ts",
+        "server/storage/index.ts",
+        "server/storage/migrations.ts",
+        "shared/http-errors.ts"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at c606ebc381a63ae8f7405d68e76c4abcf5a23cfa; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 29,
+      "sha": "c606ebc381a63ae8f7405d68e76c4abcf5a23cfa",
+      "subject": "feat(workspace): add scoped MCP diagnostics, call history and usage controls",
+      "categories": [
+        "resources",
+        "UI",
+        "storage",
+        "i18n",
+        "style",
+        "docs"
+      ],
+      "necessaryChecks": 7,
+      "matchedChecks": 7,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 179,
+      "extraPct": 96.8,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 4,
+      "publicCoreTriggers": [
+        "server/http/api.ts",
+        "server/index.ts",
+        "server/storage/migrations.ts",
+        "shared/http-errors.ts"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at a764720cebeb7363a5edd686d77b684d8d1d5068; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 30,
+      "sha": "a764720cebeb7363a5edd686d77b684d8d1d5068",
+      "subject": "fix(todos): keep primary add button text visible on hover",
+      "categories": [
+        "style",
+        "UI"
+      ],
+      "necessaryChecks": 2,
+      "matchedChecks": 2,
+      "missedChecks": [],
+      "selectedTests": 6,
+      "selectedNode": 4,
+      "selectedBrowser": 2,
+      "extras": 5,
+      "extraPct": 83.3,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at b22d243e7a858e14eb5c00dd90acf51ae4f82809; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 31,
+      "sha": "b22d243e7a858e14eb5c00dd90acf51ae4f82809",
+      "subject": "docs: add knowledge reuse and task experience plan",
+      "categories": [
+        "docs"
+      ],
+      "necessaryChecks": 2,
+      "matchedChecks": 2,
+      "missedChecks": [],
+      "selectedTests": 2,
+      "selectedNode": 2,
+      "selectedBrowser": 0,
+      "extras": 0,
+      "extraPct": 0,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "docs"
+      ],
+      "docsOnly": true,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at b3a9333d7be8e2bf5a08e5c9c703e4a2becff0cb; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 32,
+      "sha": "b3a9333d7be8e2bf5a08e5c9c703e4a2becff0cb",
+      "subject": "feat(workspace): install user-level MCP and hooks",
+      "categories": [
+        "resources",
+        "UI",
+        "shared types",
+        "i18n",
+        "docs"
+      ],
+      "necessaryChecks": 7,
+      "matchedChecks": 7,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 178,
+      "extraPct": 96.2,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 1,
+      "publicCoreTriggers": [
+        "server/http/api.ts"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 405acdcaf6663e4a12ae4c71087eda64a6fce723; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 33,
+      "sha": "405acdcaf6663e4a12ae4c71087eda64a6fce723",
+      "subject": "feat(access): expand sensitive access records and refine approval cards",
+      "categories": [
+        "auth",
+        "shared types",
+        "UI",
+        "execution details",
+        "i18n",
+        "style",
+        "docs"
+      ],
+      "necessaryChecks": 10,
+      "matchedChecks": 10,
+      "missedChecks": [],
+      "selectedTests": 56,
+      "selectedNode": 36,
+      "selectedBrowser": 20,
+      "extras": 47,
+      "extraPct": 83.9,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at eb9b3eb31a7fbe70cdab3be986613dd3c3246f60; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 34,
+      "sha": "eb9b3eb31a7fbe70cdab3be986613dd3c3246f60",
+      "subject": "feat(run): improve task context guidance and execution observation",
+      "categories": [
+        "UI",
+        "pure logic",
+        "execution details",
+        "shared types",
+        "workflow",
+        "resources",
+        "i18n",
+        "style",
+        "docs"
+      ],
+      "necessaryChecks": 17,
+      "matchedChecks": 17,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 169,
+      "extraPct": 91.4,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 9,
+      "publicCoreTriggers": [
+        "server/http/api.ts",
+        "server/run/prompt.ts",
+        "server/run/workflow-context.ts",
+        "server/run/workflow.ts",
+        "shared/contracts.ts",
+        "shared/workspace-changes.ts",
+        "tests/fixtures/agent.ts",
+        "tests/fixtures/execution-efficiency/events.ts",
+        "tests/fixtures/execution-efficiency/observation-clock.ts"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 912316c2dd34460c471191f2620ea204d1e8cf5d; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 35,
+      "sha": "912316c2dd34460c471191f2620ea204d1e8cf5d",
+      "subject": "feat(web-login): resolve Fake-IP hosts through encrypted DNS",
+      "categories": [
+        "resources",
+        "auth",
+        "pure logic",
+        "i18n",
+        "docs",
+        "build config"
+      ],
+      "necessaryChecks": 6,
+      "matchedChecks": 6,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 180,
+      "extraPct": 97.3,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 3,
+      "publicCoreTriggers": [
+        "package.json",
+        "pnpm-lock.yaml",
+        "shared/http-errors.ts"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 336b7dfe6394645020d43d9f9dc033042489327d; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 36,
+      "sha": "336b7dfe6394645020d43d9f9dc033042489327d",
+      "subject": "fix: Windows 通知改用 OctoDay 应用标识的 WinRT Toast",
+      "categories": [
+        "notifications",
+        "i18n",
+        "docs",
+        "platform-specific"
+      ],
+      "necessaryChecks": 4,
+      "matchedChecks": 4,
+      "missedChecks": [],
+      "selectedTests": 9,
+      "selectedNode": 7,
+      "selectedBrowser": 2,
+      "extras": 5,
+      "extraPct": 55.6,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 458f42438e6e331f8fa2cc96c0003a466c9fc9fd; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 37,
+      "sha": "458f42438e6e331f8fa2cc96c0003a466c9fc9fd",
+      "subject": "feat: Windows 与 Linux 系统通知使用 OctoDay 图标",
+      "categories": [
+        "notifications",
+        "build config",
+        "assets",
+        "i18n",
+        "docs"
+      ],
+      "necessaryChecks": 5,
+      "matchedChecks": 5,
+      "missedChecks": [],
+      "selectedTests": 25,
+      "selectedNode": 23,
+      "selectedBrowser": 2,
+      "extras": 20,
+      "extraPct": 80,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 0405a2648e394703ccecfc5bd6a5ed03560f17a5; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 38,
+      "sha": "0405a2648e394703ccecfc5bd6a5ed03560f17a5",
+      "subject": "fix: 修复 macOS 符号链接临时目录下的通知定位测试",
+      "categories": [
+        "tests themselves/helpers",
+        "notifications"
+      ],
+      "necessaryChecks": 1,
+      "matchedChecks": 1,
+      "missedChecks": [],
+      "selectedTests": 1,
+      "selectedNode": 1,
+      "selectedBrowser": 0,
+      "extras": 0,
+      "extraPct": 0,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 0a78db296f0ef06ec346190c3c8f965d97db4209; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 39,
+      "sha": "0a78db296f0ef06ec346190c3c8f965d97db4209",
+      "subject": "refactor: 统一项目与迭代路径为图标分隔并精简任务范围样式",
+      "categories": [
+        "UI",
+        "style",
+        "i18n",
+        "plans",
+        "tasks",
+        "collaboration"
+      ],
+      "necessaryChecks": 6,
+      "matchedChecks": 6,
+      "missedChecks": [],
+      "selectedTests": 185,
+      "selectedNode": 132,
+      "selectedBrowser": 53,
+      "extras": 180,
+      "extraPct": 97.3,
+      "fullFallback": true,
+      "fullFallbackReasonCount": 6,
+      "publicCoreTriggers": [
+        "src/components/ui.tsx",
+        "src/styles/layout.css",
+        "src/styles/views.css"
+      ],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 5f812f56b5c75e60b22f58af49bbea73d1cc5615; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    },
+    {
+      "index": 40,
+      "sha": "5f812f56b5c75e60b22f58af49bbea73d1cc5615",
+      "subject": "fix: 让 MCP 概览表格贴合内容并取消滚动条槽位预留",
+      "categories": [
+        "UI",
+        "style"
+      ],
+      "necessaryChecks": 2,
+      "matchedChecks": 2,
+      "missedChecks": [],
+      "selectedTests": 14,
+      "selectedNode": 8,
+      "selectedBrowser": 6,
+      "extras": 13,
+      "extraPct": 92.9,
+      "fullFallback": false,
+      "fullFallbackReasonCount": 0,
+      "publicCoreTriggers": [],
+      "unmatchedTriggers": [],
+      "checks": [
+        "build",
+        "i18n",
+        "style"
+      ],
+      "docsOnly": false,
+      "warnings": [
+        "Comparison base verification map scripts/verification-map.json is missing at 94968a29aa35b03c8533bcbc753bffc8c91a605f; using base test inventory fallback and retaining deleted test gaps"
+      ]
+    }
+  ],
+  "evidenceBeforeRelatedTrim": {
+    "analysisSummary": "raw/replay/analysis-summary.before-related-trim.json",
+    "finalMetrics": "raw/replay/final-metrics.before-related-trim.json",
+    "plans": "raw/replay/plans-before-related-trim/"
+  }
+}

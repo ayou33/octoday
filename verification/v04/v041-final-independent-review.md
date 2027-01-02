@@ -1,0 +1,64 @@
+# V04.1 Final Independent Review
+
+Date: 2027-01-01. Reviewer: independent final acceptance reviewer.
+Scope: final V04.1 convergence in `Z:/Workspace/git@hub/front-day` (P0-1 deleted-test ownership, P0-2 evidence destination safety, P1-1 plan binding), plus boundary checks, documentation, raw evidence, and backup preservation. Read-only review of implementation, tests, and docs; the only repository file written was this report. No build, full, or browser suite was run. Independent reproductions ran in temporary Git/filesystem fixtures outside the repository and were cleaned up.
+
+## Verdict
+
+**ACCEPTED** — no blocking functional defect was found in the three remaining fixes; all independent reproductions passed (214/214 assertions). The earlier condition (full final regression / full fallback evidence on post-fix inputs) is now satisfied by `verification/v04/raw/v041-final-full-fallback-2` and its log `verification/v04/raw/v041-final-full-fallback-2.log` (23:05), which post-date the final code/test edits (22:00-22:07 and the test-only 22:44 change). That run passed `full_pass`, exit 0, `formalComplete=true`, full fallback, no stale, cleanup ok, 879/879 Node tests, 53/53 formal serial browser files / 123/123 cases, and `remainingFormal=[]`.
+
+No implementation, test, or documentation defect was found in the items below. One minor documentation refresh is noted under observations (the evidence-safety report still quotes the superseded 17-pass/1-skip wrapper test run).
+
+## Independent verification evidence
+
+A standalone temporary harness imported the real `scripts/verify-change.ts`, `scripts/verify-execute.ts`, `scripts/run-regression-tests.ts`, and support modules, and executed the real CLI wrapper processes. 214 assertions passed, 0 failed.
+
+### P0-1 deleted-test ownership — PASS
+
+- Working-tree: committed mapped `tests/alpha.test.ts` deleted and its `scripts/verification-map.json` reference removed in the same change. `planVerification` reported `deletedTests[0]` with `owners=['module alpha']`, `owner='module alpha'`, `disposition='requires-owner-disposition'`, `resolved=false`, `category='node'`, `deletedAtBase=HEAD`, warning/skipped scope, and `fullFallback=true`. `executeVerification` with valid Node and formal Browser fixture evidence reported `coverageGap.unresolved=true`, `coverageGap.unresolvedReasons` naming the test, `formalComplete=false`, `success=false`, `status='partial'`, and `exitCode=5` (not `full_pass`).
+- Staged/unstaged mixes: staged delete + unstaged map edit and unstaged delete + staged map edit both retained `module alpha` ownership and the unresolved gap.
+- `--base`, `--commit`, and `--range` after a committed delete + map removal all detected the deletion with the old owner at the correct comparison base (`deletedAtBase` = parent/start commit) and forced full fallback.
+- Plain rename (`git mv`, map updated): `disposition='replacement-verified'`, `resolved=true`, `newPath/replacement='tests/alpha-renamed.test.ts'`, old owner retained, no warning/skipped gap, new test selected.
+- Cross-module move (`alpha` -> `beta`, map updated): `replacement-verified` with `newPath='tests/beta-moved.test.ts'`, old owner `module alpha` retained, new path owned/selected by `beta`, not unclassified.
+- Browser spec and `verification/collaboration` test deletions with mapping removed were detected with categories `browser` and `collaboration` and old owner `module alpha`.
+- Mapping removed while the test still exists was not reported as a deletion; it produced unclassified test + map-mismatch warning + full fallback.
+- Missing and invalid comparison-base maps emitted the warning naming `scripts/verification-map.json` and the base commit, fell back to base test inventory, retained an unresolved deletion gap with `owner='unknown'`, and full fallback.
+
+### P0-2 evidence destination safety — PASS
+
+Real `node scripts/run-regression-tests.ts --evidence <target>` wrapper runs in a temp fixture:
+
+- Existing regular file, existing `README.md`, empty file, old evidence JSONL, directory, junction target, junction parent component, hard link, missing parent, and file parent all failed with exit 2 before the marker test ran (marker file absent, no `SHOULD_NOT_RUN` output). Every existing target/victim hash and content remained unchanged; hard-link victim stayed `nlink=2`; junction victims gained no entries.
+- File-symlink target creation failed with `EPERM` in this environment; junction target and junction parent-component coverage passed instead (documented in the test diagnostic).
+- Two concurrent real wrapper processes targeting the same new evidence path: exactly one exit 0 winner, one nonzero loser with an "already exists"/"refusing to overwrite" error, winner evidence passed `validateRegressionEvidence` with a single run ID, and the directory contained only the published evidence file with no `.octoday-evidence-*` scratch.
+- Valid new local evidence and valid new full evidence (no explicit targets) both exited 0, preserved child output, and validated via `validateRegressionEvidence` (`mode=local` and `mode=full`).
+- No `.octoday-evidence-*` scratch or `octoday-verify-work-*` directories were found in the system temp directory or repository after runs. Pre-existing `octoday-verify-report-*` directories from earlier test runs remain in system temp (792) but are not evidence scratch and were not created by this review.
+
+### P1-1 plan binding — PASS
+
+Real `planVerification` followed by `executeVerification(oldPlan)` after mutation:
+
+- Docs-only plan then public-core mutation (`shared/core.ts`): `status='stale'`, `exitCode=4`, `success=false`, `formalComplete=false`, `failure.stale=true`, zero commands and zero recorder calls, `identity.initial/afterBuild/final=null`, `cleanup.tempDir=null`, stale details all `plan:*`, and `staleReasons` naming `shared/core.ts`. Persisted `report.json`, `report.txt`, and `plan.txt` were consistent and matched `formatExecutionText`.
+- Other mutations all produced stale exit 4 with no commands and reasons naming the path/field: map change, test add, test delete, test rename, related-module file change, untracked->staged, staged->unstaged, clean->new change, base mode, commit mode, and range mode. `docs-only then public core` and all listed cases passed.
+- Normal unchanged docs-only plan passed: `docs_only_pass`, exit 0, only `tests/docs-language.test.ts` and `tests/feature-docs.test.ts` executed.
+- Explicit `--file` plans stayed scoped: `--file src/alpha/a.ts` ignored an unrelated `shared/core.ts` change and passed `local_pass` exit 0 with only planned module tests; `--file docs/guide.md` likewise ignored the unrelated change and passed docs tests only.
+- Documented residual limit confirmed: a content-only edit to an already-dirty selected file (`src/alpha/a.ts` changed again from `alpha=2` to `alpha=3`, same Git status/plan scope) is not observable at binding time and executed non-stale (`local_pass`, exit 0). This matches `v041-final-plan-binding.md` and is not a new regression.
+
+## Code, tests, docs, and raw evidence inspection
+
+- `scripts/verify-change.ts`: independent deletion analysis loads comparison-base test inventory and base map ownership via read-only Git (`ls-tree`, `show`), handles staged/unstaged/rename/deletion and map-fallback paths; `deletedTests` retains old owner labels and blocks completion when unresolved.
+- `scripts/run-regression-tests.ts`: validates `--evidence` before creating scratch or spawning; creates a private `wx` scratch file inside the target parent; verifies scratch dev/ino identity; publishes only via exclusive `linkSync`; rejects existing target/hardlink/link/components and alias names; cleans scratch on success, failure, and signal paths. No write path to an existing destination was found.
+- `scripts/verify-execute.ts`: `checkPlanBinding` recomputes the plan from the plan's declared mode (`working-tree`, `base`, `commit`, `range`, `explicit`) and compares all scope fields; stale plans report `stale`/exit 4 and run no commands. Explicit owner dispositions already on a plan are intentionally preserved by the binding comparison (existing documented contract, covered by the resolved-disposition test). No path was found that skips binding or executes commands for a stale/current-scope mismatch.
+- Tests were not weakened. Diffing the final workspace against the 21:53 backup shows only six changed files (the three scripts and their three test files). Removed test lines are limited to the old "wrapper clears stale evidence" test replaced by the refusal/immutability tests, the P1-3 executor test updated to use fresh plans after binding was added, and import/helper adjustments. No assertions were dropped from the retained planner/executor/evidence cases.
+- `verification/v04/raw/v041-final-targeted.log` (22:11, after the last implementation/test edit at 22:07): 97 tests, 96 passed, 1 skipped (non-writable parent on Windows before the later test-only 22:44 change), 0 failed — matches the three focused files (run-regression 18, execution 33, planner 46). `raw/v041-docs-tests-2.log`: 4/4 docs tests passed. Earlier full evidence (`v041-pnpm-test.log`: 858/858; `v041-full-fallback`: `full_pass`, formalComplete=true) is valid for the earlier revision; the final post-fix full run is `v041-final-full-fallback-2` described below.
+- Documentation: `v041-final-deleted-tests.md`, `v041-final-evidence-safety.md`, and `v041-final-plan-binding.md` accurately describe the final behavior, tests, and recorded targeted results; `v041-final-plan-binding.md` correctly states the residual content-only observation window. Minor stale detail: `v041-final-evidence-safety.md` records "tests 18, pass 17, skipped 1" for `tests/run-regression-tests.test.ts`, but the 22:44 test edit conditionally registers the POSIX-only read-only-parent case (`process.platform !== 'win32' && process.getuid?.() !== 0`), so the final full fallback records 17 wrapper tests, 17 passed, 0 skipped. The old figure is historically accurate for the earlier run but should be refreshed when docs are next updated.
+- Backup preservation: `C:/Users/ayooo/AppData/Local/Temp/octoday-v041-final-backup` has HEAD `442d5d1eb0eb2baf50cce9ff8e724bf1bad78845` and all 1187 files verify against `files.sha256`. Current working-tree files differ from the backup only in `scripts/run-regression-tests.ts`, `scripts/verify-change.ts`, `scripts/verify-execute.ts`, `tests/run-regression-tests.test.ts`, `tests/verify-execution.test.ts`, and `tests/verify-plan.test.ts`; no main product/config/other files were overwritten. Backup is intact.
+- Observation: `scripts/verify-change.ts` and `tests/verify-plan.test.ts` are CRLF in the final working tree whereas the backup copies were LF (Windows editor line-ending conversion). No functional or test issue was observed, but normalize line endings if the repository requires LF for these files.
+
+## Final post-fix evidence (condition resolved)
+
+- `verification/v04/raw/v041-final-full-fallback-2/report.json` and `report.txt` (23:05, after final scripts at 22:00-22:06, final tests at 22:07, and the 22:44 wrapper-test edit): `status=full_pass`, `success=true`, `exitCode=0`, `formalComplete=true`, `fullFallback=true`, `stale=false`, `incomplete=false`, `remainingFormal=[]`; checks build/style/i18n all passed; commands `build-typecheck` (19,807 ms), `build-bundle` (6,107 ms), `style-check` (759 ms), `node-tests` (337,838 ms), `browser-tests` (817,167 ms) all exit 0.
+- Node evidence: `valid=true`, `complete=true`, 132/132 files, 879 cases, 879 passed, 0 failed/skipped/todo/cancelled/timedOut. Final full fallback's `node-evidence.jsonl` records `tests/run-regression-tests.test.ts` as 17 tests, 17 passed, 0 skipped (all cases pass).
+- Browser evidence: `valid=true`, `complete=true`, `formal=true`, 53 expected / 53 manifest files, 123/123 cases passed, runId `verify-myd3ucx2-6079f4c3`. Independent `verifyRun` on `browser-run` returned `ok=true`, `runFormalEligible=true`, `runQualification=formal`, 0 errors, only the expected non-formal-baseline `diagnostic_only` warning.
+- Identity: initial, after-build, and final digests identical (`inputs=ff8b12a3daf5...`, `sources=d7aa05f31603...`, `dist=d2bb04f670b5...`); cleanup `removed=true`, `error=null`; duration 1,184,172 ms; plan/report text presence and changed-file count consistency checked against `plan.txt` (1,217 changed files). The plan warning that the comparison-base map is missing at `442d5d1` is the known untracked-map situation and did not affect the full pass.
+- Earlier artifacts (`v041-pnpm-test.log` 858/858 at 20:39, `v041-full-fallback` at 21:18, `v041-final-targeted.log` 97 tests at 22:11) remain valid historical/point-in-time records; `v041-final-full-fallback-2` is now the authoritative final-input evidence.

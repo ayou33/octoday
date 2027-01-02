@@ -1,0 +1,32 @@
+Verification plan (schemaVersion 1)
+Mode: explicit (src/i18n/en/tasks.ts)
+Note: Explicit path selection only; does not include other local changes.
+Repository: Z:\Workspace\git@hub\front-day
+Changed files (1):
+  EXPLICIT src/i18n/en/tasks.ts
+Modules: i18n
+Module reasons:
+  i18n: path src/i18n/en/tasks.ts matches module i18n source src/i18n/**
+Reasons: 
+  - path src/i18n/en/tasks.ts matches module i18n source src/i18n/**
+  - tooling path src/i18n/en/tasks.ts matches src/** (Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.)
+Checks: build, i18n, style
+Node tests (2):
+  - tests/i18n.test.ts
+  - tests/public-contracts.test.ts
+Browser tests (1):
+  - tests/browser/language.spec.ts
+Full fallback: no
+Unclassified runnable tests (0):
+Skipped scope (0):
+Estimates: status=partial nodeMs=1034.64 browserMs=15053.99 checksMs=unknown totalMs=unknown
+  sources: verification/**/*.durations.jsonl, verification/v01/raw/run-default.events.jsonl
+  reason: missing check durations for build, i18n, style
+Commands:
+  - pnpm build
+  - pnpm style:check
+  - node --test tests/i18n.test.ts tests/public-contracts.test.ts
+  - node scripts/browser-tests.ts --mode serial --selection-origin affected --file tests/browser/language.spec.ts
+Remaining formal: 
+  - full browser acceptance (pnpm test:browser:serial)
+  - full node regression (pnpm test)
