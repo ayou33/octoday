@@ -63,7 +63,26 @@ test('Claude permission check keeps timing after reload and auto-deny shows its 
   await page.locator('.permission-denial').getByText('Fixture reason', { exact: true }).waitFor()
   assert.equal(await checking.count(), 0)
   await page.getByText('工具与日志', { exact: true }).first().click()
-  await page.locator('.event-item summary').filter({ hasText: 'Claude Code 已自动拒绝此操作' }).first().click()
+  const deniedSummary = () => page.locator('.event-item summary').filter({ hasText: 'Claude Code 已自动拒绝此操作' }).first()
+  await deniedSummary().click()
   await page.locator('.event-item[open] .console').filter({ hasText: 'Fixture reason' }).first().waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  // The log toolbar must not hide the auto-deny summary around the short-output boundary and at desktop sizes.
+  for (const viewport of [
+    { width: 390, height: 700 },
+    { width: 390, height: 720 },
+    { width: 390, height: 800 },
+    { width: 1280, height: 560 },
+    { width: 1280, height: 580 },
+    { width: 1280, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await page.reload()
+    await page.locator('.permission-denial').getByText('Fixture reason', { exact: true }).waitFor()
+    await page.getByText('工具与日志', { exact: true }).first().click()
+    assert.equal(await page.locator('.log-toolbar').isVisible(), true)
+    await deniedSummary().click()
+    await page.locator('.event-item[open] .console').filter({ hasText: 'Fixture reason' }).first().waitFor()
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
 })

@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { causeLabels, experienceStatusLabels, reviewLabels } from '../i18n/labels.ts'
@@ -62,14 +63,14 @@ function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewIte
 
   return <Dialog title={tr('run.recordReview')} note={item.text} onClose={close}>
     <EditForm onClose={close} onSubmit={save} submitLabel={tr('run.saveReview')}>
-      <Field label={tr('run.outcome')}><select autoFocus value={status} onChange={event => setStatus(event.target.value as ReviewStatus)}>
+      <Field label={tr('run.outcome')}><Select autoFocus value={status} onChange={event => setStatus(event.target.value as ReviewStatus)}>
         {reviewStatuses.map(status => <option key={status} value={status}>{reviewLabels[status]}</option>)}
-      </select></Field>
+      </Select></Field>
       {status === 'failed' && <Field label={tr('run.reasonForFailureOptional')}>
-        <select value={cause ?? ''} onChange={event => setCause(reviewCauses.find(key => key === event.target.value))}>
+        <Select value={cause ?? ''} onChange={event => setCause(reviewCauses.find(key => key === event.target.value))}>
           <option value="">{tr('run.undecided')}</option>
           {reviewCauses.map(key => <option key={key} value={key}>{causeLabels[key]}</option>)}
-        </select>
+        </Select>
       </Field>}
       {canLearn && !correction && cause && correctionHints[cause] && <button className="button compact" type="button"
         onClick={() => setCorrection(correctionHints[cause] ?? '')}>{tr('run.draftLessonFromReason')}</button>}
@@ -78,15 +79,15 @@ function ReviewEditor({ run, item, close, onSaved }: { run: Run; item: ReviewIte
           placeholder={tr('run.forExampleVerifyTheRewardWas')}/>
       </Field>}
       <Field label={tr('run.notesOptional')}><textarea rows={3} maxLength={maxReviewNote} value={note} onChange={event => setNote(event.target.value)} /></Field>
-      {attempts.length > 0 && <Field label={tr('run.evidenceOptional')}><select value={position} onChange={event => { setPosition(event.target.value); setChoice('') }}>
+      {attempts.length > 0 && <Field label={tr('run.evidenceOptional')}><Select value={position} onChange={event => { setPosition(event.target.value); setChoice('') }}>
         <option value="">{tr('run.chooseStageAndAttempt')}</option>
         {attempts.map(item => <option key={item.key} value={item.key}>{item.name} {tr('run.turn')} {item.attempt.number} {tr('experiences.times')}</option>)}
-      </select></Field>}
-      {selected && <Field label={tr('run.filesOrTests')} detail={parallelFileWarning(selected.attempt)}><select value={choice} onChange={event => setChoice(event.target.value)}>
+      </Select></Field>}
+      {selected && <Field label={tr('run.filesOrTests')} detail={parallelFileWarning(selected.attempt)}><Select value={choice} onChange={event => setChoice(event.target.value)}>
         <option value="">{tr('run.chooseEvidence')}</option>
         {selected.attempt.test && <option value="test">{tr('run.testResultExitCode')} {selected.attempt.test.code ?? tr('run.unknown')}</option>}
         {selected.paths.map(path => <option key={path} value={`file:${path}`}>{path}</option>)}
-      </select></Field>}
+      </Select></Field>}
       <div className="action-row">
         <input ref={fileInput} type="file" accept={goalImageTypes.join(',')} hidden onChange={event => {
           const file = event.currentTarget.files?.[0]

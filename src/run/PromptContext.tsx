@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { useState } from 'react'
 import type { MaterialAccess } from '../../shared/task-quality.ts'
 import { contextEvidence, contextFilters } from './log/context-evidence.ts'
@@ -70,12 +71,12 @@ export function PromptContext({ runId, stage, preview, submitted, access }: {
         ? tr('run.showsWhatWasSentAtThe')
         : tr('run.runtimeContextHint')}</p>
       {submitted && all.length > 0 && <>
-        <select className="context-fact-filter" aria-label={tr('run.contextFilter')} value={filter}
+        <Select className="context-fact-filter" aria-label={tr('run.contextFilter')} value={filter}
           onChange={event => setFilter(event.target.value as ContextFilter)}>
           {(Object.keys(contextFilters) as ContextFilter[]).map(key => <option key={key} value={key}>
             {tr(contextFilters[key])} ({all.filter(row => row.evidence.flags[key]).length})
           </option>)}
-        </select>
+        </Select>
         <p className="caption">{tr('run.contextEvidenceHint')}</p>
       </>}
       {changed.length > 0 && <ContextTable rows={changed} runId={runId} stage={stage} submitted showEstimate />}

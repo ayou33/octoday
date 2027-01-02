@@ -1,3 +1,4 @@
+import { Select } from '../../components/Select.tsx'
 import { tr } from '../../i18n/index.ts'
 import { executionStatusLabels, approvalLabels } from '../../i18n/labels.ts'
 import { resultBlocker } from '../../../shared/result-blocker.ts'
@@ -8,6 +9,7 @@ import type { Attempt, Catalog, Run, RunStatus } from '../../../shared/contracts
 import { isApiExecutor } from '../../../shared/contracts.ts'
 import { proposalApproval } from '../../../shared/proposal.ts'
 
+import { ApiLogo, EngineLogo } from '../../components/BrandLogo.tsx'
 import { ApprovalOptions, Dialog, Field, Status } from '../../components/ui.tsx'
 import { CopyButton } from '../../components/CopyButton.tsx'
 import { OutputReader } from '../OutputReader.tsx'
@@ -19,11 +21,12 @@ import { HandoffExportButton } from '../HandoffExport.tsx'
 import { ExtractExperience } from '../RunExperiences.tsx'
 import type { RunTab } from '../useRunActions.ts'
 
-function ExecMetaTip({ label, lines }: { label: string; lines?: string[] }) {
+function ExecMetaTip({ label, lines, logo }: { label: string; lines?: string[]; logo?: ReactNode }) {
   const tipId = useId()
-  if (!lines?.length) return <span className="run-exec-chip">{label}</span>
+  const content = logo ? <>{logo}<span className="u-visually-hidden">{label}</span></> : label
+  if (!lines?.length) return <span className="run-exec-chip" title={logo ? label : undefined}>{content}</span>
   return <span className="run-exec-tip">
-    <span className="run-exec-chip" tabIndex={0} aria-describedby={tipId}>{label}</span>
+    <span className="run-exec-chip" tabIndex={0} aria-describedby={tipId}>{content}</span>
     <span id={tipId} className="run-exec-tooltip" role="tooltip">
       {lines.map(line => <small key={line}>{line}</small>)}
     </span>
@@ -122,6 +125,9 @@ export function RunExecutionPanel({
   onApproval: (mode: string | undefined) => void; children: ReactNode
 }) {
   const blocked = resultBlocker(status, run.attempts[run.stageIndex]?.at(-1)?.output)
+  const executorLogo = stage.engine && (isApiExecutor(stage.engine)
+    ? <ApiLogo provider={stage.engine.provider} size={14} />
+    : <EngineLogo provider={stage.engine.provider} size={14} />)
   return <section className="panel event-panel" data-execution-state={executionState}>
     <div className="panel-header"><div className="run-exec-summary">
       <div className="run-exec-title">
@@ -132,25 +138,26 @@ export function RunExecutionPanel({
         <Status status={status} blocker={blocked} label={pending && proposalApproval(pending) ? tr('run.proposalPending') : hasProposal ? tr('tasks.proposalReady') : executionStatusLabels[status]} announce />
         {sessionWait && <SessionWaitControl deadlineAt={sessionWait.deadlineAt} disabled={busy} reset={onResetWait} />}
       </div>
-      {executorLabel && <ExecMetaTip label={executorLabel} lines={modelTipLines} />}
+      {executorLabel && <ExecMetaTip label={executorLabel} logo={executorLogo}
+        lines={executorLogo ? [`${tr('tasks.executor')} · ${executorLabel}`, ...(modelTipLines ?? [])] : modelTipLines} />}
       {taskTypeLabel && <ExecMetaTip label={taskTypeLabel} lines={taskTypeTip ? [taskTypeTip] : undefined} />}
       {metaParts.length > 0 && <span className="run-exec-meta" title={`${metaParts.join(' · ')}\n${timeTooltip}`}>{metaParts.join(' · ')}</span>}
       {summarySlot}
       <RunAlertBanner alert={alert} />
     </div><div className="action-row">
       {canChangeApproval && <label className="run-approval-mode"><span>{tr('tasks.approvalMode')}</span>
-        <select disabled={busy} value={run.approvalMode ?? ''} title={tr('run.currentMode', { mode: approvalLabels[run.approvalMode ?? liveStage?.engine?.approvalMode ?? 'manual'] })}
-          onChange={event => onApproval(event.target.value || undefined)}><ApprovalOptions inherit /></select>
+        <Select disabled={busy} value={run.approvalMode ?? ''} title={tr('run.currentMode', { mode: approvalLabels[run.approvalMode ?? liveStage?.engine?.approvalMode ?? 'manual'] })}
+          onChange={event => onApproval(event.target.value || undefined)}><ApprovalOptions inherit /></Select>
       </label>}
       <RunMoreActions>
         <DesktopHandoff key={contextStage} run={run} stageIndex={contextStage} attempt={desktopAttempt} />
         <HandoffExportButton runId={run.id} />
         {canExtractExperience && <ExtractExperience key={run.id} run={run} catalog={catalog} focusTurn={selectedTurnId} />}
       </RunMoreActions>
-      {(run.attempts[stageIndex].length > 1 || (!attempt && run.attempts[stageIndex].length > 0)) && <select aria-label={tr('run.attempts')} value={attempt} onChange={event => onSelectAttempt(Number(event.target.value) || null)}>
+      {(run.attempts[stageIndex].length > 1 || (!attempt && run.attempts[stageIndex].length > 0)) && <Select aria-label={tr('run.attempts')} value={attempt} onChange={event => onSelectAttempt(Number(event.target.value) || null)}>
         {status === 'queued' && stageIndex === run.stageIndex && <option value={0}>{tr('run.queuing')}</option>}
         {run.attempts[stageIndex].map(attempt => <option value={attempt.number} key={attempt.number}>{tr('run.turnPrefix')} {attempt.number} {tr('experiences.times')}</option>)}
-      </select>}
+      </Select>}
     </div></div>
     <OutputReader viewKey={`${stageIndex}:${attempt}:${activeTab}:${focusTurn ?? ''}`} followInitially={followOutput && !focusTurn && (activeTab === 'timeline' || activeTab === 'tools')}
       initialAnchor={anchorFinalReply ? '[data-final-reply]' : undefined}

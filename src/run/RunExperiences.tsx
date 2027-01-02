@@ -6,7 +6,9 @@ import { usesCloudInference } from '../../shared/contracts.ts'
 import { experienceTextLimit, recordedTaskType } from '../../shared/project-experiences.ts'
 import type { AppliedExperience, ExperienceFeedback, ExperienceOrigin } from '../../shared/project-experiences.ts'
 import { read, request } from '../api.ts'
-import { Check, Dialog, EditForm, ErrorLine, ExecutorOptions, Field, FoldChevron, hasExecutor, message } from '../components/ui.tsx'
+import { Check, Dialog, EditForm, ErrorLine, Field, FoldChevron, executorSelectOptions, hasExecutor, message } from '../components/ui.tsx'
+import { Select } from '../components/Select.tsx'
+import type { SelectItem } from '../components/Select.tsx'
 import { ExperienceTaskType } from '../components/ExperienceTaskType.tsx'
 import { pageHash } from '../routes.ts'
 
@@ -74,17 +76,16 @@ function ExperienceSourceDialog({ run, catalog, focusTurn, close, done }: {
     }}>
       <ErrorLine text={error} />
       <div className="form-columns">
-        <Field label={tr('run.sourceRange')} detail={tr('run.chooseACompletedTurnEntireTask')}><select disabled={generating} value={turn} onChange={event => setTurn(event.target.value)}>
+        <Field label={tr('run.sourceRange')} detail={tr('run.chooseACompletedTurnEntireTask')}><Select disabled={generating} value={turn} onChange={event => setTurn(event.target.value)}>
           <option value="">{tr('run.entireTask')}</option>{turns?.map((item, index) => <option key={item.id} value={item.id}>{tr('run.turnPrefix')} {index + 1} {tr('run.turnSeparator')} {item.label}</option>)}
-        </select></Field>
-        <Field label={tr('run.inputMethod')}><select disabled={generating} value={mode} onChange={event => setMode(event.target.value as typeof mode)}>
+        </Select></Field>
+        <Field label={tr('run.inputMethod')}><Select disabled={generating} value={mode} onChange={event => setMode(event.target.value as typeof mode)}>
           <option value="manual">{tr('run.enterManually')}</option><option value="executor">{tr('run.extractWithExecutor')}</option>
-        </select></Field>
+        </Select></Field>
       </div>
       {mode === 'executor' && <>
-        <Field label={tr('run.executor')}><select disabled={generating} value={executorId} onChange={event => { setExecutorId(event.target.value); setAllowExternal(false) }}>
-          <option value="">{tr('experiences.chooseAgentOrApi')}</option><ExecutorOptions catalog={catalog} purpose="optimization" />
-        </select></Field>
+        <Field label={tr('run.executor')}><Select disabled={generating} value={executorId} onValueChange={value => { setExecutorId(value); setAllowExternal(false) }}
+          options={[{ value: '', label: tr('experiences.chooseAgentOrApi') }, ...executorSelectOptions(catalog, 'optimization')] as SelectItem[]} /></Field>
         {external && <Check checked={allowExternal} onChange={setAllowExternal} detail={tr('run.lessonPrivacyHint')}>
           {tr('run.cloudConsent')} </Check>}
         <div className="action-row"><button className="button" type="button" disabled={generating || (!!turn && !turns)
@@ -98,10 +99,10 @@ function ExperienceSourceDialog({ run, catalog, focusTurn, close, done }: {
           onChange={event => setTexts(current => current.map((item, i) => index === i ? event.target.value : item))} />
       </Field>)}
       <Field label={tr('config.commandScope')} detail={scope === 'global' ? tr('run.crossProjectWarning') : undefined}>
-        <select value={scope} onChange={event => setScope(event.target.value as typeof scope)}>
+        <Select value={scope} onChange={event => setScope(event.target.value as typeof scope)}>
           {run.iteration && <option value="iteration">{tr('projects.currentIteration')}</option>}
           <option value="project">{tr('preferences.currentProject')}</option><option value="global">{tr('experiences.acrossProjects')}</option>
-        </select>
+        </Select>
       </Field>
       <ExperienceTaskType value={taskType} change={setTaskType} />
     </EditForm>

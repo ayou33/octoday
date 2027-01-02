@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { Project, Run } from '../../shared/contracts.ts'
-import { browserHarness, waitForRun } from '../support.ts'
+import { browserHarness, waitForRun, chooseSelectOption } from '../support.ts'
 
 test('live facts keep the bar stable and yield to an actionable delivery across widths', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
@@ -41,7 +41,7 @@ test('live facts keep the bar stable and yield to an actionable delivery across 
     if (locale === 'zh-CN') {
       await page.getByRole('button', { name: '记录验收', exact: true }).click()
       const dialog = page.getByRole('dialog', { name: '记录验收结果' })
-      await dialog.getByLabel('验收结论').selectOption('failed')
+      await chooseSelectOption(dialog.getByLabel('验收结论'), 'failed')
       await dialog.getByRole('button', { name: '保存验收', exact: true }).click()
       await dialog.waitFor({ state: 'hidden' })
       await page.getByRole('button', { name: '修复未通过项', exact: true }).click()

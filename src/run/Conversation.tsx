@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { tr } from '../i18n/index.ts'
 import { executionStatusLabels } from '../i18n/labels.ts'
 import { useEffect, useState } from 'react'
@@ -33,10 +34,10 @@ export function branchPath(conversation: Conversation, branch: ConversationBranc
 
 function BranchSelector({ conversation, branch }: { conversation: Conversation; branch: ConversationBranch }) {
   return <label className="conversation-branch-select"><GitFork size={15} /><span>{tr('run.viewBranches')}</span>
-    <select aria-label={tr('run.viewBranches')} value={branch.id} onChange={event => {
+    <Select aria-label={tr('run.viewBranches')} value={branch.id} onChange={event => {
       const next = conversation.branches.find(item => item.id === event.target.value)
       if (next) window.location.hash = recordsLink(next.latestRunId)
-    }}>{conversation.branches.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
+    }}>{conversation.branches.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</Select>
   </label>
 }
 

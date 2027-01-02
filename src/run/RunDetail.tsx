@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { tr, currentLocale } from '../i18n/index.ts'
 import { continuationLabels, taskTypeDefinition } from '../i18n/labels.ts'
 import { offeredProposal, proposalBody, proposalId } from '../../shared/proposal.ts'
@@ -18,6 +19,7 @@ import { effortLabel } from '../i18n/effort.ts'
 import { engineCapabilities } from '../../shared/engines.ts'
 import { effectiveInstructionChoices } from '../rich-text/skill-readability.ts'
 import { Check, dateTime, Dialog, EditForm, Empty, ErrorLine, Field, FoldChevron, formatDuration, message, Status } from '../components/ui.tsx'
+import { ApiLogo, EngineLogo } from '../components/BrandLogo.tsx'
 import { TaskScheduleStatus } from '../tasks/TaskListStatus.tsx'
 import { ScheduleDates } from '../components/ScheduleDates.tsx'
 import { InteractionCard } from './InteractionCard.tsx'
@@ -597,7 +599,9 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
               setAttemptOverride(null)
               if (activeTab === 'overview') setTab(saved ? 'context' : 'timeline')
             }}>
-            <Icon size={17} /><div><strong>{stage.name}</strong><small>{stage.engine?.name || tr('run.localTestCommand')}</small></div>{isRunning && index === run.stageIndex && <i aria-hidden="true" />}
+            <Icon size={17} /><div><strong>{stage.name}</strong><small>{stage.engine && (isApiExecutor(stage.engine)
+              ? <ApiLogo provider={stage.engine.provider} size={12} />
+              : <EngineLogo provider={stage.engine.provider} size={12} />)}{stage.engine?.name || tr('run.localTestCommand')}</small></div>{isRunning && index === run.stageIndex && <i aria-hidden="true" />}
           </button>
         })}
       </aside>}
@@ -767,9 +771,9 @@ export function RunDetail({ id, back, followOutput, setArchived, onContinue, onN
         {pending && <div className={`run-interactions ${needsReply ? 'run-interactions--reply' : 'run-interactions--approval'}`} aria-label={tr('run.pendingInteractions')}>
           {pending.purpose === 'proposal' && !!run.queuedFollowups?.length &&
             <p className="caption">{tr('run.queuedMessageWarning')}</p>}
-          {run.pending.length > 1 && <label className="pending-select">{tr('run.pendingRequest')} <select value={pending?.id} onChange={event => setPendingId(event.target.value)}>
+          {run.pending.length > 1 && <label className="pending-select">{tr('run.pendingRequest')} <Select value={pending?.id} onChange={event => setPendingId(event.target.value)}>
             {run.pending.map((item, index) => <option value={item.id} key={item.id}>{index + 1} / {run.pending.length} · {item.title}</option>)}
-          </select></label>}
+          </Select></label>}
           {run.pending.map(item => {
             const selected = item.id === pending?.id
             const path = `interactions/${encodeURIComponent(item.id)}`

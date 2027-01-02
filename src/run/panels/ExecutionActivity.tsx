@@ -21,18 +21,24 @@ export function ExecutionActivity({ run, recent, offline, historical, onReturn }
   const stage = run.stages[run.stageIndex]
   const attempt = run.attempts[run.stageIndex]?.at(-1)
   const progress = tr('run.stageFraction', { index: run.stageIndex + 1, total: run.stages.length })
+  const stageLabel = [progress, stage.name, attempt && tr('tasks.attemptNumber', { number: attempt.number })].filter(Boolean).join(' · ')
   const last = recent?.[0]
   const text = offline ? tr('run.connectionLostReconnecting') : historical ? tr('run.activityBack')
     : last ? [describe(last), tr('run.activityAgo', { time: formatDuration(Date.now() - Date.parse(last.at)) })].join(' · ')
     : stage.kind === 'test' ? tr('run.testing') : run.templateName ? progress : tr('run.activityRecent')
   return <>
     <button className="run-fact" type="button" title={text} onClick={() => historical && !offline ? onReturn() : setOpen(true)}>{text}</button>
-    {open && <Dialog title={tr('run.activityRecent')} onClose={() => setOpen(false)}>
-      <div className="stack">
-        <strong>{[progress, stage.name, attempt && tr('tasks.attemptNumber', { number: attempt.number })].filter(Boolean).join(' · ')}</strong>
-        {offline ? <p>{tr('run.connectionLostReconnecting')}</p> : recent?.length
+    {open && <Dialog title={tr('run.activityRecent')} note={stageLabel} onClose={() => setOpen(false)}>
+      <div className="dialog-body run-activity">
+        {offline ? <p className="caption">{tr('run.connectionLostReconnecting')}</p> : recent?.length
           ? <ol className="run-recent-facts">{recent.map(fact =>
-            <li key={fact.seq}><time dateTime={fact.at}>{dateTime(fact.at)}</time> {describe(fact)}</li>)}</ol>
+            <li key={fact.seq} data-state={fact.state}>
+              <time dateTime={fact.at}>{dateTime(fact.at)}</time>
+              <span className="run-recent-fact-text">
+                {tr(labels[fact.kind])}
+                {fact.state !== 'seen' && <small>{tr(fact.state === 'completed' ? 'run.activityDone' : 'run.activityFailure')}</small>}
+              </span>
+            </li>)}</ol>
           : <p className="caption">{tr('run.activityUnavailable')}</p>}
       </div>
     </Dialog>}

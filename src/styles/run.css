@@ -44,7 +44,7 @@
 }
 .run-approval-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--text-sm); }
 .run-status-spinner { animation: spin 1s linear infinite; }
-.run-approval-mode select, .pending-select select {
+.run-approval-mode .ui-select-trigger, .pending-select .ui-select-trigger {
   min-height: var(--control-sm);
   padding: 4px 28px 4px 8px;
   font-size: var(--text-sm);
@@ -52,7 +52,7 @@
   background-size: 10px 10px;
 }
 .pending-select { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: var(--text-sm); }
-.pending-select select { width: auto; min-width: 0; max-width: 100%; }
+.pending-select .ui-select { width: auto; min-width: 0; max-width: 100%; }
 
 .run-interactions { display: grid; flex: none; gap: 8px; margin-bottom: 12px; }
 .run-output-column > .run-interactions { min-width: 0; margin: 0; }
@@ -99,7 +99,7 @@
 }
 .run-stage.active { color: var(--brand-ink); background: var(--brand-tint); box-shadow: inset 0 0 0 1px var(--brand-tint-2); }
 .run-stage strong { display: block; font-size: var(--text-md); font-weight: var(--weight-title); }
-.run-stage small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+.run-stage small { display: flex; align-items: center; gap: 4px; margin-top: 2px; color: var(--muted); font-size: 11px; }
 .run-stage i { width: 6px; height: 6px; margin-left: auto; background: var(--brand-500); border-radius: 50%; box-shadow: 0 0 0 3px var(--brand-tint); }
 
 /* The run detail card stays borderless; only an abnormal result shows its border. */
@@ -241,9 +241,27 @@
 @media (hover: hover) {
   .run-fact:hover { text-decoration: underline; }
 }
-.run-recent-facts { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
-.run-recent-facts li { color: var(--ink-2); font-size: var(--text-md); line-height: var(--leading-body); }
-.run-recent-facts time { margin-inline-end: 6px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.run-recent-facts { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.run-recent-facts li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 10px;
+  color: var(--ink-2);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+}
+.run-recent-facts time { color: var(--muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.run-recent-fact-text { min-width: 0; overflow-wrap: anywhere; }
+.run-recent-fact-text small { margin-inline-start: 6px; color: var(--muted); }
+.run-recent-facts li[data-state="completed"] small { color: var(--ok); }
+.run-recent-facts li[data-state="failed"] { background: var(--danger-soft); border-color: var(--danger-line); }
+.run-recent-facts li[data-state="failed"] small { color: var(--danger); }
+.dialog:has(> .dialog-body.run-activity) { width: 460px; }
 .run-delivery-conclusion {
   display: flex;
   flex-wrap: wrap;
@@ -261,6 +279,9 @@
 .event-panel[data-execution-state="stopping"] .run-exec-meta { color: var(--ink-3); }
 .run-exec-tip { position: relative; display: inline-flex; flex: none; align-items: center; }
 .run-exec-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--muted);
   font-size: var(--text-sm);
   line-height: var(--leading-compact);
@@ -346,7 +367,7 @@
 }
 .event-panel .panel-header .action-row { flex-wrap: wrap; gap: 6px; flex-shrink: 0; }
 .event-panel .panel-header .action-row .button { min-height: var(--control-sm); padding: 0 10px; font-size: var(--text-sm); border-radius: var(--radius-md); }
-.event-panel .panel-header .action-row select { min-height: var(--control-sm); padding-block: 4px; font-size: var(--text-sm); }
+.event-panel .panel-header .action-row .ui-select-trigger { min-height: var(--control-sm); padding-block: 4px; font-size: var(--text-sm); }
 .event-panel .button.run-more-actions-trigger,
 .run-more-actions > .button,
 .run-more-actions > .action-row > .button {
@@ -387,7 +408,7 @@
 }
 }
 .event-panel .panel-header .run-approval-mode { flex-wrap: nowrap; gap: 6px; }
-.event-panel .panel-header .run-approval-mode select { max-width: 11.5rem; }
+.event-panel .panel-header .run-approval-mode .ui-select { max-width: 11.5rem; }
 .run-toolbar { display: flex; align-items: stretch; min-width: 0; background: var(--surface-2); border-bottom: 1px solid var(--line); }
 .tabs { display: flex; flex: 1; gap: 2px; min-width: 0; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
 .tabs.can-scroll-left { mask-image: linear-gradient(90deg, transparent 0, var(--ink) var(--space-4)); }
@@ -445,7 +466,7 @@
   .output-navigation .output-scope-toggle { height: 24px; padding-inline: 6px; }
 }
 
-.output-viewport { position: relative; --run-content-gap: 8px; --run-tab-padding: 14px; flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.output-viewport { position: relative; --run-content-gap: 8px; --run-tab-padding: 14px; flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; container-type: size; }
 .output-viewport:focus-visible { outline-offset: -2px; }
 
 .run-context { min-width: 0; padding: var(--run-tab-padding, 14px); }
@@ -508,7 +529,8 @@
 }
 }
 .conversation-branch-select { display: flex; align-items: center; gap: 7px; font-size: var(--text-sm); color: var(--muted); }
-.conversation-branch-select select { width: auto; max-width: min(32vw, 230px); min-height: 32px; }
+.conversation-branch-select .ui-select { width: auto; max-width: min(32vw, 230px); }
+.conversation-branch-select .ui-select-trigger { min-height: 32px; }
 .run-overview-page { display: grid; gap: var(--run-content-gap); min-width: 0; padding: var(--run-tab-padding, 14px); }
 .run-overview-page > .execution-records { border-radius: var(--radius-card); background: var(--surface-2); }
 .run-overview { overflow: hidden; background: var(--surface); }
@@ -1462,6 +1484,11 @@ button.run-evidence-card-action:focus-visible { outline: 2px solid var(--focus-o
 @media (max-width: 760px) {
   /* Extra clearance below the sticky bar above on narrow/short viewports. */
   .log-toolbar { padding-block-start: 14px; }
+}
+/* A wrapped sticky log toolbar can consume a short output viewport and cover every
+   event row at every scroll offset; keep it in flow when too little output remains. */
+@container (max-height: 240px) {
+  .log-toolbar { position: static; }
 }
 .log-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-left: auto; }
 .log-toolbar .checkbox { font-size: var(--text-sm); white-space: nowrap; }
