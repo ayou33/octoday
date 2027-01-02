@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { tr } from '../i18n/index.ts'
 import { planStatusLabels } from '../i18n/labels.ts'
 import { useState } from 'react'
@@ -54,7 +55,7 @@ export function PlanItemEditor({ item, defaultEnd, today, catalog, close, onSave
     <Dialog title={item.id ? tr('plans.editPlan') : tr('plans.addItem')} onClose={() => { if (!busy) close() }}>
     <form className="edit-form" onSubmit={submit}>
       <div className="dialog-body">
-        {!item.id && <Field label={tr('plans.source')}><select value={kind} disabled={busy} onChange={event => {
+        {!item.id && <Field label={tr('plans.source')}><Select value={kind} disabled={busy} onChange={event => {
           setKind(event.target.value as typeof kind)
           setTarget(undefined)
           setError('')
@@ -62,7 +63,7 @@ export function PlanItemEditor({ item, defaultEnd, today, catalog, close, onSave
           <option value="manual">{tr('plans.standalonePlan')}</option>
           <option value="tasks">{tr('plans.linkProjectTask')}</option>
           <option value="iterations">{tr('plans.linkIteration')}</option>
-        </select></Field>}
+        </Select></Field>}
         {kind === 'manual' ? <Field label={tr('components.name')}><input value={draft.name} onChange={event => set('name', event.target.value)} required maxLength={150} disabled={busy} /></Field>
           : <PlanLinkPicker key={kind} catalog={catalog} kind={kind} disabled={busy} onSelect={value => { setTarget(value); if (value) set('status', value.status) }} />}
         <PlanDateFields startDate={draft.startDate} endDate={draft.endDate} disabled={busy}
@@ -73,9 +74,9 @@ export function PlanItemEditor({ item, defaultEnd, today, catalog, close, onSave
             setAutoEnd(false)
             set('endDate', endDate)
           }} />
-        <Field label={tr('components.status')}><select value={draft.status} onChange={event => { setStatusTouched(true); set('status', event.target.value as PlanItem['status']) }} disabled={busy}>
+        <Field label={tr('components.status')}><Select value={draft.status} onChange={event => { setStatusTouched(true); set('status', event.target.value as PlanItem['status']) }} disabled={busy}>
           {planStatuses.map(status => <option key={status} value={status}>{planStatusLabels[status]}</option>)}
-        </select></Field>
+        </Select></Field>
         <Field label={tr('components.notes')}><textarea value={draft.notes} onChange={event => set('notes', event.target.value)} rows={3} disabled={busy} /></Field>
         {item.id && <Field label={tr('projects.reasonForDelayOptional')}><textarea value={draft.postponementNote ?? ''} maxLength={planPostponementNoteMax}
           onChange={event => set('postponementNote', event.target.value)} rows={2} disabled={busy} /></Field>}

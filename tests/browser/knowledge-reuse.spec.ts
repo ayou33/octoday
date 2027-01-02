@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { Catalog, Iteration, Project, Resource, Run } from '../../shared/contracts.ts'
-import { browserHarness, waitForRun } from '../support.ts'
+import { browserHarness, waitForRun, chooseSelectOption } from '../support.ts'
 
 // Chinese fixtures and expected strings below are persisted user content or localized zh-CN product output, so they stay in Chinese.
 const supplement = '以支付成功时间起算'
@@ -76,7 +76,7 @@ test('Initial knowledge reuse end to end: after A supplements and the rule is co
   await turn.getByRole('button', { name: '记住这条目标', exact: true }).click()
   const memoryDialog = page.getByRole('dialog', { name: '记住这条', exact: true })
   assert.equal(await memoryDialog.locator('.memory-original-text').innerText(), supplement)
-  await memoryDialog.getByLabel('记忆类型').selectOption('fact')
+  await chooseSelectOption(memoryDialog.getByLabel('记忆类型'), 'fact')
   await memoryDialog.getByLabel('确认摘录').fill(supplement)
   await memoryDialog.getByRole('button', { name: '保存到待确认', exact: true }).click()
   await memoryDialog.waitFor({ state: 'hidden' })
@@ -98,7 +98,7 @@ test('Initial knowledge reuse end to end: after A supplements and the rule is co
   const resourceEditor = page.getByRole('dialog', { name: '编辑要素', exact: true })
   await resourceEditor.waitFor()
   assert.equal(await resourceEditor.getByLabel('文本', { exact: true }).inputValue(), supplement)
-  await resourceEditor.getByLabel('需求事实状态').selectOption('confirmed')
+  await chooseSelectOption(resourceEditor.getByLabel('需求事实状态'), 'confirmed')
   await resourceEditor.getByRole('button', { name: '保存配置', exact: true }).click()
   await resourceEditor.waitFor({ state: 'hidden' })
   const catalog = await app.api<Catalog>('/catalog')

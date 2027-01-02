@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { tr } from '../i18n/index.ts'
 import { useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, PointerEventHandler } from 'react'
@@ -64,9 +65,9 @@ export function PlanDateMarksEditor({ date, marks, close, onSave }: {
           <div className="plan-mark-inputs">
             <Field label={tr('plans.markerName')}><input value={mark.label} onChange={event => update(key, { label: event.target.value })}
               required maxLength={planMarkLabelMax} /></Field>
-            <Field label={tr('plans.style')}><select value={mark.style} onChange={event => update(key, { style: event.target.value as PlanDayMark['style'] })}>
+            <Field label={tr('plans.style')}><Select value={mark.style} onChange={event => update(key, { style: event.target.value as PlanDayMark['style'] })}>
               <option value="border">{tr('plans.border')}</option><option value="fill">{tr('plans.background')}</option>
-            </select></Field>
+            </Select></Field>
             <Field label={tr('plans.color')}><input type="color" value={mark.color} onChange={event => update(key, { color: event.target.value })} /></Field>
           </div>
           {mark.style === 'fill' && <p className="caption plan-mark-contrast">

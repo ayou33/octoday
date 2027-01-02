@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { planStatusLabels } from '../i18n/labels.ts'
 import { currentLocale, tr } from '../i18n/index.ts'
 import { useConfigSave } from '../components/ConfigConflict.tsx'
@@ -339,12 +340,12 @@ export function PlansView({ catalog, onChange, openRun }: { catalog: Catalog; on
     </section>
     {calendarSettings && <Dialog title={tr('plans.calendarSettings')} onClose={() => setCalendarSettings(false)}>
       <div className="dialog-body">
-        <Field label={tr('plans.mouseWheel')} detail={tr('plans.savedAutomaticallyInThisBrowser')}><select value={wheelBehavior}
+        <Field label={tr('plans.mouseWheel')} detail={tr('plans.savedAutomaticallyInThisBrowser')}><Select value={wheelBehavior}
           onChange={event => setWheelBehavior(event.target.value as WheelBehavior)}>
           <option value="scroll">{tr('plans.scrollPage')}</option>
           <option value="month">{tr('plans.changeMonthDownForNext')}</option>
           <option value="reverse-month">{tr('plans.reverseDirectionDownForPrevious')}</option>
-        </select></Field>
+        </Select></Field>
       </div>
       <div className="dialog-footer"><button type="button" className="button" onClick={() => setCalendarSettings(false)}>{tr('plans.done')}</button></div>
     </Dialog>}

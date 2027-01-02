@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { LibraryExperience } from '../../shared/project-experiences.ts'
 import type { Iteration, Project, Run } from '../../shared/contracts.ts'
-import { browserHarness, waitForRun } from '../support.ts'
+import { browserHarness, waitForRun, chooseSelectOption } from '../support.ts'
 
 // Pages run under zh-CN; Chinese selectors, expected labels, and fixtures below exercise the localized Chinese UI and preserved user content.
 
@@ -83,9 +83,9 @@ test('K14 UI reuse suggestion: A supplements, B gets a similar-task hint, and af
   await page.getByRole('link', { name: '查看记忆', exact: true }).first().click()
   await card.waitFor()
   const maintenance = page.getByLabel('筛选记忆维护情况')
-  await maintenance.selectOption('feedback')
+  await chooseSelectOption(maintenance, 'feedback')
   await card.waitFor()
-  await maintenance.selectOption('unsent')
+  await chooseSelectOption(maintenance, 'unsent')
   await card.waitFor({ state: 'detached' })
   const memories = () => app.api<LibraryExperience[]>('/experiences').then(items => items.find(item => item.id === memory.id)!)
   const path = '/experiences/' + memory.id

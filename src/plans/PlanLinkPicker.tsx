@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import type { PlanStatus } from '../../shared/plans.ts'
 import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
@@ -18,20 +19,20 @@ export function PlanLinkPicker({ catalog, kind, disabled, onSelect }: {
   const select = (id: string, status: PlanStatus = 'planned') => onSelect(id && project ? { kind, projectId: project.id, id, status } : undefined)
 
   return <>
-    <Field label={tr('experiences.project')}><select required value={project?.id ?? ''} disabled={disabled} onChange={event => {
+    <Field label={tr('experiences.project')}><Select required value={project?.id ?? ''} disabled={disabled} onChange={event => {
       setProjectId(event.target.value)
       setIterationId('')
       onSelect()
     }}>
       <option value="">{tr('plans.chooseAProject')}</option>
       {catalog.projects.filter(item => !item.archivedAt).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-    </select></Field>
+    </Select></Field>
     {project && (kind === 'tasks' ? <TaskOptions key={project.id} projectId={project.id} disabled={disabled} onSelect={select} />
-      : <Field label={tr('plans.existingIteration')}><select required value={iterations.some(item => item.id === iterationId) ? iterationId : ''}
+      : <Field label={tr('plans.existingIteration')}><Select required value={iterations.some(item => item.id === iterationId) ? iterationId : ''}
           disabled={disabled} onChange={event => { setIterationId(event.target.value); select(event.target.value, iterations.find(item => item.id === event.target.value)?.planStatus) }}>
           <option value="">{iterations.length ? tr('plans.chooseAnUnscheduledIteration') : tr('plans.noEligibleIterations')}</option>
           {iterations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select></Field>)}
+        </Select></Field>)}
   </>
 }
 
@@ -75,11 +76,11 @@ function TaskOptions({ projectId, disabled, onSelect }: {
         onSelect('')
         startLoading()
       }} /></Field>
-    <Field label={tr('plans.existingProjectTask')}><select required value={selected} disabled={disabled}
+    <Field label={tr('plans.existingProjectTask')}><Select required value={selected} disabled={disabled}
       onChange={event => { setSelected(event.target.value); onSelect(event.target.value, page?.items.find(item => item.id === event.target.value)?.planStatus) }}>
       <option value="">{page?.items.length ? tr('plans.chooseAnUnscheduledTask') : loading ? tr('plans.loadingProjectTasks') : tr('plans.noEligibleProjectTasks')}</option>
       {page?.items.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-    </select></Field>
+    </Select></Field>
     <ErrorLine text={error} />
     {error ? <button type="button" className="button compact" disabled={disabled} onClick={() => {
       startLoading(); setReload(value => value + 1)

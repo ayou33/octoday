@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { PlanItem, Project, Run } from '../../shared/contracts.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption, selectedOptionValue } from '../support.ts'
 
 test('calendar keeps date marks and existing plan actions while hiding the create entry', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
@@ -55,8 +55,8 @@ test('calendar keeps date marks and existing plan actions while hiding the creat
   const wheelBehavior = calendarSettings.getByRole('combobox', { name: '月历滚轮' })
   const closeCalendarSettings = () => calendarSettings.getByRole('button', { name: '完成' }).click()
   await openCalendarSettings()
-  assert.equal(await wheelBehavior.inputValue(), 'scroll')
-  await wheelBehavior.selectOption('month')
+  assert.equal(await selectedOptionValue(wheelBehavior), 'scroll')
+  await chooseSelectOption(wheelBehavior, 'month')
   await closeCalendarSettings()
   await page.locator('.plan-calendar').hover()
   await page.mouse.wheel(0, 150)
@@ -70,9 +70,9 @@ test('calendar keeps date marks and existing plan actions while hiding the creat
   assert.equal(await monthButton.innerText(), `${year} 年 11 月`)
   assert.equal(await nowButton.evaluate(element => element.classList.contains('is-away')), false)
   await openCalendarSettings()
-  await wheelBehavior.selectOption('reverse-month')
+  await chooseSelectOption(wheelBehavior, 'reverse-month')
   await page.waitForFunction(() => localStorage.getItem('octoday-plan-wheel-behavior') === 'reverse-month')
-  await wheelBehavior.selectOption('scroll')
+  await chooseSelectOption(wheelBehavior, 'scroll')
   await closeCalendarSettings()
   await page.getByRole('button', { name: '添加计划项', exact: true }).waitFor()
   assert.equal(await day(nov(26)).isEnabled(), true)
@@ -93,7 +93,7 @@ test('calendar keeps date marks and existing plan actions while hiding the creat
   await marksEditor.getByRole('button', { name: '自定义标记', exact: true }).click()
   const customMark = marksEditor.getByRole('group', { name: '标记 3', exact: true })
   await customMark.getByLabel('标记名称').fill('学习日')
-  await customMark.getByLabel('样式').selectOption('fill')
+  await chooseSelectOption(customMark.getByLabel('样式'), 'fill')
   await customMark.getByLabel('颜色').fill('#17478f')
   const markNotes = '上午内部分享\n下午整理笔记'
   await customMark.getByLabel('备注', { exact: true }).fill(markNotes)
@@ -298,13 +298,13 @@ test('linking an unscheduled task from the calendar keeps its completed status a
   await page.goto(app.baseUrl + '/#/plans')
   await page.getByRole('button', { name: '添加计划项', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('combobox', { name: '计划来源' }).selectOption('tasks')
-  await dialog.getByRole('combobox', { name: '所属项目' }).selectOption(project.id)
-  await dialog.getByRole('combobox', { name: '已有项目任务' }).selectOption(task.id)
-  assert.equal(await dialog.getByRole('combobox', { name: '状态' }).inputValue(), 'done')
+  await chooseSelectOption(dialog.getByRole('combobox', { name: '计划来源' }), 'tasks')
+  await chooseSelectOption(dialog.getByRole('combobox', { name: '所属项目' }), project.id)
+  await chooseSelectOption(dialog.getByRole('combobox', { name: '已有项目任务' }), task.id)
+  assert.equal(await selectedOptionValue(dialog.getByRole('combobox', { name: '状态' })), 'done')
   await dialog.getByRole('button', { name: '保存', exact: true }).click()
   await page.getByRole('button', { name: /编辑计划项 .*确认发版.*已完成/ }).first().click()
-  await dialog.getByRole('combobox', { name: '状态' }).selectOption('planned')
+  await chooseSelectOption(dialog.getByRole('combobox', { name: '状态' }), 'planned')
   await dialog.getByRole('button', { name: '保存', exact: true }).click()
   await dialog.waitFor({ state: 'hidden' })
   await page.goto(app.baseUrl + '/#/runs/' + task.id)

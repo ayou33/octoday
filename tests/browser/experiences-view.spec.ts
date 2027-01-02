@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Iteration, Project, Resource } from '../../shared/contracts.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, selectedOptionValue } from '../support.ts'
 
 test('memory cards de-emphasize actions and zero-count feedback, distinguish types, and separate knowledge suggestions', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
@@ -110,7 +110,7 @@ test('a pending fact is located from its receipt and converted to a pending-conf
   const editor = page.getByRole('dialog', { name: '编辑要素', exact: true })
   await editor.waitFor()
   assert.equal(await editor.getByLabel('文本', { exact: true }).inputValue(), '退款以支付成功时间起算')
-  assert.equal(await editor.getByLabel('需求事实状态').inputValue(), 'pending')
+  assert.equal(await selectedOptionValue(editor.getByLabel('需求事实状态')), 'pending')
   await editor.getByRole('button', { name: '取消', exact: true }).click()
   assert.equal(await page.getByText('退款期限为 7 天').count() > 0, true)
 })

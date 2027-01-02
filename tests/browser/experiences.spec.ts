@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Engine, Iteration, Project } from '../../shared/contracts.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption, selectedOptionValue } from '../support.ts'
 
 test('auto-summary configuration selects scanned projects with card buttons that show project icons', { timeout: 30_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
@@ -29,23 +29,25 @@ test('auto-summary configuration selects scanned projects with card buttons that
   assert.equal(await card('项目乙').locator('.project-icon-emoji').textContent(), '📘')
   // Unselected cards still show the range dropdown, with its label and the dropdown on the same line.
   await range('项目乙').waitFor()
-  const rangeLabel = await card('项目甲').locator('.scan-project-range > span').boundingBox()
+  // Measure after the dialog entrance animation settles so both boxes share the final transform.
+  await dialog.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)))
+  const rangeLabel = await card('项目甲').locator('.scan-project-range > span:not(.ui-select)').boundingBox()
   const rangeSelect = await range('项目甲').boundingBox()
   assert.ok(rangeLabel && rangeSelect)
   assert.ok(Math.abs((rangeLabel.y + rangeLabel.height / 2) - (rangeSelect.y + rangeSelect.height / 2)) < 2)
   assert.ok(rangeSelect.x >= rangeLabel.x + rangeLabel.width)
   await toggle('项目甲').click()
   assert.equal(await toggle('项目甲').getAttribute('aria-pressed'), 'true')
-  await range('项目甲').selectOption({ label: '首期迭代' })
-  assert.equal(await range('项目甲').inputValue(), iteration.id)
+  await chooseSelectOption(range('项目甲'), { label: '首期迭代' })
+  assert.equal(await selectedOptionValue(range('项目甲')), iteration.id)
   await toggle('项目甲').click()
   assert.equal(await toggle('项目甲').getAttribute('aria-pressed'), 'false')
   assert.equal(await range('项目甲').isVisible(), true)
-  assert.equal(await range('项目甲').inputValue(), '')
+  assert.equal(await selectedOptionValue(range('项目甲')), '')
   // Changing the range of an unselected card also selects the project.
-  await range('项目甲').selectOption({ label: '首期迭代' })
+  await chooseSelectOption(range('项目甲'), { label: '首期迭代' })
   assert.equal(await toggle('项目甲').getAttribute('aria-pressed'), 'true')
-  assert.equal(await range('项目甲').inputValue(), iteration.id)
+  assert.equal(await selectedOptionValue(range('项目甲')), iteration.id)
 })
 
 test('removing the last scanned project turns off auto-summary and keeps the settings saveable', { timeout: 30_000 }, async t => {
@@ -107,7 +109,7 @@ test('executor check shows progress and result in the button, resets after 3 sec
   await page.goto(`${app.baseUrl}/#/experiences`)
   await page.getByRole('button', { name: '配置自动总结', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '配置自动总结', exact: true })
-  await dialog.getByRole('combobox', { name: '默认执行器', exact: true }).selectOption('cursor-default')
+  await chooseSelectOption(dialog.getByRole('combobox', { name: '默认执行器', exact: true }), 'cursor-default')
   const checkButton = dialog.locator('.scan-executor-check')
   await page.waitForFunction(() => !(document.querySelector('.scan-executor-check') as HTMLButtonElement | null)?.disabled)
   await page.waitForTimeout(250) // Wait for the dialog's entrance scale animation to finish before measuring width.

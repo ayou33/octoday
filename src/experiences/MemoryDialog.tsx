@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { tr } from '../i18n/index.ts'
 import { knowledgeLabels } from '../i18n/labels.ts'
 import { useRef, useState } from 'react'
@@ -106,10 +107,10 @@ export function MemoryDialog({ source, projects, initialProject, projectName, it
   return <Dialog title={source ? tr('experiences.rememberThis') : tr('experiences.addMemory')} onClose={close}>
     <EditForm onClose={close} onSubmit={save} submitLabel={fact ? tr('experiences.saveForReview') : tr('experiences.saveAndEnable')}
       submitDisabled={!text.trim() || text.length > experienceTextLimit || (!source && !projectId)}>
-      {!source && <Field label={tr('experiences.project')}><select value={projectId} onChange={event => setProjectId(event.target.value)}>
+      {!source && <Field label={tr('experiences.project')}><Select value={projectId} onChange={event => setProjectId(event.target.value)}>
         <option value="">{tr('experiences.chooseProject')}</option>
         {projects?.filter(item => !item.archivedAt).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select></Field>}
+      </Select></Field>}
       {source && <p className="caption memory-source-meta">{source.title
         ? source.attempt && source.turn ? tr('experiences.sourceTaskMeta', { title: source.title, attempt: source.attempt, turn: source.turn })
           : tr('experiences.sourceTaskMetaSimple', { title: source.title }) : ''}</p>}
@@ -117,13 +118,13 @@ export function MemoryDialog({ source, projects, initialProject, projectName, it
         <pre className="memory-original-text">{source.text}</pre>
       </Field>}
       <div className="form-columns">
-        <Field label={tr('experiences.memoryType')}><select value={knowledge} onChange={event => setKnowledge(event.target.value)}>
+        <Field label={tr('experiences.memoryType')}><Select value={knowledge} onChange={event => setKnowledge(event.target.value)}>
           {Object.entries(knowledgeLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-        </select></Field>
-        {source && <Field label={tr('config.commandScope')}><select value={iteration ? 'iteration' : 'project'} onChange={event => setIteration(event.target.value === 'iteration')}>
+        </Select></Field>
+        {source && <Field label={tr('config.commandScope')}><Select value={iteration ? 'iteration' : 'project'} onChange={event => setIteration(event.target.value === 'iteration')}>
           <option value="project">{tr('experiences.sourceProject')}</option>
           {source.hasIteration && <option value="iteration">{tr('experiences.sourceIterationOnly')}</option>}
-        </select></Field>}
+        </Select></Field>}
       </div>
       <Field label={source ? tr('experiences.confirmedExcerpt') : tr('experiences.memoryText')}
         detail={source ? tr('experiences.excerptHint') : text.length > experienceTextLimit ? tr('experiences.memoryLengthHint') : undefined}>

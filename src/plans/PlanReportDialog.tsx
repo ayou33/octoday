@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { tr } from '../i18n/index.ts'
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -88,26 +89,26 @@ export function PlanReportDialog({ catalog, month, today, initialIteration, clos
   return <Dialog title={tr('plans.exportSummary')} wide onClose={close}>
     <form className="edit-form" onSubmit={submit} onChange={() => setReport(undefined)}>
       <div className="dialog-body">
-        <Field label={tr('plans.dateRange')}><select value={preset} disabled={busy} onChange={event => {
+        <Field label={tr('plans.dateRange')}><Select value={preset} disabled={busy} onChange={event => {
           const value = event.target.value as PlanReportPreset
           setPreset(value)
           if (value !== 'custom') setDates(planReportDates(value, today, month))
         }}>
           <option value="week">{tr('plans.weekToDate')}</option><option value="previous-week">{tr('plans.lastWeek')}</option>
           <option value="month">{tr('plans.displayedMonth')}</option><option value="custom">{tr('plans.customDates')}</option>
-        </select></Field>
+        </Select></Field>
         <div className="form-columns">
           <Field label={tr('components.startDate')}><input type="date" value={dates.startDate} required readOnly={preset !== 'custom'} disabled={busy}
             onChange={event => setDates({ ...dates, startDate: event.target.value })} /></Field>
           <Field label={tr('components.endDate')}><input type="date" value={dates.endDate} required min={dates.startDate} readOnly={preset !== 'custom'} disabled={busy}
             onChange={event => setDates({ ...dates, endDate: event.target.value })} /></Field>
-          <Field label={tr('projects.project')}><select value={filter.projectId} disabled={busy} onChange={event => setFilter({ projectId: event.target.value, iterationId: '' })}>
+          <Field label={tr('projects.project')}><Select value={filter.projectId} disabled={busy} onChange={event => setFilter({ projectId: event.target.value, iterationId: '' })}>
             <option value="">{tr('plans.allProjects')}</option>{catalog.projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select></Field>
-          <Field label={tr('projects.iteration')}><select value={filter.iterationId} disabled={busy} onChange={event => setFilter({ ...filter, iterationId: event.target.value })}>
+          </Select></Field>
+          <Field label={tr('projects.iteration')}><Select value={filter.iterationId} disabled={busy} onChange={event => setFilter({ ...filter, iterationId: event.target.value })}>
             <option value="">{tr('plans.allProjectTasks')}</option>{catalog.iterations.filter(item => !filter.projectId || item.projectId === filter.projectId)
               .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select></Field>
+          </Select></Field>
         </div>
         <details className="optional-fields">
           <DisclosureSummary>{tr('plans.advanced')}{uploaded && <span className="chip">{tr('plans.customTemplate')}</span>}{executorId && <span className="chip">{tr('plans.useSummaryExecutor')}</span>}</DisclosureSummary>
@@ -123,9 +124,9 @@ export function PlanReportDialog({ catalog, month, today, initialIteration, clos
                 void upload()
               }}>{tr('plans.useBuiltInExcelTemplate')}</button></div>}
             <Field label={tr('plans.summaryExecutorOptional')} detail={tr('plans.summaryDisclosure')}>
-              <select value={executorId} disabled={busy} onChange={event => setExecutorId(event.target.value)}>
+              <Select value={executorId} disabled={busy} onChange={event => setExecutorId(event.target.value)}>
                 <option value="">{tr('plans.useTaskRecordsDirectly')}</option><ExecutorOptions catalog={catalog} purpose="optimization" />
-              </select>
+              </Select>
             </Field>
             {executorId && <Field label={tr('plans.summaryPromptOptional')}>
               <textarea rows={3} maxLength={maxOptimizationInput} value={summaryPrompt} disabled={busy}

@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { experienceStatusLabels, knowledgeLabels } from '../i18n/labels.ts'
@@ -167,19 +168,19 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject,
       <section className="panel">
         <div className="panel-header"><h2>{tr('experiences.memoryLibrary')}</h2>
           <div className="action-row experience-library-tools">
-          <select aria-label={tr('experiences.maintenanceFilter')} value={maintenance}
+          <Select aria-label={tr('experiences.maintenanceFilter')} value={maintenance}
             onChange={event => setMaintenance(event.target.value as Maintenance)}>
             {(Object.keys(maintenanceLabels) as Maintenance[]).map(value =>
               <option key={value} value={value}>{tr(maintenanceLabels[value])}</option>)}
-          </select>
-          <select aria-label={tr('experiences.filterMemoryTypes')} value={kind} onChange={event => setKind(event.target.value)}>
+          </Select>
+          <Select aria-label={tr('experiences.filterMemoryTypes')} value={kind} onChange={event => setKind(event.target.value)}>
             <option value="">{tr('experiences.allTypes')}</option>
             {Object.entries(knowledgeLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
-          <select aria-label={tr('experiences.filterScope')} value={scope} onChange={event => setScope(event.target.value)}>
+          </Select>
+          <Select aria-label={tr('experiences.filterScope')} value={scope} onChange={event => setScope(event.target.value)}>
             <option value="all">{tr('tasks.allFields')}</option><option value="">{tr('experiences.acrossProjects')}</option>
             {catalog.projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
-          </select>
+          </Select>
           <button className="button primary" onClick={() => setCreating(true)}>{tr('experiences.addMemory')}</button>
           </div>
         </div>
@@ -279,24 +280,24 @@ export function ExperiencesView({ catalog, taskRunning, refresh, initialProject,
         onSubmit={() => update(editing, editing.knowledge === 'fact' ? 'pending' : 'active')}
         onSave={editing.status === 'active' || editing.knowledge === 'fact' ? undefined : () => update(editing, editing.status)}>
         <Field label={tr('experiences.memoryType')} detail={editing.knowledge === 'fact' ? tr('experiences.pendingFactHint') : tr('experiences.preferencesAndDecisionsApplyToA')}>
-          <select value={editing.knowledge ?? 'practice'} onChange={e => setEditing({ ...editing, knowledge: e.target.value as ProjectExperience['knowledge'] })}>
+          <Select value={editing.knowledge ?? 'practice'} onChange={e => setEditing({ ...editing, knowledge: e.target.value as ProjectExperience['knowledge'] })}>
             {Object.entries(knowledgeLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
+          </Select>
         </Field>
         <Field label={tr('experiences.memoryText')}><textarea required rows={5} maxLength={experienceTextLimit} value={editing.text}
           onChange={event => setEditing({ ...editing, text: event.target.value })} /></Field>
         <Field label={tr('experiences.projects')} detail={tr('experiences.sharedMemoryHint')}>
-          <select value={editing.projectId} onChange={event => setEditing({ ...editing, projectId: event.target.value, iterationId: undefined })}>
+          <Select value={editing.projectId} onChange={event => setEditing({ ...editing, projectId: event.target.value, iterationId: undefined })}>
             <option value="" disabled={!!editing.knowledge && editing.knowledge !== 'practice'}>{tr('experiences.acrossProjects')}</option>{catalog.projects.filter(item => !item.archivedAt || item.id === editing.projectId)
               .map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
-          </select>
+          </Select>
         </Field>
-        {editing.projectId && <Field label={tr('experiences.iteration')}><select value={editing.iterationId ?? ''}
+        {editing.projectId && <Field label={tr('experiences.iteration')}><Select value={editing.iterationId ?? ''}
           onChange={event => setEditing({ ...editing, iterationId: event.target.value || undefined })}>
           <option value="">{tr('experiences.entireProject')}</option>
           {catalog.iterations.filter(item => item.projectId === editing.projectId && (!item.archivedAt || item.id === editing.iterationId))
             .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select></Field>}
+        </Select></Field>}
         <details className="optional-fields"><DisclosureSummary>{tr('experiences.conditionsOptional')}</DisclosureSummary>
           <div className="optional-body">
             <Field label={tr('experiences.moduleField')} detail={tr('experiences.matchesTheModuleInTheGoal')}><input maxLength={150}
@@ -394,13 +395,13 @@ function ScanOptionsFields({ catalog, value, change }: {
     <div className="field scan-executor-field">
       <span id={executorLabel}>{tr('preferences.defaultExecutor')}</span>
       <div className="directory-address">
-        <select value={value.executorId} aria-labelledby={executorLabel} aria-describedby={`${executorLabel}-hint`} disabled={checking}
+        <Select value={value.executorId} aria-labelledby={executorLabel} aria-describedby={`${executorLabel}-hint`} disabled={checking}
           onChange={event => {
             resetCheck()
             change({ ...value, executorId: event.target.value, projects: value.projects.map(item => ({ ...item, allowApi: false })) })
           }}>
           <option value="">{tr('experiences.chooseAgentOrApi')}</option><ExecutorOptions catalog={catalog} purpose="optimization" />
-        </select>
+        </Select>
         <button type="button" className="button scan-executor-check" aria-live="polite" data-state={passed ? 'passed' : undefined}
           title={passed ? tr('experiences.testPassed') : undefined}
           disabled={checking || !hasExecutor(catalog, value.executorId, 'optimization')}
@@ -444,11 +445,11 @@ function ScanOptionsFields({ catalog, value, change }: {
               <div className="scan-project-card-settings">
                 <div className="scan-project-range">
                   <span id={rangeLabel}>{tr('experiences.iterations')}</span>
-                  <select aria-labelledby={rangeLabel} value={entry?.iterationId ?? ''}
+                  <Select aria-labelledby={rangeLabel} value={entry?.iterationId ?? ''}
                     onChange={event => editScope(project.id, { iterationId: event.target.value || undefined })}>
                     <option value="">{tr('experiences.entireProject')}</option>{catalog.iterations.filter(item => item.projectId === project.id && (!item.archivedAt || item.id === entry?.iterationId))
                       .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 {external && <Check checked={entry?.allowApi ?? false} onChange={allowApi => editScope(project.id, { allowApi })}>
                   {tr('experiences.cloudConsent')}</Check>}

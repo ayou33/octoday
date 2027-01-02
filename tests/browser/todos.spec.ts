@@ -37,12 +37,17 @@ test('standalone Todo page shows document todos and adds manual todos', async t 
   await page.getByText('Browser-edited todo', { exact: true }).waitFor({ state: 'detached' })
   await page.reload()
   await page.getByRole('heading', { name: '待办', exact: true }).waitFor()
+  // Document todos load asynchronously; toggle the filter only once the list is rendered.
+  await page.locator('.todos-doc').first().waitFor()
   assert.equal(await page.getByText('Browser-edited todo', { exact: true }).count(), 0)
   await page.getByRole('button', { name: '只看未完成' }).click()
   assert.equal(await page.locator('.todos-done').count(), 0)
-  await page.getByRole('button', { name: '只看未完成' }).click()
   const firstDoc = page.locator('.todos-doc').first()
+  // Filter-driven expansion is applied after the filter render; wait for that observable state before collapsing one document.
+  await firstDoc.locator('.todos-doc-summary[aria-expanded="true"]').waitFor()
+  await page.getByRole('button', { name: '只看未完成' }).click()
   await firstDoc.locator('.todos-doc-summary').click()
+  await firstDoc.locator('.todos-doc-summary[aria-expanded="false"]').waitFor()
   assert.equal(await firstDoc.locator('.todos-doc-summary').getAttribute('aria-expanded'), 'false')
   await page.getByRole('button', { name: '全部展开' }).click()
   assert.equal(await firstDoc.locator('.todos-doc-summary').getAttribute('aria-expanded'), 'true')
