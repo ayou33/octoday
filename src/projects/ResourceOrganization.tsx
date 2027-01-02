@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { responseError } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
@@ -28,11 +29,11 @@ export function ResourceFields({ item, resources, change }: {
         onChange={e => change({ ...item, factKey: e.target.value || undefined })} />
     </Field>}
     {item.factStatus === 'confirmed' && <Field label={tr('projects.supersedes')} detail={tr('projects.replacementHint')}>
-      <select value={item.replacesId ?? ''} onChange={e => change({ ...item, replacesId: e.target.value || undefined })}>
+      <Select value={item.replacesId ?? ''} onChange={e => change({ ...item, replacesId: e.target.value || undefined })}>
         <option value="">{tr('projects.noReplacement')}</option>
         {item.replacesId && !candidates.some(other => other.id === item.replacesId) && <option value={item.replacesId}>{tr('projects.originalFactRemovedOrDisabled')}</option>}
         {candidates.map(other => <option key={other.id} value={other.id}>{label(other)} · {other.value.slice(0, 40)}</option>)}
-      </select>
+      </Select>
     </Field>}
     {error && <p role="alert" className="scope-conflict">{error}</p>}
     {item.factStatus !== 'conflict' && conflicts && conflicts.has(item.id) && <p className="scope-conflict">{tr('projects.conflictingFacts')}</p>}

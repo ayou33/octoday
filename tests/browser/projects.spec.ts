@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { realpath } from 'node:fs/promises'
 import { test } from 'node:test'
 import type { Iteration, Project, Run } from '../../shared/contracts.ts'
-import { browserHarness, waitForRun } from '../support.ts'
+import { browserHarness, waitForRun, chooseSelectOption, selectedOptionValue } from '../support.ts'
 
 test('project page supports iteration activation and archiving, groups recent tasks by conversation, and opens the latest turn', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
@@ -81,16 +81,16 @@ test('project page supports iteration activation and archiving, groups recent ta
   await page.goto(app.baseUrl + '/#/projects/' + project.id)
   await page.getByRole('link', { name: '项目记忆' }).click()
   await page.getByText('支付模块沿用原有接口', { exact: true }).first().waitFor()
-  assert.equal(await page.getByLabel('筛选适用范围').inputValue(), project.id)
-  await page.getByLabel('筛选记忆类型').selectOption('decision')
+  assert.equal(await selectedOptionValue(page.getByLabel('筛选适用范围')), project.id)
+  await chooseSelectOption(page.getByLabel('筛选记忆类型'), 'decision')
   await page.getByRole('button', { name: '编辑记忆', exact: true }).first().click()
   await page.getByLabel('记忆正文').fill('支付模块切换新版接口')
   await page.getByRole('button', { name: '保存记忆' }).click()
   await page.getByText('已替代决策 · 1 条').waitFor()
   await click('新增记忆')
   const manualMemory = page.getByRole('dialog', { name: '新增记忆' })
-  assert.equal(await manualMemory.getByLabel('所属项目').inputValue(), project.id)
-  await manualMemory.getByLabel('记忆类型').selectOption('fact')
+  assert.equal(await selectedOptionValue(manualMemory.getByLabel('所属项目')), project.id)
+  await chooseSelectOption(manualMemory.getByLabel('记忆类型'), 'fact')
   await manualMemory.getByLabel('记忆正文').fill('支付支持两种币种')
   await manualMemory.getByRole('button', { name: '保存到待确认' }).click()
   await page.getByText('支付支持两种币种', { exact: true }).waitFor()
@@ -102,18 +102,18 @@ test('project page supports iteration activation and archiving, groups recent ta
   await page.goto(`${app.baseUrl}/#/projects/${project.id}`)
   await recent.getByRole('link', { name: '更多', exact: true }).click()
   await page.getByRole('heading', { name: '任务记录', exact: true }).waitFor()
-  assert.equal(await page.getByLabel('筛选项目').inputValue(), project.id)
-  assert.equal(await page.getByLabel('筛选迭代').inputValue(), '')
+  assert.equal(await selectedOptionValue(page.getByLabel('筛选项目')), project.id)
+  assert.equal(await selectedOptionValue(page.getByLabel('筛选迭代')), '')
 
   await page.goto(`${app.baseUrl}/#/projects/${project.id}/iterations/${first.id}`)
   await recent.getByRole('link', { name: '更多', exact: true }).click()
   await historyRow.waitFor()
-  assert.equal(await page.getByLabel('筛选项目').inputValue(), project.id)
-  assert.equal(await page.getByLabel('筛选迭代').inputValue(), first.id)
+  assert.equal(await selectedOptionValue(page.getByLabel('筛选项目')), project.id)
+  assert.equal(await selectedOptionValue(page.getByLabel('筛选迭代')), first.id)
   await historyRow.locator('.date-cell').first().click()
   await page.waitForURL(url => url.hash.startsWith(`#/runs/${latest.id}?`))
   await page.goBack()
-  assert.equal(await page.getByLabel('筛选迭代').inputValue(), first.id)
+  assert.equal(await selectedOptionValue(page.getByLabel('筛选迭代')), first.id)
 })
 
 
@@ -140,7 +140,7 @@ test('after configuring context sharing on the project page, new tasks automatic
   await dialog.getByText('已停用自动接入', { exact: true }).waitFor()
   await dialog.getByRole('button', { name: '启用自动接入' }).click()
   await dialog.getByText(/用户级配置已就绪/).waitFor()
-  await dialog.getByLabel('共享迭代').selectOption(iteration.id)
+  await chooseSelectOption(dialog.getByLabel('共享迭代'), iteration.id)
   await dialog.getByRole('button', { name: '生成 MCP 配置' }).click()
   const config = dialog.getByLabel('本机 MCP 配置')
   await config.waitFor()
@@ -219,8 +219,8 @@ test('saving a memory distinguishes the original message from the confirmed exce
   const dialog = page.getByRole('dialog', { name: '记住这条' })
   assert.equal(await dialog.locator('.memory-original-text').innerText(), '核对退款截止日判断规则')
   assert.match(await dialog.locator('.memory-source-meta').innerText(), /来源：任务「核对退款截止日判断规则」/)
-  await dialog.getByLabel('记忆类型').selectOption('fact')
-  await dialog.getByLabel('适用范围').selectOption('iteration')
+  await chooseSelectOption(dialog.getByLabel('记忆类型'), 'fact')
+  await chooseSelectOption(dialog.getByLabel('适用范围'), 'iteration')
   await dialog.getByLabel('确认摘录').fill('退款以支付成功时间起算')
   assert.match(await dialog.innerText(), /迭代「退款迭代」/)
   assert.match(await dialog.innerText(), /确认并转为要素后才生效/)
@@ -241,8 +241,8 @@ test('saving a memory distinguishes the original message from the confirmed exce
   assert.ok(savedHref?.includes(items[0].id))
 
   await page.getByRole('button', { name: '记住这条目标' }).click()
-  await dialog.getByLabel('记忆类型').selectOption('fact')
-  await dialog.getByLabel('适用范围').selectOption('iteration')
+  await chooseSelectOption(dialog.getByLabel('记忆类型'), 'fact')
+  await chooseSelectOption(dialog.getByLabel('适用范围'), 'iteration')
   await dialog.getByLabel('确认摘录').fill('退款以支付成功时间起算')
   await dialog.getByRole('button', { name: '保存到待确认' }).click()
   await dialog.getByText(/已有相同记忆，未重复创建/).waitFor()
@@ -342,7 +342,7 @@ test('identical content from different sources is not misattributed, double-clic
   await page.getByRole('button', { name: '记住这条目标' }).click()
   dialog = page.getByRole('dialog', { name: '记住这条' })
   await dialog.getByLabel('确认摘录').fill('权限变化保留草稿')
-  await dialog.getByLabel('适用范围').selectOption('iteration')
+  await chooseSelectOption(dialog.getByLabel('适用范围'), 'iteration')
   for (let attempt = 0; ; attempt++) {
     try { await app.api(`/config/projects/${project.id}`, 'PATCH', { action: 'archive' }); break }
     catch (error) {
@@ -353,7 +353,7 @@ test('identical content from different sources is not misattributed, double-clic
   await dialog.getByRole('button', { name: '保存并启用' }).click()
   await dialog.getByText('请先恢复归档项目', { exact: true }).waitFor()
   assert.equal(await dialog.getByLabel('确认摘录').inputValue(), '权限变化保留草稿')
-  assert.equal(await dialog.getByLabel('适用范围').inputValue(), 'iteration')
+  assert.equal(await selectedOptionValue(dialog.getByLabel('适用范围')), 'iteration')
   assert.equal(await dialog.isVisible(), true)
   assert.equal((await app.api<Array<{ text: string }>>(`/project-experiences/${project.id}`)).length, 2)
 })

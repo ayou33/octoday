@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Project } from '../../shared/contracts.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption } from '../support.ts'
 
 test('commands and skills page creates, edits, disables, and deletes global and project commands', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
@@ -48,7 +48,7 @@ test('commands and skills page creates, edits, disables, and deletes global and 
   await row.click()
   const edit = page.getByRole('dialog')
   assert.equal(await edit.getByLabel('标题').count(), 0)
-  await edit.getByLabel('适用范围').selectOption(project.id)
+  await chooseSelectOption(edit.getByLabel('适用范围'), project.id)
   await edit.getByRole('button', { name: '保存配置' }).click()
   await edit.waitFor({ state: 'detached' })
   const projectGroup = page.locator('.instruction-group').filter({ has: page.locator('.skill-group-header', { hasText: project.name }) })
@@ -64,6 +64,6 @@ test('commands and skills page creates, edits, disables, and deletes global and 
   await projectGroup.waitFor({ state: 'detached' })
   assert.equal(await page.locator('.settings-row').filter({ hasText: 'review' }).count(), 0)
 
-  await page.getByLabel('显示范围').selectOption(project.id)
+  await chooseSelectOption(page.getByLabel('显示范围'), project.id)
   await page.locator('.settings-row').filter({ hasText: 'fix' }).waitFor({ state: 'detached' })
 })

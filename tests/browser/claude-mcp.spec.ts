@@ -4,7 +4,7 @@ import { unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Project } from '../../shared/contracts.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption } from '../support.ts'
 
 test('Claude MCP authorization, manual instructions, ACP reconfirmation, overview differences, and narrow-screen pending approval', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, {
@@ -23,9 +23,9 @@ test('Claude MCP authorization, manual instructions, ACP reconfirmation, overvie
     const page = await browser.newPage({ locale, viewport: { width, height: 800 } })
     page.setDefaultTimeout(10000)
     await page.goto(app.baseUrl + '/#/settings')
-    await page.getByLabel(locale === 'en' ? 'Test directory' : '连接检查目录').selectOption(project.id)
+    await chooseSelectOption(page.getByLabel(locale === 'en' ? 'Test directory' : '连接检查目录'), project.id)
     await page.getByRole('button', { name: locale === 'en' ? 'Manage MCP' : '管理 MCP', exact: true }).click()
-    await page.getByRole('dialog').getByRole('combobox', { name: locale === 'en' ? 'MCP engine configuration' : 'MCP 引擎配置' }).selectOption('claude-default')
+    await chooseSelectOption(page.getByRole('dialog').getByRole('combobox', { name: locale === 'en' ? 'MCP engine configuration' : 'MCP 引擎配置' }), 'claude-default')
     return page
   }
   const page = await open('zh-CN', 1280)

@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import { Cable } from 'lucide-react'
@@ -116,15 +117,15 @@ function WorkspaceSharingDialog({ project, iterations, close }: { project: Proje
   return <Dialog wide title={tr('projects.sharedContext')} note={tr('projects.workspaceSharingHint')} onClose={close}>
     <div className="dialog-body">
       {sharing ? <>
-        <Field label={tr('workspace.workspace')}><select value={directory} disabled={busy} onChange={event => select(event.target.value)}>
+        <Field label={tr('workspace.workspace')}><Select value={directory} disabled={busy} onChange={event => select(event.target.value)}>
           {sharing.workspaces.map(item => <option value={item.directory} key={item.directory}>{item.directory}</option>)}
-        </select></Field>
-        <Field label={tr('projects.sharedIteration')}><select value={iteration} disabled={busy} onChange={event => { setIteration(event.target.value); setStatus('') }}>
+        </Select></Field>
+        <Field label={tr('projects.sharedIteration')}><Select value={iteration} disabled={busy} onChange={event => { setIteration(event.target.value); setStatus('') }}>
           <option value="auto">{tr('projects.followActiveIteration')}</option>
           <option value="project">{tr('projects.projectOnly')}</option>
           {!availableIteration && <option value={iteration}>{tr('projects.missingLinkedIteration')}</option>}
           {iterations.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
-        </select></Field>
+        </Select></Field>
         <p className="caption">{tr('projects.newOctodayTasksDefaultToThis')}</p>
         {diagnostic && <section className="workspace-diagnostics">
           <div className="action-row workspace-diagnostics-head">

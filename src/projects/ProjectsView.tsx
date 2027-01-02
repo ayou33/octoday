@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { CollaborationSettingsButton, CollaborationStatusChip, IterationCollaboration, IterationPanelTabs, IterationRequests, iterationPanelTab, useIterationCollaboration } from '../Collaboration.tsx'
 import { projectFields, planStatusLabels } from '../i18n/labels.ts'
 import { tr } from '../i18n/index.ts'
@@ -384,14 +385,14 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
         detail={tr('projects.apiAccessHint')}>
         {tr('projects.allowProviderApisToAccessThe')} </Check>
       <Field label={tr('projects.historyAccess')} detail={tr('projects.historyAccessHint')}>
-        <select value={projectEdit.historyAccess ?? 'summary'} onChange={event => {
+        <Select value={projectEdit.historyAccess ?? 'summary'} onChange={event => {
           const historyAccess = event.target.value as ProjectHistoryAccess
           setProjectEdit({ ...projectEdit, historyAccess, apiHistory: false })
         }}>
           <option value="off">{tr('projects.historyOff')}</option>
           <option value="summary">{tr('projects.historySummary')}</option>
           <option value="records">{tr('projects.historyRecords')}</option>
-        </select>
+        </Select>
       </Field>
       <Check checked={projectEdit.historyAccess === 'records' && projectEdit.apiHistory === true}
         disabled={projectEdit.historyAccess !== 'records'} detail={tr('projects.apiHistoryHint')}
@@ -427,10 +428,10 @@ export function ProjectsView({ catalog, refresh, projectId, projectLanding, iter
         </div>
         <DeliveryShortcuts value={schedule.endDate} earliest={schedule.startDate} onSelect={endDate =>
           setIterationEdit({ ...iterationEdit, schedule: { ...schedule, startDate: schedule.startDate || (endDate < today ? endDate : today), endDate } })} />
-        <Field label={tr('projects.scheduleStatus')}><select value={schedule.status}
+        <Field label={tr('projects.scheduleStatus')}><Select value={schedule.status}
           onChange={event => setIterationEdit({ ...iterationEdit, schedule: { ...schedule, status: event.target.value as PlanStatus } })}>
           {planStatuses.map(status => <option value={status} key={status}>{planStatusLabels[status]}</option>)}
-        </select></Field>
+        </Select></Field>
         <Field label={tr('projects.notes')}><textarea rows={2} value={schedule.notes ?? ''}
           onChange={event => setIterationEdit({ ...iterationEdit, schedule: { ...schedule, notes: event.target.value } })} /></Field>
         <Field label={tr('projects.reasonForDelayOptional')}><textarea rows={2} maxLength={planPostponementNoteMax} value={schedule.postponementNote ?? ''}

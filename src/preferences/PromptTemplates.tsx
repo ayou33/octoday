@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { promptLabel, promptVariables } from '../i18n/catalog.ts'
 import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
@@ -33,19 +34,19 @@ export function PromptTemplates({ catalog }: { catalog: Catalog }) {
       <ErrorLine text={error} />
       {definitions ? <>
         <div className="prompt-template-controls">
-          <Field label={tr('preferences.scope')}><select value={project} onChange={event => {
+          <Field label={tr('preferences.scope')}><Select value={project} onChange={event => {
             if (selected) setEditing(selected.id)
             setProject(event.target.value)
           }}>
             <option value="">{tr('config.global')}</option>
             {projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select></Field>
-          <Field label={tr('preferences.promptTemplates')}><select value={selected?.id ?? ''} disabled={!selected} onChange={event => setEditing(event.target.value)}>
+          </Select></Field>
+          <Field label={tr('preferences.promptTemplates')}><Select value={selected?.id ?? ''} disabled={!selected} onChange={event => setEditing(event.target.value)}>
             {!selected && <option value="">{tr('preferences.noTemplates')}</option>}
             {[...new Set(available.map(item => item.group))].map(group => <optgroup label={group === '任务执行' ? tr('run.taskExecution') : group === 'AI 功能' ? tr('config.aiFeatures') : tr('tasks.type')} key={group}>
               {available.filter(item => item.group === group).map(item => <option key={item.id} value={item.id}>{promptLabel(item)}</option>)}
             </optgroup>)}
-          </select></Field>
+          </Select></Field>
           {selected && <OpenPromptTemplate id={selected.id} project={project} onSaved={() => setRevision(value => value + 1)}
             projectName={projects.find(item => item.id === project)?.name} optimizer={catalog.promptOptimizer} />}
         </div>

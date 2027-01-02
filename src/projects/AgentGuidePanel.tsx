@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { tr } from '../i18n/index.ts'
 import { agentGuideModeLabels } from '../i18n/labels.ts'
 import { useState } from 'react'
@@ -54,14 +55,14 @@ function AgentGuideEditor({ guide, directory, title, save, close }: {
       <Field label={tr('projects.resourcesAtThisLevel')} detail={mode === 'guide-first'
         ? tr('projects.resourcesAreReadOnDemandTasks')
         : tr('projects.tasksUseThisGuideAndResources')}>
-        <select value={mode} onChange={event => setMode(event.target.value as Guide['mode'])}>
+        <Select value={mode} onChange={event => setMode(event.target.value as Guide['mode'])}>
           {agentGuideModes.map(mode => <option value={mode} key={mode}>{agentGuideModeLabels[mode]}</option>)}
-        </select>
+        </Select>
       </Field>
       <Field label={tr('projects.guideSource')}>
-        <select value={source} onChange={event => setSource(event.target.value)}>
+        <Select value={source} onChange={event => setSource(event.target.value)}>
           <option value="text">{tr('projects.enterText')}</option><option value="file">{tr('projects.workspaceFile')}</option>
-        </select>
+        </Select>
       </Field>
       {source === 'file' ? <>
         <div className="directory-address">

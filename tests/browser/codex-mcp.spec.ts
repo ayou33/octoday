@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Project } from '../../shared/contracts.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption } from '../support.ts'
 
 test('Codex single-directory and project overview distinguish authorization, available tools, and skipped configuration', { timeout: 60_000 }, async t => {
   const { h, app, browser } = await browserHarness(t, { env: dir => ({ CODEX_HOME: dir }) })
@@ -14,10 +14,10 @@ test('Codex single-directory and project overview distinguish authorization, ava
   const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 850 } })
   page.setDefaultTimeout(9000)
   await page.goto(app.baseUrl + '/#/settings')
-  await page.getByLabel('连接检查目录').selectOption(project.id)
+  await chooseSelectOption(page.getByLabel('连接检查目录'), project.id)
   await page.getByRole('button', { name: '管理 MCP', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('combobox', { name: 'MCP 引擎配置' }).selectOption('codex-default')
+  await chooseSelectOption(dialog.getByRole('combobox', { name: 'MCP 引擎配置' }), 'codex-default')
   await dialog.getByText('无需 OAuth', { exact: false }).waitFor()
   await dialog.getByText(/项目配置已加载/).waitFor()
   await dialog.getByRole('button', { name: '授权 design' }).click()
@@ -34,8 +34,8 @@ test('Codex single-directory and project overview distinguish authorization, ava
   const english = await browser.newPage({ locale: 'en-US', viewport: { width: 390, height: 844 } })
   english.setDefaultTimeout(9000)
   await english.goto(app.baseUrl + '/#/settings')
-  await english.getByLabel('Test directory').selectOption(project.id)
+  await chooseSelectOption(english.getByLabel('Test directory'), project.id)
   await english.getByRole('button', { name: 'Manage MCP', exact: true }).click()
-  await english.getByRole('dialog').getByRole('combobox', { name: 'MCP engine configuration' }).selectOption('codex-default')
+  await chooseSelectOption(english.getByRole('dialog').getByRole('combobox', { name: 'MCP engine configuration' }), 'codex-default')
   await english.getByRole('dialog').getByText(/Project configuration skipped/).waitFor()
 })

@@ -9,7 +9,9 @@ import { defaultPreferences, languageOptions, sessionWaitLimits } from '../../sh
 import type { Preferences } from '../../shared/preferences.ts'
 import { request } from '../api.ts'
 import { applyTheme, watchSystemTheme } from './theme.ts'
-import { Check, ErrorLine, ExecutorOptions, Field, hasExecutor, message, SectionHeading, TaskTypeOptions } from '../components/ui.tsx'
+import { Check, ErrorLine, Field, executorSelectOptions, hasExecutor, message, SectionHeading, TaskTypeOptions } from '../components/ui.tsx'
+import { Select } from '../components/Select.tsx'
+import type { SelectItem } from '../components/Select.tsx'
 
 const themeIcons = { auto: Monitor, light: Sun, dark: Moon }
 
@@ -79,10 +81,10 @@ export function PreferencesView({ preferences, catalog, onSave }: {
           {themeStale && <p className="caption">{tr('preferences.thisServiceDidNotReturnA')}</p>}
           <div className="preference-language-field">
             <Field label={tr('preferences.language')} detail={tr('preferences.languageHint')}>
-              <select value={draft.language} disabled={busy} onChange={event => edit({ language: event.target.value as Preferences['language'] })}>
+              <Select value={draft.language} disabled={busy} onChange={event => edit({ language: event.target.value as Preferences['language'] })}>
                 <option value="auto">{tr('preferences.followBrowser')}</option>
                 {languageOptions.map(({ value, name }) => <option key={value} value={value}>{name}</option>)}
-              </select>
+              </Select>
             </Field>
           </div>
         </div>
@@ -90,12 +92,12 @@ export function PreferencesView({ preferences, catalog, onSave }: {
       <section className="panel"><div className="panel-header"><h2>{tr('preferences.defaults')}</h2></div>
         <div className="preference-fields">
           <div className="preference-default-fields">
-            <Field label={tr('preferences.defaultExecutor')}><select value={draft.defaultEngineId} disabled={busy} onChange={event => edit({ defaultEngineId: event.target.value })}>
-              <option value="">{tr('preferences.automaticEngine')}</option><ExecutorOptions catalog={catalog} />
-            </select></Field>
-            <Field label={tr('preferences.defaultTaskType')} detail={taskTypeDefinition(draft.defaultTaskType)?.hint ?? ''}><select value={draft.defaultTaskType} disabled={busy} onChange={event => edit({ defaultTaskType: event.target.value as Preferences['defaultTaskType'] })}>
+            <Field label={tr('preferences.defaultExecutor')}><Select value={draft.defaultEngineId} disabled={busy}
+              onValueChange={value => edit({ defaultEngineId: value })}
+              options={[{ value: '', label: tr('preferences.automaticEngine') }, ...executorSelectOptions(catalog)] as SelectItem[]} /></Field>
+            <Field label={tr('preferences.defaultTaskType')} detail={taskTypeDefinition(draft.defaultTaskType)?.hint ?? ''}><Select value={draft.defaultTaskType} disabled={busy} onChange={event => edit({ defaultTaskType: event.target.value as Preferences['defaultTaskType'] })}>
               <option value="">{tr('preferences.letTheAgentDecideBasedOn')}</option><TaskTypeOptions />
-            </select></Field>
+            </Select></Field>
             <Field label={tr('preferences.sessionTimeoutSeconds')} detail={tr('preferences.sessionTimeoutHint')}><input type="number" required
               min={sessionWaitLimits.min} max={sessionWaitLimits.max} step={1} disabled={busy}
               value={Number.isNaN(draft.sessionWaitSeconds) ? '' : draft.sessionWaitSeconds}

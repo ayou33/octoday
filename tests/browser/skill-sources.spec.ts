@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Project } from '../../shared/contracts.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption } from '../support.ts'
 
 async function writeSkill(root: string, directory: string, name: string, content: string) {
   const folder = join(root, directory, name)
@@ -82,7 +82,7 @@ test('skill grouping, directory management, and conflict notices', { timeout: 60
   await addDialog.waitFor()
   await addDialog.getByRole('button', { name: '选择目录' }).waitFor()
   await addDialog.getByLabel('目录路径').fill(manualRoot)
-  await addDialog.getByLabel('关联项目').selectOption(project.id)
+  await chooseSelectOption(addDialog.getByLabel('关联项目'), project.id)
   await addDialog.getByRole('button', { name: '登记目录' }).click()
   await addDialog.waitFor({ state: 'detached' })
 

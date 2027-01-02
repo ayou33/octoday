@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import { RefreshCw, RotateCcw } from 'lucide-react'
 import type { Engine } from '../../shared/contracts.ts'
@@ -99,7 +100,7 @@ export function ModelFields({ source, model, effort, change }: Props) {
             onClick={() => void load(model)}><RefreshCw size={15} aria-hidden /></button>
           <small className="model-fetch-status" role="status" aria-atomic="true" title={status} data-error={!!error}>{status}</small>
         </span>
-        <select id={modelId} aria-describedby={cursor ? modelId + '-hint' : undefined} value={custom ? manualValue : model} onChange={event => {
+        <Select id={modelId} aria-describedby={cursor ? modelId + '-hint' : undefined} value={custom ? manualValue : model} onChange={event => {
           const value = event.target.value
           if (value === manualValue) select(local && !list ? model : '', true)
           else select(value)
@@ -109,18 +110,18 @@ export function ModelFields({ source, model, effort, change }: Props) {
             {item.name}{item.id === defaultModel ? tr('config.default') : ''}
           </option>)}
           <option value={manualValue}>{tr('config.customModelId')}</option>
-        </select>
+        </Select>
         {cursor && <small id={modelId + '-hint'}>{tr('config.autoLetsCursorChoosePerTask')}</small>}
       </div>
       <div className="field">
         <span><label htmlFor={effortId}>{tr('config.effort')}</label></span>
         <div className="model-effort-control">
-          <select id={effortId} aria-describedby={effortId + '-hint'} value={effort ?? ''} disabled={!effort && !efforts.length}
+          <Select id={effortId} aria-describedby={effortId + '-hint'} value={effort ?? ''} disabled={!effort && !efforts.length}
             onChange={event => { setReset(false); change(model, event.target.value || undefined) }}>
             <option value="">{tr('config.effortDefault')}</option>
             {effort && !efforts.includes(effort) && <option value={effort}>{effortLabel(effort)} · {tr('config.modelSaved')}</option>}
             {efforts.map(value => <option key={value} value={value}>{effortLabel(value)}</option>)}
-          </select>
+          </Select>
           <button type="button" className="icon-button" title={resetLabel} aria-label={resetLabel}
             disabled={model === defaultModel && !custom && !effort} onClick={() => select(defaultModel, false, true)}>
             <RotateCcw size={15} aria-hidden />

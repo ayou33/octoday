@@ -14,7 +14,7 @@ test('preferences page aligns default fields with the language column, separates
   const defaultsLayout = await page.locator('.preference-default-fields').evaluate(grid => {
     const fields = [...grid.children] as HTMLElement[]
     const labelTops = fields.map(field => field.querySelector('span')!.getBoundingClientRect().top)
-    const controlTops = fields.map(field => field.querySelector('input, select')!.getBoundingClientRect().top)
+    const controlTops = fields.map(field => field.querySelector('input, .ui-select-trigger')!.getBoundingClientRect().top)
     const labelHeights = fields.map(field => field.querySelector('span')!.getBoundingClientRect().height)
     const timeoutInput = fields[2].querySelector('input')!.getBoundingClientRect()
     const timeoutField = fields[2].getBoundingClientRect()

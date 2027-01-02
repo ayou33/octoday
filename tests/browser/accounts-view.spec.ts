@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Account } from '../../shared/contracts.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption } from '../support.ts'
 
 test('resource accounts page uses initial-letter avatars, multi-line notes, lightweight metadata chips, and muted action icons', { timeout: 45_000 }, async t => {
   const { app, browser } = await browserHarness(t)
@@ -62,7 +62,7 @@ test('web login binding saves and re-edits on desktop and narrow screens', { tim
   const field = (name: string) => page.getByLabel(name, { exact: true })
   await field('账户名称').fill('Example')
   await field('来源').fill('https://example.test')
-  await field('认证方式').selectOption('form')
+  await chooseSelectOption(field('认证方式'), 'form')
   for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 740 })
     const rect = await field('表单提交地址（POST）').boundingBox()

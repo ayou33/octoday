@@ -1,5 +1,7 @@
+import { Select } from '../components/Select.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { FolderOpen, Plug, RefreshCw } from 'lucide-react'
+import { FolderOpen, RefreshCw } from 'lucide-react'
+import { EngineLogo } from '../components/BrandLogo.tsx'
 import type { Engine, Catalog } from '../../shared/contracts.ts'
 import type { McpReport } from '../../shared/engine-mcp.ts'
 import { engineGuides, engineManagement } from '../../shared/engines.ts'
@@ -73,18 +75,16 @@ export function EngineMcpDialog({ engine: initial, engines, projects, initialPro
   const notice = error || (comparing ? tr('config.claudeComparing') : busy ? tr('config.mcpWaiting', { server: busy }) : busy === '' ? tr('config.mcpChecking')
     : report?.loginIssue ? loginMessage(report.loginIssue) : checked ? tr(ready ? 'config.mcpSuccess' : 'config.mcpIncomplete', { server: checked }) : tr(codex ? 'config.codexHint' : engine.provider === 'claude' ? 'config.claudeMcpHint' : 'config.mcpHint'))
   const providerName = engineGuides[engine.provider].name
+  const engineOptions = choices.map(item => {
+    const label = engineGuides[item.provider].name
+    return { value: item.id, label: item.name + (item.name !== label ? ` · ${label}` : ''), icon: <EngineLogo provider={item.provider} size={15} /> }
+  })
   return <>
     <Dialog wide title={tr('config.cursorMcpTitle', { provider: providerName, name: engine.name })} note={tr('config.mcpScope')} onClose={close}>
     <div className="mcp-toolbar">
       <div className="mcp-engine-picker">
-        <Plug size={15} aria-hidden="true" />
-        <select aria-label={tr('config.mcpEngine')} value={engine.id} disabled={!!busy && !overview}
-          onChange={event => { setReport(undefined); setSelected(event.target.value) }}>
-          {choices.map(item => {
-            const label = engineGuides[item.provider].name
-            return <option key={item.id} value={item.id}>{item.name}{item.name !== label ? ` · ${label}` : ''}</option>
-          })}
-        </select>
+        <Select aria-label={tr('config.mcpEngine')} value={engine.id} disabled={!!busy && !overview}
+          onValueChange={value => { setReport(undefined); setSelected(value) }} options={engineOptions} />
       </div>
       <div className="mcp-switch">
         <button className="button compact" aria-pressed={!overview} onClick={() => setOverview(false)}>{tr('config.mcpSingle')}</button>
@@ -95,10 +95,10 @@ export function EngineMcpDialog({ engine: initial, engines, projects, initialPro
       open={id => { setProjectId(id); setOverview(false) }} /> : <div className="dialog-body engine-mcp">
       <div className="mcp-controls">
         <Field label={tr('config.testDirectory')}>
-          <select value={projectId} disabled={!!busy} onChange={event => setProjectId(event.target.value)}>
+          <Select value={projectId} disabled={!!busy} onChange={event => setProjectId(event.target.value)}>
             <option value="">{tr('config.workspaceDirectory')}</option>
             {projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
+          </Select>
         </Field>
         <button className="button" disabled={busy !== null} onClick={() => void inspect()}>
           <RefreshCw size={14} className={busy === '' ? 'run-status-spinner' : undefined} aria-hidden />{tr('config.mcpCheck')}

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { Project, Run } from '../../shared/contracts.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption } from '../support.ts'
 
 test('pairing a management session once keeps sign-in across reloads and new tabs in the same browser, and invalidates the old code', async t => {
   const { browser, app } = await browserHarness(t)
@@ -92,7 +92,7 @@ test('credentials lost in place are re-paired on the same page, saves run once, 
   await Promise.all([page, other].map(tab => tab.goto(app.baseUrl + '/#/preferences')))
   const language = page.getByRole('combobox', { name: '界面语言' })
   const original = await language.elementHandle()
-  await language.selectOption('en')
+  await chooseSelectOption(language, 'en')
   await other.getByRole('combobox', { name: '界面语言' }).waitFor()
   const statuses: number[] = []
   page.on('response', response => {
@@ -102,7 +102,7 @@ test('credentials lost in place are re-paired on the same page, saves run once, 
   await page.getByRole('button', { name: '保存配置' }).click()
   const confirm = page.getByRole('button', { name: '确认并继续' })
   await confirm.waitFor()
-  assert.equal(await original!.inputValue(), 'en')
+  assert.equal(await original!.getAttribute('data-value'), 'en')
   await other.keyboard.press('Shift')
   await other.getByRole('button', { name: '确认并继续' }).waitFor()
   await page.locator('dialog input[type=password]').fill(app.pairingCode()!)

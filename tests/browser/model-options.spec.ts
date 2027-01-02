@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Catalog } from '../../shared/contracts.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption, selectedOptionValue } from '../support.ts'
 
 test('configuration dialog fetches models, resets model and effort, and still allows manual entry when fetching fails', { timeout: 60_000 }, async t => {
   const { app, h, browser } = await browserHarness(t, { env: dir => ({ CODEX_HOME: dir }) })
@@ -23,23 +23,23 @@ test('configuration dialog fetches models, resets model and effort, and still al
         && Math.abs(left.top + left.height / 2 - right.top - right.height / 2) < 2
       return {
         fetch: adjacent(rect('label'), rect('span button')),
-        reset: adjacent(rect('.model-effort-control select'), rect('.model-effort-control button')),
-        aligned: Math.abs(rect('select').top - rect('.model-effort-control select').top) < 2,
-        iconOnly: [...el.querySelectorAll('button')].every(button => !button.textContent && !!button.title),
+        reset: adjacent(rect('.model-effort-control .ui-select'), rect('.model-effort-control .icon-button')),
+        aligned: Math.abs(rect('.model-fields .field > .ui-select').top - rect('.model-effort-control .ui-select').top) < 2,
+        iconOnly: [...el.querySelectorAll('.icon-button')].every(button => !button.textContent && !!button.getAttribute('title')),
       }
     })
     assert.deepEqual(positions, { fetch: true, reset: true, aligned: width === 1280, iconOnly: true })
   }
   await click('获取模型')
-  await model.selectOption('fixture-model')
-  await effort.selectOption('high')
+  await chooseSelectOption(model, 'fixture-model')
+  await chooseSelectOption(effort, 'high')
   await click('保存配置')
   await dialog.waitFor({ state: 'hidden' })
   await click('编辑Test engine')
-  assert.equal(await effort.inputValue(), 'high')
+  assert.equal(await selectedOptionValue(effort), 'high')
   await click('重置模型和思考强度')
-  assert.equal(await effort.inputValue(), '')
-  assert.equal(await model.inputValue(), '')
+  assert.equal(await selectedOptionValue(effort), '')
+  assert.equal(await selectedOptionValue(model), '')
   assert.ok(await dialog.getByRole('button', { name: '重置模型和思考强度' }).isDisabled())
   await click('保存配置')
   await dialog.waitFor({ state: 'hidden' })
@@ -48,12 +48,12 @@ test('configuration dialog fetches models, resets model and effort, and still al
   assert.equal(saved?.effort, undefined)
 
   await click('配置厂商 API')
-  await dialog.getByRole('combobox', { name: '厂商', exact: true }).selectOption('openai')
+  await chooseSelectOption(dialog.getByRole('combobox', { name: '厂商', exact: true }), 'openai')
   await dialog.getByLabel('OpenAI API Key').fill('draft-key')
   const status = dialog.locator('.model-fields button + [role="status"]')
   const positions = () => dialog.locator('.model-fields').evaluate(el => {
     const { top, height } = el.getBoundingClientRect()
-    return [top, height, ...[...el.querySelectorAll('select')].map(control => control.getBoundingClientRect().top)]
+    return [top, height, ...[...el.querySelectorAll('.ui-select')].map(control => control.getBoundingClientRect().top)]
   })
   // Measure after the dialog's entrance transition has settled.
   await dialog.evaluate(async el => {
@@ -75,18 +75,18 @@ test('configuration dialog fetches models, resets model and effort, and still al
   } finally { gate.resolve() }
   await status.filter({ hasText: '已获取 1 个模型。' }).waitFor()
   assert.deepEqual(await positions(), initial)
-  await effort.selectOption('high')
-  await model.selectOption('dynamic')
-  assert.equal(await effort.inputValue(), '')
+  await chooseSelectOption(effort, 'high')
+  await chooseSelectOption(model, 'dynamic')
+  assert.equal(await selectedOptionValue(effort), '')
   await click('获取模型')
   await status.filter({ hasText: 'fixture unavailable' }).waitFor()
   assert.deepEqual(await positions(), initial)
-  assert.equal(await model.inputValue(), 'dynamic')
-  await model.selectOption('')
+  assert.equal(await selectedOptionValue(model), 'dynamic')
+  await chooseSelectOption(model, '')
   await dialog.getByRole('textbox', { name: '自定义模型 ID', exact: true }).fill('custom')
   await click('重置模型和思考强度')
   assert.deepEqual(await positions(), initial)
-  assert.equal(await model.inputValue(), 'gpt-5.4-mini')
+  assert.equal(await selectedOptionValue(model), 'gpt-5.4-mini')
   assert.equal(await dialog.getByLabel('OpenAI API Key').inputValue(), 'draft-key')
   assert.equal(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true)
 })

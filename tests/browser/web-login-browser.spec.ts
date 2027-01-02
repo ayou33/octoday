@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Account } from '../../shared/contracts.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption, selectMenu } from '../support.ts'
 
 test('browser-login accounts can configure restricted rules under synthetic admission and stay stable on desktop and narrow screens', { timeout: 60000 }, async t => {
   const { app, browser } = await browserHarness(t, {
@@ -17,7 +17,7 @@ test('browser-login accounts can configure restricted rules under synthetic admi
   const field = (name: string) => page.getByLabel(name, { exact: true })
   await field('账户名称').fill('W02 Browser')
   await field('来源').fill('https://login.example.test')
-  await field('认证方式').selectOption('browser')
+  await chooseSelectOption(field('认证方式'), 'browser')
   await page.getByText(/合成验证模式/).first().waitFor()
   await field('目标地址（与要素 URL 一致）').fill('https://login.example.test/report')
   await field('登录页地址').fill('https://login.example.test/app?mode=ok')
@@ -61,8 +61,11 @@ test('default instance shows local browser discovery results but disables the br
   await page.getByRole('button', { name: '添加账户' }).click()
   await page.locator('[data-browser-list]').waitFor()
   await page.getByText(/本机浏览器自动登录尚未开放/).first().waitFor()
-  const option = page.locator('select').filter({ has: page.locator('option[value="browser"]') }).locator('option[value="browser"]')
+  const auth = page.getByRole('combobox', { name: '认证方式', exact: true })
+  await auth.click()
+  const option = selectMenu(auth).locator('[role="option"][data-value="browser"]')
   assert.equal(await option.isDisabled(), true)
+  await page.keyboard.press('Escape')
   const text = await page.locator('[data-browser-list]').innerText()
   if (!text.includes('Chrome') && !text.includes('Edge')) assert.match(text, /未检测到本机 Chrome 或 Edge/)
 })

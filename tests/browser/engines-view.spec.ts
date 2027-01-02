@@ -43,10 +43,10 @@ test('engine configuration page groups directory selection, distinguishes engine
   const cursorRow = page.getByRole('article', { name: 'Cursor', exact: true })
   const codexRow = page.getByRole('article', { name: 'Codex', exact: true })
   const claudeRow = page.getByRole('article', { name: 'Claude Code', exact: true })
-  const iconClasses = await Promise.all([cursorRow, codexRow, claudeRow].map(row =>
-    row.locator('.list-icon svg').getAttribute('class')))
-  assert.deepEqual(iconClasses.map(value => value?.match(/lucide-[a-z0-9-]+/)?.[0]),
-    ['lucide-mouse-pointer2', 'lucide-bot', 'lucide-sparkles'])
+  const iconMarkup = await Promise.all([cursorRow, codexRow, claudeRow].map(row =>
+    row.locator('.list-icon .brand-logo').innerHTML()))
+  assert.equal(iconMarkup.every(markup => markup.includes('<svg')), true)
+  assert.equal(new Set(iconMarkup).size, 3)
   const idle = codexRow.locator('.engine-badge')
   assert.equal(await idle.textContent(), '尚未检查')
   assert.equal(await idle.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')

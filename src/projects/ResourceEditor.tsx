@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { categoryLabels, factDescriptions, elementTypeHints, categoryGroups, factLabels } from '../i18n/labels.ts'
 import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
@@ -37,7 +38,7 @@ export function ResourceEditor({ value, project, resources, catalog, refresh, cl
       <div className="composer-layout">
         <div className="composer-main">
           <Field label={tr('projects.resourceName')}><input required value={item.name} onChange={event => setItem({ ...item, name: event.target.value })} /></Field>
-          <div className="form-columns"><Field label={tr('projects.resourceType')} detail={!customCategory && Object.hasOwn(elementTypeHints, item.category) ? elementTypeHints[item.category] ?? '' : undefined}><select value={customCategory ? '' : item.category} onChange={event => {
+          <div className="form-columns"><Field label={tr('projects.resourceType')} detail={!customCategory && Object.hasOwn(elementTypeHints, item.category) ? elementTypeHints[item.category] ?? '' : undefined}><Select value={customCategory ? '' : item.category} onChange={event => {
             setCustomCategory(!event.target.value)
             setItem({ ...item, category: event.target.value })
           }}>
@@ -46,10 +47,10 @@ export function ResourceEditor({ value, project, resources, catalog, refresh, cl
             {combinedCategories.has(item.category) && <option value={item.category}>{item.category} {tr('projects.originalType')}</option>}
             {customCategories.length > 0 && <optgroup label={tr('projects.addedTypes')}>{customCategories.map(value => <option key={value} value={value}>{value}</option>)}</optgroup>}
             <option value="">{tr('projects.customType')}</option>
-          </select></Field>
-            <Field label={tr('projects.source')}><select value={item.kind} onChange={event => setItem({ ...item, kind: event.target.value as Resource['kind'], factStatus: undefined, factKey: undefined, replacesId: undefined, fetch: false, accountId: '', value: '' })}>
+          </Select></Field>
+            <Field label={tr('projects.source')}><Select value={item.kind} onChange={event => setItem({ ...item, kind: event.target.value as Resource['kind'], factStatus: undefined, factKey: undefined, replacesId: undefined, fetch: false, accountId: '', value: '' })}>
               {Object.entries(resourceKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select></Field></div>
+            </Select></Field></div>
           {customCategory && <Field label={tr('projects.customResourceType')}><input required maxLength={150} value={item.category} onChange={event => setItem({ ...item, category: event.target.value })} /></Field>}
           {item.kind === 'file' ? <div className="field"><label className="directory-label" htmlFor="resource-path">{tr('projects.localPath')}</label>
             <div className="directory-address"><input id="resource-path" className="mono" readOnly value={item.value} placeholder={tr('projects.chooseAFileOrFolder')} />
@@ -66,9 +67,9 @@ export function ResourceEditor({ value, project, resources, catalog, refresh, cl
           {item.kind === 'url' && <Check checked={item.fetch} onChange={fetch => setItem({ ...item, fetch })}
             detail={tr('projects.onlyTheLinkIsIncludedBy')}>{item.accountId ? tr('projects.authenticatedRead') : tr('projects.readContentAtTaskStart')}</Check>}
           {item.fetch && <>
-            <Field label={tr('projects.httpAccount')}><select value={item.accountId} onChange={event => setItem({ ...item, accountId: event.target.value })}>
+            <Field label={tr('projects.httpAccount')}><Select value={item.accountId} onChange={event => setItem({ ...item, accountId: event.target.value })}>
               <option value="">{tr('projects.noAccountRequired')}</option>{catalog.accounts.map(account => <option key={account.id} value={account.id}>{account.name} · {account.origin}</option>)}
-            </select></Field>
+            </Select></Field>
             <button type="button" className="button" disabled={!httpOrigin(item.value)} onClick={() => setResourceAccount({ ...blankAccount,
               origin: httpOrigin(item.value), webLogin: { login: '', submit: '', target: item.value, marker: '' }, type: 'basic', credentialSource: 'saved' })}><KeyRound size={15} />{tr('projects.saveLoginDetailsForThisResource')}</button>
           </>}
@@ -78,20 +79,20 @@ export function ResourceEditor({ value, project, resources, catalog, refresh, cl
           {!retired(item) && <Check checked={!!item.critical} onChange={value => setItem({ ...item, critical: value || undefined })}
             detail={tr('projects.checkTheExecutionRecordToSee')}>{tr('projects.keyResource')}</Check>}
           {item.kind === 'text' && <Field label={tr('projects.requirementStatus')} detail={factDescriptions[item.factStatus ?? 'ordinary']}>
-            <select value={item.factStatus ?? ''} onChange={event => setItem({ ...item,
+            <Select value={item.factStatus ?? ''} onChange={event => setItem({ ...item,
               replacesId: event.target.value === 'confirmed' ? item.replacesId : undefined,
               factKey: event.target.value ? item.factKey : undefined,
               factStatus: (event.target.value || undefined) as Resource['factStatus'] })}>
               <option value="">{tr('projects.standardResource')}</option>
               {factStatuses.map(status => <option key={status} value={status}>{factLabels[status]}</option>)}
-            </select>
+            </Select>
           </Field>}
           <ResourceFields item={item} resources={resources} change={setItem} />
           <Field label={tr('projects.apiDelivery')} detail={tr('projects.filesAreReadOnDemandOnly')}>
-            <select value={item.apiShare ?? 'auto'} onChange={event => setItem({ ...item,
+            <Select value={item.apiShare ?? 'auto'} onChange={event => setItem({ ...item,
               apiShare: event.target.value as Resource['apiShare'] })}>
               <option value="auto">{tr('projects.automaticBySource')}</option><option value="on-demand">{tr('projects.onDemandOnly')}</option><option value="excluded">{tr('projects.excludeSensitiveResource')}</option>
-            </select>
+            </Select>
           </Field>
         </div>
       </div>

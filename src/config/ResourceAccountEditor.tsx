@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { tr } from '../i18n/index.ts'
 import { useEffect, useState } from 'react'
 import type { Account } from '../../shared/contracts.ts'
@@ -115,7 +116,7 @@ export function ResourceAccountEditor({ account, close, onSaved, lockOrigin }: {
       <Field label={tr('config.accountName')}><input required value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} /></Field>
       <Field label={tr('components.source')} detail={tr('config.protocolHostAndPortOnlyE')}><input required type="url" className="mono" readOnly={lockOrigin} value={draft.origin}
         onChange={event => setDraft({ ...draft, origin: event.target.value })} /></Field>
-      <Field label={tr('config.accountAuth')}><select value={draft.type} onChange={event => {
+      <Field label={tr('config.accountAuth')}><Select value={draft.type} onChange={event => {
         const type = event.target.value as Account['type']
         setDraft({ ...draft, type, credentialSource: type === 'basic' || type === 'form' || type === 'browser' ? 'saved' : 'environment',
           ...(type === 'browser' ? { webLogin: draft.webLogin ?? { login: '', submit: '', target: '', marker: '' } } : {}),
@@ -124,7 +125,7 @@ export function ResourceAccountEditor({ account, close, onSaved, lockOrigin }: {
         setTestState('idle')
         setTestMessage('')
       }}><option value="bearer">Bearer</option><option value="basic">{tr('config.usernameAndPasswordHttpBasic')}</option><option value="form">{tr('config.webLogin')}</option>
-        <option value="browser" disabled={!admitted}>{tr('config.webLoginBrowser')}{capability && !admitted ? ' · ' + tr('config.webLoginBrowserUnavailable') : ''}</option><option value="header">{tr('config.customHeader')}</option></select></Field>
+        <option value="browser" disabled={!admitted}>{tr('config.webLoginBrowser')}{capability && !admitted ? ' · ' + tr('config.webLoginBrowserUnavailable') : ''}</option><option value="header">{tr('config.customHeader')}</option></Select></Field>
       <p className="caption">{browserLogin
         ? capability?.admitted ? tr('config.webLoginBrowserSynthetic') : tr('config.webLoginBrowserDisabled')
         : capabilityFailed ? '' : capability ? capability.admitted ? tr('config.webLoginBrowserSynthetic') : tr('config.webLoginBrowserDisabled') : ''}</p>
@@ -166,10 +167,10 @@ export function ResourceAccountEditor({ account, close, onSaved, lockOrigin }: {
       </>}
       {(draft.type === 'basic' || web) && <div className="form-columns">
         <Field label={tr('config.username')}><input required autoComplete="username" value={draft.username} onChange={event => setDraft({ ...draft, username: event.target.value })} /></Field>
-        <Field label={tr('config.passwordSource')}><select disabled={web} value={draft.credentialSource ?? 'environment'} onChange={event => {
+        <Field label={tr('config.passwordSource')}><Select disabled={web} value={draft.credentialSource ?? 'environment'} onChange={event => {
           setDraft({ ...draft, credentialSource: event.target.value as Account['credentialSource'] })
           setPassword('')
-        }}><option value="saved">{tr('config.encryptedLocally')}</option><option value="environment">{tr('config.environmentVariable')}</option></select></Field>
+        }}><option value="saved">{tr('config.encryptedLocally')}</option><option value="environment">{tr('config.environmentVariable')}</option></Select></Field>
       </div>}
       {saved ? <Field label={tr('config.password')} detail={keepPassword ? tr('config.leaveBlankToKeepTheSaved') : tr('config.passwordAccessHint')}>
         <input type="password" autoComplete="new-password" required={!keepPassword} value={password} onChange={event => setPassword(event.target.value)} />

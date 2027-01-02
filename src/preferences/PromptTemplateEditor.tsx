@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { promptLabel, promptVariables } from '../i18n/catalog.ts'
 import { tr, currentLocale } from '../i18n/index.ts'
 import { useEffect, useRef, useState } from 'react'
@@ -135,13 +136,13 @@ export function PromptTemplateEditor({ id, projectId, projectName, version, outp
       saveLabel={tr('preferences.tryAndRetryOnce')} saveDisabled={!detail || !!validation || busy}>
       {detail && <>
         <div className="prompt-editor-scope">
-          {version && projectId && <Field label={tr('preferences.saveTo')}><select value={scope} disabled={busy} onChange={event => {
+          {version && projectId && <Field label={tr('preferences.saveTo')}><Select value={scope} disabled={busy} onChange={event => {
             setDetail(undefined)
             setScope(event.target.value)
             setSaved('')
           }}>
             <option value={projectId}>{scopeName}</option><option value="">{tr('config.global')}</option>
-          </select></Field>}
+          </Select></Field>}
           <p>{scopeNote}</p>
         </div>
         <Field label={tr('config.promptBody')} detail={variables.length ? tr('preferences.templateEditingHint') : undefined}>

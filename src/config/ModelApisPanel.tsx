@@ -4,10 +4,12 @@ import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
 import { useState } from 'react'
 import { Braces, Pencil, Plus, Trash2 } from 'lucide-react'
-import { modelApiName, optimizerProviderOptions, promptOptimizerProviders } from '../../shared/prompt-optimizer.ts'
+import { modelApiName, optimizerProviderOptions } from '../../shared/prompt-optimizer.ts'
 import type { ModelApiHealth, ModelApiProfile, PromptOptimizerProvider } from '../../shared/prompt-optimizer.ts'
 import { request } from '../api.ts'
-import { Check, ConfirmDialog, Dialog, EditForm, Empty, Field, message } from '../components/ui.tsx'
+import { Check, ConfirmDialog, Dialog, EditForm, Empty, Field, apiProviderSelectOptions, message } from '../components/ui.tsx'
+import { ApiLogo } from '../components/BrandLogo.tsx'
+import { Select } from '../components/Select.tsx'
 
 const healthLabels: Record<ModelApiHealth['status'], string> = {
   get ready() { return tr('config.modelResponded') }, get key() { return tr('config.authenticationFailed') }, get model() { return tr('config.modelOrPermissionError') }, get quota() { return tr('config.quotaReached') }, get network() { return tr('config.networkError') }, get service() { return tr('config.serviceError') },
@@ -62,7 +64,7 @@ function ModelApiRow({ profile, edit, refresh }: { profile: ModelApiProfile; edi
   const subtitle = [...(defaultName ? [] : [provider, profile.model]), ...(profile.effort ? [effortLabel(profile.effort)] : []),
     tr('config.promptOptimizationOnly')].join(' · ')
   return <article className="list-row model-api-row quiet-actions" aria-label={profile.name}>
-    <div className="list-icon"><Braces size={17} /></div>
+    <div className="list-icon"><ApiLogo provider={profile.provider} size={17} /></div>
     <div className="list-description"><strong>{profile.name}</strong><div className="mono ellipsis muted">{subtitle}</div>
       {health && <p className="caption" role="status"><strong>{healthLabels[health.status]}</strong> {serverMessage(health.message)}{health.elapsedMs > 0 && ` · ${health.elapsedMs} ms`}</p>}
       {error && <p className="caption" role="status">{error}</p>}
@@ -97,9 +99,8 @@ function ModelApiEditor({ provider, profile, onProvider, close, refresh }: {
   }
   return <EditForm onClose={close} onSubmit={save} submitLabel={tr('config.saveApiSettings')}>
     <div className="form-columns">
-      <Field label={tr('config.provider')} detail={options.detail}><select disabled={!!profile} value={provider} onChange={event => onProvider(event.target.value as PromptOptimizerProvider)}>
-        {promptOptimizerProviders.map(value => <option key={value} value={value}>{optimizerProviderOptions[value].label}</option>)}
-      </select></Field>
+      <Field label={tr('config.provider')} detail={options.detail}><Select disabled={!!profile} value={provider}
+        options={apiProviderSelectOptions()} onValueChange={value => onProvider(value as PromptOptimizerProvider)} /></Field>
     </div>
     <ModelFields source={{ kind: 'api', provider, profileId: remove ? undefined : profile?.id, apiKey: remove ? undefined : key }}
       model={model} effort={effort} change={(value, level) => { setModel(value); setEffort(level) }} />

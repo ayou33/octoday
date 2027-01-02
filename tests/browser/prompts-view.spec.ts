@@ -16,7 +16,7 @@ test('prompts page consolidates executor selection, integrates the preview area,
   await page.goto(`${app.baseUrl}/#/prompts`)
   await page.getByRole('heading', { name: '提示词', exact: true }).waitFor()
 
-  const executor = page.getByLabel('优化执行器', { exact: true })
+  const executor = page.getByRole('combobox', { name: '优化执行器', exact: true })
   await executor.waitFor()
   assert.ok((await executor.boundingBox())!.width <= 402)
 

@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { instructionDisplayDescription } from '../i18n/labels.ts'
 import { serverMessage } from '../i18n/server-errors.ts'
 import { tr } from '../i18n/index.ts'
@@ -198,11 +199,11 @@ export function CommandsView({ catalog, refresh }: Props) {
           <div className="action-row instruction-toolbar-actions">
             {catalog.instructions.length > 0 && <div className="commands-filter">
               <label htmlFor="commands-scope">{tr('config.scope')}</label>
-              <select id="commands-scope" value={scope} onChange={event => setScope(event.target.value)}>
+              <Select id="commands-scope" value={scope} onChange={event => setScope(event.target.value)}>
                 <option value="all">{tr('config.allCommands')}</option>
                 <option value="global">{tr('config.global')}</option>
                 {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
-              </select>
+              </Select>
             </div>}
             <button type="button" className="button primary" onClick={() => setEdit(blankInstruction())}><Plus size={17} />{tr('config.newCommand')}</button>
           </div>
@@ -286,13 +287,13 @@ export function CommandsView({ catalog, refresh }: Props) {
         return value
       }}>
       <Field label={tr('config.commandScope')}>
-        <select value={edit.scope === 'project' ? edit.projectId ?? '' : 'global'} onChange={event => {
+        <Select value={edit.scope === 'project' ? edit.projectId ?? '' : 'global'} onChange={event => {
           const value = event.target.value
           setEdit({ ...edit, scope: value === 'global' ? 'global' : 'project', projectId: value === 'global' ? undefined : value })
         }}>
           <option value="global">{tr('config.global')}</option>
           {activeProjects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
-        </select>
+        </Select>
       </Field>
       <Field label={tr('config.commandName')} detail={tr('config.commandNameHint')}>
         <input required maxLength={instructionNameMaxLength} className="mono" placeholder={tr('config.eGFix')} value={edit.name}
@@ -347,11 +348,11 @@ export function CommandsView({ catalog, refresh }: Props) {
         </div>
         <div className="field">
           <label htmlFor="skill-source-project">{tr('config.linkProject')}</label>
-          <select id="skill-source-project" value={sourceDraft.projectId}
+          <Select id="skill-source-project" value={sourceDraft.projectId}
             onChange={event => setSourceDraft({ ...sourceDraft, projectId: event.target.value })}>
             <option value="">{tr('config.noneAvailableToAllProjects')}</option>
             {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
-          </select>
+          </Select>
           <small>{tr('config.linkedSkillsAreAvailableOnlyTo')}</small>
         </div>
       </EditForm>

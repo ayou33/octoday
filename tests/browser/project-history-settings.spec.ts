@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import type { Project } from '../../shared/contracts.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption, selectedOptionValue } from '../support.ts'
 
 test('project history: new and old defaults, provider content authorization, and reauthorization after downgrade', { timeout: 60_000 }, async t => {
   const { app, h, browser } = await browserHarness(t)
@@ -28,7 +28,7 @@ test('project history: new and old defaults, provider content authorization, and
     await access.waitFor({ state: 'hidden' })
   }
   await edit()
-  assert.equal(await access.inputValue(), 'records')
+  assert.equal(await selectedOptionValue(access), 'records')
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
   assert.equal(await api.isChecked(), false)
   await api.check()
@@ -37,7 +37,7 @@ test('project history: new and old defaults, provider content authorization, and
   await page.reload()
   await edit()
   assert.equal(await api.isChecked(), true)
-  await access.selectOption('off')
+  await chooseSelectOption(access, 'off')
   assert.equal(await api.isDisabled(), true)
   assert.equal(await api.isChecked(), false)
   await save()
@@ -57,7 +57,7 @@ test('project history: new and old defaults, provider content authorization, and
   await narrow.goto(url)
   await narrow.getByRole('button', { name: `Edit ${input.name}`, exact: true }).click()
   const level = narrow.getByRole('combobox', { name: 'Project history available to tasks' })
-  assert.equal(await level.inputValue(), 'summary')
+  assert.equal(await selectedOptionValue(level), 'summary')
   assert.equal(await narrow.getByRole('checkbox', { name: 'Allow provider APIs to read history content' }).isDisabled(), true)
   assert.ok(await narrow.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
   assert.equal((await update({})).historyAccess, 'summary')

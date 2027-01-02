@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Engine } from '../../shared/contracts.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption } from '../support.ts'
 
 test('auto-summary dialog simplifies the cloud explanation, uses a three-column project grid, and tightens executor and numeric input widths', { timeout: 45_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
@@ -19,7 +19,7 @@ test('auto-summary dialog simplifies the cloud explanation, uses a three-column 
   await page.getByRole('button', { name: '配置自动总结', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '配置自动总结', exact: true })
   const executor = dialog.getByRole('combobox', { name: '默认执行器', exact: true })
-  await executor.selectOption(engine.id)
+  await chooseSelectOption(executor, engine.id)
   assert.ok((await executor.boundingBox())!.width <= 402)
   const checkButton = dialog.getByRole('button', { name: '检测', exact: true })
   const [selectRect, buttonRect] = [(await executor.boundingBox())!, (await checkButton.boundingBox())!]

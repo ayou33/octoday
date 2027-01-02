@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { useEffect, useState } from 'react'
 import type { Catalog } from '../../shared/contracts.ts'
 import { ConfirmPanel, iterationCollaborationHash, lastSeen } from '../Collaboration.tsx'
@@ -74,18 +75,18 @@ export function CollaborationGuests({ catalog, owner }: { catalog: Catalog; owne
         <div className="collab-filters">
           <label className="field"><span>{t('searchGuests')}</span><input type="search" placeholder={t('searchPlaceholder')} value={query} onChange={e => setQuery(e.target.value)} /></label>
           <label className="field"><span>{t('guestState')}</span>
-            <select value={state} onChange={e => setState(e.target.value as typeof state)}>
+            <Select value={state} onChange={e => setState(e.target.value as typeof state)}>
               <option value="active">{t('activeGuests')}</option>
               <option value="disabled">{t('disabledGuests')}</option>
               <option value="all">{t('allGuests')}</option>
-            </select></label>
+            </Select></label>
           <label className="field"><span>{t('guestIteration')}</span>
-            <select value={iteration} onChange={e => setIteration(e.target.value)}>
+            <Select value={iteration} onChange={e => setIteration(e.target.value)}>
               <option value="">{t('allIterations')}</option>
               {[...grantedGroups].map(([projectId, ids]) => <optgroup key={projectId || 'missing'} label={projectLabel(projectId)}>
                 {ids.map(id => <option key={id} value={id}>{iterationInfo(id).item?.name ?? id.slice(0, 8)}</option>)}
               </optgroup>)}
-            </select></label>
+            </Select></label>
         </div>
         {visible.length ? <ul className="collab-list">{visible.map(g => <li className="collab-guest" key={g.id}>
           <div className="collab-row">

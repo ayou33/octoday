@@ -7,7 +7,9 @@ import { defaultPromptOptimizer } from '../../shared/prompt-optimizer.ts'
 import type { PromptOptimizerSettings } from '../../shared/prompt-optimizer.ts'
 import { request } from '../api.ts'
 import { PromptTemplates } from './PromptTemplates.tsx'
-import { Check, ErrorLine, ExecutorOptions, Field, hasExecutor, message, SectionHeading } from '../components/ui.tsx'
+import { Check, ErrorLine, Field, executorSelectOptions, hasExecutor, message, SectionHeading } from '../components/ui.tsx'
+import { Select } from '../components/Select.tsx'
+import type { SelectItem } from '../components/Select.tsx'
 
 export function PromptsView({ catalog, refresh }: { catalog: Catalog; refresh: () => Promise<void> }) {
   return <>
@@ -42,9 +44,8 @@ function OptimizerPreferences({ catalog, refresh }: { catalog: Catalog; refresh:
       <fieldset disabled={busy} className="optimizer-fields">
         <Check checked={draft.enabled} onChange={enabled => setDraft({ ...draft, enabled })}>{tr('preferences.enablePromptOptimization')}</Check>
         {draft.enabled && <Field label={tr('preferences.optimizer')} detail={tr('preferences.manageModelsAndKeysInEngines')}>
-          <select required value={executorId} onChange={event => setDraft({ ...draft, executorId: event.target.value })}>
-            <option value="">{tr('preferences.chooseExecutor')}</option><ExecutorOptions catalog={catalog} purpose="optimization" />
-          </select>
+          <Select required value={executorId} onValueChange={value => setDraft({ ...draft, executorId: value })}
+            options={[{ value: '', label: tr('preferences.chooseExecutor') }, ...executorSelectOptions(catalog, 'optimization')] as SelectItem[]} />
         </Field>}
       </fieldset>
       <ErrorLine text={error} />

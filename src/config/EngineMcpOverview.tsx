@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { RefreshCw } from 'lucide-react'
 import type { Project } from '../../shared/contracts.ts'
@@ -99,10 +100,10 @@ export function EngineMcpOverview({ path, projects, open }: Props) {
 
   return <div className="dialog-body engine-mcp mcp-overview">
     <div className="mcp-filters">
-      <select aria-label={tr('config.mcpService')} value={selected} disabled={busy} onChange={e => setService(e.target.value)}>
+      <Select aria-label={tr('config.mcpService')} value={selected} disabled={busy} onChange={e => setService(e.target.value)}>
         <option value="">{tr('config.mcpAll')}</option>
         {services.map(id => <option key={id} value={id}>{id}</option>)}
-      </select>
+      </Select>
       <label className="checkbox"><input type="checkbox" checked={issues} disabled={busy}
         onChange={e => setIssues(e.target.checked)} />{tr('config.mcpIssues')}</label>
       <label className="checkbox"><input type="checkbox" checked={archived} disabled={busy}

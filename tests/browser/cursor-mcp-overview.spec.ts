@@ -4,7 +4,7 @@ import { mkdir, realpath, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Project } from '../../shared/contracts.ts'
-import { browserHarness } from '../support.ts'
+import { browserHarness, chooseSelectOption, selectedOptionValue } from '../support.ts'
 
 test('Cursor MCP overview does not scan by default, excludes archived projects, shows trust and per-service status, and supports filtering and in-place authorization', { timeout: 75_000 }, async t => {
   const { h, app, browser } = await browserHarness(t)
@@ -30,10 +30,10 @@ test('Cursor MCP overview does not scan by default, excludes archived projects, 
     }
   })
   await page.goto(app.baseUrl + '/#/settings')
-  await page.getByRole('combobox', { name: '连接检查目录' }).selectOption(alpha.id)
+  await chooseSelectOption(page.getByRole('combobox', { name: '连接检查目录' }), alpha.id)
   await page.getByRole('button', { name: '管理 MCP', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('combobox', { name: 'MCP 引擎配置' }).selectOption('cursor-default')
+  await chooseSelectOption(dialog.getByRole('combobox', { name: 'MCP 引擎配置' }), 'cursor-default')
   const click = (name: string) => dialog.getByRole('button', { name, exact: true }).click()
   await click('项目概览')
   const matrix = dialog.getByRole('table')
@@ -83,7 +83,7 @@ test('Cursor MCP overview does not scan by default, excludes archived projects, 
   await click('需确认信任')
   await dialog.getByRole('status').filter({ hasText: beta.directory }).waitFor()
   const services = dialog.getByLabel('筛选服务')
-  await services.selectOption('design')
+  await chooseSelectOption(services, 'design')
   await dialog.getByLabel('仅异常').check()
   assert.equal(await row('Alpha').count(), 0)
   await click('为 Beta 授权 design')
@@ -122,17 +122,17 @@ test('Cursor MCP overview does not scan by default, excludes archived projects, 
   } finally { gate.resolve() }
   await page.unroute('**/api/engines/cursor-default/mcp')
   await click('Beta')
-  assert.equal(await dialog.getByRole('combobox', { name: '连接检查目录' }).inputValue(), beta.id)
+  assert.equal(await selectedOptionValue(dialog.getByRole('combobox', { name: '连接检查目录' })), beta.id)
   await click('项目概览')
   await row('Beta').getByText('需确认信任').waitFor()
   assert.equal(scans.length, 5)
   const english = await browser.newPage({ locale: 'en-US', viewport: { width: 375, height: 780 } })
   english.setDefaultTimeout(12_000)
   await english.goto(app.baseUrl + '/#/settings')
-  await english.getByRole('combobox', { name: 'Test directory' }).selectOption(alpha.id)
+  await chooseSelectOption(english.getByRole('combobox', { name: 'Test directory' }), alpha.id)
   await english.getByRole('button', { name: 'Manage MCP', exact: true }).click()
   const enDialog = english.getByRole('dialog')
-  await enDialog.getByRole('combobox', { name: 'MCP engine configuration' }).selectOption('cursor-default')
+  await chooseSelectOption(enDialog.getByRole('combobox', { name: 'MCP engine configuration' }), 'cursor-default')
   await enDialog.getByRole('button', { name: 'Project overview' }).click()
   await enDialog.getByRole('button', { name: 'Trust required', exact: true }).waitFor()
   await enDialog.getByText('Trusted', { exact: true }).waitFor()
@@ -175,10 +175,10 @@ test('project overview authorizes linked directories by their real path and cove
     await route.continue()
   })
   await page.goto(app.baseUrl + '/#/settings')
-  await page.getByRole('combobox', { name: '连接检查目录' }).selectOption(empty.id)
+  await chooseSelectOption(page.getByRole('combobox', { name: '连接检查目录' }), empty.id)
   await page.getByRole('button', { name: '管理 MCP', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('combobox', { name: 'MCP 引擎配置' }).selectOption('cursor-default')
+  await chooseSelectOption(dialog.getByRole('combobox', { name: 'MCP 引擎配置' }), 'cursor-default')
   await dialog.getByText('此目录未配置 MCP 服务。').waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
   await dialog.getByRole('button', { name: '项目概览' }).click()

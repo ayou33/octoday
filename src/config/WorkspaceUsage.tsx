@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import type {
@@ -308,34 +309,34 @@ export function WorkspaceCallsView({ filters, onFilters }: { filters: WorkspaceC
       <button type="button" className="button compact" disabled={loading} onClick={() => setReload(value => value + 1)}><RefreshCw size={15} />{tr('tasks.checkAgain')}</button></div>
     <div className="workspace-usage-body">
       <div className="workspace-call-filters">
-        <Field label={tr('config.mcpFilterProject')}><select value={filters.projectId ?? ''} onChange={event => update({ projectId: event.target.value || undefined })}>
+        <Field label={tr('config.mcpFilterProject')}><Select value={filters.projectId ?? ''} onChange={event => update({ projectId: event.target.value || undefined })}>
           <option value="">{tr('config.mcpFilterAll')}</option>
           {projects.map(project => <option key={project.projectId} value={project.projectId}>{project.name ?? tr('config.mcpProjectDeleted')}</option>)}
-        </select></Field>
-        <Field label={tr('config.mcpFilterWorkspace')}><select value={filters.directory ?? ''} onChange={event => update({ directory: event.target.value || undefined })}>
+        </Select></Field>
+        <Field label={tr('config.mcpFilterWorkspace')}><Select value={filters.directory ?? ''} onChange={event => update({ directory: event.target.value || undefined })}>
           <option value="">{tr('config.mcpFilterAll')}</option>
           {directories.map(directory => <option key={directory} value={directory}>{directory}</option>)}
-        </select></Field>
-        <Field label={tr('config.mcpFilterTool')}><select value={filters.tool ?? ''} onChange={event => update({ tool: event.target.value || undefined })}>
+        </Select></Field>
+        <Field label={tr('config.mcpFilterTool')}><Select value={filters.tool ?? ''} onChange={event => update({ tool: event.target.value || undefined })}>
           <option value="">{tr('config.mcpFilterAll')}</option>
           {tools.map(tool => <option key={tool} value={tool}>{tool}</option>)}
-        </select></Field>
-        <Field label={tr('config.mcpFilterOutcome')}><select value={filters.outcome ?? ''} onChange={event => update({ outcome: (event.target.value || undefined) as WorkspaceCallOutcome | undefined })}>
+        </Select></Field>
+        <Field label={tr('config.mcpFilterOutcome')}><Select value={filters.outcome ?? ''} onChange={event => update({ outcome: (event.target.value || undefined) as WorkspaceCallOutcome | undefined })}>
           <option value="">{tr('config.mcpFilterAll')}</option>
           {(Object.keys(outcomeKeys) as WorkspaceCallOutcome[]).map(outcome => <option key={outcome} value={outcome}>{dynamicLabel(outcomeKeys[outcome])}</option>)}
-        </select></Field>
-        <Field label={tr('config.mcpFilterSource')}><select value={filters.source ?? ''} onChange={event => update({ source: (event.target.value || undefined) as WorkspaceCallsQuery['source'] })}>
+        </Select></Field>
+        <Field label={tr('config.mcpFilterSource')}><Select value={filters.source ?? ''} onChange={event => update({ source: (event.target.value || undefined) as WorkspaceCallsQuery['source'] })}>
           <option value="">{tr('config.mcpFilterAll')}</option>
           {Object.keys(sourceKeys).map(source => <option key={source} value={source}>{dynamicLabel(sourceKeys[source])}</option>)}
-        </select></Field>
-        <Field label={tr('config.mcpFilterDate')}><select value={datePreset} onChange={event => setDate(event.target.value as typeof datePreset)}>
+        </Select></Field>
+        <Field label={tr('config.mcpFilterDate')}><Select value={datePreset} onChange={event => setDate(event.target.value as typeof datePreset)}>
           <option value="all">{tr('config.mcpFilterAll')}</option>
           {(['today', '7d', '30d'] as const).map(item => <option key={item} value={item}>{tr(item === 'today' ? 'config.mcpRangeToday' : item === '7d' ? 'config.mcpRange7d' : 'config.mcpRange30d')}</option>)}
-        </select></Field>
-        <Field label={tr('config.mcpFilterCallType')}><select value={filters.callType ?? ''} onChange={event => update({ callType: (event.target.value || undefined) as WorkspaceCallType | undefined })}>
+        </Select></Field>
+        <Field label={tr('config.mcpFilterCallType')}><Select value={filters.callType ?? ''} onChange={event => update({ callType: (event.target.value || undefined) as WorkspaceCallType | undefined })}>
           <option value="">{tr('config.mcpFilterAll')}</option>
           {(Object.keys(callTypeKeys) as WorkspaceCallType[]).map(type => <option key={type} value={type}>{dynamicLabel(callTypeKeys[type])}</option>)}
-        </select></Field>
+        </Select></Field>
       </div>
       {error && <ErrorLine text={error} />}
       {loading && !page && <p role="status">{tr('config.mcpNoData')}</p>}
