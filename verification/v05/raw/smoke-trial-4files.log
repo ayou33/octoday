@@ -1,0 +1,18 @@
+[browser-tests] Acceptance mode: Selected run (source=smoke, selected 4/53 files; strict selected semantics: failures/skips/todos fail; non-formal: qualified=false, formalEquivalence=false, cannot serve as a baseline or formal acceptance conclusion)
+[run] starting (4 files, concurrency 1)
+[run] passed 93.4s
+Browser test report verification: Selected strict check complete (no baseline provided; strict selected semantics; non-formal, does not prove formal equivalence, not formal acceptance)
+Run directory: Z:\Workspace\git@hub\front-day\verification\v05\raw\smoke-local-1
+Acceptance qualification: selected-strict (strict selected semantics: failures/skips/todos fail; non-formal: qualified=false, formalEquivalence=false)
+runId=20270102T133339Z-cd28d133 mode=serial shards=1 files=4/4
+Cases: total 12 passed 12 failed 0 skipped 0 todo 0 cancelled 0 timed out 0 suites 0 files 4
+  shard 0: files=4 cases=12 suites=0 exit=0 outcomes={"pass":4}
+Warnings (1):
+  [diagnostic_only] No --baseline provided: this selected strict run verifies report structure and strict selected outcomes only (non-formal; failures/skips/todos fail); selected runs are not formal acceptance evidence
+[browser-tests] done: mode=serial status=passed shards=1/1 files=4 elapsed=94.3s
+runId: 20270102T133339Z-cd28d133
+runDir: Z:\Workspace\git@hub\front-day\verification\v05\raw\smoke-local-1
+manifest: Z:\Workspace\git@hub\front-day\verification\v05\raw\smoke-local-1\manifest.json
+acceptance: mode=formal qualification=selected-strict strict=true formalEquivalence=false qualified=false baseline=none outcomes={"cases":12,"passed":12,"failed":0,"skipped":0,"todo":0,"cancelled":0,"timedOut":0}
+verify: passed (strict selected check; non-formal, not a formal equivalence conclusion)
+Acceptance: selected run passed under strict selected semantics (source=smoke, selected 4/53 files; non-formal: qualified=false, formalEquivalence=false; cannot serve as a qualified baseline or formal acceptance conclusion).

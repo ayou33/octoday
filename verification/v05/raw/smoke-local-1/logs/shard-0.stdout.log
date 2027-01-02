@@ -1,0 +1,16 @@
+✔ pairing a management session once keeps sign-in across reloads and new tabs in the same browser, and invalidates the old code (4593.1006ms)
+✔ after management idles, in-place confirmation preserves draft and selection and resumes the same run (4831.2785ms)
+✔ credentials lost in place are re-paired on the same page, saves run once, and other tabs recover together (7362.0791ms)
+✔ live facts keep the bar stable and yield to an actionable delivery across widths (16924.0134ms)
+✔ a failed automatic check leads to test evidence without retrying the successful agent stage (3595.2936ms)
+✔ K22 launch check distinguishes blockers from warnings, warnings do not prevent starting, and loading failure or clearing preserves layout and input (7922.8347ms)
+✔ K22 preview loading, refresh failure, recovery, and clearing do not overwrite manual entries or explicit selections (7401.6525ms)
+✔ K22 authenticated online resources stay on-demand and do not prefetch or trigger extra authorization requests (8275.8426ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 61554.9018

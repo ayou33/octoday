@@ -1,0 +1,37 @@
+# V05 CI workflow official validation (real local run)
+Recorded: 2027-01-02T15:44:56Z
+Host: Windows 11 (Git Bash), Node v24.15.0, pnpm 12.5.1
+Repository: Z:/Workspace/git@hub/front-day
+Workflow: .github/workflows/engine-matrix.yml
+Tools installed only in a temporary directory outside the repository: C:\Users\ayooo\AppData\Local\Temp\tmp.xqPNQRMoYu
+Temporary tools directory was removed after this log was recorded; no binary or archive was committed.
+
+## Download and integrity
+$ sha256sum actionlint.zip
+6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9 *actionlint.zip
+$ grep actionlint_1.7.12_windows_amd64.zip checksums.txt
+6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9  actionlint_1.7.12_windows_amd64.zip
+Comparison: computed SHA-256 matches the official actionlint v1.7.12 checksums.txt line (6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9).
+
+## Tool versions
+$ actionlint -version
+1.7.12
+installed by downloading from release page
+built with go1.26.1 compiler for windows/amd64
+exit=0
+
+$ shellcheck --version
+ShellCheck - shell script analysis tool
+version: 0.12.0
+license: GNU General Public License, version 3
+website: https://www.shellcheck.net
+exit=0
+
+## actionlint on workflow with shellcheck integration
+$ actionlint -no-color -shellcheck "C:\Users\ayooo\AppData\Local\Temp\tmp.xqPNQRMoYu\shellcheck\shellcheck.exe" .github/workflows/engine-matrix.yml
+exit=0
+
+## Result
+PASS: actionlint v1.7.12 with ShellCheck v0.12.0 reported no errors for .github/workflows/engine-matrix.yml (0 findings, exit 0) after adding upload-artifact include-hidden-files: true.
+ShellCheck integration was enabled through -shellcheck; actionlint exercises the workflow schema, expressions, actions (including upload-artifact@v4 inputs), and shell script checks.
+Limits: actionlint validates workflow syntax/expressions/action inputs/shell snippets with ShellCheck, not GitHub hosted-runner availability, action tag resolution at runtime, actual GitHub event behavior, or remote observation results. GitHub Actions has not been executed remotely (0/20 observation samples).

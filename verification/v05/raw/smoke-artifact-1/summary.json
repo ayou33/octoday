@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 1,
+  "kind": "octoday-smoke-artifact-summary",
+  "manifestSchemaVersion": 2,
+  "reportSchemaVersion": 1,
+  "artifactStatus": "complete",
+  "generatedAt": "2027-01-02T13:54:40.895Z",
+  "source": {
+    "githubRunId": "local-smoke-1",
+    "githubRunAttempt": 1,
+    "commit": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+    "event": "local",
+    "runner": "Windows-x64"
+  },
+  "artifactPath": "<artifact>",
+  "runId": "20270102T133604Z-4ec33c39",
+  "status": "passed",
+  "testStatus": "passed",
+  "runStatus": "passed",
+  "recordedRunStatus": "passed",
+  "exitCode": 0,
+  "complete": true,
+  "mode": "serial",
+  "qualification": "selected-strict",
+  "files": [
+    "tests/browser/management-access.spec.ts",
+    "tests/browser/run-delivery.spec.ts",
+    "tests/browser/task-creation-ux.spec.ts"
+  ],
+  "digests": {
+    "productDigest": "094a4c1d6093609686220c17ac9bb6c8a7471c71c2a6ba3a228f657aa0d62448",
+    "fileSetSha256": "89ad6484966af8f7ee5ba145509025893be4bb17dfe55bc3544c3a08a5f08137",
+    "fileHashes": {
+      "tests/browser/management-access.spec.ts": "58304ab7553261910345e119baa8eb8ece213f2a2457ca66f3f0e67d33683886",
+      "tests/browser/run-delivery.spec.ts": "120dfc5bb7834b7894f07dcf6d01f476407f500d9e5750091284cf766bc2ed11",
+      "tests/browser/task-creation-ux.spec.ts": "b7d61fe348d503d2d5c9d92c2a16925063646dc26e599d2c0fc31c2406540c08"
+    },
+    "manifestDigests": null,
+    "selection": {
+      "discovered": "db8636094d23a154bb27c68484a964146e9555bf7343653a6a0a3bb0e7b90746",
+      "selected": "0adde08490e12d9b2093bb5b4100a1f6aab47764d10bddaf8a1710beb9948429",
+      "excluded": "ca74a2ee9904224c2f2cb1fd6868992edcfb78e5f81e091cdb6981ad1391f0d7"
+    }
+  },
+  "counts": {
+    "files": 3,
+    "suites": 0,
+    "cases": 8,
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "todo": 0,
+    "cancelled": 0,
+    "timedOut": 0
+  },
+  "acceptance": {
+    "mode": "formal",
+    "qualification": "selected-strict",
+    "strict": true,
+    "formalEquivalence": false,
+    "qualified": false,
+    "baselineComparison": false,
+    "note": "Selected run (source=smoke, selected 3/53 files): all selected cases passed under strict selected semantics; selected runs are non-formal (qualified=false, formalEquivalence=false) and cannot serve as a qualified baseline or formal acceptance conclusion",
+    "baseline": null,
+    "warnings": [],
+    "outcomes": {
+      "cases": 8,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "cancelled": 0,
+      "timedOut": 0
+    }
+  },
+  "selection": {
+    "source": "smoke",
+    "fullSuite": false,
+    "discoveredFiles": [
+      "tests/browser/accounts-view.spec.ts",
+      "tests/browser/approval-position.spec.ts",
+      "tests/browser/attention-preparation.spec.ts",
+      "tests/browser/branch-composer.spec.ts",
+      "tests/browser/claude-mcp.spec.ts",
+      "tests/browser/codex-mcp.spec.ts",
+      "tests/browser/collaboration-knowledge.spec.ts",
+      "tests/browser/collaboration.spec.ts",
+      "tests/browser/continuation-handoff.spec.ts",
+      "tests/browser/cursor-mcp-overview.spec.ts",
+      "tests/browser/cursor-mcp.spec.ts",
+      "tests/browser/cursor-trust.spec.ts",
+      "tests/browser/engines-view.spec.ts",
+      "tests/browser/execution-observation.spec.ts",
+      "tests/browser/experiences-view.spec.ts",
+      "tests/browser/experiences.spec.ts",
+      "tests/browser/history-reference.spec.ts",
+      "tests/browser/instruction-input.spec.ts",
+      "tests/browser/instructions.spec.ts",
+      "tests/browser/knowledge-maintenance-fifth.spec.ts",
+      "tests/browser/knowledge-reuse-flow.spec.ts",
+      "tests/browser/knowledge-reuse-wrapup.spec.ts",
+      "tests/browser/knowledge-reuse.spec.ts",
+      "tests/browser/language.spec.ts",
+      "tests/browser/management-access.spec.ts",
+      "tests/browser/model-options.spec.ts",
+      "tests/browser/navigation.spec.ts",
+      "tests/browser/pipeline.spec.ts",
+      "tests/browser/plans.spec.ts",
+      "tests/browser/preferences-view.spec.ts",
+      "tests/browser/progress.spec.ts",
+      "tests/browser/project-history-settings.spec.ts",
+      "tests/browser/projects.spec.ts",
+      "tests/browser/prompts-view.spec.ts",
+      "tests/browser/proposal.spec.ts",
+      "tests/browser/restricted-approval.spec.ts",
+      "tests/browser/retry-continue.spec.ts",
+      "tests/browser/run-delivery.spec.ts",
+      "tests/browser/run-exec-meta.spec.ts",
+      "tests/browser/skill-sources.spec.ts",
+      "tests/browser/skills.spec.ts",
+      "tests/browser/storage-view.spec.ts",
+      "tests/browser/summary-settings.spec.ts",
+      "tests/browser/task-context.spec.ts",
+      "tests/browser/task-creation-ux.spec.ts",
+      "tests/browser/task-dialog.spec.ts",
+      "tests/browser/task-history.spec.ts",
+      "tests/browser/task-notifications.spec.ts",
+      "tests/browser/tasks.spec.ts",
+      "tests/browser/templates-view.spec.ts",
+      "tests/browser/todos.spec.ts",
+      "tests/browser/web-login-browser.spec.ts",
+      "tests/browser/workspace-usage.spec.ts"
+    ],
+    "selectedFiles": [
+      "tests/browser/management-access.spec.ts",
+      "tests/browser/run-delivery.spec.ts",
+      "tests/browser/task-creation-ux.spec.ts"
+    ],
+    "excludedFiles": [
+      "tests/browser/accounts-view.spec.ts",
+      "tests/browser/approval-position.spec.ts",
+      "tests/browser/attention-preparation.spec.ts",
+      "tests/browser/branch-composer.spec.ts",
+      "tests/browser/claude-mcp.spec.ts",
+      "tests/browser/codex-mcp.spec.ts",
+      "tests/browser/collaboration-knowledge.spec.ts",
+      "tests/browser/collaboration.spec.ts",
+      "tests/browser/continuation-handoff.spec.ts",
+      "tests/browser/cursor-mcp-overview.spec.ts",
+      "tests/browser/cursor-mcp.spec.ts",
+      "tests/browser/cursor-trust.spec.ts",
+      "tests/browser/engines-view.spec.ts",
+      "tests/browser/execution-observation.spec.ts",
+      "tests/browser/experiences-view.spec.ts",
+      "tests/browser/experiences.spec.ts",
+      "tests/browser/history-reference.spec.ts",
+      "tests/browser/instruction-input.spec.ts",
+      "tests/browser/instructions.spec.ts",
+      "tests/browser/knowledge-maintenance-fifth.spec.ts",
+      "tests/browser/knowledge-reuse-flow.spec.ts",
+      "tests/browser/knowledge-reuse-wrapup.spec.ts",
+      "tests/browser/knowledge-reuse.spec.ts",
+      "tests/browser/language.spec.ts",
+      "tests/browser/model-options.spec.ts",
+      "tests/browser/navigation.spec.ts",
+      "tests/browser/pipeline.spec.ts",
+      "tests/browser/plans.spec.ts",
+      "tests/browser/preferences-view.spec.ts",
+      "tests/browser/progress.spec.ts",
+      "tests/browser/project-history-settings.spec.ts",
+      "tests/browser/projects.spec.ts",
+      "tests/browser/prompts-view.spec.ts",
+      "tests/browser/proposal.spec.ts",
+      "tests/browser/restricted-approval.spec.ts",
+      "tests/browser/retry-continue.spec.ts",
+      "tests/browser/run-exec-meta.spec.ts",
+      "tests/browser/skill-sources.spec.ts",
+      "tests/browser/skills.spec.ts",
+      "tests/browser/storage-view.spec.ts",
+      "tests/browser/summary-settings.spec.ts",
+      "tests/browser/task-context.spec.ts",
+      "tests/browser/task-dialog.spec.ts",
+      "tests/browser/task-history.spec.ts",
+      "tests/browser/task-notifications.spec.ts",
+      "tests/browser/tasks.spec.ts",
+      "tests/browser/templates-view.spec.ts",
+      "tests/browser/todos.spec.ts",
+      "tests/browser/web-login-browser.spec.ts",
+      "tests/browser/workspace-usage.spec.ts"
+    ],
+    "requestedFiles": [
+      "tests/browser/management-access.spec.ts",
+      "tests/browser/run-delivery.spec.ts",
+      "tests/browser/task-creation-ux.spec.ts"
+    ],
+    "sourceRunId": null,
+    "digests": {
+      "discovered": "db8636094d23a154bb27c68484a964146e9555bf7343653a6a0a3bb0e7b90746",
+      "selected": "0adde08490e12d9b2093bb5b4100a1f6aab47764d10bddaf8a1710beb9948429",
+      "excluded": "ca74a2ee9904224c2f2cb1fd6868992edcfb78e5f81e091cdb6981ad1391f0d7"
+    },
+    "counts": {
+      "discovered": 53,
+      "selected": 3,
+      "excluded": 50,
+      "requested": 3
+    }
+  },
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "manifest": {
+      "ok": true,
+      "errors": [],
+      "checkedAt": "2027-01-02T13:37:06.984Z"
+    },
+    "records": [
+      {
+        "name": "shard-0:report",
+        "ok": true,
+        "blocking": true,
+        "detail": "14368 bytes"
+      },
+      {
+        "name": "shard-0:logs",
+        "ok": true,
+        "blocking": true,
+        "detail": "stdout/stderr captured"
+      },
+      {
+        "name": "shard-0:durations",
+        "ok": true,
+        "blocking": false,
+        "detail": "330 bytes"
+      },
+      {
+        "name": "shard-0:resources",
+        "ok": true,
+        "blocking": true,
+        "detail": "examined 0, removed 0, absent 0"
+      },
+      {
+        "name": "notifications-silent",
+        "ok": true,
+        "blocking": true,
+        "detail": "no notification log written"
+      },
+      {
+        "name": "subprocesses",
+        "ok": true,
+        "blocking": true,
+        "detail": "0 active child process(es)"
+      },
+      {
+        "name": "orphan-scan",
+        "ok": true,
+        "blocking": false,
+        "detail": "read-only post-run scan completed"
+      },
+      {
+        "name": "orphan-processes",
+        "ok": true,
+        "blocking": true,
+        "detail": "none"
+      }
+    ]
+  },
+  "verify": {
+    "status": "passed",
+    "logMode": "sanitized",
+    "logFile": "verify.log",
+    "record": {
+      "ran": true,
+      "skipped": false,
+      "passed": true,
+      "exitCode": 0,
+      "script": "<workspace>/scripts/browser-test-verify.ts",
+      "baseline": null,
+      "command": [
+        "<abs> Files\\nodejs\\node.exe",
+        "<workspace>/scripts/browser-test-verify.ts",
+        "--run",
+        "<run>"
+      ],
+      "logFile": "<run>/logs/verify.log",
+      "error": null
+    }
+  },
+  "reports": [
+    {
+      "file": "reports/shard-0.durations.jsonl",
+      "records": 3,
+      "malformedLines": 0,
+      "runCompleteSeen": false,
+      "complete": true,
+      "success": null,
+      "durationMs": null
+    },
+    {
+      "file": "reports/shard-0.jsonl",
+      "records": 28,
+      "malformedLines": 0,
+      "runCompleteSeen": true,
+      "complete": true,
+      "success": true,
+      "durationMs": 61444.632
+    }
+  ],
+  "durations": {
+    "runMs": 62469.215,
+    "wallMs": 62469.215,
+    "sumShardMs": 61647.369,
+    "reportMs": 61444.632,
+    "testMs": 61647.369
+  },
+  "failureCount": 0,
+  "failures": [],
+  "manifestErrors": [],
+  "manifestParseError": null,
+  "errors": [],
+  "error": null,
+  "artifactFiles": [
+    "manifest.json",
+    "reports/shard-0.durations.jsonl",
+    "reports/shard-0.jsonl",
+    "verify.log",
+    "summary.json",
+    "summary.md"
+  ]
+}

@@ -1,0 +1,8 @@
+Browser test report verification: Diagnostic check complete (no baseline provided; does not prove equivalence; not formal acceptance)
+Run directory: Z:\Workspace\git@hub\front-day\verification\v05\raw\v051-final-full-fallback\browser-run
+Acceptance qualification: formal (formal semantics)
+runId=verify-myem4qul-bdd1f60e mode=serial shards=1 files=53/53
+Cases: total 123 passed 123 failed 0 skipped 0 todo 0 cancelled 0 timed out 0 suites 0 files 53
+  shard 0: files=53 cases=123 suites=0 exit=0 outcomes={"pass":53}
+Warnings (1):
+  [diagnostic_only] No --baseline provided: this run verifies report structure and failure markers only, does not prove equivalence with a serial baseline, and is not formal acceptance evidence

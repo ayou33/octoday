@@ -1,0 +1,1 @@
+$ node scripts/verify-change.ts --execute "--out" "verification/v05/raw/final-full-fallback"

@@ -1,0 +1,70 @@
+✔ smoke manifest is a fixed, valid 3-5 file selection of real browser specs (5.9717ms)
+✔ validateSmokeConfig accepts valid 3-5 file selections and normalizes to deterministic order (0.4624ms)
+✔ validateSmokeConfig rejects malformed schema, sizes, and unknown config fields (0.9695ms)
+✔ validateSmokeConfig rejects duplicate, non-spec, unknown, absent, traversal, absolute, and Windows-separator entries (1.7086ms)
+✔ loadSmokeSelection rejects missing, malformed, and stale fixed manifests before runner startup (151.6545ms)
+✔ parseSmokeCli accepts only --out, --list, --dry-run, and --help; rejects override attempts (0.7632ms)
+✔ browser-smoke CLI rejects bad arguments with exit code 2 and never creates a run or invokes the full suite (705.3782ms)
+✔ browser-smoke CLI --list and --help expose the fixed selection without spawning tests (433.166ms)
+✔ wrapper delegates the fixed selection to the serial runner with smoke origin and propagates exit status (12.6198ms)
+✔ buildRunnerArgs always includes explicit --file entries and never produces a full-suite invocation (0.4872ms)
+✔ browser-smoke --dry-run delegates through the existing runner and reports selected-strict non-formal semantics (501.0378ms)
+✔ workflow preserves triggers, read-only permissions, and the three-platform regression job (2.881ms)
+✔ style job runs the real style check on all three platforms in parallel with regression (0.2866ms)
+✔ browser smoke job is Linux-only, serial, builds before testing, and is observational at job level (0.4037ms)
+✔ smoke artifact preparation and upload always run, stay unique per attempt, and cannot hide test failure (0.4203ms)
+✔ workflow contains no secrets, no write permissions, no extra actions, or swallowed failures (2.6796ms)
+✔ style and regression package entries resolve to existing repository scripts (5.713ms)
+✔ smoke workflow commands resolve to the integrated smoke script and package entry (4.3285ms)
+✔ developer documentation prose is maintained in English (32.1844ms)
+✔ documents linked directly from README keep a Chinese translation (1.7424ms)
+✔ module documents and index correspond one-to-one, with matching status (55.9388ms)
+✔ product positioning precedes evolution goals and developer documentation links and anchors resolve (141.2275ms)
+✔ builds a complete sanitized artifact and appends a failure-aware step summary (256.3997ms)
+✔ preserves failure evidence and cleanup failures without masking a failed run (353.1113ms)
+✔ creates a diagnostic incomplete artifact for a missing run and returns nonzero (235.511ms)
+▶ marks corrupt or missing evidence incomplete while preserving available sanitized evidence
+  ✔ corrupt manifest (238.0053ms)
+  ✔ corrupt report line (262.8235ms)
+  ✔ missing shard report (288.2469ms)
+  ✔ truncated report without run_complete (219.3972ms)
+✔ marks corrupt or missing evidence incomplete while preserving available sanitized evidence (1009.8763ms)
+✔ rejects unsafe or non-fresh artifact directories without overwriting (647.2075ms)
+✔ accepts an existing empty artifact directory (181.2823ms)
+▶ rejects symlinked/junctioned run, reports directory, and escaping manifest paths
+  ✔ run directory junction (228.9236ms)
+  ✔ reports directory junction (171.1762ms)
+  ✔ manifest report path escape (171.616ms)
+  ✔ verify log path escape is not read and is synthesized (184.6692ms)
+  ✔ manifest and verify log file links are not followed when supported (14.0174ms)
+  ℹ file symlink creation unavailable; skipping file link case
+✔ rejects symlinked/junctioned run, reports directory, and escaping manifest paths (771.5011ms)
+✔ sanitizes auxiliary reports JSONL and ignores non-allowlisted files (169.3082ms)
+▶ bounds oversized manifest and report inputs
+  ✔ oversized manifest (179.9114ms)
+  ✔ oversized report (186.2696ms)
+✔ bounds oversized manifest and report inputs (366.574ms)
+✔ synthesizes verify log when the safe log is absent and validates CLI usage (561.3719ms)
+✔ rejects symlinked or directory github summary paths without following them (166.458ms)
+ℹ file symlink creation unavailable; skipping github summary link case
+✔ does not mark skipped/todo or cleanup-failed smoke evidence as passed (336.7359ms)
+✔ recommends promotion for 20 valid first attempts across commits and computes metrics (172.5183ms)
+✔ 19 valid first attempts cannot promote (200.3687ms)
+✔ 20 samples from a single commit cannot promote (238.092ms)
+✔ duplicate sample keys are rejected (226.8868ms)
+✔ retry attempts and reported retries are tracked separately and never counted as first (188.222ms)
+✔ filters to the latest config version or an explicit --config without mixing versions (663.9017ms)
+✔ cleanup failures and unknown cleanup block promotion (284.4345ms)
+✔ unexplained failures block promotion while classified failures are reported separately (418.4907ms)
+✔ missing and incomplete artifacts block promotion (279.6761ms)
+✔ computes <=90s budget rates and nearest-rank p95 durations (213.4225ms)
+✔ validates malformed records and invalid input files (1489.0492ms)
+✔ supports text output, --help, and usage validation (465.2682ms)
+ℹ tests 57
+ℹ suites 0
+ℹ pass 57
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5400.9625
