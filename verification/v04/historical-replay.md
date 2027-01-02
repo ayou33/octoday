@@ -130,7 +130,7 @@ UI, pure logic, style, i18n, resources, task creation, attention, execution deta
 
 - [historical-replay.json](historical-replay.json) — structured results and per-commit table.
 - [raw/replay/expectations.json](raw/replay/expectations.json) — pre-planner human expectations for all 40 commits.
-- [raw/replay/final-metrics.json](raw/replay/final-metrics.json) and [raw/replay/analysis-summary.json](raw/replay/analysis-summary.json) — final metrics.
+- [raw/replay/final-metrics.json](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw/replay/final-metrics.json) and [raw/replay/analysis-summary.json](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw/replay/analysis-summary.json) — final metrics.
 - `raw/replay/plans-before-related-trim/` and `raw/replay/final-metrics.before-related-trim.json`, `analysis-summary.before-related-trim.json` — metrics before the related-list trim.
 - `raw/replay/plans-before-v041/` and `raw/replay/final-metrics.before-v041.json`, `analysis-summary.before-v041.json` — plans/metrics before the V04.1 planner re-run.
 - `raw/replay/plans-before-final-p0p1/` and `raw/replay/final-metrics.before-final-p0p1.json`, `analysis-summary.before-final-p0p1.json` — plans/metrics before the final P0-1/P1-1 planner re-run.

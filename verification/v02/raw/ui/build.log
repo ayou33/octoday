@@ -1,4 +1,0 @@
-$ tsc --noEmit && vite build
-tests/support.ts(272,9): error TS18048: 'info' is possibly 'undefined'.
-tests/support.ts(273,10): error TS18048: 'info' is possibly 'undefined'.
-[ELIFECYCLE] Command failed with exit code 2.

@@ -17,7 +17,7 @@ node scripts/run-regression-tests.ts --test-concurrency=2 'tests/*.test.ts' 'ver
 node scripts/run-regression-tests.ts --test-concurrency=4 'tests/*.test.ts' 'verification/collaboration/*.test.ts'
 ```
 
-The command arrays recorded by the sampler are in each meta file under [raw/node-experiments/](raw/node-experiments/sequence.log). The default invocation passed no explicit concurrency flag. Each mode ran once, sequentially, on an otherwise idle host; resource sampling was every 5 s ([resource-analysis.md](resource-analysis.md)).
+The command arrays recorded by the sampler are in each meta file under [raw/node-experiments/](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/node-experiments/sequence.log). The default invocation passed no explicit concurrency flag. Each mode ran once, sequentially, on an otherwise idle host; resource sampling was every 5 s ([resource-analysis.md](resource-analysis.md)).
 
 ## Results
 
@@ -25,10 +25,10 @@ Wall time is the sampler's invocation-to-exit value from each `*.meta.json`; Nod
 
 | Mode | Worker limit | Wall time | Node `duration_ms` | Exit | Tests | Log / metadata |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| Default (`pnpm test`) | 7 (Node default) | **268,914 ms (268.914 s)** | 268,673.2252 ms | 0 | 786/786 pass | [meta](raw/node-experiments/node-default.meta.json), [log](raw/node-experiments/node-default.log) |
-| `--test-concurrency=1` | 1 | **725,674 ms (725.674 s)** | 725,422.1698 ms | 0 | 786/786 pass | [meta](raw/node-experiments/node-c1.meta.json), [log](raw/node-experiments/node-c1.log) |
-| `--test-concurrency=2` | 2 | **409,066 ms (409.066 s)** | 408,841.3184 ms | 0 | 786/786 pass | [meta](raw/node-experiments/node-c2.meta.json), [log](raw/node-experiments/node-c2.log) |
-| `--test-concurrency=4` | 4 | **282,622 ms (282.622 s)** | 282,403.546 ms | 0 | 786/786 pass | [meta](raw/node-experiments/node-c4.meta.json), [log](raw/node-experiments/node-c4.log) |
+| Default (`pnpm test`) | 7 (Node default) | **268,914 ms (268.914 s)** | 268,673.2252 ms | 0 | 786/786 pass | [meta](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/node-experiments/node-default.meta.json), [log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/node-experiments/node-default.log) |
+| `--test-concurrency=1` | 1 | **725,674 ms (725.674 s)** | 725,422.1698 ms | 0 | 786/786 pass | [meta](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/node-experiments/node-c1.meta.json), [log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/node-experiments/node-c1.log) |
+| `--test-concurrency=2` | 2 | **409,066 ms (409.066 s)** | 408,841.3184 ms | 0 | 786/786 pass | [meta](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/node-experiments/node-c2.meta.json), [log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/node-experiments/node-c2.log) |
+| `--test-concurrency=4` | 4 | **282,622 ms (282.622 s)** | 282,403.546 ms | 0 | 786/786 pass | [meta](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/node-experiments/node-c4.meta.json), [log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/node-experiments/node-c4.log) |
 
 Relative to default: c1 is 169.9% slower, c2 is 52.1% slower, and c4 is 5.1% slower. No candidate outperformed default.
 

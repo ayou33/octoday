@@ -1,5 +1,7 @@
 # V01.1 and V02 Delivery and Acceptance
 
+> Historical run paths in this phase refer to the [archived snapshot](https://github.com/ayou33/octoday/tree/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v02). See the [retention policy](../README.md) for local fixtures and current validation.
+
 Date: 2026-12-31. Scope: V01.1 defect closure and V02 selected execution, strict qualification, bounded diagnostics and failure reruns. Formal browser acceptance remains serial; V03-V05 were not implemented.
 
 ## Integrated delivery

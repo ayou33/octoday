@@ -1,5 +1,7 @@
 # V01 Baselines and Isolation Ledger
 
+> Historical run paths in this phase refer to the [archived snapshot](https://github.com/ayou33/octoday/tree/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v01). See the [retention policy](../README.md) for local fixtures and current validation.
+
 Date: 2026-12-31. Scope: the V01 measurement and isolation audit in [Development Verification Efficiency](../../docs/system-optimization/verification-efficiency.md#v01--establish-independence-and-cost). This is evidence, not a change to product behavior or formal acceptance rules.
 
 **Outcome:** the regression baseline is recorded; the browser baseline is **not green**, so no fresh qualified serial baseline exists for this revision. A deterministic narrow-viewport layout defect in `approval-position.spec.ts` blocks it. The isolation ledger separates confirmed defects, test timing problems, unresolved capacity/process failures, and static helper risks. V03 comparison qualification is blocked until the product defect is fixed and a fresh complete serial baseline is obtained; V02 work can proceed in parallel as the plan states.

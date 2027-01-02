@@ -1,5 +1,0 @@
-default exit=2
-c1 exit=0
-c2 exit=0
-c4 exit=0
-default exit=0

@@ -1,8 +1,0 @@
-{
- "delayMs": 10,
- "before": "false",
- "afterOn": "false",
- "afterOff": "false",
- "afterClick": "false",
- "settled": "true"
-}

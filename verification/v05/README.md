@@ -1,5 +1,7 @@
 # V05 CI Verification and Observation Engineering
 
+> Historical run paths in this phase refer to the [archived snapshot](https://github.com/ayou33/octoday/tree/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v05). See the [retention policy](../README.md) for local fixtures and current validation.
+
 Status: Engineering accepted and closed through V05.1 following [independent review](v051-independent-review.md). The [project closeout](../../docs/system-optimization/verification-efficiency.md#closeout-and-ownership) retains serial browser acceptance. [GitHub Actions observation](observation.md) remains pending (0/20 valid first attempts at closeout). Neither smoke nor style is promoted.
 
 ## Engineering delivery

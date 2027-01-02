@@ -30,10 +30,10 @@ The style sample is slower on Node because the notifications module includes `te
 
 | Item | Result | Evidence |
 | --- | --- | --- |
-| Build | 15.21 s, exit 0 | [build.log](build.log) |
+| Build | 15.21 s, exit 0 | [build.log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/build.log) |
 | Style check | ~1 s | baseline run reference; local perf style commands measured 0.8–0.9 s |
-| Full Node regression (`pnpm test`) | 827/827 passed, 0 failed, 252.228 s | [raw/pnpm-test.log](raw/pnpm-test.log) |
-| Full browser serial (`pnpm test:browser:serial`) | run `20270101T103942Z-5b6fcdca`, 53 files / 123 cases, 123 passed, 777.142 s | [raw/final-browser-serial/run/manifest.json](raw/final-browser-serial/run/manifest.json), [run.log](raw/final-browser-serial/run.log) |
+| Full Node regression (`pnpm test`) | 827/827 passed, 0 failed, 252.228 s | [raw/pnpm-test.log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw/pnpm-test.log) |
+| Full browser serial (`pnpm test:browser:serial`) | run `20270101T103942Z-5b6fcdca`, 53 files / 123 cases, 123 passed, 777.142 s | [raw/final-browser-serial/run/manifest.json](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw/final-browser-serial/run/manifest.json), [run.log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw/final-browser-serial/run.log) |
 | Reference total | ≈1045.5 s | sum of build, style, Node, and browser reference components |
 
 The full browser run passed with `mode=serial`, `complete=true`, `acceptance.mode=formal`, `qualified=true`, `formalEquivalence=true`, 0 failed/skipped/todo/cancelled/timed-out, and product digest `094a4c1d6093609686220c17ac9bb6c8a7471c71c2a6ba3a228f657aa0d62448`. The saved inputs identify head `442d5d1eb0eb2baf50cce9ff8e724bf1bad78845`, source digest `d7aa05f3160387e52d5c585a477b237af1d08d2f49a3b35daab6b2583426091c`, and dist digest `d2bb04f670b55fecad918998cc87e47690470877be5bf293d9ca3a8f72d8b5cb`.
@@ -50,7 +50,7 @@ Artifacts preserve `plan.txt`, `report.json`, `report.txt`, command logs, and `b
 
 ## Verification support evidence
 
-- `node --test` planner + executor suite: 41 tests passed, 0 failed (23.973 s) in [raw-tests.log](raw-tests.log); details of covered cases are in [planner.md](planner.md) and [executor.md](executor.md).
+- `node --test` planner + executor suite: 41 tests passed, 0 failed (23.973 s) in [raw-tests.log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw-tests.log); details of covered cases are in [planner.md](planner.md) and [executor.md](executor.md).
 - Historical replay (40 commits, map path-scope selection only): 207/207 necessary checks matched, 0 missed, full fallback 55.0%; details and residual over-selection/missing verification mappings are in [historical-replay.md](historical-replay.md).
 
 ## Limits and caveats

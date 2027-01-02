@@ -1,6 +1,6 @@
 # V03 Resource Analysis
 
-Date: 2026-12-31 (runs); report captured 2027-01-01. Scope: sampled host process counts and working sets during V03 Node and browser runs. No product or test behavior was changed. Raw samples are the `*.resources.jsonl` files under raw/node-experiments and raw/browser (sequence and input records: [node sequence](raw/node-experiments/sequence.log), [browser inputs](raw/browser/inputs.before.json)).
+Date: 2026-12-31 (runs); report captured 2027-01-01. Scope: sampled host process counts and working sets during V03 Node and browser runs. No product or test behavior was changed. Raw samples are the `*.resources.jsonl` files under raw/node-experiments and raw/browser (sequence and input records: [node sequence](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/node-experiments/sequence.log), [browser inputs](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/browser/inputs.before.json)).
 
 ## Sampler and caveats
 
@@ -23,7 +23,7 @@ Important limits:
 | c2 | 82 | 3.29 GiB | 1.90 GiB | 1.81 GiB | 41 | 23 | 22 |
 | c4 | 57 | 4.44 GiB | 2.69 GiB | 1.80 GiB | 54 | 33 | 22 |
 
-Default's sampled peak is higher than c1/c2/c4 (4.77 GiB total, 3.07 GiB Node, 58 processes), while still leaving ample host memory headroom. c4 is close but lower in sampled peaks and 5.1% slower in wall time. Raw files: [default](raw/node-experiments/node-default.resources.jsonl), [c1](raw/node-experiments/node-c1.resources.jsonl), [c2](raw/node-experiments/node-c2.resources.jsonl), [c4](raw/node-experiments/node-c4.resources.jsonl).
+Default's sampled peak is higher than c1/c2/c4 (4.77 GiB total, 3.07 GiB Node, 58 processes), while still leaving ample host memory headroom. c4 is close but lower in sampled peaks and 5.1% slower in wall time. Raw files: [default](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/node-experiments/node-default.resources.jsonl), [c1](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/node-experiments/node-c1.resources.jsonl), [c2](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/node-experiments/node-c2.resources.jsonl), [c4](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/node-experiments/node-c4.resources.jsonl).
 
 ## Browser resource peaks
 
@@ -43,7 +43,7 @@ Each value is the peak within that single run's samples. Working sets are in GiB
 | diag-shard3-1 | 3-shard diagnostic | 39 | 5.75 GiB | 2.84 GiB | 3.32 GiB | 73 |
 | diag-shard4-1 | 4-shard diagnostic | 37 | 6.45 GiB | 3.26 GiB | 3.46 GiB | 80 |
 
-No sampler error records were observed in any browser file (all lines parsed as samples). Raw files follow `raw/browser/browser-<run>.resources.jsonl`, for example [browser-serial-1.resources.jsonl](raw/browser/browser-serial-1.resources.jsonl), [browser-shard2-1.resources.jsonl](raw/browser/browser-shard2-1.resources.jsonl), [browser-shard3-1.resources.jsonl](raw/browser/browser-shard3-1.resources.jsonl), [browser-shard3-3.resources.jsonl](raw/browser/browser-shard3-3.resources.jsonl), [browser-diag-shard3-1.resources.jsonl](raw/browser/browser-diag-shard3-1.resources.jsonl), and [browser-diag-shard4-1.resources.jsonl](raw/browser/browser-diag-shard4-1.resources.jsonl).
+No sampler error records were observed in any browser file (all lines parsed as samples). Raw files follow `raw/browser/browser-<run>.resources.jsonl`, for example [browser-serial-1.resources.jsonl](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/browser/browser-serial-1.resources.jsonl), [browser-shard2-1.resources.jsonl](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/browser/browser-shard2-1.resources.jsonl), [browser-shard3-1.resources.jsonl](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/browser/browser-shard3-1.resources.jsonl), [browser-shard3-3.resources.jsonl](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/browser/browser-shard3-3.resources.jsonl), [browser-diag-shard3-1.resources.jsonl](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/browser/browser-diag-shard3-1.resources.jsonl), and [browser-diag-shard4-1.resources.jsonl](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v03/raw/browser/browser-diag-shard4-1.resources.jsonl).
 
 ### Summary by browser configuration
 

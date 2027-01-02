@@ -1,12 +1,14 @@
 # V04 Affected Verification
 
+> Historical run paths in this phase refer to the [archived snapshot](https://github.com/ayou33/octoday/tree/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04). See the [retention policy](../README.md) for local fixtures and current validation.
+
 V04.1 closeout: all four P0 and four P1 findings are resolved in [v041-closeout.md](v041-closeout.md); V04 is formally closed.
 
 Date: 2027-01-01. Status: Implemented (V04 planning, local affected execution, map coverage, historical replay, and performance evidence delivered; V05 has not started).
 
 This directory records V04 for [Development Verification Efficiency](../../docs/system-optimization/verification-efficiency.md#v04--reduce-work-during-development). It adds an explainable, read-only affected-verification planner and a local executor while preserving formal acceptance through full regression and serial browser acceptance.
 
-Final complete acceptance rerun: `pnpm test` passed 828/828 in 248.6 s after B1 regex fixes and the added rename regression ([raw/pnpm-test-final.log](raw/pnpm-test-final.log)); earlier final rerun passed 827/827 in 236.3 s. Docs/i18n checks passed 11/11 ([raw/docs-tests.log](raw/docs-tests.log)). The B1 fix and focused rename recheck are recorded in [independent-review.md](independent-review.md).
+Final complete acceptance rerun: `pnpm test` passed 828/828 in 248.6 s after B1 regex fixes and the added rename regression ([raw/pnpm-test-final.log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw/pnpm-test-final.log)); earlier final rerun passed 827/827 in 236.3 s. Docs/i18n checks passed 11/11 ([raw/docs-tests.log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw/docs-tests.log)). The B1 fix and focused rename recheck are recorded in [independent-review.md](independent-review.md).
 
 ## Delivered
 
@@ -21,11 +23,11 @@ Final complete acceptance rerun: `pnpm test` passed 828/828 in 248.6 s after B1 
 | Area | Result | Report / raw evidence |
 | --- | --- | --- |
 | Planner | Read-only discovery/map validation/scope/fallback/estimates/CLI; 23 planner tests covered in the combined suite | [planner.md](planner.md), [raw/replay/](raw/replay/) |
-| Executor | Local execution, full fallback, `--no-browser`, stale detection, report/cleanup and exit codes; planner+executor suite 41/41 passed (23.973 s; historical before V04.1) | [executor.md](executor.md), [raw-tests.log](raw-tests.log) |
+| Executor | Local execution, full fallback, `--no-browser`, stale detection, report/cleanup and exit codes; planner+executor suite 41/41 passed (23.973 s; historical before V04.1) | [executor.md](executor.md), [raw-tests.log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw-tests.log) |
 | Map coverage | 23 modules, 53 `publicCore`, 8 tooling entries, 4 docs roots; 0 unclassified tests in the current map snapshot | [mapping-coverage.md](mapping-coverage.md) |
 | Historical replay | 40 non-merge commits; 207/207 necessary human checks matched, 0 missed; uncertain file checks 52/53; full fallback 22/40 (55.0%); after related-list trim over-selection fell from 781 to 273 selected tests on non-doc non-full feature commits (extras 94.5% to 84.2%) | [historical-replay.md](historical-replay.md), [historical-replay.json](historical-replay.json) |
-| Performance | Local scenario medians: plans 104.3 s (~90.0% saving), UI 114.6 s (~89.0%), i18n 38.4 s (~96.3%), style 143.6 s one sample (~86.3%) vs full reference ≈1045.5 s | [performance.md](performance.md), [raw/perf/](raw/perf/) |
-| Full reference (historical V04; V04.1 uses 858/858 in `v041-pnpm-test.log`) | Build 15.21 s; full Node 827/827 (252.228 s); full browser serial run `20270101T103942Z-5b6fcdca` 53 files/123 cases (777.142 s) | [build.log](build.log), [raw/pnpm-test.log](raw/pnpm-test.log), [raw/final-browser-serial/run/manifest.json](raw/final-browser-serial/run/manifest.json) |
+| Performance | Local scenario medians: plans 104.3 s (~90.0% saving), UI 114.6 s (~89.0%), i18n 38.4 s (~96.3%), style 143.6 s one sample (~86.3%) vs full reference ≈1045.5 s | [performance.md](performance.md), [raw/perf/](https://github.com/ayou33/octoday/tree/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw/perf) |
+| Full reference (historical V04; V04.1 uses 858/858 in `v041-pnpm-test.log`) | Build 15.21 s; full Node 827/827 (252.228 s); full browser serial run `20270101T103942Z-5b6fcdca` 53 files/123 cases (777.142 s) | [build.log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/build.log), [raw/pnpm-test.log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw/pnpm-test.log), [raw/final-browser-serial/run/manifest.json](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw/final-browser-serial/run/manifest.json) |
 
 ### Historical replay findings to follow up
 
@@ -46,7 +48,7 @@ The replay validates path-scope selection accuracy only; it does not execute his
 
 ## Raw evidence
 
-- [raw-tests.log](raw-tests.log) — combined planner and executor test log (41 passed).
+- [raw-tests.log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw-tests.log) — combined planner and executor test log (41 passed).
 - [raw/replay/expectations.json](raw/replay/expectations.json), `raw/replay/<sha>.plan.json`, and `raw/replay/plans-before-*` — replay expectations and before/after plan snapshots.
-- [raw/perf/](raw/perf/) — per-scenario plans, reports, command logs, and browser run outputs.
-- [raw/pnpm-test.log](raw/pnpm-test.log), [raw/final-browser-serial/](raw/final-browser-serial/) — full reference evidence.
+- [raw/perf/](https://github.com/ayou33/octoday/tree/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw/perf) — per-scenario plans, reports, command logs, and browser run outputs.
+- [raw/pnpm-test.log](https://github.com/ayou33/octoday/blob/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw/pnpm-test.log), [raw/final-browser-serial/](https://github.com/ayou33/octoday/tree/d9080b0482c6ed5dc5672bb0aba5cd412e6a1319/verification/v04/raw/final-browser-serial) — full reference evidence.
