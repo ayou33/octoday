@@ -1,0 +1,90 @@
+{
+  "capturedAt": "2026-12-31T10:07:38.154Z",
+  "gitRevision": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+  "archive": {
+    "source": "git archive --format=tar HEAD -o <temp>/head-442d5d1.tar (run from Z:/Workspace/git@hub/front-day)",
+    "sha256": "e63218c28151ab615fbe7fd605e09abab6152c803a842c66c6ea1330759fcb94",
+    "bytes": 18094080,
+    "extractedTo": "C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/snapshot",
+    "nodeModules": "Windows directory junction snapshot/node_modules -> Z:/Workspace/git@hub/front-day/node_modules"
+  },
+  "sourceInputsDigest": {
+    "baselineReport": "01daed368832cd6b1d35cd0a0eaf1a3834335b7832f1d4b693e47fd40fa1f6e4",
+    "preBuild": "01daed368832cd6b1d35cd0a0eaf1a3834335b7832f1d4b693e47fd40fa1f6e4",
+    "postBuild": "01daed368832cd6b1d35cd0a0eaf1a3834335b7832f1d4b693e47fd40fa1f6e4",
+    "postTests": "01daed368832cd6b1d35cd0a0eaf1a3834335b7832f1d4b693e47fd40fa1f6e4",
+    "matchesBaseline": true,
+    "unchangedAcrossPhase": true
+  },
+  "packageJson": {
+    "sha256": "f2ef2e602961f319bacb00e60c081f569f64905d3475418a81bf3a273971f7c8",
+    "bytes": 2503
+  },
+  "pnpmLock": {
+    "sha256": "6e6a6ed7857447c06ded0472aa256a1153dd1ff31059a88a3292efb1092a39eb",
+    "bytes": 153768
+  },
+  "browserInventory": {
+    "count": 53,
+    "baselineCount": 53,
+    "filesMatchBaseline": true,
+    "methodSha256": "a88a609471e43b1eedd7434ae32ebcd3361dedf6cce922caad885007da3b9cef",
+    "baselineReportedSha256": "7b8ced6aab71e8aad3a59d02ed862258c70df0afb0f273c89b5f166df2751fac",
+    "note": "The 53 relative paths match the baseline discovery list exactly; the baseline digest string was produced by an unrecorded serialization and was not re-derived."
+  },
+  "testInventory": {
+    "count": 121,
+    "lsSortedSha256": "c3521c8f2b3e4900586dced47acac638e8340b9f7c6cf8e848f9b54e487c1b4c",
+    "baselineLsSortedSha256": "c3521c8f2b3e4900586dced47acac638e8340b9f7c6cf8e848f9b54e487c1b4c",
+    "matchesBaseline": true,
+    "note": "Direct ls-sorted sha256 in snapshot matched regression-baseline.md."
+  },
+  "build": {
+    "startedAt": "2026-12-31T09:38:15.194Z",
+    "finishedAt": "2026-12-31T09:38:46.640Z",
+    "elapsedMs": 31449,
+    "exitCode": 0,
+    "logFile": "/c/Users/ayooo/AppData/Local/Temp/v01-isolation-process/runs/build.log",
+    "logBytes": 16926,
+    "logSha256": "f5a4d48e975a4e9453fd545ce9a3d0c8b44f0d76e215722df5d729eb467a0077",
+    "baselineBuild": {
+      "elapsedMs": 23376,
+      "exitCode": 0,
+      "logBytes": 15477,
+      "logSha256": null
+    },
+    "notes": [
+      "Exit 0; tsc --noEmit passed; Vite transformed 2229 modules and emitted the same two zod @__PURE__ Rollup warnings as baseline.",
+      "Build log includes a pnpm implicit dependency-verification/install preamble (pnpm v12.5.1, 2.3s) absent from the baseline build log; lockfile and package files did not change, and source/dist digests match baseline exactly.",
+      "Elapsed 31449 ms vs baseline 23376 ms; single sample on a shared host with concurrent work."
+    ]
+  },
+  "dist": {
+    "baselineSha256": "67730a00efebaf179847db0319669d90da73e291e2e43e139ce318ad833242f9",
+    "postBuild": {
+      "exists": true,
+      "sha256": "67730a00efebaf179847db0319669d90da73e291e2e43e139ce318ad833242f9",
+      "fileCount": 123,
+      "bytes": 7324070
+    },
+    "postTests": {
+      "exists": true,
+      "sha256": "67730a00efebaf179847db0319669d90da73e291e2e43e139ce318ad833242f9",
+      "fileCount": 123,
+      "bytes": 7324070
+    },
+    "matchesBaseline": true
+  },
+  "host": {
+    "node": "v24.15.0",
+    "v8": "13.6.233.17-node.48",
+    "pnpm": "12.5.1",
+    "chromePath": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "chromeSha256": "15462c6d9bfd83f047f47944637c605a0493e0dd973007d936a36678d6c001d4",
+    "chromeVersion": "159.0.8154.113",
+    "baselineChromeSha256": "15462c6d9bfd83f047f47944637c605a0493e0dd973007d936a36678d6c001d4",
+    "baselineChromeVersion": "159.0.8154.113",
+    "baselineProcesses": 37,
+    "baselineTempEntries": 40
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "kind": "octoday-browser-rerun-record",
+  "sourceRunId": "20261231T113807Z-a0baedb3",
+  "sourceRunDir": "Z:\\Workspace\\git@hub\\front-day\\verification\\v02\\raw\\final-browser-serial\\run",
+  "sourceManifestSha256": "4f85779aeac44936f1015104daa52e24706df002b9df36876f9f0bc2c5bcafa2",
+  "newRunId": "rerun-20261231t145740z-d6ec43b8",
+  "selectedFiles": [
+    "tests/browser/attention-preparation.spec.ts"
+  ],
+  "selectionReasons": {
+    "tests/browser/attention-preparation.spec.ts": [
+      {
+        "category": "assertion_failure",
+        "source": "report:case",
+        "message": "Case failed: tests/browser/attention-preparation.spec.ts :: pending sequence skips resolved checks and retains the scope and scroll offset"
+      },
+      {
+        "category": "file_failure",
+        "source": "manifest:diagnostics:runCompleteState",
+        "message": "file failed (outcome=fail, exitCode=1, signal=null, classification=subtests_failed)"
+      },
+      {
+        "category": "file_failure",
+        "source": "report:file",
+        "message": "File failed: tests/browser/attention-preparation.spec.ts (outcome=fail, exitCode=1)"
+      },
+      {
+        "category": "file_failure",
+        "source": "report:run_complete.state",
+        "message": "file failed (outcome=fail, exitCode=1, signal=null, classification=subtests_failed)"
+      }
+    ]
+  },
+  "skipTodo": [],
+  "infrastructureFailures": [],
+  "uncertainShards": [],
+  "inputComparison": {
+    "sameInputs": false,
+    "fullyVerified": false,
+    "changes": [
+      {
+        "kind": "root",
+        "field": "root",
+        "original": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final",
+        "current": "Z:\\Workspace\\git@hub\\front-day",
+        "detail": "original run recorded a different repository root; current discovery uses the current root"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.digest",
+        "original": "d3f9c392352d57ac1dba0c7a139b7552559d093349417444a4791af5c587f020",
+        "current": "831c9c8f62508510dc65f09cdd4a117f2ffcef79fdb9b7361c6cceebc3802ead"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.directories.server",
+        "original": "3b7bf230f784b628a3dc988db85c913728c593289e23776b1b49723746438f07",
+        "current": "9498a1305ad4046a06649b8ea3621ad75c4a20ad16f6ad4d75a89b8bc482665b",
+        "detail": "fileCount 163 -> 163; bytes 1617992 -> 1628228"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.directories.src",
+        "original": "9d2fea29e531981c7fb509df30898c1055bd6a3471405b7cebe1cae326f1637e",
+        "current": "54b633953528644347f4eaec189874d2a89c54e7cd84ca2a4af56c04b5cbcad1",
+        "detail": "fileCount 288 -> 288; bytes 6973427 -> 6977415"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.directories.tests/browser",
+        "original": "10b903710009b6f3e9ea576a67fb8afa26ee43d3c1360f27deba526d93b303ed",
+        "current": "e6576e4160e44e90a3ef582e338a1da1785b9ffc9f97dde87f32676e37d48aba",
+        "detail": "fileCount 53 -> 53; bytes 583058 -> 597526"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/browser-test-report-shared.ts",
+        "original": "b3de3d3f06c015ad92bb3ad577b34815fd591dfb3675515ba12386d60ac229f6",
+        "current": "f8bb4ce437d318487cc593c68d5fc5831a9d4170c03ef87c280d280cc31e9f6f",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/browser-test-verify.ts",
+        "original": "1190af0140713aaa9ec38ed9e419d60b4c7f92b162d893a5eb466c104c736c14",
+        "current": "73285aea1961215182b4b97c56af78b8bd91c946046b2afcb26157687ac9336b",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/browser-tests-core.ts",
+        "original": "30f6bb79ddfaf2068f29a07ecdccad855dcd9bd9ca14c1526b657fb738364769",
+        "current": "05f6364697ec17a184e072d0f6b61dc6afcb566f55969704ceafd0f63ef47a30",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/browser-tests-serial-groups.json",
+        "original": null,
+        "current": "f7a3ce17f03674dbd2f3fb0a538bdc7e5223f66ba17955c1f23057ce0ec7612e",
+        "detail": "file added"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/browser-tests.ts",
+        "original": "9f4f81c1b3d56e603fe2d31d4e994ff42ad8376fdfca6d98de0aa93a1934d5e1",
+        "current": "4fc6fdc494c5221d3b3d5f7e6c31bd5b80e35fe18662a66a9abbbd02e18b1e28",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/rerun-browser-failures.ts",
+        "original": null,
+        "current": "f4c205a935139ab47b9c9c2c2732c2f12df84d32ea82263af37bb834e6884272",
+        "detail": "file added"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/test-resource-registry.ts",
+        "original": null,
+        "current": "3578a7a3a7483da2b75d06fc94dcd9c9f7bc7daffbe80ee38b2c966b82ce4585",
+        "detail": "file added"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.tests/browser-test-input-identity.test.ts",
+        "original": null,
+        "current": "ecc62021cf47c41fe7d2f4d349b9716d2c59a7f5ffbe0c8ce83ae14be16389bb",
+        "detail": "file added"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.tests/browser-test-rerun.test.ts",
+        "original": "eaac89ec94aa21628efceafad9b8d85084373737474c14968f354e5e715e32d4",
+        "current": "b83f5d99e1341ad00bc60d5befa00945d09a2bbe4e58d2563c0a2a4df635a260",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.tests/browser-test-v02-faults.test.ts",
+        "original": "a569000972e8f5327d7b4603495d5a34ffd58f8e35615584f44df387a2e72a15",
+        "current": "220a157617764d1d71b342923e6d2f6f6c86a6ea27c0e742887762c64e02107f",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.tests/browser-test-v02-selection.test.ts",
+        "original": "bd378888e3a52de8eb2cf4d9aced1733060aba83b9d4c832c684e156d3ecbe31",
+        "current": "9081ae7e892b287381661fa075f5965a0c27b1f2ff329e92263dd139a44004c3",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "selected-file",
+        "field": "fileHashes.tests/browser/attention-preparation.spec.ts",
+        "original": "ca88054fa5d89c5abad6ac7345f18e6a48d1c47baf6638d074ec3815028b28ad",
+        "current": "02527e48175f976662f46b0ab49c9f6e7e4e9c050d29559034d3672866fddcc7",
+        "detail": "selected test file changed since the original run (post-fix diagnostic rerun; not same-input)"
+      },
+      {
+        "kind": "dist",
+        "field": "environment.dist",
+        "original": "a402639c94eccb77fc444a6963c489303fb29dc924cfff65217ccf0a8ef0fb2a",
+        "current": "d2bb04f670b55fecad918998cc87e47690470877be5bf293d9ca3a8f72d8b5cb",
+        "detail": "fileCount 121 -> 121; bytes 7365536 -> 7367192"
+      },
+      {
+        "kind": "package",
+        "field": "environment.package.packageJsonSha256",
+        "original": "2316fa45867c310aa053b3631a7dc549f0d667beb86a6b58793db8431a751f89",
+        "current": "aefea8ed52b5e9e8a670b6960c5fcabedffe55a963524ed674be4d4ea8799f52",
+        "detail": "package or lock identity changed"
+      }
+    ],
+    "unverified": [
+      "pnpm (original 12.5.1; not re-detected)",
+      "git.head (original 442d5d1eb0eb2baf50cce9ff8e724bf1bad78845; not compared)"
+    ],
+    "selectedFileHashes": {
+      "tests/browser/attention-preparation.spec.ts": {
+        "original": "ca88054fa5d89c5abad6ac7345f18e6a48d1c47baf6638d074ec3815028b28ad",
+        "current": "02527e48175f976662f46b0ab49c9f6e7e4e9c050d29559034d3672866fddcc7",
+        "changed": true
+      }
+    },
+    "originalRoot": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final",
+    "currentRoot": "Z:\\Workspace\\git@hub\\front-day"
+  },
+  "runnerExitCode": 0
+}

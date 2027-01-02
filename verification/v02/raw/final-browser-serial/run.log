@@ -1,0 +1,34 @@
+[browser-tests] Acceptance mode: Formal serial run (all cases passed with no skips/todos/cancellations/timeouts; can serve as an equivalence acceptance baseline later)
+[run] starting (53 files, concurrency 1)
+[run] failed 699.2s · exit code 1; formal run acceptance failed (2 items): Case failed: tests/browser/attention-preparation.spec.ts :: pending sequence skips resolved checks and retains the scope and scroll offset; File failed: tests/browser/attention-preparation.spec.ts (outcome=fail, exitCode=1)
+Browser test report verification: failed
+Run directory: C:\Users\ayooo\AppData\Local\Temp\octoday-v011-v02-final\verification\v02\raw\final-browser-serial\run
+runId=20261231T113807Z-a0baedb3 mode=serial shards=1 files=53/53
+Cases: total 122 passed 121 failed 1 skipped 0 todo 0 cancelled 0 timed out 0 suites 0 files 53
+  shard 0: files=53 cases=122 suites=0 exit=1 outcomes={"pass":52,"fail":1}
+Warnings (1):
+  [diagnostic_only] No --baseline provided: this run verifies report structure and failure markers only, does not prove equivalence with a serial baseline, and is not formal acceptance evidence
+Errors (11):
+  [manifest_nonzero_exit] manifest top-level process exit code is 1
+  [manifest_status_failed] manifest status indicates failure: failed
+  [manifest_errors] manifest errors is not empty: shard 0: exit code 1; formal run acceptance failed (2 items): Case failed: tests/browser/attention-preparation.spec.ts :: pending sequence skips resolved checks and retains the scope and scroll offset; File failed: tests/browser/attention-preparation.spec.ts (outcome=fail, exitCode=1)
+  [shard_nonzero_exit] Shard 0 child process exit code is 1
+  [shard_status_failed] Shard 0 status indicates failure: failed
+  [run_complete_failed] Shard 0 report run_complete declares success=false (run declares failure)
+  [run_summary_failed] Shard 0 run_summary declares success=false
+  [run_summary_failed] Shard 0 run_complete.runSummary declares success=false
+  [file_failed] Shard 0 file tests/browser/attention-preparation.spec.ts failed (outcome=fail)
+  [file_nonzero_exit] Shard 0 file tests/browser/attention-preparation.spec.ts exited with code 1
+  [test_failed] Case failed: tests/browser/attention-preparation.spec.ts :: pending sequence skips resolved checks and retains the scope and scroll offset (8:1 #1)
+[browser-tests] Independent verification failed (exit code 1), log: C:\Users\ayooo\AppData\Local\Temp\octoday-v011-v02-final\verification\v02\raw\final-browser-serial\run\logs\verify.log
+[browser-tests] done: mode=serial status=failed shards=0/1 files=53 elapsed=699.9s
+runId: 20261231T113807Z-a0baedb3
+runDir: C:\Users\ayooo\AppData\Local\Temp\octoday-v011-v02-final\verification\v02\raw\final-browser-serial\run
+manifest: C:\Users\ayooo\AppData\Local\Temp\octoday-v011-v02-final\verification\v02\raw\final-browser-serial\run\manifest.json
+acceptance: mode=formal formalEquivalence=false qualified=false baseline=none outcomes={"cases":122,"passed":121,"failed":1,"skipped":0,"todo":0,"cancelled":0,"timedOut":0}
+verify: failed
+[browser-tests] failures (2):
+  - Case failed: tests/browser/attention-preparation.spec.ts :: pending sequence skips resolved checks and retains the scope and scroll offset
+  - File failed: tests/browser/attention-preparation.spec.ts (outcome=fail, exitCode=1)
+Acceptance: failed (Formal serial run failed acceptance: there are skipped/todo/cancelled/timed-out/failed cases or cleanup errors; independent verification failed; cannot serve as a qualified baseline or formal acceptance conclusion)
+  shard 0/1 failed: exit code 1; formal run acceptance failed (2 items): Case failed: tests/browser/attention-preparation.spec.ts :: pending sequence skips resolved checks and retains the scope and scroll offset; File failed: tests/browser/attention-preparation.spec.ts (outcome=fail, exitCode=1) · stderr: C:\Users\ayooo\AppData\Local\Temp\octoday-v011-v02-final\verification\v02\raw\final-browser-serial\run\logs\shard-0.stderr.log

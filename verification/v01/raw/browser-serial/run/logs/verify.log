@@ -1,0 +1,19 @@
+Browser test report verification: failed
+Run directory: Z:\Workspace\git@hub\front-day\verification\v01\raw\browser-serial\run
+runId=20261231T085026Z-42afe1ea mode=serial shards=1 files=53/53
+Cases: total 122 passed 121 failed 1 skipped 0 todo 0 cancelled 0 timed out 0 suites 0 files 53
+  shard 0: files=53 cases=122 suites=0 exit=1 outcomes={"pass":52,"fail":1}
+Warnings (1):
+  [diagnostic_only] No --baseline provided: this run verifies report structure and failure markers only, does not prove equivalence with a serial baseline, and is not formal acceptance evidence
+Errors (11):
+  [manifest_nonzero_exit] manifest top-level process exit code is 1
+  [manifest_status_failed] manifest status indicates failure: failed
+  [manifest_errors] manifest errors is not empty: shard 0: exit code 1; formal run acceptance failed (2 items): Case failed: tests/browser/approval-position.spec.ts :: Claude permission check keeps timing after reload and auto-deny shows its reason; File failed: tests/browser/approval-position.spec.ts (outcome=fail, exitCode=1)
+  [shard_nonzero_exit] Shard 0 child process exit code is 1
+  [shard_status_failed] Shard 0 status indicates failure: failed
+  [run_complete_failed] Shard 0 report run_complete declares success=false (run declares failure)
+  [run_summary_failed] Shard 0 run_summary declares success=false
+  [run_summary_failed] Shard 0 run_complete.runSummary declares success=false
+  [file_failed] Shard 0 file tests/browser/approval-position.spec.ts failed (outcome=fail)
+  [file_nonzero_exit] Shard 0 file tests/browser/approval-position.spec.ts exited with code 1
+  [test_failed] Case failed: tests/browser/approval-position.spec.ts :: Claude permission check keeps timing after reload and auto-deny shows its reason (45:1 #1)

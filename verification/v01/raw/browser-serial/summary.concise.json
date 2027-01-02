@@ -1,0 +1,564 @@
+{
+  "generatedAt": "2026-12-31T09:04:39.458Z",
+  "runId": "20261231T085026Z-42afe1ea",
+  "qualification": {
+    "status": "failed",
+    "complete": true,
+    "exitCode": 1,
+    "acceptanceMode": "formal",
+    "formalEquivalence": false,
+    "qualified": false,
+    "acceptanceNote": "Formal serial run failed acceptance: there are skipped/todo/cancelled/timed-out/failed cases or cleanup errors; independent verification failed; cannot serve as a qualified baseline or formal acceptance conclusion",
+    "manifestErrors": [
+      "shard 0: exit code 1; formal run acceptance failed (2 items): Case failed: tests/browser/approval-position.spec.ts :: Claude permission check keeps timing after reload and auto-deny shows its reason; File failed: tests/browser/approval-position.spec.ts (outcome=fail, exitCode=1)",
+      "verification exit code 1"
+    ],
+    "cleanupOk": true,
+    "verify": {
+      "ran": true,
+      "skipped": false,
+      "passed": false,
+      "exitCode": 1,
+      "error": "verification exit code 1",
+      "logFile": "Z:\\Workspace\\git@hub\\front-day\\verification\\v01\\raw\\browser-serial\\run\\logs\\verify.log",
+      "command": [
+        "Z:\\Program Files\\nodejs\\node.exe",
+        "Z:\\Workspace\\git@hub\\front-day\\scripts\\browser-test-verify.ts",
+        "--run",
+        "Z:\\Workspace\\git@hub\\front-day\\verification\\v01\\raw\\browser-serial\\run"
+      ],
+      "logTail": "Browser test report verification: failed\nRun directory: Z:\\Workspace\\git@hub\\front-day\\verification\\v01\\raw\\browser-serial\\run\nrunId=20261231T085026Z-42afe1ea mode=serial shards=1 files=53/53\nCases: total 122 passed 121 failed 1 skipped 0 todo 0 cancelled 0 timed out 0 suites 0 files 53\n  shard 0: files=53 cases=122 suites=0 exit=1 outcomes={\"pass\":52,\"fail\":1}\nWarnings (1):\n  [diagnostic_only] No --baseline provided: this run verifies report structure and failure markers only, does not prove equivalence with a serial baseline, and is not formal acceptance evidence\nErrors (11):\n  [manifest_nonzero_exit] manifest top-level process exit code is 1\n  [manifest_status_failed] manifest status indicates failure: failed\n  [manifest_errors] manifest errors is not empty: shard 0: exit code 1; formal run acceptance failed (2 items): Case failed: tests/browser/approval-position.spec.ts :: Claude permission check keeps timing after reload and auto-deny shows its reason; File failed: tests/browser/approval-position.spec.ts (outcome=fail, exitCode=1)\n  [shard_nonzero_exit] Shard 0 child process exit code is 1\n  [shard_status_failed] Shard 0 status indicates failure: failed\n  [run_complete_failed] Shard 0 report run_complete declares success=false (run declares failure)\n  [run_summary_failed] Shard 0 run_summary declares success=false\n  [run_summary_failed] Shard 0 run_complete.runSummary declares success=false\n  [file_failed] Shard 0 file tests/browser/approval-position.spec.ts failed (outcome=fail)\n  [file_nonzero_exit] Shard 0 file tests/browser/approval-position.spec.ts exited with code 1\n  [test_failed] Case failed: tests/browser/approval-position.spec.ts :: Claude permission check keeps timing after reload and auto-deny shows its reason (45:1 #1)\n"
+    }
+  },
+  "timing": {
+    "outerElapsedMs": 752895,
+    "runnerWallMs": 752298.253,
+    "runnerDurationMs": 752298.253,
+    "shardDurationMs": 751475.629,
+    "sumOfFileDurationsMs": 744851.1809999999,
+    "startupAndTeardownOutsideRunnerMs": 596.7469999999739,
+    "startedAt": "2026-12-31T08:50:26.555Z",
+    "endedAt": "2026-12-31T09:02:59.450Z",
+    "manifestStartedAt": "2026-12-31T08:50:27.118Z",
+    "manifestFinishedAt": "2026-12-31T09:02:59.425Z"
+  },
+  "command": {
+    "exact": "Z:\\Program Files\\nodejs\\node.exe scripts/browser-tests.ts --mode serial --out verification/v01/raw/browser-serial/run",
+    "cwd": "Z:/Workspace/git@hub/front-day",
+    "exitCode": 1,
+    "signal": null,
+    "outDir": "Z:/Workspace/git@hub/front-day/verification/v01/raw/browser-serial/run"
+  },
+  "identity": {
+    "productDigest": "a655a3c8aa559e0d190dcfc8f0b5748551d78bacd4fccff6b8dae05664619492",
+    "fileSetSha256": "7b8ced6aab71e8aad3a59d02ed862258c70df0afb0f273c89b5f166df2751fac",
+    "node": "v24.15.0",
+    "pnpm": "12.5.1",
+    "playwrightCore": "1.65.1",
+    "browser": {
+      "name": "chrome",
+      "path": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+      "exists": true,
+      "version": null,
+      "source": "detected"
+    },
+    "browserVersion": null,
+    "os": {
+      "platform": "win32",
+      "type": "Windows_NT",
+      "release": "10.0.26300",
+      "arch": "x64",
+      "cpuCount": 8,
+      "availableParallelism": 8,
+      "cpuModel": "12th Gen Intel(R) Core(TM) i3-12100F",
+      "totalMemoryBytes": 34192400384,
+      "freeMemoryBytes": 9226260480
+    },
+    "commit": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+    "git": {
+      "available": true,
+      "head": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+      "branch": "main",
+      "dirty": true,
+      "changedFiles": 3,
+      "untrackedFiles": 2,
+      "statusSha256": "bf029ac1ba25d36c0e660b11014dfef8192f0f1f1d78319cc429b0b1eb7f67ab"
+    },
+    "dist": {
+      "exists": true,
+      "sha256": "67730a00efebaf179847db0319669d90da73e291e2e43e139ce318ad833242f9",
+      "fileCount": 123,
+      "bytes": 7324070
+    },
+    "sourceInputsDigest": "01daed368832cd6b1d35cd0a0eaf1a3834335b7832f1d4b693e47fd40fa1f6e4"
+  },
+  "inventory": {
+    "plannedFileCount": 53,
+    "reportFileCount": 53,
+    "fileCompleteCount": 53,
+    "files": [
+      "tests/browser/accounts-view.spec.ts",
+      "tests/browser/approval-position.spec.ts",
+      "tests/browser/attention-preparation.spec.ts",
+      "tests/browser/branch-composer.spec.ts",
+      "tests/browser/claude-mcp.spec.ts",
+      "tests/browser/codex-mcp.spec.ts",
+      "tests/browser/collaboration-knowledge.spec.ts",
+      "tests/browser/collaboration.spec.ts",
+      "tests/browser/continuation-handoff.spec.ts",
+      "tests/browser/cursor-mcp-overview.spec.ts",
+      "tests/browser/cursor-mcp.spec.ts",
+      "tests/browser/cursor-trust.spec.ts",
+      "tests/browser/engines-view.spec.ts",
+      "tests/browser/execution-observation.spec.ts",
+      "tests/browser/experiences-view.spec.ts",
+      "tests/browser/experiences.spec.ts",
+      "tests/browser/history-reference.spec.ts",
+      "tests/browser/instruction-input.spec.ts",
+      "tests/browser/instructions.spec.ts",
+      "tests/browser/knowledge-maintenance-fifth.spec.ts",
+      "tests/browser/knowledge-reuse-flow.spec.ts",
+      "tests/browser/knowledge-reuse-wrapup.spec.ts",
+      "tests/browser/knowledge-reuse.spec.ts",
+      "tests/browser/language.spec.ts",
+      "tests/browser/management-access.spec.ts",
+      "tests/browser/model-options.spec.ts",
+      "tests/browser/navigation.spec.ts",
+      "tests/browser/pipeline.spec.ts",
+      "tests/browser/plans.spec.ts",
+      "tests/browser/preferences-view.spec.ts",
+      "tests/browser/progress.spec.ts",
+      "tests/browser/project-history-settings.spec.ts",
+      "tests/browser/projects.spec.ts",
+      "tests/browser/prompts-view.spec.ts",
+      "tests/browser/proposal.spec.ts",
+      "tests/browser/restricted-approval.spec.ts",
+      "tests/browser/retry-continue.spec.ts",
+      "tests/browser/run-delivery.spec.ts",
+      "tests/browser/run-exec-meta.spec.ts",
+      "tests/browser/skill-sources.spec.ts",
+      "tests/browser/skills.spec.ts",
+      "tests/browser/storage-view.spec.ts",
+      "tests/browser/summary-settings.spec.ts",
+      "tests/browser/task-context.spec.ts",
+      "tests/browser/task-creation-ux.spec.ts",
+      "tests/browser/task-dialog.spec.ts",
+      "tests/browser/task-history.spec.ts",
+      "tests/browser/task-notifications.spec.ts",
+      "tests/browser/tasks.spec.ts",
+      "tests/browser/templates-view.spec.ts",
+      "tests/browser/todos.spec.ts",
+      "tests/browser/web-login-browser.spec.ts",
+      "tests/browser/workspace-usage.spec.ts"
+    ],
+    "missingFiles": [],
+    "unassignedFiles": []
+  },
+  "results": {
+    "counts": {
+      "events": 293,
+      "cases": 122,
+      "passed": 121,
+      "failed": 1,
+      "skipped": 0,
+      "todo": 0,
+      "cancelled": 0,
+      "timedOut": 0,
+      "suites": 0,
+      "fileStarts": 53,
+      "fileComplete": 53,
+      "fileSummaries": 53,
+      "runSummaries": 1,
+      "logs": 0,
+      "warnings": 0
+    },
+    "runStart": {
+      "reporter": "browser-test-reporter",
+      "schemaVersion": 1,
+      "mode": "serial",
+      "productDigest": "a655a3c8aa559e0d190dcfc8f0b5748551d78bacd4fccff6b8dae05664619492",
+      "root": "Z:\\Workspace\\git@hub\\front-day",
+      "node": "v24.15.0",
+      "platform": "win32",
+      "pid": 23216,
+      "startedAt": "2026-12-31T08:50:27.272Z"
+    },
+    "runSummary": {
+      "success": false,
+      "counts": {
+        "tests": 122,
+        "passed": 121,
+        "failed": 1,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "suites": 0,
+        "topLevel": 122
+      },
+      "durationMs": 751401.542
+    },
+    "runComplete": {
+      "complete": true,
+      "success": false,
+      "counts": {
+        "files": 53,
+        "suites": 0,
+        "cases": 122,
+        "passed": 121,
+        "failed": 1,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "timedOut": 0
+      },
+      "warnings": [],
+      "durationMs": 751314.072,
+      "startedAt": "2026-12-31T08:50:27.272Z",
+      "finishedAt": "2026-12-31T09:02:58.587Z",
+      "filesCount": 53
+    },
+    "failures": [
+      {
+        "type": "case",
+        "file": "tests/browser/approval-position.spec.ts",
+        "name": "Claude permission check keeps timing after reload and auto-deny shows its reason",
+        "outcome": "fail",
+        "durationMs": 12597.243,
+        "error": {
+          "name": "Error",
+          "message": "locator.click: Timeout 8500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.event-item summary').filter({ hasText: 'Claude Code 已自动拒绝此操作' }).first()\u001b[22m\n\u001b[2m    - locator resolved to <summary>…</summary>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"log-toolbar\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"log-toolbar\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    16 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div class=\"log-toolbar\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n",
+          "stack": "Error [ERR_TEST_FAILURE]: locator.click: Timeout 8500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.event-item summary').filter({ hasText: 'Claude Code 已自动拒绝此操作' }).first()\u001b[22m\n\u001b[2m    - locator resolved to <summary>…</summary>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"log-toolbar\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"log-toolbar\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    16 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div class=\"log-toolbar\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n",
+          "code": "ERR_TEST_FAILURE",
+          "failureType": "testCodeFailure",
+          "cause": {
+            "name": "TimeoutError",
+            "message": "locator.click: Timeout 8500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.event-item summary').filter({ hasText: 'Claude Code 已自动拒绝此操作' }).first()\u001b[22m\n\u001b[2m    - locator resolved to <summary>…</summary>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"log-toolbar\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"log-toolbar\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    16 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div class=\"log-toolbar\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n",
+            "stack": "locator.click: Timeout 8500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.event-item summary').filter({ hasText: 'Claude Code 已自动拒绝此操作' }).first()\u001b[22m\n\u001b[2m    - locator resolved to <summary>…</summary>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"log-toolbar\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"log-toolbar\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    16 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div class=\"log-toolbar\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n\n    at TestContext.<anonymous> (Z:\\Workspace\\git@hub\\front-day\\tests\\browser\\approval-position.spec.ts:66:97)",
+            "log": [
+              "  - waiting for locator('.event-item summary').filter({ hasText: 'Claude Code 已自动拒绝此操作' }).first()",
+              "    - locator resolved to <summary>…</summary>",
+              "  - attempting click action",
+              "    2 × waiting for element to be visible, enabled and stable",
+              "      - element is visible, enabled and stable",
+              "      - scrolling into view if needed",
+              "      - done scrolling",
+              "      - <div class=\"log-toolbar\">…</div> intercepts pointer events",
+              "    - retrying click action",
+              "    - waiting 20ms",
+              "    2 × waiting for element to be visible, enabled and stable",
+              "      - element is visible, enabled and stable",
+              "      - scrolling into view if needed",
+              "      - done scrolling",
+              "      - <div class=\"log-toolbar\">…</div> intercepts pointer events",
+              "    - retrying click action",
+              "      - waiting 100ms",
+              "    16 × waiting for element to be visible, enabled and stable",
+              "       - element is visible, enabled and stable",
+              "       - scrolling into view if needed",
+              "       - done scrolling",
+              "       - <div class=\"log-toolbar\">…</div> intercepts pointer events",
+              "     - retrying click action",
+              "       - waiting 500ms"
+            ]
+          }
+        }
+      },
+      {
+        "type": "file_complete",
+        "file": "tests/browser/approval-position.spec.ts",
+        "outcome": "fail",
+        "error": {
+          "name": "Error",
+          "message": "test failed",
+          "code": "ERR_TEST_FAILURE",
+          "failureType": "subtestsFailed",
+          "exitCode": 1,
+          "signal": null,
+          "cause": "test failed"
+        }
+      }
+    ],
+    "manifestOutcomes": {
+      "cases": 122,
+      "passed": 121,
+      "failed": 1,
+      "skipped": 0,
+      "todo": 0,
+      "cancelled": 0,
+      "timedOut": 0
+    },
+    "shardStatus": "failed",
+    "shardExitCode": 1,
+    "shardError": "exit code 1; formal run acceptance failed (2 items): Case failed: tests/browser/approval-position.spec.ts :: Claude permission check keeps timing after reload and auto-deny shows its reason; File failed: tests/browser/approval-position.spec.ts (outcome=fail, exitCode=1)",
+    "cleanups": [
+      {
+        "name": "shard-0:report",
+        "ok": true,
+        "blocking": true,
+        "detail": "152663 bytes"
+      },
+      {
+        "name": "shard-0:logs",
+        "ok": true,
+        "blocking": true,
+        "detail": "stdout/stderr captured"
+      },
+      {
+        "name": "shard-0:durations",
+        "ok": true,
+        "blocking": false,
+        "detail": "5743 bytes"
+      },
+      {
+        "name": "notifications-silent",
+        "ok": true,
+        "blocking": true,
+        "detail": "no notification log written"
+      },
+      {
+        "name": "subprocesses",
+        "ok": true,
+        "blocking": true,
+        "detail": "0 active child process(es)"
+      },
+      {
+        "name": "orphan-scan",
+        "ok": true,
+        "blocking": false,
+        "detail": "read-only post-run scan completed"
+      },
+      {
+        "name": "orphan-processes",
+        "ok": true,
+        "blocking": true,
+        "detail": "none"
+      }
+    ],
+    "notificationLogExists": false
+  },
+  "slowestFiles": [
+    {
+      "file": "tests/browser/task-dialog.spec.ts",
+      "durationMs": 54223.015,
+      "cases": 8,
+      "outcome": "pass"
+    },
+    {
+      "file": "tests/browser/pipeline.spec.ts",
+      "durationMs": 43188.75,
+      "cases": 1,
+      "outcome": "pass"
+    },
+    {
+      "file": "tests/browser/tasks.spec.ts",
+      "durationMs": 39777.141,
+      "cases": 7,
+      "outcome": "pass"
+    },
+    {
+      "file": "tests/browser/projects.spec.ts",
+      "durationMs": 36742.807,
+      "cases": 6,
+      "outcome": "pass"
+    },
+    {
+      "file": "tests/browser/run-exec-meta.spec.ts",
+      "durationMs": 31941.737,
+      "cases": 6,
+      "outcome": "pass"
+    },
+    {
+      "file": "tests/browser/task-notifications.spec.ts",
+      "durationMs": 30083.923,
+      "cases": 6,
+      "outcome": "pass"
+    },
+    {
+      "file": "tests/browser/collaboration.spec.ts",
+      "durationMs": 29232.867,
+      "cases": 3,
+      "outcome": "pass"
+    },
+    {
+      "file": "tests/browser/progress.spec.ts",
+      "durationMs": 27010.132,
+      "cases": 4,
+      "outcome": "pass"
+    },
+    {
+      "file": "tests/browser/task-creation-ux.spec.ts",
+      "durationMs": 26650.439,
+      "cases": 3,
+      "outcome": "pass"
+    },
+    {
+      "file": "tests/browser/knowledge-reuse.spec.ts",
+      "durationMs": 23575.136,
+      "cases": 2,
+      "outcome": "pass"
+    },
+    {
+      "file": "tests/browser/knowledge-reuse-wrapup.spec.ts",
+      "durationMs": 22022.639,
+      "cases": 2,
+      "outcome": "pass"
+    },
+    {
+      "file": "tests/browser/run-delivery.spec.ts",
+      "durationMs": 19766.408,
+      "cases": 2,
+      "outcome": "pass"
+    },
+    {
+      "file": "tests/browser/cursor-mcp-overview.spec.ts",
+      "durationMs": 19406.197,
+      "cases": 2,
+      "outcome": "pass"
+    },
+    {
+      "file": "tests/browser/execution-observation.spec.ts",
+      "durationMs": 17250.09,
+      "cases": 3,
+      "outcome": "pass"
+    },
+    {
+      "file": "tests/browser/continuation-handoff.spec.ts",
+      "durationMs": 16763.066,
+      "cases": 4,
+      "outcome": "pass"
+    }
+  ],
+  "peakResources": {
+    "peakTreeProcessCount": 52,
+    "peakTreeWorkingSetBytes": 2403799040,
+    "peakTreeSample": {
+      "index": 63,
+      "label": "interval",
+      "elapsedMs": 697322,
+      "processCount": 52,
+      "workingSetBytes": 2403799040,
+      "treeGroups": {
+        "msedge": {
+          "count": 0,
+          "workingSetBytes": 0
+        },
+        "node": {
+          "count": 18,
+          "workingSetBytes": 1616125952
+        },
+        "headless_shell": {
+          "count": 0,
+          "workingSetBytes": 0
+        },
+        "chrome": {
+          "count": 8,
+          "workingSetBytes": 566083584
+        }
+      }
+    },
+    "treePeaksByGroup": {
+      "msedge": {
+        "peakCount": 0,
+        "peakWorkingSetBytes": 0
+      },
+      "node": {
+        "peakCount": 18,
+        "peakWorkingSetBytes": 1616125952
+      },
+      "headless_shell": {
+        "peakCount": 0,
+        "peakWorkingSetBytes": 0
+      },
+      "chrome": {
+        "peakCount": 11,
+        "peakWorkingSetBytes": 929964032
+      }
+    },
+    "peakSystemNode": {
+      "workingSetBytes": 3642421248,
+      "count": 37,
+      "sampleIndex": 63,
+      "elapsedMs": 697322,
+      "label": "interval"
+    },
+    "peakSystemChrome": {
+      "workingSetBytes": 2381492224,
+      "count": 27,
+      "sampleIndex": 7,
+      "elapsedMs": 79338,
+      "label": "interval"
+    },
+    "peakSystemCombinedNodeChromeMsedge": {
+      "workingSetBytes": 5663240192,
+      "nodeWorkingSetBytes": 3642421248,
+      "chromeWorkingSetBytes": 2020818944,
+      "msedgeWorkingSetBytes": 0,
+      "sampleIndex": 63,
+      "elapsedMs": 697322,
+      "label": "interval"
+    },
+    "minFreePhysicalMemory": {
+      "bytes": 8464998400,
+      "index": 7,
+      "elapsedMs": 79338
+    },
+    "sampling": {
+      "sampleCount": 68,
+      "validSampleCount": 68,
+      "failedSampleCount": 0,
+      "intervalMs": 10000,
+      "method": "PowerShell Get-CimInstance Win32_Process snapshot every 10s plus immediate (1s) and post-exit samples; process tree derived from ParentProcessId of the runner PID",
+      "limitations": "Snapshot sampling misses children shorter than the interval; WorkingSetSize is a point-in-time working set, not peak per process; no per-process CPU time collected; system-wide node/chrome groups include pre-existing unrelated processes."
+    }
+  },
+  "artifacts": {
+    "manifest": {
+      "path": "verification/v01/raw/browser-serial/run/manifest.json",
+      "bytes": 30915
+    },
+    "report": {
+      "path": "verification/v01/raw/browser-serial/run/reports/shard-0.jsonl",
+      "bytes": 152663
+    },
+    "durations": {
+      "path": "verification/v01/raw/browser-serial/run/reports/shard-0.durations.jsonl",
+      "bytes": 5743
+    },
+    "shardStdout": {
+      "path": "verification/v01/raw/browser-serial/run/logs/shard-0.stdout.log",
+      "bytes": 18402
+    },
+    "shardStderr": {
+      "path": "verification/v01/raw/browser-serial/run/logs/shard-0.stderr.log",
+      "bytes": 267
+    },
+    "verifyLog": {
+      "path": "verification/v01/raw/browser-serial/run/logs/verify.log",
+      "bytes": 1767
+    },
+    "runLog": {
+      "path": "verification/v01/raw/browser-serial/run.log",
+      "bytes": 3790
+    },
+    "processSamples": {
+      "path": "verification/v01/raw/browser-serial/process-samples.jsonl",
+      "bytes": 298240
+    },
+    "buildLog": {
+      "path": "verification/v01/raw/browser-serial/build.log",
+      "bytes": 15477
+    },
+    "preBuildEnvironment": {
+      "path": "verification/v01/raw/browser-serial/environment.pre-build.json",
+      "bytes": 6935
+    },
+    "build": {
+      "path": "verification/v01/raw/browser-serial/build.json",
+      "bytes": 1410
+    },
+    "meta": {
+      "path": "verification/v01/raw/browser-serial/run.meta.json",
+      "bytes": 3295
+    }
+  }
+}

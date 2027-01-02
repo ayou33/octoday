@@ -1,0 +1,36 @@
+START 2026-12-31T10:49:10Z
+✔ auto-summary configuration selects scanned projects with card buttons that show project icons (7875.9411ms)
+✔ removing the last scanned project turns off auto-summary and keeps the settings saveable (6061.7958ms)
+✔ executor check shows progress and result in the button, resets after 3 seconds, and shows the reason on failure (13721.8508ms)
+✔ New task dialog separates configuration and diagnostics accordions and counts filled content (9393.065ms)
+✔ Task entry always shows the same-account process risk notice, and strong isolation blocks startup when the capability is missing (9264.0901ms)
+✔ Regular tasks show the inherited summary by default, expanding reuses the source table, typing does not trigger a preview, and switching scope leaves no remnants (8824.4395ms)
+✔ Returning from a task resource issue opens the original resource editor, cancel leaves the draft unchanged, and save refreshes scope and restores focus (10741.8817ms)
+✔ Pending task edit dialog surfaces resource changes since save and stops refreshing on cancel or close (10701.3092ms)
+✔ Out-of-order resource difference responses keep the latest scope result without stale overwrite (6402.4646ms)
+✔ A slow resource difference request is not canceled by a fixed interval and its result displays normally (10055.0709ms)
+✔ Resource difference requests retry serially and recover after failure, and stop requesting when the dialog closes (11041.4848ms)
+✖ standalone Todo page shows document todos and adds manual todos (18332.2117ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 76672.7537
+
+✖ failing tests:
+
+test at tests\browser\todos.spec.ts:5:1
+✖ standalone Todo page shows document todos and adds manual todos (18332.2117ms)
+  locator.waitFor: Timeout 8000ms exceeded.
+  Call log:
+  [2m  - waiting for locator('.todos-doc').first().locator('.todos-doc-summary[aria-expanded="true"]') to be visible[22m
+  
+      at TestContext.<anonymous> (C:\Users\ayooo\AppData\Local\Temp\octoday-v011-v02\tests\browser\todos.spec.ts:45:70) {
+    name: 'TimeoutError',
+    log: [ `  - waiting for locator('.todos-doc').first().locator('.todos-doc-summary[aria-expanded="true"]') to be visible` ]
+  }
+EXIT 1
+END 2026-12-31T10:50:27Z

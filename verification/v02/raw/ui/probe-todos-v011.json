@@ -1,0 +1,40 @@
+{
+ "record": [
+  {
+   "step": "filter-on-expanded",
+   "expanded": 4,
+   "allSummaries": 4
+  },
+  {
+   "step": "filter-off-summary-collapse",
+   "state": "false"
+  },
+  {
+   "step": "summary-re-expand",
+   "state": "true"
+  },
+  {
+   "step": "rapid-summary-toggles",
+   "state": "true"
+  },
+  {
+   "step": "search-filter-expanded",
+   "expanded": 1
+  },
+  {
+   "step": "search-clear-collapse-expand",
+   "before": "false",
+   "after": "false"
+  },
+  {
+   "step": "doc-chip-filter",
+   "activeChipExpanded": 1,
+   "afterClearExpanded": 1
+  },
+  {
+   "step": "collapse-expand-all",
+   "collapsed": 0,
+   "expanded": 5
+  }
+ ]
+}

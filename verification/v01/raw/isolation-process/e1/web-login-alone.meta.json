@@ -1,0 +1,41 @@
+{
+  "label": "web-login-alone",
+  "command": [
+    "node",
+    "--test",
+    "--test-concurrency=1",
+    "--test-reporter=spec",
+    "--test-reporter-destination=stdout",
+    "--test-reporter=file:///C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/tools/reporter.mjs",
+    "--test-reporter-destination=C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/runs/e1/web-login-alone.events.jsonl",
+    "tests/web-login-browser.test.ts"
+  ],
+  "cwd": "C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/snapshot",
+  "tempRoot": "C:/Users/ayooo/AppData/Local/Temp/v01ip-e1",
+  "isolatedEnv": {
+    "TEMP": "C:/Users/ayooo/AppData/Local/Temp/v01ip-e1",
+    "TMP": "C:/Users/ayooo/AppData/Local/Temp/v01ip-e1",
+    "TMPDIR": "C:/Users/ayooo/AppData/Local/Temp/v01ip-e1"
+  },
+  "inheritedNotificationEnv": {
+    "OCTODAY_TEST_NOTIFICATIONS": null,
+    "OCTODAY_TEST_NOTIFICATIONS_LOG": null,
+    "OCTODAY_DISABLE_COLLAB_NOTICES": null
+  },
+  "startedAt": "2026-12-31T09:47:38.502Z",
+  "endedAt": "2026-12-31T09:48:21.458Z",
+  "elapsedMs": 42956,
+  "pid": 42708,
+  "exitCode": 0,
+  "signal": null,
+  "stdoutFile": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\runs\\e1\\web-login-alone.stdout.log",
+  "stderrFile": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\runs\\e1\\web-login-alone.stderr.log",
+  "stdoutBytes": 334,
+  "stderrBytes": 0,
+  "samplesFile": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\runs\\e1\\web-login-alone.process-samples.jsonl",
+  "postProcessesFile": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\runs\\e1\\web-login-alone.post-processes.json",
+  "postProcessesError": null,
+  "tempBeforeCount": 0,
+  "tempAfterCount": 0,
+  "tempAfter": []
+}

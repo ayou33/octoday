@@ -1,0 +1,55 @@
+{
+ "results": [
+  {
+   "attempt": 0,
+   "stallMs": 0,
+   "labelCenter": 599.37,
+   "selectCenter": 598.92,
+   "diff": 0.45,
+   "pass": true,
+   "atomicDiff": 0,
+   "animBefore": [
+    {
+     "state": "running",
+     "time": 67
+    }
+   ]
+  },
+  {
+   "attempt": 1,
+   "stallMs": 0,
+   "labelCenter": 602.72,
+   "selectCenter": 600.1,
+   "diff": 2.62,
+   "pass": false,
+   "atomicDiff": 0,
+   "animBefore": [
+    {
+     "state": "running",
+     "time": 17
+    }
+   ]
+  },
+  {
+   "attempt": 2,
+   "stallMs": 0,
+   "labelCenter": 602.72,
+   "selectCenter": 602.72,
+   "diff": 0,
+   "pass": true,
+   "atomicDiff": 0,
+   "animBefore": [
+    {
+     "state": "running",
+     "time": 0
+    }
+   ]
+  },
+  {
+   "attempt": "after-animation",
+   "stallMs": 0,
+   "diff": 0,
+   "pass": true
+  }
+ ]
+}

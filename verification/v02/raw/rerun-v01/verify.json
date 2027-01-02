@@ -1,0 +1,181 @@
+{
+  "ok": true,
+  "equivalent": false,
+  "verdict": "diagnostic",
+  "comparison": "diagnostic",
+  "formalRequested": false,
+  "runFormalEligible": false,
+  "runQualification": "selected-strict",
+  "runStrict": true,
+  "runNotFormalReasons": [
+    "acceptance.qualification=selected-strict (selected runs are strict but non-formal)",
+    "acceptance.formalEquivalence=false",
+    "acceptance.qualified=false",
+    "selection.source=rerun (selected runs are not formal)",
+    "selection.fullSuite=false (partial selection is not formal)"
+  ],
+  "baselineFormalEligible": null,
+  "runDir": "Z:\\Workspace\\git@hub\\front-day\\verification\\v02\\raw\\rerun-v01",
+  "baselineDir": null,
+  "run": {
+    "dir": "Z:\\Workspace\\git@hub\\front-day\\verification\\v02\\raw\\rerun-v01",
+    "runId": "rerun-20261231t145630z-ec935fe6",
+    "mode": "serial",
+    "shardCount": 1,
+    "environment": {
+      "capturedAt": "2026-12-31T14:56:30.591Z",
+      "node": "v24.15.0",
+      "sourceInputs": {
+        "formatVersion": 2,
+        "directories": {
+          "server": {
+            "sha256": "9498a1305ad4046a06649b8ea3621ad75c4a20ad16f6ad4d75a89b8bc482665b",
+            "fileCount": 163,
+            "bytes": 1628228
+          },
+          "shared": {
+            "sha256": "822f17fd91fa982cfae613fce85a48b2655d391766702ef8e43264380585a64e",
+            "fileCount": 52,
+            "bytes": 229578
+          },
+          "src": {
+            "sha256": "54b633953528644347f4eaec189874d2a89c54e7cd84ca2a4af56c04b5cbcad1",
+            "fileCount": 288,
+            "bytes": 6977415
+          },
+          "tests/browser": {
+            "sha256": "e6576e4160e44e90a3ef582e338a1da1785b9ffc9f97dde87f32676e37d48aba",
+            "fileCount": 53,
+            "bytes": 597526
+          },
+          "tests/fixtures": {
+            "sha256": "7dac3c02e7ae42f8333c19e630dea32b8e243a40a961393c8819cc22f1deb9df",
+            "fileCount": 11,
+            "bytes": 52141
+          }
+        },
+        "files": {
+          "tests/support.ts": "202dded1dbbc325de994def2a1f92bb6005b5be16ac43114a908c46d20a88296",
+          "scripts/browser-test-report-shared.ts": "f8bb4ce437d318487cc593c68d5fc5831a9d4170c03ef87c280d280cc31e9f6f",
+          "scripts/browser-test-reporter.ts": "908fafe43517256ece50e3a410a2f2da7cb0a6137d5a9551f82a82b6a8e82cab",
+          "scripts/browser-test-verify.ts": "73285aea1961215182b4b97c56af78b8bd91c946046b2afcb26157687ac9336b",
+          "scripts/browser-tests-core.ts": "05f6364697ec17a184e072d0f6b61dc6afcb566f55969704ceafd0f63ef47a30",
+          "scripts/browser-tests-durations.ts": "156c61e6b2c2f0128d279304829730e4cc8cfd8cf4c0eb8690c46a7d4d9f4d47",
+          "scripts/browser-tests.ts": "4fc6fdc494c5221d3b3d5f7e6c31bd5b80e35fe18662a66a9abbbd02e18b1e28",
+          "tests/browser-test-cli.test.ts": "272042d0ab0bbf1747e7e793244e4fb77098ab841c60c61a291f88197910d416",
+          "tests/browser-test-h4-diagnostics.test.ts": "72199675ba45cecade9beb0d6bb5f8f1b6e25880f9b3db50539b6d6f68d32067",
+          "tests/browser-test-input-identity.test.ts": "ecc62021cf47c41fe7d2f4d349b9716d2c59a7f5ffbe0c8ce83ae14be16389bb",
+          "tests/browser-test-report.test.ts": "a87982325ab997d709d3d0ea7a567f8631dd42316f096761dc61bdbe8d2bb896",
+          "tests/browser-test-rerun.test.ts": "b83f5d99e1341ad00bc60d5befa00945d09a2bbe4e58d2563c0a2a4df635a260",
+          "tests/browser-test-runner.test.ts": "57a254a8759e7e4b20d59baea9da5b3326638190ab197a85e620b1522cba1873",
+          "tests/browser-test-v02-faults.test.ts": "220a157617764d1d71b342923e6d2f6f6c86a6ea27c0e742887762c64e02107f",
+          "tests/browser-test-v02-fixture.ts": "0293f6c817df2d6265bfd7a259f9c070c7290750e895d5652f708ee08576d06d",
+          "tests/browser-test-v02-selection.test.ts": "9081ae7e892b287381661fa075f5965a0c27b1f2ff329e92263dd139a44004c3",
+          "tests/browser-test-verify-cli.test.ts": "f893509b6cb19a49552097d45fbdde8e0876942be2bb0255c13028fd52339f8c",
+          "scripts/browser-tests-serial-groups.json": "f7a3ce17f03674dbd2f3fb0a538bdc7e5223f66ba17955c1f23057ce0ec7612e",
+          "scripts/rerun-browser-failures.ts": "f4c205a935139ab47b9c9c2c2732c2f12df84d32ea82263af37bb834e6884272",
+          "scripts/test-resource-registry.ts": "3578a7a3a7483da2b75d06fc94dcd9c9f7bc7daffbe80ee38b2c966b82ce4585"
+        },
+        "digest": "831c9c8f62508510dc65f09cdd4a117f2ffcef79fdb9b7361c6cceebc3802ead"
+      },
+      "nodeRuntime": {
+        "platform": "win32",
+        "arch": "x64",
+        "modules": "137",
+        "v8": "13.6.233.17-node.48"
+      },
+      "platform": "win32",
+      "arch": "x64",
+      "pnpm": "12.5.1",
+      "playwrightCore": "1.65.1",
+      "productDigest": "e08318adac1ffcc6d9f5e1f1aabb025cbc21591609ab217ae68bcbded1658264",
+      "depsHash": "6e6a6ed7857447c06ded0472aa256a1153dd1ff31059a88a3292efb1092a39eb",
+      "commit": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+      "browser": {
+        "name": "chrome",
+        "path": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+        "exists": true,
+        "version": null,
+        "source": "detected"
+      },
+      "browserVersion": null,
+      "os": {
+        "platform": "win32",
+        "type": "Windows_NT",
+        "release": "10.0.26300",
+        "arch": "x64",
+        "cpuCount": 8,
+        "availableParallelism": 8,
+        "cpuModel": "12th Gen Intel(R) Core(TM) i3-12100F",
+        "totalMemoryBytes": 34192400384,
+        "freeMemoryBytes": 15179018240
+      },
+      "package": {
+        "packageJsonSha256": "aefea8ed52b5e9e8a670b6960c5fcabedffe55a963524ed674be4d4ea8799f52",
+        "pnpmLockSha256": "6e6a6ed7857447c06ded0472aa256a1153dd1ff31059a88a3292efb1092a39eb"
+      },
+      "dist": {
+        "exists": true,
+        "sha256": "d2bb04f670b55fecad918998cc87e47690470877be5bf293d9ca3a8f72d8b5cb",
+        "fileCount": 121,
+        "bytes": 7367192
+      },
+      "git": {
+        "available": true,
+        "head": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+        "branch": "main",
+        "dirty": true,
+        "changedFiles": 127,
+        "untrackedFiles": 20,
+        "statusSha256": "623b91366718a7fb464427192e1fc94d4e26dd3a97df093b9c57bafd55297483"
+      }
+    },
+    "counts": {
+      "files": 1,
+      "suites": 0,
+      "cases": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "cancelled": 0,
+      "timedOut": 0
+    },
+    "hasFailures": false,
+    "files": {
+      "expected": 1,
+      "completed": 1,
+      "manifest": [
+        "tests/browser/approval-position.spec.ts"
+      ],
+      "assigned": [
+        "tests/browser/approval-position.spec.ts"
+      ]
+    },
+    "shards": [
+      {
+        "index": 0,
+        "files": 1,
+        "cases": 2,
+        "suites": 0,
+        "exitCode": 0,
+        "fileOutcomes": {
+          "pass": 1
+        }
+      }
+    ],
+    "startedAt": "2026-12-31T14:56:30.602Z",
+    "finishedAt": "2026-12-31T14:56:42.127Z",
+    "durationMs": 11523.315
+  },
+  "baseline": null,
+  "errors": [],
+  "warnings": [
+    {
+      "code": "diagnostic_only",
+      "message": "No --baseline provided: this selected strict run verifies report structure and strict selected outcomes only (non-formal; failures/skips/todos fail); selected runs are not formal acceptance evidence",
+      "scope": "run"
+    }
+  ],
+  "differences": []
+}

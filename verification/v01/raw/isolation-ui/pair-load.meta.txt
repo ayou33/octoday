@@ -1,0 +1,7 @@
+pair=exp+taskdialog order=exp,taskdialog start=2026-12-31T09:15:05Z end=2026-12-31T09:16:07Z exit=0
+pair=exp+taskdialog order=taskdialog,exp start=2026-12-31T09:16:15Z end=2026-12-31T09:17:19Z exit=0
+pair=todos+taskdialog order=todos,taskdialog start=2026-12-31T09:17:27Z end=2026-12-31T09:18:34Z exit=0
+pair=todos+taskdialog order=taskdialog,todos start=2026-12-31T09:18:41Z end=2026-12-31T09:19:40Z exit=0
+triple=exp,todos,taskdialog concurrency=3 start=2026-12-31T09:25:27Z end=2026-12-31T09:26:34Z exit=1
+triple=todos,taskdialog,exp concurrency=3 start=2026-12-31T09:26:50Z end=2026-12-31T09:28:40Z exit=0
+triple=exp,todos,taskdialog concurrency=3 start=2026-12-31T09:29:11Z end=2026-12-31T09:30:22Z exit=1

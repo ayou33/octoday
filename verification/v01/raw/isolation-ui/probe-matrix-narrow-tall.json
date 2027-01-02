@@ -1,0 +1,36 @@
+{
+ "scenario": "narrow-tall",
+ "data": {
+  "viewport": {
+   "w": 390,
+   "h": 800
+  },
+  "outputViewport": {
+   "x": 15,
+   "y": 397.4,
+   "w": 350,
+   "h": 329.6,
+   "bottom": 727
+  },
+  "scrollTop": 0,
+  "scrollHeight": 330,
+  "clientHeight": 330,
+  "toolbar": {
+   "x": 15,
+   "y": 397.4,
+   "w": 340,
+   "h": 101,
+   "bottom": 498.4
+  },
+  "summary": {
+   "x": 30,
+   "y": 513.4,
+   "w": 310,
+   "h": 39.4,
+   "bottom": 552.7
+  },
+  "hit": "STRONG."
+ },
+ "click": "ok",
+ "open": 1
+}

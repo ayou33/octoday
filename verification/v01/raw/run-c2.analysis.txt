@@ -1,0 +1,97 @@
+{
+  "label": "c2",
+  "meta": {
+    "label": "c2",
+    "command": "node --test --test-concurrency=2 tests/*.test.ts verification/collaboration/*.test.ts",
+    "executed": "node --test --test-concurrency=2 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=file:///C:/Users/ayooo/AppData/Local/Temp/v01-tools/reporter.mjs --test-reporter-destination=Z:/Workspace/git@hub/front-day/verification/v01/raw/run-c2.events.jsonl tests/*.test.ts verification/collaboration/*.test.ts",
+    "startedAt": "2026-12-31T16:33:45+08:00",
+    "endedAt": "2026-12-31T16:39:24+08:00",
+    "startedMs": 1798706025910,
+    "endedMs": 1798706364668,
+    "elapsedMs": 338758,
+    "exitCode": 0
+  },
+  "summary": {
+    "tests": 718,
+    "suites": 0,
+    "pass": 718,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 338637.6085
+  },
+  "classSummary": {
+    "pure-logic": {
+      "fileCount": 57,
+      "measuredFiles": 57,
+      "totalFileDurationMs": 45137.481,
+      "medianFileDurationMs": 335.5457,
+      "maxFileDurationMs": 8619.9116,
+      "failedFiles": [],
+      "missingDurationFiles": []
+    },
+    "service-heavy": {
+      "fileCount": 60,
+      "measuredFiles": 60,
+      "totalFileDurationMs": 543747.5554999998,
+      "medianFileDurationMs": 4165.6761,
+      "maxFileDurationMs": 83564.8014,
+      "failedFiles": [],
+      "missingDurationFiles": []
+    },
+    "nested-runner": {
+      "fileCount": 4,
+      "measuredFiles": 4,
+      "totalFileDurationMs": 86971.6286,
+      "medianFileDurationMs": 30441.1289,
+      "maxFileDurationMs": 49259.6995,
+      "failedFiles": [],
+      "missingDurationFiles": []
+    }
+  },
+  "slowestFiles": [
+    {
+      "file": "tests/task-notifications.test.ts",
+      "duration_ms": 83564.8014
+    },
+    {
+      "file": "tests/runs.test.ts",
+      "duration_ms": 51680.7696
+    },
+    {
+      "file": "tests/browser-test-cli.test.ts",
+      "duration_ms": 49259.6995
+    },
+    {
+      "file": "tests/web-login-browser.test.ts",
+      "duration_ms": 35650.2813
+    },
+    {
+      "file": "tests/browser-test-report.test.ts",
+      "duration_ms": 30441.1289
+    },
+    {
+      "file": "tests/engines.test.ts",
+      "duration_ms": 30313.6304
+    },
+    {
+      "file": "tests/claude-mcp.test.ts",
+      "duration_ms": 25060.5681
+    },
+    {
+      "file": "tests/knowledge-reuse.test.ts",
+      "duration_ms": 24927.7934
+    },
+    {
+      "file": "tests/workspaces.test.ts",
+      "duration_ms": 20211.3891
+    },
+    {
+      "file": "tests/catalog.test.ts",
+      "duration_ms": 17174.5888
+    }
+  ],
+  "failureCount": 0,
+  "failures": []
+}

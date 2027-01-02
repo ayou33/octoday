@@ -1,0 +1,12 @@
+✔ auto-summary configuration selects scanned projects with card buttons that show project icons (5245.3752ms)
+✔ removing the last scanned project turns off auto-summary and keeps the settings saveable (4236.1785ms)
+✔ executor check shows progress and result in the button, resets after 3 seconds, and shows the reason on failure (9971.6406ms)
+✔ standalone Todo page shows document todos and adds manual todos (6655.3008ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19685.4336

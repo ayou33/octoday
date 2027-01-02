@@ -1,0 +1,13 @@
+✔ Cursor MCP overview does not scan by default, excludes archived projects, shows trust and per-service status, and supports filtering and in-place authorization (16318.033ms)
+✔ project overview authorizes linked directories by their real path and covers 390px loading, empty results, and authorization not ready (9378.2ms)
+✔ discovers repeated reads across turns during a run without instructions, lets the user decide whether to fill and send, and clearing removes the record (8728.0098ms)
+✔ cursor proactive cross-page notice and user correction (6194.8736ms)
+✔ codex proactive cross-page notice and user correction (6031.0336ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25882.1485

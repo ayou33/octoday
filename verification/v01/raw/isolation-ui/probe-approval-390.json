@@ -1,0 +1,1095 @@
+=== before any scroll/click ===
+{
+ "viewport": {
+  "w": 390,
+  "h": 580
+ },
+ "doc": {
+  "scrollTop": 0,
+  "scrollHeight": 580,
+  "clientHeight": 580
+ },
+ "toolbar": {
+  "x": 15,
+  "y": 397.4,
+  "w": 340,
+  "h": 101,
+  "bottom": 498.4
+ },
+ "summary": {
+  "x": 30,
+  "y": 453.4,
+  "w": 310,
+  "h": 39.4,
+  "bottom": 492.7
+ },
+ "hit": {
+  "tag": "DIV",
+  "cls": "log-toolbar"
+ },
+ "toolbarChain": [
+  {
+   "tag": "DIV",
+   "cls": "log-toolbar",
+   "overflowY": "visible",
+   "position": "sticky",
+   "top": "0px",
+   "z": "2",
+   "box": {
+    "x": 15,
+    "y": 397.4,
+    "w": 340,
+    "h": 101,
+    "bottom": 498.4
+   },
+   "scrollTop": 0,
+   "scrollHeight": 100,
+   "clientHeight": 100
+  },
+  {
+   "tag": "DIV",
+   "cls": "log-view",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 15,
+    "y": 337.4,
+    "w": 340,
+    "h": 170.4,
+    "bottom": 507.7
+   },
+   "scrollTop": 0,
+   "scrollHeight": 170,
+   "clientHeight": 170
+  },
+  {
+   "tag": "DIV",
+   "cls": "output-viewport",
+   "overflowY": "auto",
+   "position": "relative",
+   "top": "0px",
+   "z": "auto",
+   "box": {
+    "x": 15,
+    "y": 397.4,
+    "w": 350,
+    "h": 109.6,
+    "bottom": 507
+   },
+   "scrollTop": 60,
+   "scrollHeight": 170,
+   "clientHeight": 110
+  },
+  {
+   "tag": "SECTION",
+   "cls": "panel event-panel",
+   "overflowY": "hidden",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 228.3,
+    "w": 352,
+    "h": 279.7,
+    "bottom": 508
+   },
+   "scrollTop": 0,
+   "scrollHeight": 278,
+   "clientHeight": 278
+  },
+  {
+   "tag": "DIV",
+   "cls": "run-output-column",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 228.3,
+    "w": 352,
+    "h": 339.7,
+    "bottom": 568
+   },
+   "scrollTop": 0,
+   "scrollHeight": 340,
+   "clientHeight": 340
+  },
+  {
+   "tag": "DIV",
+   "cls": "run-layout direct-task",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 228.3,
+    "w": 352,
+    "h": 339.7,
+    "bottom": 568
+   },
+   "scrollTop": 0,
+   "scrollHeight": 340,
+   "clientHeight": 340
+  },
+  {
+   "tag": "DIV",
+   "cls": "run-detail",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 106.9,
+    "w": 352,
+    "h": 461.1,
+    "bottom": 568
+   },
+   "scrollTop": 0,
+   "scrollHeight": 461,
+   "clientHeight": 461
+  },
+  {
+   "tag": "DIV",
+   "cls": "main-content run-main",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 94.9,
+    "w": 380,
+    "h": 485.1,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 485,
+   "clientHeight": 485
+  },
+  {
+   "tag": "MAIN",
+   "cls": "workspace-scroll",
+   "overflowY": "auto",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 94.9,
+    "w": 390,
+    "h": 485.1,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 485,
+   "clientHeight": 485
+  },
+  {
+   "tag": "DIV",
+   "cls": "workspace",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 94.9,
+    "w": 390,
+    "h": 485.1,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 485,
+   "clientHeight": 485
+  },
+  {
+   "tag": "DIV",
+   "cls": "app",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 580,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 580,
+   "clientHeight": 580
+  },
+  {
+   "tag": "DIV",
+   "cls": "",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 580,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 580,
+   "clientHeight": 580
+  },
+  {
+   "tag": "BODY",
+   "cls": "",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 580,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 580,
+   "clientHeight": 580
+  }
+ ],
+ "summaryChain": [
+  {
+   "tag": "SUMMARY",
+   "cls": "",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 30,
+    "y": 453.4,
+    "w": 310,
+    "h": 39.4,
+    "bottom": 492.7
+   },
+   "scrollTop": 0,
+   "scrollHeight": 39,
+   "clientHeight": 39
+  },
+  {
+   "tag": "DETAILS",
+   "cls": "event-item",
+   "overflowY": "hidden",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 29,
+    "y": 452.4,
+    "w": 312,
+    "h": 41.4,
+    "bottom": 493.7
+   },
+   "scrollTop": 0,
+   "scrollHeight": 39,
+   "clientHeight": 39
+  },
+  {
+   "tag": "DIV",
+   "cls": "transcript",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 15,
+    "y": 438.4,
+    "w": 340,
+    "h": 69.4,
+    "bottom": 507.7
+   },
+   "scrollTop": 0,
+   "scrollHeight": 69,
+   "clientHeight": 69
+  },
+  {
+   "tag": "DIV",
+   "cls": "log-view",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 15,
+    "y": 337.4,
+    "w": 340,
+    "h": 170.4,
+    "bottom": 507.7
+   },
+   "scrollTop": 0,
+   "scrollHeight": 170,
+   "clientHeight": 170
+  },
+  {
+   "tag": "DIV",
+   "cls": "output-viewport",
+   "overflowY": "auto",
+   "position": "relative",
+   "top": "0px",
+   "z": "auto",
+   "box": {
+    "x": 15,
+    "y": 397.4,
+    "w": 350,
+    "h": 109.6,
+    "bottom": 507
+   },
+   "scrollTop": 60,
+   "scrollHeight": 170,
+   "clientHeight": 110
+  },
+  {
+   "tag": "SECTION",
+   "cls": "panel event-panel",
+   "overflowY": "hidden",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 228.3,
+    "w": 352,
+    "h": 279.7,
+    "bottom": 508
+   },
+   "scrollTop": 0,
+   "scrollHeight": 278,
+   "clientHeight": 278
+  },
+  {
+   "tag": "DIV",
+   "cls": "run-output-column",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 228.3,
+    "w": 352,
+    "h": 339.7,
+    "bottom": 568
+   },
+   "scrollTop": 0,
+   "scrollHeight": 340,
+   "clientHeight": 340
+  },
+  {
+   "tag": "DIV",
+   "cls": "run-layout direct-task",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 228.3,
+    "w": 352,
+    "h": 339.7,
+    "bottom": 568
+   },
+   "scrollTop": 0,
+   "scrollHeight": 340,
+   "clientHeight": 340
+  },
+  {
+   "tag": "DIV",
+   "cls": "run-detail",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 106.9,
+    "w": 352,
+    "h": 461.1,
+    "bottom": 568
+   },
+   "scrollTop": 0,
+   "scrollHeight": 461,
+   "clientHeight": 461
+  },
+  {
+   "tag": "DIV",
+   "cls": "main-content run-main",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 94.9,
+    "w": 380,
+    "h": 485.1,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 485,
+   "clientHeight": 485
+  },
+  {
+   "tag": "MAIN",
+   "cls": "workspace-scroll",
+   "overflowY": "auto",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 94.9,
+    "w": 390,
+    "h": 485.1,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 485,
+   "clientHeight": 485
+  },
+  {
+   "tag": "DIV",
+   "cls": "workspace",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 94.9,
+    "w": 390,
+    "h": 485.1,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 485,
+   "clientHeight": 485
+  },
+  {
+   "tag": "DIV",
+   "cls": "app",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 580,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 580,
+   "clientHeight": 580
+  },
+  {
+   "tag": "DIV",
+   "cls": "",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 580,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 580,
+   "clientHeight": 580
+  },
+  {
+   "tag": "BODY",
+   "cls": "",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 580,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 580,
+   "clientHeight": 580
+  }
+ ],
+ "activeTabs": [
+  "工具与日志"
+ ]
+}
+click failed: locator.click: Timeout 2500ms exceeded.
+Call log:
+[2m  - waiting for locator('.event-item summary').filter({ hasText: 'Claude Code 已自动拒绝此操作' }).first()[22m
+[2m    - locator resolved to <summary>…</summary>[22m
+[2m  - attempting click action[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is visible, enabled and stable[22m
+[2m      - scrolling into view if needed[22m
+[2m      - done scrolling[22m
+[2m      - <div class="log-toolbar">…</div> intercepts pointer events[22m
+[2m    - retrying click action[22m
+[2m    - waiting 20ms[22m
+=== after click attempt ===
+{
+ "viewport": {
+  "w": 390,
+  "h": 580
+ },
+ "doc": {
+  "scrollTop": 0,
+  "scrollHeight": 580,
+  "clientHeight": 580
+ },
+ "toolbar": {
+  "x": 15,
+  "y": 397.4,
+  "w": 340,
+  "h": 101,
+  "bottom": 498.4
+ },
+ "summary": {
+  "x": 30,
+  "y": 453.4,
+  "w": 310,
+  "h": 39.4,
+  "bottom": 492.7
+ },
+ "hit": {
+  "tag": "DIV",
+  "cls": "log-toolbar"
+ },
+ "toolbarChain": [
+  {
+   "tag": "DIV",
+   "cls": "log-toolbar",
+   "overflowY": "visible",
+   "position": "sticky",
+   "top": "0px",
+   "z": "2",
+   "box": {
+    "x": 15,
+    "y": 397.4,
+    "w": 340,
+    "h": 101,
+    "bottom": 498.4
+   },
+   "scrollTop": 0,
+   "scrollHeight": 100,
+   "clientHeight": 100
+  },
+  {
+   "tag": "DIV",
+   "cls": "log-view",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 15,
+    "y": 337.4,
+    "w": 340,
+    "h": 170.4,
+    "bottom": 507.7
+   },
+   "scrollTop": 0,
+   "scrollHeight": 170,
+   "clientHeight": 170
+  },
+  {
+   "tag": "DIV",
+   "cls": "output-viewport",
+   "overflowY": "auto",
+   "position": "relative",
+   "top": "0px",
+   "z": "auto",
+   "box": {
+    "x": 15,
+    "y": 397.4,
+    "w": 350,
+    "h": 109.6,
+    "bottom": 507
+   },
+   "scrollTop": 60,
+   "scrollHeight": 170,
+   "clientHeight": 110
+  },
+  {
+   "tag": "SECTION",
+   "cls": "panel event-panel",
+   "overflowY": "hidden",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 228.3,
+    "w": 352,
+    "h": 279.7,
+    "bottom": 508
+   },
+   "scrollTop": 0,
+   "scrollHeight": 278,
+   "clientHeight": 278
+  },
+  {
+   "tag": "DIV",
+   "cls": "run-output-column",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 228.3,
+    "w": 352,
+    "h": 339.7,
+    "bottom": 568
+   },
+   "scrollTop": 0,
+   "scrollHeight": 340,
+   "clientHeight": 340
+  },
+  {
+   "tag": "DIV",
+   "cls": "run-layout direct-task",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 228.3,
+    "w": 352,
+    "h": 339.7,
+    "bottom": 568
+   },
+   "scrollTop": 0,
+   "scrollHeight": 340,
+   "clientHeight": 340
+  },
+  {
+   "tag": "DIV",
+   "cls": "run-detail",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 106.9,
+    "w": 352,
+    "h": 461.1,
+    "bottom": 568
+   },
+   "scrollTop": 0,
+   "scrollHeight": 461,
+   "clientHeight": 461
+  },
+  {
+   "tag": "DIV",
+   "cls": "main-content run-main",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 94.9,
+    "w": 380,
+    "h": 485.1,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 485,
+   "clientHeight": 485
+  },
+  {
+   "tag": "MAIN",
+   "cls": "workspace-scroll",
+   "overflowY": "auto",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 94.9,
+    "w": 390,
+    "h": 485.1,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 485,
+   "clientHeight": 485
+  },
+  {
+   "tag": "DIV",
+   "cls": "workspace",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 94.9,
+    "w": 390,
+    "h": 485.1,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 485,
+   "clientHeight": 485
+  },
+  {
+   "tag": "DIV",
+   "cls": "app",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 580,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 580,
+   "clientHeight": 580
+  },
+  {
+   "tag": "DIV",
+   "cls": "",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 580,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 580,
+   "clientHeight": 580
+  },
+  {
+   "tag": "BODY",
+   "cls": "",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 580,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 580,
+   "clientHeight": 580
+  }
+ ],
+ "summaryChain": [
+  {
+   "tag": "SUMMARY",
+   "cls": "",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 30,
+    "y": 453.4,
+    "w": 310,
+    "h": 39.4,
+    "bottom": 492.7
+   },
+   "scrollTop": 0,
+   "scrollHeight": 39,
+   "clientHeight": 39
+  },
+  {
+   "tag": "DETAILS",
+   "cls": "event-item",
+   "overflowY": "hidden",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 29,
+    "y": 452.4,
+    "w": 312,
+    "h": 41.4,
+    "bottom": 493.7
+   },
+   "scrollTop": 0,
+   "scrollHeight": 39,
+   "clientHeight": 39
+  },
+  {
+   "tag": "DIV",
+   "cls": "transcript",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 15,
+    "y": 438.4,
+    "w": 340,
+    "h": 69.4,
+    "bottom": 507.7
+   },
+   "scrollTop": 0,
+   "scrollHeight": 69,
+   "clientHeight": 69
+  },
+  {
+   "tag": "DIV",
+   "cls": "log-view",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 15,
+    "y": 337.4,
+    "w": 340,
+    "h": 170.4,
+    "bottom": 507.7
+   },
+   "scrollTop": 0,
+   "scrollHeight": 170,
+   "clientHeight": 170
+  },
+  {
+   "tag": "DIV",
+   "cls": "output-viewport",
+   "overflowY": "auto",
+   "position": "relative",
+   "top": "0px",
+   "z": "auto",
+   "box": {
+    "x": 15,
+    "y": 397.4,
+    "w": 350,
+    "h": 109.6,
+    "bottom": 507
+   },
+   "scrollTop": 60,
+   "scrollHeight": 170,
+   "clientHeight": 110
+  },
+  {
+   "tag": "SECTION",
+   "cls": "panel event-panel",
+   "overflowY": "hidden",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 228.3,
+    "w": 352,
+    "h": 279.7,
+    "bottom": 508
+   },
+   "scrollTop": 0,
+   "scrollHeight": 278,
+   "clientHeight": 278
+  },
+  {
+   "tag": "DIV",
+   "cls": "run-output-column",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 228.3,
+    "w": 352,
+    "h": 339.7,
+    "bottom": 568
+   },
+   "scrollTop": 0,
+   "scrollHeight": 340,
+   "clientHeight": 340
+  },
+  {
+   "tag": "DIV",
+   "cls": "run-layout direct-task",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 228.3,
+    "w": 352,
+    "h": 339.7,
+    "bottom": 568
+   },
+   "scrollTop": 0,
+   "scrollHeight": 340,
+   "clientHeight": 340
+  },
+  {
+   "tag": "DIV",
+   "cls": "run-detail",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 14,
+    "y": 106.9,
+    "w": 352,
+    "h": 461.1,
+    "bottom": 568
+   },
+   "scrollTop": 0,
+   "scrollHeight": 461,
+   "clientHeight": 461
+  },
+  {
+   "tag": "DIV",
+   "cls": "main-content run-main",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 94.9,
+    "w": 380,
+    "h": 485.1,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 485,
+   "clientHeight": 485
+  },
+  {
+   "tag": "MAIN",
+   "cls": "workspace-scroll",
+   "overflowY": "auto",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 94.9,
+    "w": 390,
+    "h": 485.1,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 485,
+   "clientHeight": 485
+  },
+  {
+   "tag": "DIV",
+   "cls": "workspace",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 94.9,
+    "w": 390,
+    "h": 485.1,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 485,
+   "clientHeight": 485
+  },
+  {
+   "tag": "DIV",
+   "cls": "app",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 580,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 580,
+   "clientHeight": 580
+  },
+  {
+   "tag": "DIV",
+   "cls": "",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 580,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 580,
+   "clientHeight": 580
+  },
+  {
+   "tag": "BODY",
+   "cls": "",
+   "overflowY": "visible",
+   "position": "static",
+   "top": "auto",
+   "z": "auto",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 580,
+    "bottom": 580
+   },
+   "scrollTop": 0,
+   "scrollHeight": 580,
+   "clientHeight": 580
+  }
+ ],
+ "activeTabs": [
+  "工具与日志"
+ ]
+}
+open consoles with Fixture reason: 0

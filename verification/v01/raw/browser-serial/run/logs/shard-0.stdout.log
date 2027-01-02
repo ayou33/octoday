@@ -1,0 +1,167 @@
+✔ resource accounts page uses initial-letter avatars, multi-line notes, lightweight metadata chips, and muted action icons (3385.3983ms)
+✔ web login binding saves and re-edits on desktop and narrow screens (3023.4703ms)
+✔ approval request during long output keeps reading position and places the card above the composer (4033.3666ms)
+✖ Claude permission check keeps timing after reload and auto-deny shows its reason (12597.2433ms)
+✔ pending sequence skips resolved checks and retains the scope and scroll offset (4444.9381ms)
+✔ task preparation stays advisory and adopts only selected source text (3309.3723ms)
+✔ viewing a task that is not the latest on its branch shows the reason and a link to the new branch (4711.5428ms)
+✔ Claude MCP authorization, manual instructions, ACP reconfirmation, overview differences, and narrow-screen pending approval (9585.589ms)
+✔ Codex single-directory and project overview distinguish authorization, available tools, and skipped configuration (6858.2534ms)
+✔ Collaboration knowledge summary, duplicate-source warning, isolation between two collaborators, and external source boundaries (5493.9144ms)
+✔ Viewing the original resource from collaboration opens the iteration resource editor; removing the last duplicate allows continuing and restores the draft (4857.2598ms)
+✔ Independent HTTPS collaborator submits and edits requests while the owner processes locally (17507.0694ms)
+✔ Collaboration status chip and settings icon follow service and iteration open state, and opening is disabled when the service is off (4520.5059ms)
+✔ Linked task first start, follow-up modification from feedback, and new linked task entry (7199.3585ms)
+✔ Handoff step in follow-up modification lets the user choose an executor and keeps the entered goal (4754.6359ms)
+✔ Quick follow-up choosing handoff opens the executor step and preserves input (4491.7742ms)
+✔ Handoff step in follow-up modification and going back preserve pasted images (4079.8949ms)
+✔ Read-only follow-up handoff step restricts executors until workspace writes are allowed (3432.4479ms)
+✔ Cursor MCP overview does not scan by default, excludes archived projects, shows trust and per-service status, and supports filtering and in-place authorization (10637.7282ms)
+✔ project overview authorizes linked directories by their real path and covers 390px loading, empty results, and authorization not ready (8764.6285ms)
+✔ Cursor MCP management switches by project, rechecks after authorization, refreshes after failure, and keeps narrow and desktop layouts stable (8256.0866ms)
+✔ Cursor directory trust requires manual confirmation and long plans scroll only within the output area (4476.0648ms)
+✔ engine configuration page groups directory selection, distinguishes engine icons, and unifies actions and provider API copy (3678.9403ms)
+✔ discovers repeated reads across turns during a run without instructions, lets the user decide whether to fill and send, and clearing removes the record (5488.0809ms)
+✔ cursor proactive cross-page notice and user correction (5639.6365ms)
+✔ codex proactive cross-page notice and user correction (6118.1441ms)
+✔ memory cards de-emphasize actions and zero-count feedback, distinguish types, and separate knowledge suggestions (3648.2362ms)
+✔ a pending fact is located from its receipt and converted to a pending-confirmation resource, showing the original source and next step (3335.0752ms)
+✔ a memory converted to a resource syncs with the source status and hides active action links after invalidation or deletion (6546.3144ms)
+✔ auto-summary configuration selects scanned projects with card buttons that show project icons (3178.6001ms)
+✔ removing the last scanned project turns off auto-summary and keeps the settings saveable (3761.3468ms)
+✔ executor check shows progress and result in the button, resets after 3 seconds, and shows the reason on failure (9718.9046ms)
+✔ delivery filters and independent references stay in project scope across widths (8354.3993ms)
+✔ history settings restrict reference categories and closed pickers do not fetch (3757.6987ms)
+✔ new task input supports the / menu, command chips, and expanded preview (4248.0145ms)
+✔ single-line follow-up message input supports the / menu and expanded preview (3224.0396ms)
+✔ continue-editing and read-only first-task dialogs share the / menu and expanded preview (5029.3944ms)
+✔ commands and skills page creates, edits, disables, and deletes global and project commands (3968.6426ms)
+✔ K21 Maintenance suggestions paginate by default, load more keeps aggregation, and narrow layout stays stable (2936.7323ms)
+ℹ {"viewport":390,"initialRenderMs":426.4,"initialItems":40,"afterLoadMore":45}
+✔ K19 Cross-iteration scoped rule clearly shows source and current iteration in the UI, and copying requires confirmation (9909.2775ms)
+✔ K14 UI reuse suggestion: A supplements, B gets a similar-task hint, and after confirmation C receives it automatically from its goal alone with scope isolation (13281.429ms)
+✔ K15 Knowledge maintenance suggestions show impact, viewing the original resource opens it, and ignoring keeps evidence unchanged without duplicates (3078.4304ms)
+✔ K19 wrap-up: an incompatible suggestion update to a project preference is rejected, the original entry stays unchanged, and the UI offers an alternative save or explanation (10683.3185ms)
+✔ K19 wrap-up: a suggested pending business fact does not enter task context before confirmation and applies only in the correct iteration after confirmation (11335.6593ms)
+✔ Initial knowledge reuse end to end: after A supplements and the rule is confirmed, independent task B receives the current version from its goal alone (18500.5031ms)
+✔ Initial regression: draft restore, narrow-screen primary button, preserving input on weak network, and double-click submitting only once (5070.3642ms)
+✔ language takes effect after saving, persists across reload, and follows a Chinese browser after restoring default preferences (5617.3423ms)
+✔ an English browser defaults to English, manual selection takes precedence, and restoring returns to browser preference (2986.1029ms)
+✔ pairing a management session once keeps sign-in across reloads and new tabs in the same browser, and invalidates the old code (4453.3708ms)
+✔ after management idles, in-place confirmation preserves draft and selection and resumes the same run (4497.5546ms)
+✔ credentials lost in place are re-paired on the same page, saves run once, and other tabs recover together (4076.7714ms)
+✔ configuration dialog fetches models, resets model and effort, and still allows manual entry when fetching fails (4918.9223ms)
+✔ workspace groups collapse independently and narrow screens show the current entry when opening a subpage directly (3339.5543ms)
+✔ configure resources in projects and iterations, start tasks, and use pipelines (43185.4261ms)
+✔ calendar keeps date marks and existing plan actions while hiding the create entry (9934.3764ms)
+✔ top plan overdue count uses a prominent red (2307.1077ms)
+✔ linking an unscheduled task from the calendar keeps its completed status and syncs the task overview after reverting to not started (3850.3743ms)
+✔ preferences page aligns default fields with the language column, separates the checkbox block, and uses the light-theme selected state (3366.6881ms)
+✔ streaming formatted reply renders in its final reply position and only the title changes when it finishes (8907.3003ms)
+✔ a single progress item during execution still uses the execution timeline layout (8346.7657ms)
+✔ Cursor progress collapses only earlier entries while keeping full download and final Markdown (4768.1749ms)
+✔ sensitive access records can expand to show the process while preserving redaction boundaries (4983.4639ms)
+✔ project history: new and old defaults, provider content authorization, and reauthorization after downgrade (4643.1887ms)
+✔ project page supports iteration activation and archiving, groups recent tasks by conversation, and opens the latest turn (7542.0494ms)
+✔ after configuring context sharing on the project page, new tasks automatically inherit the current iteration (3891.3059ms)
+✔ project details directory path is underlined and clickable to open in the system file manager (2670.2828ms)
+✔ saving a memory distinguishes the original message from the confirmed excerpt, receipts link to the real entry, and duplicate saves do not modify the source task (4006.9849ms)
+✔ when the memory save response is lost or times out, verify the real entry first without writing duplicates (11812.5945ms)
+✔ identical content from different sources is not misattributed, double-clicking saves only once, and permission changes preserve the edited draft (6815.7269ms)
+✔ prompts page consolidates executor selection, integrates the preview area, and labels the source and save scope (2935.1611ms)
+✔ plain replies do not show a proposal card, while explicitly marked proposals keep the primary implement button and write confirmation (4556.6874ms)
+✔ native proposal approval continues into implementation once, rejection and already-executed cases do not append again, and write handoff queues separately (5761.2796ms)
+✔ queued messages are handled first, and implementation continues from the card only after reviewing the original proposal (4166.8158ms)
+✔ restricted resource approval card groups the description, same-account risk, and single action in one card (4582.1169ms)
+✔ retriable execution errors can choose to resume in the retry dialog (5622.4483ms)
+✔ live facts keep the bar stable and yield to an actionable delivery across widths (16565.391ms)
+✔ a failed automatic check leads to test evidence without retrying the successful agent stage (3197.1851ms)
+✔ critical web reads keep the original address after failure and still prompt to check resources after execution succeeds (3527.0988ms)
+✔ long execution bar warning stays stable at critical widths without oscillating (8826.542ms)
+✔ task execution bar separates executor and task type, and hover shows model configuration and type explanation (3338.58ms)
+✔ thinking summary shows a plain-text preview when collapsed, becomes a clear card when expanded, and avoids duplicate summaries (3196.2523ms)
+✔ execution process final reply title offers icon download and copy actions on the right (3445.124ms)
+✔ Agent output without execution progress styling places download and copy at the top right of the body (9603.7265ms)
+✔ skill grouping, directory management, and conflict notices (6502.1913ms)
+✔ skills page shows read-only details, previews, enables and disables skills, and the input menu discovers and inserts project and user skills (4683.6105ms)
+✔ storage page separates the backup card, moves the analysis button, and highlights cleanup item size and disabled state (2803.5603ms)
+✔ auto-summary dialog simplifies the cloud explanation, uses a three-column project grid, and tightens executor and numeric input widths (3325.7448ms)
+✔ Task context de-emphasizes resource entries, compacts read records, and distinguishes record fold levels (4415.6533ms)
+✔ Resource read failures emphasize failure counts, and no warning appears when no critical resource gap exists (3173.3689ms)
+✔ Review evidence locates the stage and attempt by source, and viewing evidence neither reads content nor rewrites records (3508.2888ms)
+✔ K22 launch check distinguishes blockers from warnings, warnings do not prevent starting, and loading failure or clearing preserves layout and input (7998.9559ms)
+✔ K22 preview loading, refresh failure, recovery, and clearing do not overwrite manual entries or explicit selections (8170.31ms)
+✔ K22 authenticated online resources stay on-demand and do not prefetch or trigger extra authorization requests (10476.8059ms)
+✔ New task dialog separates configuration and diagnostics accordions and counts filled content (4150.5445ms)
+✔ Task entry always shows the same-account process risk notice, and strong isolation blocks startup when the capability is missing (6522.5375ms)
+✔ Regular tasks show the inherited summary by default, expanding reuses the source table, typing does not trigger a preview, and switching scope leaves no remnants (5773.1429ms)
+✔ Returning from a task resource issue opens the original resource editor, cancel leaves the draft unchanged, and save refreshes scope and restores focus (5641.8045ms)
+✔ Pending task edit dialog surfaces resource changes since save and stops refreshing on cancel or close (10008.5983ms)
+✔ Out-of-order resource difference responses keep the latest scope result without stale overwrite (3743.8605ms)
+✔ A slow resource difference request is not canceled by a fixed interval and its result displays normally (9057.7663ms)
+✔ Resource difference requests retry serially and recover after failure, and stop requesting when the dialog closes (9317.1451ms)
+✔ Task history groups show project icons and open the project or iteration (3532.9631ms)
+✔ Task type and schedule status use tiered text colors that stay consistent with project schedule display (3518.6569ms)
+✔ Task notification popover is flat, prioritizes unread items, and supports single and mark-all read (4769.8774ms)
+✔ Legacy read timestamp migrates to per-item read state (4771.5827ms)
+✔ Pending notifications remain in the list and bell count after marking all as read (3689.2999ms)
+✔ Default browser tests stay silent: no proactive toast, bell/list/unread stay available, and nothing is sent after the fallback delay (5827.6576ms)
+✔ Explicit undefined notification configuration stays silent: bell and unread remain, with no toast or desktop call after the fallback delay (5589.9261ms)
+✔ Notification-specific simulated delivery: foreground page receives a toast and writes no desktop record (5430.6825ms)
+✔ Task text replies preserve drafts and support retry while guidance can be sent during execution (4219.9021ms)
+✔ Save and edit a task prompt before starting (10009.6992ms)
+✔ Stopped tasks keep Continue editing and can resume the session with new input (3972.0647ms)
+✔ Delivery shortcuts for a new project task fill start dates consistently with iteration scheduling (3690.3819ms)
+✔ Failed review corrections keep edits, show the candidate destination after saving, and changing to passed leaves the original record unchanged (4362.7878ms)
+✔ Review correction receipts survive related-query failures and querying recovers afterward (9186.0826ms)
+✔ Stale related queries do not overwrite newer local receipts, and multiple review items and task switches do not cross-contaminate (4329.2773ms)
+✔ pipeline template cards display in two columns, stage icons distinguish modes, and manual gates stand out (3434.0598ms)
+✔ clicking a stage node card scrolls to and edits the corresponding node (3731.4481ms)
+✔ standalone Todo page shows document todos and adds manual todos (4362.788ms)
+✔ browser-login accounts can configure restricted rules under synthetic admission and stay stable on desktop and narrow screens (4118.6637ms)
+✔ default instance shows local browser discovery results but disables the browser login option (2745.6943ms)
+✔ MCP usage, call records, and sharing diagnostics display stably on desktop and narrow screens (4893.7455ms)
+ℹ tests 122
+ℹ suites 0
+ℹ pass 121
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 751401.5417
+
+✖ failing tests:
+
+test at tests\browser\approval-position.spec.ts:45:1
+✖ Claude permission check keeps timing after reload and auto-deny shows its reason (12597.2433ms)
+  locator.click: Timeout 8500ms exceeded.
+  Call log:
+  [2m  - waiting for locator('.event-item summary').filter({ hasText: 'Claude Code 已自动拒绝此操作' }).first()[22m
+  [2m    - locator resolved to <summary>…</summary>[22m
+  [2m  - attempting click action[22m
+  [2m    2 × waiting for element to be visible, enabled and stable[22m
+  [2m      - element is visible, enabled and stable[22m
+  [2m      - scrolling into view if needed[22m
+  [2m      - done scrolling[22m
+  [2m      - <div class="log-toolbar">…</div> intercepts pointer events[22m
+  [2m    - retrying click action[22m
+  [2m    - waiting 20ms[22m
+  [2m    2 × waiting for element to be visible, enabled and stable[22m
+  [2m      - element is visible, enabled and stable[22m
+  [2m      - scrolling into view if needed[22m
+  [2m      - done scrolling[22m
+  [2m      - <div class="log-toolbar">…</div> intercepts pointer events[22m
+  [2m    - retrying click action[22m
+  [2m      - waiting 100ms[22m
+  [2m    16 × waiting for element to be visible, enabled and stable[22m
+  [2m       - element is visible, enabled and stable[22m
+  [2m       - scrolling into view if needed[22m
+  [2m       - done scrolling[22m
+  [2m       - <div class="log-toolbar">…</div> intercepts pointer events[22m
+  [2m     - retrying click action[22m
+  [2m       - waiting 500ms[22m
+  
+      at TestContext.<anonymous> (Z:\Workspace\git@hub\front-day\tests\browser\approval-position.spec.ts:66:97) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for locator('.event-item summary').filter({ hasText: 'Claude Code 已自动拒绝此操作' }).first()", '    - locator resolved to <summary>…</summary>', '  - attempting click action', '    2 × waiting for element to be visible, enabled and stable', '      - element is visible, enabled and stable', '      - scrolling into view if needed', '      - done scrolling', '      - <div class="log-toolbar">…</div> intercepts pointer events', '    - retrying click action', '    - waiting 20ms', '    2 × waiting for element to be visible, enabled and stable', '      - element is visible, enabled and stable', '      - scrolling into view if needed', '      - done scrolling', '      - <div class="log-toolbar">…</div> intercepts pointer events', '    - retrying click action', '      - waiting 100ms', '    16 × waiting for element to be visible, enabled and stable', '       - element is visible, enabled and stable', '       - scrolling into view if needed', '       - done scrolling', '       - <div class="log-toolbar">…</div> intercepts pointer events', '     - retrying click action', '       - waiting 500ms' ]
+  }

@@ -1,0 +1,12 @@
+START 2026-12-31T10:50:27Z
+✔ Cursor directory trust requires manual confirmation and long plans scroll only within the output area (5759.7622ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5908.4309
+EXIT 0
+END 2026-12-31T10:50:33Z

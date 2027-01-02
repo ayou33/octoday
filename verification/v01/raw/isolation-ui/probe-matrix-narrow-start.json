@@ -1,0 +1,36 @@
+{
+ "scenario": "narrow-start",
+ "data": {
+  "viewport": {
+   "w": 390,
+   "h": 580
+  },
+  "outputViewport": {
+   "x": 15,
+   "y": 397.4,
+   "w": 350,
+   "h": 109.6,
+   "bottom": 507
+  },
+  "scrollTop": 0,
+  "scrollHeight": 170,
+  "clientHeight": 110,
+  "toolbar": {
+   "x": 15,
+   "y": 397.4,
+   "w": 340,
+   "h": 101,
+   "bottom": 498.4
+  },
+  "summary": {
+   "x": 30,
+   "y": 513.4,
+   "w": 310,
+   "h": 39.4,
+   "bottom": 552.7
+  },
+  "hit": "DIV.ProseMirror"
+ },
+ "click": "locator.click: Timeout 2500ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.event-item summary').filter({ hasText: 'Claude Code 已自动拒绝此操作' }).first()\u001b[22m | \u001b[2m    - locator resolved to <summary>…</summary>\u001b[22m | \u001b[2m  - attempting click action\u001b[22m | \u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m",
+ "open": 0
+}

@@ -1,0 +1,107 @@
+{
+ "attempts": 20,
+ "failed": 0,
+ "maxAbsDiff": 0.73,
+ "results": [
+  {
+   "attempt": 0,
+   "diff": 0.73,
+   "pass": true
+  },
+  {
+   "attempt": 1,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 2,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 3,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 4,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 5,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 6,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 7,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 8,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 9,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 10,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 11,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 12,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 13,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 14,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 15,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 16,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 17,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 18,
+   "diff": 0,
+   "pass": true
+  },
+  {
+   "attempt": 19,
+   "diff": 0,
+   "pass": true
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+✔ discovers repeated reads across turns during a run without instructions, lets the user decide whether to fill and send, and clearing removes the record (6573.2081ms)
+✔ cursor proactive cross-page notice and user correction (6942.0375ms)
+✔ codex proactive cross-page notice and user correction (6274.6223ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19965.2575

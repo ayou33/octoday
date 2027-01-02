@@ -1,0 +1,10 @@
+✔ Cursor MCP overview does not scan by default, excludes archived projects, shows trust and per-service status, and supports filtering and in-place authorization (12853.6722ms)
+✔ project overview authorizes linked directories by their real path and covers 390px loading, empty results, and authorization not ready (11260.7466ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24327.7675

@@ -1,0 +1,501 @@
+{
+  "schemaVersion": 2,
+  "kind": "octoday-browser-test-manifest",
+  "runId": "rerun-20261231t115034z-b2450780",
+  "root": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final",
+  "productDigest": "6b08c10f8ffce796ebaeaaa2806501f514198dc714e3768647615ddf0996f78f",
+  "mode": "serial",
+  "status": "failed",
+  "exitCode": 1,
+  "complete": true,
+  "selection": {
+    "source": "rerun",
+    "fullSuite": false,
+    "discoveredFiles": [
+      "tests/browser/accounts-view.spec.ts",
+      "tests/browser/approval-position.spec.ts",
+      "tests/browser/attention-preparation.spec.ts",
+      "tests/browser/branch-composer.spec.ts",
+      "tests/browser/claude-mcp.spec.ts",
+      "tests/browser/codex-mcp.spec.ts",
+      "tests/browser/collaboration-knowledge.spec.ts",
+      "tests/browser/collaboration.spec.ts",
+      "tests/browser/continuation-handoff.spec.ts",
+      "tests/browser/cursor-mcp-overview.spec.ts",
+      "tests/browser/cursor-mcp.spec.ts",
+      "tests/browser/cursor-trust.spec.ts",
+      "tests/browser/engines-view.spec.ts",
+      "tests/browser/execution-observation.spec.ts",
+      "tests/browser/experiences-view.spec.ts",
+      "tests/browser/experiences.spec.ts",
+      "tests/browser/history-reference.spec.ts",
+      "tests/browser/instruction-input.spec.ts",
+      "tests/browser/instructions.spec.ts",
+      "tests/browser/knowledge-maintenance-fifth.spec.ts",
+      "tests/browser/knowledge-reuse-flow.spec.ts",
+      "tests/browser/knowledge-reuse-wrapup.spec.ts",
+      "tests/browser/knowledge-reuse.spec.ts",
+      "tests/browser/language.spec.ts",
+      "tests/browser/management-access.spec.ts",
+      "tests/browser/model-options.spec.ts",
+      "tests/browser/navigation.spec.ts",
+      "tests/browser/pipeline.spec.ts",
+      "tests/browser/plans.spec.ts",
+      "tests/browser/preferences-view.spec.ts",
+      "tests/browser/progress.spec.ts",
+      "tests/browser/project-history-settings.spec.ts",
+      "tests/browser/projects.spec.ts",
+      "tests/browser/prompts-view.spec.ts",
+      "tests/browser/proposal.spec.ts",
+      "tests/browser/restricted-approval.spec.ts",
+      "tests/browser/retry-continue.spec.ts",
+      "tests/browser/run-delivery.spec.ts",
+      "tests/browser/run-exec-meta.spec.ts",
+      "tests/browser/skill-sources.spec.ts",
+      "tests/browser/skills.spec.ts",
+      "tests/browser/storage-view.spec.ts",
+      "tests/browser/summary-settings.spec.ts",
+      "tests/browser/task-context.spec.ts",
+      "tests/browser/task-creation-ux.spec.ts",
+      "tests/browser/task-dialog.spec.ts",
+      "tests/browser/task-history.spec.ts",
+      "tests/browser/task-notifications.spec.ts",
+      "tests/browser/tasks.spec.ts",
+      "tests/browser/templates-view.spec.ts",
+      "tests/browser/todos.spec.ts",
+      "tests/browser/web-login-browser.spec.ts",
+      "tests/browser/workspace-usage.spec.ts"
+    ],
+    "selectedFiles": [
+      "tests/browser/attention-preparation.spec.ts"
+    ],
+    "excludedFiles": [
+      "tests/browser/accounts-view.spec.ts",
+      "tests/browser/approval-position.spec.ts",
+      "tests/browser/branch-composer.spec.ts",
+      "tests/browser/claude-mcp.spec.ts",
+      "tests/browser/codex-mcp.spec.ts",
+      "tests/browser/collaboration-knowledge.spec.ts",
+      "tests/browser/collaboration.spec.ts",
+      "tests/browser/continuation-handoff.spec.ts",
+      "tests/browser/cursor-mcp-overview.spec.ts",
+      "tests/browser/cursor-mcp.spec.ts",
+      "tests/browser/cursor-trust.spec.ts",
+      "tests/browser/engines-view.spec.ts",
+      "tests/browser/execution-observation.spec.ts",
+      "tests/browser/experiences-view.spec.ts",
+      "tests/browser/experiences.spec.ts",
+      "tests/browser/history-reference.spec.ts",
+      "tests/browser/instruction-input.spec.ts",
+      "tests/browser/instructions.spec.ts",
+      "tests/browser/knowledge-maintenance-fifth.spec.ts",
+      "tests/browser/knowledge-reuse-flow.spec.ts",
+      "tests/browser/knowledge-reuse-wrapup.spec.ts",
+      "tests/browser/knowledge-reuse.spec.ts",
+      "tests/browser/language.spec.ts",
+      "tests/browser/management-access.spec.ts",
+      "tests/browser/model-options.spec.ts",
+      "tests/browser/navigation.spec.ts",
+      "tests/browser/pipeline.spec.ts",
+      "tests/browser/plans.spec.ts",
+      "tests/browser/preferences-view.spec.ts",
+      "tests/browser/progress.spec.ts",
+      "tests/browser/project-history-settings.spec.ts",
+      "tests/browser/projects.spec.ts",
+      "tests/browser/prompts-view.spec.ts",
+      "tests/browser/proposal.spec.ts",
+      "tests/browser/restricted-approval.spec.ts",
+      "tests/browser/retry-continue.spec.ts",
+      "tests/browser/run-delivery.spec.ts",
+      "tests/browser/run-exec-meta.spec.ts",
+      "tests/browser/skill-sources.spec.ts",
+      "tests/browser/skills.spec.ts",
+      "tests/browser/storage-view.spec.ts",
+      "tests/browser/summary-settings.spec.ts",
+      "tests/browser/task-context.spec.ts",
+      "tests/browser/task-creation-ux.spec.ts",
+      "tests/browser/task-dialog.spec.ts",
+      "tests/browser/task-history.spec.ts",
+      "tests/browser/task-notifications.spec.ts",
+      "tests/browser/tasks.spec.ts",
+      "tests/browser/templates-view.spec.ts",
+      "tests/browser/todos.spec.ts",
+      "tests/browser/web-login-browser.spec.ts",
+      "tests/browser/workspace-usage.spec.ts"
+    ],
+    "requestedFiles": [
+      "tests/browser/attention-preparation.spec.ts"
+    ],
+    "sourceRunId": "20261231T113807Z-a0baedb3",
+    "digests": {
+      "discovered": "db8636094d23a154bb27c68484a964146e9555bf7343653a6a0a3bb0e7b90746",
+      "selected": "3a8cf1cf1fc430938b1965648f93ea3f68c4e850eb6d6a3228e9035b8f793de5",
+      "excluded": "453bb1824e0e0c40e249520b231a18c33cd3c381c3cff68b2f2717361c1f208b"
+    },
+    "counts": {
+      "discovered": 53,
+      "selected": 1,
+      "excluded": 52,
+      "requested": 1
+    }
+  },
+  "startedAt": "2026-12-31T11:50:34.800Z",
+  "finishedAt": "2026-12-31T11:50:42.831Z",
+  "wallMs": 8028.944,
+  "durationMs": 8028.944,
+  "concurrency": 1,
+  "shardCount": 1,
+  "strategy": null,
+  "maxParallel": 1,
+  "serialGroups": [],
+  "serialGroupsSource": null,
+  "files": [
+    "tests/browser/attention-preparation.spec.ts"
+  ],
+  "fileHashes": {
+    "tests/browser/attention-preparation.spec.ts": "ca88054fa5d89c5abad6ac7345f18e6a48d1c47baf6638d074ec3815028b28ad"
+  },
+  "fileSizes": {
+    "tests/browser/attention-preparation.spec.ts": 4895
+  },
+  "fileSetSha256": "3e77c951706cbab0e35f937155a74d2095798833f1b47d32e3a022a771d89d54",
+  "durationsSource": null,
+  "unknownDurationFiles": [
+    "tests/browser/attention-preparation.spec.ts"
+  ],
+  "fileDurations": {
+    "tests/browser/attention-preparation.spec.ts": 7167.785
+  },
+  "acceptance": {
+    "mode": "formal",
+    "formalEquivalence": false,
+    "qualified": false,
+    "baselineComparison": false,
+    "note": "Selected run (source=rerun, selected 1/53 files) failed acceptance: there are skipped/todo/cancelled/timed-out/failed cases or cleanup errors; independent verification failed; cannot serve as a qualified baseline or formal acceptance conclusion",
+    "baseline": null,
+    "warnings": [
+      "Case failed: tests/browser/attention-preparation.spec.ts :: pending sequence skips resolved checks and retains the scope and scroll offset",
+      "File failed: tests/browser/attention-preparation.spec.ts (outcome=fail, exitCode=1)"
+    ],
+    "outcomes": {
+      "cases": 2,
+      "passed": 1,
+      "failed": 1,
+      "skipped": 0,
+      "todo": 0,
+      "cancelled": 0,
+      "timedOut": 0
+    }
+  },
+  "durations": null,
+  "environment": {
+    "capturedAt": "2026-12-31T11:50:34.797Z",
+    "node": "v24.15.0",
+    "sourceInputs": {
+      "directories": {
+        "server": {
+          "sha256": "3b7bf230f784b628a3dc988db85c913728c593289e23776b1b49723746438f07",
+          "fileCount": 163,
+          "bytes": 1617992
+        },
+        "shared": {
+          "sha256": "822f17fd91fa982cfae613fce85a48b2655d391766702ef8e43264380585a64e",
+          "fileCount": 52,
+          "bytes": 229578
+        },
+        "src": {
+          "sha256": "9d2fea29e531981c7fb509df30898c1055bd6a3471405b7cebe1cae326f1637e",
+          "fileCount": 288,
+          "bytes": 6973427
+        },
+        "tests/browser": {
+          "sha256": "10b903710009b6f3e9ea576a67fb8afa26ee43d3c1360f27deba526d93b303ed",
+          "fileCount": 53,
+          "bytes": 583058
+        },
+        "tests/fixtures": {
+          "sha256": "7dac3c02e7ae42f8333c19e630dea32b8e243a40a961393c8819cc22f1deb9df",
+          "fileCount": 11,
+          "bytes": 52141
+        }
+      },
+      "files": {
+        "tests/support.ts": "202dded1dbbc325de994def2a1f92bb6005b5be16ac43114a908c46d20a88296",
+        "scripts/browser-test-report-shared.ts": "b3de3d3f06c015ad92bb3ad577b34815fd591dfb3675515ba12386d60ac229f6",
+        "scripts/browser-test-reporter.ts": "908fafe43517256ece50e3a410a2f2da7cb0a6137d5a9551f82a82b6a8e82cab",
+        "scripts/browser-test-verify.ts": "1190af0140713aaa9ec38ed9e419d60b4c7f92b162d893a5eb466c104c736c14",
+        "scripts/browser-tests-core.ts": "30f6bb79ddfaf2068f29a07ecdccad855dcd9bd9ca14c1526b657fb738364769",
+        "scripts/browser-tests-durations.ts": "156c61e6b2c2f0128d279304829730e4cc8cfd8cf4c0eb8690c46a7d4d9f4d47",
+        "scripts/browser-tests.ts": "9f4f81c1b3d56e603fe2d31d4e994ff42ad8376fdfca6d98de0aa93a1934d5e1",
+        "tests/browser-test-cli.test.ts": "272042d0ab0bbf1747e7e793244e4fb77098ab841c60c61a291f88197910d416",
+        "tests/browser-test-h4-diagnostics.test.ts": "72199675ba45cecade9beb0d6bb5f8f1b6e25880f9b3db50539b6d6f68d32067",
+        "tests/browser-test-report.test.ts": "a87982325ab997d709d3d0ea7a567f8631dd42316f096761dc61bdbe8d2bb896",
+        "tests/browser-test-rerun.test.ts": "eaac89ec94aa21628efceafad9b8d85084373737474c14968f354e5e715e32d4",
+        "tests/browser-test-runner.test.ts": "57a254a8759e7e4b20d59baea9da5b3326638190ab197a85e620b1522cba1873",
+        "tests/browser-test-v02-faults.test.ts": "a569000972e8f5327d7b4603495d5a34ffd58f8e35615584f44df387a2e72a15",
+        "tests/browser-test-v02-fixture.ts": "0293f6c817df2d6265bfd7a259f9c070c7290750e895d5652f708ee08576d06d",
+        "tests/browser-test-v02-selection.test.ts": "bd378888e3a52de8eb2cf4d9aced1733060aba83b9d4c832c684e156d3ecbe31",
+        "tests/browser-test-verify-cli.test.ts": "f893509b6cb19a49552097d45fbdde8e0876942be2bb0255c13028fd52339f8c"
+      },
+      "digest": "d3f9c392352d57ac1dba0c7a139b7552559d093349417444a4791af5c587f020"
+    },
+    "nodeRuntime": {
+      "platform": "win32",
+      "arch": "x64",
+      "modules": "137",
+      "v8": "13.6.233.17-node.48"
+    },
+    "platform": "win32",
+    "arch": "x64",
+    "pnpm": "12.5.1",
+    "playwrightCore": "1.65.1",
+    "productDigest": "6b08c10f8ffce796ebaeaaa2806501f514198dc714e3768647615ddf0996f78f",
+    "depsHash": "6e6a6ed7857447c06ded0472aa256a1153dd1ff31059a88a3292efb1092a39eb",
+    "commit": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+    "browser": {
+      "name": "chrome",
+      "path": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+      "exists": true,
+      "version": null,
+      "source": "detected"
+    },
+    "browserVersion": null,
+    "os": {
+      "platform": "win32",
+      "type": "Windows_NT",
+      "release": "10.0.26300",
+      "arch": "x64",
+      "cpuCount": 8,
+      "availableParallelism": 8,
+      "cpuModel": "12th Gen Intel(R) Core(TM) i3-12100F",
+      "totalMemoryBytes": 34192400384,
+      "freeMemoryBytes": 13765660672
+    },
+    "package": {
+      "packageJsonSha256": "2316fa45867c310aa053b3631a7dc549f0d667beb86a6b58793db8431a751f89",
+      "pnpmLockSha256": "6e6a6ed7857447c06ded0472aa256a1153dd1ff31059a88a3292efb1092a39eb"
+    },
+    "dist": {
+      "exists": true,
+      "sha256": "a402639c94eccb77fc444a6963c489303fb29dc924cfff65217ccf0a8ef0fb2a",
+      "fileCount": 121,
+      "bytes": 7365536
+    },
+    "git": {
+      "available": true,
+      "head": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+      "branch": "HEAD",
+      "dirty": true,
+      "changedFiles": 120,
+      "untrackedFiles": 17,
+      "statusSha256": "b936d1131f29a438e03ef7bfcb8b8d8ac28ff08fc089c73156c462a5e75b3fdc"
+    }
+  },
+  "shards": [
+    {
+      "index": 0,
+      "total": 1,
+      "files": [
+        "tests/browser/attention-preparation.spec.ts"
+      ],
+      "plannedLoadMs": 0,
+      "status": "failed",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": 7459.39,
+      "startedAt": "2026-12-31T11:50:34.803Z",
+      "finishedAt": "2026-12-31T11:50:42.263Z",
+      "reportFile": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final\\verification\\v02\\raw\\final-browser-serial\\rerun-1\\reports\\shard-0.jsonl",
+      "durationsFile": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final\\verification\\v02\\raw\\final-browser-serial\\rerun-1\\reports\\shard-0.durations.jsonl",
+      "stdoutFile": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final\\verification\\v02\\raw\\final-browser-serial\\rerun-1\\logs\\shard-0.stdout.log",
+      "stderrFile": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final\\verification\\v02\\raw\\final-browser-serial\\rerun-1\\logs\\shard-0.stderr.log",
+      "notificationLogFile": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final\\verification\\v02\\raw\\final-browser-serial\\rerun-1\\logs\\shard-0.notifications.jsonl",
+      "command": [
+        "Z:\\Program Files\\nodejs\\node.exe",
+        "--test",
+        "--test-concurrency=1",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "--test-reporter=file:///C:/Users/ayooo/AppData/Local/Temp/octoday-v011-v02-final/scripts/browser-test-reporter.ts",
+        "--test-reporter-destination=C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final\\verification\\v02\\raw\\final-browser-serial\\rerun-1\\reports\\shard-0.jsonl",
+        "--test-reporter=file:///C:/Users/ayooo/AppData/Local/Temp/octoday-v011-v02-final/scripts/browser-tests-durations.ts",
+        "--test-reporter-destination=C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final\\verification\\v02\\raw\\final-browser-serial\\rerun-1\\reports\\shard-0.durations.jsonl",
+        "tests/browser/attention-preparation.spec.ts"
+      ],
+      "cleanupOk": true,
+      "cleanup": {
+        "ok": true,
+        "errors": []
+      },
+      "error": "exit code 1; formal run acceptance failed (2 items): Case failed: tests/browser/attention-preparation.spec.ts :: pending sequence skips resolved checks and retains the scope and scroll offset; File failed: tests/browser/attention-preparation.spec.ts (outcome=fail, exitCode=1)",
+      "diagnostics": {
+        "reportReadable": true,
+        "reportTruncated": false,
+        "malformedLines": 0,
+        "runStartSeen": true,
+        "runCompleteSeen": true,
+        "runCompleteComplete": true,
+        "runCompleteSuccess": false,
+        "runCompleteState": {
+          "runSummarySeen": true,
+          "interrupted": false,
+          "lastSourceEvent": {
+            "type": "test:summary",
+            "at": "2026-12-31T11:50:42.229Z"
+          },
+          "lastEmittedRecord": {
+            "type": "run_summary",
+            "at": "2026-12-31T11:50:42.229Z"
+          },
+          "filesStarted": [
+            "tests/browser/attention-preparation.spec.ts"
+          ],
+          "filesCompleted": [
+            "tests/browser/attention-preparation.spec.ts"
+          ],
+          "filesSummaryRecorded": [
+            "tests/browser/attention-preparation.spec.ts"
+          ],
+          "filesMissingComplete": [],
+          "filesMissingSummary": [],
+          "filesCompleteWithoutSummary": [],
+          "filesFailed": [
+            {
+              "file": "tests/browser/attention-preparation.spec.ts",
+              "outcome": "fail",
+              "passed": false,
+              "exitCode": 1,
+              "signal": null,
+              "classificationKind": "subtests_failed",
+              "observed": {
+                "failureType": "subtestsFailed",
+                "errorCode": "ERR_TEST_FAILURE",
+                "exitCodePresent": true,
+                "signalPresent": true
+              }
+            }
+          ],
+          "filesTimedOut": [],
+          "filesCancelled": [],
+          "fileLastEvents": {
+            "tests/browser/attention-preparation.spec.ts": {
+              "type": "test:complete",
+              "at": "2026-12-31T11:50:42.225Z"
+            }
+          }
+        },
+        "startedFiles": [
+          "tests/browser/attention-preparation.spec.ts"
+        ],
+        "completedFiles": [
+          "tests/browser/attention-preparation.spec.ts"
+        ],
+        "summarizedFiles": [
+          "tests/browser/attention-preparation.spec.ts"
+        ],
+        "assignedNotStartedFiles": [],
+        "startedNotCompletedFiles": [],
+        "completedNotSummarizedFiles": [],
+        "filesMissingComplete": [],
+        "filesMissingSummary": [],
+        "filesCompleteWithoutSummary": [],
+        "lastEventType": "run_complete",
+        "lastEventFile": null,
+        "exitCode": 1,
+        "signal": null,
+        "stderrBytes": 267,
+        "stderrTail": "(node:29468) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 end listeners added to [TestsStream]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+        "stderrTruncated": false,
+        "resourceRegistryDir": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final\\verification\\v02\\raw\\final-browser-serial\\rerun-1\\resources\\shard-0",
+        "resourceCleanup": {
+          "registryDir": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final\\verification\\v02\\raw\\final-browser-serial\\rerun-1\\resources\\shard-0",
+          "examined": 0,
+          "removed": [],
+          "absent": [],
+          "skipped": [],
+          "errors": []
+        },
+        "cleanup": {
+          "ok": true,
+          "errors": []
+        }
+      }
+    }
+  ],
+  "verify": {
+    "ran": true,
+    "skipped": false,
+    "passed": false,
+    "exitCode": 1,
+    "script": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final\\scripts\\browser-test-verify.ts",
+    "baseline": null,
+    "command": [
+      "Z:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final\\scripts\\browser-test-verify.ts",
+      "--run",
+      "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final\\verification\\v02\\raw\\final-browser-serial\\rerun-1"
+    ],
+    "logFile": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\octoday-v011-v02-final\\verification\\v02\\raw\\final-browser-serial\\rerun-1\\logs\\verify.log",
+    "error": "verification exit code 1"
+  },
+  "cleanups": [
+    {
+      "name": "shard-0:report",
+      "ok": true,
+      "blocking": true,
+      "detail": "8807 bytes"
+    },
+    {
+      "name": "shard-0:logs",
+      "ok": true,
+      "blocking": true,
+      "detail": "stdout/stderr captured"
+    },
+    {
+      "name": "shard-0:durations",
+      "ok": true,
+      "blocking": false,
+      "detail": "144 bytes"
+    },
+    {
+      "name": "shard-0:resources",
+      "ok": true,
+      "blocking": true,
+      "detail": "examined 0, removed 0, absent 0"
+    },
+    {
+      "name": "notifications-silent",
+      "ok": true,
+      "blocking": true,
+      "detail": "no notification log written"
+    },
+    {
+      "name": "subprocesses",
+      "ok": true,
+      "blocking": true,
+      "detail": "0 active child process(es)"
+    },
+    {
+      "name": "orphan-scan",
+      "ok": true,
+      "blocking": false,
+      "detail": "read-only post-run scan completed"
+    },
+    {
+      "name": "orphan-processes",
+      "ok": true,
+      "blocking": true,
+      "detail": "none"
+    }
+  ],
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "checkedAt": "2026-12-31T11:50:42.705Z"
+  },
+  "interruptedBy": null,
+  "errors": [
+    "shard 0: exit code 1; formal run acceptance failed (2 items): Case failed: tests/browser/attention-preparation.spec.ts :: pending sequence skips resolved checks and retains the scope and scroll offset; File failed: tests/browser/attention-preparation.spec.ts (outcome=fail, exitCode=1)",
+    "verification exit code 1"
+  ]
+}

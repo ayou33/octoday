@@ -1,0 +1,208 @@
+--- immediately after waitFor ---
+[
+ {
+  "name": "项目甲",
+  "label": {
+   "y": 590.46,
+   "h": 19.293,
+   "center": 600.106,
+   "lineHeight": "19.375px",
+   "margin": "0px",
+   "font": "12.5px 650"
+  },
+  "select": {
+   "y": 583.178,
+   "h": 33.857,
+   "center": 600.106,
+   "lineHeight": "19.375px",
+   "margin": "0px",
+   "font": "12.5px 400",
+   "appearance": "none",
+   "boxSizing": "border-box"
+  },
+  "dialogs": [
+   {
+    "y": 191.429,
+    "h": 522.197,
+    "transform": "matrix(0.995788, 0, 0, 0.995788, 0, 2.52749)",
+    "anims": [
+     {
+      "state": "running",
+      "time": 33.33299993608896
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "项目乙",
+  "label": {
+   "y": 590.46,
+   "h": 19.293,
+   "center": 600.106,
+   "lineHeight": "19.375px",
+   "margin": "0px",
+   "font": "12.5px 650"
+  },
+  "select": {
+   "y": 583.178,
+   "h": 33.857,
+   "center": 600.106,
+   "lineHeight": "19.375px",
+   "margin": "0px",
+   "font": "12.5px 400",
+   "appearance": "none",
+   "boxSizing": "border-box"
+  },
+  "dialogs": [
+   {
+    "y": 191.429,
+    "h": 522.197,
+    "transform": "matrix(0.995788, 0, 0, 0.995788, 0, 2.52749)",
+    "anims": [
+     {
+      "state": "running",
+      "time": 33.33299993608896
+     }
+    ]
+   }
+  ]
+ }
+]
+--- after fonts.ready ---
+[
+ {
+  "name": "项目甲",
+  "label": {
+   "y": 589.252,
+   "h": 19.344,
+   "center": 598.924,
+   "lineHeight": "19.375px",
+   "margin": "0px",
+   "font": "12.5px 650"
+  },
+  "select": {
+   "y": 581.951,
+   "h": 33.946,
+   "center": 598.924,
+   "lineHeight": "19.375px",
+   "margin": "0px",
+   "font": "12.5px 400",
+   "appearance": "none",
+   "boxSizing": "border-box"
+  },
+  "dialogs": [
+   {
+    "y": 189.172,
+    "h": 523.57,
+    "transform": "matrix(0.998405, 0, 0, 0.998405, 0, 0.956867)",
+    "anims": [
+     {
+      "state": "running",
+      "time": 66.66499993608888
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "项目乙",
+  "label": {
+   "y": 589.252,
+   "h": 19.344,
+   "center": 598.924,
+   "lineHeight": "19.375px",
+   "margin": "0px",
+   "font": "12.5px 650"
+  },
+  "select": {
+   "y": 581.951,
+   "h": 33.946,
+   "center": 598.924,
+   "lineHeight": "19.375px",
+   "margin": "0px",
+   "font": "12.5px 400",
+   "appearance": "none",
+   "boxSizing": "border-box"
+  },
+  "dialogs": [
+   {
+    "y": 189.172,
+    "h": 523.57,
+    "transform": "matrix(0.998405, 0, 0, 0.998405, 0, 0.956867)",
+    "anims": [
+     {
+      "state": "running",
+      "time": 66.66499993608888
+     }
+    ]
+   }
+  ]
+ }
+]
+--- after animations finished ---
+[
+ {
+  "name": "项目甲",
+  "label": {
+   "y": 588.516,
+   "h": 19.375,
+   "center": 598.203,
+   "lineHeight": "19.375px",
+   "margin": "0px",
+   "font": "12.5px 650"
+  },
+  "select": {
+   "y": 581.203,
+   "h": 34,
+   "center": 598.203,
+   "lineHeight": "19.375px",
+   "margin": "0px",
+   "font": "12.5px 400",
+   "appearance": "none",
+   "boxSizing": "border-box"
+  },
+  "dialogs": [
+   {
+    "y": 187.797,
+    "h": 524.406,
+    "transform": "none",
+    "anims": []
+   }
+  ]
+ },
+ {
+  "name": "项目乙",
+  "label": {
+   "y": 588.516,
+   "h": 19.375,
+   "center": 598.203,
+   "lineHeight": "19.375px",
+   "margin": "0px",
+   "font": "12.5px 650"
+  },
+  "select": {
+   "y": 581.203,
+   "h": 34,
+   "center": 598.203,
+   "lineHeight": "19.375px",
+   "margin": "0px",
+   "font": "12.5px 400",
+   "appearance": "none",
+   "boxSizing": "border-box"
+  },
+  "dialogs": [
+   {
+    "y": 187.797,
+    "h": 524.406,
+    "transform": "none",
+    "anims": []
+   }
+  ]
+ }
+]
+early sample 0 {"diff":0,"lc":600.106,"sc":600.106,"transform":"matrix(0.995788, 0, 0, 0.995788, 0, 2.52697)","anim":["running:33"]}
+early sample 1 {"diff":0,"lc":600.106,"sc":600.106,"transform":"matrix(0.995788, 0, 0, 0.995788, 0, 2.52697)","anim":["running:33"]}
+early sample 2 {"diff":0,"lc":599.369,"sc":599.369,"transform":"matrix(0.997419, 0, 0, 0.997419, 0, 1.54867)","anim":["running:50"]}
+early sample 3 {"diff":0,"lc":599.369,"sc":599.369,"transform":"matrix(0.997419, 0, 0, 0.997419, 0, 1.54867)","anim":["running:50"]}
+early sample 4 {"diff":0,"lc":599.369,"sc":599.369,"transform":"matrix(0.997419, 0, 0, 0.997419, 0, 1.54867)","anim":["running:50"]}

@@ -1,0 +1,9 @@
+$ node scripts/check-styles.ts
+colorLiterals: 3 / baseline 3
+nonStandardFontSizes: 8 / baseline 8
+nonStandardRadii: 8 / baseline 8
+rawZIndex: 0 / baseline 0
+unusedCustomProperties: 0 / baseline 0
+nonStandardFontWeights: 0 (hard gate, baseline is always 0)
+nonStandardLineHeights: 0 (hard gate, baseline is always 0)
+exit:0

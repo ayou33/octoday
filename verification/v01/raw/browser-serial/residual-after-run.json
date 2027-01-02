@@ -1,0 +1,23 @@
+{
+  "capturedAt": "2026-12-31T09:03:38.211Z",
+  "runStartedAt": "2026-12-31T08:50:26.555Z",
+  "tempMatchingCount": 40,
+  "newTempEntries": [],
+  "removedBaselineTempEntries": [],
+  "nodeModulesHandoffDownloads": [],
+  "relevantProcessCount": 36,
+  "newProcessCount": 1,
+  "likelyRunOwnedRemainingProcesses": [],
+  "baselinePidsNoLongerPresent": [
+    37876
+  ],
+  "allNewProcessesSummary": [
+    {
+      "pid": 31268,
+      "ppid": 53496,
+      "name": "node.exe",
+      "creationDate": "/Date(1798707817606)/",
+      "command": "\"Z:\\Program Files\\nodejs\\node.exe\" --input-type=module"
+    }
+  ]
+}

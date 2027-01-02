@@ -1,0 +1,20 @@
+✔ auto-summary configuration selects scanned projects with card buttons that show project icons (6400.9976ms)
+✔ removing the last scanned project turns off auto-summary and keeps the settings saveable (8590.3023ms)
+✔ executor check shows progress and result in the button, resets after 3 seconds, and shows the reason on failure (11863.7848ms)
+✔ New task dialog separates configuration and diagnostics accordions and counts filled content (6246.0677ms)
+✔ Task entry always shows the same-account process risk notice, and strong isolation blocks startup when the capability is missing (10782.6854ms)
+✔ Regular tasks show the inherited summary by default, expanding reuses the source table, typing does not trigger a preview, and switching scope leaves no remnants (8950.1522ms)
+✔ Returning from a task resource issue opens the original resource editor, cancel leaves the draft unchanged, and save refreshes scope and restores focus (6694.9501ms)
+✔ Pending task edit dialog surfaces resource changes since save and stops refreshing on cancel or close (11942.1931ms)
+✔ Out-of-order resource difference responses keep the latest scope result without stale overwrite (5844.5685ms)
+✔ A slow resource difference request is not canceled by a fixed interval and its result displays normally (43784.8858ms)
+✔ Resource difference requests retry serially and recover after failure, and stop requesting when the dialog closes (14650.245ms)
+✔ standalone Todo page shows document todos and adds manual todos (8561.3938ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 109078.8375

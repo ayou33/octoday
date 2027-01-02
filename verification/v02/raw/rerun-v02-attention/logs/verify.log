@@ -1,0 +1,8 @@
+Browser test report verification: Selected strict check complete (no baseline provided; strict selected semantics; non-formal, does not prove formal equivalence, not formal acceptance)
+Run directory: Z:\Workspace\git@hub\front-day\verification\v02\raw\rerun-v02-attention
+Acceptance qualification: selected-strict (strict selected semantics: failures/skips/todos fail; non-formal: qualified=false, formalEquivalence=false)
+runId=rerun-20261231t145740z-d6ec43b8 mode=serial shards=1 files=1/1
+Cases: total 3 passed 3 failed 0 skipped 0 todo 0 cancelled 0 timed out 0 suites 0 files 1
+  shard 0: files=1 cases=3 suites=0 exit=0 outcomes={"pass":1}
+Warnings (1):
+  [diagnostic_only] No --baseline provided: this selected strict run verifies report structure and strict selected outcomes only (non-formal; failures/skips/todos fail); selected runs are not formal acceptance evidence

@@ -1,0 +1,10 @@
+{
+  "capturedAt": "2026-12-31T09:05:13.214Z",
+  "sourceDigestBeforeRun": "01daed368832cd6b1d35cd0a0eaf1a3834335b7832f1d4b693e47fd40fa1f6e4",
+  "sourceDigestAfterRun": "01daed368832cd6b1d35cd0a0eaf1a3834335b7832f1d4b693e47fd40fa1f6e4",
+  "sourceUnchanged": true,
+  "distDigestAfterRun": "67730a00efebaf179847db0319669d90da73e291e2e43e139ce318ad833242f9",
+  "distUnchanged": true,
+  "distFileCount": 123,
+  "distBytes": 7324070
+}

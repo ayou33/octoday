@@ -1,0 +1,47 @@
+✔ handoff export includes every element in the current scope and completed stage results (4909.9391ms)
+✔ resource credentials are used by source, stages queue per directory, and failed stages can be retried after restart (14841.8536ms)
+✔ legacy records without a start marker can still be archived when completed, failed, or interrupted (0.759ms)
+✔ tasks that have not started can be deleted by revision, while started tasks cannot be deleted directly (3499.6269ms)
+✔ started and inactive tasks can be archived, and archived tasks must be restored before operations (6788.5344ms)
+✔ follow-ups reuse the native session and material diff, or open a new session with a handoff summary (18576.4035ms)
+✔ automatic follow-ups fall back to the handoff summary when the original session is missing (7373.177ms)
+✔ projects are required, and direct tasks can add type and details and explore missing material on their own (9146.8221ms)
+✔ bound materials read locally saved account credentials on demand and keep using them after restart (9211.1855ms)
+✔ local folder elements are handed to the Agent as project-relative paths (1617.0928ms)
+✔ tasks can be saved without running and started after restart (2867.3029ms)
+✔ interrupted tasks can continue with follow-ups (2454.882ms)
+✔ handoff follow-ups can switch executors while preserving read-only run mode (4604.3596ms)
+✔ stopped tasks can continue with follow-ups and resume the original session (2874.1699ms)
+✔ archiving a root task archives follow-ups with it, and restoring cascades the same way (4194.6463ms)
+OctoDay 专用通知未送达，回退 terminal-notifier · 3
+OctoDay macOS 通知图标准备失败，使用默认 terminal-notifier · codesign failed
+✔ Task notifications persist, approvals display independently, clear after resolution, and distinguish acceptance failures (98.1774ms)
+✔ Task notifications send only an in-app notice after foreground acknowledgment, and use system notifications in the background or after the page closes (3.7887ms)
+✔ macOS prefers the dedicated notification bundle with the OctoDay icon and falls back step by step when unauthorized or missing (1.599ms)
+✔ Linux attaches an open-task action and OctoDay icon when supported, while older notify-send can still show notifications (0.9034ms)
+✔ When an executor returns normally but explicitly reports a paused task, notifications, todos, summaries, and details agree (46.0512ms)
+✔ Ordinary statements, recovered status, quotes, and unfinished output do not trigger blocked reminders (0.4261ms)
+✔ Test notification mode is selected only by explicit instance variables, real test deliveries carry a prominent marker, and the production default stays unchanged (0.949ms)
+✔ Silent delivery keeps notification data and subscription events without foreground popups, timeout fallbacks, or desktop calls (2.2368ms)
+✔ Silent and simulated-delivery instances run in parallel without affecting each other; the simulated instance covers ack, timeout, background, disconnect, and cancel (0.9228ms)
+✔ Silent and simulated-delivery test instances run in parallel: silent has zero popups and desktop calls, simulated delivers completely without duplicates (24171.9031ms)
+✔ Instances started by default test helpers are silent: zero foreground popups and zero desktop calls while notification data stays complete (5900.0069ms)
+✔ Record-mode instances deliver once across no-client, foreground ack, background, timeout, and disconnect paths, with zero real desktop calls (22225.629ms)
+✔ Collaboration disable switch stays effective: explicit disable skips only collaboration desktop reminders, while task simulated delivery still works (6745.9013ms)
+✔ Service restarts and data directory switches do not resend old test notifications (18083.2412ms)
+✔ Child processes stay silent when test helpers omit or explicitly pass undefined notification fields: no foreground popup or desktop call beyond the fallback window (9589.2815ms)
+✔ Parent process notification environment variables do not pollute normal test services: silent mode, default log, and collaboration switch stay intact (14621.9502ms)
+✔ Invalid notification test configuration is rejected before the child process starts (9.2061ms)
+✔ Notification environment merge order: caller overrides defaults, undefined falls back to defaults, and parent environment does not override (5635.5662ms)
+✔ Explicit real test mode keeps the prominent marker, is intercepted by preload, and sends no real system notifications (2085.5142ms)
+✔ Default instances do not expose browser login; static form saves stay unchanged (2303.509ms)
+✔ Browser login v1: bound form, restricted rules, denied paths, manual verification, and read isolation (68265.9207ms)
+✔ Web login uses saved credentials only to fetch content on the specified site and rejects out-of-scope requests, echo, and error pages (15921.4853ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 110449.5554

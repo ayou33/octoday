@@ -1,0 +1,1067 @@
+{
+  "label": "c4-complete",
+  "command": [
+    "node",
+    "--test",
+    "--test-concurrency=4",
+    "--test-reporter=spec",
+    "--test-reporter-destination=stdout",
+    "--test-reporter=file:///C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/tools/reporter.mjs",
+    "--test-reporter-destination=C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/runs/e1/c4-complete.events.jsonl",
+    "tests/access-boundary.test.ts",
+    "tests/agent-guides.test.ts",
+    "tests/antigravity.test.ts",
+    "tests/api-tool-requests.test.ts",
+    "tests/authenticated-resource.test.ts",
+    "tests/backend-hot-paths.test.ts",
+    "tests/browser-test-cli.test.ts",
+    "tests/browser-test-report.test.ts",
+    "tests/browser-test-runner.test.ts",
+    "tests/browser-test-verify-cli.test.ts",
+    "tests/catalog.test.ts",
+    "tests/claude-mcp.test.ts",
+    "tests/codex-mcp.test.ts",
+    "tests/collaboration-http.test.ts",
+    "tests/collaboration-lifecycle.test.ts",
+    "tests/collaboration-list.test.ts",
+    "tests/collaboration-notices.test.ts",
+    "tests/context-history.test.ts",
+    "tests/continuation-outputs.test.ts",
+    "tests/continuation-retry.test.ts",
+    "tests/continuations.test.ts",
+    "tests/credential-access-matrix.test.ts",
+    "tests/credential-access.test.ts",
+    "tests/cursor-execution.test.ts",
+    "tests/cursor-mcp-overview.test.ts",
+    "tests/cursor-mcp.test.ts",
+    "tests/cursor-trust.test.ts",
+    "tests/directories.test.ts",
+    "tests/docs-language.test.ts",
+    "tests/engine-mcp.test.ts",
+    "tests/engines.test.ts",
+    "tests/execution-efficiency-events.test.ts",
+    "tests/execution-efficiency-live.test.ts",
+    "tests/experience-usage.test.ts",
+    "tests/feature-docs.test.ts",
+    "tests/fetch-metadata.test.ts",
+    "tests/file-preview.test.ts",
+    "tests/first-read-only.test.ts",
+    "tests/guest-fonts.test.ts",
+    "tests/i18n.test.ts",
+    "tests/improvements.test.ts",
+    "tests/instructions.test.ts",
+    "tests/k12-integration.test.ts",
+    "tests/knowledge-maintenance.test.ts",
+    "tests/knowledge-reuse-capacity.test.ts",
+    "tests/knowledge-reuse-correctness.test.ts",
+    "tests/knowledge-reuse-impact.test.ts",
+    "tests/knowledge-reuse-metrics.test.ts",
+    "tests/knowledge-reuse.test.ts",
+    "tests/knowledge-suggestions.test.ts",
+    "tests/login-address.test.ts",
+    "tests/macos-notifier.test.ts",
+    "tests/mark-contrast.test.ts",
+    "tests/markdown-code.test.ts",
+    "tests/model-options.test.ts",
+    "tests/native-event-storage.test.ts",
+    "tests/notifier-icons.test.ts",
+    "tests/octoday-compatibility.test.ts",
+    "tests/optimizer.test.ts",
+    "tests/pipeline-templates.test.ts",
+    "tests/plan-report.test.ts",
+    "tests/plan-state.test.ts",
+    "tests/plan-summary.test.ts",
+    "tests/plans.test.ts",
+    "tests/policy-block.test.ts",
+    "tests/process-cleanup.test.ts",
+    "tests/project-deletion.test.ts",
+    "tests/project-directory.test.ts",
+    "tests/project-experiences.test.ts",
+    "tests/project-history-api.test.ts",
+    "tests/project-history-projections.test.ts",
+    "tests/project-history-service.test.ts",
+    "tests/project-history-storage.test.ts",
+    "tests/project-icons.test.ts",
+    "tests/project-overview.test.ts",
+    "tests/prompt-templates.test.ts",
+    "tests/proposal-flow.test.ts",
+    "tests/proposal.test.ts",
+    "tests/public-contracts.test.ts",
+    "tests/raw-events.test.ts",
+    "tests/run-alert.test.ts",
+    "tests/run-event-stream.test.ts",
+    "tests/run-parallel.test.ts",
+    "tests/run-summary.test.ts",
+    "tests/run-text.test.ts",
+    "tests/runs.test.ts",
+    "tests/skills.test.ts",
+    "tests/storage-management.test.ts",
+    "tests/storage.test.ts",
+    "tests/strong-isolation.test.ts",
+    "tests/style-baseline.test.ts",
+    "tests/task-focus.test.ts",
+    "tests/task-knowledge.test.ts",
+    "tests/task-notifications.test.ts",
+    "tests/task-preparation.test.ts",
+    "tests/task-quality.test.ts",
+    "tests/task-review.test.ts",
+    "tests/task-sources.test.ts",
+    "tests/three-body-orbit.test.ts",
+    "tests/todos-api.test.ts",
+    "tests/todos.test.ts",
+    "tests/turn-title.test.ts",
+    "tests/url-document.test.ts",
+    "tests/web-login-browser.test.ts",
+    "tests/web-login-rules.test.ts",
+    "tests/web-login.test.ts",
+    "tests/workspace-followup.test.ts",
+    "tests/workspace-improvements.test.ts",
+    "tests/workspaces-usage.test.ts",
+    "tests/workspaces.test.ts",
+    "verification/collaboration/auto-start.test.ts",
+    "verification/collaboration/capacity-recovery.test.ts",
+    "verification/collaboration/https-identity.test.ts",
+    "verification/collaboration/lifecycle-consistency.test.ts",
+    "verification/collaboration/lifecycle.test.ts",
+    "verification/collaboration/migration-backup.test.ts",
+    "verification/collaboration/production.test.ts",
+    "verification/collaboration/progress.test.ts",
+    "verification/collaboration/provenance-images.test.ts",
+    "verification/collaboration/provenance-policy.test.ts",
+    "verification/collaboration/review-consistency.test.ts"
+  ],
+  "cwd": "C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/snapshot",
+  "isolatedTempRoot": "C:/Users/ayooo/AppData/Local/Temp/v01ip-e1-c4",
+  "startedAt": "2026-12-31T09:48:40.678Z",
+  "endedAt": "2026-12-31T09:52:43.507Z",
+  "elapsedMs": 242829,
+  "exitCode": 0,
+  "signal": null,
+  "spawnError": null,
+  "tempAfterCount": 0,
+  "tempAfter": [],
+  "eventsTotal": 4104,
+  "typeCounts": {
+    "test:enqueue": 839,
+    "test:dequeue": 839,
+    "test:complete": 839,
+    "test:start": 718,
+    "test:pass": 718,
+    "test:summary": 122,
+    "test:stdout": 6,
+    "test:stderr": 3,
+    "test:plan": 3,
+    "test:diagnostic": 17
+  },
+  "lastSummary": {
+    "success": true,
+    "counts": {
+      "tests": 718,
+      "failed": 0,
+      "passed": 718,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "topLevel": 705,
+      "suites": 0
+    },
+    "duration_ms": 242718.0989
+  },
+  "failures": [],
+  "fileOutcomes": [
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\api-tool-requests.test.ts",
+      "name": "tests\\api-tool-requests.test.ts",
+      "duration_ms": 1181.823,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\authenticated-resource.test.ts",
+      "name": "tests\\authenticated-resource.test.ts",
+      "duration_ms": 355.8183,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\agent-guides.test.ts",
+      "name": "tests\\agent-guides.test.ts",
+      "duration_ms": 1968.1995,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\antigravity.test.ts",
+      "name": "tests\\antigravity.test.ts",
+      "duration_ms": 4328.8131,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\backend-hot-paths.test.ts",
+      "name": "tests\\backend-hot-paths.test.ts",
+      "duration_ms": 5009.0583,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser-test-runner.test.ts",
+      "name": "tests\\browser-test-runner.test.ts",
+      "duration_ms": 986.3611,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\access-boundary.test.ts",
+      "name": "tests\\access-boundary.test.ts",
+      "duration_ms": 11359.3931,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser-test-verify-cli.test.ts",
+      "name": "tests\\browser-test-verify-cli.test.ts",
+      "duration_ms": 12062.3784,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\catalog.test.ts",
+      "name": "tests\\catalog.test.ts",
+      "duration_ms": 25087.8156,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\codex-mcp.test.ts",
+      "name": "tests\\codex-mcp.test.ts",
+      "duration_ms": 5716.4521,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\collaboration-http.test.ts",
+      "name": "tests\\collaboration-http.test.ts",
+      "duration_ms": 3729.8066,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\collaboration-lifecycle.test.ts",
+      "name": "tests\\collaboration-lifecycle.test.ts",
+      "duration_ms": 5854.7792,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\claude-mcp.test.ts",
+      "name": "tests\\claude-mcp.test.ts",
+      "duration_ms": 32886.6176,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser-test-report.test.ts",
+      "name": "tests\\browser-test-report.test.ts",
+      "duration_ms": 49397.8291,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\context-history.test.ts",
+      "name": "tests\\context-history.test.ts",
+      "duration_ms": 526.2152,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\continuation-outputs.test.ts",
+      "name": "tests\\continuation-outputs.test.ts",
+      "duration_ms": 876.8334,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\collaboration-list.test.ts",
+      "name": "tests\\collaboration-list.test.ts",
+      "duration_ms": 6825.3949,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\continuations.test.ts",
+      "name": "tests\\continuations.test.ts",
+      "duration_ms": 591.8026,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\credential-access-matrix.test.ts",
+      "name": "tests\\credential-access-matrix.test.ts",
+      "duration_ms": 311.3073,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\credential-access.test.ts",
+      "name": "tests\\credential-access.test.ts",
+      "duration_ms": 185.4676,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\continuation-retry.test.ts",
+      "name": "tests\\continuation-retry.test.ts",
+      "duration_ms": 8509.0534,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\cursor-execution.test.ts",
+      "name": "tests\\cursor-execution.test.ts",
+      "duration_ms": 8499.8681,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\collaboration-notices.test.ts",
+      "name": "tests\\collaboration-notices.test.ts",
+      "duration_ms": 16139.0538,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser-test-cli.test.ts",
+      "name": "tests\\browser-test-cli.test.ts",
+      "duration_ms": 75838.7727,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\directories.test.ts",
+      "name": "tests\\directories.test.ts",
+      "duration_ms": 1031.6753,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\docs-language.test.ts",
+      "name": "tests\\docs-language.test.ts",
+      "duration_ms": 134.9278,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\engine-mcp.test.ts",
+      "name": "tests\\engine-mcp.test.ts",
+      "duration_ms": 646.043,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\cursor-trust.test.ts",
+      "name": "tests\\cursor-trust.test.ts",
+      "duration_ms": 11751.4632,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\execution-efficiency-events.test.ts",
+      "name": "tests\\execution-efficiency-events.test.ts",
+      "duration_ms": 295.2206,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\execution-efficiency-live.test.ts",
+      "name": "tests\\execution-efficiency-live.test.ts",
+      "duration_ms": 245.6668,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\experience-usage.test.ts",
+      "name": "tests\\experience-usage.test.ts",
+      "duration_ms": 1131.5724,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\feature-docs.test.ts",
+      "name": "tests\\feature-docs.test.ts",
+      "duration_ms": 226.6814,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\fetch-metadata.test.ts",
+      "name": "tests\\fetch-metadata.test.ts",
+      "duration_ms": 143.8838,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\file-preview.test.ts",
+      "name": "tests\\file-preview.test.ts",
+      "duration_ms": 2284.0132,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\cursor-mcp-overview.test.ts",
+      "name": "tests\\cursor-mcp-overview.test.ts",
+      "duration_ms": 21595.001,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\guest-fonts.test.ts",
+      "name": "tests\\guest-fonts.test.ts",
+      "duration_ms": 214.0046,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\i18n.test.ts",
+      "name": "tests\\i18n.test.ts",
+      "duration_ms": 451.0009,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\cursor-mcp.test.ts",
+      "name": "tests\\cursor-mcp.test.ts",
+      "duration_ms": 21672.4476,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\first-read-only.test.ts",
+      "name": "tests\\first-read-only.test.ts",
+      "duration_ms": 5691.9983,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\k12-integration.test.ts",
+      "name": "tests\\k12-integration.test.ts",
+      "duration_ms": 3192.1038,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\knowledge-maintenance.test.ts",
+      "name": "tests\\knowledge-maintenance.test.ts",
+      "duration_ms": 1277.652,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\instructions.test.ts",
+      "name": "tests\\instructions.test.ts",
+      "duration_ms": 9774.8916,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\improvements.test.ts",
+      "name": "tests\\improvements.test.ts",
+      "duration_ms": 14454.9945,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\knowledge-reuse-impact.test.ts",
+      "name": "tests\\knowledge-reuse-impact.test.ts",
+      "duration_ms": 815.795,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\knowledge-reuse-metrics.test.ts",
+      "name": "tests\\knowledge-reuse-metrics.test.ts",
+      "duration_ms": 742.05,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\knowledge-reuse-correctness.test.ts",
+      "name": "tests\\knowledge-reuse-correctness.test.ts",
+      "duration_ms": 2842.8286,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\knowledge-suggestions.test.ts",
+      "name": "tests\\knowledge-suggestions.test.ts",
+      "duration_ms": 2072.0058,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\login-address.test.ts",
+      "name": "tests\\login-address.test.ts",
+      "duration_ms": 231.5433,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\macos-notifier.test.ts",
+      "name": "tests\\macos-notifier.test.ts",
+      "duration_ms": 520.9583,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\mark-contrast.test.ts",
+      "name": "tests\\mark-contrast.test.ts",
+      "duration_ms": 253.8147,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\markdown-code.test.ts",
+      "name": "tests\\markdown-code.test.ts",
+      "duration_ms": 219.4314,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\knowledge-reuse-capacity.test.ts",
+      "name": "tests\\knowledge-reuse-capacity.test.ts",
+      "duration_ms": 13818.3466,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\native-event-storage.test.ts",
+      "name": "tests\\native-event-storage.test.ts",
+      "duration_ms": 1038.7073,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\notifier-icons.test.ts",
+      "name": "tests\\notifier-icons.test.ts",
+      "duration_ms": 209.6109,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\model-options.test.ts",
+      "name": "tests\\model-options.test.ts",
+      "duration_ms": 4436.6213,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\octoday-compatibility.test.ts",
+      "name": "tests\\octoday-compatibility.test.ts",
+      "duration_ms": 885.7684,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\pipeline-templates.test.ts",
+      "name": "tests\\pipeline-templates.test.ts",
+      "duration_ms": 1972.3616,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\plan-report.test.ts",
+      "name": "tests\\plan-report.test.ts",
+      "duration_ms": 4965.0402,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\optimizer.test.ts",
+      "name": "tests\\optimizer.test.ts",
+      "duration_ms": 7978.7247,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\plan-summary.test.ts",
+      "name": "tests\\plan-summary.test.ts",
+      "duration_ms": 198.4214,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\engines.test.ts",
+      "name": "tests\\engines.test.ts",
+      "duration_ms": 41279.9648,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\policy-block.test.ts",
+      "name": "tests\\policy-block.test.ts",
+      "duration_ms": 2906.4333,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\process-cleanup.test.ts",
+      "name": "tests\\process-cleanup.test.ts",
+      "duration_ms": 224.2628,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\plan-state.test.ts",
+      "name": "tests\\plan-state.test.ts",
+      "duration_ms": 6311.9726,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\project-deletion.test.ts",
+      "name": "tests\\project-deletion.test.ts",
+      "duration_ms": 1263.1442,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\project-directory.test.ts",
+      "name": "tests\\project-directory.test.ts",
+      "duration_ms": 1796.6023,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\project-history-api.test.ts",
+      "name": "tests\\project-history-api.test.ts",
+      "duration_ms": 535.9485,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\project-history-projections.test.ts",
+      "name": "tests\\project-history-projections.test.ts",
+      "duration_ms": 309.1657,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\project-history-service.test.ts",
+      "name": "tests\\project-history-service.test.ts",
+      "duration_ms": 691.5878,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\project-history-storage.test.ts",
+      "name": "tests\\project-history-storage.test.ts",
+      "duration_ms": 298.0538,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\project-icons.test.ts",
+      "name": "tests\\project-icons.test.ts",
+      "duration_ms": 703.3734,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\plans.test.ts",
+      "name": "tests\\plans.test.ts",
+      "duration_ms": 10464.9958,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\project-experiences.test.ts",
+      "name": "tests\\project-experiences.test.ts",
+      "duration_ms": 3669.4554,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\project-overview.test.ts",
+      "name": "tests\\project-overview.test.ts",
+      "duration_ms": 1280.8712,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\proposal.test.ts",
+      "name": "tests\\proposal.test.ts",
+      "duration_ms": 430.3533,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\public-contracts.test.ts",
+      "name": "tests\\public-contracts.test.ts",
+      "duration_ms": 229.3009,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\raw-events.test.ts",
+      "name": "tests\\raw-events.test.ts",
+      "duration_ms": 314.9839,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\run-alert.test.ts",
+      "name": "tests\\run-alert.test.ts",
+      "duration_ms": 344.8761,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\run-event-stream.test.ts",
+      "name": "tests\\run-event-stream.test.ts",
+      "duration_ms": 1197.5381,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\prompt-templates.test.ts",
+      "name": "tests\\prompt-templates.test.ts",
+      "duration_ms": 5860.0182,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\run-summary.test.ts",
+      "name": "tests\\run-summary.test.ts",
+      "duration_ms": 419.0927,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\run-text.test.ts",
+      "name": "tests\\run-text.test.ts",
+      "duration_ms": 408.3773,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\knowledge-reuse.test.ts",
+      "name": "tests\\knowledge-reuse.test.ts",
+      "duration_ms": 34822.712,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\proposal-flow.test.ts",
+      "name": "tests\\proposal-flow.test.ts",
+      "duration_ms": 12736.6997,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\storage-management.test.ts",
+      "name": "tests\\storage-management.test.ts",
+      "duration_ms": 1743.4856,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\skills.test.ts",
+      "name": "tests\\skills.test.ts",
+      "duration_ms": 6877.2462,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\storage.test.ts",
+      "name": "tests\\storage.test.ts",
+      "duration_ms": 207.0539,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\style-baseline.test.ts",
+      "name": "tests\\style-baseline.test.ts",
+      "duration_ms": 3420.8378,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\strong-isolation.test.ts",
+      "name": "tests\\strong-isolation.test.ts",
+      "duration_ms": 3844.7152,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\task-focus.test.ts",
+      "name": "tests\\task-focus.test.ts",
+      "duration_ms": 435.6714,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\task-knowledge.test.ts",
+      "name": "tests\\task-knowledge.test.ts",
+      "duration_ms": 344.5834,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\task-preparation.test.ts",
+      "name": "tests\\task-preparation.test.ts",
+      "duration_ms": 197.7549,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\run-parallel.test.ts",
+      "name": "tests\\run-parallel.test.ts",
+      "duration_ms": 17614.6553,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\task-quality.test.ts",
+      "name": "tests\\task-quality.test.ts",
+      "duration_ms": 3282.5711,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\task-sources.test.ts",
+      "name": "tests\\task-sources.test.ts",
+      "duration_ms": 995.0091,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\three-body-orbit.test.ts",
+      "name": "tests\\three-body-orbit.test.ts",
+      "duration_ms": 266.7206,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\task-review.test.ts",
+      "name": "tests\\task-review.test.ts",
+      "duration_ms": 3840.2581,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\todos.test.ts",
+      "name": "tests\\todos.test.ts",
+      "duration_ms": 486.7841,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\turn-title.test.ts",
+      "name": "tests\\turn-title.test.ts",
+      "duration_ms": 237.4577,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\url-document.test.ts",
+      "name": "tests\\url-document.test.ts",
+      "duration_ms": 457.1915,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\todos-api.test.ts",
+      "name": "tests\\todos-api.test.ts",
+      "duration_ms": 3643.8938,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\web-login-rules.test.ts",
+      "name": "tests\\web-login-rules.test.ts",
+      "duration_ms": 8538.9907,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\web-login.test.ts",
+      "name": "tests\\web-login.test.ts",
+      "duration_ms": 11761.7909,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\workspace-followup.test.ts",
+      "name": "tests\\workspace-followup.test.ts",
+      "duration_ms": 2381.9115,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\workspace-improvements.test.ts",
+      "name": "tests\\workspace-improvements.test.ts",
+      "duration_ms": 1402.746,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\workspaces-usage.test.ts",
+      "name": "tests\\workspaces-usage.test.ts",
+      "duration_ms": 12112.4476,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\web-login-browser.test.ts",
+      "name": "tests\\web-login-browser.test.ts",
+      "duration_ms": 56268.2115,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\verification\\collaboration\\auto-start.test.ts",
+      "name": "verification\\collaboration\\auto-start.test.ts",
+      "duration_ms": 2376.3364,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\runs.test.ts",
+      "name": "tests\\runs.test.ts",
+      "duration_ms": 82042.344,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\verification\\collaboration\\https-identity.test.ts",
+      "name": "verification\\collaboration\\https-identity.test.ts",
+      "duration_ms": 2386.8949,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\workspaces.test.ts",
+      "name": "tests\\workspaces.test.ts",
+      "duration_ms": 28054.4381,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\verification\\collaboration\\capacity-recovery.test.ts",
+      "name": "verification\\collaboration\\capacity-recovery.test.ts",
+      "duration_ms": 8630.2944,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\verification\\collaboration\\lifecycle-consistency.test.ts",
+      "name": "verification\\collaboration\\lifecycle-consistency.test.ts",
+      "duration_ms": 3593.9227,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\verification\\collaboration\\lifecycle.test.ts",
+      "name": "verification\\collaboration\\lifecycle.test.ts",
+      "duration_ms": 3958.7707,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\verification\\collaboration\\migration-backup.test.ts",
+      "name": "verification\\collaboration\\migration-backup.test.ts",
+      "duration_ms": 5235.7013,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\verification\\collaboration\\progress.test.ts",
+      "name": "verification\\collaboration\\progress.test.ts",
+      "duration_ms": 3081.4286,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\verification\\collaboration\\production.test.ts",
+      "name": "verification\\collaboration\\production.test.ts",
+      "duration_ms": 4005.952,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\verification\\collaboration\\provenance-images.test.ts",
+      "name": "verification\\collaboration\\provenance-images.test.ts",
+      "duration_ms": 1409.0297,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\verification\\collaboration\\provenance-policy.test.ts",
+      "name": "verification\\collaboration\\provenance-policy.test.ts",
+      "duration_ms": 1588.1751,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\verification\\collaboration\\review-consistency.test.ts",
+      "name": "verification\\collaboration\\review-consistency.test.ts",
+      "duration_ms": 2012.1965,
+      "passed": true,
+      "error": null
+    },
+    {
+      "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\task-notifications.test.ts",
+      "name": "tests\\task-notifications.test.ts",
+      "duration_ms": 95177.3653,
+      "passed": true,
+      "error": null
+    }
+  ],
+  "stdioEvents": [
+    {
+      "type": "test:stdout",
+      "file": "tests\\collaboration-list.test.ts",
+      "message": "{\"scene\":\"4A-list-baseline\",\"dataset\":{\"requestsIteration1\":80,\"requestsIteration2\":13,\"progressEvents\":45},\"legacyList\":{\"queries\":249,\"bytes\":29000,\"ms\":10.58},\"optimizedList\":{\"queries\":9,\"bytes\":29000,\"ms\":1.46},\"optimizedListPage\":{\"queries\":9,\"bytes\":12293,\"ms\":0.47},\"legacyPending\":{\"queries\":117,\"bytes\":19383,\"ms\":2.81},\"optimizedPending\":{\"queries\":5,\"bytes\":19383,\"ms\":0.6},\"statusListPage0\":{\"queries\":16,\"bytes\":22269,\"ms\":7.1},\"statusSummary\":{\"queries\":14,\"bytes\":441,\"ms\":7.22},\"statusDetailHeavy\":{\"queries\":21,\"bytes\":8424,\"ms\":7.86},\"statusDefault\":{\"queries\":22,\"bytes\":67629,\"ms\":28.14},\"statusDefaultPage\":{\"queries\":21,\"bytes\":10385,\"ms\":9.27}}\n"
+    },
+    {
+      "type": "test:stderr",
+      "file": "tests\\collaboration-notices.test.ts",
+      "message": "协作待处理通知失败 · callback failure\n"
+    },
+    {
+      "type": "test:stderr",
+      "file": "tests\\task-notifications.test.ts",
+      "message": "OctoDay 专用通知未送达，回退 terminal-notifier · 3\n"
+    },
+    {
+      "type": "test:stderr",
+      "file": "tests\\task-notifications.test.ts",
+      "message": "OctoDay macOS 通知图标准备失败，使用默认 terminal-notifier · codesign failed\n"
+    },
+    {
+      "type": "test:stdout",
+      "file": "verification\\collaboration\\capacity-recovery.test.ts",
+      "message": "{\"scene\":\"4B-capacity\",\"sample\":{\"guests\":7,\"iterations\":2,\"requests\":200,\"rejectedOrWithdrawn\":36,\"heavyVersions\":12,\"heavyProgressEvents\":60,\"attachments\":7,\"taskLinks\":5},\"enabled\":{\"ms\":{\"listFull\":3.5,\"listPage\":3.77,\"reconnect\":7.54,\"detail\":3.71,\"statusList0\":8.94,\"statusList1\":7.82,\"statusDefault\":18.07,\"statusSummary\":10.96,\"statusDetail\":11.47,\"pending\":1.12,\"guests\":0.35,\"attachment\":3.55,\"httpPage\":26.62,\"httpReconnect\":10.63},\"queries\":{\"listFull\":9,\"listPage\":9,\"reconnect\":9,\"detail\":18,\"statusList0\":16,\"statusList1\":16,\"statusDefault\":22,\"statusSummary\":14,\"statusDetail\":21,\"pending\":5,\"guests\":2,\"attachment\":11},\"responseBytes\":{\"listFull\":18886,\"listPage\":11795,\"detail\":2697,\"statusList0\":57781,\"statusSummary\":1873,\"statusDetail\":14696,\"pending\":52233,\"guests\":1293,\"attachment\":100,\"httpPage\":12881},\"counts\":{\"ownRequests\":40,\"pageItems\":25,\"pending\":160,\"guests\":5,\"heavyVersions\":12,\"heavyEvents\":60,\"httpPage\":25,\"links\":5},\"memory\":{\"rssBytes\":158441472,\"heapUsedBytes\":36980512},\"subscriptions\":{\"workspaceListeners\":1,\"scopeListeners\":1,\"pendingNotices\":0}},\"disabled\":{\"listener\":{\"url\":null,\"portFree\":true},\"dataRetained\":{\"requests\":40,\"attachmentBytes\":100},\"ordinaryTaskCreated\":\"saved\",\"memory\":{\"rssBytes\":159367168,\"heapUsedBytes\":37522072},\"subscriptions\":{\"workspaceListeners\":2,\"scopeListeners\":1,\"pendingNotices\":0}},\"reenabled\":{\"ms\":{\"listFull\":3.21,\"listPage\":3.94,\"reconnect\":2.93,\"detail\":2.89,\"statusList0\":8.21,\"statusList1\":8.36,\"statusDefault\":10.76,\"statusSummary\":8.76,\"statusDetail\":12.17,\"pending\":1.11,\"guests\":0.3,\"attachment\":3.7,\"httpPage\":10.56,\"httpReconnect\":13.77},\"queries\":{\"listFull\":9,\"listPage\":9,\"reconnect\":9,\"detail\":18,\"statusList0\":16,\"statusList1\":16,\"statusDefault\":22,\"statusSummary\":14,\"statusDetail\":21,\"pending\":5,\"guests\":2,\"attachment\":11},\"responseBytes\":{\"listFull\":18886,\"listPage\":11795,\"detail\":2697,\"statusList0\":57781,\"statusSummary\":1873,\"statusDetail\":14776,\"pending\":52233,\"guests\":1293,\"attachment\":100,\"httpPage\":12881},\"counts\":{\"ownRequests\":40,\"pageItems\":25,\"pending\":160,\"guests\":5,\"heavyVersions\":12,\"heavyEvents\":60,\"httpPage\":25,\"links\":5},\"memory\":{\"rssBytes\":165265408,\"heapUsedBytes\":41376376},\"subscriptions\":{\"workspaceListeners\":2,\"scopeListeners\":1,\"pendingNotices\":0}},\"recreated\":{\"ms\":{\"listFull\":3.09,\"listPage\":2.97,\"reconnect\":3.13,\"detail\":2.8,\"statusList0\":7.7,\"statusList1\":5.72,\"statusDefault\":8.74,\"statusSummary\":6.23,\"statusDetail\":9.21,\"pending\":0.79,\"guests\":0.25,\"attachment\":3.02,\"httpPage\":22.35,\"httpReconnect\":10.29},\"queries\":{\"listFull\":9,\"listPage\":9,\"reconnect\":9,\"detail\":18,\"statusList0\":16,\"statusList1\":16,\"statusDefault\":22,\"statusSummary\":14,\"statusDetail\":21,\"pending\":5,\"guests\":2,\"attachment\":11},\"responseBytes\":{\"listFull\":18886,\"listPage\":11795,\"detail\":2697,\"statusList0\":57781,\"statusSummary\":1873,\"statusDetail\":14776,\"pending\":52233,\"guests\":1293,\"attachment\":100,\"httpPage\":12881},\"counts\":{\"ownRequests\":40,\"pageItems\":25,\"pending\":160,\"guests\":5,\"heavyVersions\":12,\"heavyEvents\":60,\"httpPage\":25,\"links\":5},\"memory\":{\"rssBytes\":148766720,\"heapUsedBytes\":30699088},\"subscriptions\":{\"workspaceListeners\":2,\"scopeListeners\":1,\"pendingNotices\":0}},\"notifications\":{\"delivered\":2,\"deliveredAfterRecreate\":0,\"attentionEvents\":2,\"metaKeys\":2,\"mode\":\"record(in-memory, no OS delivery)\"},\"memoryDeltaBytes\":-6281424,\"subscriptions\":{\"enabled\":{\"workspaceListeners\":1,\"scopeListeners\":1,\"pendingNotices\":0},\"disabled\":{\"workspaceListeners\":2,\"scopeListeners\":1,\"pendingNotices\":0},\"reenabled\":{\"workspaceListeners\":2,\"scopeListeners\":1,\"pendingNotices\":0},\"recreated\":{\"workspaceListeners\":2,\"scopeListeners\":1,\"pendingNotices\":0}}}\n"
+    },
+    {
+      "type": "test:stdout",
+      "file": "verification\\collaboration\\capacity-recovery.test.ts",
+      "message": "{\"scene\":\"4B-lifecycle-cycles\",\"cycles\":5,\"startsPerOwner\":2,\"baselineListeners\":0,\"baselineScope\":0,\"residual\":{\"listeners\":0,\"scope\":0,\"intervals\":0},\"memoryDeltaBytes\":2644976}\n"
+    },
+    {
+      "type": "test:stdout",
+      "file": "verification\\collaboration\\capacity-recovery.test.ts",
+      "message": "{\"scene\":\"4B-directory-switch\",\"switches\":2,\"tables\":{\"guests\":2,\"requests\":1,\"versions\":1,\"progress\":1,\"attachments\":1,\"links\":1,\"audit\":8,\"noticeMeta\":1},\"ports\":{\"port1\":55896,\"port2\":54237,\"freed\":true},\"oldDatabasesClosed\":true,\"preserved\":{\"noticeMeta\":true,\"taskLinks\":true,\"progressEvents\":1,\"attachmentBytes\":100},\"oldCredentialsRejected\":true,\"lastSourceProtected\":true,\"sourceDirectory\":\"C:\\\\Users\\\\ayooo\\\\AppData\\\\Local\\\\Temp\\\\v01ip-e1-c4\\\\octoday-collab-ANMyWY\\\\data\"}\n"
+    },
+    {
+      "type": "test:stdout",
+      "file": "verification\\collaboration\\capacity-recovery.test.ts",
+      "message": "{\"scene\":\"4B-limiter-capacity\",\"inserted\":3000,\"afterSweep\":1,\"afterReadmit\":2,\"disabledTracked\":0}\n"
+    },
+    {
+      "type": "test:stdout",
+      "file": "verification\\collaboration\\capacity-recovery.test.ts",
+      "message": "{\"scene\":\"4B-degrade-recovery\",\"port\":51318,\"phases\":{\"stopped\":{\"url\":null,\"portFree\":true,\"requestCount\":1,\"runStatus\":\"saved\"},\"startFailure\":{\"code\":\"collaboration_port\",\"url\":null,\"runStatus\":\"saved\"},\"restarted\":{\"urlPresent\":true,\"sessionStatus\":200,\"ownRequests\":1,\"runStatus\":\"saved\"},\"repeatedCycles\":3},\"notifications\":{\"mode\":\"silent\",\"desktopLogExists\":false,\"logRecords\":0},\"subscriptions\":{\"sseStreams\":1,\"attentionEvents\":1,\"closed\":true}}\n"
+    }
+  ]
+}

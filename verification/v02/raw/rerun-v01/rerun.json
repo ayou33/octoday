@@ -1,0 +1,228 @@
+{
+  "kind": "octoday-browser-rerun-record",
+  "sourceRunId": "20261231T085026Z-42afe1ea",
+  "sourceRunDir": "Z:\\Workspace\\git@hub\\front-day\\verification\\v01\\raw\\browser-serial\\run",
+  "sourceManifestSha256": "49e19cba3f77e600b95c63903207b0b2e5c620c00758a49521cfef8dac41698f",
+  "newRunId": "rerun-20261231t145630z-ec935fe6",
+  "selectedFiles": [
+    "tests/browser/approval-position.spec.ts"
+  ],
+  "selectionReasons": {
+    "tests/browser/approval-position.spec.ts": [
+      {
+        "category": "assertion_failure",
+        "source": "report:case",
+        "message": "Case failed: tests/browser/approval-position.spec.ts :: Claude permission check keeps timing after reload and auto-deny shows its reason"
+      },
+      {
+        "category": "file_failure",
+        "source": "report:file",
+        "message": "File failed: tests/browser/approval-position.spec.ts (outcome=fail, exitCode=1)"
+      }
+    ]
+  },
+  "skipTodo": [],
+  "infrastructureFailures": [],
+  "uncertainShards": [],
+  "inputComparison": {
+    "sameInputs": false,
+    "fullyVerified": false,
+    "changes": [
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.digest",
+        "original": "01daed368832cd6b1d35cd0a0eaf1a3834335b7832f1d4b693e47fd40fa1f6e4",
+        "current": "831c9c8f62508510dc65f09cdd4a117f2ffcef79fdb9b7361c6cceebc3802ead"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.directories.server",
+        "original": "3b7bf230f784b628a3dc988db85c913728c593289e23776b1b49723746438f07",
+        "current": "9498a1305ad4046a06649b8ea3621ad75c4a20ad16f6ad4d75a89b8bc482665b",
+        "detail": "fileCount 163 -> 163; bytes 1617992 -> 1628228"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.directories.src",
+        "original": "bb1c593019974a136ab42f0cf7ef1fd6f66bd0273eae295a8e797871cd6a42f0",
+        "current": "54b633953528644347f4eaec189874d2a89c54e7cd84ca2a4af56c04b5cbcad1",
+        "detail": "fileCount 268 -> 288; bytes 6914463 -> 6977415"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.directories.tests/browser",
+        "original": "78b51b08992cf97ea136371503f2243588ee3b307f249aa47d091d4bc57c91c6",
+        "current": "e6576e4160e44e90a3ef582e338a1da1785b9ffc9f97dde87f32676e37d48aba",
+        "detail": "fileCount 53 -> 53; bytes 578655 -> 597526"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.directories.tests/fixtures",
+        "original": "7d41664600791b2fe738dcb5a4073265de20b17e482f77e0e584998c1adddcd5",
+        "current": "7dac3c02e7ae42f8333c19e630dea32b8e243a40a961393c8819cc22f1deb9df",
+        "detail": "fileCount 10 -> 11; bytes 51635 -> 52141"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/browser-test-report-shared.ts",
+        "original": "d08ded6afd729cb2fd8a68db6a1fdab1e6a975a6505c076bdbb9e70cfe8db9fb",
+        "current": "f8bb4ce437d318487cc593c68d5fc5831a9d4170c03ef87c280d280cc31e9f6f",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/browser-test-reporter.ts",
+        "original": "9ea6b214322db1843ca783009f53c697b7b0e4f26d907828977dc2c2bd9426dd",
+        "current": "908fafe43517256ece50e3a410a2f2da7cb0a6137d5a9551f82a82b6a8e82cab",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/browser-test-verify.ts",
+        "original": "4f9268d27182c91ab89732e1c957c57a40ee5fb885d4e26d418d2f2410f59dd3",
+        "current": "73285aea1961215182b4b97c56af78b8bd91c946046b2afcb26157687ac9336b",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/browser-tests-core.ts",
+        "original": "becde9224e5d638cdd577806f74bf41d21691fe9f95262fd121d9175f73a4e68",
+        "current": "05f6364697ec17a184e072d0f6b61dc6afcb566f55969704ceafd0f63ef47a30",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/browser-tests-serial-groups.json",
+        "original": null,
+        "current": "f7a3ce17f03674dbd2f3fb0a538bdc7e5223f66ba17955c1f23057ce0ec7612e",
+        "detail": "file added"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/browser-tests.ts",
+        "original": "65b751c09a5918fe5485dd9f5bdd3c8968af05e3b64602dfc6b5e20a7298bbe5",
+        "current": "4fc6fdc494c5221d3b3d5f7e6c31bd5b80e35fe18662a66a9abbbd02e18b1e28",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/rerun-browser-failures.ts",
+        "original": null,
+        "current": "f4c205a935139ab47b9c9c2c2732c2f12df84d32ea82263af37bb834e6884272",
+        "detail": "file added"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.scripts/test-resource-registry.ts",
+        "original": null,
+        "current": "3578a7a3a7483da2b75d06fc94dcd9c9f7bc7daffbe80ee38b2c966b82ce4585",
+        "detail": "file added"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.tests/browser-test-cli.test.ts",
+        "original": "03cdfa81c4c7d749baaad6782965c1d62056db23798682297c9a1a8295e0ddf6",
+        "current": "272042d0ab0bbf1747e7e793244e4fb77098ab841c60c61a291f88197910d416",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.tests/browser-test-h4-diagnostics.test.ts",
+        "original": null,
+        "current": "72199675ba45cecade9beb0d6bb5f8f1b6e25880f9b3db50539b6d6f68d32067",
+        "detail": "file added"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.tests/browser-test-input-identity.test.ts",
+        "original": null,
+        "current": "ecc62021cf47c41fe7d2f4d349b9716d2c59a7f5ffbe0c8ce83ae14be16389bb",
+        "detail": "file added"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.tests/browser-test-rerun.test.ts",
+        "original": null,
+        "current": "b83f5d99e1341ad00bc60d5befa00945d09a2bbe4e58d2563c0a2a4df635a260",
+        "detail": "file added"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.tests/browser-test-runner.test.ts",
+        "original": "ec4891a62db61ad89d3ba47fe3b92be8b77bf1836dce1ad699bdb301c8b7b809",
+        "current": "57a254a8759e7e4b20d59baea9da5b3326638190ab197a85e620b1522cba1873",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.tests/browser-test-v02-faults.test.ts",
+        "original": null,
+        "current": "220a157617764d1d71b342923e6d2f6f6c86a6ea27c0e742887762c64e02107f",
+        "detail": "file added"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.tests/browser-test-v02-fixture.ts",
+        "original": null,
+        "current": "0293f6c817df2d6265bfd7a259f9c070c7290750e895d5652f708ee08576d06d",
+        "detail": "file added"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.tests/browser-test-v02-selection.test.ts",
+        "original": null,
+        "current": "9081ae7e892b287381661fa075f5965a0c27b1f2ff329e92263dd139a44004c3",
+        "detail": "file added"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.tests/browser-test-verify-cli.test.ts",
+        "original": "7b4594a4da4d3828201cc3df650b3f6f0b172af8a22f17bd1bce45d192656c43",
+        "current": "f893509b6cb19a49552097d45fbdde8e0876942be2bb0255c13028fd52339f8c",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "source",
+        "field": "environment.sourceInputs.files.tests/support.ts",
+        "original": "22c0197dcfb7f2f55878b60c5469cf9242fadb67c1e71e8bc1c766ed53201099",
+        "current": "202dded1dbbc325de994def2a1f92bb6005b5be16ac43114a908c46d20a88296",
+        "detail": "file hash changed"
+      },
+      {
+        "kind": "selected-file",
+        "field": "fileHashes.tests/browser/approval-position.spec.ts",
+        "original": "338a2facc4a1953e809c50f6c01d5521be4c5191000eb4aff99bc88bab1f2c8d",
+        "current": "82fbc478e593737eeaa3cc904f64baa1642e5a86394d77ebe5dad676b4581739",
+        "detail": "selected test file changed since the original run (post-fix diagnostic rerun; not same-input)"
+      },
+      {
+        "kind": "dist",
+        "field": "environment.dist",
+        "original": "67730a00efebaf179847db0319669d90da73e291e2e43e139ce318ad833242f9",
+        "current": "d2bb04f670b55fecad918998cc87e47690470877be5bf293d9ca3a8f72d8b5cb",
+        "detail": "fileCount 123 -> 121; bytes 7324070 -> 7367192"
+      },
+      {
+        "kind": "package",
+        "field": "environment.package.packageJsonSha256",
+        "original": "f2ef2e602961f319bacb00e60c081f569f64905d3475418a81bf3a273971f7c8",
+        "current": "aefea8ed52b5e9e8a670b6960c5fcabedffe55a963524ed674be4d4ea8799f52",
+        "detail": "package or lock identity changed"
+      }
+    ],
+    "unverified": [
+      "pnpm (original 12.5.1; not re-detected)",
+      "git.head (original 442d5d1eb0eb2baf50cce9ff8e724bf1bad78845; not compared)"
+    ],
+    "selectedFileHashes": {
+      "tests/browser/approval-position.spec.ts": {
+        "original": "338a2facc4a1953e809c50f6c01d5521be4c5191000eb4aff99bc88bab1f2c8d",
+        "current": "82fbc478e593737eeaa3cc904f64baa1642e5a86394d77ebe5dad676b4581739",
+        "changed": true
+      }
+    },
+    "originalRoot": "Z:\\Workspace\\git@hub\\front-day",
+    "currentRoot": "Z:\\Workspace\\git@hub\\front-day"
+  },
+  "runnerExitCode": 0
+}

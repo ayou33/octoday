@@ -1,0 +1,14 @@
+START 2026-12-31T10:45:03Z
+✔ auto-summary configuration selects scanned projects with card buttons that show project icons (4440.2825ms)
+✔ removing the last scanned project turns off auto-summary and keeps the settings saveable (6328.4661ms)
+✔ executor check shows progress and result in the button, resets after 3 seconds, and shows the reason on failure (10755.1621ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21691.944
+EXIT 0
+END 2026-12-31T10:45:25Z

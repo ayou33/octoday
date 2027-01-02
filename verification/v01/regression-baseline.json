@@ -1,0 +1,795 @@
+{
+  "schema": "octoday-v01-regression-baseline/v1",
+  "generatedAt": "2026-12-31T08:45:42.590Z",
+  "scope": "V01 regression measurement: complete pnpm test inventory on one host; browser suite excluded",
+  "environment": {
+    "os": "Windows 11 Pro 10.0.26300 (win32 x64)",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i3-12100F",
+    "logicalCpus": 8,
+    "nominalMHz": 3302,
+    "availableParallelism": 8,
+    "totalMemoryBytes": 34192400384,
+    "freeMemoryBytesAtStart": 7508828160,
+    "hostname": "PC001",
+    "node": "v24.15.0",
+    "pnpm": "12.5.1",
+    "git": "2.45.1.windows.1",
+    "shell": "Git Bash (MINGW64_NT-10.0-26300)",
+    "gitRevision": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+    "gitBranch": "main",
+    "workingTreeAtStart": [
+      "M docs/system-optimization/README.md",
+      "?? docs/system-optimization/verification-efficiency.md"
+    ],
+    "workingTreeDirty": true,
+    "buildPerformed": false,
+    "browserSuiteRun": false
+  },
+  "inventory": {
+    "globs": [
+      "tests/*.test.ts",
+      "verification/collaboration/*.test.ts"
+    ],
+    "fileCount": 121,
+    "topLevelCount": 110,
+    "collaborationVerificationCount": 11,
+    "sha256OfSortedFileList": "c3521c8f2b3e4900586dced47acac638e8340b9f7c6cf8e848f9b54e487c1b4c",
+    "files": [
+      "tests/access-boundary.test.ts",
+      "tests/agent-guides.test.ts",
+      "tests/antigravity.test.ts",
+      "tests/api-tool-requests.test.ts",
+      "tests/authenticated-resource.test.ts",
+      "tests/backend-hot-paths.test.ts",
+      "tests/browser-test-cli.test.ts",
+      "tests/browser-test-report.test.ts",
+      "tests/browser-test-runner.test.ts",
+      "tests/browser-test-verify-cli.test.ts",
+      "tests/catalog.test.ts",
+      "tests/claude-mcp.test.ts",
+      "tests/codex-mcp.test.ts",
+      "tests/collaboration-http.test.ts",
+      "tests/collaboration-lifecycle.test.ts",
+      "tests/collaboration-list.test.ts",
+      "tests/collaboration-notices.test.ts",
+      "tests/context-history.test.ts",
+      "tests/continuation-outputs.test.ts",
+      "tests/continuation-retry.test.ts",
+      "tests/continuations.test.ts",
+      "tests/credential-access-matrix.test.ts",
+      "tests/credential-access.test.ts",
+      "tests/cursor-execution.test.ts",
+      "tests/cursor-mcp-overview.test.ts",
+      "tests/cursor-mcp.test.ts",
+      "tests/cursor-trust.test.ts",
+      "tests/directories.test.ts",
+      "tests/docs-language.test.ts",
+      "tests/engine-mcp.test.ts",
+      "tests/engines.test.ts",
+      "tests/execution-efficiency-events.test.ts",
+      "tests/execution-efficiency-live.test.ts",
+      "tests/experience-usage.test.ts",
+      "tests/feature-docs.test.ts",
+      "tests/fetch-metadata.test.ts",
+      "tests/file-preview.test.ts",
+      "tests/first-read-only.test.ts",
+      "tests/guest-fonts.test.ts",
+      "tests/i18n.test.ts",
+      "tests/improvements.test.ts",
+      "tests/instructions.test.ts",
+      "tests/k12-integration.test.ts",
+      "tests/knowledge-maintenance.test.ts",
+      "tests/knowledge-reuse-capacity.test.ts",
+      "tests/knowledge-reuse-correctness.test.ts",
+      "tests/knowledge-reuse-impact.test.ts",
+      "tests/knowledge-reuse-metrics.test.ts",
+      "tests/knowledge-reuse.test.ts",
+      "tests/knowledge-suggestions.test.ts",
+      "tests/login-address.test.ts",
+      "tests/macos-notifier.test.ts",
+      "tests/mark-contrast.test.ts",
+      "tests/markdown-code.test.ts",
+      "tests/model-options.test.ts",
+      "tests/native-event-storage.test.ts",
+      "tests/notifier-icons.test.ts",
+      "tests/octoday-compatibility.test.ts",
+      "tests/optimizer.test.ts",
+      "tests/pipeline-templates.test.ts",
+      "tests/plan-report.test.ts",
+      "tests/plan-state.test.ts",
+      "tests/plan-summary.test.ts",
+      "tests/plans.test.ts",
+      "tests/policy-block.test.ts",
+      "tests/process-cleanup.test.ts",
+      "tests/project-deletion.test.ts",
+      "tests/project-directory.test.ts",
+      "tests/project-experiences.test.ts",
+      "tests/project-history-api.test.ts",
+      "tests/project-history-projections.test.ts",
+      "tests/project-history-service.test.ts",
+      "tests/project-history-storage.test.ts",
+      "tests/project-icons.test.ts",
+      "tests/project-overview.test.ts",
+      "tests/prompt-templates.test.ts",
+      "tests/proposal-flow.test.ts",
+      "tests/proposal.test.ts",
+      "tests/public-contracts.test.ts",
+      "tests/raw-events.test.ts",
+      "tests/run-alert.test.ts",
+      "tests/run-event-stream.test.ts",
+      "tests/run-parallel.test.ts",
+      "tests/run-summary.test.ts",
+      "tests/run-text.test.ts",
+      "tests/runs.test.ts",
+      "tests/skills.test.ts",
+      "tests/storage-management.test.ts",
+      "tests/storage.test.ts",
+      "tests/strong-isolation.test.ts",
+      "tests/style-baseline.test.ts",
+      "tests/task-focus.test.ts",
+      "tests/task-knowledge.test.ts",
+      "tests/task-notifications.test.ts",
+      "tests/task-preparation.test.ts",
+      "tests/task-quality.test.ts",
+      "tests/task-review.test.ts",
+      "tests/task-sources.test.ts",
+      "tests/three-body-orbit.test.ts",
+      "tests/todos-api.test.ts",
+      "tests/todos.test.ts",
+      "tests/turn-title.test.ts",
+      "tests/url-document.test.ts",
+      "tests/web-login-browser.test.ts",
+      "tests/web-login-rules.test.ts",
+      "tests/web-login.test.ts",
+      "tests/workspace-followup.test.ts",
+      "tests/workspace-improvements.test.ts",
+      "tests/workspaces-usage.test.ts",
+      "tests/workspaces.test.ts",
+      "verification/collaboration/auto-start.test.ts",
+      "verification/collaboration/capacity-recovery.test.ts",
+      "verification/collaboration/https-identity.test.ts",
+      "verification/collaboration/lifecycle-consistency.test.ts",
+      "verification/collaboration/lifecycle.test.ts",
+      "verification/collaboration/migration-backup.test.ts",
+      "verification/collaboration/production.test.ts",
+      "verification/collaboration/progress.test.ts",
+      "verification/collaboration/provenance-images.test.ts",
+      "verification/collaboration/provenance-policy.test.ts",
+      "verification/collaboration/review-consistency.test.ts"
+    ]
+  },
+  "classification": {
+    "definitions": {
+      "pure-logic": "No import or spawn of tests/support.ts, no temporary server or child process; includes pure functions, file-based checks, and local-storage-only checks.",
+      "service-heavy": "Imports tests/support.ts (starts temporary OctoDay HTTP service or harness) or verification/collaboration/helpers.ts (creates temporary SQLite Store and CollaborationService; some bind listeners), or starts a child process directly.",
+      "nested-runner": "Spawns a nested Node test runner, browser runner/verification CLI, or project script via child_process."
+    },
+    "counts": {
+      "pure-logic": 57,
+      "service-heavy": 60,
+      "nested-runner": 4
+    },
+    "files": {
+      "pure-logic": [
+        "tests/agent-guides.test.ts",
+        "tests/api-tool-requests.test.ts",
+        "tests/authenticated-resource.test.ts",
+        "tests/continuation-outputs.test.ts",
+        "tests/continuations.test.ts",
+        "tests/credential-access.test.ts",
+        "tests/directories.test.ts",
+        "tests/docs-language.test.ts",
+        "tests/engine-mcp.test.ts",
+        "tests/execution-efficiency-events.test.ts",
+        "tests/execution-efficiency-live.test.ts",
+        "tests/feature-docs.test.ts",
+        "tests/fetch-metadata.test.ts",
+        "tests/file-preview.test.ts",
+        "tests/guest-fonts.test.ts",
+        "tests/i18n.test.ts",
+        "tests/knowledge-maintenance.test.ts",
+        "tests/knowledge-reuse-impact.test.ts",
+        "tests/knowledge-reuse-metrics.test.ts",
+        "tests/login-address.test.ts",
+        "tests/macos-notifier.test.ts",
+        "tests/mark-contrast.test.ts",
+        "tests/markdown-code.test.ts",
+        "tests/native-event-storage.test.ts",
+        "tests/notifier-icons.test.ts",
+        "tests/octoday-compatibility.test.ts",
+        "tests/pipeline-templates.test.ts",
+        "tests/plan-report.test.ts",
+        "tests/plan-summary.test.ts",
+        "tests/project-deletion.test.ts",
+        "tests/project-experiences.test.ts",
+        "tests/project-history-api.test.ts",
+        "tests/project-history-projections.test.ts",
+        "tests/project-history-service.test.ts",
+        "tests/project-history-storage.test.ts",
+        "tests/project-icons.test.ts",
+        "tests/project-overview.test.ts",
+        "tests/proposal.test.ts",
+        "tests/public-contracts.test.ts",
+        "tests/raw-events.test.ts",
+        "tests/run-alert.test.ts",
+        "tests/run-event-stream.test.ts",
+        "tests/run-summary.test.ts",
+        "tests/run-text.test.ts",
+        "tests/storage.test.ts",
+        "tests/style-baseline.test.ts",
+        "tests/task-focus.test.ts",
+        "tests/task-knowledge.test.ts",
+        "tests/task-preparation.test.ts",
+        "tests/task-quality.test.ts",
+        "tests/three-body-orbit.test.ts",
+        "tests/todos.test.ts",
+        "tests/turn-title.test.ts",
+        "tests/url-document.test.ts",
+        "tests/web-login-rules.test.ts",
+        "tests/workspace-followup.test.ts",
+        "tests/workspace-improvements.test.ts"
+      ],
+      "service-heavy": [
+        "tests/access-boundary.test.ts",
+        "tests/antigravity.test.ts",
+        "tests/backend-hot-paths.test.ts",
+        "tests/catalog.test.ts",
+        "tests/claude-mcp.test.ts",
+        "tests/codex-mcp.test.ts",
+        "tests/collaboration-http.test.ts",
+        "tests/collaboration-lifecycle.test.ts",
+        "tests/collaboration-list.test.ts",
+        "tests/collaboration-notices.test.ts",
+        "tests/context-history.test.ts",
+        "tests/continuation-retry.test.ts",
+        "tests/credential-access-matrix.test.ts",
+        "tests/cursor-execution.test.ts",
+        "tests/cursor-mcp-overview.test.ts",
+        "tests/cursor-mcp.test.ts",
+        "tests/cursor-trust.test.ts",
+        "tests/engines.test.ts",
+        "tests/experience-usage.test.ts",
+        "tests/first-read-only.test.ts",
+        "tests/improvements.test.ts",
+        "tests/instructions.test.ts",
+        "tests/k12-integration.test.ts",
+        "tests/knowledge-reuse-capacity.test.ts",
+        "tests/knowledge-reuse-correctness.test.ts",
+        "tests/knowledge-reuse.test.ts",
+        "tests/knowledge-suggestions.test.ts",
+        "tests/model-options.test.ts",
+        "tests/optimizer.test.ts",
+        "tests/plan-state.test.ts",
+        "tests/plans.test.ts",
+        "tests/policy-block.test.ts",
+        "tests/process-cleanup.test.ts",
+        "tests/project-directory.test.ts",
+        "tests/prompt-templates.test.ts",
+        "tests/proposal-flow.test.ts",
+        "tests/run-parallel.test.ts",
+        "tests/runs.test.ts",
+        "tests/skills.test.ts",
+        "tests/storage-management.test.ts",
+        "tests/strong-isolation.test.ts",
+        "tests/task-notifications.test.ts",
+        "tests/task-review.test.ts",
+        "tests/task-sources.test.ts",
+        "tests/todos-api.test.ts",
+        "tests/web-login-browser.test.ts",
+        "tests/web-login.test.ts",
+        "tests/workspaces-usage.test.ts",
+        "tests/workspaces.test.ts",
+        "verification/collaboration/auto-start.test.ts",
+        "verification/collaboration/capacity-recovery.test.ts",
+        "verification/collaboration/https-identity.test.ts",
+        "verification/collaboration/lifecycle-consistency.test.ts",
+        "verification/collaboration/lifecycle.test.ts",
+        "verification/collaboration/migration-backup.test.ts",
+        "verification/collaboration/production.test.ts",
+        "verification/collaboration/progress.test.ts",
+        "verification/collaboration/provenance-images.test.ts",
+        "verification/collaboration/provenance-policy.test.ts",
+        "verification/collaboration/review-consistency.test.ts"
+      ],
+      "nested-runner": [
+        "tests/browser-test-cli.test.ts",
+        "tests/browser-test-report.test.ts",
+        "tests/browser-test-runner.test.ts",
+        "tests/browser-test-verify-cli.test.ts"
+      ]
+    },
+    "evidence": {
+      "nested-runner": [
+        "tests/browser-test-cli.test.ts: spawnSync(node, scripts/browser-tests.ts)",
+        "tests/browser-test-report.test.ts: spawnSync(node, scripts/browser-test-verify.ts / fixture test scripts)",
+        "tests/browser-test-runner.test.ts: spawnSync(node, scripts/browser-tests.ts)",
+        "tests/browser-test-verify-cli.test.ts: spawnSync(node, scripts/browser-tests.ts and scripts/browser-test-verify.ts)"
+      ],
+      "service-heavy": [
+        "49 files import tests/support.ts",
+        "verification/collaboration/helpers.ts creates temp dir, SQLite Store, CollaborationService; used by 8 additional collaboration verification files",
+        "tests/collaboration-list.test.ts starts collaboration listener",
+        "tests/credential-access-matrix.test.ts spawns child processes via execFile",
+        "tests/process-cleanup.test.ts spawns child via CommandProcess",
+        "tests/backend-hot-paths.test.ts imports support.ts and invokes git via execFile"
+      ]
+    }
+  },
+  "runs": {
+    "default": {
+      "logicalCommand": "node --test tests/*.test.ts verification/collaboration/*.test.ts",
+      "executedCommand": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=file:///C:/Users/ayooo/AppData/Local/Temp/v01-tools/reporter.mjs --test-reporter-destination=Z:/Workspace/git@hub/front-day/verification/v01/raw/run-default.events.jsonl tests/*.test.ts verification/collaboration/*.test.ts",
+      "startedAt": "2026-12-31T16:19:23+08:00",
+      "endedAt": "2026-12-31T16:23:09+08:00",
+      "elapsedMs": 226313,
+      "elapsedSeconds": 226.3,
+      "exitCode": 0,
+      "nodeRunnerDurationMs": 226178.1269,
+      "counts": {
+        "tests": 718,
+        "pass": 718,
+        "fail": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0
+      },
+      "classAggregateFileDurations": {
+        "pure-logic": {
+          "files": 57,
+          "measuredFiles": 57,
+          "totalFileDurationMs": 114855.7,
+          "medianFileDurationMs": 697.3,
+          "maxFileDurationMs": 20798.7,
+          "failedFiles": [],
+          "missingDurationFiles": []
+        },
+        "service-heavy": {
+          "files": 60,
+          "measuredFiles": 60,
+          "totalFileDurationMs": 981975.9,
+          "medianFileDurationMs": 8446.8,
+          "maxFileDurationMs": 95650.3,
+          "failedFiles": [],
+          "missingDurationFiles": []
+        },
+        "nested-runner": {
+          "files": 4,
+          "measuredFiles": 4,
+          "totalFileDurationMs": 225629.4,
+          "medianFileDurationMs": 80388.8,
+          "maxFileDurationMs": 122270.2,
+          "failedFiles": [],
+          "missingDurationFiles": []
+        }
+      },
+      "sumOfFileDurationsMs": 1322461,
+      "slowestFiles": [
+        {
+          "file": "tests/browser-test-cli.test.ts",
+          "durationMs": 122270.2
+        },
+        {
+          "file": "tests/task-notifications.test.ts",
+          "durationMs": 95650.3
+        },
+        {
+          "file": "tests/runs.test.ts",
+          "durationMs": 88104.2
+        },
+        {
+          "file": "tests/browser-test-report.test.ts",
+          "durationMs": 80388.8
+        },
+        {
+          "file": "tests/web-login-browser.test.ts",
+          "durationMs": 64985
+        },
+        {
+          "file": "tests/engines.test.ts",
+          "durationMs": 57056
+        },
+        {
+          "file": "tests/knowledge-reuse.test.ts",
+          "durationMs": 54854.6
+        },
+        {
+          "file": "tests/claude-mcp.test.ts",
+          "durationMs": 54728.4
+        },
+        {
+          "file": "tests/workspaces.test.ts",
+          "durationMs": 37021.9
+        },
+        {
+          "file": "tests/catalog.test.ts",
+          "durationMs": 36110.1
+        }
+      ],
+      "failureCount": 0,
+      "failures": [],
+      "rawEvidence": {
+        "log": "verification/v01/raw/run-default.log",
+        "events": "verification/v01/raw/run-default.events.jsonl",
+        "meta": "verification/v01/raw/run-default.meta.json",
+        "summary": "verification/v01/raw/run-default.summary.json",
+        "analysisText": null
+      }
+    },
+    "c1": {
+      "logicalCommand": "node --test --test-concurrency=1 tests/*.test.ts verification/collaboration/*.test.ts",
+      "executedCommand": "node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=file:///C:/Users/ayooo/AppData/Local/Temp/v01-tools/reporter.mjs --test-reporter-destination=Z:/Workspace/git@hub/front-day/verification/v01/raw/run-c1.events.jsonl tests/*.test.ts verification/collaboration/*.test.ts",
+      "startedAt": "2026-12-31T16:23:40+08:00",
+      "endedAt": "2026-12-31T16:33:24+08:00",
+      "elapsedMs": 583329,
+      "elapsedSeconds": 583.3,
+      "exitCode": 0,
+      "nodeRunnerDurationMs": 583207.6963,
+      "counts": {
+        "tests": 718,
+        "pass": 718,
+        "fail": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0
+      },
+      "classAggregateFileDurations": {
+        "pure-logic": {
+          "files": 57,
+          "measuredFiles": 57,
+          "totalFileDurationMs": 34154.5,
+          "medianFileDurationMs": 268.6,
+          "maxFileDurationMs": 8327.4,
+          "failedFiles": [],
+          "missingDurationFiles": []
+        },
+        "service-heavy": {
+          "files": 60,
+          "measuredFiles": 60,
+          "totalFileDurationMs": 479234.8,
+          "medianFileDurationMs": 3586.8,
+          "maxFileDurationMs": 77910.9,
+          "failedFiles": [],
+          "missingDurationFiles": []
+        },
+        "nested-runner": {
+          "files": 4,
+          "measuredFiles": 4,
+          "totalFileDurationMs": 69791.2,
+          "medianFileDurationMs": 25252.6,
+          "maxFileDurationMs": 39378.3,
+          "failedFiles": [],
+          "missingDurationFiles": []
+        }
+      },
+      "sumOfFileDurationsMs": 583180.5,
+      "slowestFiles": [
+        {
+          "file": "tests/task-notifications.test.ts",
+          "durationMs": 77910.9
+        },
+        {
+          "file": "tests/runs.test.ts",
+          "durationMs": 49271.5
+        },
+        {
+          "file": "tests/browser-test-cli.test.ts",
+          "durationMs": 39378.3
+        },
+        {
+          "file": "tests/web-login-browser.test.ts",
+          "durationMs": 33561
+        },
+        {
+          "file": "tests/engines.test.ts",
+          "durationMs": 26220.5
+        },
+        {
+          "file": "tests/browser-test-report.test.ts",
+          "durationMs": 25252.6
+        },
+        {
+          "file": "tests/knowledge-reuse.test.ts",
+          "durationMs": 20053
+        },
+        {
+          "file": "tests/claude-mcp.test.ts",
+          "durationMs": 17766.5
+        },
+        {
+          "file": "tests/workspaces.test.ts",
+          "durationMs": 17671.1
+        },
+        {
+          "file": "tests/catalog.test.ts",
+          "durationMs": 15595.1
+        }
+      ],
+      "failureCount": 0,
+      "failures": [],
+      "rawEvidence": {
+        "log": "verification/v01/raw/run-c1.log",
+        "events": "verification/v01/raw/run-c1.events.jsonl",
+        "meta": "verification/v01/raw/run-c1.meta.json",
+        "summary": "verification/v01/raw/run-c1.summary.json",
+        "analysisText": "verification/v01/raw/run-c1.analysis.txt"
+      }
+    },
+    "c2": {
+      "logicalCommand": "node --test --test-concurrency=2 tests/*.test.ts verification/collaboration/*.test.ts",
+      "executedCommand": "node --test --test-concurrency=2 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=file:///C:/Users/ayooo/AppData/Local/Temp/v01-tools/reporter.mjs --test-reporter-destination=Z:/Workspace/git@hub/front-day/verification/v01/raw/run-c2.events.jsonl tests/*.test.ts verification/collaboration/*.test.ts",
+      "startedAt": "2026-12-31T16:33:45+08:00",
+      "endedAt": "2026-12-31T16:39:24+08:00",
+      "elapsedMs": 338758,
+      "elapsedSeconds": 338.8,
+      "exitCode": 0,
+      "nodeRunnerDurationMs": 338637.6085,
+      "counts": {
+        "tests": 718,
+        "pass": 718,
+        "fail": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0
+      },
+      "classAggregateFileDurations": {
+        "pure-logic": {
+          "files": 57,
+          "measuredFiles": 57,
+          "totalFileDurationMs": 45137.5,
+          "medianFileDurationMs": 335.5,
+          "maxFileDurationMs": 8619.9,
+          "failedFiles": [],
+          "missingDurationFiles": []
+        },
+        "service-heavy": {
+          "files": 60,
+          "measuredFiles": 60,
+          "totalFileDurationMs": 543747.6,
+          "medianFileDurationMs": 4165.7,
+          "maxFileDurationMs": 83564.8,
+          "failedFiles": [],
+          "missingDurationFiles": []
+        },
+        "nested-runner": {
+          "files": 4,
+          "measuredFiles": 4,
+          "totalFileDurationMs": 86971.6,
+          "medianFileDurationMs": 30441.1,
+          "maxFileDurationMs": 49259.7,
+          "failedFiles": [],
+          "missingDurationFiles": []
+        }
+      },
+      "sumOfFileDurationsMs": 675856.7,
+      "slowestFiles": [
+        {
+          "file": "tests/task-notifications.test.ts",
+          "durationMs": 83564.8
+        },
+        {
+          "file": "tests/runs.test.ts",
+          "durationMs": 51680.8
+        },
+        {
+          "file": "tests/browser-test-cli.test.ts",
+          "durationMs": 49259.7
+        },
+        {
+          "file": "tests/web-login-browser.test.ts",
+          "durationMs": 35650.3
+        },
+        {
+          "file": "tests/browser-test-report.test.ts",
+          "durationMs": 30441.1
+        },
+        {
+          "file": "tests/engines.test.ts",
+          "durationMs": 30313.6
+        },
+        {
+          "file": "tests/claude-mcp.test.ts",
+          "durationMs": 25060.6
+        },
+        {
+          "file": "tests/knowledge-reuse.test.ts",
+          "durationMs": 24927.8
+        },
+        {
+          "file": "tests/workspaces.test.ts",
+          "durationMs": 20211.4
+        },
+        {
+          "file": "tests/catalog.test.ts",
+          "durationMs": 17174.6
+        }
+      ],
+      "failureCount": 0,
+      "failures": [],
+      "rawEvidence": {
+        "log": "verification/v01/raw/run-c2.log",
+        "events": "verification/v01/raw/run-c2.events.jsonl",
+        "meta": "verification/v01/raw/run-c2.meta.json",
+        "summary": "verification/v01/raw/run-c2.summary.json",
+        "analysisText": "verification/v01/raw/run-c2.analysis.txt"
+      }
+    },
+    "c4": {
+      "logicalCommand": "node --test --test-concurrency=4 tests/*.test.ts verification/collaboration/*.test.ts",
+      "executedCommand": "node --test --test-concurrency=4 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=file:///C:/Users/ayooo/AppData/Local/Temp/v01-tools/reporter.mjs --test-reporter-destination=Z:/Workspace/git@hub/front-day/verification/v01/raw/run-c4.events.jsonl tests/*.test.ts verification/collaboration/*.test.ts",
+      "startedAt": "2026-12-31T16:39:48+08:00",
+      "endedAt": "2026-12-31T16:43:40+08:00",
+      "elapsedMs": 231789,
+      "elapsedSeconds": 231.8,
+      "exitCode": 1,
+      "nodeRunnerDurationMs": 231672.5241,
+      "counts": {
+        "tests": 717,
+        "pass": 716,
+        "fail": 1,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0
+      },
+      "classAggregateFileDurations": {
+        "pure-logic": {
+          "files": 57,
+          "measuredFiles": 57,
+          "totalFileDurationMs": 62023.7,
+          "medianFileDurationMs": 466.2,
+          "maxFileDurationMs": 8531,
+          "failedFiles": [],
+          "missingDurationFiles": []
+        },
+        "service-heavy": {
+          "files": 60,
+          "measuredFiles": 60,
+          "totalFileDurationMs": 646969.1,
+          "medianFileDurationMs": 5600,
+          "maxFileDurationMs": 85010.3,
+          "failedFiles": [
+            "tests/web-login-browser.test.ts"
+          ],
+          "missingDurationFiles": []
+        },
+        "nested-runner": {
+          "files": 4,
+          "measuredFiles": 4,
+          "totalFileDurationMs": 130968.9,
+          "medianFileDurationMs": 49289.9,
+          "maxFileDurationMs": 69384.2,
+          "failedFiles": [],
+          "missingDurationFiles": []
+        }
+      },
+      "sumOfFileDurationsMs": 839961.8,
+      "slowestFiles": [
+        {
+          "file": "tests/task-notifications.test.ts",
+          "durationMs": 85010.3
+        },
+        {
+          "file": "tests/browser-test-cli.test.ts",
+          "durationMs": 69384.2
+        },
+        {
+          "file": "tests/runs.test.ts",
+          "durationMs": 67536.4
+        },
+        {
+          "file": "tests/browser-test-report.test.ts",
+          "durationMs": 49289.9
+        },
+        {
+          "file": "tests/engines.test.ts",
+          "durationMs": 41088.7
+        },
+        {
+          "file": "tests/knowledge-reuse.test.ts",
+          "durationMs": 35829.4
+        },
+        {
+          "file": "tests/claude-mcp.test.ts",
+          "durationMs": 31609.8
+        },
+        {
+          "file": "tests/catalog.test.ts",
+          "durationMs": 26640.4
+        },
+        {
+          "file": "tests/workspaces.test.ts",
+          "durationMs": 25294.9
+        },
+        {
+          "file": "tests/cursor-mcp.test.ts",
+          "durationMs": 20356.7
+        }
+      ],
+      "failureCount": 1,
+      "failures": [
+        {
+          "file": "tests/web-login-browser.test.ts",
+          "name": "tests\\web-login-browser.test.ts",
+          "nesting": 0,
+          "error": {
+            "name": "Error",
+            "message": "test failed",
+            "code": "ERR_TEST_FAILURE",
+            "failureType": "testCodeFailure",
+            "cause": "test failed"
+          }
+        }
+      ],
+      "rawEvidence": {
+        "log": "verification/v01/raw/run-c4.log",
+        "events": "verification/v01/raw/run-c4.events.jsonl",
+        "meta": "verification/v01/raw/run-c4.meta.json",
+        "summary": "verification/v01/raw/run-c4.summary.json",
+        "analysisText": "verification/v01/raw/run-c4.analysis.txt"
+      }
+    }
+  },
+  "failureDetails": {
+    "c4": {
+      "file": "tests/web-login-browser.test.ts",
+      "event": "test:complete / test:fail at file level, nesting 0, duration 2060.8377 ms",
+      "error": {
+        "name": "Error",
+        "code": "ERR_TEST_FAILURE",
+        "failureType": "testCodeFailure",
+        "message": "test failed"
+      },
+      "caseLevelFailures": 0,
+      "impact": "Node reported 717 total tests: 716 pass + 1 failed file. The file has 2 registered cases; neither case reported a pass/fail event in this run.",
+      "residue": "Created temp directory front day test-DkklYu (16:42:22-16:42:24 local) that was not cleaned up; removed during post-run cleanup after recording.",
+      "retry": "Not rerun, to preserve a single-attempt measurement without retries.",
+      "baselineContext": "The same file passed in default (65.0 s), c1 (33.6 s), and c2 (35.7 s)."
+    }
+  },
+  "cleanup": {
+    "baselineMatchingNodeProcesses": 7,
+    "baselineTempEntries": 29,
+    "afterEachRun": {
+      "default": {
+        "newNodeProcesses": 0,
+        "newTempEntries": 0
+      },
+      "c1": {
+        "newNodeProcesses": 0,
+        "newTempEntries": 0
+      },
+      "c2": {
+        "newNodeProcesses": 0,
+        "newTempEntries": 0
+      },
+      "c4": {
+        "newNodeProcesses": 0,
+        "newTempEntries": 1,
+        "entries": [
+          "front day test-DkklYu"
+        ],
+        "action": "removed after recording"
+      }
+    },
+    "finalNewNodeProcesses": 0,
+    "finalNewTempEntries": 0,
+    "browserProfilesLeft": 0,
+    "unresolvedCleanup": [],
+    "unrelatedProcessesUntouched": true
+  },
+  "isolationObservations": {
+    "silentServiceDefaults": "All support.ts services default to OCTODAY_TEST_NOTIFICATIONS=silent and OCTODAY_DISABLE_COLLAB_NOTICES=1. No inventory test sets real/record notification mode for a spawned service (browser-test-runner fixture strings only).",
+    "hardcoded4317": "Occurrences of 127.0.0.1:4317 in inventory tests are URL/origin literals for prompts and assertions, not listener bindings; support.ts uses FRONT_DAY_PORT=0.",
+    "violationsFlagged": [
+      "tests/web-login-browser.test.ts / tests/support.ts harness cleanup did not run on the c4 file-level abort, leaving one temp directory; no owning process remained.",
+      "c4 file-level failure had no underlying error message/stack in Node spec or reporter events; diagnostic cause is unresolved."
+    ]
+  },
+  "gaps": [
+    "One run per concurrency mode; no repeats, medians, or variance estimate.",
+    "Default mode used Node default concurrency (unspecified); availableParallelism=8 on this host.",
+    "Passive outside-repo JSONL reporter flags were added for per-file durations; default reporter and timeouts unchanged.",
+    "Timings include unrelated processes on the developer workstation; only the measured runs were executed by this task, no browser suite.",
+    "Per-file durations under concurrency include CPU/IO contention; aggregate file-duration sums exceed wall time when parallel.",
+    "c4 failure was not reproduced or re-run; its underlying error was not surfaced."
+  ]
+}

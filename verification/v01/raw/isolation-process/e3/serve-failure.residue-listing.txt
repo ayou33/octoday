@@ -1,0 +1,9 @@
+d 0 2026-12-31T17:58:10.6351925000 C:/Users/ayooo/AppData/Local/Temp/v01ip-e3
+d 0 2026-12-31T17:58:10.6366832000 C:/Users/ayooo/AppData/Local/Temp/v01ip-e3/front day test-XureNw/test project
+d 0 2026-12-31T17:58:10.6537095000 C:/Users/ayooo/AppData/Local/Temp/v01ip-e3/front day test-XureNw
+f 147 2026-12-31T17:58:10.6494071000 C:/Users/ayooo/AppData/Local/Temp/v01ip-e3/front day test-XureNw/codex.cmd
+f 148 2026-12-31T17:58:10.6393667000 C:/Users/ayooo/AppData/Local/Temp/v01ip-e3/front day test-XureNw/agent.cmd
+f 148 2026-12-31T17:58:10.6509216000 C:/Users/ayooo/AppData/Local/Temp/v01ip-e3/front day test-XureNw/claude-agent-acp.cmd
+f 149 2026-12-31T17:58:10.6519221000 C:/Users/ayooo/AppData/Local/Temp/v01ip-e3/front day test-XureNw/copilot.cmd
+f 150 2026-12-31T17:58:10.6529212000 C:/Users/ayooo/AppData/Local/Temp/v01ip-e3/front day test-XureNw/opencode.cmd
+f 153 2026-12-31T17:58:10.6563030000 C:/Users/ayooo/AppData/Local/Temp/v01ip-e3/front day test-XureNw/agy.cmd

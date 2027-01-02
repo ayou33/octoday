@@ -1,0 +1,13 @@
+START 2026-12-31T10:39:25Z
+✔ approval request during long output keeps reading position and places the card above the composer (6754.4659ms)
+✔ Claude permission check keeps timing after reload and auto-deny shows its reason (7993.7657ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15374.6641
+EXIT 0
+END 2026-12-31T10:39:41Z

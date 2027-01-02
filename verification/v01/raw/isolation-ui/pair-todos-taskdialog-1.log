@@ -1,0 +1,17 @@
+✔ New task dialog separates configuration and diagnostics accordions and counts filled content (7502.77ms)
+✔ Task entry always shows the same-account process risk notice, and strong isolation blocks startup when the capability is missing (8247.6341ms)
+✔ Regular tasks show the inherited summary by default, expanding reuses the source table, typing does not trigger a preview, and switching scope leaves no remnants (6855.1668ms)
+✔ Returning from a task resource issue opens the original resource editor, cancel leaves the draft unchanged, and save refreshes scope and restores focus (7715.8675ms)
+✔ Pending task edit dialog surfaces resource changes since save and stops refreshing on cancel or close (12660.3696ms)
+✔ Out-of-order resource difference responses keep the latest scope result without stale overwrite (4204.3471ms)
+✔ A slow resource difference request is not canceled by a fixed interval and its result displays normally (9700.3795ms)
+✔ Resource difference requests retry serially and recover after failure, and stop requesting when the dialog closes (9754.8552ms)
+✔ standalone Todo page shows document todos and adds manual todos (8896.6041ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 66949.3935

@@ -1,0 +1,33 @@
+{
+  "command": "pnpm build",
+  "cwd": "Z:\\Workspace\\git@hub\\front-day",
+  "startedAt": "2026-12-31T08:49:11.087Z",
+  "finishedAt": "2026-12-31T08:49:34.475Z",
+  "elapsedMs": 23376,
+  "exitCode": 0,
+  "logFile": "verification/v01/raw/browser-serial/build.log",
+  "logBytes": 15477,
+  "stdoutStderrLog": true,
+  "sourceDigestBefore": "01daed368832cd6b1d35cd0a0eaf1a3834335b7832f1d4b693e47fd40fa1f6e4",
+  "sourceDigestAfter": "01daed368832cd6b1d35cd0a0eaf1a3834335b7832f1d4b693e47fd40fa1f6e4",
+  "sourceUnchangedByBuild": true,
+  "distBefore": {
+    "exists": true,
+    "sha256": "67730a00efebaf179847db0319669d90da73e291e2e43e139ce318ad833242f9",
+    "fileCount": 123,
+    "bytes": 7324070
+  },
+  "distAfter": {
+    "exists": true,
+    "sha256": "67730a00efebaf179847db0319669d90da73e291e2e43e139ce318ad833242f9",
+    "fileCount": 123,
+    "bytes": 7324070
+  },
+  "buildFrozenForRun": true,
+  "failures": [],
+  "warningsNote": "pnpm build exited 0; tsc --noEmit produced no errors; Vite built 2229 modules in 5.23s. Two Rollup comment-annotation warnings from zod are recorded in build.log.",
+  "frozenDistDigestUsedByRunner": "67730a00efebaf179847db0319669d90da73e291e2e43e139ce318ad833242f9",
+  "warnings": [
+    "Rollup emitted 2 warnings about zod v4 core util.js and regexes.js comments containing @__PURE__ annotations that Rollup cannot interpret; comments are removed. No build or type errors."
+  ]
+}

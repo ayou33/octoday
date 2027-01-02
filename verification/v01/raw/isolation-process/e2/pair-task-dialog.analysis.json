@@ -1,0 +1,532 @@
+{
+  "label": "pair-task-dialog",
+  "meta": {
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "--test-reporter=spec",
+      "--test-reporter-destination=stdout",
+      "--test-reporter=file:///C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/tools/reporter.mjs",
+      "--test-reporter-destination=C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/runs/e2/pair-task-dialog.events.jsonl",
+      "tests/browser/execution-observation.spec.ts",
+      "tests/browser/task-dialog.spec.ts"
+    ],
+    "cwd": "C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/snapshot",
+    "startedAt": "2026-12-31T09:56:40.034Z",
+    "endedAt": "2026-12-31T09:57:50.607Z",
+    "elapsedMs": 70573,
+    "exitCode": 0,
+    "signal": null,
+    "spawnError": null,
+    "tempRoot": "C:/Users/ayooo/AppData/Local/Temp/v01ip-e2-pair-task-dialog",
+    "tempBeforeCount": 0,
+    "tempAfterCount": 0,
+    "tempAfter": [],
+    "stdoutBytes": 1530,
+    "stderrBytes": 0,
+    "postProcessesError": null
+  },
+  "events": {
+    "total": 73,
+    "typeCounts": {
+      "test:enqueue": 13,
+      "test:dequeue": 13,
+      "test:complete": 13,
+      "test:start": 11,
+      "test:pass": 11,
+      "test:summary": 3,
+      "test:plan": 1,
+      "test:diagnostic": 8
+    },
+    "stderrEventCount": 0,
+    "stdoutEventCount": 0,
+    "stderrEvents": [],
+    "stdoutEvents": [],
+    "lastSummary": {
+      "receivedAt": "2026-12-31T09:57:50.595Z",
+      "type": "test:summary",
+      "data": {
+        "success": true,
+        "counts": {
+          "tests": 11,
+          "failed": 0,
+          "passed": 11,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "topLevel": 11,
+          "suites": 0
+        },
+        "duration_ms": 70469.973
+      },
+      "duration_ms": 70469.973
+    },
+    "failures": [],
+    "fileOutcomes": [
+      {
+        "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser\\execution-observation.spec.ts",
+        "name": "discovers repeated reads across turns during a run without instructions, lets the user decide whether to fill and send, and clearing removes the record",
+        "duration_ms": 9735.3118,
+        "passed": true,
+        "errorCode": null,
+        "failureType": null,
+        "exitCode": null,
+        "signal": null
+      },
+      {
+        "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser\\execution-observation.spec.ts",
+        "name": "cursor proactive cross-page notice and user correction",
+        "duration_ms": 10321.2241,
+        "passed": true,
+        "errorCode": null,
+        "failureType": null,
+        "exitCode": null,
+        "signal": null
+      },
+      {
+        "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser\\execution-observation.spec.ts",
+        "name": "codex proactive cross-page notice and user correction",
+        "duration_ms": 8251.1881,
+        "passed": true,
+        "errorCode": null,
+        "failureType": null,
+        "exitCode": null,
+        "signal": null
+      },
+      {
+        "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser\\execution-observation.spec.ts",
+        "name": "tests\\browser\\execution-observation.spec.ts",
+        "duration_ms": 28528.9873,
+        "passed": true,
+        "errorCode": null,
+        "failureType": null,
+        "exitCode": null,
+        "signal": null
+      },
+      {
+        "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser\\task-dialog.spec.ts",
+        "name": "New task dialog separates configuration and diagnostics accordions and counts filled content",
+        "duration_ms": 8508.5463,
+        "passed": true,
+        "errorCode": null,
+        "failureType": null,
+        "exitCode": null,
+        "signal": null
+      },
+      {
+        "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser\\task-dialog.spec.ts",
+        "name": "Task entry always shows the same-account process risk notice, and strong isolation blocks startup when the capability is missing",
+        "duration_ms": 11428.4846,
+        "passed": true,
+        "errorCode": null,
+        "failureType": null,
+        "exitCode": null,
+        "signal": null
+      },
+      {
+        "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser\\task-dialog.spec.ts",
+        "name": "Regular tasks show the inherited summary by default, expanding reuses the source table, typing does not trigger a preview, and switching scope leaves no remnants",
+        "duration_ms": 8650.7435,
+        "passed": true,
+        "errorCode": null,
+        "failureType": null,
+        "exitCode": null,
+        "signal": null
+      },
+      {
+        "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser\\task-dialog.spec.ts",
+        "name": "Returning from a task resource issue opens the original resource editor, cancel leaves the draft unchanged, and save refreshes scope and restores focus",
+        "duration_ms": 5804.5135,
+        "passed": true,
+        "errorCode": null,
+        "failureType": null,
+        "exitCode": null,
+        "signal": null
+      },
+      {
+        "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser\\task-dialog.spec.ts",
+        "name": "Pending task edit dialog surfaces resource changes since save and stops refreshing on cancel or close",
+        "duration_ms": 11185.161,
+        "passed": true,
+        "errorCode": null,
+        "failureType": null,
+        "exitCode": null,
+        "signal": null
+      },
+      {
+        "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser\\task-dialog.spec.ts",
+        "name": "Out-of-order resource difference responses keep the latest scope result without stale overwrite",
+        "duration_ms": 4510.3644,
+        "passed": true,
+        "errorCode": null,
+        "failureType": null,
+        "exitCode": null,
+        "signal": null
+      },
+      {
+        "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser\\task-dialog.spec.ts",
+        "name": "A slow resource difference request is not canceled by a fixed interval and its result displays normally",
+        "duration_ms": 9377.6856,
+        "passed": true,
+        "errorCode": null,
+        "failureType": null,
+        "exitCode": null,
+        "signal": null
+      },
+      {
+        "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser\\task-dialog.spec.ts",
+        "name": "Resource difference requests retry serially and recover after failure, and stop requesting when the dialog closes",
+        "duration_ms": 10737.7719,
+        "passed": true,
+        "errorCode": null,
+        "failureType": null,
+        "exitCode": null,
+        "signal": null
+      },
+      {
+        "file": "C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\browser\\task-dialog.spec.ts",
+        "name": "tests\\browser\\task-dialog.spec.ts",
+        "duration_ms": 70438.2759,
+        "passed": true,
+        "errorCode": null,
+        "failureType": null,
+        "exitCode": null,
+        "signal": null
+      }
+    ]
+  },
+  "sampleStats": {
+    "sampleCount": 42,
+    "firstTs": "2026-12-31T09:56:40.4779391Z",
+    "lastTs": "2026-12-31T09:57:49.6342580Z",
+    "maxOwned": 42,
+    "maxNode": 47,
+    "maxChrome": 35,
+    "maxTaskkill": 2,
+    "minFreeBytes": 5754175488,
+    "ownedPeakSample": {
+      "ts": "2026-12-31T09:57:05.7221279Z",
+      "counts": {
+        "node": 47,
+        "chrome": 35,
+        "msedge": 0,
+        "cmd": 11,
+        "taskkill": 0,
+        "owned": 42
+      },
+      "freeBytes": 5942095872,
+      "ownedProcesses": [
+        {
+          "pid": 55464,
+          "ppid": 13252,
+          "name": "node.exe",
+          "workingSet": 73428992,
+          "cmd": "node --test --test-concurrency=2 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=file:///C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/tools/reporter.mjs --test-reporter-destination=C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/runs/e2/pair-task-dialog.events.jsonl tests/browser/execution-observation.spec.ts tests/browser/task-dialog.spec.ts"
+        },
+        {
+          "pid": 8292,
+          "ppid": 55464,
+          "name": "node.exe",
+          "workingSet": 136667136,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\" --use-largepages=off --trace-event-file-pattern=node_trace.${rotation}.log --v8-pool-size=4 --node-snapshot --cpu-prof-interval=1000 --report-signal=SIGUSR2 --tls-cipher-list=TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-SHA256:DHE-RSA-AES128-SHA256:ECDHE-RSA-AES256-SHA384:DHE-RSA-AES256-SHA384:ECDHE-RSA-AES256-SHA256:DHE-RSA-AES256-SHA256:HIGH:!aNULL:!eNULL:!EXPORT:!DES:!RC4:!MD5:!PSK:!SRP:!CAMELLIA --secure-heap=0 --secure-heap-min=2 --stack-trace-limit=10 --test-isolation=process --network-family-autoselection-attempt-timeout=250 --heapsnapshot-near-heap-limit=0 --heap-prof-interval=524288 --max-http-header-size=16384 --test-concurrency=2 --test-timeout=0 --test-coverage-branches=0 --test-coverage-functions=0 --test-coverage-lines=0 --watch-kill-signal=SIGTERM --inspect-port=127.0.0.1:9229 --inspect-publish-uid=stderr,http tests\\browser\\execution-observation.spec.ts"
+        },
+        {
+          "pid": 32100,
+          "ppid": 55464,
+          "name": "node.exe",
+          "workingSet": 158179328,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\" --use-largepages=off --trace-event-file-pattern=node_trace.${rotation}.log --v8-pool-size=4 --node-snapshot --cpu-prof-interval=1000 --report-signal=SIGUSR2 --tls-cipher-list=TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-SHA256:DHE-RSA-AES128-SHA256:ECDHE-RSA-AES256-SHA384:DHE-RSA-AES256-SHA384:ECDHE-RSA-AES256-SHA256:DHE-RSA-AES256-SHA256:HIGH:!aNULL:!eNULL:!EXPORT:!DES:!RC4:!MD5:!PSK:!SRP:!CAMELLIA --secure-heap=0 --secure-heap-min=2 --stack-trace-limit=10 --test-isolation=process --network-family-autoselection-attempt-timeout=250 --heapsnapshot-near-heap-limit=0 --heap-prof-interval=524288 --max-http-header-size=16384 --test-concurrency=2 --test-timeout=0 --test-coverage-branches=0 --test-coverage-functions=0 --test-coverage-lines=0 --watch-kill-signal=SIGTERM --inspect-port=127.0.0.1:9229 --inspect-publish-uid=stderr,http tests\\browser\\task-dialog.spec.ts"
+        },
+        {
+          "pid": 58972,
+          "ppid": 32100,
+          "name": "node.exe",
+          "workingSet": 157499392,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\" server/index.ts"
+        },
+        {
+          "pid": 11112,
+          "ppid": 8292,
+          "name": "node.exe",
+          "workingSet": 160501760,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\" --import file:///C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/snapshot/tests/fixtures/execution-efficiency/observation-clock.ts server/index.ts"
+        },
+        {
+          "pid": 34912,
+          "ppid": 32100,
+          "name": "chrome.exe",
+          "workingSet": 138674176,
+          "cmd": "\"C:/Program Files/Google/Chrome/Application/chrome.exe\" --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-voznSo --remote-debugging-pipe --no-startup-window"
+        },
+        {
+          "pid": 62036,
+          "ppid": 34912,
+          "name": "chrome.exe",
+          "workingSet": 10727424,
+          "cmd": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=crashpad-handler --user-data-dir=C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-voznSo /prefetch:4 --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=228,65568 --database=C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-voznSo\\Crashpad --url=https://clients2.google.com/cr/report --annotation=channel= --annotation=plat=Win64 --annotation=prod=Chrome --annotation=ver=159.0.8154.113 --initial-client-data=0x138,0x13c,0x140,0x104,0x144,0x7ffb6cf52330,0x7ffb6cf52340,0x7ffb6cf52350"
+        },
+        {
+          "pid": 13756,
+          "ppid": 8292,
+          "name": "chrome.exe",
+          "workingSet": 136421376,
+          "cmd": "\"C:/Program Files/Google/Chrome/Application/chrome.exe\" --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-Iruxat --remote-debugging-pipe --no-startup-window"
+        },
+        {
+          "pid": 14700,
+          "ppid": 13756,
+          "name": "chrome.exe",
+          "workingSet": 10702848,
+          "cmd": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=crashpad-handler --user-data-dir=C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-Iruxat /prefetch:4 --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=236,65568 --database=C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-Iruxat\\Crashpad --url=https://clients2.google.com/cr/report --annotation=channel= --annotation=plat=Win64 --annotation=prod=Chrome --annotation=ver=159.0.8154.113 --initial-client-data=0x134,0x138,0x13c,0x10c,0x140,0x7ffb6cf52330,0x7ffb6cf52340,0x7ffb6cf52350"
+        },
+        {
+          "pid": 47980,
+          "ppid": 34912,
+          "name": "chrome.exe",
+          "workingSet": 116207616,
+          "cmd": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=gpu-process --gpu-recent-crash-count=0 --no-sandbox --disable-breakpad --headless --enable-unsafe-swiftshader --noerrdialogs --user-data-dir=\"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-voznSo\" --no-pre-read-main-dll --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --field-trial-handle=1928,i,13817411697098375001,16179842309589766272,262144 --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --disable-features=AimEnabled,AvoidCorsURLLoaderRestartOnRedirect,AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,LensOverlay,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,PaintHolding,PreconnectToSearch,TcpPortRandomizationWin,ThirdPartyStoragePartitioning,msEdgeUpdateLaunchServicesPreferredVersion,msForceBrowserSignIn --variations-seed-version --pseudonymization-salt-handle=1936,i,13414716974596860551,17301772681498899024,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=1920 /prefetch:2"
+        },
+        {
+          "pid": 7032,
+          "ppid": 34912,
+          "name": "chrome.exe",
+          "workingSet": 39104512,
+          "cmd": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --no-sandbox --mute-audio --noerrdialogs --user-data-dir=\"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-voznSo\" --no-pre-read-main-dll --field-trial-handle=1928,i,13817411697098375001,16179842309589766272,262144 --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --disable-features=AimEnabled,AvoidCorsURLLoaderRestartOnRedirect,AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,LensOverlay,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,PaintHolding,PreconnectToSearch,TcpPortRandomizationWin,ThirdPartyStoragePartitioning,msEdgeUpdateLaunchServicesPreferredVersion,msForceBrowserSignIn --variations-seed-version --pseudonymization-salt-handle=1936,i,13414716974596860551,17301772681498899024,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=2112 /prefetch:11"
+        },
+        {
+          "pid": 54468,
+          "ppid": 34912,
+          "name": "chrome.exe",
+          "workingSet": 19980288,
+          "cmd": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=zh-CN --service-sandbox-type=service --no-sandbox --mute-audio --noerrdialogs --user-data-dir=\"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-voznSo\" --no-pre-read-main-dll --field-trial-handle=1928,i,13817411697098375001,16179842309589766272,262144 --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --disable-features=AimEnabled,AvoidCorsURLLoaderRestartOnRedirect,AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,LensOverlay,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,PaintHolding,PreconnectToSearch,TcpPortRandomizationWin,ThirdPartyStoragePartitioning,msEdgeUpdateLaunchServicesPreferredVersion,msForceBrowserSignIn --variations-seed-version --pseudonymization-salt-handle=1936,i,13414716974596860551,17301772681498899024,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2348 /prefetch:13"
+        },
+        {
+          "pid": 1228,
+          "ppid": 13756,
+          "name": "chrome.exe",
+          "workingSet": 117297152,
+          "cmd": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=gpu-process --gpu-recent-crash-count=0 --no-sandbox --disable-breakpad --headless --enable-unsafe-swiftshader --noerrdialogs --user-data-dir=\"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-Iruxat\" --no-pre-read-main-dll --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --field-trial-handle=1904,i,7274265123198865145,15183713185760449246,262144 --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --disable-features=AimEnabled,AvoidCorsURLLoaderRestartOnRedirect,AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,LensOverlay,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,PaintHolding,PreconnectToSearch,TcpPortRandomizationWin,ThirdPartyStoragePartitioning,msEdgeUpdateLaunchServicesPreferredVersion,msForceBrowserSignIn --variations-seed-version --pseudonymization-salt-handle=1908,i,5141415177044570088,2180200775229869372,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=1900 /prefetch:2"
+        },
+        {
+          "pid": 62308,
+          "ppid": 13756,
+          "name": "chrome.exe",
+          "workingSet": 39288832,
+          "cmd": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --no-sandbox --mute-audio --noerrdialogs --user-data-dir=\"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-Iruxat\" --no-pre-read-main-dll --field-trial-handle=1904,i,7274265123198865145,15183713185760449246,262144 --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --disable-features=AimEnabled,AvoidCorsURLLoaderRestartOnRedirect,AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,LensOverlay,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,PaintHolding,PreconnectToSearch,TcpPortRandomizationWin,ThirdPartyStoragePartitioning,msEdgeUpdateLaunchServicesPreferredVersion,msForceBrowserSignIn --variations-seed-version --pseudonymization-salt-handle=1908,i,5141415177044570088,2180200775229869372,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=2004 /prefetch:11"
+        },
+        {
+          "pid": 61920,
+          "ppid": 13756,
+          "name": "chrome.exe",
+          "workingSet": 19980288,
+          "cmd": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=zh-CN --service-sandbox-type=service --no-sandbox --mute-audio --noerrdialogs --user-data-dir=\"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-Iruxat\" --no-pre-read-main-dll --field-trial-handle=1904,i,7274265123198865145,15183713185760449246,262144 --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --disable-features=AimEnabled,AvoidCorsURLLoaderRestartOnRedirect,AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,LensOverlay,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,PaintHolding,PreconnectToSearch,TcpPortRandomizationWin,ThirdPartyStoragePartitioning,msEdgeUpdateLaunchServicesPreferredVersion,msForceBrowserSignIn --variations-seed-version --pseudonymization-salt-handle=1908,i,5141415177044570088,2180200775229869372,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2236 /prefetch:13"
+        },
+        {
+          "pid": 22936,
+          "ppid": 34912,
+          "name": "chrome.exe",
+          "workingSet": 72908800,
+          "cmd": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=renderer --top-chrome-webui --noerrdialogs --user-data-dir=\"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-voznSo\" --no-pre-read-main-dll --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=2 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=1542278582155 --field-trial-handle=1928,i,13817411697098375001,16179842309589766272,262144 --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --disable-features=AimEnabled,AvoidCorsURLLoaderRestartOnRedirect,AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,LensOverlay,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,PaintHolding,PreconnectToSearch,TcpPortRandomizationWin,ThirdPartyStoragePartitioning,msEdgeUpdateLaunchServicesPreferredVersion,msForceBrowserSignIn --variations-seed-version --pseudonymization-salt-handle=1936,i,13414716974596860551,17301772681498899024,4 --trace-process-track-uuid=3190708991934122588 --mojo-platform-channel-handle=4440 /prefetch:1"
+        },
+        {
+          "pid": 62328,
+          "ppid": 13756,
+          "name": "chrome.exe",
+          "workingSet": 70184960,
+          "cmd": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=renderer --top-chrome-webui --noerrdialogs --user-data-dir=\"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-Iruxat\" --no-pre-read-main-dll --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=2 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --launch-time-ticks=1542278622489 --field-trial-handle=1904,i,7274265123198865145,15183713185760449246,262144 --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --disable-features=AimEnabled,AvoidCorsURLLoaderRestartOnRedirect,AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,LensOverlay,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,PaintHolding,PreconnectToSearch,TcpPortRandomizationWin,ThirdPartyStoragePartitioning,msEdgeUpdateLaunchServicesPreferredVersion,msForceBrowserSignIn --variations-seed-version --pseudonymization-salt-handle=1908,i,5141415177044570088,2180200775229869372,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=4292 /prefetch:1"
+        },
+        {
+          "pid": 33252,
+          "ppid": 34912,
+          "name": "chrome.exe",
+          "workingSet": 31498240,
+          "cmd": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=renderer --noerrdialogs --user-data-dir=\"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-voznSo\" --no-pre-read-main-dll --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=2 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=8 --launch-time-ticks=1542278630256 --field-trial-handle=1928,i,13817411697098375001,16179842309589766272,262144 --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --disable-features=AimEnabled,AvoidCorsURLLoaderRestartOnRedirect,AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,LensOverlay,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,PaintHolding,PreconnectToSearch,TcpPortRandomizationWin,ThirdPartyStoragePartitioning,msEdgeUpdateLaunchServicesPreferredVersion,msForceBrowserSignIn --variations-seed-version --pseudonymization-salt-handle=1936,i,13414716974596860551,17301772681498899024,4 --trace-process-track-uuid=3190708993808206286 --mojo-platform-channel-handle=4552 /prefetch:1"
+        },
+        {
+          "pid": 38828,
+          "ppid": 34912,
+          "name": "chrome.exe",
+          "workingSet": 139599872,
+          "cmd": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=renderer --noerrdialogs --user-data-dir=\"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-voznSo\" --no-pre-read-main-dll --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=2 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=1542278637813 --field-trial-handle=1928,i,13817411697098375001,16179842309589766272,262144 --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --disable-features=AimEnabled,AvoidCorsURLLoaderRestartOnRedirect,AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,LensOverlay,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,PaintHolding,PreconnectToSearch,TcpPortRandomizationWin,ThirdPartyStoragePartitioning,msEdgeUpdateLaunchServicesPreferredVersion,msForceBrowserSignIn --variations-seed-version --pseudonymization-salt-handle=1936,i,13414716974596860551,17301772681498899024,4 --trace-process-track-uuid=3190708992871164437 --mojo-platform-channel-handle=4576 /prefetch:1"
+        },
+        {
+          "pid": 58512,
+          "ppid": 13756,
+          "name": "chrome.exe",
+          "workingSet": 31375360,
+          "cmd": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=renderer --noerrdialogs --user-data-dir=\"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-Iruxat\" --no-pre-read-main-dll --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=2 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=7 --launch-time-ticks=1542278653590 --field-trial-handle=1904,i,7274265123198865145,15183713185760449246,262144 --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --disable-features=AimEnabled,AvoidCorsURLLoaderRestartOnRedirect,AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,LensOverlay,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,PaintHolding,PreconnectToSearch,TcpPortRandomizationWin,ThirdPartyStoragePartitioning,msEdgeUpdateLaunchServicesPreferredVersion,msForceBrowserSignIn --variations-seed-version --pseudonymization-salt-handle=1908,i,5141415177044570088,2180200775229869372,4 --trace-process-track-uuid=3190708992871164437 --mojo-platform-channel-handle=4356 /prefetch:1"
+        },
+        {
+          "pid": 3408,
+          "ppid": 13756,
+          "name": "chrome.exe",
+          "workingSet": 149393408,
+          "cmd": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=renderer --noerrdialogs --user-data-dir=\"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\playwright_chromiumdev_profile-Iruxat\" --no-pre-read-main-dll --no-sandbox --disable-back-forward-cache --disable-background-timer-throttling --disable-breakpad --force-color-profile=srgb --remote-debugging-pipe --allow-pre-commit-input --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=2 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=6 --launch-time-ticks=1542278659010 --field-trial-handle=1904,i,7274265123198865145,15183713185760449246,262144 --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --disable-features=AimEnabled,AvoidCorsURLLoaderRestartOnRedirect,AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,LensOverlay,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,PaintHolding,PreconnectToSearch,TcpPortRandomizationWin,ThirdPartyStoragePartitioning,msEdgeUpdateLaunchServicesPreferredVersion,msForceBrowserSignIn --variations-seed-version --pseudonymization-salt-handle=1908,i,5141415177044570088,2180200775229869372,4 --trace-process-track-uuid=3190708991934122588 --mojo-platform-channel-handle=4416 /prefetch:1"
+        },
+        {
+          "pid": 58240,
+          "ppid": 11112,
+          "name": "node.exe",
+          "workingSet": 83402752,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\" C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\server\\process-worker.ts"
+        },
+        {
+          "pid": 56340,
+          "ppid": 58240,
+          "name": "cmd.exe",
+          "workingSet": 9408512,
+          "cmd": "C:\\WINDOWS\\system32\\cmd.exe /d /s /c \"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\front^ day^ test-T7Q1G9\\codex.cmd ^\"app-server^\" ^\"--listen^\" ^\"stdio://^\"\""
+        },
+        {
+          "pid": 11136,
+          "ppid": 56340,
+          "name": "node.exe",
+          "workingSet": 82702336,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\"  \"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\fixtures\\agent.ts\" codex \"app-server\" \"--listen\" \"stdio://\""
+        },
+        {
+          "pid": 6792,
+          "ppid": 58972,
+          "name": "node.exe",
+          "workingSet": 83402752,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\" C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\server\\process-worker.ts"
+        },
+        {
+          "pid": 59536,
+          "ppid": 58972,
+          "name": "node.exe",
+          "workingSet": 83484672,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\" C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\server\\process-worker.ts"
+        },
+        {
+          "pid": 16012,
+          "ppid": 58972,
+          "name": "node.exe",
+          "workingSet": 83521536,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\" C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\server\\process-worker.ts"
+        },
+        {
+          "pid": 47244,
+          "ppid": 58972,
+          "name": "node.exe",
+          "workingSet": 83324928,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\" C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\server\\process-worker.ts"
+        },
+        {
+          "pid": 22644,
+          "ppid": 58972,
+          "name": "node.exe",
+          "workingSet": 83361792,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\" C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\server\\process-worker.ts"
+        },
+        {
+          "pid": 53524,
+          "ppid": 58972,
+          "name": "node.exe",
+          "workingSet": 83288064,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\" C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\server\\process-worker.ts"
+        },
+        {
+          "pid": 58112,
+          "ppid": 6792,
+          "name": "cmd.exe",
+          "workingSet": 9334784,
+          "cmd": "C:\\WINDOWS\\system32\\cmd.exe /d /s /c \"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\front^ day^ test-aODrPZ\\agent.cmd ^\"acp^\"\""
+        },
+        {
+          "pid": 60964,
+          "ppid": 59536,
+          "name": "cmd.exe",
+          "workingSet": 9138176,
+          "cmd": "C:\\WINDOWS\\system32\\cmd.exe /d /s /c \"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\front^ day^ test-aODrPZ\\codex.cmd ^\"app-server^\" ^\"--listen^\" ^\"stdio://^\"\""
+        },
+        {
+          "pid": 59356,
+          "ppid": 16012,
+          "name": "cmd.exe",
+          "workingSet": 9367552,
+          "cmd": "C:\\WINDOWS\\system32\\cmd.exe /d /s /c \"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\front^ day^ test-aODrPZ\\copilot.cmd ^\"--acp^\" ^\"--stdio^\"\""
+        },
+        {
+          "pid": 62164,
+          "ppid": 47244,
+          "name": "cmd.exe",
+          "workingSet": 9330688,
+          "cmd": "C:\\WINDOWS\\system32\\cmd.exe /d /s /c \"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\front^ day^ test-aODrPZ\\claude-agent-acp.cmd\""
+        },
+        {
+          "pid": 24240,
+          "ppid": 22644,
+          "name": "cmd.exe",
+          "workingSet": 9134080,
+          "cmd": "C:\\WINDOWS\\system32\\cmd.exe /d /s /c \"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\front^ day^ test-aODrPZ\\opencode.cmd ^\"acp^\"\""
+        },
+        {
+          "pid": 61508,
+          "ppid": 58112,
+          "name": "node.exe",
+          "workingSet": 78958592,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\"  \"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\fixtures\\agent.ts\" cursor \"acp\""
+        },
+        {
+          "pid": 23064,
+          "ppid": 53524,
+          "name": "cmd.exe",
+          "workingSet": 9334784,
+          "cmd": "C:\\WINDOWS\\system32\\cmd.exe /d /s /c \"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01ip-e2-pair-task-dialog\\front^ day^ test-aODrPZ\\agy.cmd ^\"acp^\"\""
+        },
+        {
+          "pid": 62368,
+          "ppid": 59356,
+          "name": "node.exe",
+          "workingSet": 71643136,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\"  \"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\fixtures\\agent.ts\" copilot \"--acp\" \"--stdio\""
+        },
+        {
+          "pid": 34488,
+          "ppid": 60964,
+          "name": "node.exe",
+          "workingSet": 69816320,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\"  \"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\fixtures\\agent.ts\" codex \"app-server\" \"--listen\" \"stdio://\""
+        },
+        {
+          "pid": 6356,
+          "ppid": 62164,
+          "name": "node.exe",
+          "workingSet": 58458112,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\"  \"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\fixtures\\agent.ts\" claude "
+        },
+        {
+          "pid": 62388,
+          "ppid": 23064,
+          "name": "node.exe",
+          "workingSet": 58408960,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\"  \"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\fixtures\\agent.ts\" antigravity \"acp\""
+        },
+        {
+          "pid": 28620,
+          "ppid": 24240,
+          "name": "node.exe",
+          "workingSet": 58064896,
+          "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\"  \"C:\\Users\\ayooo\\AppData\\Local\\Temp\\v01-isolation-process\\snapshot\\tests\\fixtures\\agent.ts\" opencode \"acp\""
+        }
+      ]
+    }
+  },
+  "postProcesses": {
+    "capturedAt": "2026-12-31T09:57:52.2493070Z",
+    "freeBytes": 7337988096,
+    "totalRelevant": 51,
+    "experimentMatching": [
+      {
+        "pid": 13252,
+        "ppid": 61732,
+        "name": "node.exe",
+        "creation": "/Date(1798710999980)/",
+        "workingSet": 73072640,
+        "cmd": "\"Z:\\Program Files\\nodejs\\node.exe\" C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/tools/run.mjs --label pair-task-dialog --out C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/runs/e2 --temp C:/Users/ayooo/AppData/Local/Temp/v01ip-e2-pair-task-dialog --interval 1000 --cwd C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/snapshot -- node --test --test-concurrency=2 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=file:///C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/tools/reporter.mjs --test-reporter-destination=C:/Users/ayooo/AppData/Local/Temp/v01-isolation-process/runs/e2/pair-task-dialog.events.jsonl tests/browser/execution-observation.spec.ts tests/browser/task-dialog.spec.ts"
+      }
+    ]
+  }
+}

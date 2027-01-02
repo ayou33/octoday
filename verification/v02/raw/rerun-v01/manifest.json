@@ -1,0 +1,487 @@
+{
+  "schemaVersion": 2,
+  "kind": "octoday-browser-test-manifest",
+  "runId": "rerun-20261231t145630z-ec935fe6",
+  "root": "Z:\\Workspace\\git@hub\\front-day",
+  "productDigest": "e08318adac1ffcc6d9f5e1f1aabb025cbc21591609ab217ae68bcbded1658264",
+  "mode": "serial",
+  "status": "passed",
+  "exitCode": 0,
+  "complete": true,
+  "selection": {
+    "source": "rerun",
+    "fullSuite": false,
+    "discoveredFiles": [
+      "tests/browser/accounts-view.spec.ts",
+      "tests/browser/approval-position.spec.ts",
+      "tests/browser/attention-preparation.spec.ts",
+      "tests/browser/branch-composer.spec.ts",
+      "tests/browser/claude-mcp.spec.ts",
+      "tests/browser/codex-mcp.spec.ts",
+      "tests/browser/collaboration-knowledge.spec.ts",
+      "tests/browser/collaboration.spec.ts",
+      "tests/browser/continuation-handoff.spec.ts",
+      "tests/browser/cursor-mcp-overview.spec.ts",
+      "tests/browser/cursor-mcp.spec.ts",
+      "tests/browser/cursor-trust.spec.ts",
+      "tests/browser/engines-view.spec.ts",
+      "tests/browser/execution-observation.spec.ts",
+      "tests/browser/experiences-view.spec.ts",
+      "tests/browser/experiences.spec.ts",
+      "tests/browser/history-reference.spec.ts",
+      "tests/browser/instruction-input.spec.ts",
+      "tests/browser/instructions.spec.ts",
+      "tests/browser/knowledge-maintenance-fifth.spec.ts",
+      "tests/browser/knowledge-reuse-flow.spec.ts",
+      "tests/browser/knowledge-reuse-wrapup.spec.ts",
+      "tests/browser/knowledge-reuse.spec.ts",
+      "tests/browser/language.spec.ts",
+      "tests/browser/management-access.spec.ts",
+      "tests/browser/model-options.spec.ts",
+      "tests/browser/navigation.spec.ts",
+      "tests/browser/pipeline.spec.ts",
+      "tests/browser/plans.spec.ts",
+      "tests/browser/preferences-view.spec.ts",
+      "tests/browser/progress.spec.ts",
+      "tests/browser/project-history-settings.spec.ts",
+      "tests/browser/projects.spec.ts",
+      "tests/browser/prompts-view.spec.ts",
+      "tests/browser/proposal.spec.ts",
+      "tests/browser/restricted-approval.spec.ts",
+      "tests/browser/retry-continue.spec.ts",
+      "tests/browser/run-delivery.spec.ts",
+      "tests/browser/run-exec-meta.spec.ts",
+      "tests/browser/skill-sources.spec.ts",
+      "tests/browser/skills.spec.ts",
+      "tests/browser/storage-view.spec.ts",
+      "tests/browser/summary-settings.spec.ts",
+      "tests/browser/task-context.spec.ts",
+      "tests/browser/task-creation-ux.spec.ts",
+      "tests/browser/task-dialog.spec.ts",
+      "tests/browser/task-history.spec.ts",
+      "tests/browser/task-notifications.spec.ts",
+      "tests/browser/tasks.spec.ts",
+      "tests/browser/templates-view.spec.ts",
+      "tests/browser/todos.spec.ts",
+      "tests/browser/web-login-browser.spec.ts",
+      "tests/browser/workspace-usage.spec.ts"
+    ],
+    "selectedFiles": [
+      "tests/browser/approval-position.spec.ts"
+    ],
+    "excludedFiles": [
+      "tests/browser/accounts-view.spec.ts",
+      "tests/browser/attention-preparation.spec.ts",
+      "tests/browser/branch-composer.spec.ts",
+      "tests/browser/claude-mcp.spec.ts",
+      "tests/browser/codex-mcp.spec.ts",
+      "tests/browser/collaboration-knowledge.spec.ts",
+      "tests/browser/collaboration.spec.ts",
+      "tests/browser/continuation-handoff.spec.ts",
+      "tests/browser/cursor-mcp-overview.spec.ts",
+      "tests/browser/cursor-mcp.spec.ts",
+      "tests/browser/cursor-trust.spec.ts",
+      "tests/browser/engines-view.spec.ts",
+      "tests/browser/execution-observation.spec.ts",
+      "tests/browser/experiences-view.spec.ts",
+      "tests/browser/experiences.spec.ts",
+      "tests/browser/history-reference.spec.ts",
+      "tests/browser/instruction-input.spec.ts",
+      "tests/browser/instructions.spec.ts",
+      "tests/browser/knowledge-maintenance-fifth.spec.ts",
+      "tests/browser/knowledge-reuse-flow.spec.ts",
+      "tests/browser/knowledge-reuse-wrapup.spec.ts",
+      "tests/browser/knowledge-reuse.spec.ts",
+      "tests/browser/language.spec.ts",
+      "tests/browser/management-access.spec.ts",
+      "tests/browser/model-options.spec.ts",
+      "tests/browser/navigation.spec.ts",
+      "tests/browser/pipeline.spec.ts",
+      "tests/browser/plans.spec.ts",
+      "tests/browser/preferences-view.spec.ts",
+      "tests/browser/progress.spec.ts",
+      "tests/browser/project-history-settings.spec.ts",
+      "tests/browser/projects.spec.ts",
+      "tests/browser/prompts-view.spec.ts",
+      "tests/browser/proposal.spec.ts",
+      "tests/browser/restricted-approval.spec.ts",
+      "tests/browser/retry-continue.spec.ts",
+      "tests/browser/run-delivery.spec.ts",
+      "tests/browser/run-exec-meta.spec.ts",
+      "tests/browser/skill-sources.spec.ts",
+      "tests/browser/skills.spec.ts",
+      "tests/browser/storage-view.spec.ts",
+      "tests/browser/summary-settings.spec.ts",
+      "tests/browser/task-context.spec.ts",
+      "tests/browser/task-creation-ux.spec.ts",
+      "tests/browser/task-dialog.spec.ts",
+      "tests/browser/task-history.spec.ts",
+      "tests/browser/task-notifications.spec.ts",
+      "tests/browser/tasks.spec.ts",
+      "tests/browser/templates-view.spec.ts",
+      "tests/browser/todos.spec.ts",
+      "tests/browser/web-login-browser.spec.ts",
+      "tests/browser/workspace-usage.spec.ts"
+    ],
+    "requestedFiles": [
+      "tests/browser/approval-position.spec.ts"
+    ],
+    "sourceRunId": "20261231T085026Z-42afe1ea",
+    "digests": {
+      "discovered": "db8636094d23a154bb27c68484a964146e9555bf7343653a6a0a3bb0e7b90746",
+      "selected": "4e3f737573dcff6c4ecbed6dc5f0760cacba083d840a27de356a91318db31bbd",
+      "excluded": "a70df6ce5740bcc352de3cbc983b629d5ed4974b72594228037bf9b12f1f4e06"
+    },
+    "counts": {
+      "discovered": 53,
+      "selected": 1,
+      "excluded": 52,
+      "requested": 1
+    }
+  },
+  "startedAt": "2026-12-31T14:56:30.602Z",
+  "finishedAt": "2026-12-31T14:56:42.127Z",
+  "wallMs": 11523.315,
+  "durationMs": 11523.315,
+  "concurrency": 1,
+  "shardCount": 1,
+  "strategy": null,
+  "maxParallel": 1,
+  "serialGroups": [],
+  "serialGroupsSource": null,
+  "files": [
+    "tests/browser/approval-position.spec.ts"
+  ],
+  "fileHashes": {
+    "tests/browser/approval-position.spec.ts": "82fbc478e593737eeaa3cc904f64baa1642e5a86394d77ebe5dad676b4581739"
+  },
+  "fileSizes": {
+    "tests/browser/approval-position.spec.ts": 5498
+  },
+  "fileSetSha256": "28b11ffdaf1a68a5f67453d075094f8b3ade4afcdb77ec6e9d18d8dd32e0c288",
+  "durationsSource": null,
+  "unknownDurationFiles": [
+    "tests/browser/approval-position.spec.ts"
+  ],
+  "fileDurations": {
+    "tests/browser/approval-position.spec.ts": 10540.355
+  },
+  "acceptance": {
+    "mode": "formal",
+    "qualification": "selected-strict",
+    "strict": true,
+    "formalEquivalence": false,
+    "qualified": false,
+    "baselineComparison": false,
+    "note": "Selected run (source=rerun, selected 1/53 files): all selected cases passed under strict selected semantics; selected runs are non-formal (qualified=false, formalEquivalence=false) and cannot serve as a qualified baseline or formal acceptance conclusion",
+    "baseline": null,
+    "warnings": [],
+    "outcomes": {
+      "cases": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "cancelled": 0,
+      "timedOut": 0
+    }
+  },
+  "durations": null,
+  "environment": {
+    "capturedAt": "2026-12-31T14:56:30.591Z",
+    "node": "v24.15.0",
+    "sourceInputs": {
+      "formatVersion": 2,
+      "directories": {
+        "server": {
+          "sha256": "9498a1305ad4046a06649b8ea3621ad75c4a20ad16f6ad4d75a89b8bc482665b",
+          "fileCount": 163,
+          "bytes": 1628228
+        },
+        "shared": {
+          "sha256": "822f17fd91fa982cfae613fce85a48b2655d391766702ef8e43264380585a64e",
+          "fileCount": 52,
+          "bytes": 229578
+        },
+        "src": {
+          "sha256": "54b633953528644347f4eaec189874d2a89c54e7cd84ca2a4af56c04b5cbcad1",
+          "fileCount": 288,
+          "bytes": 6977415
+        },
+        "tests/browser": {
+          "sha256": "e6576e4160e44e90a3ef582e338a1da1785b9ffc9f97dde87f32676e37d48aba",
+          "fileCount": 53,
+          "bytes": 597526
+        },
+        "tests/fixtures": {
+          "sha256": "7dac3c02e7ae42f8333c19e630dea32b8e243a40a961393c8819cc22f1deb9df",
+          "fileCount": 11,
+          "bytes": 52141
+        }
+      },
+      "files": {
+        "tests/support.ts": "202dded1dbbc325de994def2a1f92bb6005b5be16ac43114a908c46d20a88296",
+        "scripts/browser-test-report-shared.ts": "f8bb4ce437d318487cc593c68d5fc5831a9d4170c03ef87c280d280cc31e9f6f",
+        "scripts/browser-test-reporter.ts": "908fafe43517256ece50e3a410a2f2da7cb0a6137d5a9551f82a82b6a8e82cab",
+        "scripts/browser-test-verify.ts": "73285aea1961215182b4b97c56af78b8bd91c946046b2afcb26157687ac9336b",
+        "scripts/browser-tests-core.ts": "05f6364697ec17a184e072d0f6b61dc6afcb566f55969704ceafd0f63ef47a30",
+        "scripts/browser-tests-durations.ts": "156c61e6b2c2f0128d279304829730e4cc8cfd8cf4c0eb8690c46a7d4d9f4d47",
+        "scripts/browser-tests.ts": "4fc6fdc494c5221d3b3d5f7e6c31bd5b80e35fe18662a66a9abbbd02e18b1e28",
+        "tests/browser-test-cli.test.ts": "272042d0ab0bbf1747e7e793244e4fb77098ab841c60c61a291f88197910d416",
+        "tests/browser-test-h4-diagnostics.test.ts": "72199675ba45cecade9beb0d6bb5f8f1b6e25880f9b3db50539b6d6f68d32067",
+        "tests/browser-test-input-identity.test.ts": "ecc62021cf47c41fe7d2f4d349b9716d2c59a7f5ffbe0c8ce83ae14be16389bb",
+        "tests/browser-test-report.test.ts": "a87982325ab997d709d3d0ea7a567f8631dd42316f096761dc61bdbe8d2bb896",
+        "tests/browser-test-rerun.test.ts": "b83f5d99e1341ad00bc60d5befa00945d09a2bbe4e58d2563c0a2a4df635a260",
+        "tests/browser-test-runner.test.ts": "57a254a8759e7e4b20d59baea9da5b3326638190ab197a85e620b1522cba1873",
+        "tests/browser-test-v02-faults.test.ts": "220a157617764d1d71b342923e6d2f6f6c86a6ea27c0e742887762c64e02107f",
+        "tests/browser-test-v02-fixture.ts": "0293f6c817df2d6265bfd7a259f9c070c7290750e895d5652f708ee08576d06d",
+        "tests/browser-test-v02-selection.test.ts": "9081ae7e892b287381661fa075f5965a0c27b1f2ff329e92263dd139a44004c3",
+        "tests/browser-test-verify-cli.test.ts": "f893509b6cb19a49552097d45fbdde8e0876942be2bb0255c13028fd52339f8c",
+        "scripts/browser-tests-serial-groups.json": "f7a3ce17f03674dbd2f3fb0a538bdc7e5223f66ba17955c1f23057ce0ec7612e",
+        "scripts/rerun-browser-failures.ts": "f4c205a935139ab47b9c9c2c2732c2f12df84d32ea82263af37bb834e6884272",
+        "scripts/test-resource-registry.ts": "3578a7a3a7483da2b75d06fc94dcd9c9f7bc7daffbe80ee38b2c966b82ce4585"
+      },
+      "digest": "831c9c8f62508510dc65f09cdd4a117f2ffcef79fdb9b7361c6cceebc3802ead"
+    },
+    "nodeRuntime": {
+      "platform": "win32",
+      "arch": "x64",
+      "modules": "137",
+      "v8": "13.6.233.17-node.48"
+    },
+    "platform": "win32",
+    "arch": "x64",
+    "pnpm": "12.5.1",
+    "playwrightCore": "1.65.1",
+    "productDigest": "e08318adac1ffcc6d9f5e1f1aabb025cbc21591609ab217ae68bcbded1658264",
+    "depsHash": "6e6a6ed7857447c06ded0472aa256a1153dd1ff31059a88a3292efb1092a39eb",
+    "commit": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+    "browser": {
+      "name": "chrome",
+      "path": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+      "exists": true,
+      "version": null,
+      "source": "detected"
+    },
+    "browserVersion": null,
+    "os": {
+      "platform": "win32",
+      "type": "Windows_NT",
+      "release": "10.0.26300",
+      "arch": "x64",
+      "cpuCount": 8,
+      "availableParallelism": 8,
+      "cpuModel": "12th Gen Intel(R) Core(TM) i3-12100F",
+      "totalMemoryBytes": 34192400384,
+      "freeMemoryBytes": 15179018240
+    },
+    "package": {
+      "packageJsonSha256": "aefea8ed52b5e9e8a670b6960c5fcabedffe55a963524ed674be4d4ea8799f52",
+      "pnpmLockSha256": "6e6a6ed7857447c06ded0472aa256a1153dd1ff31059a88a3292efb1092a39eb"
+    },
+    "dist": {
+      "exists": true,
+      "sha256": "d2bb04f670b55fecad918998cc87e47690470877be5bf293d9ca3a8f72d8b5cb",
+      "fileCount": 121,
+      "bytes": 7367192
+    },
+    "git": {
+      "available": true,
+      "head": "442d5d1eb0eb2baf50cce9ff8e724bf1bad78845",
+      "branch": "main",
+      "dirty": true,
+      "changedFiles": 127,
+      "untrackedFiles": 20,
+      "statusSha256": "623b91366718a7fb464427192e1fc94d4e26dd3a97df093b9c57bafd55297483"
+    }
+  },
+  "shards": [
+    {
+      "index": 0,
+      "total": 1,
+      "files": [
+        "tests/browser/approval-position.spec.ts"
+      ],
+      "plannedLoadMs": 0,
+      "status": "passed",
+      "exitCode": 0,
+      "signal": null,
+      "durationMs": 10814.195,
+      "startedAt": "2026-12-31T14:56:30.604Z",
+      "finishedAt": "2026-12-31T14:56:41.418Z",
+      "reportFile": "Z:\\Workspace\\git@hub\\front-day\\verification\\v02\\raw\\rerun-v01\\reports\\shard-0.jsonl",
+      "durationsFile": "Z:\\Workspace\\git@hub\\front-day\\verification\\v02\\raw\\rerun-v01\\reports\\shard-0.durations.jsonl",
+      "stdoutFile": "Z:\\Workspace\\git@hub\\front-day\\verification\\v02\\raw\\rerun-v01\\logs\\shard-0.stdout.log",
+      "stderrFile": "Z:\\Workspace\\git@hub\\front-day\\verification\\v02\\raw\\rerun-v01\\logs\\shard-0.stderr.log",
+      "notificationLogFile": "Z:\\Workspace\\git@hub\\front-day\\verification\\v02\\raw\\rerun-v01\\logs\\shard-0.notifications.jsonl",
+      "command": [
+        "Z:\\Program Files\\nodejs\\node.exe",
+        "--test",
+        "--test-concurrency=1",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "--test-reporter=file:///Z:/Workspace/git@hub/front-day/scripts/browser-test-reporter.ts",
+        "--test-reporter-destination=Z:\\Workspace\\git@hub\\front-day\\verification\\v02\\raw\\rerun-v01\\reports\\shard-0.jsonl",
+        "--test-reporter=file:///Z:/Workspace/git@hub/front-day/scripts/browser-tests-durations.ts",
+        "--test-reporter-destination=Z:\\Workspace\\git@hub\\front-day\\verification\\v02\\raw\\rerun-v01\\reports\\shard-0.durations.jsonl",
+        "tests/browser/approval-position.spec.ts"
+      ],
+      "cleanupOk": true,
+      "cleanup": {
+        "ok": true,
+        "errors": []
+      },
+      "error": null,
+      "diagnostics": {
+        "reportReadable": true,
+        "reportTruncated": false,
+        "malformedLines": 0,
+        "runStartSeen": true,
+        "runCompleteSeen": true,
+        "runCompleteComplete": true,
+        "runCompleteSuccess": true,
+        "runCompleteState": {
+          "runSummarySeen": true,
+          "interrupted": false,
+          "lastSourceEvent": {
+            "type": "test:summary",
+            "at": "2026-12-31T14:56:41.397Z"
+          },
+          "lastEmittedRecord": {
+            "type": "run_summary",
+            "at": "2026-12-31T14:56:41.397Z"
+          },
+          "filesStarted": [
+            "tests/browser/approval-position.spec.ts"
+          ],
+          "filesCompleted": [
+            "tests/browser/approval-position.spec.ts"
+          ],
+          "filesSummaryRecorded": [
+            "tests/browser/approval-position.spec.ts"
+          ],
+          "filesMissingComplete": [],
+          "filesMissingSummary": [],
+          "filesCompleteWithoutSummary": [],
+          "filesFailed": [],
+          "filesTimedOut": [],
+          "filesCancelled": [],
+          "fileLastEvents": {
+            "tests/browser/approval-position.spec.ts": {
+              "type": "test:complete",
+              "at": "2026-12-31T14:56:41.392Z"
+            }
+          }
+        },
+        "startedFiles": [
+          "tests/browser/approval-position.spec.ts"
+        ],
+        "completedFiles": [
+          "tests/browser/approval-position.spec.ts"
+        ],
+        "summarizedFiles": [
+          "tests/browser/approval-position.spec.ts"
+        ],
+        "assignedNotStartedFiles": [],
+        "startedNotCompletedFiles": [],
+        "completedNotSummarizedFiles": [],
+        "filesMissingComplete": [],
+        "filesMissingSummary": [],
+        "filesCompleteWithoutSummary": [],
+        "lastEventType": "run_complete",
+        "lastEventFile": null,
+        "exitCode": 0,
+        "signal": null,
+        "stderrBytes": 267,
+        "stderrTail": "(node:40228) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 end listeners added to [TestsStream]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+        "stderrTruncated": false,
+        "resourceRegistryDir": "Z:\\Workspace\\git@hub\\front-day\\verification\\v02\\raw\\rerun-v01\\resources\\shard-0",
+        "resourceCleanup": {
+          "registryDir": "Z:\\Workspace\\git@hub\\front-day\\verification\\v02\\raw\\rerun-v01\\resources\\shard-0",
+          "examined": 0,
+          "removed": [],
+          "absent": [],
+          "skipped": [],
+          "errors": []
+        },
+        "cleanup": {
+          "ok": true,
+          "errors": []
+        }
+      }
+    }
+  ],
+  "verify": {
+    "ran": true,
+    "skipped": false,
+    "passed": true,
+    "exitCode": 0,
+    "script": "Z:\\Workspace\\git@hub\\front-day\\scripts\\browser-test-verify.ts",
+    "baseline": null,
+    "command": [
+      "Z:\\Program Files\\nodejs\\node.exe",
+      "Z:\\Workspace\\git@hub\\front-day\\scripts\\browser-test-verify.ts",
+      "--run",
+      "Z:\\Workspace\\git@hub\\front-day\\verification\\v02\\raw\\rerun-v01"
+    ],
+    "logFile": "Z:\\Workspace\\git@hub\\front-day\\verification\\v02\\raw\\rerun-v01\\logs\\verify.log",
+    "error": null
+  },
+  "cleanups": [
+    {
+      "name": "shard-0:report",
+      "ok": true,
+      "blocking": true,
+      "detail": "7027 bytes"
+    },
+    {
+      "name": "shard-0:logs",
+      "ok": true,
+      "blocking": true,
+      "detail": "stdout/stderr captured"
+    },
+    {
+      "name": "shard-0:durations",
+      "ok": true,
+      "blocking": false,
+      "detail": "112 bytes"
+    },
+    {
+      "name": "shard-0:resources",
+      "ok": true,
+      "blocking": true,
+      "detail": "examined 0, removed 0, absent 0"
+    },
+    {
+      "name": "notifications-silent",
+      "ok": true,
+      "blocking": true,
+      "detail": "no notification log written"
+    },
+    {
+      "name": "subprocesses",
+      "ok": true,
+      "blocking": true,
+      "detail": "0 active child process(es)"
+    },
+    {
+      "name": "orphan-scan",
+      "ok": true,
+      "blocking": false,
+      "detail": "read-only post-run scan completed"
+    },
+    {
+      "name": "orphan-processes",
+      "ok": true,
+      "blocking": true,
+      "detail": "none"
+    }
+  ],
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "checkedAt": "2026-12-31T14:56:41.988Z"
+  },
+  "interruptedBy": null,
+  "errors": []
+}

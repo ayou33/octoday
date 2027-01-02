@@ -1,0 +1,15 @@
+START 2026-12-31T10:50:33Z
+✔ streaming formatted reply renders in its final reply position and only the title changes when it finishes (10198.0278ms)
+✔ a single progress item during execution still uses the execution timeline layout (9294.5525ms)
+✔ Cursor progress collapses only earlier entries while keeping full download and final Markdown (5644.8135ms)
+✔ sensitive access records can expand to show the process while preserving redaction boundaries (5499.6162ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 30795.4366
+EXIT 0
+END 2026-12-31T10:51:04Z
