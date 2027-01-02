@@ -1761,155 +1761,29 @@ function checkCommand(check: CheckId): string | null {
   return null
 }
 
-function readJsonLinesDurations(path: string): Record<string, number> {
-  const result: Record<string, number> = {}
-  const text = readFileSync(path, 'utf8')
-  for (const line of text.split(/\r?\n/)) {
-    const trimmed = line.trim()
-    if (!trimmed) continue
-    let parsed: unknown
-    try {
-      parsed = JSON.parse(trimmed)
-    } catch {
-      continue
-    }
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) continue
-    const record = parsed as Record<string, unknown>
-    const file = typeof record.file === 'string' ? record.file : null
-    const duration = typeof record.durationMs === 'number'
-      ? record.durationMs
-      : typeof record.duration_ms === 'number'
-        ? record.duration_ms
-        : null
-    if (file && duration !== null && Number.isFinite(duration) && duration >= 0) {
-      result[file] = Math.max(result[file] ?? 0, duration)
-    }
-  }
-  return result
-}
-
-function normalizeDurationKey(file: string, root: string): string | null {
-  if (!file) return null
-  if (isAbsolute(file)) {
-    const rel = relative(root, file)
-    if (!rel || rel.startsWith('..') || isAbsolute(rel)) return null
-    return toPosix(rel)
-  }
-  try {
-    return normalizeRepoRelativePath(file, 'duration path')
-  } catch {
-    return null
-  }
-}
-
-function findFilesRecursively(directory: string, predicate: (name: string) => boolean, depth = 0): string[] {
-  if (depth > 8 || !existsSync(directory)) return []
-  let entries
-  try {
-    entries = readdirSync(directory, { withFileTypes: true })
-  } catch {
-    return []
-  }
-  const found: string[] = []
-  for (const entry of entries) {
-    if (entry.name === 'node_modules' || entry.name === '.git') continue
-    const full = resolve(directory, entry.name)
-    if (entry.isDirectory()) found.push(...findFilesRecursively(full, predicate, depth + 1))
-    else if (entry.isFile() && predicate(entry.name)) found.push(full)
-  }
-  return found.sort()
-}
-
 export function loadDurationData(root: string, options: PlanOptions): { data: DurationData; problems: string[] } {
-  const problems: string[] = []
   if (options.durations) {
-    return { data: { ...options.durations, sources: options.durations.sources ?? ['explicit'] }, problems }
+    return { data: { ...options.durations, sources: options.durations.sources ?? ['explicit'] }, problems: [] }
   }
-  if (options.durationFile) {
-    const absolute = isAbsolute(options.durationFile) ? options.durationFile : resolve(root, options.durationFile)
-    try {
-      const parsed: unknown = JSON.parse(readFileSync(absolute, 'utf8'))
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('expected a JSON object')
-      const record = parsed as Record<string, unknown>
-      const data: DurationData = { sources: [toPosix(relative(root, absolute))] }
-      for (const key of ['node', 'browser', 'checks'] as const) {
-        const value = record[key]
-        if (value && typeof value === 'object' && !Array.isArray(value)) {
-          const entries: Record<string, number> = {}
-          for (const [file, duration] of Object.entries(value as Record<string, unknown>)) {
-            if (typeof duration === 'number' && Number.isFinite(duration) && duration >= 0) entries[file] = duration
-          }
-          data[key] = entries
-        }
-      }
-      return { data, problems }
-    } catch (error) {
-      problems.push(`duration file unreadable: ${absolute} (${error instanceof Error ? error.message : String(error)})`)
-      return { data: {}, problems }
-    }
-  }
-
-  const data: DurationData = { node: {}, browser: {}, sources: [] }
-  const nodeSource = resolve(root, 'verification/v01/raw/run-default.events.jsonl')
-  if (existsSync(nodeSource)) {
-    try {
-      const sums: Record<string, number> = {}
-      for (const line of readFileSync(nodeSource, 'utf8').split(/\r?\n/)) {
-        const trimmed = line.trim()
-        if (!trimmed) continue
-        let parsed: unknown
-        try { parsed = JSON.parse(trimmed) } catch { continue }
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) continue
-        const event = parsed as Record<string, unknown>
-        if (event.type !== 'test:pass' && event.type !== 'test:complete') continue
-        if (event.type === 'test:complete' && event.nesting !== 0) continue
-        if (typeof event.file !== 'string') continue
-        const duration = typeof event.duration_ms === 'number' ? event.duration_ms : typeof event.durationMs === 'number' ? event.durationMs : null
-        if (duration === null || !Number.isFinite(duration) || duration < 0) continue
-        const key = normalizeDurationKey(event.file, root)
-        if (!key) continue
-        // Prefer per-test pass entries and ignore duplicate complete entries.
-        if (event.type === 'test:pass' || sums[key] === undefined) sums[key] = (sums[key] ?? 0) + duration
-      }
-      data.node = sums
-      data.sources!.push('verification/v01/raw/run-default.events.jsonl')
-    } catch (error) {
-      problems.push(`node duration source unreadable: ${error instanceof Error ? error.message : String(error)}`)
-    }
-  } else {
-    problems.push('no node duration source found')
-  }
-
-  const browserFiles = findFilesRecursively(resolve(root, 'verification'), name => name.endsWith('.durations.jsonl'))
-  if (browserFiles.length > 0) {
-    const durations: Record<string, number> = {}
-    let loaded = 0
-    for (const file of browserFiles) {
-      try {
-        const entries = readJsonLinesDurations(file)
-        let used = false
-        for (const [rawFile, duration] of Object.entries(entries)) {
-          const key = normalizeDurationKey(rawFile, root)
-          if (!key) continue
-          durations[key] = Math.max(durations[key] ?? 0, duration)
-          used = true
-        }
-        if (used) loaded += 1
-      } catch {
-        // Ignore individual unreadable historical duration files.
+  // Estimates must not depend on local runs, archived reports or their absolute paths.
+  const file = options.durationFile || 'scripts/verification-durations.json'
+  const absolute = resolve(root, file)
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(absolute, 'utf8'))
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('expected a JSON object')
+    const record = parsed as Record<string, unknown>
+    const data: DurationData = { sources: [toPosix(relative(root, absolute))] }
+    for (const key of ['node', 'browser', 'checks'] as const) {
+      const value = record[key]
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        data[key] = Object.fromEntries(Object.entries(value).filter(([, duration]) =>
+          typeof duration === 'number' && Number.isFinite(duration) && duration >= 0))
       }
     }
-    if (loaded > 0) {
-      data.browser = durations
-      data.sources!.push('verification/**/*.durations.jsonl')
-    } else {
-      problems.push('browser duration files were found but none could be loaded')
-    }
-  } else {
-    problems.push('no browser duration source found')
+    return { data, problems: [] }
+  } catch (error) {
+    return { data: {}, problems: [`duration file unreadable: ${absolute} (${error instanceof Error ? error.message : String(error)})`] }
   }
-
-  return { data, problems }
 }
 
 function roundMs(value: number): number {

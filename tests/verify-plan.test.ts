@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import test, { after } from 'node:test'
 import {
+  loadDurationData,
   globToRegExp,
   matchGlob,
   normalizeTestContent,
@@ -2261,4 +2262,35 @@ test('execution end-to-end: changed rename blocks formal completion; identical r
   assert.equal(positiveReport.status, 'full_pass')
   assert.equal(positiveReport.success, true)
   assert.equal(positiveReport.exitCode, EXIT_CODES.OK)
+})
+
+test('estimates use the compact baseline independently of raw runs and honor explicit overrides', t => {
+  const { root } = makeRepo(t)
+  const file = 'scripts/verification-durations.json'
+  const node = { 'tests/alpha.test.ts': 42 }
+  const browser = { 'tests/browser/alpha.spec.ts': 58 }
+  write(root, file, JSON.stringify({ node, browser }))
+  write(root, 'verification/temp/shard-0.durations.jsonl', JSON.stringify({ file: 'tests/browser/alpha.spec.ts', durationMs: 999 }))
+  assert.deepEqual(loadDurationData(root, {}), { data: { node, browser, sources: [file] }, problems: [] })
+  write(root, 'custom.json', JSON.stringify({ node: { a: 0, b: -1, c: '1' } }))
+  assert.deepEqual(loadDurationData(root, { durationFile: 'custom.json' }).data.node, { a: 0 })
+  assert.deepEqual(loadDurationData(root, { durations: { node }, durationFile: 'custom.json' }).data.node, node)
+})
+
+test('missing or broken estimates cannot change affected test selection', t => {
+  const { root } = makeRepo(t)
+  const options = { cwd: root, files: ['src/alpha/a.ts'] }
+  const missing = planVerification(options)
+  assert.match(missing.estimates.reason ?? '', /duration file unreadable/)
+  write(root, 'scripts/verification-durations.json', '{')
+  const broken = planVerification(options)
+  assert.match(broken.estimates.reason ?? '', /duration file unreadable/)
+  const valid = planVerification({ ...options, durations: { node: { 'tests/alpha.test.ts': 123 } } })
+  assert.equal(valid.fullFallback, false)
+  assert.ok(valid.nodeTests.includes('tests/alpha.test.ts'))
+  for (const plan of [missing, broken]) {
+    assert.deepEqual(plan.nodeTests, valid.nodeTests)
+    assert.deepEqual(plan.browserTests, valid.browserTests)
+    assert.deepEqual(plan.fullFallback, valid.fullFallback)
+  }
 })
