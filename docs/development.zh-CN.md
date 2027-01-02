@@ -53,6 +53,8 @@ T01 已阶段性结项：正式验收使用串行 `pnpm test:browser` / `pnpm te
 
 局部选择与失败重跑可以在所选用例全部通过时以 0 退出，但始终不是正式验收证据或比较基线。它们会在 manifest 中记录 `selection.source`、发现范围和摘要；重跑驱动会报告输入变化。正式验收仍要求完整结构化串行运行。详见 [V02 验证证据](../verification/v02/README.md)。
 
+临时输出、历史归档和文件级耗时基线 `scripts/verification-durations.json` 的维护方式见[验证记录保留规则](../verification/README.md)。
+
 `pnpm verify:plan` 只读报告受影响范围，不运行构建或测试；`pnpm verify:affected` 在独立报告目录中本地执行计划（先构建一次，再运行检查与测试），记录输入身份、过期检测、清理和剩余正式检查。本地与仅文档报告均为非正式（`local_pass`/`docs_only`，`formalComplete: false`）。完整回退列出明确原因并调用真正的完整 `pnpm test` 和串行浏览器入口；`--no-browser` 将运行标记为不完整；确实需要浏览器检查时退出码为 5，并保留浏览器验收为待完成项；完整回退必须具备有效执行证据。正式验收仍要求完整 `pnpm test` 与串行 `pnpm test:browser` / `pnpm test:browser:serial`。测试负责人新增、移动或停用测试或调整源码归属时需同步维护 `scripts/verification-map.json`；变更的可运行测试始终直接选中，未分类测试会被报告，已删除的映射测试需给出处置。详见 [V04 证据](../verification/v04/README.md)。 执行前会重新校验计划绑定；范围变化返回 stale 退出码 4 且不启动命令；Node evidence 与计划 `--out` 文件均只允许新建，拒绝覆盖已有目标。 可能获得正式资格的执行都会额外审计实际工作区覆盖，避免指定范围隐藏已删除测试；重命名自动替代要求新旧测试内容规范化后完全一致，否则需在映射中记录合法的 `testDispositions` 处置。
 
 按[项目指引](../AGENTS.md#development-and-verification)隔离端口、数据目录和偏好文件后，Agent 可自行运行两条集成测试命令，并管理和清理自己创建的临时服务。不得影响现有服务和数据。

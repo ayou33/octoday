@@ -13,3 +13,7 @@ workbench.sqlite*
 .env*
 .vite/
 /debug.log
+
+# Only curated fixtures and acceptance evidence are tracked in phase raw directories.
+/verification/v[0-9]*/raw/**
+/verification/local/
