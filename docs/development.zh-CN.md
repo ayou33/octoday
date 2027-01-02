@@ -41,17 +41,25 @@
 | `pnpm test` | 运行接口与工作流回归，使用模拟 CLI 覆盖握手、认证、会话配置和交互 |
 | `pnpm test:browser` | 使用 Playwright 和本机浏览器验证界面流程（正式串行验收入口，原行为不变） |
 | `pnpm test:browser:serial` | 正式结构化串行验收入口：生成 runDir/manifest/报告/耗时；出现跳过、待办、取消、超时或失败即非零且不标记合格基线 |
+| `pnpm test:browser:selected --file <path> [--file ...]` | 开发用结构化串行子集；记录选择范围并严格检查所选用例，始终非正式（`qualified=false`）；显式选中全部文件也不是基线 |
+| `pnpm test:browser:rerun --run <runDir> [--dry-run] [--out <newRunDir>]` | 读取结构化运行，保守选出失败或无法确定归属的文件，通过现有串行执行器重跑至关联的新目录；原始产物不变，重跑非正式 |
 | `pnpm test:browser:parallel` | 两片分片尝试入口（未采纳为默认，稳定性观察中）；需显式 `--baseline "<green serial runDir>"`，缺失或基线不合格直接失败；耗时仅用于调度 |
 | `pnpm test:browser:parallel:diagnostic` | 两片诊断运行（无基线亦标记非等价）；`--diagnostic` 可带基线做对照但结论仅诊断 |
 | `pnpm test:browser:concurrency` / `test:browser:shard` / `test:browser:verify` | 受控并发仅诊断入口、分片尝试入口、独立报告校验 CLI（`--run <dir> [--baseline <dir>]`） |
+| `pnpm verify:plan [--json] [--base <ref>] [--commit <sha>] [--range <a..b>] [--file <path> ...]` | 只读受影响验证计划：列出匹配模块与原因、检查、Node/浏览器测试、完整回退原因、跳过/未分类/删除范围、估算、命令与剩余正式检查；仅显式 `--out` 写入计划文件 |
+| `pnpm verify:affected [--out <dir>] [--no-browser] [相同选择选项]` | 在独立报告目录中本地执行受影响计划：构建一次，运行 style/i18n 检查、受影响 Node 与串行浏览器测试；本地结果非正式（`formalComplete: false`），`--no-browser` 标记报告不完整；确实需要浏览器检查时退出码为 5，并保留浏览器验收；完整回退运行真正的完整入口并要求有效执行证据 |
 
-T01 已阶段性结项：正式验收使用串行 `pnpm test:browser` / `pnpm test:browser:serial`。结构化正式串行将跳过、待办、取消、超时或失败判为不合格（非零退出、manifest 非合格基线、终端结论一致）；诊断模式保留警告但不宣称正式通过；独立校验器要求当前运行与基线均为正式资格，诊断/并发运行不能经 `--formal` 升级为等价，诊断对照只保留差异明细。两片并行在正式交替对照中仅 1/3 通过，未采纳为默认，后续仅在批量回归耗时成为瓶颈时重新评估稳定性。详见 [T01 正式验收](../verification/t01/formal-acceptance.md)、[独立复核](../verification/t01/independent-final-review.md) 与 [系统清单](system-optimization/README.md#browser-regression)。
+T01 已阶段性结项：正式验收使用串行 `pnpm test:browser` / `pnpm test:browser:serial`。结构化正式串行将跳过、待办、取消、超时或失败判为不合格（非零退出、manifest 非合格基线、终端结论一致）；诊断模式保留警告但不宣称正式通过；独立校验器要求当前运行与基线均为正式资格，诊断/并发运行不能经 `--formal` 升级为等价，诊断对照只保留差异明细。T01 中两片并行在正式交替对照中仅 1/3 通过，当时未采纳；V03 后续在本地完成两分片 duration 比较的 3/3 正式配对资格（中位节省 39.98%），仅用于显式比较。正式完整验收仍为串行，CI 尚未获得并行资格。详见 [T01 正式验收](../verification/t01/formal-acceptance.md)、[独立复核](../verification/t01/independent-final-review.md) 与 [系统清单](system-optimization/README.md#browser-regression)。
+
+局部选择与失败重跑可以在所选用例全部通过时以 0 退出，但始终不是正式验收证据或比较基线。它们会在 manifest 中记录 `selection.source`、发现范围和摘要；重跑驱动会报告输入变化。正式验收仍要求完整结构化串行运行。详见 [V02 验证证据](../verification/v02/README.md)。
+
+`pnpm verify:plan` 只读报告受影响范围，不运行构建或测试；`pnpm verify:affected` 在独立报告目录中本地执行计划（先构建一次，再运行检查与测试），记录输入身份、过期检测、清理和剩余正式检查。本地与仅文档报告均为非正式（`local_pass`/`docs_only`，`formalComplete: false`）。完整回退列出明确原因并调用真正的完整 `pnpm test` 和串行浏览器入口；`--no-browser` 将运行标记为不完整；确实需要浏览器检查时退出码为 5，并保留浏览器验收为待完成项；完整回退必须具备有效执行证据。正式验收仍要求完整 `pnpm test` 与串行 `pnpm test:browser` / `pnpm test:browser:serial`。测试负责人新增、移动或停用测试或调整源码归属时需同步维护 `scripts/verification-map.json`；变更的可运行测试始终直接选中，未分类测试会被报告，已删除的映射测试需给出处置。详见 [V04 证据](../verification/v04/README.md)。 执行前会重新校验计划绑定；范围变化返回 stale 退出码 4 且不启动命令；Node evidence 与计划 `--out` 文件均只允许新建，拒绝覆盖已有目标。 可能获得正式资格的执行都会额外审计实际工作区覆盖，避免指定范围隐藏已删除测试；重命名自动替代要求新旧测试内容规范化后完全一致，否则需在映射中记录合法的 `testDispositions` 处置。
 
 按[项目指引](../AGENTS.md#development-and-verification)隔离端口、数据目录和偏好文件后，Agent 可自行运行两条集成测试命令，并管理和清理自己创建的临时服务。不得影响现有服务和数据。
 
 临时测试服务默认静默通知：`tests/support.ts` 为每个子进程显式设置 `OCTODAY_TEST_NOTIFICATIONS`（未设置时生产服务保持原行为）。`silent` 仅保留任务事件、未读、铃铛列表、SSE 与协作待处理刷新；`record` 用模拟桌面记录器验证完整投递逻辑并写入 `OCTODAY_TEST_NOTIFICATIONS_LOG`；`real` 带 `[OctoDay TEST]` 标识，仅用于人工真机验证。非法值启动失败，不根据端口或目录名称猜测环境。详见[测试辅助函数](../tests/support.ts)与[通知测试](../tests/task-notifications.test.ts)。
 
-CI 在 Windows、macOS 和 Ubuntu 上执行构建与后端回归。[测试辅助函数](../tests/support.ts) · [CI 配置](../.github/workflows/engine-matrix.yml)
+CI 在 Windows、macOS 和 Ubuntu 上执行阻塞的构建与完整回归，另有并行的三平台 `style:check` 任务，在记录到真实三平台基线并单独决定推广前保持仅观察。仅观察的 Linux 浏览器冒烟任务在测试前显式探测浏览器，使用由内容推导的冒烟配置标识，只在 runner 临时目录下的唯一目录准备产物，并仅在独立产物校验输出精确就绪标记后才上传。`pnpm test:browser:smoke` 是固定 3 文件、selected-strict 的非正式子集；推广需要跨多个提交的至少 20 次有效首次执行，无效、重复或复用记录会保留并阻止推广。[测试辅助函数](../tests/support.ts) · [CI 配置](../.github/workflows/engine-matrix.yml) · [V05 证据](../verification/v05/README.md)
 
 ### 真实执行器发布回归
 

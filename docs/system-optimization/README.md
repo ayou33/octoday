@@ -6,6 +6,8 @@ Status: Partially implemented
 
 [Module index](../features/README.md) · [Top code standards](../../AGENTS.md)
 
+The [development verification efficiency project](verification-efficiency.md#closeout-and-ownership) is closed through V05.1. CI maintainers still need to collect [real smoke observations](../../verification/v05/observation.md) across multiple commits (0/20 valid first attempts at closeout) and establish a green three-platform style baseline. Each promotion requires a separate decision. The verification tooling owner tracks X1/X2/X3 on recurrence and the [three-shard stability failure](../../verification/v03/README.md) before any expansion. Formal browser acceptance remains serial.
+
 Continued on an ongoing basis, implemented in batches according to the modules touched. **Confirmed advancement principles (2026-12-25)**: modular decoupling and plugin-based assembly are not scheduled separately; they are carried out alongside related business tasks. The C1 public contract extraction is complete; C2–C7 serve only as acceptance conditions for the corresponding general items in the collaboration module and are not listed as parallel tasks. Developers check them during design and delivery; clearing everything in a single pass is not required. Add tests for each item according to its acceptance conditions, delete it after verifying rollback, and keep unfinished decomposition. Specific business plans still belong to each module. After clearing, keep this file and its governance rules.
 
 <a id="dispatch"></a>
@@ -66,7 +68,7 @@ Third-batch targeted logic and integration 120 items, browser 14 items passed. N
 
 **Parallelism not adopted and later triggers.** In formal alternating comparisons serial passed 3/3, while two-shard passed only 1/3 (experience library layout, todo collapse assertions, and execution observation child process abnormal exit; additional re-verification also found Cursor MCP child process exit), failing the adoption standard of "full equivalence with no new instability." Restart parallel evaluation only when batch browser regression time becomes an actual bottleneck again: first locate parallel stability issues in these browser cases, then re-accept under "same machine, same code/build, serial baseline, at least three alternating full comparisons, per-case equivalence, no new instability/resource residue"; if it fails, keep serial.
 
-**Non-blocking gaps.** Parallel stability (the above cases/child process exit) to be investigated after a trigger; automatic Windows browser version collection, cleanup of temporary directories/browsers on run failure, and per-process CPU peaks are not yet complete; persistent notification outbox and real-machine collaboration gaps remain recorded by the original modules; fifth-batch S02/S03/S10 await real business triggers.
+**Non-blocking gaps.** Parallel stability (the above cases/child process exit) continues to be investigated under the V03/X1-X3 records; V03 implemented Windows browser-version collection ([V03 evidence](../../verification/v03/README.md)); temporary-directory/browser cleanup edge cases and per-process CPU peaks are not yet complete; persistent notification outbox and real-machine collaboration gaps remain recorded by the original modules; fifth-batch S02/S03/S10 await real business triggers.
 
 ### Fourth Batch Implementation Record (2026-12-30)
 
