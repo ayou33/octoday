@@ -1,3 +1,4 @@
+import { Select } from '../components/Select.tsx'
 import { managementFetch } from '../management-session.ts'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
@@ -118,10 +119,10 @@ export function ProgressPanel({request:r,busy,act}:{request:Item;busy:boolean;ac
       <strong>{tr(`collaboration.${titles[mode]}`)}</strong>
       <p className="collab-notice">{tr('collaboration.publicHint')}</p>
       {mode==='deliver'&&<label className="field">{tr('collaboration.deliveryOrigin')}
-        <select value={choice} onChange={e=>setAttempt(e.target.value)}>
+        <Select value={choice} onChange={e=>setAttempt(e.target.value)}>
           <option value="">{tr('collaboration.manualDelivery')}</option>
           {origin?.attempts.flatMap((list,stage)=>list.map(a=><option key={stage+':'+a.number} value={stage+':'+a.number}>{origin.title} · {tr('collaboration.attemptLabel',{stage:stage+1,attempt:a.number})}</option>))}
-        </select></label>}
+        </Select></label>}
       {output!==undefined && (output?<><textarea className="collab-text" readOnly rows={5} aria-label={tr('collaboration.useOutput')} ref={selection} value={output}/>
         <button className="button compact" type="button" onClick={()=>{const el=selection.current!;setNote([note,el.value.slice(el.selectionStart,el.selectionEnd)].filter(Boolean).join('\n'))}}>{tr('collaboration.useSelection')}</button></>:<p>{tr('collaboration.emptyReply')}</p>)}
       <label className="field">{tr(mode==='deliver'?'collaboration.deliveryNote':mode==='close'?'collaboration.closingReason':'collaboration.publicNote')}

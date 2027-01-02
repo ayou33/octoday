@@ -53,12 +53,158 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
     dialog.showModal()
     close.focus()
   }
+  let selectSeq=0
   function field(parent,label,tag='input') {
+    if(tag==='select'){
+      const container=add(parent,'div',null,'field')
+      const title=add(container,'span',label)
+      title.id='guest-select-label-'+(++selectSeq)
+      const n=add(container,'select')
+      n.setAttribute('data-labelledby',title.id)
+      return n
+    }
     const container=add(parent,'label',null,'field')
     add(container,'span',label)
     const n=add(container,tag)
     if(tag==='textarea') n.rows=3
     return n
+  }
+  function upgradeSelect(select) {
+    if(select.dataset.enhanced) return select
+    select.dataset.enhanced='true'
+    const wrap=document.createElement('span')
+    wrap.className=('cselect '+(select.className||'')).trim()
+    select.parentNode.insertBefore(wrap,select)
+    wrap.append(select)
+    select.className='cselect-native'
+    select.setAttribute('aria-hidden','true')
+    select.tabIndex=-1
+    const trigger=document.createElement('button')
+    trigger.type='button'
+    trigger.className='cselect-trigger'
+    trigger.setAttribute('role','combobox')
+    trigger.setAttribute('aria-haspopup','listbox')
+    trigger.setAttribute('aria-expanded','false')
+    const labelId=select.getAttribute('data-labelledby')
+    const ariaLabel=select.getAttribute('aria-label')
+    if(labelId) trigger.setAttribute('aria-labelledby',labelId)
+    else if(ariaLabel){ trigger.setAttribute('aria-label',ariaLabel); select.removeAttribute('aria-label') }
+    select.removeAttribute('data-labelledby')
+    const valueEl=document.createElement('span')
+    valueEl.className='cselect-value'
+    trigger.append(valueEl)
+    const menu=document.createElement('div')
+    menu.className='cselect-menu'
+    menu.setAttribute('popover','manual')
+    menu.setAttribute('role','listbox')
+    wrap.append(trigger,menu)
+    let opened=false,active=-1
+    function build(){
+      menu.replaceChildren()
+      let index=0
+      for(const child of select.children){
+        const group=child.tagName==='OPTGROUP'?child:null
+        const options=group?[...group.children].filter(o=>o.tagName==='OPTION'):child.tagName==='OPTION'?[child]:[]
+        if(!options.length) continue
+        const box=document.createElement('div')
+        box.className='cselect-group'
+        if(group){ const label=document.createElement('div'); label.className='cselect-group-label'; label.textContent=group.label; box.append(label) }
+        for(const option of options){
+          const b=document.createElement('button')
+          b.type='button'; b.className='cselect-option'; b.setAttribute('role','option'); b.dataset.value=option.value
+          b.textContent=option.text
+          const current=option.value===select.value
+          b.setAttribute('aria-selected',String(current))
+          if(current) b.classList.add('is-selected')
+          if(option.disabled){ b.disabled=true; b.setAttribute('aria-disabled','true') }
+          const optionIndex=index++
+          if(optionIndex===active) b.classList.add('is-active')
+          b.onmousedown=e=>e.preventDefault()
+          b.onmouseenter=()=>{ if(!option.disabled){ active=optionIndex; refreshActive() } }
+          b.onclick=()=>{ if(option.disabled)return; const next=option.value; if(select.value!==next){ select.value=next; select.dispatchEvent(new Event('change',{bubbles:true})) } close(); trigger.focus() }
+          box.append(b)
+        }
+        menu.append(box)
+      }
+    }
+    function refreshActive(){
+      const nodes=[...menu.querySelectorAll('.cselect-option')]
+      nodes.forEach((node,i)=>node.classList.toggle('is-active',i===active))
+      if(nodes[active]) nodes[active].scrollIntoView({block:'nearest'})
+    }
+    function sync(){
+      const selected=select.options[select.selectedIndex]
+      valueEl.textContent=selected?selected.text:''
+      trigger.disabled=select.disabled
+      wrap.classList.toggle('is-disabled',select.disabled)
+      if(select.disabled) close()
+      if(opened) build()
+    }
+    function position(){
+      const rect=trigger.getBoundingClientRect()
+      const gap=4, inset=8, maxHeight=320
+      menu.style.minWidth=rect.width+'px'
+      menu.style.maxHeight=''
+      const desired=menu.scrollHeight
+      const below=window.innerHeight-rect.bottom-gap-inset
+      const above=rect.top-gap-inset
+      const up=below<Math.min(desired,200)&&above>below
+      menu.style.maxHeight=Math.max(0,Math.min(maxHeight,up?above:below))+'px'
+      const width=menu.offsetWidth, height=menu.offsetHeight
+      menu.style.left=Math.max(inset,Math.min(rect.left,window.innerWidth-width-inset))+'px'
+      const top=up?rect.top-gap-height:rect.bottom+gap
+      menu.style.top=Math.max(inset,Math.min(top,window.innerHeight-inset-height))+'px'
+    }
+    function onOutside(event){ if(!wrap.contains(event.target)) close() }
+    function onKey(event){ if(event.key==='Escape'){ event.preventDefault(); close(); trigger.focus() } }
+    function close(){
+      if(!opened) return
+      opened=false
+      if(menu.matches(':popover-open')) menu.hidePopover()
+      trigger.setAttribute('aria-expanded','false')
+      wrap.classList.remove('is-open')
+      document.removeEventListener('pointerdown',onOutside,true)
+      document.removeEventListener('keydown',onKey)
+      window.removeEventListener('resize',position)
+      window.removeEventListener('scroll',position,true)
+    }
+    function open(){
+      if(opened||select.disabled) return
+      build()
+      opened=true
+      active=select.selectedIndex
+      trigger.setAttribute('aria-expanded','true')
+      wrap.classList.add('is-open')
+      if(!menu.matches(':popover-open')) menu.showPopover()
+      refreshActive()
+      position()
+      document.addEventListener('pointerdown',onOutside,true)
+      document.addEventListener('keydown',onKey)
+      window.addEventListener('resize',position)
+      window.addEventListener('scroll',position,true)
+    }
+    trigger.onclick=()=>{ if(opened) close(); else open() }
+    trigger.onkeydown=event=>{
+      if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+        event.preventDefault()
+        if(!opened){ open(); return }
+        const options=[...select.options]
+        let next=active
+        do { next+=event.key==='ArrowDown'?1:-1 } while(next>=0&&next<options.length&&options[next].disabled)
+        if(next>=0&&next<options.length){ active=next; refreshActive() }
+      } else if(event.key==='Enter'||event.key===' '){
+        event.preventDefault()
+        if(!opened) open()
+        else { const option=select.options[active]; if(option&&!option.disabled){ const next=option.value; if(select.value!==next){ select.value=next; select.dispatchEvent(new Event('change',{bubbles:true})) } close(); trigger.focus() } }
+      } else if(event.key==='Tab') close()
+    }
+    const valueDesc=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value')
+    const disabledDesc=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'disabled')
+    Object.defineProperty(select,'value',{ configurable:true, get(){ return valueDesc.get.call(this) }, set(v){ valueDesc.set.call(this,v); sync() } })
+    Object.defineProperty(select,'disabled',{ configurable:true, get(){ return disabledDesc.get.call(this) }, set(v){ disabledDesc.set.call(this,v); sync() } })
+    new MutationObserver(()=>{ if(opened) build(); sync() }).observe(select,{ childList:true, subtree:true })
+    sync()
+    return select
   }
   function check(parent,label) {
     const container=add(parent,'label',null,'check')
@@ -261,12 +407,15 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
     const page=shell(s.guest)
     if(!s.iterations.length) return empty(page,t.empty)
     const intro=add(page,'section',null,'card intro')
-    const label=add(intro,'label',null,'intro-label')
-    add(label,'span',t.iteration,'eyebrow')
+    const label=add(intro,'div',null,'intro-label')
+    const iterationLabel=add(label,'span',t.iteration,'eyebrow')
+    iterationLabel.id='guest-select-label-'+(++selectSeq)
     const select=add(label,'select',null,'iteration')
+    select.setAttribute('data-labelledby',iterationLabel.id)
     if(s.iterations.length<2) select.classList.add('single')
     for(const it of s.iterations) add(select,'option',it.name).value=it.id
     if(iterationId) select.value=iterationId
+    upgradeSelect(select)
     const description=add(intro,'p',null,'lead intro-description')
     const attention=add(page,'section',null,'requests')
     attention.hidden=true
@@ -281,6 +430,7 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
     const filter=add(tools,'select')
     filter.setAttribute('aria-label',t.mine)
     for(const option of ['allRequests','ongoing','ended'])add(filter,'option',t[option]).value=option
+    upgradeSelect(filter)
     button(tools,t.refresh,()=>load(),'btn sm')
     let latest=[],signature='',initialized=false
     filter.onchange=()=>render(latest)
@@ -319,6 +469,7 @@ export const guestJs = `const zh = ${JSON.stringify(zh)}, en = ${JSON.stringify(
       const type=field(row,t.type,'select')
       for(const key of ['requirement','defect','adjustment','material','other']) add(type,'option',t[key]).value=key
       type.value=r?.type||'requirement'
+      upgradeSelect(type)
       const title=field(row,t.requestTitle)
       title.required=true; title.maxLength=150; title.value=r?.title||''
       const body=field(form,t.description,'textarea')

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:net'
 import { once } from 'node:events'
-import { browserHarness, waitForRun } from '../support.ts'
+import { browserHarness, waitForRun, chooseSelectOption, selectedOptionValue } from '../support.ts'
 import type { Project, Iteration } from '../../shared/contracts.ts'
 
 test('Independent HTTPS collaborator submits and edits requests while the owner processes locally', async t => {
@@ -113,7 +113,7 @@ test('Independent HTTPS collaborator submits and edits requests while the owner 
   assert.ok(await owner.locator('.collaboration').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   await owner.setViewportSize({width:1280,height:800})
   await owner.getByLabel('转为任务（未开始）').check()
-  await owner.locator('select[name=engine]').selectOption('cursor-default')
+  await chooseSelectOption(owner.getByRole('combobox', { name: '选择执行器', exact: true }), 'cursor-default')
   await owner.getByLabel('保存为迭代要素').check()
   const editor=owner.locator('.collaboration .ProseMirror')
   await editor.click()
@@ -126,7 +126,7 @@ test('Independent HTTPS collaborator submits and edits requests while the owner 
   await owner.getByText('恢复本版本草稿').click()
   assert.match(await editor.innerText(),/负责人补充/)
   await owner.getByText('新增要素',{exact:true}).click()
-  await owner.getByLabel('要素类型').last().selectOption('url')
+  await chooseSelectOption(owner.getByLabel('要素类型').last(), 'url')
   await owner.getByLabel(/要素内容/).last().fill('https://example.com/')
   await owner.getByText('预览处理结果').click()
   await owner.getByText(/阶段选中/).first().waitFor()
@@ -257,11 +257,11 @@ test('Independent HTTPS collaborator submits and edits requests while the owner 
   await owner.getByLabel('搜索协作者').fill('127.0.0')
   await guestRow.waitFor()
   await owner.getByLabel('搜索协作者').fill('')
-  assert.equal(await owner.getByLabel(/^状态/).inputValue(),'active')
+  assert.equal(await selectedOptionValue(owner.getByLabel(/^状态/)),'active')
   assert.equal(await guestRow.getByRole('button',{name:/删除/}).count(),0)
-  await owner.getByLabel(/^状态/).selectOption('disabled')
+  await chooseSelectOption(owner.getByLabel(/^状态/), 'disabled')
   await owner.getByText('没有符合筛选条件的协作者').waitFor()
-  await owner.getByLabel(/^状态/).selectOption('all')
+  await chooseSelectOption(owner.getByLabel(/^状态/), 'all')
   await owner.getByLabel('搜索协作者').fill('访客')
   await guestRow.getByRole('button',{name:'撤销本迭代权限'}).click()
   await guestRow.getByRole('button',{name:'取消'}).click()
@@ -277,7 +277,7 @@ test('Independent HTTPS collaborator submits and edits requests while the owner 
   await owner.reload()
   assert.equal(await owner.getByRole('tab',{selected:true}).innerText(),'协作者')
   await owner.getByText(/没有符合筛选条件的协作者/).waitFor()
-  await owner.getByLabel(/^状态/).selectOption('disabled')
+  await chooseSelectOption(owner.getByLabel(/^状态/), 'disabled')
   await guestRow.getByRole('button',{name:'解除停用'}).click()
   await owner.getByText(/已解除停用/).waitFor()
   const other=await browser.newPage({locale:'zh-CN',ignoreHTTPSErrors:true})
@@ -290,14 +290,14 @@ test('Independent HTTPS collaborator submits and edits requests while the owner 
   await other.goto((await action('invite',{iterationId:second.id})).link)
   await other.getByText('以当前身份加入').click()
   const choice=other.getByLabel('当前迭代')
-  await choice.selectOption(it.id)
+  await chooseSelectOption(choice, it.id)
   await other.getByLabel('标题').fill('第一份草稿')
-  await choice.selectOption(second.id)
+  await chooseSelectOption(choice, second.id)
   assert.equal(await other.getByLabel('标题').inputValue(),'')
   await other.getByLabel('标题').fill('第二份草稿')
-  await choice.selectOption(it.id)
+  await chooseSelectOption(choice, it.id)
   assert.equal(await other.getByLabel('标题').inputValue(),'第一份草稿')
-  await choice.selectOption(second.id)
+  await chooseSelectOption(choice, second.id)
   assert.equal(await other.getByLabel('标题').inputValue(),'第二份草稿')
   await other.getByRole('button',{name:'退出'}).click()
   await other.getByRole('dialog',{name:'确认'}).getByRole('button',{name:'确认',exact:true}).click()
@@ -357,7 +357,7 @@ test('Independent HTTPS collaborator submits and edits requests while the owner 
   await guestRow.getByRole('button',{name:'全局停用'}).click()
   await guestRow.getByRole('button',{name:'确认停用'}).click()
   await owner.getByText(/已停用该协作者/).waitFor()
-  await owner.getByLabel(/^状态/).selectOption('disabled')
+  await chooseSelectOption(owner.getByLabel(/^状态/), 'disabled')
   await guestRow.getByRole('button',{name:'删除身份信息'}).click()
   await guestRow.getByText(/提交人显示为「已删除的协作者」/).waitFor()
   await guestRow.getByRole('button',{name:'确认删除'}).click()
@@ -400,7 +400,7 @@ test('Independent HTTPS collaborator submits and edits requests while the owner 
   const formLayout=await owner.locator('.collab-start').evaluate(form=>{
     const fields=form.querySelector('.collab-start-fields') as HTMLElement
     const items=[...fields.children] as HTMLElement[]
-    const controls=items.map(item=>item.querySelector('input, select')!.getBoundingClientRect())
+    const controls=items.map(item=>item.querySelector('input, .ui-select-trigger')!.getBoundingClientRect())
     const fr=form.getBoundingClientRect(),wr=fields.getBoundingClientRect()
     const p=document.querySelector('.preferences-main > .section-heading p') as HTMLElement
     const pr=p.getBoundingClientRect()
@@ -425,7 +425,7 @@ test('Independent HTTPS collaborator submits and edits requests while the owner 
   const freePort=(again.address() as {port:number}).port
   again.close()
   await once(again,'close')
-  await owner.getByLabel('监听地址').selectOption('127.0.0.1')
+  await chooseSelectOption(owner.getByLabel('监听地址'), '127.0.0.1')
   await owner.getByLabel('端口').fill(String(freePort))
   await serviceSwitch.click()
   await owner.locator('#collaboration-panel [role=switch][aria-checked=true]').waitFor()

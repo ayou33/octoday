@@ -1,3 +1,4 @@
+import { Select } from './components/Select.tsx'
 import { phaseKey, type ProgressState } from '../shared/collaboration-progress.ts'
 import { ProgressPanel } from './collaboration/ProgressPanel.tsx'
 import { pollVisible,workspaceChanged } from './poll-visible.ts'
@@ -227,7 +228,7 @@ export function CollaborationService({owner,catalog}:{owner:CollaborationOwnerSt
           void act('start',{host:f.get('host'),port:Number(f.get('port')),dns:f.get('dns')})
         }}>
           <div className="collab-start-fields">
-            <label className="field"><span>{t('host')}</span><select name="host" defaultValue={data.lastConfig&&data.addresses.includes(data.lastConfig.host)?data.lastConfig.host:undefined}>{data.addresses.map(a=><option key={a}>{a}</option>)}</select></label>
+            <label className="field"><span>{t('host')}</span><Select name="host" defaultValue={data.lastConfig&&data.addresses.includes(data.lastConfig.host)?data.lastConfig.host:undefined}>{data.addresses.map(a=><option key={a}>{a}</option>)}</Select></label>
             <label className="field"><span>{t('port')}</span><input name="port" type="number" min={1024} max={65535} required defaultValue={data.lastConfig?.port??4318}/></label>
             <label className="field"><span>{t('dns')}</span><input name="dns" placeholder={t('dnsPlaceholder')} defaultValue={data.lastConfig?.dns??''}/><small>{t('dnsHint')}</small></label>
           </div>

@@ -1,3 +1,4 @@
+import { Select } from './components/Select.tsx'
 import { useRef, useState } from 'react'
 import { resourceHash } from './routes.ts'
 import type { Catalog } from '../shared/contracts.ts'
@@ -142,9 +143,9 @@ export function ReviewForm({r,catalog,projectId,iterationId,busy,act}:{r:Row;cat
       {checked('task',t('task'))}
       {d.task && <div className="collab-option-body">
         <div className="form-columns">
-          <label className="field"><span>{t('engine')}</span><select name="engine" required value={d.engine} onChange={e=>update({engine:e.target.value})}><option value=""/><ExecutorOptions catalog={catalog}/></select></label>
-          {!d.readonly && <label className="field"><span>{t('template')}</span><select value={d.templateId} onChange={e=>update({templateId:e.target.value})}>
-            <option value="">{t('direct')}</option>{catalog.templates.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>}
+          <label className="field"><span>{t('engine')}</span><Select name="engine" required value={d.engine} onChange={e=>update({engine:e.target.value})}><option value=""/><ExecutorOptions catalog={catalog}/></Select></label>
+          {!d.readonly && <label className="field"><span>{t('template')}</span><Select value={d.templateId} onChange={e=>update({templateId:e.target.value})}>
+            <option value="">{t('direct')}</option>{catalog.templates.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</Select></label>}
         </div>
         {checked('readonly',t('readOnly'))}
         <div onPasteCapture={()=>{paste.current=true}} onDropCapture={()=>{paste.current=true}}>
@@ -194,10 +195,10 @@ export function ReviewForm({r,catalog,projectId,iterationId,busy,act}:{r:Row;cat
           <div className="collab-element-head"><span className="chip">#{index+1}</span>
             <button type="button" className="button compact plain" onClick={()=>removeElement(index)}>{t('remove')}</button></div>
           <div className="form-columns">
-            <label className="field"><span>{t('kind')}</span><select value={el.kind} onChange={e=>replace(index,{kind:e.target.value as ElementDraft['kind']})}>
-              <option value="text">{t('text')}</option><option value="url">{t('url')}</option></select></label>
-            <label className="field"><span>{t('apiShare')}</span><select value={el.apiShare} onChange={e=>replace(index,{apiShare:e.target.value})}><option value="excluded">{t('excluded')}</option>
-              <option value="on-demand">{t('onDemand')}</option><option value="auto">{t('auto')}</option></select></label>
+            <label className="field"><span>{t('kind')}</span><Select value={el.kind} onChange={e=>replace(index,{kind:e.target.value as ElementDraft['kind']})}>
+              <option value="text">{t('text')}</option><option value="url">{t('url')}</option></Select></label>
+            <label className="field"><span>{t('apiShare')}</span><Select value={el.apiShare} onChange={e=>replace(index,{apiShare:e.target.value})}><option value="excluded">{t('excluded')}</option>
+              <option value="on-demand">{t('onDemand')}</option><option value="auto">{t('auto')}</option></Select></label>
             <label className="field"><span>{t('name')}</span><input required value={el.name} onChange={e=>replace(index,{name:e.target.value})}/></label>
             <label className="field"><span>{t('category')}</span><input required value={el.category} onChange={e=>replace(index,{category:e.target.value})}/></label>
           </div>

@@ -123,7 +123,7 @@ p, h3 { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .intro { display: grid; gap: 7px; padding: 14px 20px; background: linear-gradient(145deg, var(--surface), var(--surface-2)); }
 .intro-label { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.intro-label > span { flex: none; color: var(--muted); white-space: nowrap; }
+.intro-label > span:not(.cselect) { flex: none; color: var(--muted); white-space: nowrap; }
 .intro .intro-description { width: 100%; min-width: 0; margin: 0; color: var(--muted); font-size: var(--text-base); line-height: var(--leading-ui); }
 
 .field { display: grid; gap: 6px; min-width: 0; color: var(--ink-2); font-size: var(--text-base); font-weight: var(--weight-title); }
@@ -151,6 +151,45 @@ select.iteration {
   }
 select.iteration:focus { border-color: var(--brand-500); background-color: var(--surface); box-shadow: 0 0 0 3px var(--ring); }
 select.iteration.single { cursor: default; }
+.cselect { position: relative; display: block; min-width: 0; }
+.cselect.iteration { width: auto; min-width: 140px; max-width: 220px; }
+.cselect .cselect-native { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; opacity: 0; pointer-events: none; clip-path: inset(50%); }
+.cselect-trigger {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: var(--control-lg); padding: 8px 34px 8px 11px;
+  color: var(--ink); font: inherit; font-size: var(--text-md); font-weight: var(--weight-regular); text-align: left;
+  background: var(--surface) ${guestChevron} right 11px center / 16px no-repeat;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-md); cursor: pointer;
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+@media (hover: hover) {
+    .cselect-trigger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--brand) 34%, var(--line-strong)); background-color: var(--surface-hover); }
+  }
+.cselect-trigger:focus-visible, .cselect.is-open .cselect-trigger { outline: none; border-color: var(--brand-500); box-shadow: 0 0 0 3px var(--ring); }
+.cselect-trigger:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
+.cselect-value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cselect.iteration .cselect-trigger {
+  min-height: 34px; padding: 0 32px 0 10px; font-size: var(--text-md); font-weight: var(--weight-title); letter-spacing: 0;
+  background-position: right 10px center / 16px no-repeat; border-color: var(--line-strong); border-radius: var(--radius-md);
+}
+.cselect.iteration.single .cselect-trigger { cursor: default; }
+.cselect-menu {
+  position: fixed; inset: auto; margin: 0; width: max-content; max-width: min(460px, calc(100vw - 16px)); padding: 4px;
+  overflow: auto; overscroll-behavior: contain; color: var(--ink); font-size: var(--text-md);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+}
+.cselect-group { display: grid; gap: 1px; }
+.cselect-group + .cselect-group { margin-top: 4px; }
+.cselect-group-label { padding: 4px 8px 2px; color: var(--muted); font-size: var(--text-xs); }
+.cselect-option {
+  display: flex; align-items: center; width: 100%; min-height: 32px; padding: 6px 8px; color: var(--ink);
+  font: inherit; font-size: var(--text-md); text-align: left; background: transparent; border: 0; border-radius: var(--radius-sm); cursor: pointer;
+}
+.cselect-option.is-active { background: var(--brand-soft); }
+@media (hover: hover) {
+    .cselect-option:not(:disabled):hover { background: var(--brand-soft); }
+  }
+.cselect-option.is-selected { color: var(--brand); }
+.cselect-option:disabled { color: var(--muted-2); cursor: not-allowed; }
 .files { gap: 0; }
 .files .file-drop {
   position: relative; display: grid; justify-items: center; gap: 8px; padding: 18px 14px;
