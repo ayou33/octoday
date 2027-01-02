@@ -1,0 +1,1120 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "knowledge-reuse",
+      "description": "Task preparation hints, reusable knowledge suggestions, maintenance aggregation, quality metrics and project/iteration guidance valuation.",
+      "source": [
+        "server/knowledge-maintenance.ts",
+        "server/knowledge-suggestions.ts",
+        "server/resources/knowledge.ts",
+        "server/run/quality.ts",
+        "server/run/learning.ts",
+        "server/run/strategy.ts",
+        "server/run/selection-diagnosis.ts",
+        "shared/facts.ts",
+        "shared/knowledge.ts",
+        "shared/knowledge-maintenance.ts",
+        "shared/knowledge-suggestions.ts",
+        "shared/review-suggestions.ts",
+        "shared/task-evidence.ts",
+        "shared/task-quality.ts",
+        "src/experiences/KnowledgeMaintenance.tsx",
+        "src/experiences/KnowledgeReview.tsx",
+        "src/experiences/KnowledgeSuggestions.tsx",
+        "src/experiences/StrategyDashboard.tsx",
+        "src/experiences/TaskQuality.tsx",
+        "src/tasks/DraftContextPreview.tsx",
+        "src/tasks/Preparation.tsx",
+        "src/tasks/task-preparation.ts"
+      ],
+      "nodeTests": [
+        "tests/knowledge-maintenance.test.ts",
+        "tests/knowledge-reuse-capacity.test.ts",
+        "tests/knowledge-reuse-correctness.test.ts",
+        "tests/knowledge-reuse-impact.test.ts",
+        "tests/knowledge-reuse-metrics.test.ts",
+        "tests/knowledge-reuse.test.ts",
+        "tests/knowledge-suggestions.test.ts",
+        "tests/k12-integration.test.ts",
+        "tests/task-knowledge.test.ts",
+        "tests/task-preparation.test.ts",
+        "tests/task-quality.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/knowledge-reuse.spec.ts",
+        "tests/browser/knowledge-reuse-flow.spec.ts",
+        "tests/browser/knowledge-reuse-wrapup.spec.ts",
+        "tests/browser/knowledge-maintenance-fifth.spec.ts",
+        "tests/browser/attention-preparation.spec.ts",
+        "tests/browser/task-creation-ux.spec.ts",
+        "tests/browser/task-dialog.spec.ts",
+        "tests/browser/task-context.spec.ts",
+        "tests/browser/collaboration-knowledge.spec.ts",
+        "tests/browser/experiences-view.spec.ts",
+        "tests/browser/pipeline.spec.ts"
+      ],
+      "related": [
+        "experiences"
+      ],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "experiences",
+      "description": "Project memories and experience library, source recording, usage history, auto-summary and review feedback.",
+      "source": [
+        "server/project-experiences.ts",
+        "server/experience-usage.ts",
+        "server/experience-learning.ts",
+        "shared/project-experiences.ts",
+        "shared/project-experience-schemas.ts",
+        "src/experiences/ExperiencesView.tsx",
+        "src/experiences/ExperienceUsage.tsx",
+        "src/experiences/MemoryDialog.tsx",
+        "src/experiences/MemoryReceipt.tsx",
+        "src/components/ExperienceTaskType.tsx",
+        "src/run/RunExperiences.tsx"
+      ],
+      "nodeTests": [
+        "tests/experience-usage.test.ts",
+        "tests/project-experiences.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/experiences.spec.ts",
+        "tests/browser/experiences-view.spec.ts",
+        "tests/browser/projects.spec.ts",
+        "tests/browser/summary-settings.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "project-history",
+      "description": "Cross-task project history search, restricted projections, independent references, delivery filters and provider content authorization.",
+      "source": [
+        "server/project-history/**",
+        "server/storage/project-history.ts",
+        "server/storage/history-search.ts",
+        "shared/project-history.ts",
+        "src/tasks/DeliveryFilterSelect.tsx",
+        "src/tasks/HistoryReferences.tsx",
+        "src/run/ReviewBasis.tsx"
+      ],
+      "nodeTests": [
+        "tests/project-history-api.test.ts",
+        "tests/project-history-projections.test.ts",
+        "tests/project-history-service.test.ts",
+        "tests/project-history-storage.test.ts",
+        "tests/context-history.test.ts",
+        "tests/task-review.test.ts",
+        "tests/access-boundary.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/project-history-settings.spec.ts",
+        "tests/browser/history-reference.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "iteration-collaboration",
+      "description": "Iteration collaboration service, HTTPS guest entry, requests and handling, provenance policy, lifecycle, migration and collaboration verification suite.",
+      "source": [
+        "server/collaboration/**",
+        "server/run/task-sources.ts",
+        "shared/collaboration.ts",
+        "shared/collaboration-progress.ts",
+        "shared/collaboration-sources.ts",
+        "src/Collaboration.tsx",
+        "src/CollaborationReview.tsx",
+        "src/collaboration/**",
+        "src/preferences/CollaborationGuests.tsx",
+        "src/preferences/CollaborationStorage.tsx",
+        "src/preferences/CollaborationView.tsx",
+        "verification/collaboration/*.ts"
+      ],
+      "nodeTests": [
+        "tests/collaboration-http.test.ts",
+        "tests/collaboration-lifecycle.test.ts",
+        "tests/collaboration-list.test.ts",
+        "tests/collaboration-notices.test.ts",
+        "tests/guest-fonts.test.ts",
+        "tests/task-sources.test.ts",
+        "verification/collaboration/*.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/collaboration.spec.ts",
+        "tests/browser/collaboration-knowledge.spec.ts",
+        "tests/browser/storage-view.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "workspace-mcp",
+      "description": "External workspace MCP read-only tools, workspace sharing, user-level setup, call records and local diagnostics.",
+      "source": [
+        "server/workspace/**",
+        "server/workspace-stdio.ts",
+        "server/local-workspace-mcp.ts",
+        "server/cursor-workspace-hook.ts",
+        "shared/workspaces.ts",
+        "shared/workspace-tools.ts",
+        "src/config/WorkspaceMcpGuide.tsx",
+        "src/config/WorkspaceUsage.tsx",
+        "src/config/workspace-mcp-guide.css",
+        "src/projects/WorkspaceSharing.tsx"
+      ],
+      "nodeTests": [
+        "tests/workspaces.test.ts",
+        "tests/workspaces-usage.test.ts",
+        "tests/k12-integration.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/workspace-usage.spec.ts",
+        "tests/browser/projects.spec.ts",
+        "tests/browser/skill-sources.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "engine-mcp",
+      "description": "Local engine directory trust and third-party MCP discovery, authorization and overview for Cursor, Claude Code and Codex.",
+      "source": [
+        "server/executors/local/claude-mcp.ts",
+        "server/executors/local/codex-mcp.ts",
+        "server/executors/local/cursor-mcp.ts",
+        "server/executors/local/engine-mcp.ts",
+        "server/executors/local/directory-trust.ts",
+        "shared/cursor-mcp.ts",
+        "shared/engine-mcp.ts",
+        "src/config/EngineMcpDialog.tsx",
+        "src/config/EngineMcpOverview.tsx",
+        "src/config/engine-mcp-overview.ts",
+        "src/config/engine-mcp.css",
+        "verification/engine-mcp/**"
+      ],
+      "nodeTests": [
+        "tests/engine-mcp.test.ts",
+        "tests/claude-mcp.test.ts",
+        "tests/codex-mcp.test.ts",
+        "tests/cursor-mcp.test.ts",
+        "tests/cursor-mcp-overview.test.ts",
+        "tests/cursor-trust.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/claude-mcp.spec.ts",
+        "tests/browser/codex-mcp.spec.ts",
+        "tests/browser/cursor-mcp.spec.ts",
+        "tests/browser/cursor-mcp-overview.spec.ts",
+        "tests/browser/cursor-trust.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "agent-resource-access",
+      "description": "Sensitive resource access approval and audit, credential filtering, strong isolation, read-only boundaries and management access recovery.",
+      "source": [
+        "server/executors/local/credential-access.ts",
+        "server/executors/local/permission-check.ts",
+        "shared/access-targets.ts",
+        "shared/permission-denial.ts",
+        "shared/strong-isolation.ts",
+        "src/run/InteractionCard.tsx",
+        "src/tasks/FirstReadOnlyTask.tsx"
+      ],
+      "nodeTests": [
+        "tests/access-boundary.test.ts",
+        "tests/credential-access.test.ts",
+        "tests/credential-access-matrix.test.ts",
+        "tests/strong-isolation.test.ts",
+        "tests/fetch-metadata.test.ts",
+        "tests/run-text.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/management-access.spec.ts",
+        "tests/browser/restricted-approval.spec.ts",
+        "tests/browser/approval-position.spec.ts",
+        "tests/browser/progress.spec.ts",
+        "tests/browser/task-dialog.spec.ts",
+        "tests/browser/continuation-handoff.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "web-login",
+      "description": "Web login accounts, authenticated resource reading, static form login, browser-login admission and URL document extraction.",
+      "source": [
+        "server/resources/index.ts",
+        "server/resources/authenticated.ts",
+        "server/resources/browser-admission.ts",
+        "server/resources/browser-discovery.ts",
+        "server/resources/browser-login.ts",
+        "server/resources/browser-profile.ts",
+        "server/resources/login-address.ts",
+        "server/resources/url-document.ts",
+        "server/resources/web-auth.ts",
+        "server/resources/web-login.ts",
+        "shared/web-login.ts",
+        "src/config/AccountsView.tsx",
+        "src/config/ResourceAccountEditor.tsx",
+        "verification/web-login/**"
+      ],
+      "nodeTests": [
+        "tests/authenticated-resource.test.ts",
+        "tests/login-address.test.ts",
+        "tests/url-document.test.ts",
+        "tests/web-login.test.ts",
+        "tests/web-login-rules.test.ts",
+        "tests/web-login-browser.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/accounts-view.spec.ts",
+        "tests/browser/web-login-browser.spec.ts",
+        "tests/browser/task-creation-ux.spec.ts",
+        "tests/browser/run-exec-meta.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "execution-results",
+      "description": "Run details, conversation branches, review and delivery evidence, follow-ups, continuations, proposals, notices and run log rendering.",
+      "source": [
+        "shared/continuations.ts",
+        "shared/proposal.ts",
+        "shared/result-blocker.ts",
+        "shared/task-review.ts",
+        "shared/task-trail.ts",
+        "server/run/continuation-context.ts",
+        "server/run/conversation-branches.ts",
+        "server/run/file-acceptance.ts",
+        "server/run/handoff-export.ts",
+        "server/run/history-delivery.ts",
+        "server/run/notice-state.ts",
+        "server/run/proposal.ts",
+        "server/run/task-attention.ts",
+        "server/run/task-delivery.ts",
+        "server/run/task-focus.ts",
+        "server/run/task-trail.ts",
+        "src/run/**",
+        "src/tasks/AttentionNavigation.tsx",
+        "src/tasks/ContinueTaskDialog.tsx",
+        "src/tasks/TaskAttentionList.tsx",
+        "src/tasks/TaskHistory.tsx",
+        "src/styles/run.css"
+      ],
+      "nodeTests": [
+        "tests/context-history.test.ts",
+        "tests/continuation-outputs.test.ts",
+        "tests/continuation-retry.test.ts",
+        "tests/continuations.test.ts",
+        "tests/cursor-execution.test.ts",
+        "tests/policy-block.test.ts",
+        "tests/proposal.test.ts",
+        "tests/proposal-flow.test.ts",
+        "tests/raw-events.test.ts",
+        "tests/run-alert.test.ts",
+        "tests/run-event-stream.test.ts",
+        "tests/run-summary.test.ts",
+        "tests/run-text.test.ts",
+        "tests/task-focus.test.ts",
+        "tests/task-review.test.ts",
+        "tests/turn-title.test.ts",
+        "tests/three-body-orbit.test.ts",
+        "tests/markdown-code.test.ts",
+        "tests/improvements.test.ts",
+        "tests/runs.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/branch-composer.spec.ts",
+        "tests/browser/continuation-handoff.spec.ts",
+        "tests/browser/progress.spec.ts",
+        "tests/browser/proposal.spec.ts",
+        "tests/browser/retry-continue.spec.ts",
+        "tests/browser/run-delivery.spec.ts",
+        "tests/browser/run-exec-meta.spec.ts",
+        "tests/browser/task-context.spec.ts",
+        "tests/browser/tasks.spec.ts",
+        "tests/browser/attention-preparation.spec.ts",
+        "tests/browser/history-reference.spec.ts",
+        "tests/browser/approval-position.spec.ts",
+        "tests/browser/task-history.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "execution-efficiency",
+      "description": "Current-turn activity observation, repeated-read guidance, review reminders and execution bar efficiency hints.",
+      "source": [
+        "server/execution-efficiency/**",
+        "shared/execution-efficiency.ts",
+        "src/run/ExecutionObservation.tsx",
+        "src/run/ReviewNotice.tsx",
+        "src/run/useElapsed.ts",
+        "src/run/panels/ExecutionActivity.tsx"
+      ],
+      "nodeTests": [
+        "tests/execution-efficiency-events.test.ts",
+        "tests/execution-efficiency-live.test.ts",
+        "tests/run-text.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/execution-observation.spec.ts",
+        "tests/browser/run-delivery.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "instructions",
+      "description": "Slash commands, custom instructions, local skills, skill sources and rich-text instruction input.",
+      "source": [
+        "server/skills.ts",
+        "server/run/instructions.ts",
+        "shared/instructions.ts",
+        "shared/skills.ts",
+        "src/config/CommandsView.tsx",
+        "src/rich-text/**",
+        "src/styles/rich-text.css"
+      ],
+      "nodeTests": [
+        "tests/instructions.test.ts",
+        "tests/skills.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/instructions.spec.ts",
+        "tests/browser/instruction-input.spec.ts",
+        "tests/browser/skills.spec.ts",
+        "tests/browser/skill-sources.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "todos",
+      "description": "Standalone Todo page, repository document checklist parsing and manually added JSON todos.",
+      "source": [
+        "server/todos/**",
+        "shared/todos.ts",
+        "src/todos-page/**",
+        "todos.html"
+      ],
+      "nodeTests": [
+        "tests/todos.test.ts",
+        "tests/todos-api.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/todos.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "projects",
+      "description": "Projects, iterations, resource catalog and context scope, project icons, overview ordering, directories and agent guides.",
+      "source": [
+        "server/directories.ts",
+        "server/resources/guide-files.ts",
+        "shared/agent-guides.ts",
+        "shared/context.ts",
+        "shared/project-icons.ts",
+        "shared/resource-index.ts",
+        "src/projects/ProjectsView.tsx",
+        "src/projects/ProjectActions.tsx",
+        "src/projects/ProjectElementsPanel.tsx",
+        "src/projects/ProjectIcon.tsx",
+        "src/projects/ProjectIconField.tsx",
+        "src/projects/ProjectOverviewList.tsx",
+        "src/projects/ProjectSummary.tsx",
+        "src/projects/ResourceEditor.tsx",
+        "src/projects/ResourceOrganization.tsx",
+        "src/projects/AgentGuidePanel.tsx",
+        "src/projects/project-actions.ts",
+        "src/projects/project-overview.ts",
+        "src/components/ScopePath.tsx"
+      ],
+      "nodeTests": [
+        "tests/catalog.test.ts",
+        "tests/directories.test.ts",
+        "tests/agent-guides.test.ts",
+        "tests/project-deletion.test.ts",
+        "tests/project-directory.test.ts",
+        "tests/project-icons.test.ts",
+        "tests/project-overview.test.ts",
+        "tests/workspace-followup.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/projects.spec.ts",
+        "tests/browser/pipeline.spec.ts",
+        "tests/browser/task-history.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "storage",
+      "description": "Storage management UI, backup and restore, cleanup, event persistence compatibility and upgrade paths.",
+      "source": [
+        "shared/storage-management.ts",
+        "src/preferences/StorageView.tsx",
+        "src/preferences/StorageManagement.tsx",
+        "scripts/compact-storage.ts"
+      ],
+      "nodeTests": [
+        "tests/storage-management.test.ts",
+        "tests/native-event-storage.test.ts",
+        "tests/octoday-compatibility.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/storage-view.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "engines",
+      "description": "Local engine discovery, sessions, protocols and provider API model interfaces, model selection and prompt optimization.",
+      "source": [
+        "server/acp-rpc.ts",
+        "server/rpc.ts",
+        "server/processes.ts",
+        "server/process-worker.ts",
+        "server/executors/local/auth.ts",
+        "server/executors/local/connections.ts",
+        "server/executors/local/discovery.ts",
+        "server/executors/local/interactions.ts",
+        "server/executors/local/models.ts",
+        "server/executors/local/open-url.ts",
+        "server/executors/local/output.ts",
+        "server/executors/local/session.ts",
+        "server/executors/local/types.ts",
+        "server/executors/local/transports/**",
+        "server/executors/api/**",
+        "server/prompts/local.ts",
+        "shared/engines.ts",
+        "shared/execution-errors.ts",
+        "shared/model-options.ts",
+        "shared/prompt-optimizer.ts",
+        "src/config/EnginesView.tsx",
+        "src/config/ModelApisPanel.tsx",
+        "src/config/ModelFields.tsx",
+        "src/config/model-fields.css",
+        "src/components/EngineCommand.tsx"
+      ],
+      "nodeTests": [
+        "tests/engines.test.ts",
+        "tests/antigravity.test.ts",
+        "tests/api-tool-requests.test.ts",
+        "tests/model-options.test.ts",
+        "tests/optimizer.test.ts",
+        "tests/improvements.test.ts",
+        "tests/process-cleanup.test.ts",
+        "tests/cursor-execution.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/engines-view.spec.ts",
+        "tests/browser/model-options.spec.ts",
+        "tests/browser/prompts-view.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "task-execution",
+      "description": "Task creation and editing, launch checks, scheduling, directory locks, file previews, draft persistence and task dialog state.",
+      "source": [
+        "server/run/draft-preview.ts",
+        "server/run/file-preview.ts",
+        "server/run/launch-check.ts",
+        "server/run/resource-selection.ts",
+        "server/run/scheduling.ts",
+        "server/run/session-context-usage.ts",
+        "shared/prompt-context.ts",
+        "shared/read-only.ts",
+        "shared/task-context.ts",
+        "src/tasks/ContextScope.tsx",
+        "src/tasks/LaunchCheck.tsx",
+        "src/tasks/RunNow.tsx",
+        "src/tasks/TaskActionSlot.tsx",
+        "src/tasks/TaskDialog.tsx",
+        "src/tasks/TaskLauncher.ts",
+        "src/tasks/TaskListStatus.tsx",
+        "src/tasks/continue-intent.ts",
+        "src/tasks/task-draft.ts",
+        "src/tasks/task-goal.ts",
+        "src/tasks/useRecentRuns.ts",
+        "src/tasks/useTaskDraft.tsx"
+      ],
+      "nodeTests": [
+        "tests/backend-hot-paths.test.ts",
+        "tests/file-preview.test.ts",
+        "tests/first-read-only.test.ts",
+        "tests/run-parallel.test.ts",
+        "tests/runs.test.ts",
+        "tests/workspace-followup.test.ts",
+        "tests/workspace-improvements.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/task-dialog.spec.ts",
+        "tests/browser/task-creation-ux.spec.ts",
+        "tests/browser/pipeline.spec.ts",
+        "tests/browser/tasks.spec.ts",
+        "tests/browser/continuation-handoff.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "notifications",
+      "description": "Task notification records, bell and unread state, desktop notification delivery and notifier icon assets.",
+      "source": [
+        "server/desktop-notifications.ts",
+        "server/macos-notifier.ts",
+        "server/task-notification-delivery.ts",
+        "shared/task-notifications.ts",
+        "src/tasks/TaskNotifications.tsx",
+        "src/styles/task-notifications.css",
+        "server/assets/octoday.icns",
+        "server/assets/octoday.ico",
+        "server/assets/octoday.png",
+        "scripts/build-notifier-icon.ts"
+      ],
+      "nodeTests": [
+        "tests/task-notifications.test.ts",
+        "tests/macos-notifier.test.ts",
+        "tests/notifier-icons.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/task-notifications.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "plans",
+      "description": "Calendar plan items, plan date and status rules, reports, task schedule links and plan overview summaries.",
+      "source": [
+        "shared/plans.ts",
+        "server/plan-report.ts",
+        "server/plan-workbook.ts",
+        "server/storage/plan-state.ts",
+        "server/storage/scheduled-tasks.ts",
+        "src/plans/**",
+        "src/styles/plans.css",
+        "src/components/PlanStatusIcon.tsx",
+        "src/components/ScheduleDates.tsx",
+        "src/run/TaskScheduleDialog.tsx"
+      ],
+      "nodeTests": [
+        "tests/plans.test.ts",
+        "tests/plan-report.test.ts",
+        "tests/plan-state.test.ts",
+        "tests/plan-summary.test.ts",
+        "tests/mark-contrast.test.ts",
+        "tests/workspace-improvements.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/plans.spec.ts",
+        "tests/browser/tasks.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "prompt-templates",
+      "description": "Prompt templates, built-in variables, project overrides and versioned prompt records.",
+      "source": [
+        "server/prompts/catalog.ts",
+        "server/prompts/templates.ts",
+        "shared/prompt-templates.ts",
+        "src/preferences/PromptsView.tsx",
+        "src/preferences/PromptTemplates.tsx",
+        "src/preferences/PromptTemplateEditor.tsx"
+      ],
+      "nodeTests": [
+        "tests/prompt-templates.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/prompts-view.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "pipeline-templates",
+      "description": "Built-in pipeline templates, stage configuration upgrades and template editing UI.",
+      "source": [
+        "server/seed.ts",
+        "src/config/TemplatesView.tsx"
+      ],
+      "nodeTests": [
+        "tests/pipeline-templates.test.ts",
+        "tests/catalog.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/templates-view.spec.ts",
+        "tests/browser/pipeline.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "preferences",
+      "description": "Workbench preferences UI, theme selection, local browser storage keys, config merge conflict handling and saved preference persistence.",
+      "source": [
+        "src/preferences/PreferencesView.tsx",
+        "src/preferences/theme.ts",
+        "src/storage.ts",
+        "src/config-merge.ts",
+        "src/components/ConfigConflict.tsx"
+      ],
+      "nodeTests": [
+        "tests/storage.test.ts",
+        "tests/workspace-improvements.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/preferences-view.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "i18n",
+      "description": "Interface language dictionaries, help content, language switching and about/help views.",
+      "source": [
+        "src/i18n/**",
+        "src/help/**",
+        "src/about/**",
+        "src/styles/help.css",
+        "src/styles/about.css"
+      ],
+      "nodeTests": [
+        "tests/i18n.test.ts"
+      ],
+      "browserTests": [
+        "tests/browser/language.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    },
+    {
+      "id": "workbench-shell",
+      "description": "Application shell, hash routes, shared workspace data loading, page boundary and global navigation layout.",
+      "source": [
+        "src/App.tsx",
+        "src/main.tsx",
+        "src/routes.ts",
+        "src/useWorkspaceData.ts",
+        "src/poll-visible.ts",
+        "src/components/PageBoundary.tsx"
+      ],
+      "nodeTests": [],
+      "browserTests": [
+        "tests/browser/navigation.spec.ts"
+      ],
+      "related": [],
+      "checks": [
+        "build",
+        "style",
+        "i18n"
+      ]
+    }
+  ],
+  "publicCore": [
+    {
+      "pattern": "server/storage/**",
+      "reason": "SQLite persistence, migrations, transactions, backup, event blocks and central store behavior affect every module."
+    },
+    {
+      "pattern": "server/http/**",
+      "reason": "Central HTTP routing, response/SSE delivery, storage endpoints, management-session access checks and fetch-metadata boundary."
+    },
+    {
+      "pattern": "server/index.ts",
+      "reason": "Server composition root wiring storage, workflow, collaboration, notifications and static pages."
+    },
+    {
+      "pattern": "server/preferences.ts",
+      "reason": "Local preference file loading/saving and workbench data paths are shared by all modules."
+    },
+    {
+      "pattern": "server/security.ts",
+      "reason": "Shared redaction and security helpers are used across API, history and access-controlled output."
+    },
+    {
+      "pattern": "server/secrets.ts",
+      "reason": "Encrypted credential storage is shared by engines, provider APIs and resource accounts."
+    },
+    {
+      "pattern": "server/errors.ts",
+      "reason": "Common error and validation-detail helpers shape API failures across modules."
+    },
+    {
+      "pattern": "server/terminal-exit.ts",
+      "reason": "Server terminal exit handling affects process lifecycle for all workbench services."
+    },
+    {
+      "pattern": "server/run/workflow.ts",
+      "reason": "Core task workflow orchestration and attempt state machine govern all execution-result flows."
+    },
+    {
+      "pattern": "server/run/workflow-context.ts",
+      "reason": "Shared prompt and resource context preparation feeds every workflow stage."
+    },
+    {
+      "pattern": "server/run/workflow-plan.ts",
+      "reason": "Shared stage planning and context snapshots are used by task execution, previews and dispatch."
+    },
+    {
+      "pattern": "server/run/prompt.ts",
+      "reason": "Common prompt assembly is used by every executor and pipeline stage."
+    },
+    {
+      "pattern": "shared/contracts.ts",
+      "reason": "Core domain protocol types are shared by server, frontend, tests and verification."
+    },
+    {
+      "pattern": "shared/schemas.ts",
+      "reason": "Common runtime validation schemas guard API and persisted input across modules."
+    },
+    {
+      "pattern": "shared/http-errors.ts",
+      "reason": "Shared structured error protocol is used by server responses and interface translation."
+    },
+    {
+      "pattern": "shared/error-details.ts",
+      "reason": "Shared structured error detail protocol is emitted by API and displayed by UI."
+    },
+    {
+      "pattern": "shared/preferences.ts",
+      "reason": "Cross-module preferences schema, language options and defaults affect server and UI."
+    },
+    {
+      "pattern": "shared/goal-images.ts",
+      "reason": "Shared image attachment limits and inline encoding affect task input, providers, collaboration and rich text."
+    },
+    {
+      "pattern": "shared/workspace-changes.ts",
+      "reason": "Shared workspace change topics connect storage notifications to cross-page refresh."
+    },
+    {
+      "pattern": "src/api.ts",
+      "reason": "Central frontend request and stream layer is used by every page."
+    },
+    {
+      "pattern": "src/management-session.ts",
+      "reason": "Management session pairing and recovery state is an authentication/access boundary for the workbench."
+    },
+    {
+      "pattern": "src/ManagementAccess.tsx",
+      "reason": "Management pairing and recovery UI guards authenticated workbench access."
+    },
+    {
+      "pattern": "src/components/ui.tsx",
+      "reason": "Shared UI primitives, status labels and field components are used across feature modules."
+    },
+    {
+      "pattern": "src/components/Select.tsx",
+      "reason": "Shared select control is used by filters, dialogs and configuration pages across modules."
+    },
+    {
+      "pattern": "src/components/config.tsx",
+      "reason": "Shared configuration editor primitives are used by templates, prompts, engines and model APIs."
+    },
+    {
+      "pattern": "src/components/DirectoryPicker.tsx",
+      "reason": "Shared directory selection control is used by project, workspace and configuration flows."
+    },
+    {
+      "pattern": "src/components/CopyButton.tsx",
+      "reason": "Shared copy control is used by run output, configuration and guide surfaces."
+    },
+    {
+      "pattern": "src/components/BrandLogo.tsx",
+      "reason": "Shared brand and engine/provider logo mapping is used by shell and configuration views."
+    },
+    {
+      "pattern": "src/styles.css",
+      "reason": "Global stylesheet import entry; changes widen styling and browser checks."
+    },
+    {
+      "pattern": "src/styles/tokens.css",
+      "reason": "Global design tokens affect all workbench and guest styling; changes widen checks."
+    },
+    {
+      "pattern": "src/styles/base.css",
+      "reason": "Global element defaults affect every page; changes widen checks."
+    },
+    {
+      "pattern": "src/styles/layout.css",
+      "reason": "Shared component and layout styles affect every feature page; changes widen checks."
+    },
+    {
+      "pattern": "src/styles/responsive.css",
+      "reason": "Global responsive rules affect desktop and narrow layouts everywhere; changes widen checks."
+    },
+    {
+      "pattern": "src/styles/utilities.css",
+      "reason": "Global utility classes are shared across feature views; changes widen checks."
+    },
+    {
+      "pattern": "src/styles/views.css",
+      "reason": "Shared feature view stylesheet spans projects, experiences, templates, settings, dialogs and collaboration; changes widen checks."
+    },
+    {
+      "pattern": "package.json",
+      "reason": "Dependency versions and scripts change build, test and runtime inputs for the whole repository."
+    },
+    {
+      "pattern": "pnpm-lock.yaml",
+      "reason": "Locked dependency resolution changes runtime and test inputs for the whole repository."
+    },
+    {
+      "pattern": "pnpm-workspace.yaml",
+      "reason": "Workspace configuration affects package resolution and tooling."
+    },
+    {
+      "pattern": "yarn.lock",
+      "reason": "Legacy lockfile kept in the repository can affect dependency resolution tooling."
+    },
+    {
+      "pattern": "tsconfig.json",
+      "reason": "TypeScript build configuration affects checks for all source and tests."
+    },
+    {
+      "pattern": "vite.config.ts",
+      "reason": "Build configuration affects the frontend bundle and browser test inputs."
+    },
+    {
+      "pattern": "index.html",
+      "reason": "Main application HTML entry is part of the build and browser test inputs."
+    },
+    {
+      "pattern": "src/vite-env.d.ts",
+      "reason": "Global build-time type declarations affect compilation for the whole frontend."
+    },
+    {
+      "pattern": "tests/support.ts",
+      "reason": "Common test harness, isolated service startup, notification mode and cleanup support affect all suites."
+    },
+    {
+      "pattern": "tests/fixtures/**",
+      "reason": "Shared test fixtures affect multiple regression and browser suites."
+    },
+    {
+      "pattern": "tests/browser-test-v02-fixture.ts",
+      "reason": "Shared browser-test verification fixture supports V02 selection and fault tests."
+    },
+    {
+      "pattern": "scripts/verification-map.json",
+      "reason": "Central verification map controls affected test selection; changes require full fallback."
+    },
+    {
+      "pattern": "scripts/browser-test-*.ts",
+      "reason": "Verification reporter, verifier and reporting-shared scripts control test evidence for all suites."
+    },
+    {
+      "pattern": "scripts/browser-tests*.ts",
+      "reason": "Verification runner, scheduling and duration tooling controls browser test execution for all suites."
+    },
+    {
+      "pattern": "scripts/rerun-browser-failures.ts",
+      "reason": "Verification rerun selection script affects browser evidence and failure attribution."
+    },
+    {
+      "pattern": "scripts/run-regression-tests.ts",
+      "reason": "Regression test runner controls Node test discovery, output and cleanup for the whole suite."
+    },
+    {
+      "pattern": "scripts/test-resource-registry.ts",
+      "reason": "Shared test resource ownership and cleanup registry affects isolation for all test processes."
+    },
+    {
+      "pattern": "verification/t01/independent-final-review.ts",
+      "reason": "Independent verification gate script validates acceptance evidence across the repository."
+    }
+  ],
+  "docs": [
+    "docs/**",
+    "README.md",
+    "README.zh-CN.md",
+    "AGENTS.md"
+  ],
+  "tooling": [
+    {
+      "pattern": "scripts/**",
+      "reason": "Repository scripts for browser test runner, reporting, verification, regression cleanup, style checks, notifier assets, development and release tooling.",
+      "tests": [
+        "tests/browser-test-*.test.ts",
+        "tests/run-regression-tests.test.ts",
+        "tests/test-resource-registry.test.ts",
+        "tests/support-cleanup.test.ts",
+        "tests/style-baseline.test.ts",
+        "tests/notifier-icons.test.ts",
+        "tests/macos-notifier.test.ts",
+        "tests/verify-plan.test.ts",
+        "tests/verify-execution.test.ts",
+        "tests/browser-smoke.test.ts",
+        "tests/smoke-artifact.test.ts",
+        "tests/smoke-observation.test.ts",
+        "tests/ci-workflow.test.ts",
+        "tests/ci-browser-preflight.test.ts"
+      ]
+    },
+    {
+      "pattern": "docs/**",
+      "reason": "Developer documentation prose language, README-linked translations, module index and link/anchor validation.",
+      "tests": [
+        "tests/docs-language.test.ts",
+        "tests/feature-docs.test.ts"
+      ]
+    },
+    {
+      "pattern": "docs/style-baseline.md",
+      "reason": "Style baseline headings and manual regression matrix are validated by the style baseline test.",
+      "tests": [
+        "tests/style-baseline.test.ts"
+      ]
+    },
+    {
+      "pattern": "README.md",
+      "reason": "README links to paired Chinese documentation that must exist.",
+      "tests": [
+        "tests/docs-language.test.ts"
+      ]
+    },
+    {
+      "pattern": "README.zh-CN.md",
+      "reason": "Chinese README is part of the bilingual documentation surface checked by documentation guards.",
+      "tests": [
+        "tests/docs-language.test.ts"
+      ]
+    },
+    {
+      "pattern": "AGENTS.md",
+      "reason": "Project guide structure, positioning/goals ordering and linked documentation anchors are validated by repository guards.",
+      "tests": [
+        "tests/docs-language.test.ts",
+        "tests/feature-docs.test.ts"
+      ]
+    },
+    {
+      "pattern": "src/**",
+      "reason": "Frontend architecture boundary must not import server implementation; the public-contracts guard scans frontend sources.",
+      "tests": [
+        "tests/public-contracts.test.ts"
+      ]
+    },
+    {
+      "pattern": "shared/collaboration.ts",
+      "reason": "Public collaboration contract must depend only on shared modules.",
+      "tests": [
+        "tests/public-contracts.test.ts"
+      ]
+    },
+    {
+      "pattern": ".github/workflows/**",
+      "reason": "CI workflow configuration controls three-platform regression, observation-only three-platform style, Linux browser preflight and observation-only browser smoke with gated artifact upload.",
+      "tests": [
+        "tests/ci-workflow.test.ts",
+        "tests/browser-smoke.test.ts",
+        "tests/smoke-artifact.test.ts",
+        "tests/smoke-observation.test.ts",
+        "tests/ci-browser-preflight.test.ts"
+      ]
+    }
+  ]
+}

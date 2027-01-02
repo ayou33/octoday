@@ -28,7 +28,9 @@
     "test:browser:verify": "node scripts/browser-test-verify.ts",
     "test:browser:parallel:diagnostic": "node scripts/browser-tests.ts --mode shard --shards 2 --strategy duration --max-parallel 2 --diagnostic",
     "test:browser:selected": "node scripts/browser-tests.ts --mode serial --selection-origin explicit",
-    "test:browser:rerun": "node scripts/rerun-browser-failures.ts"
+    "test:browser:rerun": "node scripts/rerun-browser-failures.ts",
+    "verify:plan": "node scripts/verify-change.ts",
+    "verify:affected": "node scripts/verify-change.ts --execute"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "2.12.0",
